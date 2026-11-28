@@ -32,12 +32,15 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      // New chat floats beside the tab bar, inside the screen margins.
+      // New chat sits in the header pill, right of the title, inside the
+      // screen margins and above the tab bar.
       final chat = tester.getRect(find.byTooltip('New chat'));
+      final title = tester.getRect(find.text('DJL'));
       final tabs = tester.getRect(find.byKey(const Key('home.tab.attention')));
-      expect(chat.left, greaterThan(tabs.right));
+      expect(chat.left, greaterThan(title.right));
       expect(chat.right, lessThanOrEqualTo(386));
-      expect(chat.center.dy, closeTo(tabs.center.dy, 1));
+      expect(chat.top, greaterThanOrEqualTo(0));
+      expect(chat.bottom, lessThan(tabs.top));
       expect(find.byTooltip('SSH terminals'), findsNothing);
       expect(find.text('Terminal'), findsNothing);
       expect(find.text('Workspaces'), findsNothing);
@@ -48,7 +51,7 @@ void main() {
       await finish(tester, desktop);
     });
 
-    testWidgets('cold overview exposes status below search on $platform', (
+    testWidgets('cold overview exposes status under the title on $platform', (
       tester,
     ) async {
       final pairs = PairingRepository(PairingWrites());
@@ -68,13 +71,24 @@ void main() {
       await tester.pumpAndSettle();
       final status = find.bySemanticsLabel('Connection status: Offline');
       expect(status, findsOneWidget);
+      // The header has no search field; the status line sits under the
+      // title, between the menu button and the action pill.
+      expect(find.byType(TextField), findsNothing);
+      final statusRect = tester.getRect(status);
+      final line = tester.getRect(find.text('Offline'));
       expect(
-        tester.getRect(status).top,
-        greaterThan(tester.getRect(find.byType(TextField)).bottom),
+        line.top,
+        greaterThan(tester.getRect(find.text('DJL')).bottom - 1),
       );
-      await tester.tap(find.byType(TextField));
-      await tester.pumpAndSettle();
-      expect(status, findsNothing);
+      expect(statusRect.contains(line.center), isTrue);
+      expect(
+        statusRect.left,
+        greaterThan(tester.getRect(find.byTooltip('Open navigation')).right),
+      );
+      expect(
+        statusRect.right,
+        lessThan(tester.getRect(find.byTooltip('New chat')).left),
+      );
       expect(transport.attempts, 0);
       expect(transport.rpc, isEmpty);
       expect(tester.takeException(), isNull);

@@ -101,7 +101,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get appRestoreMacsFailed =>
-      '保存済みの Mac を復元できませんでした。デバイスのロックを解除してから再試行してください。';
+      '保存済みのパソコンを復元できませんでした。デバイスのロックを解除してから再試行してください。';
 
   @override
   String get appLinkedConversationFailed =>
@@ -469,7 +469,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get gitConnectCodexModel =>
-      'Mac で Codex のモデルに接続すると、コミットメッセージや PR の下書きを生成できます。';
+      'パソコンで Codex のモデルに接続すると、コミットメッセージや PR の下書きを生成できます。';
 
   @override
   String gitChangedFilesCount(int count) {
@@ -812,55 +812,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chatUiImagePreviewUnavailable => '画像をプレビューできません';
 
   @override
-  String get chatUiContextSkills => 'スキル';
-
-  @override
-  String get chatUiContextPlugins => 'プラグイン';
-
-  @override
-  String get chatUiContextFiles => 'ファイル';
-
-  @override
-  String chatUiContextUnsupported(String kind) {
-    return 'このパソコンの実行環境は$kindに対応していません。';
-  }
-
-  @override
-  String get chatUiContextStale => 'チャットが変わりました。コンテキストの選択を開き直してください。';
-
-  @override
-  String get chatUiContextRetry => 'もう一度探す';
-
-  @override
-  String chatUiContextSearchFilesIn(String path) {
-    return '$path 内のファイルを検索';
-  }
-
-  @override
-  String get chatUiContextSelectFolder =>
-      'パソコンのファイルを検索するには、プロジェクトフォルダを選んでください。';
-
-  @override
-  String chatUiContextNoneFound(String kind) {
-    return '$kindが見つかりません。';
-  }
-
-  @override
   String get chatUiAddDesktopContext => 'パソコンのコンテキストを追加';
-
-  @override
-  String get chatUiContextSearchFiles => 'パソコンのファイルを検索';
-
-  @override
-  String chatUiContextSearchKind(String kind) {
-    return '$kindを検索';
-  }
-
-  @override
-  String get chatUiContextDisabled => 'パソコンで無効';
-
-  @override
-  String get chatUiContextOnDesktop => 'ペアリング済みのパソコン上';
 
   @override
   String get chatUiEmptyGeneralTitle => '何に取り組みますか？';
@@ -875,7 +827,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chatUiEmptyGreeting => 'こんにちは！何をお手伝いしましょうか？';
 
   @override
-  String get chatUiEncryptedCaption => 'チャットはエンドツーエンドで暗号化されています';
+  String get chatUiEncryptedCaption =>
+      'Chats with your computer are end-to-end encrypted';
 
   @override
   String get chatUiUserMessage => 'あなたのメッセージ';
@@ -940,16 +893,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chatUiRefreshModels => 'モデルを更新';
 
   @override
-  String get chatUiProviderAndModel => 'プロバイダーとモデル';
-
-  @override
   String get chatUiDone => '完了';
-
-  @override
-  String get chatUiAllProviders => 'すべてのプロバイダー';
-
-  @override
-  String get chatUiModelsConnectionChanged => '接続が変わりました。モデルの選択を開き直してください。';
 
   @override
   String get chatUiLoadingModels => 'モデルを読み込み中';
@@ -1034,7 +978,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chatUiMenuSecurePairing => '安全なペアリングの詳細';
 
   @override
-  String get chatUiMenuYourMac => 'あなたの Mac';
+  String get chatUiMenuYourMac => 'あなたのパソコン';
 
   @override
   String get chatUiMenuActiveChats => '進行中のチャット';
@@ -1081,6 +1025,15 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get homeTabChats => 'チャット';
+
+  @override
+  String get homeGreetingMorning => 'おはようございます';
+
+  @override
+  String get homeGreetingAfternoon => 'こんにちは';
+
+  @override
+  String get homeGreetingEvening => 'こんばんは';
 
   @override
   String get chatUiExpandAll => 'すべて展開';
@@ -1155,10 +1108,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chatUiNoMatchingChatsPeriod => '該当するチャットはありません。';
 
   @override
-  String get chatUiNoStudioThreads => 'Studio のスレッドはありません';
+  String get chatUiNoStudioThreads => '仕事のチャットはまだありません';
 
   @override
-  String get chatUiNoProjectChats => 'プロジェクトのチャットはありません';
+  String get chatUiNoProjectChats => 'コードのチャットはまだありません';
 
   @override
   String get desktopAttentionApproval => '承認が必要です';
@@ -1180,13 +1133,13 @@ class AppLocalizationsJa extends AppLocalizations {
       '要求されたアクセスを確認するか、このチャットのアクセスモードを変更してから、もう一度実行してください。';
 
   @override
-  String get desktopFailureSignIn => 'Mac でもう一度ログインしてから、もう一度実行してください。';
+  String get desktopFailureSignIn => 'パソコンでもう一度ログインしてから、もう一度実行してください。';
 
   @override
-  String get desktopFailureTimeout => 'Mac との接続を確認してから、もう一度実行してください。';
+  String get desktopFailureTimeout => 'パソコンとの接続を確認してから、もう一度実行してください。';
 
   @override
-  String get desktopFailureNetwork => 'Mac と中継サーバーがオンラインか確認してから、もう一度実行してください。';
+  String get desktopFailureNetwork => 'パソコンと中継サーバーがオンラインか確認してから、もう一度実行してください。';
 
   @override
   String get desktopFailureCheck => 'チャットを開いて失敗したチェックを確認し、修正してから再試行してください。';
@@ -1221,10 +1174,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get desktopRunFinishedReview => '実行が完了しました。続ける前に、結果とファイルの変更を確認してください。';
 
   @override
-  String get desktopScopeStudio => 'Studio';
+  String get desktopScopeStudio => '仕事';
 
   @override
-  String get desktopScopeProjects => 'プロジェクト';
+  String get desktopScopeProjects => 'コード';
 
   @override
   String get desktopNoProject => 'プロジェクトなし';
@@ -1243,7 +1196,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get desktopApproveForMeUnsupported =>
-      'この実行環境は「自動で承認」に対応していません。Mac で Codex を更新してから再試行してください。';
+      'この実行環境は「自動で承認」に対応していません。パソコンで Codex を更新してから再試行してください。';
 
   @override
   String get desktopEnterChatName => 'チャット名を入力してください。';
@@ -1321,7 +1274,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get desktopDisconnectedRefresh => 'パソコンとの接続が切れました。操作をやり直す前に更新してください。';
 
   @override
-  String get desktopVerifiedHostRequired => '検証済みの保存済み Mac が必要です。';
+  String get desktopVerifiedHostRequired => '検証済みの保存済みパソコンが必要です。';
 
   @override
   String get desktopResponseFailed =>
@@ -1343,25 +1296,25 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get desktopSelectionClearUnconfirmed =>
-      '保存済みの選択が解除されたか確認できませんでした。デバイスのロックを解除し、保存済みの Mac を選んで復元してください。';
+      '保存済みの選択が解除されたか確認できませんでした。デバイスのロックを解除し、保存済みのパソコンを選んで復元してください。';
 
   @override
   String get desktopLinkIdentityUnavailable =>
-      'このリンクに対応する保存済み Mac の識別情報が見つかりません。検証済みの Mac からチャットを開いてください。';
+      'このリンクに対応する保存済みパソコンの識別情報が見つかりません。検証済みのパソコンからチャットを開いてください。';
 
   @override
   String get desktopChooseMatchingMac =>
-      'このリンクに対応する保存済みの Mac を選んでください。検証済みの識別情報が一致している必要があります。';
+      'このリンクに対応する保存済みのパソコンを選んでください。検証済みの識別情報が一致している必要があります。';
 
   @override
-  String get desktopWaitingForMac => '選択した Mac を待っています。利用できるようになったら再試行してください。';
+  String get desktopWaitingForMac => '選択したパソコンを待っています。利用できるようになったら再試行してください。';
 
   @override
   String get desktopLinkedConversationUnavailable => 'リンク先のパソコンのチャットを利用できません。';
 
   @override
   String get desktopLinkedConversationLoadFailed =>
-      'リンク先のチャットを読み込めませんでした。選択した Mac で再試行してください。';
+      'リンク先のチャットを読み込めませんでした。選択したパソコンで再試行してください。';
 
   @override
   String get desktopDevicePreferencesLoadFailed =>
@@ -1377,7 +1330,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get desktopStopRunsUnconfirmed =>
-      '実行の停止を確認できませんでした。もう一方の Mac でまだ実行中の可能性があります。';
+      '実行の停止を確認できませんでした。もう一方のパソコンでまだ実行中の可能性があります。';
 
   @override
   String get desktopPairingIdentityReadFailed =>
@@ -1413,7 +1366,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get desktopConnectMacWithModels =>
-      '新しいチャットを作成する前に、利用できるモデルがある Mac に接続してください。';
+      '新しいチャットを作成する前に、利用できるモデルがあるパソコンに接続してください。';
 
   @override
   String get desktopChatCreatedElsewhere =>
@@ -1533,7 +1486,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get desktopSavedDeviceChanged => 'この保存済みデバイスが変わりました。もう一度選んでください。';
 
   @override
-  String get desktopMacIdentityMismatch => '選択した Mac の識別情報が一致しませんでした。';
+  String get desktopMacIdentityMismatch => '選択したパソコンの識別情報が一致しませんでした。';
 
   @override
   String get desktopOfflineChatsOpenFailed =>
@@ -1666,7 +1619,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pairingSecureRelayRequired => 'ペアリングには安全な中継サーバーの URL が必要です。';
 
   @override
-  String get pairingPairedMac => 'ペアリング済みの Mac';
+  String get pairingPairedMac => 'ペアリング済みのパソコン';
+
+  @override
+  String pairingDeviceLimit(int count, String connections) {
+    return 'ペアリングできるパソコンは $count 台までです。追加するには「$connections」で 1 台削除してください。';
+  }
 
   @override
   String get pairingNotAPairingCode =>
@@ -1688,7 +1646,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get pairingCodeExpired =>
-      'このペアリングコードは有効期限が切れています。Mac で新しいコードを生成してください。';
+      'このペアリングコードは有効期限が切れています。パソコンで新しいコードを生成してください。';
 
   @override
   String get pairingPrefsUnavailable => '保存済みのデバイス設定を利用できません。';
@@ -1699,14 +1657,14 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get pairingRecoverSelectionFailed =>
-      '保存済みの選択を復元できませんでした。Mac を選ぶ前に、デバイスのロックを解除して再試行してください。';
+      '保存済みの選択を復元できませんでした。パソコンを選ぶ前に、デバイスのロックを解除して再試行してください。';
 
   @override
   String get pairingDeviceChangedChooseAgain => '保存済みのデバイスが変わりました。もう一度選んでください。';
 
   @override
   String get pairingConfirmSavedFailed =>
-      '選択した Mac が保存されたか確認できませんでした。デバイスのロックを解除し、保存済みの Mac を選んで復元してください。';
+      '選択したパソコンが保存されたか確認できませんでした。デバイスのロックを解除し、保存済みのパソコンを選んで復元してください。';
 
   @override
   String get pairingRelayDifferentIdentity =>
@@ -1759,7 +1717,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get pairingSecureDetailsBody =>
-      'パソコンの DJL で「設定 → リモート」を開きます。表示されたペアリングデータを貼り付けるか、ワンタイムコードで使う中継サーバーを設定してください。';
+      'パソコンで DJL →「設定」→「リモート」を開き、ペアリングコードをコピーしてここに貼り付けてください。';
 
   @override
   String get pairingPasteCode => 'ペアリングコードを貼り付け';
@@ -1778,7 +1736,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get pairingSwitchDeviceBody =>
-      'DJL はこの Mac で実行中の処理の停止を試み、もう一方のデバイスのチャットを読み込み直します。';
+      'DJL はこのパソコンで実行中の処理の停止を試み、もう一方のデバイスのチャットを読み込み直します。';
 
   @override
   String get pairingSwitch => '切り替え';
@@ -1794,10 +1752,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get pairingChooseMatchingMac =>
-      'このリンクの検証済み識別情報と一致する、保存済みの Mac を選んでください。';
+      'このリンクの検証済み識別情報と一致する、保存済みのパソコンを選んでください。';
 
   @override
-  String get pairingChooseMacForLink => 'リンク先のチャットを開くには、保存済みの Mac を選んでください。';
+  String get pairingChooseMacForLink => 'リンク先のチャットを開くには、保存済みのパソコンを選んでください。';
 
   @override
   String get pairingOpeningLinkedConversation => 'リンク先のパソコンのチャットを開いています…';
@@ -1833,14 +1791,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pairingConnectToDesktop => 'DJL Desktop に接続';
 
   @override
-  String get pairingChooseSavedMac => '保存済みの Mac を選択';
+  String get pairingChooseSavedMac => '保存済みのパソコンを選択';
 
   @override
   String get pairingFirstPairingHint =>
-      'Mac または Windows PC で DJL を開き、「設定 → リモート」に進んでください。';
+      'Mac・Windows・Linux のパソコンで DJL を開き、「設定 → リモート」に進んでください。';
 
   @override
-  String get pairingGetDesktop => 'Mac・PC 版 DJL を入手';
+  String get pairingGetDesktop => 'Mac・Windows・Linux 版 DJL を入手';
 
   @override
   String get pairingScanTitle => 'DJL Desktop の QR をスキャン';
@@ -2020,25 +1978,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chatUiCopied => 'コピーしました';
 
   @override
-  String get chatUiEffortLow => '低';
-
-  @override
-  String get chatUiEffortMedium => '中';
-
-  @override
-  String get chatUiEffortHigh => '高';
-
-  @override
-  String get chatUiEffortExtraHigh => '最高';
-
-  @override
   String get chatUiLoading => '読み込み中…';
 
   @override
   String get chatUiSelectModel => 'モデルを選択';
-
-  @override
-  String get chatUiModel => 'モデル';
 
   @override
   String get chatUiSpeed => '速度';
@@ -2047,22 +1990,32 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chatUiSpeedFast => '高速';
 
   @override
-  String get chatUiSpeedNormal => '標準';
-
-  @override
   String get chatUiChatControls => 'チャットの設定';
 
   @override
   String get chatUiControlsConnectionChanged => '接続が変わりました。チャットの設定を開き直してください。';
 
   @override
-  String get chatUiLoadingModelsEllipsis => 'モデルを読み込み中…';
+  String get chatUiEffort => 'エフォート';
 
   @override
-  String get chatUiOtherModels => 'その他のモデル…';
+  String get chatUiEffortFaster => '高速';
 
   @override
-  String get chatUiIntelligence => '推論レベル';
+  String get chatUiEffortSmarter => '高精度';
+
+  @override
+  String get chatUiEffortRecommended => 'おすすめ';
+
+  @override
+  String get chatUiAboutEffort => 'エフォートについて';
+
+  @override
+  String get chatUiEffortNote =>
+      'エフォートが高いほど、回答前に長く考えます。Ultracode では Claude が多段階のワークフローを自分で計画することもできます。';
+
+  @override
+  String get chatUiEffortNoteBasic => 'エフォートが高いほど、回答前に長く考えます。';
 
   @override
   String get chatUiCopySessionId => 'セッション ID をコピー';
@@ -2273,6 +2226,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsLiquidGlass => 'Liquid Glass';
 
   @override
+  String get settingsHaptics => '触覚フィードバック';
+
+  @override
+  String get settingsHapticsDetail => '押す・選ぶ・送信するときに軽く振動します。';
+
+  @override
   String get settingsTheme => 'テーマ';
 
   @override
@@ -2363,7 +2322,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsSignInCloud => 'DJL Cloud にログイン';
 
   @override
-  String get settingsCloudSubtitle => 'Mac がなくても、チャット・画像生成・バックグラウンドタスクが使えます';
+  String get settingsCloudSubtitle => 'パソコンがなくても、チャット・画像生成・バックグラウンドタスクが使えます';
 
   @override
   String get settingsDevicePermissions => 'デバイスの権限';
@@ -2372,7 +2331,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsDevice => 'デバイス';
 
   @override
-  String get settingsMyMacs => 'マイ Mac';
+  String get settingsMyMacs => 'マイパソコン';
 
   @override
   String get settingsLocked => 'DJL はロックされています';
@@ -2427,20 +2386,20 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsBridgeConnectHint =>
-      'Mac の DJL のバージョンを確認するには、Mac に接続してください。';
+      'パソコンの DJL のバージョンを確認するには、パソコンに接続してください。';
 
   @override
   String get settingsBridgeStaleHint => '前回確認したバージョンです。再接続するともう一度確認できます。';
 
   @override
-  String get settingsBridgeMatches => 'Mac の DJL は最新のリリースです。';
+  String get settingsBridgeMatches => 'パソコンの DJL は最新のリリースです。';
 
   @override
   String get settingsBridgeNewer =>
-      'DJL の新しいリリースがあります。Mac の DJL をアップデートしてください。';
+      'DJL の新しいリリースがあります。パソコンの DJL をアップデートしてください。';
 
   @override
-  String get settingsBridgeDifferent => 'Mac で最新のリリースとは異なるビルドが実行されています。';
+  String get settingsBridgeDifferent => 'パソコンで最新のリリースとは異なるビルドが実行されています。';
 
   @override
   String get settingsBridgeStatus => 'ステータス';
@@ -2457,7 +2416,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsBridgeLatest => '最新';
 
   @override
-  String get settingsBridgeUpdate => 'Mac の DJL をアップデート';
+  String get settingsBridgeUpdate => 'パソコンの DJL をアップデート';
 
   @override
   String get settingsBridgeCheck => 'DJL のアップデートを確認';
@@ -2624,210 +2583,19 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsAboutFooter =>
-      'スマホとペアリング済みデバイスの間のチャットは、エンドツーエンドで暗号化されています。';
+      'Chats with your paired computer are end-to-end encrypted. DJL Cloud chats are encrypted in transit and stored on DJL servers.';
 
   @override
   String get settingsHowDjlWorks => 'DJL のしくみ';
 
   @override
-  String get settingsChatSupport => 'チャットとサポート';
+  String get settingsChatSupport => 'お問い合わせとサポート';
 
   @override
   String get settingsPrivacyPolicy => 'プライバシーポリシー';
 
   @override
   String get settingsTermsOfUse => '利用規約';
-
-  @override
-  String get settingsAboutRouteBridgeDevice => 'ペアリング済みデバイスのブリッジ';
-
-  @override
-  String get settingsAboutRouteBridge => 'ブリッジ';
-
-  @override
-  String settingsAboutRouteLabel(String from, String to, String via) {
-    return '$from から $via 経由で $to へ';
-  }
-
-  @override
-  String get settingsAboutIntro => 'スマホから **Codex** を操作できます。';
-
-  @override
-  String get settingsAboutIntroNote =>
-      'Codex の実行環境はペアリング済みのデバイス上にあります。スマホは中継サーバー経由でつながる、安全なリモコンです。';
-
-  @override
-  String get settingsAboutHowItWorks => 'しくみ';
-
-  @override
-  String get settingsAboutBridge =>
-      'ペアリング済みのデバイスでは軽量な **ブリッジ** が動いていて、WebSocket で **中継サーバー** に接続します。';
-
-  @override
-  String get settingsAboutStep1 => 'スマホからプロンプトを送信します。';
-
-  @override
-  String get settingsAboutStep2 => 'プロンプトは中継サーバーを経由して、ペアリング済みデバイスのブリッジに届きます。';
-
-  @override
-  String get settingsAboutStep3 =>
-      'ブリッジが JSON-RPC で `codex app-server` に転送します。';
-
-  @override
-  String get settingsAboutStep4 => '応答は同じ経路でリアルタイムに戻ってきます。';
-
-  @override
-  String get settingsAboutWorkspaceNote =>
-      'ワークスペースのツールやファイル編集は、ペアリング済みのデバイス上で実行されます。中継サーバーは暗号化された通信を転送するだけで、ワークスペースを実行することはありません。';
-
-  @override
-  String get settingsAboutArchitecture => 'アーキテクチャ';
-
-  @override
-  String get settingsAboutRelay => '中継サーバー';
-
-  @override
-  String get settingsAboutRelayIntro =>
-      '軽量な WebSocket サーバーが、スマホとペアリング済みデバイスの間でメッセージを転送します。';
-
-  @override
-  String get settingsAboutRelayDiscovery =>
-      'セッションの検出を行い、スマホがデバイス上の稼働中のセッションを見つけられるようにします。';
-
-  @override
-  String get settingsAboutRelayPrivate => 'ハンドシェイク後は、復号されたメッセージの内容を見ることはありません。';
-
-  @override
-  String get settingsAboutRelayMetadata =>
-      'セッション ID、デバイス ID、タイミングなどの接続メタデータは参照します。';
-
-  @override
-  String get settingsAboutRelaySelfHost =>
-      '中継サーバーは **セルフホスト** することも、ブリッジに設定されたホスト型のエンドポイントを使うこともできます。';
-
-  @override
-  String get settingsAboutAppServerIntro =>
-      'Codex の実行環境では、ブリッジは Codex クライアントが使う JSON-RPC インターフェースである **`codex app-server`** に接続します。';
-
-  @override
-  String get settingsAboutAppServerSessions =>
-      'スマホでのチャットは、完全な Codex セッションとして扱われます。';
-
-  @override
-  String get settingsAboutAppServerRollout =>
-      'Codex は `~/.codex/sessions/` に JSONL の rollout ファイルを作成します。';
-
-  @override
-  String get settingsAboutAppServerHandoff =>
-      'スマホのスレッドをペアリング済みのデバイスで続けるには、DJL の「パソコンで続ける」を使います。';
-
-  @override
-  String get settingsAboutPairing => 'ペアリングとセキュリティ';
-
-  @override
-  String get settingsAboutPairingQr =>
-      '初めて接続するときは、ブリッジの **QR コード** をスキャンします。QR コードには中継サーバー、セッション、ペアリング済みデバイス、ブリッジの識別用公開鍵の情報が含まれています。';
-
-  @override
-  String get settingsAboutPairingAfter => '安全なハンドシェイクの後：';
-
-  @override
-  String get settingsAboutPairingTrusted =>
-      'スマホはブリッジを **信頼済みデバイス** として、OS の安全なストレージに保存します。';
-
-  @override
-  String get settingsAboutPairingIdentity => 'ブリッジはスマホの識別情報をローカルに保存します。';
-
-  @override
-  String get settingsAboutPairingReconnect =>
-      '保存済みの信頼済みデバイスは、スキャンし直さなくても再接続できます。';
-
-  @override
-  String get settingsAboutPairingRecovery =>
-      '信頼関係が変わったり、現在のセッションが見つからなかったりした場合も、QR コードで復旧できます。同じ中継サーバーが設定されていれば、ワンタイムコードでもペアリングできます。';
-
-  @override
-  String get settingsAboutEncryption => 'エンドツーエンド暗号化';
-
-  @override
-  String get settingsAboutEncryptionIntro =>
-      'ペアリング後、メッセージは暗号化されたエンベロープでやり取りされます。';
-
-  @override
-  String get settingsAboutCipher => '暗号方式';
-
-  @override
-  String get settingsAboutKeyDerivation => '鍵導出';
-
-  @override
-  String get settingsAboutKeyDerivationValue => 'HKDF-SHA256、方向ごとに別の鍵';
-
-  @override
-  String get settingsAboutKeyExchange => '鍵交換';
-
-  @override
-  String get settingsAboutKeyExchangeValue => 'X25519 一時鍵';
-
-  @override
-  String get settingsAboutIdentity => '識別情報';
-
-  @override
-  String get settingsAboutIdentityValue => 'Ed25519 署名';
-
-  @override
-  String get settingsAboutReplayProtection => 'リプレイ攻撃対策';
-
-  @override
-  String get settingsAboutReplayProtectionValue => '単調増加カウンター';
-
-  @override
-  String get settingsAboutCacheKey => 'スマホのキャッシュ鍵';
-
-  @override
-  String get settingsAboutCacheKeyValue => 'OS の安全なストレージで保護';
-
-  @override
-  String get settingsAboutEncryptionNote =>
-      'ここで説明しているのは **ペアリングデバイスモード** です。DJL Cloud は別のサービスで、アカウントの仕組みも別です。';
-
-  @override
-  String get settingsAboutGit => 'Git とワークスペース';
-
-  @override
-  String get settingsAboutGitIntro =>
-      'ブリッジは、ペアリング済みのデバイス上で Git コマンドをローカルに処理します：';
-
-  @override
-  String get settingsAboutGitRevert =>
-      'DJL は **ワークスペースの復元** にも対応しています。アシスタントの変更を取り消したいときは、逆パッチをプレビューして適用できます。変更を適用する前に確認内容をチェックしてください。';
-
-  @override
-  String get settingsAboutResilience => '接続の安定性';
-
-  @override
-  String get settingsAboutReconnect => '自動再接続では、上限付きのバックオフを使います。';
-
-  @override
-  String get settingsAboutReplay =>
-      '暗号化されたリプレイカーソルで、取りこぼしたイベントを復元できます。結果が不明な操作が、切断後に勝手に再送信されることはありません。';
-
-  @override
-  String get settingsAboutRuntimeDrop => 'スマホの接続が一時的に切れても、実行環境は作業を続けられます。';
-
-  @override
-  String get settingsAboutShutdown =>
-      'ブリッジは `SIGINT` と `SIGTERM` を受け取ると正常に終了します。';
-
-  @override
-  String get settingsAboutDesktop => 'デスクトップアプリとの連携';
-
-  @override
-  String get settingsAboutDesktopRollout =>
-      'Codex はスマホのスレッドを、ペアリング済みデバイス上のセッション rollout ファイルとして保存します。';
-
-  @override
-  String get settingsAboutDesktopHandoff =>
-      'デスクトップアプリは外部からの書き込みをすぐに反映しない場合があります。現在のスレッドを引き継ぐには、DJL の **パソコンで続ける** を使ってください。';
 
   @override
   String get settingsAboutDjl => 'DJL について';
@@ -2839,35 +2607,36 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsMitLicense => 'MIT ライセンス';
 
   @override
-  String get hostYourMac => 'あなたの Mac';
+  String get hostYourMac => 'あなたのパソコン';
 
   @override
-  String get hostUpdating => 'Mac の DJL をアップデートしています。完了するとこのスマホは再接続します。';
+  String get hostUpdating => 'パソコンの DJL をアップデートしています。完了するとこのスマホは再接続します。';
 
   @override
-  String get hostCheckingVersion => 'Mac の DJL のバージョンを確認中…';
+  String get hostCheckingVersion => 'パソコンの DJL のバージョンを確認中…';
 
   @override
   String hostNowVersion(String version) {
-    return 'Mac の DJL は $version になりました。';
+    return 'パソコンの DJL は $version になりました。';
   }
 
   @override
   String hostStillVersion(String version) {
-    return 'Mac の DJL はまだ $version です。すでに最新の可能性があります。';
+    return 'パソコンの DJL はまだ $version です。すでに最新の可能性があります。';
   }
 
   @override
-  String get hostConnectedFooter => 'チャットはエンドツーエンドで暗号化され、Mac の DJL に直接届きます。';
+  String get hostConnectedFooter =>
+      'Your chats reach DJL on your computer through the DJL relay, end-to-end encrypted. The relay cannot read them.';
 
   @override
-  String get hostReconnectFooter => '再接続するには、Mac で DJL を開いてください。';
+  String get hostReconnectFooter => '再接続するには、パソコンで DJL を開いてください。';
 
   @override
   String get hostDjlVersion => 'DJL のバージョン';
 
   @override
-  String get hostCheckFailedNow => '今は Mac を確認できませんでした。';
+  String get hostCheckFailedNow => '今はパソコンを確認できませんでした。';
 
   @override
   String get hostReconnecting => '再接続中…';
@@ -2876,14 +2645,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String get hostWakeScreen => '画面をオンにする';
 
   @override
-  String get hostWakeScreenDetail => 'DJL の実行中に Mac のディスプレイをオンにします。';
+  String get hostWakeScreenDetail => 'DJL の実行中にパソコンのディスプレイをオンにします。';
 
   @override
-  String get hostKeepAwake => 'Mac をスリープさせない';
+  String get hostKeepAwake => 'パソコンをスリープさせない';
 
   @override
   String get hostKeepAwakeDetail =>
-      'DJL を開いている間、Mac がスリープしないようにします。充電中の利用がおすすめです。';
+      'DJL を開いている間、パソコンがスリープしないようにします。充電中の利用がおすすめです。';
 
   @override
   String get hostUpdates => 'アップデート';
@@ -2892,7 +2661,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get hostUpdateDjl => 'DJL をアップデート';
 
   @override
-  String get hostUpdateDjlDetail => 'Mac に最新の DJL をインストールしてから再接続します。';
+  String get hostUpdateDjlDetail => 'パソコンに最新の DJL をインストールしてから再接続します。';
 
   @override
   String get hostNotConnected => '未接続';
@@ -2905,23 +2674,23 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String hostStatusLabel(String status) {
-    return 'Mac の DJL、$status';
+    return 'パソコンの DJL、$status';
   }
 
   @override
-  String get hostDjlOnYourMac => 'Mac の DJL';
+  String get hostDjlOnYourMac => 'パソコンの DJL';
 
   @override
-  String get hostUpdateTitle => 'Mac の DJL をアップデートしますか？';
+  String get hostUpdateTitle => 'パソコンの DJL をアップデートしますか？';
 
   @override
   String hostUpdateCurrent(String version) {
-    return 'Mac の DJL は $version です。';
+    return 'パソコンの DJL は $version です。';
   }
 
   @override
   String get hostUpdateBody =>
-      '最新バージョンをインストールするため、Mac の DJL が再起動します。このスマホは一瞬接続が切れますが、自動で再接続します。';
+      '最新バージョンをインストールするため、パソコンの DJL が再起動します。このスマホは一瞬接続が切れますが、自動で再接続します。';
 
   @override
   String get hostUpdate => 'アップデート';
@@ -2933,7 +2702,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get hostContinueTitle => 'パソコンで続けますか？';
 
   @override
-  String get hostContinueBody => 'このチャットを Mac の DJL で開きます。';
+  String get hostContinueBody => 'このチャットをパソコンの DJL で開きます。';
 
   @override
   String get hostContinue => '続ける';
@@ -2943,40 +2712,40 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get hostErrorUnsupported =>
-      'Mac の DJL はまだこの操作に対応していません。Mac の DJL をアップデートしてください。';
+      'パソコンの DJL はまだこの操作に対応していません。パソコンの DJL をアップデートしてください。';
 
   @override
   String get hostErrorRefused =>
-      'Mac がこの操作を拒否しました。Mac の DJL を確認してから、もう一度お試しください。';
+      'パソコンがこの操作を拒否しました。パソコンの DJL を確認してから、もう一度お試しください。';
 
   @override
   String get hostErrorUncertain =>
-      'うまくいったかどうか確認できませんでした。もう一度試す前に Mac を確認してください。';
+      'うまくいったかどうか確認できませんでした。もう一度試す前にパソコンを確認してください。';
 
   @override
-  String get hostCheckFailed => 'Mac を確認できませんでした。もう一度お試しください。';
+  String get hostCheckFailed => 'パソコンを確認できませんでした。もう一度お試しください。';
 
   @override
-  String get hostCheckingFirst => 'Mac を確認しています。少ししてからもう一度お試しください。';
+  String get hostCheckingFirst => 'パソコンを確認しています。少ししてからもう一度お試しください。';
 
   @override
-  String get hostConnectFirst => '先に Mac に接続してください。';
+  String get hostConnectFirst => '先にパソコンに接続してください。';
 
   @override
-  String get hostNotConfirmed => 'Mac でこの操作が確認されませんでした。もう一度試す前に確認してください。';
+  String get hostNotConfirmed => 'パソコンでこの操作が確認されませんでした。もう一度試す前に確認してください。';
 
   @override
-  String get hostOpenedOnMac => 'Mac の DJL で開きました。';
+  String get hostOpenedOnMac => 'パソコンの DJL で開きました。';
 
   @override
-  String get hostReconnectFirst => '先に Mac に再接続してください。';
+  String get hostReconnectFirst => '先にパソコンに再接続してください。';
 
   @override
   String get hostReachFailed =>
-      'Mac の DJL に接続できませんでした。DJL が開いているか確認してから、もう一度お試しください。';
+      'パソコンの DJL に接続できませんでした。DJL が開いているか確認してから、もう一度お試しください。';
 
   @override
-  String get hostWaking => 'Mac の画面をオンにしています。';
+  String get hostWaking => 'パソコンの画面をオンにしています。';
 
   @override
   String get hostPrefReadFailed => '保存済みの設定を読み込めませんでした。再試行してください。';
@@ -2985,7 +2754,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get hostPrefSaveFailed => 'この設定を保存できませんでした。以前の設定のままです。もう一度お試しください。';
 
   @override
-  String get hostPrefUnconfirmed => 'このスマホには保存しましたが、Mac ではまだ確認されていません。';
+  String get hostPrefUnconfirmed => 'このスマホには保存しましたが、パソコンではまだ確認されていません。';
 
   @override
   String get pushTitle => 'プッシュ通知';
@@ -3043,7 +2812,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get whatsNew100Files => 'グループチャットでファイルや写真を送れるようになりました。';
 
   @override
-  String get whatsNew100Mac => 'チャットは Mac の DJL に直接届きます。';
+  String get whatsNew100Mac => 'チャットはパソコンの DJL に直接届きます。';
 
   @override
   String get accountSomethingWrong => '問題が発生しました';
@@ -3252,7 +3021,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get attachmentsOpenFailed => 'このファイルを開けませんでした';
 
   @override
-  String get attachmentsCheckMac => 'Mac が接続されているか確認してから、もう一度お試しください。';
+  String get attachmentsCheckMac => 'パソコンが接続されているか確認してから、もう一度お試しください。';
 
   @override
   String get attachmentsImageUnshowable => 'この画像はここでは表示できません';
@@ -3376,7 +3145,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get authWelcomeTitle => 'DJL へようこそ';
 
   @override
-  String get authWelcomeSubtitle => 'アイデアも、チャットも、Mac も。\nすべて DJL で。';
+  String get authWelcomeSubtitle => 'アイデアも、チャットも、パソコンも。\nすべて DJL で。';
 
   @override
   String get authRetrySignInOptions => 'ログイン方法を再読み込み';
@@ -3394,10 +3163,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get authContinueWithEmail => 'メールアドレスで続ける';
 
   @override
-  String get authPairWithMac => 'Mac とペアリング';
+  String get authPairWithMac => 'パソコンとペアリング';
 
   @override
-  String get authNoMacHint => 'Mac がなくても、ログインすれば DJL Cloud でチャットできます。';
+  String get authNoMacHint => 'パソコンがなくても、ログインすれば DJL Cloud でチャットできます。';
 
   @override
   String get authTerms => '利用規約';
@@ -3632,7 +3401,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get workspaceBackupSaved => 'Mac にバックアップのチェックポイントを保存しました。';
+  String get workspaceBackupSaved => 'パソコンにバックアップのチェックポイントを保存しました。';
 
   @override
   String get workspaceNoLocalFolders => 'このデバイスから利用できるローカルフォルダはありません。';
@@ -3736,7 +3505,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get workspaceRestoreBody =>
-      '現在のワークスペースのファイルが置き換えられ、追跡されていないファイルは削除されます。復元する前に、影響を受けるファイルを確認してください。Mac は先にバックアップのチェックポイントを保存します。';
+      '現在のワークスペースのファイルが置き換えられ、追跡されていないファイルは削除されます。復元する前に、影響を受けるファイルを確認してください。パソコンは先にバックアップのチェックポイントを保存します。';
 
   @override
   String get workspaceNoAffectedFiles => '影響を受けるファイルはありません。';
@@ -3792,7 +3561,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get workspaceReloadFile => 'ファイルを再読み込み';
 
   @override
-  String get workspaceFilePathOnMac => 'Mac 上のファイルのパス';
+  String get workspaceFilePathOnMac => 'パソコン上のファイルのパス';
 
   @override
   String get workspaceSegmentText => 'テキスト';
@@ -3888,7 +3657,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get workspaceAddLocalFolder => 'ローカルフォルダを追加';
 
   @override
-  String get workspaceCreateFolderOnMac => 'Mac にフォルダを作成';
+  String get workspaceCreateFolderOnMac => 'パソコンにフォルダを作成';
 
   @override
   String get workspaceUse => '使用';
@@ -4400,7 +4169,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get goalsUnsupported =>
-      'この実行環境では目標を利用できません。Mac で Codex を更新し、目標を有効にしてください。';
+      'この実行環境では目標を利用できません。パソコンで Codex を更新し、目標を有効にしてください。';
 
   @override
   String get goalsEphemeral => '目標を使うには保存されたチャットが必要です。このチャットは一時的なものです。';
@@ -4518,7 +4287,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get groupsKindFile => 'ファイル';
 
   @override
-  String get groupsMacUnreachable => 'Mac に接続できませんでした。もう一度お試しください。';
+  String get groupsMacUnreachable => 'パソコンに接続できませんでした。もう一度お試しください。';
 
   @override
   String get groupsCreateFailed => 'グループを作成できませんでした。もう一度お試しください。';
@@ -4546,20 +4315,20 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get groupsSignInOnMac => '使うには Mac でログインしてください';
+  String get groupsSignInOnMac => '使うにはパソコンでログインしてください';
 
   @override
-  String get groupsUpdateMacTitle => 'Mac の DJL をアップデートしてください';
+  String get groupsUpdateMacTitle => 'パソコンの DJL をアップデートしてください';
 
   @override
   String get groupsUpdateMacBody =>
-      'グループチャットを使うには、Mac に最新の DJL が必要です。Mac でアップデートしてから戻ってきてください。';
+      'グループチャットを使うには、パソコンに最新の DJL が必要です。パソコンでアップデートしてから戻ってきてください。';
 
   @override
-  String get groupsConnectMacTitle => 'Mac に接続';
+  String get groupsConnectMacTitle => 'パソコンに接続';
 
   @override
-  String get groupsConnectMacBody => 'グループチャットは Mac に保存されています。接続するとここに表示されます。';
+  String get groupsConnectMacBody => 'グループチャットはパソコンに保存されています。接続するとここに表示されます。';
 
   @override
   String get groupsLoadFailed => 'グループを読み込めませんでした';
@@ -4589,17 +4358,17 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get groupsMacDidNotKeepFile => 'Mac にファイルが保存されませんでした。';
+  String get groupsMacDidNotKeepFile => 'パソコンにファイルが保存されませんでした。';
 
   @override
   String get groupsFileStillSending => 'このファイルはまだ送信中です。';
 
   @override
   String get groupsMacTimeout =>
-      'Mac から時間内に応答がありませんでした。Mac で DJL が開いているか確認してください。';
+      'パソコンから時間内に応答がありませんでした。パソコンで DJL が開いているか確認してください。';
 
   @override
-  String get groupsMacNotConnected => '現在、Mac に接続されていません。';
+  String get groupsMacNotConnected => '現在、パソコンに接続されていません。';
 
   @override
   String groupsRemoveAttachment(String name) {
@@ -4656,7 +4425,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get groupsAskEveryone => '全員に聞く';
 
   @override
-  String get groupsGroupGone => 'このグループは Mac 上にもうありません。';
+  String get groupsGroupGone => 'このグループはパソコン上にもうありません。';
 
   @override
   String groupsSayHelloPrompt(String everyone) {
@@ -4664,7 +4433,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get groupsReconnectingToMac => 'Mac に再接続中…';
+  String get groupsReconnectingToMac => 'パソコンに再接続中…';
 
   @override
   String groupsHeaderLabel(String name, int count) {
@@ -4684,7 +4453,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get groupsNothingToAdd => '付け加えることはありません';
 
   @override
-  String get groupsImageOnMac => 'Mac 上の画像';
+  String get groupsImageOnMac => 'パソコン上の画像';
 
   @override
   String get groupsRemovedAgent => '削除されたエージェント';
@@ -4723,7 +4492,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get groupsLetThemContinue => '続けさせる';
 
   @override
-  String get groupsOfflineHint => 'Mac に接続すると、メッセージがここに表示されます。';
+  String get groupsOfflineHint => 'パソコンに接続すると、メッセージがここに表示されます。';
 
   @override
   String get groupsLoadingMessages => 'メッセージを読み込み中';
@@ -4738,7 +4507,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get groupsAskEveryoneToSayHello => '全員にあいさつしてもらう';
 
   @override
-  String get groupsManageOnMac => 'エージェントの追加や削除は、Mac の DJL で行ってください。';
+  String get groupsManageOnMac => 'エージェントの追加や削除は、パソコンの DJL で行ってください。';
 
   @override
   String get groupsReady => '準備完了';
@@ -4977,4 +4746,808 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get workspaceUndoBinary => 'バイナリ、名前の変更、権限、シンボリックリンクの変更はここでは取り消せません。';
+
+  @override
+  String get aboutIntro =>
+      'DJL runs your AI agents (Claude, Codex, Cursor, Gemini and others) on **your own computer**. This phone is a remote for it.';
+
+  @override
+  String get aboutIntroNote =>
+      'Your projects, files and agent sessions stay on your computer. Some builds of this app can also use DJL Cloud, a hosted chat service with its own account.';
+
+  @override
+  String get aboutRouteTitle => 'How It Works';
+
+  @override
+  String get aboutRoutePhone => 'This phone';
+
+  @override
+  String get aboutRouteRelay => 'DJL relay';
+
+  @override
+  String get aboutRouteBridge => 'DJL bridge on your computer';
+
+  @override
+  String get aboutRouteServer => 'DJL server';
+
+  @override
+  String get aboutRouteAgents => 'Agent CLIs on your computer';
+
+  @override
+  String get aboutRouteViaEncrypted => 'end-to-end encrypted';
+
+  @override
+  String get aboutRouteViaLocal => 'on your computer';
+
+  @override
+  String aboutRouteHopLabel(String from, String to, String via) {
+    return '$from to $to, $via';
+  }
+
+  @override
+  String get aboutRouteNote =>
+      'Messages always go through the relay (`api.slcor.com` unless your computer names another), never over your local network. Your computer then sends prompts to the AI provider each agent uses, under that provider\'s terms.';
+
+  @override
+  String get aboutPairingTitle => 'Pairing';
+
+  @override
+  String get aboutPairingQr =>
+      'The QR code on your computer carries the relay address, a random session ID, your computer\'s public key and a one-time **pairing secret**. It expires after five minutes.';
+
+  @override
+  String get aboutPairingSecret =>
+      'The pairing secret is never sent to the relay and never saved. Phone and computer each prove they know it, so the relay cannot pair a device of its own or swap in its own key.';
+
+  @override
+  String get aboutPairingCode =>
+      'The ten-character code you can type instead is stretched with PBKDF2 (100,000 rounds). The relay only stores a lookup code derived from it.';
+
+  @override
+  String get aboutPairingTrust =>
+      'After pairing, both devices remember each other\'s public identity and reconnect without scanning again until you reset the pairing. A computer trusts one phone at a time.';
+
+  @override
+  String get aboutEncryptionTitle => 'End-to-End Encryption';
+
+  @override
+  String get aboutSpecKeyExchange => 'Key exchange';
+
+  @override
+  String get aboutSpecKeyExchangeValue => 'X25519, new keys for each session';
+
+  @override
+  String get aboutSpecIdentity => 'Identity';
+
+  @override
+  String get aboutSpecIdentityValue => 'Ed25519 signatures';
+
+  @override
+  String get aboutSpecKeys => 'Keys';
+
+  @override
+  String get aboutSpecKeysValue => 'HKDF-SHA256, one key per direction';
+
+  @override
+  String get aboutSpecCipher => 'Cipher';
+
+  @override
+  String get aboutSpecReplay => 'Replay protection';
+
+  @override
+  String get aboutSpecReplayValue =>
+      'Counters; replayed or out-of-order messages are rejected';
+
+  @override
+  String get aboutRelayTitle => 'What the Relay Can See';
+
+  @override
+  String get aboutRelayIntro =>
+      'The relay passes encrypted messages along. It cannot read prompts, answers, files, images, voice, terminal output, Git data or approvals, and it does not store your conversations. It can see:';
+
+  @override
+  String get aboutRelaySeesDevices => 'device IDs and public identity keys';
+
+  @override
+  String get aboutRelaySeesName => 'your computer\'s display name';
+
+  @override
+  String get aboutRelaySeesIp => 'IP addresses';
+
+  @override
+  String get aboutRelaySeesTraffic => 'message sizes and timing';
+
+  @override
+  String get aboutRelaySeesPresence =>
+      'when each device is online or offline, and when a pairing expires';
+
+  @override
+  String get aboutRelaySeesPushTokens => 'push tokens (Apple or Google)';
+
+  @override
+  String get aboutRelaySeesPushRouting =>
+      'for notifications: thread and turn IDs, and whether a task finished, failed or needs your answer';
+
+  @override
+  String get aboutRelaySeesRateLimits => 'rate-limit events';
+
+  @override
+  String aboutRelayHosting(String hosting) {
+    return 'Where the relay runs: $hosting';
+  }
+
+  @override
+  String get aboutNotificationsTitle => 'Notifications';
+
+  @override
+  String get aboutNotificationsBody =>
+      'When a task finishes or an agent needs an answer, you get a generic notification such as “DJL task finished”, with no prompt or answer in it. For a paired computer, this phone gives its push token to the computer over the encrypted channel, and the relay sends the notification through Apple or Google. For DJL Cloud, DJL Cloud sends it.';
+
+  @override
+  String get aboutCloudTitle => 'DJL Cloud';
+
+  @override
+  String get aboutCloudBody =>
+      'DJL Cloud is a separate hosted service with its own account (Apple, Google or email sign-in). Cloud conversations, files and usage are stored on DJL servers. They are encrypted in transit but not end to end, and they are sent on to the model provider that answers. Deleted conversations and accounts are erased after 30 days. With no device set up for notifications, DJL Cloud may email you when a task finishes.';
+
+  @override
+  String get aboutReportsTitle => 'Reporting an Answer';
+
+  @override
+  String get aboutReportsBody =>
+      'When you report an answer, its text (up to 20,000 characters), the agent\'s name, your reason and your note go to DJL Cloud for review. That includes answers from your own computer, and you do not need an account. Without an account, a hashed form of your IP address is used to limit how many reports can be sent.';
+
+  @override
+  String get aboutPhoneTitle => 'On This Phone';
+
+  @override
+  String get aboutPhoneKeys =>
+      'Keys and paired-computer details are kept in the system\'s secure storage.';
+
+  @override
+  String get aboutPhoneCache =>
+      'The chat history cache is encrypted with AES-256-GCM, with its key in that secure storage.';
+
+  @override
+  String get aboutPhoneVoice =>
+      'Voice input uses your phone\'s own speech recognition.';
+
+  @override
+  String get aboutPhoneNoAnalytics =>
+      'The app has no analytics, ads or crash reporting.';
+
+  @override
+  String get aboutGroupsTitle => 'Group Chats and Guests';
+
+  @override
+  String get aboutGroupsBody =>
+      'Group chats run on your computer like every other chat. A guest you invite joins one group from their DJL phone app with a five-minute code, over their own encrypted session to your computer. A guest sees only that group, not your other chats, files or settings, and the agents treat their messages as a visitor\'s.';
+
+  @override
+  String legalEffective(String date) {
+    return 'Effective date: $date';
+  }
+
+  @override
+  String legalOperator(String name, String address) {
+    return 'DJL is provided by $name, $address.';
+  }
+
+  @override
+  String get legalPrivacyScopeTitle => 'What This Policy Covers';
+
+  @override
+  String get legalPrivacyScopeBody =>
+      'This policy covers the DJL desktop app, this phone app, the DJL relay and DJL Cloud.';
+
+  @override
+  String get legalPrivacyComputerTitle => 'On Your Computer';
+
+  @override
+  String get legalPrivacyComputerBody =>
+      'Projects, files, task history, terminal output, settings and provider credentials stay on your computer. DJL has no analytics, usage tracking or crash reporter.\n\nThe desktop app makes these connections by itself:\n\n- an install count, once per install: a random install ID, app version, operating system, CPU architecture and update channel (Cloudflare records the country and briefly uses the IP address);\n- an update check to Alibaba Cloud OSS, then GitHub;\n- the DJL relay, while Remote is on;\n- DJL Cloud reachability and, when you are signed in, account status;\n- provider update checks to npm and Homebrew;\n- link icons from Google and DuckDuckGo.\n\nThese happen only when you use a feature: AI providers, DJL Cloud models, voice dictation (through ChatGPT transcription with your own Codex sign-in), the usage ring, MultiPost (to the platforms you signed in to), plugins, downloads from Hugging Face and tool vendors, and the in-app browser.\n\nReleases up to 0.5.13 sent usage telemetry to PostHog. It has since been removed.';
+
+  @override
+  String get legalPrivacyRelayTitle => 'The Relay';
+
+  @override
+  String legalPrivacyRelayBody(String hosting) {
+    return 'Messages between your phone and your computer are end-to-end encrypted. The relay passes them along and cannot read them.\n\nThe relay can see device IDs and public identity keys, your computer\'s display name, IP addresses, message sizes and timing, when each device is online or offline and when a pairing expires, push tokens, the thread and turn IDs and task state used for notifications, and rate-limit events.\n\nPairing is protected by a secret the relay never receives, so the relay cannot pair a device of its own.\n\nWhere the relay runs: $hosting';
+  }
+
+  @override
+  String get legalPrivacyNotificationsTitle => 'Notifications';
+
+  @override
+  String get legalPrivacyNotificationsBody =>
+      'When a task finishes or an agent needs an answer, you get a generic notification such as “DJL task finished”, with no prompt or answer in it. For a paired computer, this phone gives its push token to the computer over the encrypted channel, and the relay sends the notification through Apple (APNs) or Google (FCM). For DJL Cloud, DJL Cloud sends it.';
+
+  @override
+  String get legalPrivacyCloudTitle => 'DJL Cloud';
+
+  @override
+  String get legalPrivacyCloudBody =>
+      'DJL Cloud processes:\n\n- account information: name, email, account IDs and sign-in method (passwords are stored only as a hash);\n- session and device information: device or browser identifiers, user agent, sign-in IP address and timestamps;\n- content: prompts, uploaded files, answers and saved conversations;\n- usage and billing: credits, subscription status and transaction references. Stripe handles payment.\n\nPrompts and files are sent to the model provider that answers.';
+
+  @override
+  String get legalPrivacyReviewTitle => 'Human Review and Model Training';
+
+  @override
+  String legalPrivacyReviewBody(String practice) {
+    return '$practice';
+  }
+
+  @override
+  String get legalPrivacySharingTitle => 'Sharing';
+
+  @override
+  String legalPrivacySharingBody(String processors, String countries) {
+    return 'Information is shared with the service providers needed for the features you use: $processors. Content you share by link can be seen by anyone with the link. DJL may disclose information when the law requires it. DJL makes no promise about where data is stored. Processing countries: $countries';
+  }
+
+  @override
+  String get legalPrivacyReportsTitle => 'Reporting an Answer';
+
+  @override
+  String get legalPrivacyReportsBody =>
+      'When you report an answer, its text (up to 20,000 characters), the agent\'s name, your reason and your note go to DJL Cloud for review. That includes answers from your own computer, and you do not need an account. Without an account, a hashed form of your IP address is used to limit how many reports can be sent.';
+
+  @override
+  String get legalPrivacyRetentionTitle => 'Retention and Deletion';
+
+  @override
+  String legalPrivacyRetentionBody(String retention) {
+    return 'A deleted DJL Cloud account is disabled and signed out at once, then erased after 30 days; accounting records are anonymized rather than erased. Deleted conversations are erased after 30 days. Everything else: $retention';
+  }
+
+  @override
+  String get legalPrivacyChoicesTitle => 'Your Choices';
+
+  @override
+  String legalPrivacyChoicesBody(String process) {
+    return '- Turn Remote off in the desktop app\'s Settings → Remote.\n- Reset the trusted phone on the desktop.\n- Delete a DJL Cloud account in Settings → Account.\n- Privacy requests: $process\n- Contact `support@slcor.com`.';
+  }
+
+  @override
+  String get legalPrivacyChildrenTitle => 'Children';
+
+  @override
+  String get legalPrivacyChildrenBody =>
+      'DJL Cloud is intended for adults aged 18 and over.';
+
+  @override
+  String get legalPrivacyChangesTitle => 'Changes and Contact';
+
+  @override
+  String get legalPrivacyChangesBody =>
+      'Material changes are communicated where required. Questions: `support@slcor.com`.';
+
+  @override
+  String get legalTermsScopeTitle => 'What These Terms Cover';
+
+  @override
+  String get legalTermsScopeBody =>
+      'These terms cover the DJL desktop app, this phone app, the DJL relay and DJL Cloud. The apps\' source code is published under the MIT License. That licence governs the code; these terms govern the services DJL runs.';
+
+  @override
+  String get legalTermsAgentsTitle => 'Your Agents';
+
+  @override
+  String get legalTermsAgentsBody =>
+      'Agents run on your computer with your own provider accounts, under those providers\' terms. They can read and change files and run commands in the projects you open. Review what they propose before you approve it. You are responsible for what you ask them to do.';
+
+  @override
+  String get legalTermsRelayTitle => 'The Relay';
+
+  @override
+  String get legalTermsRelayBody =>
+      'The relay connects your devices and is offered as available. Message size and rate are limited, and a session can be revoked to stop abuse.';
+
+  @override
+  String get legalTermsAccountTitle => 'Your DJL Cloud Account';
+
+  @override
+  String get legalTermsAccountBody =>
+      'You must be 18 or over and legally able to accept these terms to use DJL Cloud. Keep your account details accurate and your credentials secure. If you think your account has been compromised, contact `support@slcor.com`.';
+
+  @override
+  String get legalTermsContentTitle => 'Your Content and AI Answers';
+
+  @override
+  String get legalTermsContentBody =>
+      'You keep your rights in what you submit, and you authorize DJL and the providers needed to deliver the features you use to process it for that purpose. AI answers can be inaccurate or incomplete, so review them before relying on them. DJL does not give professional legal, medical or financial advice. Do not submit passwords, payment-card numbers or government identifiers.\n\nDo not use DJL to break the law or others\' rights, spread malicious software, gain unauthorized access, exploit children, threaten others, interfere with service security, or get around account restrictions, usage limits or payment.';
+
+  @override
+  String get legalTermsBillingTitle => 'Plans, Credits and Payments';
+
+  @override
+  String legalTermsBillingBody(String billing) {
+    return 'Monthly plans renew until you cancel them in the billing portal. The price, included credits and taxes are shown before checkout. Credits measure DJL Cloud usage and are not money. Deleting an account does not cancel a subscription. $billing';
+  }
+
+  @override
+  String get legalTermsClosureTitle => 'Closing an Account';
+
+  @override
+  String get legalTermsClosureBody =>
+      'You can delete your DJL Cloud account in Settings → Account. It is disabled at once and erased after 30 days. Access can be suspended to deal with abuse, fraud, security threats or unpaid charges.';
+
+  @override
+  String get legalTermsDisputesTitle => 'Availability and Disputes';
+
+  @override
+  String legalTermsDisputesBody(String law) {
+    return 'The service is provided as available. Rights that cannot legally be excluded remain. Governing law: $law. Contact `support@slcor.com` first to resolve a dispute.';
+  }
+
+  @override
+  String get legalTermsChangesTitle => 'Changes and Contact';
+
+  @override
+  String get legalTermsChangesBody =>
+      'Changes to these terms are communicated as required. Questions: `support@slcor.com`.';
+
+  @override
+  String get supportIntro =>
+      'For help with DJL, email us or open an issue on GitHub. Report security problems privately, never in a public issue.';
+
+  @override
+  String get supportEmailTitle => 'Email support';
+
+  @override
+  String get supportEmailCopied =>
+      'No mail app opened. The address support@slcor.com is copied.';
+
+  @override
+  String get supportIssuesTitle => 'Report a problem on GitHub';
+
+  @override
+  String get supportIssuesSubtitle =>
+      'Issues are public. Leave out private details.';
+
+  @override
+  String get supportSecurityTitle => 'Report a security issue privately';
+
+  @override
+  String get supportSecuritySubtitle =>
+      'GitHub private vulnerability reporting';
+
+  @override
+  String get usageWindowFiveHours => '5時間';
+
+  @override
+  String get usageWindowCurrent => '現在';
+
+  @override
+  String usageResetsInDaysHours(int days, int hours) {
+    return '$days日$hours時間後にリセット';
+  }
+
+  @override
+  String usageResetsInHoursMinutes(int hours, int minutes) {
+    return '$hours時間$minutes分後にリセット';
+  }
+
+  @override
+  String usageResetsInMinutes(int minutes) {
+    return '$minutes分後にリセット';
+  }
+
+  @override
+  String get usageResetsSoon => 'まもなくリセット';
+
+  @override
+  String get usageMainAccount => 'メインアカウント';
+
+  @override
+  String get usageInUse => '使用中';
+
+  @override
+  String get usageStatusSignedIn => 'ログイン済み';
+
+  @override
+  String get usageStatusNotSignedIn => '未ログイン';
+
+  @override
+  String get usageStatusUnsupported => '非対応';
+
+  @override
+  String get usageStatusUnavailable => '利用不可';
+
+  @override
+  String get usageNoLimitData => '上限データなし';
+
+  @override
+  String usageSource(String source) {
+    return '使用量の取得元：$source';
+  }
+
+  @override
+  String usageCredits(String credits) {
+    return '利用可能なクレジット $credits';
+  }
+
+  @override
+  String get usageAccountsFooter => 'パソコンでログインしているすべての AI サブスクリプション。';
+
+  @override
+  String get usageMakeActive => '使用中にする';
+
+  @override
+  String get usageSignInOnComputer => 'パソコンでログイン';
+
+  @override
+  String get usageFinishSignIn => 'パソコンでログインを完了してください。';
+
+  @override
+  String get usageOpenOnComputerFailed =>
+      'パソコンで DJL を開けませんでした。パソコンで DJL を開いてログインしてください。';
+
+  @override
+  String get usageMakeActiveFailed => 'アカウントを切り替えられませんでした。もう一度お試しください。';
+
+  @override
+  String get usageLineCredits => 'クレジット';
+
+  @override
+  String get usageLineOnDemand => '従量課金';
+
+  @override
+  String get usageLineExtraUsage => '追加使用量';
+
+  @override
+  String usageLineHours(String count) {
+    return '$count 時間';
+  }
+
+  @override
+  String usageLineDays(String count) {
+    return '$count 日';
+  }
+
+  @override
+  String usageLineRemaining(String amount) {
+    return '残り $amount';
+  }
+
+  @override
+  String usageLineOfRemaining(String amount, String total) {
+    return '残り $amount（全 $total）';
+  }
+
+  @override
+  String usageLineTokens(String count) {
+    return '$count トークン';
+  }
+
+  @override
+  String usageLineSessions(String count) {
+    return '最近のセッション $count 件';
+  }
+
+  @override
+  String get usageLineOneSession => '最近のセッション 1 件';
+
+  @override
+  String get desktopFeatureNeedsUpdate => 'この機能を使うにはパソコンの DJL を更新してください';
+
+  @override
+  String composerPopupGroupSuggested(String provider) {
+    return '$provider 向け';
+  }
+
+  @override
+  String get composerPopupGroupBuiltIn => '組み込み';
+
+  @override
+  String get composerPopupGroupClaude => 'Claude';
+
+  @override
+  String get composerPopupGroupCodex => 'Codex';
+
+  @override
+  String get composerPopupGroupShared => '共有';
+
+  @override
+  String get composerPopupGroupOtherSkills => 'その他のスキル';
+
+  @override
+  String get composerPopupGroupAgents => 'エージェント';
+
+  @override
+  String get composerPopupGroupPlugins => 'プラグイン';
+
+  @override
+  String get composerPopupGroupMcp => 'MCP';
+
+  @override
+  String get composerPopupGroupServers => 'サーバー';
+
+  @override
+  String get composerPopupGroupSubagents => 'サブエージェント';
+
+  @override
+  String get composerPopupGroupFiles => 'ファイル';
+
+  @override
+  String get composerPopupGroupCommands => 'コマンド';
+
+  @override
+  String get composerPopupGroupModels => 'モデル';
+
+  @override
+  String get composerPopupSourcePlugin => 'プラグイン';
+
+  @override
+  String get composerPopupSourceProject => 'プロジェクト';
+
+  @override
+  String get composerPopupSourcePersonal => '個人';
+
+  @override
+  String get composerPopupSourceSubagent => 'サブエージェントに委任';
+
+  @override
+  String get composerPopupTierApproveEach => '毎回承認';
+
+  @override
+  String get composerPopupTierFull => 'フル';
+
+  @override
+  String get composerPopupTierReadOnly => '読み取り専用';
+
+  @override
+  String composerPopupMcpServerOf(String plugin) {
+    return '$plugin MCP サーバー';
+  }
+
+  @override
+  String get composerPopupCommandClear => '新しいチャットを始める';
+
+  @override
+  String get composerPopupCommandModel => 'このチャットのモデルを切り替える';
+
+  @override
+  String get composerPopupCommandPlan => 'このチャットをプランモードにする';
+
+  @override
+  String get composerPopupCommandDefault => '通常のチャットモードに戻す';
+
+  @override
+  String get composerPopupCommandFast => '高速モードのオン・オフ';
+
+  @override
+  String get composerPopupCommandFork => '新しいチャットで続ける';
+
+  @override
+  String get composerPopupLoading => '読み込み中…';
+
+  @override
+  String get composerPopupEmpty => '一致する項目がありません';
+
+  @override
+  String get composerPopupError => 'パソコンから読み込めませんでした。タップして再試行。';
+
+  @override
+  String get composerPopupSearchFiles => '入力してファイルを検索';
+
+  @override
+  String get multipostMenuItem => 'SNS に投稿';
+
+  @override
+  String get multipostTextHint => '何を投稿しますか？';
+
+  @override
+  String get multipostAddVideo => '動画を選ぶ';
+
+  @override
+  String get multipostAccountsFrom => 'アカウントの取得元';
+
+  @override
+  String multipostScheduledFor(String time) {
+    return '$time に投稿されます。その時刻はパソコンの DJL を開いたままにしてください。';
+  }
+
+  @override
+  String get multipostScheduleInPast => 'これからの時刻を選んでください。';
+
+  @override
+  String multipostUploading(int percent) {
+    return 'アップロード中 $percent%';
+  }
+
+  @override
+  String get multipostCancelUpload => 'アップロードをキャンセル';
+
+  @override
+  String get multipostConnectOnComputer => 'パソコンでアカウントを接続';
+
+  @override
+  String get multipostConnectOnComputerBody =>
+      'パソコンの DJL で SNS アカウントにログインすると、ここに表示されます。';
+
+  @override
+  String get multipostOpenAccounts => 'パソコンで開く';
+
+  @override
+  String get multipostFinishOnComputer => 'パソコンで完了してください';
+
+  @override
+  String get multipostOffline => 'パソコンがオフラインです。投稿にはパソコンが必要です。';
+
+  @override
+  String get multipostDesktopClosed => '投稿するにはパソコンで DJL を開いてください。';
+
+  @override
+  String get multipostTooLarge => 'このファイルは 100 MB を超えています。小さいものを選んでください。';
+
+  @override
+  String get multipostUnsupportedFile => '写真か動画を選んでください。';
+
+  @override
+  String get multipostHeicUnsupported =>
+      'この写真形式はこのスマホから投稿できません。JPEG か PNG を選んでください。';
+
+  @override
+  String multipostQueued(String name) {
+    return '$name への投稿を待っています…';
+  }
+
+  @override
+  String get multipostCheckAgain => 'もう一度確認';
+
+  @override
+  String get multipostWhyPermission => 'この投稿はもう承認されていません。「再試行」を押してください。';
+
+  @override
+  String get multipostAutopilot => 'オートパイロット';
+
+  @override
+  String multipostAutopilotTitle(String name) {
+    return '$name のオートパイロットをオンにしますか？';
+  }
+
+  @override
+  String get multipostAutopilotBody => 'エージェントが毎回確認せずにこのアカウントへ投稿できます。';
+
+  @override
+  String multipostAutopilotDaily(int count) {
+    return '1 日あたり最大 $count 件';
+  }
+
+  @override
+  String get multipostAutopilotExpiry => '30 日後に自動でオフになります';
+
+  @override
+  String get multipostAutopilotOnBadge => 'オートパイロット オン';
+
+  @override
+  String get multipostCardTitle => '投稿の準備ができました';
+
+  @override
+  String get multipostCardPost => '投稿';
+
+  @override
+  String get multipostCardWaiting => '「投稿」を押すまで何も送信されません。';
+
+  @override
+  String get multipostCardReviewOnComputer =>
+      'この投稿にはスマホで表示できない内容があります。パソコンで確認して投稿してください。';
+
+  @override
+  String get multipostDraftChanged => 'この投稿はパソコンで変更されました。最新版を表示しています。';
+
+  @override
+  String get multipostDontPost => '投稿しない';
+
+  @override
+  String get multipostTryAgain => '再試行';
+
+  @override
+  String get multipostNow => '今すぐ';
+
+  @override
+  String get multipostTitle => 'SNS に投稿';
+
+  @override
+  String get multipostAddMedia => '写真や動画を追加';
+
+  @override
+  String get multipostPostTo => '投稿先';
+
+  @override
+  String get multipostResults => '投稿結果';
+
+  @override
+  String get multipostPostNow => '今すぐ投稿';
+
+  @override
+  String get multipostSchedule => '公開を予約';
+
+  @override
+  String multipostWarnTooLong(String name, int count) {
+    return '$name の文字数上限を $count 文字超えています。短くしないと $name で切れる場合があります。';
+  }
+
+  @override
+  String multipostWarnTooManyTags(String name, int count) {
+    return '$name のハッシュタグは $count 個までです。投稿が拒否されないよう、いくつか減らしてください。';
+  }
+
+  @override
+  String multipostSkippedNeedsVideo(String name) {
+    return '$name はスキップされました：動画が必要です。';
+  }
+
+  @override
+  String multipostSkippedNeedsMedia(String name) {
+    return '$name はスキップされました：写真か動画が必要です。';
+  }
+
+  @override
+  String multipostSkippedUnsupported(String name) {
+    return '$name はスキップされました：記事またはポッドキャスト専用です。詳細エディターを使ってください。';
+  }
+
+  @override
+  String multipostPosting(String name) {
+    return '$name に投稿しています…';
+  }
+
+  @override
+  String multipostPosted(String name) {
+    return '$name に投稿されました。';
+  }
+
+  @override
+  String multipostScheduledLine(String name, String time) {
+    return '$name への投稿を予約しました：$time。その時刻は DJL を開いたままにしてください。';
+  }
+
+  @override
+  String multipostNeedsYou(String name) {
+    return '$name の投稿は確認が必要です。';
+  }
+
+  @override
+  String multipostFailed(String name) {
+    return '$name に投稿できませんでした。';
+  }
+
+  @override
+  String multipostUndo(String name, int count) {
+    return '$count 秒後に $name へ投稿します…';
+  }
+
+  @override
+  String multipostRetrying(String name, int count) {
+    return '接続が切れました。$count 秒後に $name へもう一度投稿します…';
+  }
+
+  @override
+  String get multipostViewIt => '投稿を見る';
+
+  @override
+  String get multipostWhyLimit =>
+      'このアカウントは今日のオートパイロット上限に達しました。「アカウント」で上限を上げるか、明日もう一度お試しください。';
+
+  @override
+  String get multipostWhyAccount => 'このアカウントはもう一度ログインが必要です。';
+
+  @override
+  String get multipostWhyConnection =>
+      '投稿中に DJL の接続が切れました。インターネットを確認して、もう一度お試しください。';
+
+  @override
+  String get multipostWhyClosed =>
+      '投稿が終わる前に投稿ウィンドウが閉じました。ウィンドウを開いたまま、もう一度お試しください。';
+
+  @override
+  String get multipostWhyMedia => '写真または動画を追加できませんでした。もう一度試すか、別のファイルをお使いください。';
+
+  @override
+  String get multipostWhyUnknown => '投稿中に問題が発生しました。もう一度お試しください。';
+
+  @override
+  String get multipostAutopilotTurnOn => 'オートパイロットをオンにする';
 }

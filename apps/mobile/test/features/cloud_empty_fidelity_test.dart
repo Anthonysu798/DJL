@@ -87,7 +87,7 @@ void main() {
           page.boundary,
           Offset(navigation.center.dx, toolbar.bottom + 6),
         );
-        expect(below.toARGB32(), DjlColors.light.surface.toARGB32());
+        expect(below.toARGB32(), DjlColors.light.canvas.toARGB32());
         final disc = await pixelAt(
           tester,
           page.boundary,
@@ -257,4 +257,13 @@ void main() {
       variant: TargetPlatformVariant.only(TargetPlatform.iOS),
     );
   }
+
+  testWidgets('Cloud chat never claims end-to-end encryption', (tester) async {
+    await showEmpty(tester);
+    expect(
+      find.text('Chats with your computer are end-to-end encrypted'),
+      findsNothing,
+    );
+    expect(find.textContaining('end-to-end', findRichText: true), findsNothing);
+  });
 }

@@ -1,9 +1,9 @@
 import 'dart:async';
+import '../../../core/design/djl_haptics.dart';
 import 'dart:math' as math;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import '../../../core/presentation/djl_glass.dart';
 import '../../chat/presentation/assistant_code_block.dart';
@@ -53,7 +53,7 @@ class DesktopPlanAccessory extends StatelessWidget {
           radius: 999,
           child: TextButton(
             onPressed: () {
-              unawaited(HapticFeedback.lightImpact());
+              unawaited(DjlHaptics.tap());
               onTap();
             },
             style: TextButton.styleFrom(
@@ -613,7 +613,7 @@ class _DesktopPlanResultCardState extends State<DesktopPlanResultCard> {
   Future<void> _implement() async {
     final action = widget.onImplement;
     if (action == null || _implementing || _started) return;
-    unawaited(HapticFeedback.lightImpact());
+    unawaited(DjlHaptics.tap());
     setState(() => _implementing = true);
     try {
       final accepted = await action();
@@ -664,7 +664,7 @@ class _DesktopPlanResultCardState extends State<DesktopPlanResultCard> {
                   useNativeView: false,
                   child: TextButton(
                     onPressed: () {
-                      unawaited(HapticFeedback.lightImpact());
+                      unawaited(DjlHaptics.tap());
                       setState(() => _expanded = !_expanded);
                     },
                     style: TextButton.styleFrom(

@@ -272,7 +272,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text('Connect to your Mac'), findsOneWidget);
+    expect(find.text('Connect to your computer'), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 
@@ -288,7 +288,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text('Update DJL on your Mac'), findsOneWidget);
+    expect(find.text('Update DJL on your computer'), findsOneWidget);
   });
 
   testWidgets('attachments show on messages and open a preview', (

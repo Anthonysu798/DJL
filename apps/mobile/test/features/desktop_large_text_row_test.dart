@@ -28,10 +28,10 @@ void main() {
             await tester.pumpAndSettle();
             final height = tester.getSize(row).height;
             expect(tester.getSemantics(row).rect.height, closeTo(height, .5));
-            expect(height, greaterThanOrEqualTo(50));
-            // Native source measures50pt at default and63.333pt at maximum.
-            // The test font may be smaller;it must not add source-absent spacing.
-            expect(height, lessThanOrEqualTo(maximum ? 64.333 : 50.5));
+            expect(height, greaterThanOrEqualTo(46));
+            // The redesigned row has a 46pt minimum at default and must stay
+            // within 63.333pt at maximum; it must not add extra spacing.
+            expect(height, lessThanOrEqualTo(maximum ? 64.333 : 46.5));
           } finally {
             await finishDraft(tester, f.desktop);
             semantics.dispose();

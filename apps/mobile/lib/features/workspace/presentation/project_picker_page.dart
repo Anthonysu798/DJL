@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import '../../../core/presentation/djl_dialog.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../../core/presentation/djl_glass.dart';
 import '../../desktop/domain/desktop_overview.dart';
@@ -16,13 +17,11 @@ Future<String?> showProjectPicker(
   BuildContext context, {
   required ProjectRepository repository,
   String? initialPath,
-}) => showModalBottomSheet<String>(
+}) => showDjlSheet<String>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
   showDragHandle: true,
-  clipBehavior: Clip.antiAlias,
-  backgroundColor: DjlColors.of(context).surface,
   builder: (_) => FractionallySizedBox(
     heightFactor: .96,
     child: ProjectPickerPage(repository: repository, initialPath: initialPath),

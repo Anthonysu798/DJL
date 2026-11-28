@@ -37,7 +37,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.pageBack();
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Pair with a Mac'));
+      await tester.tap(find.text('Pair with a computer'));
       await tester.pumpAndSettle();
       await securePairingEntry(tester);
       await tester.enterText(

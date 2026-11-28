@@ -105,29 +105,24 @@ void main() {
             find.byType(DesktopComposerAttachments),
           )
           .controller;
-      Future<void> context(String kind, String item, {String? query}) async {
-        await tester.tap(find.byTooltip('Composer options'));
+      // Types a trigger into the composer and picks a row from the pop-up.
+      Future<void> context(String trigger, String item) async {
+        final field = find.byKey(const Key('desktop_composer'));
+        final current = tester.widget<TextField>(field).controller!.text;
+        await tester.enterText(field, '$current$trigger');
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Add desktop context'));
-        await tester.pumpAndSettle();
-        if (kind != 'Skills') {
-          await tester.tap(find.text(kind));
-          await tester.pumpAndSettle();
-        }
-        if (query != null) {
-          await tester.enterText(
-            find.byKey(const Key('desktop_context_search')),
-            query,
-          );
-        }
-        await waitFor(tester, () => find.text(item).evaluate().isNotEmpty);
-        await tester.tap(find.text(item));
+        final row = find.descendant(
+          of: find.byKey(const Key('composer_popup')),
+          matching: find.text(item),
+        );
+        await waitFor(tester, () => row.evaluate().isNotEmpty);
+        await tester.tap(row.first);
         await tester.pumpAndSettle();
       }
 
-      await context('Skills', 'qa-review');
-      await context('Plugins', 'QA tools');
-      await context('Files', 'hello.txt', query: 'hello');
+      await context(r'$qa', 'qa-review');
+      await context('@QA', 'QA tools');
+      await context('@hello', 'hello.txt');
       expect(composer.contexts, hasLength(3));
       await tester.enterText(
         find.byKey(const Key('desktop_composer')),

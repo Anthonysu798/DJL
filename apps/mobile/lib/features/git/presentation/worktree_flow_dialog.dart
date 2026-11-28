@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../core/presentation/djl_dialog.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../desktop/presentation/worktree_flow_controller.dart';
 import '../domain/git_creation_review.dart';
@@ -115,7 +116,7 @@ class _WorktreeFlowDialogState extends State<WorktreeFlowDialog> {
     if (!_top || !_flow.isCurrent) return false;
     return await showDialog<bool>(
           context: context,
-          builder: (dialog) => AlertDialog(
+          builder: (dialog) => DjlAlertDialog(
             title: Text(review.title),
             content: Text(review.message),
             scrollable: true,
@@ -162,7 +163,7 @@ class _WorktreeFlowDialogState extends State<WorktreeFlowDialog> {
     } else if (_flow.isCurrent && _flow.error != null) {
       await showDialog<void>(
         context: context,
-        builder: (dialog) => AlertDialog(
+        builder: (dialog) => DjlAlertDialog(
           title: Text(_flow.errorTitle ?? _title),
           content: Text(_flow.error!),
           scrollable: true,

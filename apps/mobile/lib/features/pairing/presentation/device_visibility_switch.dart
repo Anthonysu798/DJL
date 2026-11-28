@@ -1,6 +1,6 @@
 import 'dart:async';
+import '../../../core/design/djl_haptics.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 class DeviceVisibilitySwitch extends StatefulWidget {
   const DeviceVisibilitySwitch({
@@ -32,7 +32,7 @@ class _DeviceVisibilitySwitchState extends State<DeviceVisibilitySwitch>
 
   void _propose(bool next) {
     if (!isInteractive || next == widget.value) return;
-    unawaited(HapticFeedback.lightImpact());
+    unawaited(DjlHaptics.tap());
     widget.onChanged!(next);
   }
 

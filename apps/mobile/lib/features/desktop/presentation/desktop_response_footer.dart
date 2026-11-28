@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../../core/design/djl_haptics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -56,7 +57,7 @@ class _DesktopResponseFooterState extends State<DesktopResponseFooter> {
     if (!mounted || generation != _generation || widget.readText() != text) {
       return;
     }
-    unawaited(HapticFeedback.lightImpact());
+    unawaited(DjlHaptics.tap());
     setState(() => _copied = true);
     _timer = Timer(const Duration(milliseconds: 1500), () {
       if (mounted) setState(() => _copied = false);

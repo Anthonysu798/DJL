@@ -444,7 +444,7 @@ void main() {
       expect(find.text('Welcome to DJL'), findsOneWidget);
       await tester.pump(const Duration(seconds: 60));
       expect(find.text("What's New"), findsNothing);
-      await tester.tap(find.text('Pair with a Mac'));
+      await tester.tap(find.text('Pair with a computer'));
       await tester.pumpAndSettle();
       expect(find.text('Connect to DJL Desktop'), findsOneWidget);
       await showNotice(tester);

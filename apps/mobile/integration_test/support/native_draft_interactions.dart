@@ -24,13 +24,21 @@ Future<void> tapNativeDraftPanelScrim(WidgetTester tester) async {
   await tester.tapAt(visible.center);
 }
 
+/// Taps the label of the drawer's New chat button (it replaced the footer
+/// Chat button), the way a finger lands on it.
 Future<void> tapNativeDraftFooterChat(WidgetTester tester) async {
   final menu = find.descendant(
     of: _draftDrawer(),
     matching: find.byType(DesktopNavigationMenu),
   );
   final chat = find
-      .descendant(of: menu, matching: find.text('Chat'))
+      .descendant(
+        of: find.descendant(
+          of: menu,
+          matching: find.byKey(const Key('navigation.newChat')),
+        ),
+        matching: find.text('New chat'),
+      )
       .hitTestable();
   await tester.tap(chat);
 }

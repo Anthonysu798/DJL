@@ -2,7 +2,10 @@ import 'dart:math' as math;
 import 'dart:ui' show SemanticsRole;
 import 'package:flutter/material.dart';
 
+import '../../../core/design/djl_haptics.dart';
 import '../../../core/design/djl_icons.dart';
+import '../../../core/design/djl_tokens.dart';
+import '../../../core/presentation/djl_control_surface.dart';
 import '../../../core/presentation/djl_glass_menu.dart';
 import '../../../l10n/l10n.dart';
 
@@ -38,6 +41,7 @@ Future<T?> showDesktopComposerPopover<T>({
   if (button is! RenderBox || overlay is! RenderBox || !button.hasSize) {
     return null;
   }
+  DjlHaptics.tap();
   onOpened?.call();
   return navigator.push<T>(
     _ComposerOptionsRoute<T>(
@@ -54,6 +58,11 @@ Future<T?> showDesktopComposerPopover<T>({
 }
 
 /// The composer's menu stays above its button and the current keyboard.
+///
+/// It takes the page's Material entries ([PopupMenuItem],
+/// [CheckedPopupMenuItem], [PopupMenuDivider]) and draws them as glass menu
+/// rows: a leading icon for every option and a check on the right for the
+/// toggles that are on.
 class DesktopComposerOptionsMenu extends StatelessWidget {
   const DesktopComposerOptionsMenu({
     super.key,
@@ -65,6 +74,15 @@ class DesktopComposerOptionsMenu extends StatelessWidget {
   final VoidCallback onOpened;
   final ValueChanged<String> onSelected;
   final PopupMenuItemBuilder<String> itemBuilder;
+
+  static const _icons = {
+    'photo': DjlIcons.image,
+    'camera': DjlIcons.camera,
+    'context': DjlIcons.desktop,
+    'post': DjlIcons.socialPost,
+    'plan': DjlIcons.checklist,
+    'fast': DjlIcons.quick,
+  };
 
   @override
   Widget build(BuildContext context) => IconButton(
@@ -78,14 +96,317 @@ class DesktopComposerOptionsMenu extends StatelessWidget {
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
     ),
     onPressed: () async {
-      final value = await showDesktopComposerMenu(
+      final items = itemBuilder(context);
+      final value = await showDesktopComposerPopover<String>(
         context: context,
-        items: itemBuilder(context),
         onOpened: onOpened,
+        builder: (menuContext) => SizedBox(
+          key: const Key('composer.options.popover'),
+          width: DesktopMenuPanel.width,
+          child: DesktopMenuPanel(
+            label: MaterialLocalizations.of(menuContext).popupMenuLabel,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final item in items)
+                  if (item is PopupMenuItem<String>)
+                    DesktopMenuRow(
+                      buttonKey: ValueKey('composer.option.${item.value}'),
+                      leading: switch (_icons[item.value]) {
+                        final icon? => Icon(icon, size: 20),
+                        null => null,
+                      },
+                      title: item.child ?? const SizedBox.shrink(),
+                      check: item is CheckedPopupMenuItem<String>
+                          ? item.checked
+                          : null,
+                      toggle: item is CheckedPopupMenuItem<String>,
+                      onPressed: item.enabled && item.value != null
+                          ? () {
+                              if (!menuContext.mounted ||
+                                  ModalRoute.of(menuContext)?.isCurrent !=
+                                      true) {
+                                return;
+                              }
+                              item is CheckedPopupMenuItem<String>
+                                  ? DjlHaptics.selection()
+                                  : DjlHaptics.tap();
+                              Navigator.pop(menuContext, item.value);
+                            }
+                          : null,
+                    )
+                  else if (item is PopupMenuDivider)
+                    const DesktopMenuDivider(),
+              ],
+            ),
+          ),
+        ),
       );
       if (value != null) onSelected(value);
     },
   );
+}
+
+/// The floating glass panel every composer popover sits on: liquid glass
+/// (solid when Liquid Glass is off), rows inset by [padding] so their
+/// pressed fill is concentric with the panel's corners, and a scroll view
+/// so a large text size or a raised keyboard never clips a row.
+class DesktopMenuPanel extends StatelessWidget {
+  const DesktopMenuPanel({super.key, required this.child, this.label});
+  final Widget child;
+  final String? label;
+
+  static const double radius = 22, padding = 6, width = 264;
+
+  @override
+  Widget build(BuildContext context) => DjlGlassPanel(
+    clear: true,
+    radius: radius,
+    child: Semantics(
+      scopesRoute: true,
+      namesRoute: label != null,
+      explicitChildNodes: true,
+      label: label,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(padding),
+        child: child,
+      ),
+    ),
+  );
+}
+
+/// A small muted heading over a group of rows, aligned with the icon column.
+class DesktopMenuSectionLabel extends StatelessWidget {
+  const DesktopMenuSectionLabel(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+    child: Semantics(
+      header: true,
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          fontSize: 13,
+          height: 1.25,
+          fontWeight: FontWeight.w500,
+          color: DjlColors.of(context).inkMuted,
+        ),
+      ),
+    ),
+  );
+}
+
+/// A hairline between groups of rows.
+class DesktopMenuDivider extends StatelessWidget {
+  const DesktopMenuDivider({super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: .8,
+    margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+    color: DjlColors.of(context).ink.withValues(alpha: .1),
+  );
+}
+
+/// One row of a composer popover, on one grid: a leading column of
+/// [leadingWidth], the title (and optional [subtitle]) column, then the
+/// trailing column for a muted [value], a [chevron] or a check.
+///
+/// [check] null leaves no check column; false reserves it, so every row of
+/// a picker lines up; true shows the ink check.
+class DesktopMenuRow extends StatelessWidget {
+  const DesktopMenuRow({
+    super.key,
+    this.buttonKey,
+    required this.title,
+    required this.onPressed,
+    this.leading,
+    this.leadingWidth = 20,
+    this.subtitle,
+    this.value,
+    this.check,
+    this.toggle = false,
+    this.chevron,
+    this.trailing,
+  });
+
+  /// The key on the row's button, which tests and captured callbacks use.
+  final Key? buttonKey;
+  final Widget title;
+  final VoidCallback? onPressed;
+  final Widget? leading;
+  final double leadingWidth;
+  final String? subtitle;
+  final String? value;
+  final bool? check;
+
+  /// Announces [check] as an on/off state rather than a selection.
+  final bool toggle;
+  final IconData? chevron;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = DjlColors.of(context);
+    final text = Theme.of(context).textTheme.bodyLarge;
+    final enabled = onPressed != null;
+    final muted = enabled ? colors.inkMuted : colors.inkFaint;
+    // At large text sizes a trailing value would squeeze the title into a
+    // sliver, so it moves under the title instead.
+    final stacked = MediaQuery.textScalerOf(context).scale(16) > 24;
+    final detail = [?subtitle, if (stacked) ?value];
+    final valueStyle = TextStyle(
+      fontSize: 15,
+      fontWeight: FontWeight.w400,
+      letterSpacing: 0,
+      color: muted,
+    );
+    Widget labels(List<String> lines) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        title,
+        if (lines.isNotEmpty) ...[
+          const SizedBox(height: 2),
+          for (final line in lines)
+            Text(
+              line,
+              style: TextStyle(
+                fontSize: 13,
+                height: 1.3,
+                fontWeight: FontWeight.w400,
+                letterSpacing: 0,
+                color: muted,
+              ),
+            ),
+        ],
+      ],
+    );
+    return MergeSemantics(
+      child: Semantics(
+        selected: toggle ? null : check == true,
+        checked: toggle ? check == true : null,
+        child: TextButton(
+          key: buttonKey,
+          onPressed: onPressed,
+          style: ButtonStyle(
+            foregroundColor: WidgetStateProperty.resolveWith(
+              (states) => states.contains(WidgetState.disabled)
+                  ? colors.inkFaint
+                  : colors.ink,
+            ),
+            iconColor: WidgetStateProperty.resolveWith(
+              (states) => states.contains(WidgetState.disabled)
+                  ? colors.inkFaint
+                  : colors.ink,
+            ),
+            overlayColor: WidgetStateProperty.resolveWith(
+              (states) =>
+                  states.contains(WidgetState.pressed) ||
+                      states.contains(WidgetState.focused)
+                  ? colors.ink.withValues(alpha: .07)
+                  : states.contains(WidgetState.hovered)
+                  ? colors.ink.withValues(alpha: .04)
+                  : null,
+            ),
+            splashFactory: NoSplash.splashFactory,
+            minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
+            padding: const WidgetStatePropertyAll(
+              EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            ),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            alignment: AlignmentDirectional.centerStart,
+            shape: const WidgetStatePropertyAll(
+              RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.all(
+                  Radius.circular(
+                    DesktopMenuPanel.radius - DesktopMenuPanel.padding,
+                  ),
+                ),
+              ),
+            ),
+            textStyle: WidgetStatePropertyAll(
+              (text ?? const TextStyle()).copyWith(
+                fontSize: 16,
+                height: 1.25,
+                fontWeight: FontWeight.w500,
+                letterSpacing: -.1,
+              ),
+            ),
+          ),
+          child: Row(
+            children: [
+              SizedBox(
+                width: leadingWidth,
+                child: Center(child: leading ?? const SizedBox.shrink()),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: value == null || stacked
+                    ? labels(detail)
+                    : LayoutBuilder(
+                        // The value keeps its natural width up to 45% of the
+                        // row and sits flush with the trailing column; the
+                        // title takes the rest.
+                        builder: (context, box) {
+                          final painter = TextPainter(
+                            text: TextSpan(
+                              text: value,
+                              style: DefaultTextStyle.of(
+                                context,
+                              ).style.merge(valueStyle),
+                            ),
+                            maxLines: 1,
+                            textDirection: Directionality.of(context),
+                            textScaler: MediaQuery.textScalerOf(context),
+                          )..layout();
+                          final width = math.min(
+                            painter.width.ceilToDouble() + 1,
+                            box.maxWidth * .45,
+                          );
+                          painter.dispose();
+                          return Row(
+                            children: [
+                              Expanded(child: labels(detail)),
+                              const SizedBox(width: 8),
+                              SizedBox(
+                                width: width,
+                                child: Text(
+                                  value!,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.end,
+                                  style: valueStyle,
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+              ),
+              if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+              if (chevron != null) ...[
+                const SizedBox(width: 6),
+                Icon(chevron, size: 14, color: muted),
+              ],
+              if (check != null) ...[
+                const SizedBox(width: 10),
+                SizedBox(
+                  width: 18,
+                  child: check!
+                      ? const Icon(DjlIcons.check, size: 18)
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _ComposerOptionsRoute<T> extends PopupRoute<T> {
@@ -112,10 +433,18 @@ class _ComposerOptionsRoute<T> extends PopupRoute<T> {
   Color? get barrierColor => null;
   @override
   bool get barrierDismissible => true;
+  bool get _reduceMotion {
+    final context = navigator?.context;
+    return context != null &&
+        (MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+  }
+
   @override
-  Duration get transitionDuration => const Duration(milliseconds: 300);
+  Duration get transitionDuration =>
+      _reduceMotion ? Duration.zero : const Duration(milliseconds: 180);
   @override
-  Duration get reverseTransitionDuration => const Duration(milliseconds: 200);
+  Duration get reverseTransitionDuration =>
+      _reduceMotion ? Duration.zero : const Duration(milliseconds: 140);
 
   @override
   Widget buildPage(
@@ -123,6 +452,11 @@ class _ComposerOptionsRoute<T> extends PopupRoute<T> {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
   ) {
+    final grow = CurvedAnimation(
+      parent: animation,
+      curve: DjlMotion.curve,
+      reverseCurve: Curves.easeInCubic,
+    );
     return Stack(
       children: [
         Positioned.fill(child: DjlMenuBackdrop(animation: animation)),
@@ -134,8 +468,21 @@ class _ComposerOptionsRoute<T> extends PopupRoute<T> {
           alignment: alignment,
           coverAnchor: coverAnchor,
           child: FadeTransition(
-            opacity: animation,
-            child: Builder(builder: builder),
+            opacity: grow,
+            // A small grow out of the anchor, the way an iOS menu opens.
+            child: ScaleTransition(
+              scale: Tween(begin: .94, end: 1.0).animate(grow),
+              alignment: Alignment(
+                switch (alignment) {
+                      DesktopComposerMenuAlignment.leading => -1,
+                      DesktopComposerMenuAlignment.center => 0,
+                      DesktopComposerMenuAlignment.trailing => 1,
+                    } *
+                    (Directionality.of(context) == TextDirection.rtl ? -1 : 1),
+                allowBelow ? 0 : 1,
+              ),
+              child: Builder(builder: builder),
+            ),
           ),
         ),
       ],

@@ -64,7 +64,7 @@ void main() {
     },
   );
   testWidgets(
-    'desktop source bubble stays ink when appearance changes without changing composer state',
+    'desktop source bubble keeps its palette when appearance changes without changing composer state',
     (tester) async {
       final desktop =
           DesktopController(
@@ -100,12 +100,15 @@ void main() {
       final bubble = tester.widget<Container>(
         find.byKey(const ValueKey('desktop-user-bubble')),
       );
-      expect((bubble.decoration as BoxDecoration).color, DjlColors.light.ink);
+      expect(
+        (bubble.decoration as BoxDecoration).color,
+        DjlColors.light.surface,
+      );
       final markdown = tester.widget<MarkdownBody>(
         find.byType(MarkdownBody).first,
       );
       expect(markdown.styleSheet?.code?.fontFamily, 'JetBrainsMono');
-      expect(markdown.styleSheet?.p?.color, DjlColors.light.onInk);
+      expect(markdown.styleSheet?.p?.color, DjlColors.light.ink);
       expect(
         tester
             .widget<TextField>(find.byKey(const Key('desktop_composer')))

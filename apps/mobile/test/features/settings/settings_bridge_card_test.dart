@@ -140,7 +140,7 @@ void main() {
     final f = await showSettings(tester, fullPage: true, connected: false);
     await tester.ensureVisible(find.text('Usage'));
     await tester.pumpAndSettle();
-    expect(find.text('DJL on your Mac'), findsNothing);
+    expect(find.text('DJL on your computer'), findsNothing);
     expect(find.text('Composer Defaults'), findsNothing);
     expect(find.text('Usage').hitTestable(), findsOneWidget);
     expect(
@@ -162,7 +162,7 @@ void main() {
       tester,
     ) async {
       await showSettings(tester, installed: row.$1, latest: row.$2);
-      expect(find.text('DJL on your Mac'), findsOneWidget);
+      expect(find.text('DJL on your computer'), findsOneWidget);
       expect(find.text(row.$3), findsWidgets);
       expect(
         find.text('Check for a DJL update'),
@@ -174,12 +174,12 @@ void main() {
     tester,
   ) async {
     final f = await showSettings(tester, connected: false);
-    expect(find.text('DJL on your Mac'), findsOneWidget);
+    expect(find.text('DJL on your computer'), findsOneWidget);
     expect(
-      find.text('Connect to your Mac to see its DJL version.'),
+      find.text('Connect to your computer to see its DJL version.'),
       findsOneWidget,
     );
-    expect(find.text('Update DJL on your Mac'), findsNothing);
+    expect(find.text('Update DJL on your computer'), findsNothing);
     expect(find.text('Check for a DJL update'), findsNothing);
     expect(f.transport.calls, isEmpty);
   });
@@ -188,7 +188,7 @@ void main() {
     (tester) async {
       await showSettings(tester, capable: false);
       expect(find.text('1.9'), findsOneWidget);
-      expect(find.text('Update DJL on your Mac'), findsNothing);
+      expect(find.text('Update DJL on your computer'), findsNothing);
     },
   );
   testWidgets(
@@ -199,7 +199,10 @@ void main() {
       await f.desktop.host.refresh();
       await tester.pumpAndSettle();
       expect(find.textContaining('Last known version'), findsOneWidget);
-      final update = find.widgetWithText(TextButton, 'Update DJL on your Mac');
+      final update = find.widgetWithText(
+        TextButton,
+        'Update DJL on your computer',
+      );
       expect(tester.widget<TextButton>(update).onPressed, isNull);
       await tester.ensureVisible(find.text('Try again'));
       await tester.pumpAndSettle();
@@ -219,11 +222,11 @@ void main() {
       tester,
     ) async {
       final f = await showSettings(tester);
-      await tester.ensureVisible(find.text('Update DJL on your Mac'));
+      await tester.ensureVisible(find.text('Update DJL on your computer'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Update DJL on your Mac'));
+      await tester.tap(find.text('Update DJL on your computer'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Your Mac has DJL 1.9.'), findsOneWidget);
+      expect(find.textContaining('Your computer has DJL 1.9.'), findsOneWidget);
       expect(
         f.transport.calls.where((c) => c.$1.startsWith('desktop/')),
         isEmpty,
@@ -247,7 +250,7 @@ void main() {
       );
       if (outcome == 'confirm') {
         expect(
-          find.textContaining('DJL is updating on your Mac'),
+          find.textContaining('DJL is updating on your computer'),
           findsOneWidget,
         );
         expect(find.text('Up to date'), findsNothing);
@@ -288,9 +291,9 @@ void main() {
         latest: '1.10.12345678901234567890-custom-build',
         scale: 2.2,
       );
-      await tester.ensureVisible(find.text('Update DJL on your Mac'));
+      await tester.ensureVisible(find.text('Update DJL on your computer'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Update DJL on your Mac'));
+      await tester.tap(find.text('Update DJL on your computer'));
       await tester.pumpAndSettle();
       expect(find.text('Cancel').hitTestable(), findsOneWidget);
       await tester.tap(find.text('Cancel'));

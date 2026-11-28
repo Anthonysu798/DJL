@@ -112,12 +112,16 @@ void main() {
       expect(find.byType(PairingPage), findsOneWidget);
       expect(find.byKey(const Key('pairing.getDesktop')), findsOneWidget);
       expect(find.text('DJL Cloud'), findsNothing);
-      if (find.byTooltip('Settings').evaluate().isEmpty) {
-        await tester.tap(find.byTooltip('Open navigation'));
-        await tester.pumpAndSettle();
-        expect(find.text('Cloud chat'), findsNothing);
-      }
-      await tester.tap(find.byTooltip('Settings'));
+      await tester.tap(find.byTooltip('Open navigation'));
+      await tester.pumpAndSettle();
+      expect(find.text('Cloud chat'), findsNothing);
+      final scrim = tester
+          .getRect(find.byKey(const Key('navigation.scrim')))
+          .intersect(tester.getRect(find.byType(PairingPage)));
+      await tester.tapAt(scrim.center);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('navigation.scrim')), findsNothing);
+      await tester.tap(find.byKey(const Key('home.tab.settings')));
       await tester.pumpAndSettle();
       expect(find.text('Appearance'), findsOneWidget);
       expect(find.text('DJL Cloud'), findsNothing);

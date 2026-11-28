@@ -32,16 +32,18 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.pageBack();
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Pair with a Mac'));
+      await tester.tap(find.text('Pair with a computer'));
       await tester.pumpAndSettle();
       expect(find.byType(PairingPage), findsOneWidget);
-      expect(find.byTooltip('Settings'), findsOneWidget);
+      expect(find.byKey(const Key('home.tab.settings')), findsOneWidget);
       expect(find.text('Pair with Code'), findsOneWidget);
       await securePairingEntry(tester);
       await tester.enterText(
         find.byKey(const Key('pairing_payload')),
         'invalid',
       );
+      // "Pair securely" enables once the frame sees the pasted code.
+      await tester.pump();
       await tester.ensureVisible(find.text('Pair securely'));
       await tester.tap(find.text('Pair securely'));
       await tester.pumpAndSettle();

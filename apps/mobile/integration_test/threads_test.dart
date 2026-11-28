@@ -40,7 +40,7 @@ Future<DesktopController> macs(WidgetTester tester) async {
     tester,
     () =>
         find.byType(PairingPage).evaluate().isNotEmpty ||
-        find.text('Pair with a Mac').evaluate().isNotEmpty ||
+        find.text('Pair with a computer').evaluate().isNotEmpty ||
         find.byTooltip('Settings').evaluate().isNotEmpty ||
         find.byTooltip('Open navigation').hitTestable().evaluate().isNotEmpty,
   );
@@ -52,9 +52,11 @@ Future<DesktopController> macs(WidgetTester tester) async {
     await tester.pumpAndSettle();
     await reveal(
       tester,
-      find.textContaining(RegExp(r'^(My Macs|Remote access)$')),
+      find.textContaining(RegExp(r'^(My computers|Remote access)$')),
     );
-    await tester.tap(find.textContaining(RegExp(r'^(My Macs|Remote access)$')));
+    await tester.tap(
+      find.textContaining(RegExp(r'^(My computers|Remote access)$')),
+    );
   } else if (find
       .byTooltip('Open navigation')
       .hitTestable()
@@ -66,7 +68,7 @@ Future<DesktopController> macs(WidgetTester tester) async {
     await waitFor(tester, () => remote.evaluate().isNotEmpty);
     await tester.tap(remote);
   } else {
-    await tester.tap(find.text('Pair with a Mac'));
+    await tester.tap(find.text('Pair with a computer'));
   }
   await waitFor(tester, () => find.byType(PairingPage).evaluate().isNotEmpty);
   return tester.widget<PairingPage>(find.byType(PairingPage)).controller;
@@ -162,8 +164,9 @@ Future<void> overviewAction(WidgetTester tester, String label) async {
 // creates a saved conversation immediately.
 Future<void> projectDraftPicker(WidgetTester tester, String cwd) async {
   expect(cwd, isNotEmpty);
-  await reveal(tester, find.text('Projects'));
-  await tester.tap(find.text('Projects'));
+  // Work and Code are the two segments of the home's mode toggle.
+  await reveal(tester, find.byKey(const Key('home.scope.projects')));
+  await tester.tap(find.byKey(const Key('home.scope.projects')));
   await tester.pumpAndSettle();
   final folder = desktopConversationPathLabel(cwd);
   final compose = find.byTooltip('New chat in $folder');
@@ -195,7 +198,9 @@ Future<Finder> overviewThread(
   final studio =
       thread['djlScope'] == 'studio' ||
       thread['djlScope'] != 'project' && folder == null;
-  final scope = find.text(studio ? 'Studio' : 'Projects');
+  final scope = find.byKey(
+    Key(studio ? 'home.scope.studio' : 'home.scope.projects'),
+  );
   await reveal(tester, scope);
   await tester.tap(scope);
   await tester.pumpAndSettle();

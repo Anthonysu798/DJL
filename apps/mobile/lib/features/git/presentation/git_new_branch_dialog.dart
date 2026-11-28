@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/presentation/djl_dialog.dart';
 import '../domain/git_creation_review.dart';
 import '../../../l10n/l10n.dart';
 
@@ -44,7 +45,7 @@ class _GitNewBranchDialogState extends State<GitNewBranchDialog> {
       final name = normalizedGitCreatedBranchName(_name.text);
       final current = widget.isCurrent();
       final valid = current && name.isNotEmpty && name != 'djl/';
-      return AlertDialog(
+      return DjlAlertDialog(
         title: Text(context.l10n.gitNewBranch),
         scrollable: true,
         content: Column(

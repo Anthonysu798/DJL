@@ -124,7 +124,7 @@ void main() {
     expect(t.actions.last.containsKey('collaborationMode'), isFalse);
     expect(t.actions.last['input'], [
       {'type': 'image', 'image_url': 'data:image/jpeg;base64,YQ=='},
-      {'type': 'text', 'text': 'Keep raw input\n\n\$review @drive @lib/a.dart'},
+      {'type': 'text', 'text': 'Keep raw input\n\n/review @drive @lib/a.dart'},
     ]);
     expect(
       t.actions.every(

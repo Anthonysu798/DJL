@@ -1,6 +1,7 @@
 import 'dart:ui' show SemanticsAction;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:djl_mobile/features/settings/presentation/settings_group.dart';
 import 'package:djl_mobile/features/settings/presentation/settings_controller.dart';
 import 'package:djl_mobile/features/settings/presentation/settings_controls.dart';
 import 'package:djl_mobile/features/notifications/domain/cloud_notification.dart';
@@ -90,7 +91,7 @@ void main() {
         ),
       );
       for (final label in ['In-app alerts', 'Speak new replies']) {
-        final row = find.widgetWithText(SwitchListTile, label);
+        final row = find.widgetWithText(SettingsSwitchRow, label);
         await tester.ensureVisible(row);
         await tester.pumpAndSettle();
         await tester.tap(row);

@@ -5,6 +5,7 @@ import 'package:djl_mobile/features/pairing/data/pairing_repository.dart';
 import 'package:djl_mobile/features/pairing/presentation/pairing_page.dart';
 import 'desktop_threads_controller_test.dart' show ThreadTransport;
 import 'desktop_recovery_test.dart' show RecoveryMemoryStore;
+import 'desktop_overview_test.dart' show chooseOverviewScope;
 import '../core/cloud_client_test.dart' show TestCredentials;
 
 Future<void> action(WidgetTester tester, String label) async {
@@ -33,8 +34,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Offline · showing saved chats'), findsOneWidget);
-      await tester.tap(find.text('Projects'));
-      await tester.pumpAndSettle();
+      await chooseOverviewScope(tester, 'Projects');
       await action(tester, 'Rename chat');
       await tester.enterText(
         find.byKey(const Key('desktop_chat_name')),

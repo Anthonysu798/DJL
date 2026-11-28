@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import '../../../core/presentation/djl_glass.dart';
 
+import '../../../core/presentation/djl_control_surface.dart';
 import '../../../core/design/djl_icons.dart';
 import '../../../l10n/l10n.dart';
 
@@ -14,8 +14,14 @@ class DesktopFocusTimeline extends StatefulWidget {
     this.target,
     this.tailAnchor,
     this.followRevision = 0,
+    this.insets = EdgeInsets.zero,
   });
   final int count;
+
+  /// Room kept clear at the top and bottom for the chrome that floats over
+  /// the conversation (the header and the composer), so the first and last
+  /// rows can scroll clear of it while the rest runs behind.
+  final EdgeInsets insets;
   final int? target;
 
   /// A durable row before transient response rows that may collapse on completion.
@@ -298,7 +304,12 @@ class _DesktopFocusTimelineState extends State<DesktopFocusTimeline> {
               slivers: [
                 SliverPadding(
                   key: _before,
-                  padding: EdgeInsets.fromLTRB(16, pivot == 0 ? 0 : 12, 16, 0),
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    pivot == 0 ? 0 : 12 + widget.insets.top,
+                    16,
+                    0,
+                  ),
                   sliver: SliverList(
                     delegate: SliverChildBuilderDelegate(
                       (context, offset) => row(context, pivot - offset - 1),
@@ -309,7 +320,12 @@ class _DesktopFocusTimelineState extends State<DesktopFocusTimeline> {
                 ),
                 SliverPadding(
                   key: _center,
-                  padding: EdgeInsets.fromLTRB(16, pivot == 0 ? 12 : 0, 16, 12),
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    pivot == 0 ? 12 + widget.insets.top : 0,
+                    16,
+                    12 + widget.insets.bottom,
+                  ),
                   sliver: SliverList(
                     delegate: SliverChildBuilderDelegate(
                       (context, offset) => row(context, pivot + offset),
@@ -324,14 +340,14 @@ class _DesktopFocusTimelineState extends State<DesktopFocusTimeline> {
         ),
         if (_showLatest)
           Positioned(
-            bottom: 8,
+            bottom: 8 + widget.insets.bottom,
             left: 0,
             right: 0,
             child: Center(
               child: SizedBox.square(
                 dimension: 47,
-                child: DjlGlassSurface(
-                  radius: 24,
+                child: DjlControlSurface(
+                  shape: const CircleBorder(),
                   child: IconButton(
                     tooltip: context.l10n.chatUiScrollToLatest,
                     onPressed: _latest,

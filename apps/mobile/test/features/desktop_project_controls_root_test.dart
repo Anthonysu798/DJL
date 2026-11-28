@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:djl_mobile/core/presentation/djl_dialog.dart';
 import 'package:djl_mobile/features/desktop/presentation/desktop_chat_page.dart';
 import 'package:djl_mobile/features/desktop/presentation/desktop_project_controls.dart';
 import 'package:djl_mobile/features/git/presentation/git_branch_picker.dart';
@@ -205,7 +206,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Create worktree'), findsOneWidget);
       final name = find.descendant(
-        of: find.byType(AlertDialog),
+        of: find.byType(DjlAlertDialog),
         matching: find.byType(TextField),
       );
       await tester.enterText(name, 'draft-route');
@@ -389,7 +390,7 @@ void main() {
       final gate = remote.creationGate = Completer<void>();
       await tester.enterText(
         find.descendant(
-          of: find.byType(AlertDialog),
+          of: find.byType(DjlAlertDialog),
           matching: find.byType(TextField),
         ),
         'late-created',

@@ -96,7 +96,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appSavedConnectionsUnreadable => '无法读取已保存的电脑连接信息。你已保存的连接仍然保留。';
 
   @override
-  String get appRestoreMacsFailed => '无法恢复已保存的 Mac。请解锁设备后重试。';
+  String get appRestoreMacsFailed => '无法恢复已保存的电脑。请解锁设备后重试。';
 
   @override
   String get appLinkedConversationFailed => '无法打开链接中的对话。请检查网络连接后重试。';
@@ -454,7 +454,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get gitWriterModel => 'Git 撰写模型';
 
   @override
-  String get gitConnectCodexModel => '在你的 Mac 上连接 Codex 模型，即可生成提交说明和 PR 草稿。';
+  String get gitConnectCodexModel => '在你的电脑上连接 Codex 模型，即可生成提交说明和 PR 草稿。';
 
   @override
   String gitChangedFilesCount(int count) {
@@ -793,54 +793,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatUiImagePreviewUnavailable => '无法预览图片';
 
   @override
-  String get chatUiContextSkills => '技能';
-
-  @override
-  String get chatUiContextPlugins => '插件';
-
-  @override
-  String get chatUiContextFiles => '文件';
-
-  @override
-  String chatUiContextUnsupported(String kind) {
-    return '电脑上的这个运行环境不支持$kind。';
-  }
-
-  @override
-  String get chatUiContextStale => '对话已变化，请重新打开上下文选择器。';
-
-  @override
-  String get chatUiContextRetry => '重新查找';
-
-  @override
-  String chatUiContextSearchFilesIn(String path) {
-    return '在 $path 中搜索文件';
-  }
-
-  @override
-  String get chatUiContextSelectFolder => '选择一个项目文件夹，即可搜索电脑上的文件。';
-
-  @override
-  String chatUiContextNoneFound(String kind) {
-    return '没有找到$kind。';
-  }
-
-  @override
   String get chatUiAddDesktopContext => '添加电脑上的上下文';
-
-  @override
-  String get chatUiContextSearchFiles => '搜索电脑上的文件';
-
-  @override
-  String chatUiContextSearchKind(String kind) {
-    return '搜索$kind';
-  }
-
-  @override
-  String get chatUiContextDisabled => '已在电脑上停用';
-
-  @override
-  String get chatUiContextOnDesktop => '在已配对的电脑上';
 
   @override
   String get chatUiEmptyGeneralTitle => '今天想做点什么？';
@@ -855,7 +808,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatUiEmptyGreeting => '你好！有什么可以帮你？';
 
   @override
-  String get chatUiEncryptedCaption => '对话已端到端加密';
+  String get chatUiEncryptedCaption => '与电脑之间的对话已端到端加密';
 
   @override
   String get chatUiUserMessage => '你的消息';
@@ -920,16 +873,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatUiRefreshModels => '刷新模型';
 
   @override
-  String get chatUiProviderAndModel => '服务商和模型';
-
-  @override
   String get chatUiDone => '完成';
-
-  @override
-  String get chatUiAllProviders => '全部服务商';
-
-  @override
-  String get chatUiModelsConnectionChanged => '连接已变化，请重新打开模型选择。';
 
   @override
   String get chatUiLoadingModels => '正在加载模型';
@@ -1013,7 +957,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatUiMenuSecurePairing => '安全配对详情';
 
   @override
-  String get chatUiMenuYourMac => '你的 Mac';
+  String get chatUiMenuYourMac => '你的电脑';
 
   @override
   String get chatUiMenuActiveChats => '进行中的对话';
@@ -1060,6 +1004,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get homeTabChats => '聊天';
+
+  @override
+  String get homeGreetingMorning => '早上好';
+
+  @override
+  String get homeGreetingAfternoon => '下午好';
+
+  @override
+  String get homeGreetingEvening => '晚上好';
 
   @override
   String get chatUiExpandAll => '全部展开';
@@ -1134,10 +1087,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatUiNoMatchingChatsPeriod => '没有匹配的对话。';
 
   @override
-  String get chatUiNoStudioThreads => '没有 Studio 对话';
+  String get chatUiNoStudioThreads => '还没有工作对话';
 
   @override
-  String get chatUiNoProjectChats => '没有项目对话';
+  String get chatUiNoProjectChats => '还没有代码对话';
 
   @override
   String get desktopAttentionApproval => '需要批准';
@@ -1158,13 +1111,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get desktopFailurePermission => '请查看申请的权限，或更改此对话的访问模式，然后重新运行。';
 
   @override
-  String get desktopFailureSignIn => '请在你的 Mac 上重新登录，然后重新运行。';
+  String get desktopFailureSignIn => '请在你的电脑上重新登录，然后重新运行。';
 
   @override
-  String get desktopFailureTimeout => '请检查 Mac 的连接，然后重新运行。';
+  String get desktopFailureTimeout => '请检查电脑的连接，然后重新运行。';
 
   @override
-  String get desktopFailureNetwork => '请确认 Mac 和中继服务都在线，然后重新运行。';
+  String get desktopFailureNetwork => '请确认电脑和中继服务都在线，然后重新运行。';
 
   @override
   String get desktopFailureCheck => '打开对话查看未通过的检查，修复后重试。';
@@ -1196,10 +1149,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get desktopRunFinishedReview => '运行已完成。继续之前，请查看结果和文件改动。';
 
   @override
-  String get desktopScopeStudio => '工作室';
+  String get desktopScopeStudio => '工作';
 
   @override
-  String get desktopScopeProjects => '项目';
+  String get desktopScopeProjects => '代码';
 
   @override
   String get desktopNoProject => '无项目';
@@ -1218,7 +1171,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get desktopApproveForMeUnsupported =>
-      '此运行环境不支持“替我批准”。请在你的 Mac 上更新 Codex 后重试。';
+      '此运行环境不支持“替我批准”。请在你的电脑上更新 Codex 后重试。';
 
   @override
   String get desktopEnterChatName => '请输入对话名称。';
@@ -1290,7 +1243,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get desktopDisconnectedRefresh => '电脑已断开连接。请先刷新再重试操作。';
 
   @override
-  String get desktopVerifiedHostRequired => '需要一台已保存且已验证的 Mac。';
+  String get desktopVerifiedHostRequired => '需要一台已保存且已验证的电脑。';
 
   @override
   String get desktopResponseFailed => '电脑未能完成这次回复。请检查服务商设置后重试。';
@@ -1309,24 +1262,22 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get desktopSelectionClearUnconfirmed =>
-      '无法确认已清除保存的选择。请解锁设备，然后选择一台已保存的 Mac 来恢复。';
+      '无法确认已清除保存的选择。请解锁设备，然后选择一台已保存的电脑来恢复。';
 
   @override
-  String get desktopLinkIdentityUnavailable =>
-      '找不到此链接对应的 Mac 身份。请从已验证的 Mac 打开对话。';
+  String get desktopLinkIdentityUnavailable => '找不到此链接对应的电脑身份。请从已验证的电脑打开对话。';
 
   @override
-  String get desktopChooseMatchingMac => '请选择与此链接匹配的已保存 Mac，其验证身份必须一致。';
+  String get desktopChooseMatchingMac => '请选择与此链接匹配的已保存电脑，其验证身份必须一致。';
 
   @override
-  String get desktopWaitingForMac => '正在等待所选的 Mac。等它可用时再重试。';
+  String get desktopWaitingForMac => '正在等待所选的电脑。等它可用时再重试。';
 
   @override
   String get desktopLinkedConversationUnavailable => '链接指向的电脑对话不可用。';
 
   @override
-  String get desktopLinkedConversationLoadFailed =>
-      '无法加载链接指向的对话。请在所选的 Mac 上重试。';
+  String get desktopLinkedConversationLoadFailed => '无法加载链接指向的对话。请在所选的电脑上重试。';
 
   @override
   String get desktopDevicePreferencesLoadFailed => '无法加载本机的设备偏好设置。请解锁设备后重试。';
@@ -1338,7 +1289,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get desktopModelUnavailable => '所选模型在电脑上不可用。请选择一个可用的模型。';
 
   @override
-  String get desktopStopRunsUnconfirmed => '无法确认运行已停止，它们可能仍在另一台 Mac 上运行。';
+  String get desktopStopRunsUnconfirmed => '无法确认运行已停止，它们可能仍在另一台电脑上运行。';
 
   @override
   String get desktopPairingIdentityReadFailed =>
@@ -1369,7 +1320,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get desktopReadSettingsFirst => '请先读取已保存的设置，再新建对话。';
 
   @override
-  String get desktopConnectMacWithModels => '请先连接一台有可用模型的 Mac，再新建对话。';
+  String get desktopConnectMacWithModels => '请先连接一台有可用模型的电脑，再新建对话。';
 
   @override
   String get desktopChatCreatedElsewhere => '电脑在另一个项目文件夹中创建了对话。你的本地草稿已保留。';
@@ -1476,7 +1427,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get desktopSavedDeviceChanged => '此已保存的设备有变化。请重新选择。';
 
   @override
-  String get desktopMacIdentityMismatch => '所选 Mac 的身份不匹配。';
+  String get desktopMacIdentityMismatch => '所选电脑的身份不匹配。';
 
   @override
   String get desktopOfflineChatsOpenFailed => '无法打开离线对话。请解锁设备或重新连接以加载。';
@@ -1598,7 +1549,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pairingSecureRelayRequired => '配对需要使用安全的中继地址。';
 
   @override
-  String get pairingPairedMac => '已配对的 Mac';
+  String get pairingPairedMac => '已配对的电脑';
+
+  @override
+  String pairingDeviceLimit(int count, String connections) {
+    return '最多可以配对 $count 台电脑。请先在“$connections”中移除一台，再添加新的。';
+  }
 
   @override
   String get pairingNotAPairingCode => '这不是 DJL 的配对二维码或配对码。';
@@ -1616,7 +1572,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pairingInvalidIdentityKey => '电脑身份密钥无效。';
 
   @override
-  String get pairingCodeExpired => '此配对码已过期，请在 Mac 上生成新的配对码。';
+  String get pairingCodeExpired => '此配对码已过期，请在电脑上生成新的配对码。';
 
   @override
   String get pairingPrefsUnavailable => '已保存的设备偏好设置不可用。';
@@ -1625,14 +1581,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pairingDeviceChangedReopen => '此设备的保存信息已变化，请关闭后重新打开编辑页面。';
 
   @override
-  String get pairingRecoverSelectionFailed => '无法恢复已保存的选择。请先解锁设备并重试，再选择 Mac。';
+  String get pairingRecoverSelectionFailed => '无法恢复已保存的选择。请先解锁设备并重试，再选择电脑。';
 
   @override
   String get pairingDeviceChangedChooseAgain => '已保存的设备有变化，请重新选择。';
 
   @override
-  String get pairingConfirmSavedFailed =>
-      '无法确认所选 Mac 已保存。请解锁设备，再选择一台已保存的 Mac 来恢复。';
+  String get pairingConfirmSavedFailed => '无法确认所选电脑已保存。请解锁设备，再选择一台已保存的电脑来恢复。';
 
   @override
   String get pairingRelayDifferentIdentity => '可信中继返回了不同的电脑身份，请重新配对。';
@@ -1683,8 +1638,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pairingSecureDetailsTitle => '安全配对详情';
 
   @override
-  String get pairingSecureDetailsBody =>
-      '打开电脑版 DJL →“设置 → 远程”。粘贴其中的配对内容，或设置一次性配对码所用的中继。';
+  String get pairingSecureDetailsBody => '在电脑上打开 DJL →“设置”→“远程”，复制配对码，然后粘贴到这里。';
 
   @override
   String get pairingPasteCode => '粘贴配对码';
@@ -1702,8 +1656,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pairingSwitchDeviceTitle => '要切换设备吗？';
 
   @override
-  String get pairingSwitchDeviceBody =>
-      'DJL 会尝试停止这台 Mac 上正在进行的任务，并重新加载另一台设备的对话。';
+  String get pairingSwitchDeviceBody => 'DJL 会尝试停止这台电脑上正在进行的任务，并重新加载另一台设备的对话。';
 
   @override
   String get pairingSwitch => '切换';
@@ -1718,10 +1671,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pairingCancelSwitch => '取消切换';
 
   @override
-  String get pairingChooseMatchingMac => '请选择与此链接已验证身份相符的 Mac。';
+  String get pairingChooseMatchingMac => '请选择与此链接已验证身份相符的电脑。';
 
   @override
-  String get pairingChooseMacForLink => '请选择一台已保存的 Mac 来打开链接中的对话。';
+  String get pairingChooseMacForLink => '请选择一台已保存的电脑来打开链接中的对话。';
 
   @override
   String get pairingOpeningLinkedConversation => '正在打开链接中的电脑对话…';
@@ -1757,11 +1710,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pairingConnectToDesktop => '连接电脑版 DJL';
 
   @override
-  String get pairingChooseSavedMac => '选择已保存的 Mac';
+  String get pairingChooseSavedMac => '选择已保存的电脑';
 
   @override
   String get pairingFirstPairingHint =>
-      '在你的 Mac 或 Windows 电脑上打开 DJL，然后进入“设置 → 远程”。';
+      '在你的 Mac、Windows 或 Linux 电脑上打开 DJL，然后进入“设置 → 远程”。';
 
   @override
   String get pairingGetDesktop => '获取电脑版 DJL';
@@ -1940,25 +1893,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatUiCopied => '已复制';
 
   @override
-  String get chatUiEffortLow => '低';
-
-  @override
-  String get chatUiEffortMedium => '中';
-
-  @override
-  String get chatUiEffortHigh => '高';
-
-  @override
-  String get chatUiEffortExtraHigh => '极高';
-
-  @override
   String get chatUiLoading => '正在加载…';
 
   @override
   String get chatUiSelectModel => '选择模型';
-
-  @override
-  String get chatUiModel => '模型';
 
   @override
   String get chatUiSpeed => '速度';
@@ -1967,22 +1905,32 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatUiSpeedFast => '快速';
 
   @override
-  String get chatUiSpeedNormal => '标准';
-
-  @override
   String get chatUiChatControls => '对话设置';
 
   @override
   String get chatUiControlsConnectionChanged => '连接已变化，请重新打开对话设置。';
 
   @override
-  String get chatUiLoadingModelsEllipsis => '正在加载模型…';
+  String get chatUiEffort => '努力';
 
   @override
-  String get chatUiOtherModels => '其他模型…';
+  String get chatUiEffortFaster => '更快';
 
   @override
-  String get chatUiIntelligence => '推理强度';
+  String get chatUiEffortSmarter => '更聪明';
+
+  @override
+  String get chatUiEffortRecommended => '推荐';
+
+  @override
+  String get chatUiAboutEffort => '关于思考强度';
+
+  @override
+  String get chatUiEffortNote =>
+      '强度越高，回答前思考得越久。Ultracode 还会让 Claude 自行规划多步骤的工作流程。';
+
+  @override
+  String get chatUiEffortNoteBasic => '强度越高，回答前思考得越久。';
 
   @override
   String get chatUiCopySessionId => '复制会话 ID';
@@ -2190,6 +2138,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsLiquidGlass => '液态玻璃';
 
   @override
+  String get settingsHaptics => '触感反馈';
+
+  @override
+  String get settingsHapticsDetail => '按下、选择和发送时的轻微震动。';
+
+  @override
   String get settingsTheme => '主题';
 
   @override
@@ -2278,7 +2232,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsSignInCloud => '登录 DJL Cloud';
 
   @override
-  String get settingsCloudSubtitle => '无需 Mac，也能对话、生成图片和运行后台任务';
+  String get settingsCloudSubtitle => '无需电脑，也能对话、生成图片和运行后台任务';
 
   @override
   String get settingsDevicePermissions => '设备权限';
@@ -2287,7 +2241,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsDevice => '设备';
 
   @override
-  String get settingsMyMacs => '我的 Mac';
+  String get settingsMyMacs => '我的电脑';
 
   @override
   String get settingsLocked => 'DJL 已锁定';
@@ -2338,19 +2292,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsBridgeDifferentBuild => '版本不同';
 
   @override
-  String get settingsBridgeConnectHint => '连接你的 Mac 以查看它的 DJL 版本。';
+  String get settingsBridgeConnectHint => '连接你的电脑以查看它的 DJL 版本。';
 
   @override
   String get settingsBridgeStaleHint => '这是上次获取的版本。重新连接即可再次检查。';
 
   @override
-  String get settingsBridgeMatches => 'Mac 上的 DJL 已是最新版本。';
+  String get settingsBridgeMatches => '电脑上的 DJL 已是最新版本。';
 
   @override
-  String get settingsBridgeNewer => 'DJL 有新版本可用。请更新 Mac 上的 DJL。';
+  String get settingsBridgeNewer => 'DJL 有新版本可用。请更新电脑上的 DJL。';
 
   @override
-  String get settingsBridgeDifferent => '你的 Mac 运行的版本与最新发布版本不同。';
+  String get settingsBridgeDifferent => '你的电脑运行的版本与最新发布版本不同。';
 
   @override
   String get settingsBridgeStatus => '状态';
@@ -2367,7 +2321,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsBridgeLatest => '最新版本';
 
   @override
-  String get settingsBridgeUpdate => '更新 Mac 上的 DJL';
+  String get settingsBridgeUpdate => '更新电脑上的 DJL';
 
   @override
   String get settingsBridgeCheck => '检查 DJL 更新';
@@ -2530,7 +2484,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsSave => '保存';
 
   @override
-  String get settingsAboutFooter => '你的手机与已配对设备之间的对话采用端到端加密。';
+  String get settingsAboutFooter =>
+      '与已配对电脑之间的对话采用端到端加密。DJL Cloud 对话在传输中加密，并存储在 DJL 服务器上。';
 
   @override
   String get settingsHowDjlWorks => 'DJL 的工作原理';
@@ -2545,186 +2500,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsTermsOfUse => '使用条款';
 
   @override
-  String get settingsAboutRouteBridgeDevice => '已配对设备上的桥接程序';
-
-  @override
-  String get settingsAboutRouteBridge => '桥接程序';
-
-  @override
-  String settingsAboutRouteLabel(String from, String to, String via) {
-    return '$from 通过 $via 连接到 $to';
-  }
-
-  @override
-  String get settingsAboutIntro => '用手机控制 **Codex**。';
-
-  @override
-  String get settingsAboutIntroNote =>
-      'Codex 运行环境始终留在已配对的设备上。你的手机是一个通过中继连接的安全遥控器。';
-
-  @override
-  String get settingsAboutHowItWorks => '工作原理';
-
-  @override
-  String get settingsAboutBridge =>
-      '已配对的设备上运行着一个轻量的**桥接程序**，它通过 WebSocket 连接到**中继服务器**。';
-
-  @override
-  String get settingsAboutStep1 => '你在手机上发送提示。';
-
-  @override
-  String get settingsAboutStep2 => '提示经由中继传到已配对设备上的桥接程序。';
-
-  @override
-  String get settingsAboutStep3 => '桥接程序通过 JSON-RPC 把它转发给 `codex app-server`。';
-
-  @override
-  String get settingsAboutStep4 => '回复沿同一路径实时传回。';
-
-  @override
-  String get settingsAboutWorkspaceNote =>
-      '工作区工具和文件编辑都在已配对的设备上运行。中继只转发加密流量，不会运行你的工作区。';
-
-  @override
-  String get settingsAboutArchitecture => '架构';
-
-  @override
-  String get settingsAboutRelay => '中继';
-
-  @override
-  String get settingsAboutRelayIntro =>
-      '一个轻量的 WebSocket 服务器，负责在你的手机和已配对设备之间转发消息。';
-
-  @override
-  String get settingsAboutRelayDiscovery => '负责会话发现，让你的手机找到设备上正在运行的会话。';
-
-  @override
-  String get settingsAboutRelayPrivate => '握手完成后，永远看不到解密后的消息内容。';
-
-  @override
-  String get settingsAboutRelayMetadata => '能看到连接元数据，例如会话 ID、设备 ID 和时间信息。';
-
-  @override
-  String get settingsAboutRelaySelfHost => '你可以**自行托管**中继，也可以使用桥接程序配置的托管端点。';
-
-  @override
-  String get settingsAboutAppServerIntro =>
-      '对于 Codex 运行环境，桥接程序会连接到 **`codex app-server`**，也就是 Codex 客户端使用的 JSON-RPC 接口。';
-
-  @override
-  String get settingsAboutAppServerSessions => '手机上的对话就是完整的 Codex 会话。';
-
-  @override
-  String get settingsAboutAppServerRollout =>
-      'Codex 会在 `~/.codex/sessions/` 下生成 JSONL rollout 文件。';
-
-  @override
-  String get settingsAboutAppServerHandoff =>
-      '使用 DJL 的“在电脑上继续”操作，即可在已配对设备上继续手机上的对话。';
-
-  @override
-  String get settingsAboutPairing => '配对与安全';
-
-  @override
-  String get settingsAboutPairingQr =>
-      '首次连接时，扫描桥接程序的**二维码**。它包含中继、会话、已配对设备以及桥接程序身份公钥的信息。';
-
-  @override
-  String get settingsAboutPairingAfter => '安全握手完成后：';
-
-  @override
-  String get settingsAboutPairingTrusted => '你的手机会把桥接程序作为**受信任设备**保存在系统安全存储中。';
-
-  @override
-  String get settingsAboutPairingIdentity => '桥接程序会在本地保存你手机的身份。';
-
-  @override
-  String get settingsAboutPairingReconnect => '已保存的受信任设备无需再次扫码即可重新连接。';
-
-  @override
-  String get settingsAboutPairingRecovery =>
-      '如果信任关系发生变化或找不到当前会话，仍可扫描二维码恢复连接。配置了同一中继时，也可以使用一次性配对码配对。';
-
-  @override
-  String get settingsAboutEncryption => '端到端加密';
-
-  @override
-  String get settingsAboutEncryptionIntro => '配对后，消息会通过加密信封传输。';
-
-  @override
-  String get settingsAboutCipher => '加密算法';
-
-  @override
-  String get settingsAboutKeyDerivation => '密钥派生';
-
-  @override
-  String get settingsAboutKeyDerivationValue => 'HKDF-SHA256，每个方向使用独立密钥';
-
-  @override
-  String get settingsAboutKeyExchange => '密钥交换';
-
-  @override
-  String get settingsAboutKeyExchangeValue => 'X25519 临时密钥';
-
-  @override
-  String get settingsAboutIdentity => '身份';
-
-  @override
-  String get settingsAboutIdentityValue => 'Ed25519 签名';
-
-  @override
-  String get settingsAboutReplayProtection => '重放保护';
-
-  @override
-  String get settingsAboutReplayProtectionValue => '单调递增计数器';
-
-  @override
-  String get settingsAboutCacheKey => '手机缓存密钥';
-
-  @override
-  String get settingsAboutCacheKeyValue => '由系统安全存储保护';
-
-  @override
-  String get settingsAboutEncryptionNote =>
-      '以上描述的是**配对设备模式**。DJL Cloud 是独立的服务和账号流程。';
-
-  @override
-  String get settingsAboutGit => 'Git 与工作区';
-
-  @override
-  String get settingsAboutGitIntro => '桥接程序在已配对的设备上本地处理 Git 命令：';
-
-  @override
-  String get settingsAboutGitRevert =>
-      'DJL 还支持**工作区还原**：想撤销助手的改动时，可以预览并应用反向补丁。应用改动前请先查看确认信息。';
-
-  @override
-  String get settingsAboutResilience => '连接稳定性';
-
-  @override
-  String get settingsAboutReconnect => '自动重新连接采用有上限的退避策略。';
-
-  @override
-  String get settingsAboutReplay => '加密的重放游标有助于找回错过的事件。断线后，无法确认的操作不会被悄悄重新发送。';
-
-  @override
-  String get settingsAboutRuntimeDrop => '手机连接短暂中断时，运行环境可以继续工作。';
-
-  @override
-  String get settingsAboutShutdown => '桥接程序收到 `SIGINT` 和 `SIGTERM` 时会正常关闭。';
-
-  @override
-  String get settingsAboutDesktop => '桌面应用集成';
-
-  @override
-  String get settingsAboutDesktopRollout =>
-      'Codex 会把手机上的对话保存为已配对设备上的会话 rollout 文件。';
-
-  @override
-  String get settingsAboutDesktopHandoff =>
-      '桌面应用可能不会实时加载外部写入的内容。请在 DJL 中使用**在电脑上继续**来接续当前对话。';
-
-  @override
   String get settingsAboutDjl => '关于 DJL';
 
   @override
@@ -2734,35 +2509,35 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsMitLicense => 'MIT 许可证';
 
   @override
-  String get hostYourMac => '你的 Mac';
+  String get hostYourMac => '你的电脑';
 
   @override
-  String get hostUpdating => 'Mac 上的 DJL 正在更新。完成后这台手机会自动重新连接。';
+  String get hostUpdating => '电脑上的 DJL 正在更新。完成后这台手机会自动重新连接。';
 
   @override
-  String get hostCheckingVersion => '正在检查 Mac 上的 DJL 版本…';
+  String get hostCheckingVersion => '正在检查电脑上的 DJL 版本…';
 
   @override
   String hostNowVersion(String version) {
-    return 'Mac 上的 DJL 现在是 $version。';
+    return '电脑上的 DJL 现在是 $version。';
   }
 
   @override
   String hostStillVersion(String version) {
-    return 'Mac 上的 DJL 仍是 $version，可能已经是最新版本。';
+    return '电脑上的 DJL 仍是 $version，可能已经是最新版本。';
   }
 
   @override
-  String get hostConnectedFooter => '你的对话会直接发送到 Mac 上的 DJL，全程端到端加密。';
+  String get hostConnectedFooter => '你的对话经由 DJL 中继发送到电脑上的 DJL，全程端到端加密，中继无法读取。';
 
   @override
-  String get hostReconnectFooter => '在你的 Mac 上打开 DJL 即可重新连接。';
+  String get hostReconnectFooter => '在你的电脑上打开 DJL 即可重新连接。';
 
   @override
   String get hostDjlVersion => 'DJL 版本';
 
   @override
-  String get hostCheckFailedNow => '刚才无法检查你的 Mac。';
+  String get hostCheckFailedNow => '刚才无法检查你的电脑。';
 
   @override
   String get hostReconnecting => '正在重新连接…';
@@ -2771,13 +2546,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hostWakeScreen => '唤醒屏幕';
 
   @override
-  String get hostWakeScreenDetail => '在 DJL 运行时点亮你的 Mac 屏幕。';
+  String get hostWakeScreenDetail => '在 DJL 运行时点亮你的电脑屏幕。';
 
   @override
-  String get hostKeepAwake => '让 Mac 保持唤醒';
+  String get hostKeepAwake => '让电脑保持唤醒';
 
   @override
-  String get hostKeepAwakeDetail => 'DJL 打开期间防止你的 Mac 进入睡眠。建议在充电时使用。';
+  String get hostKeepAwakeDetail => 'DJL 打开期间防止你的电脑进入睡眠。建议在充电时使用。';
 
   @override
   String get hostUpdates => '更新';
@@ -2786,7 +2561,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hostUpdateDjl => '更新 DJL';
 
   @override
-  String get hostUpdateDjlDetail => '在你的 Mac 上安装最新版 DJL，然后重新连接。';
+  String get hostUpdateDjlDetail => '在你的电脑上安装最新版 DJL，然后重新连接。';
 
   @override
   String get hostNotConnected => '未连接';
@@ -2799,22 +2574,22 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String hostStatusLabel(String status) {
-    return 'Mac 上的 DJL，$status';
+    return '电脑上的 DJL，$status';
   }
 
   @override
-  String get hostDjlOnYourMac => 'Mac 上的 DJL';
+  String get hostDjlOnYourMac => '电脑上的 DJL';
 
   @override
-  String get hostUpdateTitle => '要更新 Mac 上的 DJL 吗？';
+  String get hostUpdateTitle => '要更新电脑上的 DJL 吗？';
 
   @override
   String hostUpdateCurrent(String version) {
-    return '你的 Mac 上的 DJL 版本为 $version。';
+    return '你的电脑上的 DJL 版本为 $version。';
   }
 
   @override
-  String get hostUpdateBody => 'DJL 会在你的 Mac 上重启以安装最新版本。这台手机会短暂断开，然后自动重新连接。';
+  String get hostUpdateBody => 'DJL 会在你的电脑上重启以安装最新版本。这台手机会短暂断开，然后自动重新连接。';
 
   @override
   String get hostUpdate => '更新';
@@ -2826,7 +2601,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hostContinueTitle => '要在电脑上继续吗？';
 
   @override
-  String get hostContinueBody => '在 Mac 上的 DJL 中打开这个对话。';
+  String get hostContinueBody => '在电脑上的 DJL 中打开这个对话。';
 
   @override
   String get hostContinue => '继续';
@@ -2835,37 +2610,37 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hostActionFinished => '操作已完成。';
 
   @override
-  String get hostErrorUnsupported => 'Mac 上的 DJL 暂不支持此操作。请更新 Mac 上的 DJL。';
+  String get hostErrorUnsupported => '电脑上的 DJL 暂不支持此操作。请更新电脑上的 DJL。';
 
   @override
-  String get hostErrorRefused => '你的 Mac 拒绝了此操作。请检查 Mac 上的 DJL 后重试。';
+  String get hostErrorRefused => '你的电脑拒绝了此操作。请检查电脑上的 DJL 后重试。';
 
   @override
-  String get hostErrorUncertain => '无法确定操作是否成功。请先检查你的 Mac 再重试。';
+  String get hostErrorUncertain => '无法确定操作是否成功。请先检查你的电脑再重试。';
 
   @override
-  String get hostCheckFailed => '无法检查你的 Mac。请重试。';
+  String get hostCheckFailed => '无法检查你的电脑。请重试。';
 
   @override
-  String get hostCheckingFirst => '正在检查你的 Mac，请稍后再试。';
+  String get hostCheckingFirst => '正在检查你的电脑，请稍后再试。';
 
   @override
-  String get hostConnectFirst => '请先连接你的 Mac。';
+  String get hostConnectFirst => '请先连接你的电脑。';
 
   @override
-  String get hostNotConfirmed => '你的 Mac 没有确认此操作。请先检查再重试。';
+  String get hostNotConfirmed => '你的电脑没有确认此操作。请先检查再重试。';
 
   @override
-  String get hostOpenedOnMac => '已在 Mac 上的 DJL 中打开。';
+  String get hostOpenedOnMac => '已在电脑上的 DJL 中打开。';
 
   @override
-  String get hostReconnectFirst => '请先重新连接你的 Mac。';
+  String get hostReconnectFirst => '请先重新连接你的电脑。';
 
   @override
-  String get hostReachFailed => '无法连接 Mac 上的 DJL。请确认它已打开，然后重试。';
+  String get hostReachFailed => '无法连接电脑上的 DJL。请确认它已打开，然后重试。';
 
   @override
-  String get hostWaking => '你的 Mac 屏幕正在唤醒。';
+  String get hostWaking => '你的电脑屏幕正在唤醒。';
 
   @override
   String get hostPrefReadFailed => '无法读取已保存的偏好。请重试。';
@@ -2874,7 +2649,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hostPrefSaveFailed => '无法保存此偏好，之前的选择保持不变。请重试。';
 
   @override
-  String get hostPrefUnconfirmed => '已保存在这台手机上，但你的 Mac 尚未确认。';
+  String get hostPrefUnconfirmed => '已保存在这台手机上，但你的电脑尚未确认。';
 
   @override
   String get pushTitle => '推送通知';
@@ -2931,7 +2706,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get whatsNew100Files => '可以在群聊中发送文件和照片。';
 
   @override
-  String get whatsNew100Mac => '对话会直接发送到 Mac 上的 DJL。';
+  String get whatsNew100Mac => '对话会直接发送到电脑上的 DJL。';
 
   @override
   String get accountSomethingWrong => '出了点问题';
@@ -3139,7 +2914,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get attachmentsOpenFailed => '无法打开此文件';
 
   @override
-  String get attachmentsCheckMac => '请确认你的 Mac 已连接，然后重试。';
+  String get attachmentsCheckMac => '请确认你的电脑已连接，然后重试。';
 
   @override
   String get attachmentsImageUnshowable => '此图片无法在这里显示';
@@ -3259,7 +3034,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get authWelcomeTitle => '欢迎使用 DJL';
 
   @override
-  String get authWelcomeSubtitle => '你的想法、对话和 Mac，\n尽在 DJL。';
+  String get authWelcomeSubtitle => '你的想法、对话和电脑，\n尽在 DJL。';
 
   @override
   String get authRetrySignInOptions => '重新加载登录方式';
@@ -3277,10 +3052,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get authContinueWithEmail => '通过邮箱继续';
 
   @override
-  String get authPairWithMac => '与 Mac 配对';
+  String get authPairWithMac => '与电脑配对';
 
   @override
-  String get authNoMacHint => '没有 Mac？登录后即可通过 DJL Cloud 对话。';
+  String get authNoMacHint => '没有电脑？登录后即可通过 DJL Cloud 对话。';
 
   @override
   String get authTerms => '服务条款';
@@ -3513,7 +3288,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get workspaceBackupSaved => '备份检查点已保存在你的 Mac 上。';
+  String get workspaceBackupSaved => '备份检查点已保存在你的电脑上。';
 
   @override
   String get workspaceNoLocalFolders => '这台设备上没有可用的本地文件夹。';
@@ -3609,7 +3384,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get workspaceRestoreBody =>
-      '这会替换当前的工作区文件，并删除未跟踪的文件。恢复前请查看受影响的文件。Mac 会先保存一个备份检查点。';
+      '这会替换当前的工作区文件，并删除未跟踪的文件。恢复前请查看受影响的文件。电脑会先保存一个备份检查点。';
 
   @override
   String get workspaceNoAffectedFiles => '没有报告受影响的文件。';
@@ -3665,7 +3440,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get workspaceReloadFile => '重新加载文件';
 
   @override
-  String get workspaceFilePathOnMac => '你的 Mac 上的文件路径';
+  String get workspaceFilePathOnMac => '你的电脑上的文件路径';
 
   @override
   String get workspaceSegmentText => '文本';
@@ -3761,7 +3536,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get workspaceAddLocalFolder => '添加本地文件夹';
 
   @override
-  String get workspaceCreateFolderOnMac => '在 Mac 上新建文件夹';
+  String get workspaceCreateFolderOnMac => '在电脑上新建文件夹';
 
   @override
   String get workspaceUse => '使用';
@@ -4269,7 +4044,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get goalsUnsupported => '当前运行环境不支持目标。请在你的 Mac 上更新 Codex 并开启目标功能。';
+  String get goalsUnsupported => '当前运行环境不支持目标。请在你的电脑上更新 Codex 并开启目标功能。';
 
   @override
   String get goalsEphemeral => '目标需要已保存的对话，而这是一个临时对话。';
@@ -4385,7 +4160,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get groupsKindFile => '文件';
 
   @override
-  String get groupsMacUnreachable => '无法连接你的 Mac，请重试。';
+  String get groupsMacUnreachable => '无法连接你的电脑，请重试。';
 
   @override
   String get groupsCreateFailed => '无法创建群聊，请重试。';
@@ -4413,19 +4188,19 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get groupsSignInOnMac => '请先在 Mac 上登录后再使用';
+  String get groupsSignInOnMac => '请先在电脑上登录后再使用';
 
   @override
-  String get groupsUpdateMacTitle => '请更新 Mac 上的 DJL';
+  String get groupsUpdateMacTitle => '请更新电脑上的 DJL';
 
   @override
-  String get groupsUpdateMacBody => '群聊需要 Mac 上安装最新版 DJL。请先在 Mac 上更新，然后再回来。';
+  String get groupsUpdateMacBody => '群聊需要电脑上安装最新版 DJL。请先在电脑上更新，然后再回来。';
 
   @override
-  String get groupsConnectMacTitle => '连接你的 Mac';
+  String get groupsConnectMacTitle => '连接你的电脑';
 
   @override
-  String get groupsConnectMacBody => '群聊保存在你的 Mac 上，连接后就会显示在这里。';
+  String get groupsConnectMacBody => '群聊保存在你的电脑上，连接后就会显示在这里。';
 
   @override
   String get groupsLoadFailed => '无法加载你的群聊';
@@ -4455,16 +4230,16 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get groupsMacDidNotKeepFile => '你的 Mac 没有保存这个文件。';
+  String get groupsMacDidNotKeepFile => '你的电脑没有保存这个文件。';
 
   @override
   String get groupsFileStillSending => '这个文件仍在发送中。';
 
   @override
-  String get groupsMacTimeout => '你的 Mac 没有及时响应。请确认 Mac 上的 DJL 已打开。';
+  String get groupsMacTimeout => '你的电脑没有及时响应。请确认电脑上的 DJL 已打开。';
 
   @override
-  String get groupsMacNotConnected => '你的 Mac 当前未连接。';
+  String get groupsMacNotConnected => '你的电脑当前未连接。';
 
   @override
   String groupsRemoveAttachment(String name) {
@@ -4521,7 +4296,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get groupsAskEveryone => '问所有人';
 
   @override
-  String get groupsGroupGone => '这个群聊已不在你的 Mac 上。';
+  String get groupsGroupGone => '这个群聊已不在你的电脑上。';
 
   @override
   String groupsSayHelloPrompt(String everyone) {
@@ -4529,7 +4304,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get groupsReconnectingToMac => '正在重新连接你的 Mac…';
+  String get groupsReconnectingToMac => '正在重新连接你的电脑…';
 
   @override
   String groupsHeaderLabel(String name, int count) {
@@ -4549,7 +4324,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get groupsNothingToAdd => '没有要补充的';
 
   @override
-  String get groupsImageOnMac => '图片保存在你的 Mac 上';
+  String get groupsImageOnMac => '图片保存在你的电脑上';
 
   @override
   String get groupsRemovedAgent => '已移除的智能体';
@@ -4588,7 +4363,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get groupsLetThemContinue => '让它们继续';
 
   @override
-  String get groupsOfflineHint => '连接 Mac 后，消息会显示在这里。';
+  String get groupsOfflineHint => '连接电脑后，消息会显示在这里。';
 
   @override
   String get groupsLoadingMessages => '正在加载消息';
@@ -4603,7 +4378,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get groupsAskEveryoneToSayHello => '请大家打个招呼';
 
   @override
-  String get groupsManageOnMac => '请在 Mac 上的 DJL 中添加或移除智能体。';
+  String get groupsManageOnMac => '请在电脑上的 DJL 中添加或移除智能体。';
 
   @override
   String get groupsReady => '就绪';
@@ -4838,6 +4613,792 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get workspaceUndoBinary => '二进制文件、重命名、权限或符号链接的改动无法在这里撤销。';
+
+  @override
+  String get aboutIntro =>
+      'DJL 在**你自己的电脑**上运行你的 AI 智能体（Claude、Codex、Cursor、Gemini 等）。这部手机是它的遥控器。';
+
+  @override
+  String get aboutIntroNote =>
+      '你的项目、文件和智能体会话都保留在你的电脑上。本应用的部分版本还可以使用 DJL Cloud，这是一项拥有独立账号的托管聊天服务。';
+
+  @override
+  String get aboutRouteTitle => '工作原理';
+
+  @override
+  String get aboutRoutePhone => '这部手机';
+
+  @override
+  String get aboutRouteRelay => 'DJL 中继';
+
+  @override
+  String get aboutRouteBridge => '电脑上的 DJL 桥接';
+
+  @override
+  String get aboutRouteServer => 'DJL 服务';
+
+  @override
+  String get aboutRouteAgents => '电脑上的智能体 CLI';
+
+  @override
+  String get aboutRouteViaEncrypted => '端到端加密';
+
+  @override
+  String get aboutRouteViaLocal => '在你的电脑上';
+
+  @override
+  String aboutRouteHopLabel(String from, String to, String via) {
+    return '$from 到 $to，$via';
+  }
+
+  @override
+  String get aboutRouteNote =>
+      '消息始终经由中继传送（默认是 `api.slcor.com`，除非你的电脑指定了其他中继），从不经过你的局域网。随后，你的电脑会把提示发送给每个智能体所使用的 AI 服务商，并受该服务商的条款约束。';
+
+  @override
+  String get aboutPairingTitle => '配对';
+
+  @override
+  String get aboutPairingQr =>
+      '电脑上的二维码包含中继地址、随机会话 ID、电脑的公钥和一次性**配对密钥**，五分钟后失效。';
+
+  @override
+  String get aboutPairingSecret =>
+      '配对密钥从不发送给中继，也从不保存。手机和电脑都会证明自己知道这个密钥，因此中继无法配对它自己的设备，也无法替换成它自己的密钥。';
+
+  @override
+  String get aboutPairingCode =>
+      '你也可以改为输入十位字符的配对码，它会经过 PBKDF2（100,000 轮）强化。中继只保存由它派生出的查询码。';
+
+  @override
+  String get aboutPairingTrust =>
+      '配对后，两台设备会记住彼此的公开身份，之后无需再次扫码即可重新连接，直到你重置配对。一台电脑同一时间只信任一部手机。';
+
+  @override
+  String get aboutEncryptionTitle => '端到端加密';
+
+  @override
+  String get aboutSpecKeyExchange => '密钥交换';
+
+  @override
+  String get aboutSpecKeyExchangeValue => 'X25519，每次会话使用新密钥';
+
+  @override
+  String get aboutSpecIdentity => '身份';
+
+  @override
+  String get aboutSpecIdentityValue => 'Ed25519 签名';
+
+  @override
+  String get aboutSpecKeys => '密钥';
+
+  @override
+  String get aboutSpecKeysValue => 'HKDF-SHA256，每个方向一把密钥';
+
+  @override
+  String get aboutSpecCipher => '加密算法';
+
+  @override
+  String get aboutSpecReplay => '防重放';
+
+  @override
+  String get aboutSpecReplayValue => '计数器；重放或乱序的消息会被拒绝';
+
+  @override
+  String get aboutRelayTitle => '中继能看到什么';
+
+  @override
+  String get aboutRelayIntro =>
+      '中继只负责转发加密消息。它无法读取提示、回答、文件、图片、语音、终端输出、Git 数据或审批，也不会保存你的对话。它能看到：';
+
+  @override
+  String get aboutRelaySeesDevices => '设备 ID 和公开身份密钥';
+
+  @override
+  String get aboutRelaySeesName => '你电脑的显示名称';
+
+  @override
+  String get aboutRelaySeesIp => 'IP 地址';
+
+  @override
+  String get aboutRelaySeesTraffic => '消息大小和时间';
+
+  @override
+  String get aboutRelaySeesPresence => '每台设备何时在线或离线，以及配对何时过期';
+
+  @override
+  String get aboutRelaySeesPushTokens => '推送令牌（Apple 或 Google）';
+
+  @override
+  String get aboutRelaySeesPushRouting => '用于通知的对话和轮次 ID，以及任务是否完成、失败或需要你回答';
+
+  @override
+  String get aboutRelaySeesRateLimits => '限流事件';
+
+  @override
+  String aboutRelayHosting(String hosting) {
+    return '中继运行位置：$hosting';
+  }
+
+  @override
+  String get aboutNotificationsTitle => '通知';
+
+  @override
+  String get aboutNotificationsBody =>
+      '当任务完成或智能体需要你回答时，你会收到一条通用通知，例如“DJL 任务已完成”，其中不含提示或回答。对于已配对的电脑，这部手机会通过加密通道把推送令牌交给电脑，再由中继通过 Apple 或 Google 发送通知。对于 DJL Cloud，则由 DJL Cloud 发送。';
+
+  @override
+  String get aboutCloudTitle => 'DJL Cloud';
+
+  @override
+  String get aboutCloudBody =>
+      'DJL Cloud 是一项独立的托管服务，拥有自己的账号（可使用 Apple、Google 或邮箱登录）。Cloud 对话、文件和用量存储在 DJL 服务器上，传输过程中加密，但不是端到端加密，并会转发给回答问题的模型服务商。已删除的对话和账号会在 30 天后清除。如果没有设备开启通知，DJL Cloud 可能会在任务完成时给你发邮件。';
+
+  @override
+  String get aboutReportsTitle => '举报回答';
+
+  @override
+  String get aboutReportsBody =>
+      '当你举报一条回答时，回答文本（最多 20,000 个字符）、智能体名称、你的理由和备注会发送到 DJL Cloud 进行审核。这也包括来自你自己电脑的回答，而且无需账号。没有账号时，系统会使用你 IP 地址的哈希值来限制可发送的举报数量。';
+
+  @override
+  String get aboutPhoneTitle => '在这部手机上';
+
+  @override
+  String get aboutPhoneKeys => '密钥和已配对电脑的信息保存在系统的安全存储中。';
+
+  @override
+  String get aboutPhoneCache => '聊天记录缓存使用 AES-256-GCM 加密，其密钥保存在该安全存储中。';
+
+  @override
+  String get aboutPhoneVoice => '语音输入使用手机自带的语音识别。';
+
+  @override
+  String get aboutPhoneNoAnalytics => '本应用没有分析统计、广告或崩溃报告。';
+
+  @override
+  String get aboutGroupsTitle => '群聊和访客';
+
+  @override
+  String get aboutGroupsBody =>
+      '群聊和其他对话一样在你的电脑上运行。你邀请的访客用五分钟有效的邀请码，从他们自己的 DJL 手机应用加入一个群聊，并通过他们自己到你电脑的加密会话连接。访客只能看到这个群聊，看不到你的其他对话、文件或设置，智能体也会把他们的消息当作访客消息处理。';
+
+  @override
+  String legalEffective(String date) {
+    return '生效日期：$date';
+  }
+
+  @override
+  String legalOperator(String name, String address) {
+    return 'DJL 由 $name（$address）提供。';
+  }
+
+  @override
+  String get legalPrivacyScopeTitle => '本政策适用范围';
+
+  @override
+  String get legalPrivacyScopeBody =>
+      '本政策适用于 DJL 桌面应用、这款手机应用、DJL 中继和 DJL Cloud。';
+
+  @override
+  String get legalPrivacyComputerTitle => '在你的电脑上';
+
+  @override
+  String get legalPrivacyComputerBody =>
+      '项目、文件、任务记录、终端输出、设置和服务商凭据都保留在你的电脑上。DJL 没有分析统计、使用跟踪或崩溃报告。\n\n桌面应用会自行建立以下连接：\n\n- 安装计数，每次安装一次：随机安装 ID、应用版本、操作系统、CPU 架构和更新渠道（Cloudflare 会记录国家/地区，并短暂使用 IP 地址）；\n- 更新检查，先访问阿里云 OSS，再访问 GitHub；\n- 开启远程访问时连接 DJL 中继；\n- DJL Cloud 可用性检查，以及登录后的账号状态；\n- 向 npm 和 Homebrew 检查服务商更新；\n- 从 Google 和 DuckDuckGo 获取链接图标。\n\n以下连接只在你使用相应功能时发生：AI 服务商、DJL Cloud 模型、语音听写（使用你自己的 Codex 登录，通过 ChatGPT 转写）、用量环、MultiPost（发往你已登录的平台）、插件、从 Hugging Face 和工具厂商下载，以及应用内浏览器。\n\n0.5.13 及更早版本曾向 PostHog 发送使用遥测，此功能现已移除。';
+
+  @override
+  String get legalPrivacyRelayTitle => '中继';
+
+  @override
+  String legalPrivacyRelayBody(String hosting) {
+    return '你的手机与电脑之间的消息采用端到端加密。中继只负责转发，无法读取内容。\n\n中继能看到：设备 ID 和公开身份密钥、你电脑的显示名称、IP 地址、消息大小和时间、每台设备何时在线或离线以及配对何时过期、推送令牌、用于通知的对话和轮次 ID 及任务状态，以及限流事件。\n\n配对受一个中继永远拿不到的密钥保护，因此中继无法配对它自己的设备。\n\n中继运行位置：$hosting';
+  }
+
+  @override
+  String get legalPrivacyNotificationsTitle => '通知';
+
+  @override
+  String get legalPrivacyNotificationsBody =>
+      '当任务完成或智能体需要你回答时，你会收到一条通用通知，例如“DJL 任务已完成”，其中不含提示或回答。对于已配对的电脑，这部手机会通过加密通道把推送令牌交给电脑，再由中继通过 Apple（APNs）或 Google（FCM）发送通知。对于 DJL Cloud，则由 DJL Cloud 发送。';
+
+  @override
+  String get legalPrivacyCloudTitle => 'DJL Cloud';
+
+  @override
+  String get legalPrivacyCloudBody =>
+      'DJL Cloud 会处理：\n\n- 账号信息：姓名、邮箱、账号 ID 和登录方式（密码只以哈希形式保存）；\n- 会话和设备信息：设备或浏览器标识、用户代理、登录 IP 地址和时间；\n- 内容：提示、上传的文件、回答和保存的对话；\n- 用量和账单：额度、订阅状态和交易参考号，付款由 Stripe 处理。\n\n提示和文件会发送给回答问题的模型服务商。';
+
+  @override
+  String get legalPrivacyReviewTitle => '人工审核与模型训练';
+
+  @override
+  String legalPrivacyReviewBody(String practice) {
+    return '$practice';
+  }
+
+  @override
+  String get legalPrivacySharingTitle => '信息共享';
+
+  @override
+  String legalPrivacySharingBody(String processors, String countries) {
+    return '信息会共享给提供你所用功能所需的服务商：$processors。你通过链接分享的内容，任何拥有该链接的人都能看到。法律要求时，DJL 可能会披露信息。DJL 不对数据存储位置作任何承诺。处理所在国家/地区：$countries';
+  }
+
+  @override
+  String get legalPrivacyReportsTitle => '举报回答';
+
+  @override
+  String get legalPrivacyReportsBody =>
+      '当你举报一条回答时，回答文本（最多 20,000 个字符）、智能体名称、你的理由和备注会发送到 DJL Cloud 进行审核。这也包括来自你自己电脑的回答，而且无需账号。没有账号时，系统会使用你 IP 地址的哈希值来限制可发送的举报数量。';
+
+  @override
+  String get legalPrivacyRetentionTitle => '保留与删除';
+
+  @override
+  String legalPrivacyRetentionBody(String retention) {
+    return '已删除的 DJL Cloud 账号会立即停用并退出登录，30 天后清除；账务记录会匿名化而不是清除。已删除的对话会在 30 天后清除。其他信息：$retention';
+  }
+
+  @override
+  String get legalPrivacyChoicesTitle => '你的选择';
+
+  @override
+  String legalPrivacyChoicesBody(String process) {
+    return '- 在桌面应用的“设置 → 远程”中关闭远程访问。\n- 在桌面应用上重置受信任的手机。\n- 在“设置 → 账号”中删除 DJL Cloud 账号。\n- 隐私请求：$process\n- 联系 `support@slcor.com`。';
+  }
+
+  @override
+  String get legalPrivacyChildrenTitle => '儿童';
+
+  @override
+  String get legalPrivacyChildrenBody => 'DJL Cloud 面向年满 18 岁的成年人。';
+
+  @override
+  String get legalPrivacyChangesTitle => '变更与联系';
+
+  @override
+  String get legalPrivacyChangesBody =>
+      '如有重大变更，会在需要时通知。如有疑问：`support@slcor.com`。';
+
+  @override
+  String get legalTermsScopeTitle => '本条款适用范围';
+
+  @override
+  String get legalTermsScopeBody =>
+      '本条款适用于 DJL 桌面应用、这款手机应用、DJL 中继和 DJL Cloud。应用的源代码以 MIT 许可证发布。该许可证约束代码，本条款约束 DJL 运营的服务。';
+
+  @override
+  String get legalTermsAgentsTitle => '你的智能体';
+
+  @override
+  String get legalTermsAgentsBody =>
+      '智能体使用你自己的服务商账号在你的电脑上运行，并受这些服务商的条款约束。它们可以在你打开的项目中读取和修改文件、运行命令。批准之前请先检查它们的提议。你要对你让它们做的事负责。';
+
+  @override
+  String get legalTermsRelayTitle => '中继';
+
+  @override
+  String get legalTermsRelayBody =>
+      '中继用于连接你的设备，按现状提供。消息大小和频率有限制，为制止滥用，会话可能被撤销。';
+
+  @override
+  String get legalTermsAccountTitle => '你的 DJL Cloud 账号';
+
+  @override
+  String get legalTermsAccountBody =>
+      '使用 DJL Cloud 须年满 18 岁并具备接受本条款的法律能力。请保持账号信息准确，并妥善保管登录凭据。如果你认为账号已被盗用，请联系 `support@slcor.com`。';
+
+  @override
+  String get legalTermsContentTitle => '你的内容与 AI 回答';
+
+  @override
+  String get legalTermsContentBody =>
+      '你保留对所提交内容的权利，并授权 DJL 及提供你所用功能所需的服务商为此目的处理这些内容。AI 回答可能不准确或不完整，依赖之前请先核实。DJL 不提供专业的法律、医疗或财务建议。请勿提交密码、银行卡号或政府证件号码。\n\n请勿利用 DJL 违法或侵犯他人权利、传播恶意软件、未经授权访问、剥削儿童、威胁他人、干扰服务安全，或规避账号限制、用量限制或付款。';
+
+  @override
+  String get legalTermsBillingTitle => '套餐、额度与付款';
+
+  @override
+  String legalTermsBillingBody(String billing) {
+    return '月度套餐会自动续订，直到你在账单门户中取消。价格、包含的额度和税费会在结账前显示。额度用于计量 DJL Cloud 用量，不是货币。删除账号不会取消订阅。$billing';
+  }
+
+  @override
+  String get legalTermsClosureTitle => '关闭账号';
+
+  @override
+  String get legalTermsClosureBody =>
+      '你可以在“设置 → 账号”中删除 DJL Cloud 账号。账号会立即停用，并在 30 天后清除。为处理滥用、欺诈、安全威胁或欠费，访问可能被暂停。';
+
+  @override
+  String get legalTermsDisputesTitle => '可用性与争议';
+
+  @override
+  String legalTermsDisputesBody(String law) {
+    return '服务按现状提供。法律上不可排除的权利仍然有效。适用法律：$law。如有争议，请先联系 `support@slcor.com` 解决。';
+  }
+
+  @override
+  String get legalTermsChangesTitle => '变更与联系';
+
+  @override
+  String get legalTermsChangesBody =>
+      '本条款如有变更，会按要求通知。如有疑问：`support@slcor.com`。';
+
+  @override
+  String get supportIntro =>
+      '如需 DJL 帮助，请给我们发邮件，或在 GitHub 上提交问题。安全问题请私下报告，切勿发在公开问题中。';
+
+  @override
+  String get supportEmailTitle => '发邮件给支持团队';
+
+  @override
+  String get supportEmailCopied => '没有打开邮件应用。已复制地址 support@slcor.com。';
+
+  @override
+  String get supportIssuesTitle => '在 GitHub 上报告问题';
+
+  @override
+  String get supportIssuesSubtitle => '问题是公开的，请勿包含隐私信息。';
+
+  @override
+  String get supportSecurityTitle => '私下报告安全问题';
+
+  @override
+  String get supportSecuritySubtitle => 'GitHub 私密漏洞报告';
+
+  @override
+  String get usageWindowFiveHours => '5 小时';
+
+  @override
+  String get usageWindowCurrent => '当前';
+
+  @override
+  String usageResetsInDaysHours(int days, int hours) {
+    return '$days 天 $hours 小时后重置';
+  }
+
+  @override
+  String usageResetsInHoursMinutes(int hours, int minutes) {
+    return '$hours 小时 $minutes 分钟后重置';
+  }
+
+  @override
+  String usageResetsInMinutes(int minutes) {
+    return '$minutes 分钟后重置';
+  }
+
+  @override
+  String get usageResetsSoon => '即将重置';
+
+  @override
+  String get usageMainAccount => '主账户';
+
+  @override
+  String get usageInUse => '使用中';
+
+  @override
+  String get usageStatusSignedIn => '已登录';
+
+  @override
+  String get usageStatusNotSignedIn => '未登录';
+
+  @override
+  String get usageStatusUnsupported => '不支持';
+
+  @override
+  String get usageStatusUnavailable => '不可用';
+
+  @override
+  String get usageNoLimitData => '未提供限额数据';
+
+  @override
+  String usageSource(String source) {
+    return '用量来源：$source';
+  }
+
+  @override
+  String usageCredits(String credits) {
+    return '可用积分 $credits';
+  }
+
+  @override
+  String get usageAccountsFooter => '你电脑上登录的所有 AI 订阅。';
+
+  @override
+  String get usageMakeActive => '设为使用中';
+
+  @override
+  String get usageSignInOnComputer => '在电脑上登录';
+
+  @override
+  String get usageFinishSignIn => '请在电脑上完成登录。';
+
+  @override
+  String get usageOpenOnComputerFailed => '无法在电脑上打开 DJL。请在电脑上打开 DJL 后登录。';
+
+  @override
+  String get usageMakeActiveFailed => '无法切换账户，请重试。';
+
+  @override
+  String get usageLineCredits => '额度';
+
+  @override
+  String get usageLineOnDemand => '按需用量';
+
+  @override
+  String get usageLineExtraUsage => '额外用量';
+
+  @override
+  String usageLineHours(String count) {
+    return '$count 小时';
+  }
+
+  @override
+  String usageLineDays(String count) {
+    return '$count 天';
+  }
+
+  @override
+  String usageLineRemaining(String amount) {
+    return '剩余 $amount';
+  }
+
+  @override
+  String usageLineOfRemaining(String amount, String total) {
+    return '剩余 $amount（共 $total）';
+  }
+
+  @override
+  String usageLineTokens(String count) {
+    return '$count 个 token';
+  }
+
+  @override
+  String usageLineSessions(String count) {
+    return '最近 $count 个会话';
+  }
+
+  @override
+  String get usageLineOneSession => '最近 1 个会话';
+
+  @override
+  String get desktopFeatureNeedsUpdate => '请更新电脑上的 DJL 后使用此功能';
+
+  @override
+  String composerPopupGroupSuggested(String provider) {
+    return '适用于 $provider';
+  }
+
+  @override
+  String get composerPopupGroupBuiltIn => '内置';
+
+  @override
+  String get composerPopupGroupClaude => 'Claude';
+
+  @override
+  String get composerPopupGroupCodex => 'Codex';
+
+  @override
+  String get composerPopupGroupShared => '共享';
+
+  @override
+  String get composerPopupGroupOtherSkills => '其他技能';
+
+  @override
+  String get composerPopupGroupAgents => '智能体';
+
+  @override
+  String get composerPopupGroupPlugins => '插件';
+
+  @override
+  String get composerPopupGroupMcp => 'MCP';
+
+  @override
+  String get composerPopupGroupServers => '服务器';
+
+  @override
+  String get composerPopupGroupSubagents => '子代理';
+
+  @override
+  String get composerPopupGroupFiles => '文件';
+
+  @override
+  String get composerPopupGroupCommands => '命令';
+
+  @override
+  String get composerPopupGroupModels => '模型';
+
+  @override
+  String get composerPopupSourcePlugin => '插件';
+
+  @override
+  String get composerPopupSourceProject => '项目';
+
+  @override
+  String get composerPopupSourcePersonal => '个人';
+
+  @override
+  String get composerPopupSourceSubagent => '委派给子代理';
+
+  @override
+  String get composerPopupTierApproveEach => '逐条批准';
+
+  @override
+  String get composerPopupTierFull => '完全';
+
+  @override
+  String get composerPopupTierReadOnly => '只读';
+
+  @override
+  String composerPopupMcpServerOf(String plugin) {
+    return '$plugin MCP 服务器';
+  }
+
+  @override
+  String get composerPopupCommandClear => '开始新对话';
+
+  @override
+  String get composerPopupCommandModel => '切换此对话的模型';
+
+  @override
+  String get composerPopupCommandPlan => '将此对话切换到计划模式';
+
+  @override
+  String get composerPopupCommandDefault => '切换回普通对话模式';
+
+  @override
+  String get composerPopupCommandFast => '开启或关闭快速模式';
+
+  @override
+  String get composerPopupCommandFork => '在新对话中继续';
+
+  @override
+  String get composerPopupLoading => '正在加载…';
+
+  @override
+  String get composerPopupEmpty => '没有匹配项';
+
+  @override
+  String get composerPopupError => '无法从电脑加载，轻点重试。';
+
+  @override
+  String get composerPopupSearchFiles => '输入以搜索文件';
+
+  @override
+  String get multipostMenuItem => '发布到社交平台';
+
+  @override
+  String get multipostTextHint => '想发布什么？';
+
+  @override
+  String get multipostAddVideo => '选择视频';
+
+  @override
+  String get multipostAccountsFrom => '账号来自';
+
+  @override
+  String multipostScheduledFor(String time) {
+    return '将在 $time 发布。届时请保持电脑上的 DJL 打开。';
+  }
+
+  @override
+  String get multipostScheduleInPast => '请选择将来的时间。';
+
+  @override
+  String multipostUploading(int percent) {
+    return '正在上传 $percent%';
+  }
+
+  @override
+  String get multipostCancelUpload => '取消上传';
+
+  @override
+  String get multipostConnectOnComputer => '请在电脑上连接账号';
+
+  @override
+  String get multipostConnectOnComputerBody => '在电脑上的 DJL 里登录你的社交账号，它们会显示在这里。';
+
+  @override
+  String get multipostOpenAccounts => '在电脑上打开';
+
+  @override
+  String get multipostFinishOnComputer => '请在电脑上完成';
+
+  @override
+  String get multipostOffline => '电脑离线了。发布需要电脑在线。';
+
+  @override
+  String get multipostDesktopClosed => '请在电脑上打开 DJL 后再发布。';
+
+  @override
+  String get multipostTooLarge => '这个文件超过 100 MB，请选一个小一点的。';
+
+  @override
+  String get multipostUnsupportedFile => '请选择图片或视频。';
+
+  @override
+  String get multipostHeicUnsupported => '这部手机无法发布这种图片格式，请选择 JPEG 或 PNG。';
+
+  @override
+  String multipostQueued(String name) {
+    return '等待发布到 $name…';
+  }
+
+  @override
+  String get multipostCheckAgain => '再检查一次';
+
+  @override
+  String get multipostWhyPermission => '这条帖子已不再有你的确认。请点重试。';
+
+  @override
+  String get multipostAutopilot => '自动发布';
+
+  @override
+  String multipostAutopilotTitle(String name) {
+    return '为 $name 开启自动发布？';
+  }
+
+  @override
+  String get multipostAutopilotBody => '你的智能体可以直接发布到这个账号，不用每次问你。';
+
+  @override
+  String multipostAutopilotDaily(int count) {
+    return '每天最多 $count 条';
+  }
+
+  @override
+  String get multipostAutopilotExpiry => '30 天后自动关闭';
+
+  @override
+  String get multipostAutopilotOnBadge => '自动发布已开启';
+
+  @override
+  String get multipostCardTitle => '准备发布';
+
+  @override
+  String get multipostCardPost => '发布';
+
+  @override
+  String get multipostCardWaiting => '在你点“发布”之前，不会发出任何内容。';
+
+  @override
+  String get multipostCardReviewOnComputer => '这条帖子有手机无法显示的内容。请在电脑上查看并发布。';
+
+  @override
+  String get multipostDraftChanged => '这条帖子在电脑上改过了，这是最新版本。';
+
+  @override
+  String get multipostDontPost => '不发布';
+
+  @override
+  String get multipostTryAgain => '重试';
+
+  @override
+  String get multipostNow => '现在';
+
+  @override
+  String get multipostTitle => '发布到社交平台';
+
+  @override
+  String get multipostAddMedia => '添加图片或视频';
+
+  @override
+  String get multipostPostTo => '发到';
+
+  @override
+  String get multipostResults => '发布结果';
+
+  @override
+  String get multipostPostNow => '立即发布';
+
+  @override
+  String get multipostSchedule => '定时发布';
+
+  @override
+  String multipostWarnTooLong(String name, int count) {
+    return '对 $name 来说多了 $count 个字。请缩短一些，否则 $name 可能会截断。';
+  }
+
+  @override
+  String multipostWarnTooManyTags(String name, int count) {
+    return '$name 最多允许 $count 个话题标签。删掉几个，以免帖子被拒。';
+  }
+
+  @override
+  String multipostSkippedNeedsVideo(String name) {
+    return '已跳过 $name：它需要视频。';
+  }
+
+  @override
+  String multipostSkippedNeedsMedia(String name) {
+    return '已跳过 $name：它需要图片或视频。';
+  }
+
+  @override
+  String multipostSkippedUnsupported(String name) {
+    return '已跳过 $name：它只支持文章或播客，请使用高级编辑。';
+  }
+
+  @override
+  String multipostPosting(String name) {
+    return '正在发布到 $name…';
+  }
+
+  @override
+  String multipostPosted(String name) {
+    return '你的帖子已发布到 $name。';
+  }
+
+  @override
+  String multipostScheduledLine(String name, String time) {
+    return '已安排发布到 $name：$time。届时请保持 DJL 打开。';
+  }
+
+  @override
+  String multipostNeedsYou(String name) {
+    return '你的 $name 帖子需要你处理一下。';
+  }
+
+  @override
+  String multipostFailed(String name) {
+    return '没能发布到 $name。';
+  }
+
+  @override
+  String multipostUndo(String name, int count) {
+    return '$count 秒后发布到 $name…';
+  }
+
+  @override
+  String multipostRetrying(String name, int count) {
+    return '网络断开了。$count 秒后重新发布到 $name…';
+  }
+
+  @override
+  String get multipostViewIt => '去看看';
+
+  @override
+  String get multipostWhyLimit => '这个账号今天的自动驾驶发布次数已用完。可以在“账号”里调高上限，或者明天再试。';
+
+  @override
+  String get multipostWhyAccount => '这个账号需要你重新登录。';
+
+  @override
+  String get multipostWhyConnection => '发布时 DJL 的网络断开了。检查一下网络，然后再试一次。';
+
+  @override
+  String get multipostWhyClosed => '帖子还没发完，发布窗口就关闭了。再试一次，并保持窗口打开。';
+
+  @override
+  String get multipostWhyMedia => '照片或视频没能添加上。再试一次，或者换一个文件。';
+
+  @override
+  String get multipostWhyUnknown => '发布时出了点问题。再试一次。';
+
+  @override
+  String get multipostAutopilotTurnOn => '开启自动发布';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -4932,7 +5493,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get appSavedConnectionsUnreadable => '無法讀取已儲存的電腦連線資訊。你已儲存的連線仍會保留。';
 
   @override
-  String get appRestoreMacsFailed => '無法還原已儲存的 Mac。請將裝置解鎖後重試。';
+  String get appRestoreMacsFailed => '無法還原已儲存的電腦。請將裝置解鎖後重試。';
 
   @override
   String get appLinkedConversationFailed => '無法開啟連結中的對話。請檢查網路連線後重試。';
@@ -5290,7 +5851,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get gitWriterModel => 'Git 撰寫模型';
 
   @override
-  String get gitConnectCodexModel => '在你的 Mac 上連接 Codex 模型，就能產生提交訊息和 PR 草稿。';
+  String get gitConnectCodexModel => '在你的電腦上連接 Codex 模型，就能產生提交訊息和 PR 草稿。';
 
   @override
   String gitChangedFilesCount(int count) {
@@ -5630,54 +6191,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get chatUiImagePreviewUnavailable => '無法預覽圖片';
 
   @override
-  String get chatUiContextSkills => '技能';
-
-  @override
-  String get chatUiContextPlugins => '外掛程式';
-
-  @override
-  String get chatUiContextFiles => '檔案';
-
-  @override
-  String chatUiContextUnsupported(String kind) {
-    return '電腦上的這個執行環境不支援$kind。';
-  }
-
-  @override
-  String get chatUiContextStale => '對話已變更，請重新開啟上下文選擇器。';
-
-  @override
-  String get chatUiContextRetry => '重新搜尋';
-
-  @override
-  String chatUiContextSearchFilesIn(String path) {
-    return '在 $path 中搜尋檔案';
-  }
-
-  @override
-  String get chatUiContextSelectFolder => '選擇一個專案資料夾，就能搜尋電腦上的檔案。';
-
-  @override
-  String chatUiContextNoneFound(String kind) {
-    return '找不到$kind。';
-  }
-
-  @override
   String get chatUiAddDesktopContext => '加入電腦上的上下文';
-
-  @override
-  String get chatUiContextSearchFiles => '搜尋電腦上的檔案';
-
-  @override
-  String chatUiContextSearchKind(String kind) {
-    return '搜尋$kind';
-  }
-
-  @override
-  String get chatUiContextDisabled => '已在電腦上停用';
-
-  @override
-  String get chatUiContextOnDesktop => '在已配對的電腦上';
 
   @override
   String get chatUiEmptyGeneralTitle => '今天想做點什麼？';
@@ -5692,7 +6206,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get chatUiEmptyGreeting => '嗨！有什麼可以幫你？';
 
   @override
-  String get chatUiEncryptedCaption => '對話已端對端加密';
+  String get chatUiEncryptedCaption => '與電腦之間的對話已端對端加密';
 
   @override
   String get chatUiUserMessage => '你的訊息';
@@ -5757,16 +6271,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get chatUiRefreshModels => '重新整理模型';
 
   @override
-  String get chatUiProviderAndModel => '供應商和模型';
-
-  @override
   String get chatUiDone => '完成';
-
-  @override
-  String get chatUiAllProviders => '所有供應商';
-
-  @override
-  String get chatUiModelsConnectionChanged => '連線已變更，請重新開啟模型選擇。';
 
   @override
   String get chatUiLoadingModels => '正在載入模型';
@@ -5850,7 +6355,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get chatUiMenuSecurePairing => '安全配對詳細資料';
 
   @override
-  String get chatUiMenuYourMac => '你的 Mac';
+  String get chatUiMenuYourMac => '你的電腦';
 
   @override
   String get chatUiMenuActiveChats => '進行中的對話';
@@ -5897,6 +6402,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get homeTabChats => '聊天';
+
+  @override
+  String get homeGreetingMorning => '早安';
+
+  @override
+  String get homeGreetingAfternoon => '午安';
+
+  @override
+  String get homeGreetingEvening => '晚安';
 
   @override
   String get chatUiExpandAll => '全部展開';
@@ -5971,10 +6485,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get chatUiNoMatchingChatsPeriod => '沒有符合的對話。';
 
   @override
-  String get chatUiNoStudioThreads => '沒有工作室對話';
+  String get chatUiNoStudioThreads => '還沒有工作對話';
 
   @override
-  String get chatUiNoProjectChats => '沒有專案對話';
+  String get chatUiNoProjectChats => '還沒有程式對話';
 
   @override
   String get desktopAttentionApproval => '需要核准';
@@ -5995,13 +6509,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get desktopFailurePermission => '請查看要求的權限，或變更這個對話的存取模式，然後重新執行。';
 
   @override
-  String get desktopFailureSignIn => '請在你的 Mac 上重新登入，然後重新執行。';
+  String get desktopFailureSignIn => '請在你的電腦上重新登入，然後重新執行。';
 
   @override
-  String get desktopFailureTimeout => '請檢查 Mac 的連線，然後重新執行。';
+  String get desktopFailureTimeout => '請檢查電腦的連線，然後重新執行。';
 
   @override
-  String get desktopFailureNetwork => '請確認 Mac 和中繼服務都在線上，然後重新執行。';
+  String get desktopFailureNetwork => '請確認電腦和中繼服務都在線上，然後重新執行。';
 
   @override
   String get desktopFailureCheck => '開啟對話查看未通過的檢查，修正後再重試。';
@@ -6033,10 +6547,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get desktopRunFinishedReview => '執行已完成。繼續之前，請先查看結果和檔案變更。';
 
   @override
-  String get desktopScopeStudio => '工作室';
+  String get desktopScopeStudio => '工作';
 
   @override
-  String get desktopScopeProjects => '專案';
+  String get desktopScopeProjects => '程式';
 
   @override
   String get desktopNoProject => '無專案';
@@ -6055,7 +6569,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get desktopApproveForMeUnsupported =>
-      '這個執行環境不支援「替我核准」。請在你的 Mac 上更新 Codex 後重試。';
+      '這個執行環境不支援「替我核准」。請在你的電腦上更新 Codex 後重試。';
 
   @override
   String get desktopEnterChatName => '請輸入對話名稱。';
@@ -6127,7 +6641,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get desktopDisconnectedRefresh => '電腦已中斷連線。請先重新整理再重試操作。';
 
   @override
-  String get desktopVerifiedHostRequired => '需要一台已儲存且已驗證的 Mac。';
+  String get desktopVerifiedHostRequired => '需要一台已儲存且已驗證的電腦。';
 
   @override
   String get desktopResponseFailed => '電腦未能完成這次回覆。請檢查供應商設定後重試。';
@@ -6146,24 +6660,22 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get desktopSelectionClearUnconfirmed =>
-      '無法確認已清除儲存的選擇。請解鎖裝置，然後選擇一台已儲存的 Mac 來復原。';
+      '無法確認已清除儲存的選擇。請解鎖裝置，然後選擇一台已儲存的電腦來復原。';
 
   @override
-  String get desktopLinkIdentityUnavailable =>
-      '找不到這個連結對應的 Mac 身分。請從已驗證的 Mac 開啟對話。';
+  String get desktopLinkIdentityUnavailable => '找不到這個連結對應的電腦身分。請從已驗證的電腦開啟對話。';
 
   @override
-  String get desktopChooseMatchingMac => '請選擇與這個連結相符的已儲存 Mac，其驗證身分必須一致。';
+  String get desktopChooseMatchingMac => '請選擇與這個連結相符的已儲存電腦，其驗證身分必須一致。';
 
   @override
-  String get desktopWaitingForMac => '正在等待所選的 Mac。等它可以使用時再重試。';
+  String get desktopWaitingForMac => '正在等待所選的電腦。等它可以使用時再重試。';
 
   @override
   String get desktopLinkedConversationUnavailable => '連結指向的電腦對話無法使用。';
 
   @override
-  String get desktopLinkedConversationLoadFailed =>
-      '無法載入連結指向的對話。請在所選的 Mac 上重試。';
+  String get desktopLinkedConversationLoadFailed => '無法載入連結指向的對話。請在所選的電腦上重試。';
 
   @override
   String get desktopDevicePreferencesLoadFailed => '無法載入本機的裝置偏好設定。請解鎖裝置後重試。';
@@ -6175,7 +6687,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get desktopModelUnavailable => '所選模型在電腦上無法使用。請選擇可用的模型。';
 
   @override
-  String get desktopStopRunsUnconfirmed => '無法確認執行已停止，它們可能仍在另一台 Mac 上執行。';
+  String get desktopStopRunsUnconfirmed => '無法確認執行已停止，它們可能仍在另一台電腦上執行。';
 
   @override
   String get desktopPairingIdentityReadFailed =>
@@ -6206,7 +6718,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get desktopReadSettingsFirst => '請先讀取已儲存的設定，再新增對話。';
 
   @override
-  String get desktopConnectMacWithModels => '請先連接一台有可用模型的 Mac，再新增對話。';
+  String get desktopConnectMacWithModels => '請先連接一台有可用模型的電腦，再新增對話。';
 
   @override
   String get desktopChatCreatedElsewhere => '電腦在另一個專案資料夾中建立了對話。你的本機草稿已保留。';
@@ -6313,7 +6825,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get desktopSavedDeviceChanged => '這個已儲存的裝置有變更。請重新選擇。';
 
   @override
-  String get desktopMacIdentityMismatch => '所選 Mac 的身分不符。';
+  String get desktopMacIdentityMismatch => '所選電腦的身分不符。';
 
   @override
   String get desktopOfflineChatsOpenFailed => '無法開啟離線對話。請解鎖裝置或重新連線以載入。';
@@ -6436,7 +6948,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get pairingSecureRelayRequired => '配對需要使用安全的中繼網址。';
 
   @override
-  String get pairingPairedMac => '已配對的 Mac';
+  String get pairingPairedMac => '已配對的電腦';
+
+  @override
+  String pairingDeviceLimit(int count, String connections) {
+    return '最多可以配對 $count 台電腦。請先在「$connections」中移除一台，再新增。';
+  }
 
   @override
   String get pairingNotAPairingCode => '這不是 DJL 的配對 QR 碼或配對碼。';
@@ -6454,7 +6971,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get pairingInvalidIdentityKey => '電腦身分金鑰無效。';
 
   @override
-  String get pairingCodeExpired => '這組配對碼已過期，請在 Mac 上產生新的配對碼。';
+  String get pairingCodeExpired => '這組配對碼已過期，請在電腦上產生新的配對碼。';
 
   @override
   String get pairingPrefsUnavailable => '無法取得已儲存的裝置偏好設定。';
@@ -6463,14 +6980,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get pairingDeviceChangedReopen => '這個裝置的儲存資訊已變更，請關閉後重新開啟編輯頁面。';
 
   @override
-  String get pairingRecoverSelectionFailed => '無法復原已儲存的選擇。請先解鎖裝置並重試，再選擇 Mac。';
+  String get pairingRecoverSelectionFailed => '無法復原已儲存的選擇。請先解鎖裝置並重試，再選擇電腦。';
 
   @override
   String get pairingDeviceChangedChooseAgain => '已儲存的裝置有變更，請重新選擇。';
 
   @override
-  String get pairingConfirmSavedFailed =>
-      '無法確認所選的 Mac 已儲存。請解鎖裝置，再選擇一台已儲存的 Mac 來復原。';
+  String get pairingConfirmSavedFailed => '無法確認所選的電腦已儲存。請解鎖裝置，再選擇一台已儲存的電腦來復原。';
 
   @override
   String get pairingRelayDifferentIdentity => '受信任的中繼傳回了不同的電腦身分，請重新配對。';
@@ -6521,8 +7037,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get pairingSecureDetailsTitle => '安全配對詳細資料';
 
   @override
-  String get pairingSecureDetailsBody =>
-      '開啟電腦版 DJL →「設定 → 遠端」。貼上其中的配對內容，或設定一次性配對碼所用的中繼。';
+  String get pairingSecureDetailsBody => '在電腦上開啟 DJL →「設定」→「遠端」，複製配對碼，然後貼到這裡。';
 
   @override
   String get pairingPasteCode => '貼上配對碼';
@@ -6540,8 +7055,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get pairingSwitchDeviceTitle => '要切換裝置嗎？';
 
   @override
-  String get pairingSwitchDeviceBody =>
-      'DJL 會嘗試停止這台 Mac 上正在執行的任務，並重新載入另一台裝置的對話。';
+  String get pairingSwitchDeviceBody => 'DJL 會嘗試停止這台電腦上正在執行的任務，並重新載入另一台裝置的對話。';
 
   @override
   String get pairingSwitch => '切換';
@@ -6556,10 +7070,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get pairingCancelSwitch => '取消切換';
 
   @override
-  String get pairingChooseMatchingMac => '請選擇與這個連結已驗證身分相符的 Mac。';
+  String get pairingChooseMatchingMac => '請選擇與這個連結已驗證身分相符的電腦。';
 
   @override
-  String get pairingChooseMacForLink => '請選擇一台已儲存的 Mac 來開啟連結中的對話。';
+  String get pairingChooseMacForLink => '請選擇一台已儲存的電腦來開啟連結中的對話。';
 
   @override
   String get pairingOpeningLinkedConversation => '正在開啟連結中的電腦對話…';
@@ -6595,11 +7109,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get pairingConnectToDesktop => '連線到電腦版 DJL';
 
   @override
-  String get pairingChooseSavedMac => '選擇已儲存的 Mac';
+  String get pairingChooseSavedMac => '選擇已儲存的電腦';
 
   @override
   String get pairingFirstPairingHint =>
-      '在你的 Mac 或 Windows 電腦上開啟 DJL，然後前往「設定 → 遠端」。';
+      '在你的 Mac、Windows 或 Linux 電腦上開啟 DJL，然後前往「設定 → 遠端」。';
 
   @override
   String get pairingGetDesktop => '下載電腦版 DJL';
@@ -6778,25 +7292,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get chatUiCopied => '已複製';
 
   @override
-  String get chatUiEffortLow => '低';
-
-  @override
-  String get chatUiEffortMedium => '中';
-
-  @override
-  String get chatUiEffortHigh => '高';
-
-  @override
-  String get chatUiEffortExtraHigh => '極高';
-
-  @override
   String get chatUiLoading => '正在載入…';
 
   @override
   String get chatUiSelectModel => '選擇模型';
-
-  @override
-  String get chatUiModel => '模型';
 
   @override
   String get chatUiSpeed => '速度';
@@ -6805,22 +7304,32 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get chatUiSpeedFast => '快速';
 
   @override
-  String get chatUiSpeedNormal => '標準';
-
-  @override
   String get chatUiChatControls => '對話設定';
 
   @override
   String get chatUiControlsConnectionChanged => '連線已變更，請重新開啟對話設定。';
 
   @override
-  String get chatUiLoadingModelsEllipsis => '正在載入模型…';
+  String get chatUiEffort => '努力';
 
   @override
-  String get chatUiOtherModels => '其他模型…';
+  String get chatUiEffortFaster => '更快';
 
   @override
-  String get chatUiIntelligence => '推理強度';
+  String get chatUiEffortSmarter => '更聰明';
+
+  @override
+  String get chatUiEffortRecommended => '推薦';
+
+  @override
+  String get chatUiAboutEffort => '關於思考強度';
+
+  @override
+  String get chatUiEffortNote =>
+      '強度越高，回答前思考得越久。Ultracode 還會讓 Claude 自行規劃多步驟的工作流程。';
+
+  @override
+  String get chatUiEffortNoteBasic => '強度越高，回答前思考得越久。';
 
   @override
   String get chatUiCopySessionId => '複製工作階段 ID';
@@ -7028,6 +7537,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get settingsLiquidGlass => '液態玻璃';
 
   @override
+  String get settingsHaptics => '觸覺回饋';
+
+  @override
+  String get settingsHapticsDetail => '按下、選擇和傳送時的輕微震動。';
+
+  @override
   String get settingsTheme => '主題';
 
   @override
@@ -7116,7 +7631,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get settingsSignInCloud => '登入 DJL Cloud';
 
   @override
-  String get settingsCloudSubtitle => '不需要 Mac，也能對話、產生圖片和執行背景任務';
+  String get settingsCloudSubtitle => '不需要電腦，也能對話、產生圖片和執行背景任務';
 
   @override
   String get settingsDevicePermissions => '裝置權限';
@@ -7125,7 +7640,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get settingsDevice => '裝置';
 
   @override
-  String get settingsMyMacs => '我的 Mac';
+  String get settingsMyMacs => '我的電腦';
 
   @override
   String get settingsLocked => 'DJL 已鎖定';
@@ -7176,19 +7691,19 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get settingsBridgeDifferentBuild => '版本不同';
 
   @override
-  String get settingsBridgeConnectHint => '連線到你的 Mac 以查看它的 DJL 版本。';
+  String get settingsBridgeConnectHint => '連線到你的電腦以查看它的 DJL 版本。';
 
   @override
   String get settingsBridgeStaleHint => '這是上次取得的版本。重新連線即可再次檢查。';
 
   @override
-  String get settingsBridgeMatches => 'Mac 上的 DJL 已是最新版本。';
+  String get settingsBridgeMatches => '電腦上的 DJL 已是最新版本。';
 
   @override
-  String get settingsBridgeNewer => 'DJL 有新版本可用。請更新 Mac 上的 DJL。';
+  String get settingsBridgeNewer => 'DJL 有新版本可用。請更新電腦上的 DJL。';
 
   @override
-  String get settingsBridgeDifferent => '你的 Mac 執行的版本與最新發布的版本不同。';
+  String get settingsBridgeDifferent => '你的電腦執行的版本與最新發布的版本不同。';
 
   @override
   String get settingsBridgeStatus => '狀態';
@@ -7205,7 +7720,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get settingsBridgeLatest => '最新版本';
 
   @override
-  String get settingsBridgeUpdate => '更新 Mac 上的 DJL';
+  String get settingsBridgeUpdate => '更新電腦上的 DJL';
 
   @override
   String get settingsBridgeCheck => '檢查 DJL 更新';
@@ -7368,7 +7883,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get settingsSave => '儲存';
 
   @override
-  String get settingsAboutFooter => '你的手機與已配對裝置之間的對話採用端對端加密。';
+  String get settingsAboutFooter =>
+      '與已配對電腦之間的對話採用端對端加密。DJL Cloud 對話在傳輸中加密，並儲存在 DJL 伺服器上。';
 
   @override
   String get settingsHowDjlWorks => 'DJL 的運作方式';
@@ -7383,187 +7899,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get settingsTermsOfUse => '使用條款';
 
   @override
-  String get settingsAboutRouteBridgeDevice => '已配對裝置上的橋接程式';
-
-  @override
-  String get settingsAboutRouteBridge => '橋接程式';
-
-  @override
-  String settingsAboutRouteLabel(String from, String to, String via) {
-    return '$from 透過 $via 連線到 $to';
-  }
-
-  @override
-  String get settingsAboutIntro => '用手機控制 **Codex**。';
-
-  @override
-  String get settingsAboutIntroNote =>
-      'Codex 執行環境始終留在已配對的裝置上。你的手機是透過中繼連線的安全遙控器。';
-
-  @override
-  String get settingsAboutHowItWorks => '運作方式';
-
-  @override
-  String get settingsAboutBridge =>
-      '已配對的裝置上執行著一個輕量的**橋接程式**，它透過 WebSocket 連線到**中繼伺服器**。';
-
-  @override
-  String get settingsAboutStep1 => '你在手機上傳送提示。';
-
-  @override
-  String get settingsAboutStep2 => '提示經由中繼傳到已配對裝置上的橋接程式。';
-
-  @override
-  String get settingsAboutStep3 => '橋接程式透過 JSON-RPC 把它轉送給 `codex app-server`。';
-
-  @override
-  String get settingsAboutStep4 => '回覆沿著同一條路徑即時傳回。';
-
-  @override
-  String get settingsAboutWorkspaceNote =>
-      '工作區工具和檔案編輯都在已配對的裝置上執行。中繼只轉送加密的流量，不會執行你的工作區。';
-
-  @override
-  String get settingsAboutArchitecture => '架構';
-
-  @override
-  String get settingsAboutRelay => '中繼';
-
-  @override
-  String get settingsAboutRelayIntro =>
-      '一個輕量的 WebSocket 伺服器，負責在你的手機和已配對裝置之間轉送訊息。';
-
-  @override
-  String get settingsAboutRelayDiscovery => '負責工作階段探索，讓你的手機找到裝置上正在執行的工作階段。';
-
-  @override
-  String get settingsAboutRelayPrivate => '交握完成後，永遠看不到解密後的訊息內容。';
-
-  @override
-  String get settingsAboutRelayMetadata => '可以看到連線中繼資料，例如工作階段 ID、裝置 ID 和時間資訊。';
-
-  @override
-  String get settingsAboutRelaySelfHost => '你可以**自行架設**中繼，也可以使用橋接程式設定的託管端點。';
-
-  @override
-  String get settingsAboutAppServerIntro =>
-      '對於 Codex 執行環境，橋接程式會連線到 **`codex app-server`**，也就是 Codex 用戶端使用的 JSON-RPC 介面。';
-
-  @override
-  String get settingsAboutAppServerSessions => '手機上的對話就是完整的 Codex 工作階段。';
-
-  @override
-  String get settingsAboutAppServerRollout =>
-      'Codex 會在 `~/.codex/sessions/` 下產生 JSONL rollout 檔案。';
-
-  @override
-  String get settingsAboutAppServerHandoff =>
-      '使用 DJL 的「在電腦上繼續」操作，就能在已配對的裝置上接續手機上的對話。';
-
-  @override
-  String get settingsAboutPairing => '配對與安全性';
-
-  @override
-  String get settingsAboutPairingQr =>
-      '第一次連線時，請掃描橋接程式的 **QR 碼**。它包含中繼、工作階段、已配對裝置，以及橋接程式身分公開金鑰的資訊。';
-
-  @override
-  String get settingsAboutPairingAfter => '安全交握完成後：';
-
-  @override
-  String get settingsAboutPairingTrusted =>
-      '你的手機會把橋接程式當作**受信任的裝置**，儲存在系統的安全儲存空間中。';
-
-  @override
-  String get settingsAboutPairingIdentity => '橋接程式會在本機保存你手機的身分。';
-
-  @override
-  String get settingsAboutPairingReconnect => '已儲存的受信任裝置不必再次掃描即可重新連線。';
-
-  @override
-  String get settingsAboutPairingRecovery =>
-      '如果信任關係有變更或找不到目前的工作階段，仍可掃描 QR 碼來復原連線。設定了同一個中繼時，也可以使用一次性配對碼配對。';
-
-  @override
-  String get settingsAboutEncryption => '端對端加密';
-
-  @override
-  String get settingsAboutEncryptionIntro => '配對後，訊息會透過加密信封傳輸。';
-
-  @override
-  String get settingsAboutCipher => '加密演算法';
-
-  @override
-  String get settingsAboutKeyDerivation => '金鑰衍生';
-
-  @override
-  String get settingsAboutKeyDerivationValue => 'HKDF-SHA256，每個方向使用獨立金鑰';
-
-  @override
-  String get settingsAboutKeyExchange => '金鑰交換';
-
-  @override
-  String get settingsAboutKeyExchangeValue => 'X25519 臨時金鑰';
-
-  @override
-  String get settingsAboutIdentity => '身分';
-
-  @override
-  String get settingsAboutIdentityValue => 'Ed25519 簽章';
-
-  @override
-  String get settingsAboutReplayProtection => '重送保護';
-
-  @override
-  String get settingsAboutReplayProtectionValue => '單調遞增計數器';
-
-  @override
-  String get settingsAboutCacheKey => '手機快取金鑰';
-
-  @override
-  String get settingsAboutCacheKeyValue => '由系統的安全儲存空間保護';
-
-  @override
-  String get settingsAboutEncryptionNote =>
-      '以上說明的是**配對裝置模式**。DJL Cloud 是獨立的服務和帳號流程。';
-
-  @override
-  String get settingsAboutGit => 'Git 與工作區';
-
-  @override
-  String get settingsAboutGitIntro => '橋接程式會在已配對的裝置上於本機處理 Git 指令：';
-
-  @override
-  String get settingsAboutGitRevert =>
-      'DJL 也支援**工作區還原**：想復原助理的變更時，可以預覽並套用反向修補檔。套用變更前請先查看確認資訊。';
-
-  @override
-  String get settingsAboutResilience => '連線穩定性';
-
-  @override
-  String get settingsAboutReconnect => '自動重新連線採用有上限的退避策略。';
-
-  @override
-  String get settingsAboutReplay => '加密的重送游標有助於找回錯過的事件。中斷連線後，無法確認的操作不會被悄悄重新傳送。';
-
-  @override
-  String get settingsAboutRuntimeDrop => '手機連線短暫中斷時，執行環境仍可繼續運作。';
-
-  @override
-  String get settingsAboutShutdown => '橋接程式收到 `SIGINT` 和 `SIGTERM` 時會正常關閉。';
-
-  @override
-  String get settingsAboutDesktop => '電腦版 App 整合';
-
-  @override
-  String get settingsAboutDesktopRollout =>
-      'Codex 會把手機上的對話儲存為已配對裝置上的工作階段 rollout 檔案。';
-
-  @override
-  String get settingsAboutDesktopHandoff =>
-      '電腦版 App 可能不會即時載入外部寫入的內容。請在 DJL 中使用**在電腦上繼續**來接續目前的對話。';
-
-  @override
   String get settingsAboutDjl => '關於 DJL';
 
   @override
@@ -7573,35 +7908,35 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get settingsMitLicense => 'MIT 授權條款';
 
   @override
-  String get hostYourMac => '你的 Mac';
+  String get hostYourMac => '你的電腦';
 
   @override
-  String get hostUpdating => 'Mac 上的 DJL 正在更新。完成後這支手機會自動重新連線。';
+  String get hostUpdating => '電腦上的 DJL 正在更新。完成後這支手機會自動重新連線。';
 
   @override
-  String get hostCheckingVersion => '正在檢查 Mac 上的 DJL 版本…';
+  String get hostCheckingVersion => '正在檢查電腦上的 DJL 版本…';
 
   @override
   String hostNowVersion(String version) {
-    return 'Mac 上的 DJL 現在是 $version。';
+    return '電腦上的 DJL 現在是 $version。';
   }
 
   @override
   String hostStillVersion(String version) {
-    return 'Mac 上的 DJL 仍是 $version，可能已經是最新版本。';
+    return '電腦上的 DJL 仍是 $version，可能已經是最新版本。';
   }
 
   @override
-  String get hostConnectedFooter => '你的對話會直接傳送到 Mac 上的 DJL，全程端對端加密。';
+  String get hostConnectedFooter => '你的對話經由 DJL 中繼傳送到電腦上的 DJL，全程端對端加密，中繼無法讀取。';
 
   @override
-  String get hostReconnectFooter => '在你的 Mac 上開啟 DJL 即可重新連線。';
+  String get hostReconnectFooter => '在你的電腦上開啟 DJL 即可重新連線。';
 
   @override
   String get hostDjlVersion => 'DJL 版本';
 
   @override
-  String get hostCheckFailedNow => '剛才無法檢查你的 Mac。';
+  String get hostCheckFailedNow => '剛才無法檢查你的電腦。';
 
   @override
   String get hostReconnecting => '正在重新連線…';
@@ -7610,13 +7945,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get hostWakeScreen => '喚醒螢幕';
 
   @override
-  String get hostWakeScreenDetail => 'DJL 執行時點亮你的 Mac 螢幕。';
+  String get hostWakeScreenDetail => 'DJL 執行時點亮你的電腦螢幕。';
 
   @override
-  String get hostKeepAwake => '讓 Mac 保持喚醒';
+  String get hostKeepAwake => '讓電腦保持喚醒';
 
   @override
-  String get hostKeepAwakeDetail => 'DJL 開啟期間防止你的 Mac 進入睡眠。建議在充電時使用。';
+  String get hostKeepAwakeDetail => 'DJL 開啟期間防止你的電腦進入睡眠。建議在充電時使用。';
 
   @override
   String get hostUpdates => '更新';
@@ -7625,7 +7960,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get hostUpdateDjl => '更新 DJL';
 
   @override
-  String get hostUpdateDjlDetail => '在你的 Mac 上安裝最新版 DJL，然後重新連線。';
+  String get hostUpdateDjlDetail => '在你的電腦上安裝最新版 DJL，然後重新連線。';
 
   @override
   String get hostNotConnected => '未連線';
@@ -7638,23 +7973,22 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String hostStatusLabel(String status) {
-    return 'Mac 上的 DJL，$status';
+    return '電腦上的 DJL，$status';
   }
 
   @override
-  String get hostDjlOnYourMac => 'Mac 上的 DJL';
+  String get hostDjlOnYourMac => '電腦上的 DJL';
 
   @override
-  String get hostUpdateTitle => '要更新 Mac 上的 DJL 嗎？';
+  String get hostUpdateTitle => '要更新電腦上的 DJL 嗎？';
 
   @override
   String hostUpdateCurrent(String version) {
-    return '你的 Mac 上的 DJL 版本為 $version。';
+    return '你的電腦上的 DJL 版本為 $version。';
   }
 
   @override
-  String get hostUpdateBody =>
-      'DJL 會在你的 Mac 上重新啟動以安裝最新版本。這支手機會短暫中斷連線，然後自動重新連線。';
+  String get hostUpdateBody => 'DJL 會在你的電腦上重新啟動以安裝最新版本。這支手機會短暫中斷連線，然後自動重新連線。';
 
   @override
   String get hostUpdate => '更新';
@@ -7666,7 +8000,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get hostContinueTitle => '要在電腦上繼續嗎？';
 
   @override
-  String get hostContinueBody => '在 Mac 上的 DJL 中開啟這個對話。';
+  String get hostContinueBody => '在電腦上的 DJL 中開啟這個對話。';
 
   @override
   String get hostContinue => '繼續';
@@ -7675,37 +8009,37 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get hostActionFinished => '操作已完成。';
 
   @override
-  String get hostErrorUnsupported => 'Mac 上的 DJL 還不支援這項操作。請更新 Mac 上的 DJL。';
+  String get hostErrorUnsupported => '電腦上的 DJL 還不支援這項操作。請更新電腦上的 DJL。';
 
   @override
-  String get hostErrorRefused => '你的 Mac 拒絕了這項操作。請檢查 Mac 上的 DJL 後再試一次。';
+  String get hostErrorRefused => '你的電腦拒絕了這項操作。請檢查電腦上的 DJL 後再試一次。';
 
   @override
-  String get hostErrorUncertain => '無法確定操作是否成功。請先檢查你的 Mac 再重試。';
+  String get hostErrorUncertain => '無法確定操作是否成功。請先檢查你的電腦再重試。';
 
   @override
-  String get hostCheckFailed => '無法檢查你的 Mac。請再試一次。';
+  String get hostCheckFailed => '無法檢查你的電腦。請再試一次。';
 
   @override
-  String get hostCheckingFirst => '正在檢查你的 Mac，請稍後再試。';
+  String get hostCheckingFirst => '正在檢查你的電腦，請稍後再試。';
 
   @override
-  String get hostConnectFirst => '請先連線到你的 Mac。';
+  String get hostConnectFirst => '請先連線到你的電腦。';
 
   @override
-  String get hostNotConfirmed => '你的 Mac 沒有確認這項操作。請先檢查再重試。';
+  String get hostNotConfirmed => '你的電腦沒有確認這項操作。請先檢查再重試。';
 
   @override
-  String get hostOpenedOnMac => '已在 Mac 上的 DJL 中開啟。';
+  String get hostOpenedOnMac => '已在電腦上的 DJL 中開啟。';
 
   @override
-  String get hostReconnectFirst => '請先重新連線到你的 Mac。';
+  String get hostReconnectFirst => '請先重新連線到你的電腦。';
 
   @override
-  String get hostReachFailed => '無法連線到 Mac 上的 DJL。請確認它已開啟，然後再試一次。';
+  String get hostReachFailed => '無法連線到電腦上的 DJL。請確認它已開啟，然後再試一次。';
 
   @override
-  String get hostWaking => '正在喚醒你的 Mac 螢幕。';
+  String get hostWaking => '正在喚醒你的電腦螢幕。';
 
   @override
   String get hostPrefReadFailed => '無法讀取已儲存的偏好設定。請重試。';
@@ -7714,7 +8048,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get hostPrefSaveFailed => '無法儲存這項偏好設定，先前的選擇維持不變。請再試一次。';
 
   @override
-  String get hostPrefUnconfirmed => '已儲存在這支手機上，但你的 Mac 尚未確認。';
+  String get hostPrefUnconfirmed => '已儲存在這支手機上，但你的電腦尚未確認。';
 
   @override
   String get pushTitle => '推播通知';
@@ -7771,7 +8105,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get whatsNew100Files => '可以在群組對話中傳送檔案和相片。';
 
   @override
-  String get whatsNew100Mac => '對話會直接傳送到 Mac 上的 DJL。';
+  String get whatsNew100Mac => '對話會直接傳送到電腦上的 DJL。';
 
   @override
   String get accountSomethingWrong => '發生了一點問題';
@@ -7979,7 +8313,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get attachmentsOpenFailed => '無法開啟這個檔案';
 
   @override
-  String get attachmentsCheckMac => '請確認你的 Mac 已連線，然後再試一次。';
+  String get attachmentsCheckMac => '請確認你的電腦已連線，然後再試一次。';
 
   @override
   String get attachmentsImageUnshowable => '這張圖片無法在這裡顯示';
@@ -8099,7 +8433,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get authWelcomeTitle => '歡迎使用 DJL';
 
   @override
-  String get authWelcomeSubtitle => '你的想法、對話和 Mac，\n盡在 DJL。';
+  String get authWelcomeSubtitle => '你的想法、對話和電腦，\n盡在 DJL。';
 
   @override
   String get authRetrySignInOptions => '重新載入登入方式';
@@ -8117,10 +8451,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get authContinueWithEmail => '透過電子郵件繼續';
 
   @override
-  String get authPairWithMac => '與 Mac 配對';
+  String get authPairWithMac => '與電腦配對';
 
   @override
-  String get authNoMacHint => '沒有 Mac？登入後就能透過 DJL Cloud 對話。';
+  String get authNoMacHint => '沒有電腦？登入後就能透過 DJL Cloud 對話。';
 
   @override
   String get authTerms => '服務條款';
@@ -8353,7 +8687,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get workspaceBackupSaved => '備份檢查點已儲存在你的 Mac 上。';
+  String get workspaceBackupSaved => '備份檢查點已儲存在你的電腦上。';
 
   @override
   String get workspaceNoLocalFolders => '這台裝置上沒有可用的本機資料夾。';
@@ -8449,7 +8783,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get workspaceRestoreBody =>
-      '這會取代目前的工作區檔案，並刪除未追蹤的檔案。還原前請查看受影響的檔案。Mac 會先儲存一個備份檢查點。';
+      '這會取代目前的工作區檔案，並刪除未追蹤的檔案。還原前請查看受影響的檔案。電腦會先儲存一個備份檢查點。';
 
   @override
   String get workspaceNoAffectedFiles => '沒有回報受影響的檔案。';
@@ -8505,7 +8839,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get workspaceReloadFile => '重新載入檔案';
 
   @override
-  String get workspaceFilePathOnMac => '你的 Mac 上的檔案路徑';
+  String get workspaceFilePathOnMac => '你的電腦上的檔案路徑';
 
   @override
   String get workspaceSegmentText => '文字';
@@ -8601,7 +8935,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get workspaceAddLocalFolder => '新增本機資料夾';
 
   @override
-  String get workspaceCreateFolderOnMac => '在 Mac 上新增資料夾';
+  String get workspaceCreateFolderOnMac => '在電腦上新增資料夾';
 
   @override
   String get workspaceUse => '使用';
@@ -9109,7 +9443,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get goalsUnsupported => '目前的執行環境不支援目標。請在你的 Mac 上更新 Codex 並開啟目標功能。';
+  String get goalsUnsupported => '目前的執行環境不支援目標。請在你的電腦上更新 Codex 並開啟目標功能。';
 
   @override
   String get goalsEphemeral => '目標需要已儲存的對話，而這是一個臨時對話。';
@@ -9225,7 +9559,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get groupsKindFile => '檔案';
 
   @override
-  String get groupsMacUnreachable => '無法連線到你的 Mac，請再試一次。';
+  String get groupsMacUnreachable => '無法連線到你的電腦，請再試一次。';
 
   @override
   String get groupsCreateFailed => '無法建立群組，請再試一次。';
@@ -9253,19 +9587,19 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get groupsSignInOnMac => '請先在 Mac 上登入再使用';
+  String get groupsSignInOnMac => '請先在電腦上登入再使用';
 
   @override
-  String get groupsUpdateMacTitle => '請更新 Mac 上的 DJL';
+  String get groupsUpdateMacTitle => '請更新電腦上的 DJL';
 
   @override
-  String get groupsUpdateMacBody => '群組對話需要 Mac 上安裝最新版 DJL。請先在 Mac 上更新，然後再回來。';
+  String get groupsUpdateMacBody => '群組對話需要電腦上安裝最新版 DJL。請先在電腦上更新，然後再回來。';
 
   @override
-  String get groupsConnectMacTitle => '連線到你的 Mac';
+  String get groupsConnectMacTitle => '連線到你的電腦';
 
   @override
-  String get groupsConnectMacBody => '群組對話儲存在你的 Mac 上，連線後就會顯示在這裡。';
+  String get groupsConnectMacBody => '群組對話儲存在你的電腦上，連線後就會顯示在這裡。';
 
   @override
   String get groupsLoadFailed => '無法載入你的群組';
@@ -9295,16 +9629,16 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get groupsMacDidNotKeepFile => '你的 Mac 沒有保留這個檔案。';
+  String get groupsMacDidNotKeepFile => '你的電腦沒有保留這個檔案。';
 
   @override
   String get groupsFileStillSending => '這個檔案仍在傳送中。';
 
   @override
-  String get groupsMacTimeout => '你的 Mac 沒有及時回應。請確認 Mac 上的 DJL 已開啟。';
+  String get groupsMacTimeout => '你的電腦沒有及時回應。請確認電腦上的 DJL 已開啟。';
 
   @override
-  String get groupsMacNotConnected => '你的 Mac 目前未連線。';
+  String get groupsMacNotConnected => '你的電腦目前未連線。';
 
   @override
   String groupsRemoveAttachment(String name) {
@@ -9361,7 +9695,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get groupsAskEveryone => '問所有人';
 
   @override
-  String get groupsGroupGone => '這個群組已不在你的 Mac 上。';
+  String get groupsGroupGone => '這個群組已不在你的電腦上。';
 
   @override
   String groupsSayHelloPrompt(String everyone) {
@@ -9369,7 +9703,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get groupsReconnectingToMac => '正在重新連線到你的 Mac…';
+  String get groupsReconnectingToMac => '正在重新連線到你的電腦…';
 
   @override
   String groupsHeaderLabel(String name, int count) {
@@ -9389,7 +9723,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get groupsNothingToAdd => '沒有要補充的';
 
   @override
-  String get groupsImageOnMac => '圖片在你的 Mac 上';
+  String get groupsImageOnMac => '圖片在你的電腦上';
 
   @override
   String get groupsRemovedAgent => '已移除的智慧體';
@@ -9428,7 +9762,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get groupsLetThemContinue => '讓它們繼續';
 
   @override
-  String get groupsOfflineHint => '連線到 Mac 後，訊息會顯示在這裡。';
+  String get groupsOfflineHint => '連線到電腦後，訊息會顯示在這裡。';
 
   @override
   String get groupsLoadingMessages => '正在載入訊息';
@@ -9443,7 +9777,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get groupsAskEveryoneToSayHello => '請大家打個招呼';
 
   @override
-  String get groupsManageOnMac => '請在 Mac 上的 DJL 中新增或移除智慧體。';
+  String get groupsManageOnMac => '請在電腦上的 DJL 中新增或移除智慧體。';
 
   @override
   String get groupsReady => '就緒';
@@ -9678,4 +10012,790 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get workspaceUndoBinary => '二進位檔案、重新命名、權限或符號連結的變更無法在這裡復原。';
+
+  @override
+  String get aboutIntro =>
+      'DJL 在**你自己的電腦**上執行你的 AI 智慧體（Claude、Codex、Cursor、Gemini 等）。這支手機是它的遙控器。';
+
+  @override
+  String get aboutIntroNote =>
+      '你的專案、檔案和智慧體工作階段都保留在你的電腦上。本 App 的部分版本也可以使用 DJL Cloud，這是一項擁有獨立帳號的託管聊天服務。';
+
+  @override
+  String get aboutRouteTitle => '運作方式';
+
+  @override
+  String get aboutRoutePhone => '這支手機';
+
+  @override
+  String get aboutRouteRelay => 'DJL 中繼';
+
+  @override
+  String get aboutRouteBridge => '電腦上的 DJL 橋接';
+
+  @override
+  String get aboutRouteServer => 'DJL 服務';
+
+  @override
+  String get aboutRouteAgents => '電腦上的智慧體 CLI';
+
+  @override
+  String get aboutRouteViaEncrypted => '端對端加密';
+
+  @override
+  String get aboutRouteViaLocal => '在你的電腦上';
+
+  @override
+  String aboutRouteHopLabel(String from, String to, String via) {
+    return '$from 到 $to，$via';
+  }
+
+  @override
+  String get aboutRouteNote =>
+      '訊息一律經由中繼傳送（預設為 `api.slcor.com`，除非你的電腦指定了其他中繼），從不經過你的區域網路。接著，你的電腦會把提示傳送給每個智慧體所使用的 AI 服務商，並受該服務商的條款約束。';
+
+  @override
+  String get aboutPairingTitle => '配對';
+
+  @override
+  String get aboutPairingQr =>
+      '電腦上的 QR 碼包含中繼位址、隨機工作階段 ID、電腦的公鑰和一次性**配對密鑰**，五分鐘後失效。';
+
+  @override
+  String get aboutPairingSecret =>
+      '配對密鑰從不傳送給中繼，也從不儲存。手機和電腦都會證明自己知道這個密鑰，因此中繼無法配對它自己的裝置，也無法換成它自己的金鑰。';
+
+  @override
+  String get aboutPairingCode =>
+      '你也可以改為輸入十個字元的配對碼，它會經過 PBKDF2（100,000 輪）強化。中繼只儲存由它衍生出的查詢碼。';
+
+  @override
+  String get aboutPairingTrust =>
+      '配對後，兩台裝置會記住彼此的公開身分，之後無需再次掃描即可重新連線，直到你重設配對。一台電腦同一時間只信任一支手機。';
+
+  @override
+  String get aboutEncryptionTitle => '端對端加密';
+
+  @override
+  String get aboutSpecKeyExchange => '金鑰交換';
+
+  @override
+  String get aboutSpecKeyExchangeValue => 'X25519，每個工作階段使用新金鑰';
+
+  @override
+  String get aboutSpecIdentity => '身分';
+
+  @override
+  String get aboutSpecIdentityValue => 'Ed25519 簽章';
+
+  @override
+  String get aboutSpecKeys => '金鑰';
+
+  @override
+  String get aboutSpecKeysValue => 'HKDF-SHA256，每個方向一把金鑰';
+
+  @override
+  String get aboutSpecCipher => '加密演算法';
+
+  @override
+  String get aboutSpecReplay => '防重送';
+
+  @override
+  String get aboutSpecReplayValue => '計數器；重送或順序錯亂的訊息會被拒絕';
+
+  @override
+  String get aboutRelayTitle => '中繼能看到什麼';
+
+  @override
+  String get aboutRelayIntro =>
+      '中繼只負責轉送加密訊息。它無法讀取提示、回答、檔案、圖片、語音、終端機輸出、Git 資料或核准，也不會儲存你的對話。它能看到：';
+
+  @override
+  String get aboutRelaySeesDevices => '裝置 ID 和公開身分金鑰';
+
+  @override
+  String get aboutRelaySeesName => '你電腦的顯示名稱';
+
+  @override
+  String get aboutRelaySeesIp => 'IP 位址';
+
+  @override
+  String get aboutRelaySeesTraffic => '訊息大小和時間';
+
+  @override
+  String get aboutRelaySeesPresence => '每台裝置何時上線或離線，以及配對何時到期';
+
+  @override
+  String get aboutRelaySeesPushTokens => '推播權杖（Apple 或 Google）';
+
+  @override
+  String get aboutRelaySeesPushRouting => '用於通知的對話和回合 ID，以及任務是否完成、失敗或需要你回答';
+
+  @override
+  String get aboutRelaySeesRateLimits => '限流事件';
+
+  @override
+  String aboutRelayHosting(String hosting) {
+    return '中繼執行位置：$hosting';
+  }
+
+  @override
+  String get aboutNotificationsTitle => '通知';
+
+  @override
+  String get aboutNotificationsBody =>
+      '當任務完成或智慧體需要你回答時，你會收到一則通用通知，例如「DJL 任務已完成」，其中不含提示或回答。對於已配對的電腦，這支手機會透過加密通道把推播權杖交給電腦，再由中繼透過 Apple 或 Google 傳送通知。對於 DJL Cloud，則由 DJL Cloud 傳送。';
+
+  @override
+  String get aboutCloudTitle => 'DJL Cloud';
+
+  @override
+  String get aboutCloudBody =>
+      'DJL Cloud 是一項獨立的託管服務，擁有自己的帳號（可使用 Apple、Google 或電子郵件登入）。Cloud 對話、檔案和用量儲存在 DJL 伺服器上，傳輸過程中加密，但不是端對端加密，並會轉送給回答問題的模型服務商。已刪除的對話和帳號會在 30 天後清除。如果沒有裝置開啟通知，DJL Cloud 可能會在任務完成時寄電子郵件給你。';
+
+  @override
+  String get aboutReportsTitle => '檢舉回答';
+
+  @override
+  String get aboutReportsBody =>
+      '當你檢舉一則回答時，回答文字（最多 20,000 個字元）、智慧體名稱、你的理由和備註會傳送到 DJL Cloud 進行審核。這也包括來自你自己電腦的回答，而且不需要帳號。沒有帳號時，系統會使用你 IP 位址的雜湊值來限制可傳送的檢舉數量。';
+
+  @override
+  String get aboutPhoneTitle => '在這支手機上';
+
+  @override
+  String get aboutPhoneKeys => '金鑰和已配對電腦的資訊儲存在系統的安全儲存空間中。';
+
+  @override
+  String get aboutPhoneCache => '聊天記錄快取使用 AES-256-GCM 加密，其金鑰儲存在該安全儲存空間中。';
+
+  @override
+  String get aboutPhoneVoice => '語音輸入使用手機內建的語音辨識。';
+
+  @override
+  String get aboutPhoneNoAnalytics => '本 App 沒有分析統計、廣告或當機回報。';
+
+  @override
+  String get aboutGroupsTitle => '群組聊天和訪客';
+
+  @override
+  String get aboutGroupsBody =>
+      '群組聊天和其他對話一樣在你的電腦上執行。你邀請的訪客用五分鐘有效的邀請碼，從他們自己的 DJL 手機 App 加入一個群組，並透過他們自己到你電腦的加密工作階段連線。訪客只能看到這個群組，看不到你的其他對話、檔案或設定，智慧體也會把他們的訊息當作訪客訊息處理。';
+
+  @override
+  String legalEffective(String date) {
+    return '生效日期：$date';
+  }
+
+  @override
+  String legalOperator(String name, String address) {
+    return 'DJL 由 $name（$address）提供。';
+  }
+
+  @override
+  String get legalPrivacyScopeTitle => '本政策適用範圍';
+
+  @override
+  String get legalPrivacyScopeBody =>
+      '本政策適用於 DJL 桌面 App、這款手機 App、DJL 中繼和 DJL Cloud。';
+
+  @override
+  String get legalPrivacyComputerTitle => '在你的電腦上';
+
+  @override
+  String get legalPrivacyComputerBody =>
+      '專案、檔案、任務記錄、終端機輸出、設定和服務商憑證都保留在你的電腦上。DJL 沒有分析統計、使用追蹤或當機回報。\n\n桌面 App 會自行建立以下連線：\n\n- 安裝計數，每次安裝一次：隨機安裝 ID、App 版本、作業系統、CPU 架構和更新管道（Cloudflare 會記錄國家/地區，並短暫使用 IP 位址）；\n- 更新檢查，先連到阿里雲 OSS，再連到 GitHub；\n- 開啟遠端存取時連到 DJL 中繼；\n- DJL Cloud 可用性檢查，以及登入後的帳號狀態；\n- 向 npm 和 Homebrew 檢查服務商更新；\n- 從 Google 和 DuckDuckGo 取得連結圖示。\n\n以下連線只在你使用相應功能時發生：AI 服務商、DJL Cloud 模型、語音聽寫（使用你自己的 Codex 登入，透過 ChatGPT 轉寫）、用量環、MultiPost（發往你已登入的平台）、外掛、從 Hugging Face 和工具廠商下載，以及 App 內瀏覽器。\n\n0.5.13 及更早版本曾向 PostHog 傳送使用遙測，此功能現已移除。';
+
+  @override
+  String get legalPrivacyRelayTitle => '中繼';
+
+  @override
+  String legalPrivacyRelayBody(String hosting) {
+    return '你的手機與電腦之間的訊息採用端對端加密。中繼只負責轉送，無法讀取內容。\n\n中繼能看到：裝置 ID 和公開身分金鑰、你電腦的顯示名稱、IP 位址、訊息大小和時間、每台裝置何時上線或離線以及配對何時到期、推播權杖、用於通知的對話和回合 ID 及任務狀態，以及限流事件。\n\n配對受一個中繼永遠拿不到的密鑰保護，因此中繼無法配對它自己的裝置。\n\n中繼執行位置：$hosting';
+  }
+
+  @override
+  String get legalPrivacyNotificationsTitle => '通知';
+
+  @override
+  String get legalPrivacyNotificationsBody =>
+      '當任務完成或智慧體需要你回答時，你會收到一則通用通知，例如「DJL 任務已完成」，其中不含提示或回答。對於已配對的電腦，這支手機會透過加密通道把推播權杖交給電腦，再由中繼透過 Apple（APNs）或 Google（FCM）傳送通知。對於 DJL Cloud，則由 DJL Cloud 傳送。';
+
+  @override
+  String get legalPrivacyCloudTitle => 'DJL Cloud';
+
+  @override
+  String get legalPrivacyCloudBody =>
+      'DJL Cloud 會處理：\n\n- 帳號資訊：姓名、電子郵件、帳號 ID 和登入方式（密碼只以雜湊形式儲存）；\n- 工作階段和裝置資訊：裝置或瀏覽器識別碼、使用者代理程式、登入 IP 位址和時間；\n- 內容：提示、上傳的檔案、回答和儲存的對話；\n- 用量和帳單：額度、訂閱狀態和交易參考號，付款由 Stripe 處理。\n\n提示和檔案會傳送給回答問題的模型服務商。';
+
+  @override
+  String get legalPrivacyReviewTitle => '人工審核與模型訓練';
+
+  @override
+  String legalPrivacyReviewBody(String practice) {
+    return '$practice';
+  }
+
+  @override
+  String get legalPrivacySharingTitle => '資訊分享';
+
+  @override
+  String legalPrivacySharingBody(String processors, String countries) {
+    return '資訊會分享給提供你所用功能所需的服務商：$processors。你透過連結分享的內容，任何擁有該連結的人都能看到。法律要求時，DJL 可能會揭露資訊。DJL 不對資料儲存位置作任何承諾。處理所在國家/地區：$countries';
+  }
+
+  @override
+  String get legalPrivacyReportsTitle => '檢舉回答';
+
+  @override
+  String get legalPrivacyReportsBody =>
+      '當你檢舉一則回答時，回答文字（最多 20,000 個字元）、智慧體名稱、你的理由和備註會傳送到 DJL Cloud 進行審核。這也包括來自你自己電腦的回答，而且不需要帳號。沒有帳號時，系統會使用你 IP 位址的雜湊值來限制可傳送的檢舉數量。';
+
+  @override
+  String get legalPrivacyRetentionTitle => '保留與刪除';
+
+  @override
+  String legalPrivacyRetentionBody(String retention) {
+    return '已刪除的 DJL Cloud 帳號會立即停用並登出，30 天後清除；帳務記錄會匿名化而不是清除。已刪除的對話會在 30 天後清除。其他資訊：$retention';
+  }
+
+  @override
+  String get legalPrivacyChoicesTitle => '你的選擇';
+
+  @override
+  String legalPrivacyChoicesBody(String process) {
+    return '- 在桌面 App 的「設定 → 遠端」中關閉遠端存取。\n- 在桌面 App 上重設受信任的手機。\n- 在「設定 → 帳號」中刪除 DJL Cloud 帳號。\n- 隱私請求：$process\n- 聯絡 `support@slcor.com`。';
+  }
+
+  @override
+  String get legalPrivacyChildrenTitle => '兒童';
+
+  @override
+  String get legalPrivacyChildrenBody => 'DJL Cloud 適用於年滿 18 歲的成年人。';
+
+  @override
+  String get legalPrivacyChangesTitle => '變更與聯絡';
+
+  @override
+  String get legalPrivacyChangesBody =>
+      '如有重大變更，會在需要時通知。如有疑問：`support@slcor.com`。';
+
+  @override
+  String get legalTermsScopeTitle => '本條款適用範圍';
+
+  @override
+  String get legalTermsScopeBody =>
+      '本條款適用於 DJL 桌面 App、這款手機 App、DJL 中繼和 DJL Cloud。App 的原始碼以 MIT 授權條款發布。該授權條款約束程式碼，本條款約束 DJL 營運的服務。';
+
+  @override
+  String get legalTermsAgentsTitle => '你的智慧體';
+
+  @override
+  String get legalTermsAgentsBody =>
+      '智慧體使用你自己的服務商帳號在你的電腦上執行，並受這些服務商的條款約束。它們可以在你開啟的專案中讀取和修改檔案、執行指令。核准之前請先檢查它們的提議。你要對你讓它們做的事負責。';
+
+  @override
+  String get legalTermsRelayTitle => '中繼';
+
+  @override
+  String get legalTermsRelayBody =>
+      '中繼用於連接你的裝置，按現狀提供。訊息大小和頻率有限制，為制止濫用，工作階段可能被撤銷。';
+
+  @override
+  String get legalTermsAccountTitle => '你的 DJL Cloud 帳號';
+
+  @override
+  String get legalTermsAccountBody =>
+      '使用 DJL Cloud 須年滿 18 歲並具備接受本條款的法律能力。請保持帳號資訊正確，並妥善保管登入憑證。如果你認為帳號已遭盜用，請聯絡 `support@slcor.com`。';
+
+  @override
+  String get legalTermsContentTitle => '你的內容與 AI 回答';
+
+  @override
+  String get legalTermsContentBody =>
+      '你保留對所提交內容的權利，並授權 DJL 及提供你所用功能所需的服務商為此目的處理這些內容。AI 回答可能不正確或不完整，依賴之前請先查證。DJL 不提供專業的法律、醫療或財務建議。請勿提交密碼、信用卡號碼或政府證件號碼。\n\n請勿利用 DJL 違法或侵犯他人權利、散布惡意軟體、未經授權存取、剝削兒童、威脅他人、干擾服務安全，或規避帳號限制、用量限制或付款。';
+
+  @override
+  String get legalTermsBillingTitle => '方案、額度與付款';
+
+  @override
+  String legalTermsBillingBody(String billing) {
+    return '月度方案會自動續訂，直到你在帳單入口網站中取消。價格、包含的額度和稅費會在結帳前顯示。額度用於計量 DJL Cloud 用量，不是貨幣。刪除帳號不會取消訂閱。$billing';
+  }
+
+  @override
+  String get legalTermsClosureTitle => '關閉帳號';
+
+  @override
+  String get legalTermsClosureBody =>
+      '你可以在「設定 → 帳號」中刪除 DJL Cloud 帳號。帳號會立即停用，並在 30 天後清除。為處理濫用、詐欺、安全威脅或欠費，存取可能被暫停。';
+
+  @override
+  String get legalTermsDisputesTitle => '可用性與爭議';
+
+  @override
+  String legalTermsDisputesBody(String law) {
+    return '服務按現狀提供。法律上不可排除的權利仍然有效。準據法：$law。如有爭議，請先聯絡 `support@slcor.com` 解決。';
+  }
+
+  @override
+  String get legalTermsChangesTitle => '變更與聯絡';
+
+  @override
+  String get legalTermsChangesBody =>
+      '本條款如有變更，會依規定通知。如有疑問：`support@slcor.com`。';
+
+  @override
+  String get supportIntro =>
+      '如需 DJL 協助，請寄電子郵件給我們，或在 GitHub 上提交問題。安全問題請私下回報，切勿發在公開問題中。';
+
+  @override
+  String get supportEmailTitle => '寄電子郵件給支援團隊';
+
+  @override
+  String get supportEmailCopied => '沒有開啟郵件 App。已複製位址 support@slcor.com。';
+
+  @override
+  String get supportIssuesTitle => '在 GitHub 上回報問題';
+
+  @override
+  String get supportIssuesSubtitle => '問題是公開的，請勿包含隱私資訊。';
+
+  @override
+  String get supportSecurityTitle => '私下回報安全問題';
+
+  @override
+  String get supportSecuritySubtitle => 'GitHub 私密漏洞回報';
+
+  @override
+  String get usageWindowFiveHours => '5 小時';
+
+  @override
+  String get usageWindowCurrent => '目前';
+
+  @override
+  String usageResetsInDaysHours(int days, int hours) {
+    return '$days 天 $hours 小時後重設';
+  }
+
+  @override
+  String usageResetsInHoursMinutes(int hours, int minutes) {
+    return '$hours 小時 $minutes 分鐘後重設';
+  }
+
+  @override
+  String usageResetsInMinutes(int minutes) {
+    return '$minutes 分鐘後重設';
+  }
+
+  @override
+  String get usageResetsSoon => '即將重設';
+
+  @override
+  String get usageMainAccount => '主要帳戶';
+
+  @override
+  String get usageInUse => '使用中';
+
+  @override
+  String get usageStatusSignedIn => '已登入';
+
+  @override
+  String get usageStatusNotSignedIn => '未登入';
+
+  @override
+  String get usageStatusUnsupported => '不支援';
+
+  @override
+  String get usageStatusUnavailable => '無法使用';
+
+  @override
+  String get usageNoLimitData => '未提供限制資料';
+
+  @override
+  String usageSource(String source) {
+    return '用量來源：$source';
+  }
+
+  @override
+  String usageCredits(String credits) {
+    return '可用點數 $credits';
+  }
+
+  @override
+  String get usageAccountsFooter => '你電腦上登入的所有 AI 訂閱。';
+
+  @override
+  String get usageMakeActive => '設為使用中';
+
+  @override
+  String get usageSignInOnComputer => '在電腦上登入';
+
+  @override
+  String get usageFinishSignIn => '請在電腦上完成登入。';
+
+  @override
+  String get usageOpenOnComputerFailed => '無法在電腦上開啟 DJL。請在電腦上開啟 DJL 後登入。';
+
+  @override
+  String get usageMakeActiveFailed => '無法切換帳戶，請重試。';
+
+  @override
+  String get usageLineCredits => '額度';
+
+  @override
+  String get usageLineOnDemand => '按需用量';
+
+  @override
+  String get usageLineExtraUsage => '額外用量';
+
+  @override
+  String usageLineHours(String count) {
+    return '$count 小時';
+  }
+
+  @override
+  String usageLineDays(String count) {
+    return '$count 天';
+  }
+
+  @override
+  String usageLineRemaining(String amount) {
+    return '剩餘 $amount';
+  }
+
+  @override
+  String usageLineOfRemaining(String amount, String total) {
+    return '剩餘 $amount（共 $total）';
+  }
+
+  @override
+  String usageLineTokens(String count) {
+    return '$count 個 token';
+  }
+
+  @override
+  String usageLineSessions(String count) {
+    return '最近 $count 個工作階段';
+  }
+
+  @override
+  String get usageLineOneSession => '最近 1 個工作階段';
+
+  @override
+  String get desktopFeatureNeedsUpdate => '請更新電腦上的 DJL 後使用此功能';
+
+  @override
+  String composerPopupGroupSuggested(String provider) {
+    return '適用於 $provider';
+  }
+
+  @override
+  String get composerPopupGroupBuiltIn => '內建';
+
+  @override
+  String get composerPopupGroupClaude => 'Claude';
+
+  @override
+  String get composerPopupGroupCodex => 'Codex';
+
+  @override
+  String get composerPopupGroupShared => '共用';
+
+  @override
+  String get composerPopupGroupOtherSkills => '其他技能';
+
+  @override
+  String get composerPopupGroupAgents => '智能體';
+
+  @override
+  String get composerPopupGroupPlugins => '外掛';
+
+  @override
+  String get composerPopupGroupMcp => 'MCP';
+
+  @override
+  String get composerPopupGroupServers => '伺服器';
+
+  @override
+  String get composerPopupGroupSubagents => '子代理';
+
+  @override
+  String get composerPopupGroupFiles => '檔案';
+
+  @override
+  String get composerPopupGroupCommands => '命令';
+
+  @override
+  String get composerPopupGroupModels => '模型';
+
+  @override
+  String get composerPopupSourcePlugin => '外掛';
+
+  @override
+  String get composerPopupSourceProject => '專案';
+
+  @override
+  String get composerPopupSourcePersonal => '個人';
+
+  @override
+  String get composerPopupSourceSubagent => '委派給子代理';
+
+  @override
+  String get composerPopupTierApproveEach => '逐條批准';
+
+  @override
+  String get composerPopupTierFull => '完全';
+
+  @override
+  String get composerPopupTierReadOnly => '唯讀';
+
+  @override
+  String composerPopupMcpServerOf(String plugin) {
+    return '$plugin MCP 伺服器';
+  }
+
+  @override
+  String get composerPopupCommandClear => '開始新對話';
+
+  @override
+  String get composerPopupCommandModel => '切換此對話的模型';
+
+  @override
+  String get composerPopupCommandPlan => '將此對話切換到計劃模式';
+
+  @override
+  String get composerPopupCommandDefault => '切換回一般對話模式';
+
+  @override
+  String get composerPopupCommandFast => '開啟或關閉快速模式';
+
+  @override
+  String get composerPopupCommandFork => '在新對話中繼續';
+
+  @override
+  String get composerPopupLoading => '正在載入…';
+
+  @override
+  String get composerPopupEmpty => '沒有符合項目';
+
+  @override
+  String get composerPopupError => '無法從電腦載入，輕點重試。';
+
+  @override
+  String get composerPopupSearchFiles => '輸入以搜尋檔案';
+
+  @override
+  String get multipostMenuItem => '發布到社群平台';
+
+  @override
+  String get multipostTextHint => '想發布什麼？';
+
+  @override
+  String get multipostAddVideo => '選擇影片';
+
+  @override
+  String get multipostAccountsFrom => '帳號來自';
+
+  @override
+  String multipostScheduledFor(String time) {
+    return '將在 $time 發布。屆時請保持電腦上的 DJL 開啟。';
+  }
+
+  @override
+  String get multipostScheduleInPast => '請選擇未來的時間。';
+
+  @override
+  String multipostUploading(int percent) {
+    return '正在上傳 $percent%';
+  }
+
+  @override
+  String get multipostCancelUpload => '取消上傳';
+
+  @override
+  String get multipostConnectOnComputer => '請在電腦上連接帳號';
+
+  @override
+  String get multipostConnectOnComputerBody => '在電腦上的 DJL 裡登入你的社群帳號，它們會顯示在這裡。';
+
+  @override
+  String get multipostOpenAccounts => '在電腦上開啟';
+
+  @override
+  String get multipostFinishOnComputer => '請在電腦上完成';
+
+  @override
+  String get multipostOffline => '電腦離線了。發布需要電腦在線。';
+
+  @override
+  String get multipostDesktopClosed => '請在電腦上開啟 DJL 後再發布。';
+
+  @override
+  String get multipostTooLarge => '這個檔案超過 100 MB，請選一個小一點的。';
+
+  @override
+  String get multipostUnsupportedFile => '請選擇圖片或影片。';
+
+  @override
+  String get multipostHeicUnsupported => '這支手機無法發布這種圖片格式，請選擇 JPEG 或 PNG。';
+
+  @override
+  String multipostQueued(String name) {
+    return '等待發布到 $name…';
+  }
+
+  @override
+  String get multipostCheckAgain => '再檢查一次';
+
+  @override
+  String get multipostWhyPermission => '這則貼文已不再有你的確認。請點重試。';
+
+  @override
+  String get multipostAutopilot => '自動發布';
+
+  @override
+  String multipostAutopilotTitle(String name) {
+    return '為 $name 開啟自動發布？';
+  }
+
+  @override
+  String get multipostAutopilotBody => '你的智慧體可以直接發布到這個帳號，不用每次問你。';
+
+  @override
+  String multipostAutopilotDaily(int count) {
+    return '每天最多 $count 則';
+  }
+
+  @override
+  String get multipostAutopilotExpiry => '30 天後自動關閉';
+
+  @override
+  String get multipostAutopilotOnBadge => '自動發布已開啟';
+
+  @override
+  String get multipostCardTitle => '準備發布';
+
+  @override
+  String get multipostCardPost => '發布';
+
+  @override
+  String get multipostCardWaiting => '在你點「發布」之前，不會發出任何內容。';
+
+  @override
+  String get multipostCardReviewOnComputer => '這則貼文有手機無法顯示的內容。請在電腦上查看並發佈。';
+
+  @override
+  String get multipostDraftChanged => '這則貼文在電腦上改過了，這是最新版本。';
+
+  @override
+  String get multipostDontPost => '不發布';
+
+  @override
+  String get multipostTryAgain => '重試';
+
+  @override
+  String get multipostNow => '現在';
+
+  @override
+  String get multipostTitle => '發布到社群平台';
+
+  @override
+  String get multipostAddMedia => '新增圖片或影片';
+
+  @override
+  String get multipostPostTo => '發到';
+
+  @override
+  String get multipostResults => '發布結果';
+
+  @override
+  String get multipostPostNow => '立即發布';
+
+  @override
+  String get multipostSchedule => '排程';
+
+  @override
+  String multipostWarnTooLong(String name, int count) {
+    return '對 $name 來說多了 $count 個字。請縮短一些，否則 $name 可能會截斷。';
+  }
+
+  @override
+  String multipostWarnTooManyTags(String name, int count) {
+    return '$name 最多允許 $count 個主題標籤。刪掉幾個，以免貼文被拒。';
+  }
+
+  @override
+  String multipostSkippedNeedsVideo(String name) {
+    return '已跳過 $name：它需要影片。';
+  }
+
+  @override
+  String multipostSkippedNeedsMedia(String name) {
+    return '已跳過 $name：它需要圖片或影片。';
+  }
+
+  @override
+  String multipostSkippedUnsupported(String name) {
+    return '已跳過 $name：它只支援文章或 Podcast，請使用進階編輯。';
+  }
+
+  @override
+  String multipostPosting(String name) {
+    return '正在發布到 $name…';
+  }
+
+  @override
+  String multipostPosted(String name) {
+    return '你的貼文已發布到 $name。';
+  }
+
+  @override
+  String multipostScheduledLine(String name, String time) {
+    return '已排定發布到 $name：$time。屆時請保持 DJL 開啟。';
+  }
+
+  @override
+  String multipostNeedsYou(String name) {
+    return '你的 $name 貼文需要你處理一下。';
+  }
+
+  @override
+  String multipostFailed(String name) {
+    return '沒能發布到 $name。';
+  }
+
+  @override
+  String multipostUndo(String name, int count) {
+    return '$count 秒後發布到 $name…';
+  }
+
+  @override
+  String multipostRetrying(String name, int count) {
+    return '網路中斷了。$count 秒後重新發布到 $name…';
+  }
+
+  @override
+  String get multipostViewIt => '去看看';
+
+  @override
+  String get multipostWhyLimit => '這個帳號今天的自動駕駛發布次數已用完。可以在「帳號」裡調高上限，或明天再試。';
+
+  @override
+  String get multipostWhyAccount => '這個帳號需要你重新登入。';
+
+  @override
+  String get multipostWhyConnection => '發布時 DJL 的網路中斷了。檢查一下網路，然後再試一次。';
+
+  @override
+  String get multipostWhyClosed => '貼文還沒發完，發布視窗就關閉了。再試一次，並保持視窗開啟。';
+
+  @override
+  String get multipostWhyMedia => '相片或影片沒能加上。再試一次，或換一個檔案。';
+
+  @override
+  String get multipostWhyUnknown => '發布時出了點問題。再試一次。';
+
+  @override
+  String get multipostAutopilotTurnOn => '開啟自動發布';
 }

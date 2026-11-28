@@ -380,11 +380,10 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.byTooltip('Chat controls'));
         await tester.pumpAndSettle();
-        final models = find.byKey(const Key('desktop_runtime_model'));
-        await reveal(tester, models);
-        await tester.tap(models);
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Local test runtime').last);
+        // The panel lists the provider's models directly.
+        final model = find.text('Local test runtime').last;
+        await reveal(tester, model);
+        await tester.tap(model);
         await _until(
           tester,
           () => desktop.selectedModel?['model'] == 'qa-model',

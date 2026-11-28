@@ -77,7 +77,7 @@ void main() {
       expect(settings.ready, false);
       await settings.load();
       expect(settings.theme, ThemeMode.system);
-      expect(settings.font, AppFontStyle.system);
+      expect(settings.font, AppFontStyle.geist);
       expect(settings.lockEnabled, true);
       await settings.setTheme(ThemeMode.dark);
       await settings.setFont(AppFontStyle.geistMono);
@@ -108,7 +108,7 @@ void main() {
           settings = SettingsController(store);
       await settings.load();
       expect(settings.theme, ThemeMode.system);
-      expect(settings.font, AppFontStyle.system);
+      expect(settings.font, AppFontStyle.geist);
       expect(settings.lockEnabled, true);
       expect(store.values, original);
       store.values['codex.useJetBrainsMono'] = false;
@@ -143,13 +143,13 @@ void main() {
       final store = MemorySettingsStore(), settings = SettingsController(store);
       await settings.load();
       store.failWrite = true;
-      expect(await settings.setFont(AppFontStyle.geist), false);
-      expect(settings.font, AppFontStyle.system);
+      expect(await settings.setFont(AppFontStyle.system), false);
+      expect(settings.font, AppFontStyle.geist);
       expect(store.values, isEmpty);
       expect(settings.error, isNotNull);
       store.failWrite = false;
-      expect(await settings.setFont(AppFontStyle.geist), true);
-      expect(settings.font, AppFontStyle.geist);
+      expect(await settings.setFont(AppFontStyle.system), true);
+      expect(settings.font, AppFontStyle.system);
       expect(settings.error, isNull);
     },
   );

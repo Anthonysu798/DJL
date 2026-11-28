@@ -1,6 +1,8 @@
 import 'package:flutter/gestures.dart';
+import '../../../core/design/djl_haptics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../core/presentation/djl_control_surface.dart';
 import '../../../l10n/l10n.dart';
 
 /// The drawer owns the leading edge on these routes; ordinary route Back is
@@ -46,7 +48,7 @@ class DesktopPhoneDrawerState extends State<DesktopPhoneDrawer>
     if (_open != value) {
       setState(() => _open = value);
       widget.onChanged?.call(value);
-      HapticFeedback.selectionClick();
+      DjlHaptics.selection();
     }
     final target = value ? 1.0 : 0.0;
     if (_reduced) {
@@ -101,6 +103,7 @@ class DesktopPhoneDrawerState extends State<DesktopPhoneDrawer>
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
     Widget panel = LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth * .7;
@@ -108,13 +111,18 @@ class DesktopPhoneDrawerState extends State<DesktopPhoneDrawer>
           animation: _animation,
           builder: (context, _) {
             final progress = _animation.value;
+            // The page keeps the display's own corner as it slides away.
             final radius = BorderRadius.circular(56 * progress);
             final shape = _DrawerPanelShape(borderRadius: radius);
             return _dragSurface(
               ClipRect(
                 child: Stack(
                   children: [
-                    Positioned.fill(child: ColoredBox(color: scheme.surface)),
+                    // The menu's wash fills the whole screen, so the page's
+                    // rounded corners open onto the same colour everywhere.
+                    const Positioned.fill(
+                      child: DjlAmbientBackground(child: SizedBox.expand()),
+                    ),
                     Positioned(
                       left: _reduced ? 0 : -18 * (1 - progress),
                       top: 0,
@@ -138,12 +146,14 @@ class DesktopPhoneDrawerState extends State<DesktopPhoneDrawer>
                         decoration: BoxDecoration(
                           borderRadius: radius,
                           boxShadow: [
+                            // Centred in light mode, so the corner gets an
+                            // even halo rather than a grey band beside it.
                             BoxShadow(
                               color: Colors.black.withValues(
-                                alpha: .16 * progress,
+                                alpha: (dark ? .16 : .05) * progress,
                               ),
-                              blurRadius: 47.63,
-                              offset: const Offset(-10, 0),
+                              blurRadius: dark ? 47.63 : 28,
+                              offset: Offset(dark ? -10 : 0, 0),
                             ),
                           ],
                         ),
@@ -170,14 +180,15 @@ class DesktopPhoneDrawerState extends State<DesktopPhoneDrawer>
                                         key: const Key('navigation.scrim'),
                                         decoration: ShapeDecoration(
                                           color: Colors.black.withValues(
-                                            alpha: .06 * progress,
+                                            alpha:
+                                                (dark ? .06 : .02) * progress,
                                           ),
                                           shape: shape.copyWith(
                                             side: BorderSide(
                                               width: .5,
                                               color: scheme.onSurface
                                                   .withValues(
-                                                    alpha: .04 * progress,
+                                                    alpha: .08 * progress,
                                                   ),
                                             ),
                                           ),

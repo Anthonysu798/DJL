@@ -232,7 +232,7 @@ void main() {
     await controller.refresh();
     expect(
       controller.error,
-      'Your Mac did not answer in time. Check that DJL is open on it.',
+      'Your computer did not answer in time. Check that DJL is open on it.',
     );
   });
 

@@ -54,6 +54,12 @@ void main() {
       final desktop = await attentionDesktop(tester, transport);
       await tester.pumpWidget(menu(desktop));
       await tester.pumpAndSettle();
+      // The drawer only offers Attention while something waits on the user.
+      expect(find.text('Attention'), findsNothing);
+      desktop.threadList.data.upsert({'id': 'approval', 'name': 'Retained'});
+      transport.events.add(approval('request', 'approval'));
+      await tester.pumpAndSettle();
+      expect(find.text('Attention'), findsOneWidget);
       await tester.tap(find.byTooltip('Search chats'));
       await tester.pumpAndSettle();
       await tester.enterText(
@@ -65,8 +71,8 @@ void main() {
       await tester.tap(find.text('Attention'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('attention.back')), findsOneWidget);
-      expect(find.text("You're all caught up"), findsOneWidget);
-      expect(find.text('Pinned'), findsNothing);
+      expect(find.text('Approval needed'), findsOneWidget);
+      expect(find.text('Recent chats'), findsNothing);
       await tester.enterText(
         find.byKey(const Key('attention.search')),
         'missing',
@@ -75,7 +81,7 @@ void main() {
       expect(find.text('No matching attention items'), findsOneWidget);
       await tester.tap(find.byKey(const Key('attention.back')));
       await tester.pumpAndSettle();
-      expect(find.text('Pinned'), findsOneWidget);
+      expect(find.text('Recent chats'), findsOneWidget);
       expect(
         tester
             .widget<TextField>(find.byKey(const Key('navigation.search')))
@@ -198,7 +204,10 @@ void main() {
         expect(desktop.navigationTarget, isNull);
         expect(transport.calls, hasLength(before));
         expect(transport.sent, hasLength(sentBefore));
-        expect(find.text(dismissed ? 'Pinned' : 'Other page'), findsOneWidget);
+        expect(
+          find.text(dismissed ? 'Recent chats' : 'Other page'),
+          findsOneWidget,
+        );
         expect(tester.takeException(), isNull);
       },
     );
@@ -209,6 +218,8 @@ void main() {
   ) async {
     final transport = ReasoningTransport();
     final desktop = await attentionDesktop(tester, transport);
+    desktop.threadList.data.upsert({'id': 'approval'});
+    transport.events.add(approval('request', 'approval'));
     tester.view.physicalSize = const Size(224, 600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -229,7 +240,7 @@ void main() {
     await tester.tap(find.text('Attention'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text("You're all caught up"),
+      find.text('Approval needed'),
       200,
       scrollable: find
           .descendant(
@@ -238,11 +249,11 @@ void main() {
           )
           .first,
     );
-    expect(find.text("You're all caught up"), findsOneWidget);
+    expect(find.text('Approval needed'), findsOneWidget);
     expect(find.byKey(const Key('attention.back')), findsOneWidget);
     await tester.tap(find.byKey(const Key('attention.back')));
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Settings'), findsOneWidget);
+    expect(find.byTooltip('Search chats'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

@@ -1,5 +1,5 @@
 import '../../pairing/data/pairing_repository.dart';
-import '../../../l10n/l10n.dart';
+import '../domain/desktop_model_order.dart';
 
 String desktopModelName(String identifier, {String? fallback}) {
   final name = identifier.trim();
@@ -20,9 +20,25 @@ String desktopModelName(String identifier, {String? fallback}) {
       : name;
 }
 
-String desktopModelTitle(RemoteJson model) => desktopModelName(
-  '${model['model'] ?? model['id'] ?? ''}',
-  fallback: (model['displayName'] ?? model['display_name']) as String?,
+String desktopModelTitle(RemoteJson model) {
+  final display = (model['displayName'] ?? model['display_name']) as String?;
+  // Claude's "Default (recommended)" carries the id of the model it runs,
+  // such as `claude-opus-5-5`; name it after that model.
+  if (display != null && display.trim().toLowerCase().startsWith('default')) {
+    if (_claudeModel.firstMatch(desktopModelSortName(model).toLowerCase())
+        case final m?) {
+      final family = '${m[1]![0].toUpperCase()}${m[1]!.substring(1)}';
+      return m[3] == null ? '$family ${m[2]}' : '$family ${m[2]}.${m[3]}';
+    }
+  }
+  return desktopModelName(
+    '${model['model'] ?? model['id'] ?? ''}',
+    fallback: display,
+  );
+}
+
+final _claudeModel = RegExp(
+  r'^claude-(mythos|fable|opus|sonnet|haiku)-(\d+)(?:-(\d{1,2}))?(?![\d])',
 );
 
 String? desktopModelProvider(RemoteJson model) {
@@ -54,46 +70,5 @@ List<RemoteJson> orderedDesktopModels(List<RemoteJson> models) {
     return order == 0
         ? desktopModelTitle(b).compareTo(desktopModelTitle(a))
         : order;
-  });
-}
-
-String desktopReasoningTitle(String effort) =>
-    switch (_reasoningLevel(effort)) {
-      'Low' => appStrings.chatUiEffortLow,
-      'Medium' => appStrings.chatUiEffortMedium,
-      'High' => appStrings.chatUiEffortHigh,
-      'Extra High' => appStrings.chatUiEffortExtraHigh,
-      final other => other,
-    };
-
-String _reasoningLevel(String effort) {
-  final normalized = effort.trim().toLowerCase();
-  return switch (normalized) {
-    'minimal' || 'low' => 'Low',
-    'medium' => 'Medium',
-    'high' => 'High',
-    'xhigh' ||
-    'extra_high' ||
-    'extra-high' ||
-    'very_high' ||
-    'very-high' => 'Extra High',
-    _ =>
-      normalized
-          .split('_')
-          .map(
-            (word) => word.isEmpty
-                ? word
-                : '${word[0].toUpperCase()}${word.substring(1)}',
-          )
-          .join(' '),
-  };
-}
-
-List<String> orderedDesktopEfforts(List<String> efforts) {
-  const rank = {'Low': 0, 'Medium': 1, 'High': 2, 'Exceptional': 3};
-  return List<String>.of(efforts)..sort((a, b) {
-    final left = _reasoningLevel(a), right = _reasoningLevel(b);
-    final order = (rank[left] ?? 4).compareTo(rank[right] ?? 4);
-    return order == 0 ? left.compareTo(right) : order;
   });
 }

@@ -79,9 +79,9 @@ void main() {
       final before = List.of(calls);
       expect(surface.permissions.reads, 0);
       expect(surface.permissions.requests, 0);
-      await tester.tap(find.text('Pair with a Mac'));
+      await tester.tap(find.text('Pair with a computer'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Settings'));
+      await tester.tap(find.byKey(const Key('home.tab.settings')));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.text('Task status'),

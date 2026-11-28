@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:djl_mobile/features/settings/presentation/settings_group.dart';
 import 'package:djl_mobile/app/djl_theme.dart';
 import 'package:djl_mobile/features/settings/presentation/settings_controller.dart';
 import 'package:djl_mobile/features/settings/presentation/settings_controls.dart';
@@ -8,22 +8,8 @@ import 'settings_controller_test.dart' show MemorySettingsStore;
 
 Future<SettingsController> showControls(
   WidgetTester tester,
-  MemorySettingsStore store, {
-  bool supported = true,
-}) async {
-  const channel = MethodChannel('djl.mobile/app-info');
-  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    call,
-  ) async {
-    if (call.method == 'supportsLiquidGlass') return supported;
-    return null;
-  });
-  addTearDown(
-    () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      channel,
-      null,
-    ),
-  );
+  MemorySettingsStore store,
+) async {
   final settings = SettingsController(store);
   await settings.load();
   addTearDown(() async {
@@ -44,7 +30,7 @@ Future<SettingsController> showControls(
   return settings;
 }
 
-final glassRow = find.widgetWithText(SwitchListTile, 'Liquid Glass');
+final glassRow = find.widgetWithText(SettingsSwitchRow, 'Liquid Glass');
 
 void main() {
   testWidgets(
@@ -53,10 +39,10 @@ void main() {
       final store = MemorySettingsStore();
       await showControls(tester, store);
       expect(glassRow, findsOneWidget);
-      expect(tester.widget<SwitchListTile>(glassRow).value, isTrue);
+      expect(tester.widget<SettingsSwitchRow>(glassRow).value, isTrue);
       await tester.tap(glassRow);
       await tester.pumpAndSettle();
-      expect(tester.widget<SwitchListTile>(glassRow).value, isFalse);
+      expect(tester.widget<SettingsSwitchRow>(glassRow).value, isFalse);
       expect(store.values, {'codex.useLiquidGlass': false});
       expect(tester.takeException(), isNull);
     },
@@ -70,13 +56,13 @@ void main() {
         ..values['codex.useLiquidGlass'] = false;
       await showControls(tester, store);
       expect(glassRow, findsOneWidget);
-      expect(tester.widget<SwitchListTile>(glassRow).value, isFalse);
+      expect(tester.widget<SettingsSwitchRow>(glassRow).value, isFalse);
       await tester.tap(glassRow);
       await tester.pumpAndSettle();
       expect(store.values['codex.useLiquidGlass'], isTrue);
       await tester.pumpWidget(const SizedBox.shrink());
       await showControls(tester, store);
-      expect(tester.widget<SwitchListTile>(glassRow).value, isTrue);
+      expect(tester.widget<SettingsSwitchRow>(glassRow).value, isTrue);
       expect(tester.takeException(), isNull);
     },
     variant: TargetPlatformVariant.only(TargetPlatform.iOS),
@@ -90,28 +76,41 @@ void main() {
       expect(glassRow, findsOneWidget);
       await tester.tap(glassRow);
       await tester.pumpAndSettle();
-      expect(tester.widget<SwitchListTile>(glassRow).value, isTrue);
+      expect(tester.widget<SettingsSwitchRow>(glassRow).value, isTrue);
       expect(store.values, isEmpty);
       store.failWrite = false;
       await tester.tap(glassRow);
       await tester.pumpAndSettle();
       expect(store.values, {'codex.useLiquidGlass': false});
-      expect(tester.widget<SwitchListTile>(glassRow).value, isFalse);
+      expect(tester.widget<SettingsSwitchRow>(glassRow).value, isFalse);
       expect(tester.takeException(), isNull);
     },
     variant: TargetPlatformVariant.only(TargetPlatform.iOS),
   );
 
   testWidgets(
-    'Unsupported native material leaves the saved preference intact and hides its toggle',
+    'The Liquid Glass toggle is always offered on phones and round-trips its saved choice',
     (tester) async {
       final store = MemorySettingsStore()
-        ..values['codex.useLiquidGlass'] = true;
-      await showControls(tester, store, supported: false);
-      expect(glassRow, findsNothing);
+        ..values['codex.useLiquidGlass'] = false;
+      await showControls(tester, store);
+      expect(glassRow, findsOneWidget);
+      expect(tester.widget<SettingsSwitchRow>(glassRow).value, isFalse);
+      await tester.tap(glassRow);
+      await tester.pumpAndSettle();
       expect(store.values, {'codex.useLiquidGlass': true});
+      await tester.tap(glassRow);
+      await tester.pumpAndSettle();
+      expect(store.values, {'codex.useLiquidGlass': false});
+      await tester.pumpWidget(const SizedBox.shrink());
+      await showControls(tester, store);
+      expect(glassRow, findsOneWidget);
+      expect(tester.widget<SettingsSwitchRow>(glassRow).value, isFalse);
       expect(tester.takeException(), isNull);
     },
-    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    variant: TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
   );
 }

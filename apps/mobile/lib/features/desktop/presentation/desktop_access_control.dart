@@ -1,12 +1,12 @@
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
+import '../../../core/presentation/djl_dialog.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import '../../settings/domain/appearance.dart';
 import 'desktop_composer_options_menu.dart';
 import 'desktop_controller.dart';
 
-import '../../../core/design/djl_icons.dart';
+import '../../../core/design/djl_haptics.dart';
+import '../../../core/design/djl_tokens.dart';
 import '../../../l10n/l10n.dart';
 
 List<(String, String, String, String)> _modes(AppLocalizations l10n) => [
@@ -71,18 +71,17 @@ class DesktopAccessControl extends StatelessWidget {
             final owner = isCurrent, desktop = controller;
             final page = ModalRoute.of(buttonContext);
             if (!owner() || page?.isCurrent != true) return;
-            final anchor = buttonContext.findRenderObject() as RenderBox;
             final value = await showDesktopComposerPopover<String>(
               context: buttonContext,
               screenMargin: 10,
               alignment: DesktopComposerMenuAlignment.center,
               builder: (menuContext) => _AccessPopover(
                 selected: desktop.access,
-                anchor: anchor,
                 onSelected: (value) {
                   if (menuContext.mounted &&
                       owner() &&
                       ModalRoute.of(menuContext)?.isCurrent == true) {
+                    DjlHaptics.selection();
                     Navigator.pop(menuContext, value);
                   }
                 },
@@ -97,7 +96,7 @@ class DesktopAccessControl extends StatelessWidget {
             if (value == 'full-access') {
               final yes = await showDialog<bool>(
                 context: buttonContext,
-                builder: (dialogContext) => AlertDialog(
+                builder: (dialogContext) => DjlAlertDialog(
                   title: Text(dialogContext.l10n.chatUiAccessFullConfirmTitle),
                   content: Text(dialogContext.l10n.chatUiAccessFullConfirmBody),
                   actions: [
@@ -135,193 +134,60 @@ class DesktopAccessControl extends StatelessWidget {
 }
 
 class _AccessPopover extends StatelessWidget {
-  const _AccessPopover({
-    required this.selected,
-    required this.anchor,
-    required this.onSelected,
-  });
+  const _AccessPopover({required this.selected, required this.onSelected});
   final String selected;
-  final RenderBox anchor;
   final ValueChanged<String> onSelected;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final color = theme.colorScheme.surfaceContainerLow;
+    final colors = DjlColors.of(context);
     return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = math.min(312.0, constraints.maxWidth);
-        final media = MediaQuery.of(context);
-        final origin = anchor.localToGlobal(Offset.zero);
-        final left = (origin.dx + anchor.size.width / 2 - width / 2).clamp(
-          media.padding.left + 10,
-          math.max(
-            media.padding.left + 10,
-            media.size.width - media.padding.right - 10 - width,
-          ),
-        );
-        final arrow = (origin.dx + anchor.size.width / 2 - left).clamp(
-          22.0,
-          math.max(22.0, width - 22),
-        );
-        final shape = _AccessShape(arrow.toDouble());
-        return SizedBox(
-          key: const Key('composer.access.popover'),
-          width: width,
-          child: CustomPaint(
-            foregroundPainter: _AccessBorder(
-              shape,
-              theme.colorScheme.onSurface.withValues(alpha: .12),
-            ),
-            child: ClipPath(
-              clipper: shape,
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-                child: ColoredBox(
-                  color: color.withValues(
-                    alpha:
-                        theme.extension<DjlAppearance>()?.liquidGlass == false
-                        ? 1
-                        : .72,
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 13),
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          for (final mode in _modes(context.l10n))
-                            Semantics(
-                              selected: mode.$1 == selected,
-                              child: TextButton(
-                                key: ValueKey('composer.access.${mode.$1}'),
-                                onPressed: () => onSelected(mode.$1),
-                                style: TextButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                    vertical: 10,
-                                  ),
-                                  minimumSize: Size.zero,
-                                  tapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
-                                  foregroundColor: theme.colorScheme.onSurface,
-                                  shape: const RoundedRectangleBorder(),
-                                  textStyle: const TextStyle(
-                                    fontWeight: FontWeight.w400,
-                                  ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    SizedBox(
-                                      width: 28,
-                                      child: Center(
-                                        child: SvgPicture.asset(
-                                          'assets/icons/access/${mode.$4}.svg',
-                                          width: 22,
-                                          height: 22,
-                                          excludeFromSemantics: true,
-                                          colorFilter: ColorFilter.mode(
-                                            theme.colorScheme.onSurface,
-                                            BlendMode.srcIn,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 14),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            mode.$2,
-                                            style: const TextStyle(
-                                              fontSize: 15,
-                                              height: 1.2,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            mode.$3,
-                                            style: TextStyle(
-                                              fontSize: 14,
-                                              height: 1.2,
-                                              color: theme
-                                                  .colorScheme
-                                                  .onSurfaceVariant,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    const SizedBox(width: 14),
-                                    const SizedBox(width: 8),
-                                    const SizedBox(width: 14),
-                                    Opacity(
-                                      opacity: mode.$1 == selected ? 1 : 0,
-                                      child: const Icon(
-                                        DjlIcons.check,
-                                        size: 15,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                        ],
+      builder: (context, constraints) => SizedBox(
+        key: const Key('composer.access.popover'),
+        width: math.min(312.0, constraints.maxWidth),
+        child: DesktopMenuPanel(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final mode in _modes(context.l10n))
+                DesktopMenuRow(
+                  buttonKey: ValueKey('composer.access.${mode.$1}'),
+                  leadingWidth: 34,
+                  // A neutral tile, so the mode's glyph reads as an
+                  // object and every mode, Full access too, stays ink.
+                  leading: Container(
+                    width: 34,
+                    height: 34,
+                    alignment: Alignment.center,
+                    decoration: ShapeDecoration(
+                      color: colors.ink.withValues(alpha: .06),
+                      shape: const RoundedSuperellipseBorder(
+                        borderRadius: BorderRadius.all(Radius.circular(10)),
+                      ),
+                    ),
+                    child: Builder(
+                      builder: (context) => SvgPicture.asset(
+                        'assets/icons/access/${mode.$4}.svg',
+                        width: 19,
+                        height: 19,
+                        excludeFromSemantics: true,
+                        colorFilter: ColorFilter.mode(
+                          IconTheme.of(context).color!,
+                          BlendMode.srcIn,
+                        ),
                       ),
                     ),
                   ),
+                  title: Text(mode.$2, style: const TextStyle(fontSize: 15.5)),
+                  subtitle: mode.$3,
+                  check: mode.$1 == selected,
+                  onPressed: () => onSelected(mode.$1),
                 ),
-              ),
-            ),
+            ],
           ),
-        );
-      },
+        ),
+      ),
     );
   }
-}
-
-class _AccessShape extends CustomClipper<Path> {
-  const _AccessShape(this.arrow);
-  final double arrow;
-  @override
-  Path getClip(Size size) {
-    final bottom = size.height - 13;
-    final body = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(0, 0, size.width, bottom),
-          const Radius.circular(32),
-        ),
-      );
-    final tail = Path()
-      ..moveTo(arrow - 14, bottom - 1)
-      ..lineTo(arrow - 2, bottom + 11)
-      ..quadraticBezierTo(arrow, bottom + 13, arrow + 2, bottom + 11)
-      ..lineTo(arrow + 14, bottom - 1)
-      ..close();
-    return Path.combine(PathOperation.union, body, tail);
-  }
-
-  @override
-  bool shouldReclip(_AccessShape oldClipper) => arrow != oldClipper.arrow;
-}
-
-class _AccessBorder extends CustomPainter {
-  const _AccessBorder(this.shape, this.color);
-  final _AccessShape shape;
-  final Color color;
-  @override
-  void paint(Canvas canvas, Size size) => canvas.drawPath(
-    shape.getClip(size),
-    Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = .7,
-  );
-  @override
-  bool shouldRepaint(_AccessBorder oldDelegate) =>
-      oldDelegate.color != color || oldDelegate.shape.arrow != shape.arrow;
 }

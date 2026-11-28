@@ -7,7 +7,7 @@ import 'package:djl_mobile/features/pairing/presentation/pairing_page.dart';
 import '../core/cloud_client_test.dart' show TestCredentials;
 import 'desktop_new_chat_draft_test.dart'
     show draftDesktop, finishDraft, requests, acknowledgeOverviewSetup;
-import 'desktop_overview_test.dart' show OverviewTransport;
+import 'desktop_overview_test.dart' show OverviewTransport, chooseOverviewScope;
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -60,14 +60,8 @@ void main() {
         await tester.pumpAndSettle();
         acknowledgeOverviewSetup(remote);
         if (entry == 'Projects') {
-          await tester.tap(find.text('Projects'));
-          await tester.pumpAndSettle();
+          await chooseOverviewScope(tester, 'Projects');
         }
-        await tester.enterText(
-          find.widgetWithText(TextField, 'Search conversations'),
-          'Pinned older',
-        );
-        await tester.pumpAndSettle();
         final before = List.of(remote.calls);
         if (entry == 'menu') {
           await tester.tap(find.byTooltip('More actions'));

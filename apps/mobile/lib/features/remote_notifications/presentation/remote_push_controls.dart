@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/presentation/djl_switch.dart';
 import 'remote_push_controller.dart';
 import '../../../core/design/djl_icons.dart';
 import '../../../core/presentation/djl_frosted.dart';
@@ -53,19 +54,13 @@ class RemotePushControls extends StatelessWidget {
               if (enabled) onCloudEntry?.call();
               controller.setEnabled(enabled);
             };
-      final scheme = Theme.of(context).colorScheme;
       return SettingsPermissionRow(
         icon: DjlIcons.bell,
         title: l10n.pushTitle,
         subtitle: controller.error ?? availability,
         subtitleIsError: controller.error != null,
         onTap: onChanged == null ? null : () => onChanged(!controller.enabled),
-        trailing: Switch.adaptive(
-          activeTrackColor: scheme.primary,
-          activeThumbColor: scheme.onPrimary,
-          value: controller.enabled,
-          onChanged: onChanged,
-        ),
+        trailing: DjlSwitch(value: controller.enabled, onChanged: onChanged),
         actions: [
           if (controller.error != null || failed)
             DjlGlassPillButton(
