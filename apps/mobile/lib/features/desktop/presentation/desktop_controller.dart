@@ -192,6 +192,14 @@ class DesktopSwitchIntent {
   final bool preserveNavigation;
 }
 
+/// An error as a person reads it: the message itself, without Dart's
+/// "Bad state:" or "FormatException:" prefix.
+String desktopErrorText(Object error) => switch (error) {
+  StateError(:final message) => message,
+  FormatException(:final message) => message,
+  _ => '$error',
+};
+
 class DesktopController extends ChangeNotifier {
   DesktopController(
     this.pairings, {
@@ -3519,7 +3527,7 @@ class DesktopController extends ChangeNotifier {
           expected = null;
           turnId = null;
           lifecycle?.starting(scope.thread);
-          error = e.toString();
+          error = desktopErrorText(e);
         } else {
           final message = e is RemoteRpcException && _shouldRefreshTurnTarget(e)
               ? e.message.toLowerCase()
@@ -3561,7 +3569,7 @@ class DesktopController extends ChangeNotifier {
             error = null;
             _rememberCurrent();
           } else {
-            error = e.toString();
+            error = desktopErrorText(e);
           }
         }
       }
