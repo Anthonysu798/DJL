@@ -2,6 +2,7 @@ import 'package:djl_mobile/core/presentation/djl_glass_menu.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:djl_mobile/core/presentation/djl_dialog.dart';
 import 'package:djl_mobile/app/djl_theme.dart';
 import 'package:djl_mobile/features/git/data/git_repository.dart';
 import 'package:djl_mobile/features/git/presentation/git_page.dart';
@@ -262,7 +263,7 @@ void main() {
       await tester.pump();
       final transfer = find
           .descendant(
-            of: find.byType(AlertDialog),
+            of: find.byType(DjlAlertDialog),
             matching: find.byType(DropdownButton<String>),
           )
           .last;

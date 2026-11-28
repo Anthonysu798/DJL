@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../../core/design/djl_haptics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../pairing/data/pairing_repository.dart';
@@ -50,7 +51,7 @@ class _DesktopThreadLocationSheetState
     try {
       await Clipboard.setData(ClipboardData(text: widget.path));
       if (!_current) return;
-      unawaited(HapticFeedback.lightImpact());
+      unawaited(DjlHaptics.tap());
       _copiedTimer?.cancel();
       setState(() {
         _copied = true;
@@ -72,7 +73,7 @@ class _DesktopThreadLocationSheetState
 
   Future<void> _rename() async {
     if (!_current) return;
-    unawaited(HapticFeedback.lightImpact());
+    unawaited(DjlHaptics.tap());
     await performDesktopThreadAction(
       context,
       widget.controller,

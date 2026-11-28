@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:djl_mobile/core/presentation/djl_dialog.dart';
 import 'package:djl_mobile/app/djl_theme.dart';
 import 'package:djl_mobile/features/chat/domain/cloud_models.dart';
 import 'package:djl_mobile/features/chat/presentation/chat_controller.dart';
@@ -51,7 +52,7 @@ void main() {
     (tester) async {
       final fixture = await openEditor(tester);
       expect(find.text('Edit message'), findsOneWidget);
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(DjlAlertDialog), findsNothing);
       expect(find.byType(DraggableScrollableSheet), findsOneWidget);
       final field = tester.widget<TextField>(editor);
       expect(field.style?.fontSize, 15);

@@ -55,7 +55,9 @@ export function parseSkillFrontmatter(markdown: string): Record<string, Frontmat
   }
 
   const record: Record<string, FrontmatterValue> = {};
-  for (const line of (match[1] ?? "").split("\n")) {
+  const lines = (match[1] ?? "").split("\n");
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index] ?? "";
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith("#")) {
       continue;
@@ -67,6 +69,20 @@ export function parseSkillFrontmatter(markdown: string): Record<string, Frontmat
     const key = trimmed.slice(0, separatorIndex).trim();
     const value = trimmed.slice(separatorIndex + 1).trim();
     if (!key || !value) {
+      continue;
+    }
+    // `>` / `|` block scalars: the text is on the indented lines below.
+    const block = /^([>|])[+-]?$/.exec(value);
+    if (block) {
+      const indent = line.length - line.trimStart().length;
+      const body: string[] = [];
+      while (index + 1 < lines.length) {
+        const next = lines[index + 1] ?? "";
+        if (next.trim() && next.length - next.trimStart().length <= indent) break;
+        body.push(next.trim());
+        index++;
+      }
+      record[key] = (block[1] === ">" ? body.join(" ") : body.join("\n")).trim();
       continue;
     }
     record[key] = parseYamlScalar(value);

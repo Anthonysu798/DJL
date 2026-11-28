@@ -1,12 +1,11 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
+import '../design/djl_haptics.dart';
 import 'dart:ui' show SemanticsRole;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../design/djl_icons.dart';
 import '../design/djl_tokens.dart';
 import '../../l10n/l10n.dart';
-import 'djl_frosted.dart';
+import 'djl_control_surface.dart';
 import 'djl_glass.dart';
 
 /// One row of a [showDjlGlassMenu].
@@ -86,7 +85,7 @@ Future<T?> _showGlass<T>(
   final navigator = Navigator.of(context);
   final overlays = djlNativeGlassOverlays(navigator);
   final reduceMotion = MediaQuery.disableAnimationsOf(context);
-  HapticFeedback.selectionClick();
+  DjlHaptics.selection();
   overlays.value++;
   try {
     return await showGeneralDialog<T>(
@@ -143,7 +142,15 @@ class _GlassMenuRoute extends StatelessWidget {
           child: FadeTransition(
             opacity: grow,
             child: ScaleTransition(
-              scale: Tween(begin: .82, end: 1.0).animate(grow),
+              // A small spring past full size, then settle: the menu pops
+              // out of the button like a drop of glass.
+              scale: Tween(begin: .78, end: 1.0).animate(
+                CurvedAnimation(
+                  parent: animation,
+                  curve: const Cubic(.34, 1.32, .64, 1),
+                  reverseCurve: Curves.easeInCubic,
+                ),
+              ),
               alignment: Alignment.topRight,
               child: Semantics(
                 role: menu ? SemanticsRole.menu : null,
@@ -161,7 +168,7 @@ class _GlassMenuRoute extends StatelessWidget {
   }
 }
 
-/// Softens and dims the page behind an open menu so it reads as a layer.
+/// Dims the page behind an open menu a little so the menu reads as a layer.
 class DjlMenuBackdrop extends StatelessWidget {
   const DjlMenuBackdrop({super.key, required this.animation});
   final Animation<double> animation;
@@ -172,15 +179,9 @@ class DjlMenuBackdrop extends StatelessWidget {
     return IgnorePointer(
       child: AnimatedBuilder(
         animation: animation,
-        builder: (_, _) => BackdropFilter(
-          filter: ui.ImageFilter.blur(
-            sigmaX: 6 * animation.value,
-            sigmaY: 6 * animation.value,
-          ),
-          child: ColoredBox(
-            color: Colors.black.withValues(
-              alpha: (dark ? .35 : .10) * animation.value,
-            ),
+        builder: (_, _) => ColoredBox(
+          color: Colors.black.withValues(
+            alpha: (dark ? .14 : .04) * animation.value,
           ),
         ),
       ),
@@ -188,8 +189,9 @@ class DjlMenuBackdrop extends StatelessWidget {
   }
 }
 
-/// The frosted panel every menu sits on. Material menu items placed inside
-/// pick up the app's type and colours instead of Material's defaults.
+/// The clear liquid glass card every menu sits on, with a soft shadow.
+/// Material menu items placed inside pick up the app's type and colours
+/// instead of Material's defaults.
 class DjlGlassMenuSurface extends StatelessWidget {
   const DjlGlassMenuSurface({super.key, required this.child});
   final Widget child;
@@ -201,7 +203,11 @@ class DjlGlassMenuSurface extends StatelessWidget {
       fontWeight: FontWeight.w500,
       letterSpacing: -.1,
     );
-    return DjlFrosted(
+    // Liquid glass panel: rows are inset 6 with a 12 radius, so the
+    // panel's radius is 18.
+    return DjlGlassPanel(
+      clear: true,
+      radius: 18,
       child: Material(
         type: MaterialType.transparency,
         child: PopupMenuTheme(
@@ -342,7 +348,7 @@ class _MenuRowState<T> extends State<_MenuRow<T>> {
         onTapUp: (_) => _press(false),
         onTap: item.enabled
             ? () {
-                HapticFeedback.selectionClick();
+                DjlHaptics.selection();
                 Navigator.pop(context, item.value);
               }
             : null,

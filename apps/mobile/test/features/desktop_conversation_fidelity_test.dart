@@ -92,7 +92,10 @@ void main() {
     final calls = List.of(remote.calls);
     await showConversation(tester, desktop, draft: draft);
     expect(find.text('What should we work on?'), findsOneWidget);
-    expect(find.text('Chats are End-to-end encrypted'), findsOneWidget);
+    expect(
+      find.text('Chats with your computer are end-to-end encrypted'),
+      findsOneWidget,
+    );
     expect(find.text('Choose a project'), findsNothing);
     expect(find.byTooltip('Select folder'), findsNothing);
     expect(find.byType(ListView), findsNothing);
@@ -245,8 +248,10 @@ void main() {
       font: AppFontStyle.geist,
     );
     expect(find.text('/repo/workspace'), findsNothing);
-    expect(tester.widget<AppBar>(find.byType(AppBar)).centerTitle, isTrue);
-    expect(tester.getCenter(find.text('New thread')).dx, closeTo(201, .5));
+    // The redesigned chat app bar starts the title after the leading button.
+    expect(tester.widget<AppBar>(find.byType(AppBar)).centerTitle, isFalse);
+    // The title sits on a pill, 14 points in from its edge.
+    expect(tester.getRect(find.text('New thread')).left, closeTo(82, .5));
     await tester.tap(find.text('New thread'));
     await tester.pumpAndSettle();
     expect(find.byType(ProjectPickerPage), findsOneWidget);
@@ -277,7 +282,9 @@ void main() {
           .textSpan!
           .style!;
       final caption = tester
-          .widget<Text>(find.text('Chats are End-to-end encrypted'))
+          .widget<Text>(
+            find.text('Chats with your computer are end-to-end encrypted'),
+          )
           .style!;
       expect(title.fontSize, 20);
       expect(title.height, 1.2);
@@ -322,11 +329,15 @@ void main() {
     final markdown = tester
         .widgetList<MarkdownBody>(find.byType(MarkdownBody))
         .first;
-    expect(markdown.styleSheet!.p!.color, DjlColors.light.onInk);
+    expect(markdown.styleSheet!.p!.color, DjlColors.light.ink);
     final fill = tester.widget<Container>(
       find.byKey(const ValueKey('desktop-user-bubble')),
     );
-    expect((fill.decoration as BoxDecoration).color, DjlColors.light.ink);
+    expect(
+      (fill.decoration as BoxDecoration).color,
+      // White on the grey light page.
+      DjlColors.light.surface,
+    );
     expect(
       text.top -
           tester.getRect(find.byKey(const ValueKey('desktop-user-bubble'))).top,
@@ -512,7 +523,7 @@ void main() {
               findsNothing,
             );
             final title = tester.widget<Text>(find.text('New thread'));
-            expect(title.style?.fontSize, 14);
+            expect(title.style?.fontSize, 16);
             expect(
               title.style?.fontFamily,
               Theme.of(
@@ -569,11 +580,18 @@ void main() {
       final fill = tester.widget<Container>(
         find.byKey(const ValueKey('desktop-user-bubble')),
       );
-      final expected = (dark ? DjlColors.dark : DjlColors.light).ink;
+      final expected = dark
+          ? DjlColors.dark.surfaceRaised
+          : DjlColors.light.surface;
       expect((fill.decoration as BoxDecoration).color, expected);
       expect(
         tester.renderObject(find.byKey(const ValueKey('desktop-user-bubble'))),
-        paints..rrect(color: expected),
+        // In light the soft shadow is painted first, then the fill.
+        dark
+            ? (paints..rrect(color: expected))
+            : (paints
+                ..rrect()
+                ..rrect(color: expected)),
       );
       final bodies = tester
           .widgetList<MarkdownBody>(find.byType(MarkdownBody))
@@ -880,7 +898,7 @@ void main() {
         final userBody = tester.widget<MarkdownBody>(
           find.descendant(of: row, matching: find.byType(MarkdownBody)),
         );
-        expect(userBody.styleSheet!.a!.color, sample.$2.onInk);
+        expect(userBody.styleSheet!.a!.color, sample.$2.ink);
         expect(
           userBody.styleSheet!.a!.decorationStyle,
           TextDecorationStyle.dotted,
@@ -897,7 +915,7 @@ void main() {
             return true;
           });
         }
-        expect(visibleLinkColors, [sample.$2.onInk, sample.$2.onInk]);
+        expect(visibleLinkColors, [sample.$2.ink, sample.$2.ink]);
         final fill =
             (tester
                         .widget<Container>(

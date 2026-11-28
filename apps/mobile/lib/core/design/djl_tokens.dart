@@ -37,6 +37,15 @@ class DjlColors extends ThemeExtension<DjlColors> {
   final Color hairline;
   final Color danger;
 
+  /// The one colour in the app: iOS system green, for switches that are on
+  /// and the main button of a dialog or card, as on iOS.
+  /// The page behind everything: plain white in light, black in dark.
+  Color get canvas => surface;
+
+  Color get go => surface.computeLuminance() > .5
+      ? const Color(0xff34c759)
+      : const Color(0xff30d158);
+
   static const light = DjlColors(
     ink: Color(0xff0a0a0a),
     inkMuted: Color(0xff5c5c5c),
@@ -46,7 +55,8 @@ class DjlColors extends ThemeExtension<DjlColors> {
     surfaceRaised: Color(0xfff4f4f4),
     surfaceSunken: Color(0xffe8e8e8),
     hairline: Color(0xffe0e0e0),
-    danger: Color(0xffc4261c),
+    // Black and white only: destructive actions are said in words, in ink.
+    danger: Color(0xff0a0a0a),
   );
 
   static const dark = DjlColors(
@@ -58,7 +68,7 @@ class DjlColors extends ThemeExtension<DjlColors> {
     surfaceRaised: Color(0xff161616),
     surfaceSunken: Color(0xff242424),
     hairline: Color(0xff2b2b2b),
-    danger: Color(0xffff6b5e),
+    danger: Color(0xfff5f5f5),
   );
 
   static DjlColors of(BuildContext context) =>

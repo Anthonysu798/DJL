@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/presentation/djl_dialog.dart';
 import 'package:flutter/services.dart';
 import '../../pairing/data/pairing_repository.dart';
 import 'desktop_controller.dart';
@@ -94,7 +95,7 @@ Future<void> performDesktopThreadAction(
       final archived = desktop.threadList.data.isArchived(id);
       final yes = await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => DjlAlertDialog(
           title: Text(context.l10n.chatUiRemoveChatTitle),
           content: Text(
             archived
@@ -154,7 +155,7 @@ class _RenameDialogState extends State<_RenameDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => DjlAlertDialog(
     title: Text(context.l10n.chatUiRenameChat),
     content: TextField(
       key: const Key('desktop_chat_name'),

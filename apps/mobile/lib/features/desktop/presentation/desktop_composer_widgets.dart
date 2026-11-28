@@ -103,12 +103,12 @@ class DesktopComposerAttachments extends StatelessWidget {
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ),
-          if (controller.contexts.isNotEmpty)
+          if (controller.contexts.any(_chipped))
             Wrap(
               spacing: 6,
               runSpacing: 4,
               children: [
-                for (final mention in controller.contexts)
+                for (final mention in controller.contexts.where(_chipped))
                   InputChip(
                     label: Text(
                       mention.token,
@@ -124,6 +124,10 @@ class DesktopComposerAttachments extends StatelessWidget {
       ),
     ),
   );
+
+  // A skill written in the text already shows there, so it gets no chip.
+  bool _chipped(DesktopComposerContext c) =>
+      c.kind != DesktopContextKind.skill || !c.skillWrittenIn(controller.text);
 }
 
 class DesktopImagePreview extends StatelessWidget {

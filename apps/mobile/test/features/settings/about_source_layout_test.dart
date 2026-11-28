@@ -5,8 +5,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const runtimeNote =
-    'The Codex runtime stays on your paired device. '
-    'Your phone is a secure remote control connected through a relay.';
+    'Your projects, files and agent sessions stay on your computer. '
+    'Some builds of this app can also use DJL Cloud, a hosted chat service with its own account.';
 
 Future<void> showGuide(
   WidgetTester tester,
@@ -68,13 +68,15 @@ void main() {
           try {
             await showGuide(tester, brightness, scale);
             await tester.scrollUntilVisible(
-              find.text('JSONL rollout'),
+              find.byWidgetPredicate(
+                (w) => w is Text && w.data == 'Agent CLIs on your computer',
+              ),
               220,
               maxScrolls: 40,
             );
             await tester.pumpAndSettle();
             final route = find.bySemanticsLabel(
-              'DJL Mobile to Bridge on your paired device via WebSocket',
+              'This phone to DJL relay, end-to-end encrypted',
             );
             expect(route, findsOneWidget);
             expect(

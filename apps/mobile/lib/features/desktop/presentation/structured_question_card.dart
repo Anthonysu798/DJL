@@ -1,6 +1,6 @@
 import 'dart:async';
+import '../../../core/design/djl_haptics.dart';
 import 'dart:convert';
-import 'package:flutter/services.dart';
 import '../../../core/presentation/djl_glass.dart';
 import '../../settings/domain/appearance.dart';
 import 'package:flutter/material.dart';
@@ -99,7 +99,7 @@ class _StructuredQuestionCardState extends State<StructuredQuestionCard> {
   void _move(int page) {
     if (_busy) return;
     FocusScope.of(context).unfocus();
-    unawaited(HapticFeedback.lightImpact());
+    unawaited(DjlHaptics.tap());
     setState(() {
       _page = page;
     });
@@ -112,7 +112,7 @@ class _StructuredQuestionCardState extends State<StructuredQuestionCard> {
       return;
     }
     FocusScope.of(context).unfocus();
-    unawaited(HapticFeedback.lightImpact());
+    unawaited(DjlHaptics.tap());
     setState(() {
       _sending = true;
     });
@@ -414,7 +414,7 @@ class _StructuredQuestionCardState extends State<StructuredQuestionCard> {
               final checked = selected.contains(label);
               void toggle() {
                 if (_locked) return;
-                unawaited(HapticFeedback.lightImpact());
+                unawaited(DjlHaptics.tap());
                 setState(() {
                   if (checked) {
                     selected.remove(label);

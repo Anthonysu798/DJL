@@ -240,16 +240,16 @@ void main() {
           );
           expect(find.text('Resets in 24 minutes'), findsOneWidget);
           await tester.scrollUntilVisible(
-            find.text('My Macs'),
+            find.text('My computers'),
             200,
             scrollable: find.byType(Scrollable).last,
           );
           await Scrollable.ensureVisible(
-            tester.element(find.text('My Macs')),
+            tester.element(find.text('My computers')),
             alignment: .5,
           );
           await tester.pumpAndSettle();
-          await tester.tap(find.text('My Macs'));
+          await tester.tap(find.text('My computers'));
           await tester.pumpAndSettle();
           expect(f.macs, 1);
           expect(f.writes, isEmpty);

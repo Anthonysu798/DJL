@@ -237,7 +237,7 @@ void main() {
         final params = transport.calls.single['params'] as Map;
         expect(params['input'], [
           {'type': 'image', 'url': 'data:image/jpeg;base64,YQ=='},
-          {'type': 'text', 'text': 'inspect\n\n\$review @drive @lib/a.dart'},
+          {'type': 'text', 'text': 'inspect\n\n/review @drive @lib/a.dart'},
           {
             'type': 'skill',
             'id': 'review-id',
@@ -286,7 +286,7 @@ void main() {
       expect(transport.calls, hasLength(4));
       expect((transport.calls.last['params'] as Map)['input'], [
         {'type': 'image', 'image_url': 'data:image/jpeg;base64,YQ=='},
-        {'type': 'text', 'text': 'inspect\n\n\$review @drive @lib/a.dart'},
+        {'type': 'text', 'text': 'inspect\n\n/review @drive @lib/a.dart'},
       ]);
       desktop.dispose();
     },
@@ -401,10 +401,7 @@ void main() {
             'type': 'userMessage',
             'content': [
               {'type': 'image', 'path': '/desktop/image.jpg'},
-              {
-                'type': 'text',
-                'text': 'inspect\n\n\$review @drive @lib/a.dart',
-              },
+              {'type': 'text', 'text': 'inspect\n\n/review @drive @lib/a.dart'},
             ],
           },
         },

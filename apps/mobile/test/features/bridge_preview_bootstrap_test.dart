@@ -11,9 +11,9 @@ void main() {
       await tester.tap(find.text('Open bridge fixture'));
       await tester.pumpAndSettle();
       expect(find.text('Update available'), findsOneWidget);
-      await tester.tap(find.text('Update DJL on your Mac'));
+      await tester.tap(find.text('Update DJL on your computer'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Your Mac has DJL 1.9'), findsOneWidget);
+      expect(find.textContaining('Your computer has DJL 1.9'), findsOneWidget);
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Go offline'));

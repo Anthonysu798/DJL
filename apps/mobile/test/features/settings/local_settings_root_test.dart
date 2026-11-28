@@ -74,14 +74,14 @@ void main() {
             revision = desktop.selectionRevision,
             connections = desktop.connections;
         final hostCalls = List<Map<String, dynamic>>.of(transport.calls);
-        for (final done in [true, false]) {
-          if (find.byTooltip('Settings').evaluate().isEmpty) {
-            await tester.tap(find.byTooltip('Open navigation'));
-            await tester.pumpAndSettle();
-          }
-          await tester.tap(find.byTooltip('Settings'));
+        final settingsTab = find.byKey(const Key('home.tab.settings'));
+        // Settings is a home tab: leaving it by the Chats tab or by My Macs
+        // (and system Back on a page opened from it) keeps the cached Mac.
+        for (final viaChatsTab in [true, false]) {
+          await tester.tap(settingsTab);
           await tester.pumpAndSettle();
-          expect(find.byKey(const Key('settings.back')), findsOneWidget);
+          expect(find.byKey(const Key('settings.back')), findsNothing);
+          expect(find.byKey(const Key('home.tab.chats')), findsOneWidget);
           expect(find.byType(BottomSheet), findsNothing);
           expect(find.byType(BackButton), findsNothing);
           expect(
@@ -93,29 +93,31 @@ void main() {
           expect(find.text('Account and usage'), findsNothing);
           expect(find.text('Usage'), findsOneWidget);
           expect(find.text('How DJL Works'), findsOneWidget);
-          if (done) {
+          if (viaChatsTab) {
             await tester.ensureVisible(find.text('How DJL Works'));
             await tester.pumpAndSettle();
             await tester.tap(find.text('How DJL Works'));
             await tester.pumpAndSettle();
             expect(find.text('About DJL'), findsOneWidget);
-            expect(find.byKey(const Key('settings.back')), findsNothing);
+            expect(settingsTab.hitTestable(), findsNothing);
             expect(desktop.active?.macDeviceId, pair.macDeviceId);
             expect(desktop.selectionRevision, revision);
             expect(calls, before);
             expect(transport.calls, hostCalls);
             await tester.binding.handlePopRoute();
             await tester.pumpAndSettle();
-            expect(find.byKey(const Key('settings.back')), findsOneWidget);
-          }
-          if (done) {
-            await tester.tap(find.byKey(const Key('settings.back')));
+            expect(find.text('How DJL Works'), findsOneWidget);
+            expect(settingsTab.hitTestable(), findsOneWidget);
+            await tester.tap(find.byKey(const Key('home.tab.chats')));
           } else {
-            await tester.binding.handlePopRoute();
+            await tester.ensureVisible(find.text('My computers'));
+            await tester.pumpAndSettle();
+            await tester.tap(find.text('My computers'));
           }
           await tester.pumpAndSettle();
           expect(find.byType(PairingPage), findsOneWidget);
-          expect(find.byTooltip('Settings').hitTestable(), findsOneWidget);
+          expect(find.text('How DJL Works'), findsNothing);
+          expect(settingsTab.hitTestable(), findsOneWidget);
           expect(desktop.active?.macDeviceId, pair.macDeviceId);
           expect(desktop.selectionRevision, revision);
           expect(desktop.thread, same(selectedThread));
@@ -134,11 +136,7 @@ void main() {
             signedIn ? 'existing-session' : isNull,
           );
         }
-        if (find.byTooltip('Settings').evaluate().isEmpty) {
-          await tester.tap(find.byTooltip('Open navigation'));
-          await tester.pumpAndSettle();
-        }
-        await tester.tap(find.byTooltip('Settings'));
+        await tester.tap(settingsTab);
         await tester.pumpAndSettle();
         expect(find.text('SSH terminals'), findsNothing);
         await tester.tap(

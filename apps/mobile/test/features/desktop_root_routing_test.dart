@@ -1061,7 +1061,7 @@ void main() {
       expect(desktop.navigationNeedsHost, isTrue);
       expect(desktop.navigationTarget?.thread, 'new');
       expect(desktop.connections, 0);
-      expect(find.textContaining('Choose a saved Mac'), findsOneWidget);
+      expect(find.textContaining('Choose a saved computer'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       desktop.dispose();
       lock.dispose();

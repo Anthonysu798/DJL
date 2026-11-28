@@ -178,7 +178,7 @@ void main() {
       navigatorKey: navigator,
       onSelected: (value) => selected = value,
     );
-    await tester.tap(find.byTooltip('Create folder on Mac'));
+    await tester.tap(find.byTooltip('Create folder on computer'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(EditableText).last, 'late');
     await tester.tap(find.text('Create'));
@@ -321,7 +321,7 @@ void main() {
     (tester) async {
       final wire = FolderTransport();
       await folderBrowser(tester, wire);
-      await tester.tap(find.byTooltip('Create folder on Mac'));
+      await tester.tap(find.byTooltip('Create folder on computer'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(EditableText).last, 'cancelled');
       await tester.tap(find.text('Cancel'));
@@ -344,7 +344,7 @@ void main() {
         wire,
         onSelected: (value) => selected = value,
       );
-      await tester.tap(find.byTooltip('Create folder on Mac'));
+      await tester.tap(find.byTooltip('Create folder on computer'));
       await tester.pumpAndSettle();
       expect(find.text('New Folder'), findsOneWidget);
       expect(

@@ -6,6 +6,7 @@ import '../domain/runtime_defaults.dart';
 import '../../desktop/domain/desktop_contract.dart';
 import '../../pairing/data/pairing_repository.dart';
 import '../../../l10n/l10n.dart';
+import '../../../core/design/djl_haptics.dart';
 
 class SettingsController extends ChangeNotifier {
   SettingsController(this.store);
@@ -16,13 +17,16 @@ class SettingsController extends ChangeNotifier {
       glassKey = 'codex.useLiquidGlass',
       lockKey = 'djl.security.biometricLockEnabled',
       inAppAlertsKey = 'djl.notifications.inApp',
-      spokenRepliesKey = 'djl.voice.spokenReplies';
+      spokenRepliesKey = 'djl.voice.spokenReplies',
+      hapticsKey = 'djl.feedback.haptics';
   ThemeMode theme = ThemeMode.system;
-  AppFontStyle font = AppFontStyle.system;
+  // Geist is the app's own face on every platform; System stays a choice.
+  AppFontStyle font = AppFontStyle.geist;
   AppLanguage get language => AppLanguage.preference;
   bool lockEnabled = true, ready = false, saving = false, _disposed = false;
   bool inAppAlerts = true, spokenReplies = false;
   bool liquidGlass = true;
+  bool haptics = true;
   String? error;
   RuntimeDefaults _runtimeDefaults = const RuntimeDefaults();
   RuntimeDefaults? _runtimeRetry;
@@ -148,7 +152,7 @@ class SettingsController extends ChangeNotifier {
               .firstOrNull ??
           (values.containsKey('codex.useJetBrainsMono')
               ? AppFontStyle.jetBrainsMono
-              : AppFontStyle.system);
+              : AppFontStyle.geist);
       liquidGlass = values[glassKey] is bool ? values[glassKey] as bool : true;
       AppLanguage.preference = AppLanguage.fromValue(values[languageKey]);
       _runtimeDefaults = RuntimeDefaults.fromPreferences(values);
@@ -159,6 +163,8 @@ class SettingsController extends ChangeNotifier {
       spokenReplies = values[spokenRepliesKey] is bool
           ? values[spokenRepliesKey] as bool
           : false;
+      haptics = values[hapticsKey] is bool ? values[hapticsKey] as bool : true;
+      DjlHaptics.enabled = haptics;
       ready = true;
       error = null;
     } catch (_) {
@@ -211,6 +217,10 @@ class SettingsController extends ChangeNotifier {
       _save(inAppAlertsKey, value, () => inAppAlerts = value);
   Future<bool> setSpokenReplies(bool value) =>
       _save(spokenRepliesKey, value, () => spokenReplies = value);
+  Future<bool> setHaptics(bool value) => _save(hapticsKey, value, () {
+    haptics = value;
+    DjlHaptics.enabled = value;
+  });
   @override
   void dispose() {
     _disposed = true;

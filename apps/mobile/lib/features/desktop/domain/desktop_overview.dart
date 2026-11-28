@@ -130,6 +130,12 @@ int _recent(RemoteJson thread) {
       : 0;
 }
 
+/// When a thread last changed, or null when it carries no time.
+DateTime? desktopThreadTime(RemoteJson thread) {
+  final millis = _recent(thread);
+  return millis <= 0 ? null : DateTime.fromMillisecondsSinceEpoch(millis);
+}
+
 int _compareThreads(RemoteJson a, RemoteJson b) {
   final recent = _recent(b).compareTo(_recent(a));
   return recent != 0

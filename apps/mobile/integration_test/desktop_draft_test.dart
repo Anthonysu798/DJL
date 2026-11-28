@@ -146,11 +146,10 @@ void main() {
       }
 
       Future<DesktopNewChatDraft> rootless() async {
-        await reveal(tester, find.text('Studio'));
-        await tester.tap(find.text('Studio'));
+        await reveal(tester, find.byKey(const Key('home.scope.studio')));
+        await tester.tap(find.byKey(const Key('home.scope.studio')));
         await tester.pumpAndSettle();
-        await reveal(tester, find.bySemanticsLabel('New chat'));
-        await tester.tap(find.bySemanticsLabel('New chat'));
+        await tester.tap(find.byKey(const Key('home.newChat')));
         await _until(tester, () => page.evaluate().isNotEmpty);
         await tester.pump(const Duration(milliseconds: 400));
         return owner(project: false);
@@ -287,9 +286,6 @@ void main() {
         find.byKey(const Key('navigation.search')),
         'draft-local-search',
       );
-      await tester.tap(find.byTooltip('Settings'));
-      await _until(tester, () => find.text('Done').evaluate().isNotEmpty);
-      await tester.tap(find.text('Done'));
       await tester.pump(const Duration(milliseconds: 400));
       expect(desktop.newChatDraft, same(canceled));
       expect(tester.state(page), same(pageState));

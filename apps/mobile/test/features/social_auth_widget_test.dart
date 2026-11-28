@@ -104,10 +104,10 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.pageBack();
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Pair with a Mac'));
+      await tester.tap(find.text('Pair with a computer'));
       await tester.pumpAndSettle();
       expect(find.byType(PairingPage), findsOneWidget);
-      expect(find.byTooltip('Settings'), findsOneWidget);
+      expect(find.byKey(const Key('home.tab.settings')), findsOneWidget);
       expect(find.text('Pair with Code'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
     },
@@ -271,14 +271,14 @@ void main() {
           await tester.pump();
           expect(exchanges, phase == 'exchange' ? (macCancel ? 2 : 1) : 0);
           expectPoliciesEnabled(false);
-          expect(button('Pair with a Mac').onPressed, isNotNull);
+          expect(button('Pair with a computer').onPressed, isNotNull);
           if (macCancel) {
-            await tester.ensureVisible(find.text('Pair with a Mac'));
+            await tester.ensureVisible(find.text('Pair with a computer'));
             await tester.pump();
-            await tester.tap(find.text('Pair with a Mac'));
+            await tester.tap(find.text('Pair with a computer'));
             await tester.pumpAndSettle();
             expect(find.byType(PairingPage), findsOneWidget);
-            expect(find.byTooltip('Settings'), findsOneWidget);
+            expect(find.byKey(const Key('home.tab.settings')), findsOneWidget);
             expect(find.text('Pair with Code'), findsOneWidget);
           }
           if (phase == 'acquisition') {
@@ -294,7 +294,7 @@ void main() {
           expect(store.values['cloud.session'], isNull);
           if (macCancel) {
             expect(find.byType(PairingPage), findsOneWidget);
-            expect(find.byTooltip('Settings'), findsOneWidget);
+            expect(find.byKey(const Key('home.tab.settings')), findsOneWidget);
             expect(find.text('Pair with Code'), findsOneWidget);
             await tester.tap(find.byTooltip('Open navigation'));
             await tester.pumpAndSettle();
@@ -399,14 +399,14 @@ void main() {
     await openCloudFromDesktop(tester);
     await tester.tap(find.text('Continue with Google'));
     await tester.pump();
-    await tester.ensureVisible(find.text('Pair with a Mac'));
+    await tester.ensureVisible(find.text('Pair with a computer'));
     await tester.pump();
-    await tester.tap(find.text('Pair with a Mac'));
+    await tester.tap(find.text('Pair with a computer'));
     await tester.pumpAndSettle();
     native.pending!.complete(native.result);
     await tester.pumpAndSettle();
     expect(find.byType(PairingPage), findsOneWidget);
-    expect(find.byTooltip('Settings'), findsOneWidget);
+    expect(find.byKey(const Key('home.tab.settings')), findsOneWidget);
     expect(find.text('Pair with Code'), findsOneWidget);
     expect(exchanges, 0);
     expect(store.values['cloud.session'], isNull);
@@ -479,7 +479,7 @@ void main() {
       links.add(Uri.parse('djl://thread/native-review-thread'));
       await tester.pump();
       expect(find.byType(PairingPage), findsOneWidget);
-      expect(find.byTooltip('Settings'), findsOneWidget);
+      expect(find.byKey(const Key('home.tab.settings')), findsOneWidget);
       expect(find.text('Pair with Code'), findsOneWidget);
       if (phase == 'exchange') {
         exchange.complete(http.Response('{"token":"late-session"}', 200));

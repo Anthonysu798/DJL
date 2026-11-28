@@ -156,7 +156,8 @@ void main() {
         MaterialApp(home: PairingPage(controller: f.desktop)),
       );
       await tester.pump();
-      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      // The home list shows its status line instead of a progress bar.
+      expect(find.byType(LinearProgressIndicator), findsNothing);
       expect(find.byType(CupertinoActivityIndicator), findsNothing);
     } finally {
       await tester.pumpWidget(const SizedBox.shrink());

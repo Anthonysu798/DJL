@@ -352,7 +352,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('\$review'), findsOneWidget);
+      expect(find.text('/review'), findsOneWidget);
       expect(
         tester
             .widget<IconButton>(
@@ -400,7 +400,7 @@ void main() {
         (row) => row['type'] == 'userMessage',
       );
       expect(find.byKey(ValueKey(sent['id'])), findsOneWidget);
-      expect(desktopItemText(sent).trim(), r'$review');
+      expect(desktopItemText(sent).trim(), '/review');
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       desktop.dispose();

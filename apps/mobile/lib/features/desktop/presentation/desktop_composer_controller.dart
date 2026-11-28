@@ -159,7 +159,16 @@ class DesktopComposerController extends ChangeNotifier {
 
   void setText(String value) {
     if (text == value) return;
+    final before = text;
     text = value;
+    // Deleting a skill's text takes the skill out of the message too. A skill
+    // restored without text keeps its chip instead.
+    _contexts.removeWhere(
+      (c) =>
+          c.kind == DesktopContextKind.skill &&
+          c.skillWrittenIn(before) &&
+          !c.skillWrittenIn(value),
+    );
     _notify();
   }
 

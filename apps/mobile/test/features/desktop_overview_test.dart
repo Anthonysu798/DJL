@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:djl_mobile/app/djl_theme.dart';
+import 'package:djl_mobile/features/desktop/domain/desktop_overview.dart'
+    show DesktopOverviewScope;
 import 'package:djl_mobile/features/desktop/domain/thread_local_state.dart';
 import 'package:djl_mobile/features/desktop/presentation/desktop_chat_page.dart';
 import 'package:djl_mobile/features/desktop/presentation/desktop_controller.dart';
@@ -13,6 +15,7 @@ import '../core/cloud_client_test.dart' show TestCredentials;
 import 'desktop_new_chat_draft_test.dart'
     show DraftTransport, draftDesktop, finishDraft, requests;
 import 'desktop_root_routing_test.dart' show savedPair;
+import '../support/native_text_search.dart';
 
 class OverviewTransport extends DraftTransport {
   OverviewTransport(super.pairings);
@@ -76,6 +79,19 @@ Future<void> showOverview(
     ),
   );
   if (settle) await tester.pumpAndSettle();
+}
+
+/// Picks a mode from the home's Work | Code toggle. Accepts the desktop
+/// names or the internal ones (Studio is Work, Projects is Code).
+Future<void> chooseOverviewScope(WidgetTester tester, String label) async {
+  final key = switch (label) {
+    'Projects' || 'Code' => const Key('home.scope.projects'),
+    _ => const Key('home.scope.studio'),
+  };
+  await tester.ensureVisible(find.byKey(key));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(key));
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -212,27 +228,61 @@ void main() {
     );
   }
 
-  testWidgets('overview starts in Studio with compact search and chat scopes', (
+  testWidgets('overview starts in Work with a scope toggle and no search', (
     tester,
   ) async {
+    final semantics = tester.ensureSemantics();
     final remote = OverviewTransport(PairingRepository(TestCredentials()));
     final desktop = await draftDesktop(remote);
     seedOverview(desktop);
     await showOverview(tester, desktop);
-    for (final label in ['Studio', 'Projects']) {
-      expect(find.text(label), findsOneWidget);
+    // Both modes sit in one toggle; only the current one is selected.
+    for (final (key, label) in [
+      (const Key('home.scope.studio'), 'Work'),
+      (const Key('home.scope.projects'), 'Code'),
+    ]) {
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('home.scope')),
+          matching: find.byKey(key),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: find.byKey(key), matching: find.text(label)),
+        findsOneWidget,
+      );
     }
-    expect(
-      find.widgetWithText(TextField, 'Search conversations'),
-      findsOneWidget,
+    Object segment(String name) =>
+        tester.getSemantics(find.byKey(Key('home.scope.$name')));
+    Matcher scope(String label, {required bool selected}) => matchesSemantics(
+      label: label,
+      isButton: true,
+      isSelected: selected,
+      hasSelectedState: true,
+      hasTapAction: true,
     );
+    expect(segment('studio'), scope('Work', selected: true));
+    expect(segment('projects'), scope('Code', selected: false));
+    // Search lives in the drawer now, not on the home.
+    expect(find.byType(TextField), findsNothing);
+    expect(find.byKey(const Key('home.newChat')), findsOneWidget);
+    expect(find.byKey(const Key('home.ask')), findsOneWidget);
     expect(find.text('Studio thread'), findsOneWidget);
     expect(find.text('Custom Studio'), findsOneWidget);
     expect(find.text('Alpha parent'), findsNothing);
     expect(find.text('Explicit project'), findsNothing);
-    expect(find.text('Your Mac'), findsNothing);
+    expect(find.text('Your computer'), findsNothing);
     expect(find.bySemanticsLabel('New chat'), findsOneWidget);
+    // Tapping the other segment switches mode directly, with no menu.
+    await chooseOverviewScope(tester, 'Code');
+    expect(find.byType(PopupMenuItem<DesktopOverviewScope>), findsNothing);
+    expect(segment('studio'), scope('Work', selected: false));
+    expect(segment('projects'), scope('Code', selected: true));
+    expect(find.text('Explicit project'), findsOneWidget);
+    expect(find.text('Studio thread'), findsNothing);
     expect(requests(remote, 'thread/start'), isEmpty);
+    semantics.dispose();
     await finishDraft(tester, desktop);
   });
 
@@ -244,8 +294,7 @@ void main() {
     seedOverview(desktop);
     desktop.threadList.data.pin('alpha', true);
     await showOverview(tester, desktop);
-    await tester.tap(find.text('Projects'));
-    await tester.pumpAndSettle();
+    await chooseOverviewScope(tester, 'Projects');
     expect(find.text('Pinned'), findsOneWidget);
     expect(find.text('Alpha parent'), findsOneWidget);
     expect(find.text('Alpha child'), findsNothing);
@@ -263,8 +312,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     desktop.threadList.data = ThreadLocalState.fromJson(saved);
     await showOverview(tester, desktop);
-    await tester.tap(find.text('Projects'));
-    await tester.pumpAndSettle();
+    await chooseOverviewScope(tester, 'Projects');
     expect(find.text('Beta thread'), findsNothing);
     await tester.tap(find.bySemanticsLabel('Expand project Beta'));
     await tester.pumpAndSettle();
@@ -296,8 +344,7 @@ void main() {
       final desktop = await draftDesktop(remote);
       seedOverview(desktop);
       await showOverview(tester, desktop);
-      await tester.tap(find.text('Projects'));
-      await tester.pumpAndSettle();
+      await chooseOverviewScope(tester, 'Projects');
       await tester.tap(find.bySemanticsLabel('New chat'));
       await tester.pumpAndSettle();
       expect(desktop.newChatDraft?.cwd, '/work/Alpha');
@@ -308,21 +355,13 @@ void main() {
     },
   );
 
-  testWidgets('project Chat remains recent across pins and a search filter', (
-    tester,
-  ) async {
+  testWidgets('project Chat remains recent across pins', (tester) async {
     final remote = OverviewTransport(PairingRepository(TestCredentials()));
     final desktop = await draftDesktop(remote);
     seedOverview(desktop);
     desktop.threadList.data.pin('beta', true);
     await showOverview(tester, desktop);
-    await tester.tap(find.text('Projects'));
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Search conversations'),
-      'Beta',
-    );
-    await tester.pumpAndSettle();
+    await chooseOverviewScope(tester, 'Projects');
     await tester.tap(find.bySemanticsLabel('New chat'));
     await tester.pumpAndSettle();
     expect(desktop.newChatDraft?.cwd, '/work/Alpha');
@@ -339,8 +378,7 @@ void main() {
         final desktop = await draftDesktop(remote);
         seedOverview(desktop);
         await showOverview(tester, desktop);
-        await tester.tap(find.text('Projects'));
-        await tester.pumpAndSettle();
+        await chooseOverviewScope(tester, 'Projects');
         final oldCompose = tester
             .widget<IconButton>(
               find.byWidgetPredicate(
@@ -394,8 +432,7 @@ void main() {
       });
       await tester.pumpAndSettle();
       expect(find.text('B project'), findsNothing);
-      await tester.tap(find.text('Projects'));
-      await tester.pumpAndSettle();
+      await chooseOverviewScope(tester, 'Projects');
       expect(find.text('B project'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await finishDraft(tester, desktop);
@@ -411,6 +448,8 @@ void main() {
     ) async {
       await tester.binding.setSurfaceSize(layout.$1);
       addTearDown(() => tester.binding.setSurfaceSize(null));
+      useAsciiNativeSearch();
+      addTearDown(clearNativeSearchFixture);
       final remote = OverviewTransport(PairingRepository(TestCredentials()));
       final desktop = await draftDesktop(remote);
       seedOverview(desktop);
@@ -430,13 +469,29 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      final search = find.widgetWithText(TextField, 'Search conversations');
-      await tester.ensureVisible(search);
-      await tester.tap(search);
+      // The tab bar steps aside for the keyboard; the chats stay reachable.
+      expect(find.byKey(const Key('home.tab.chats')), findsNothing);
+      final row = find.text('Custom Studio');
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(row.hitTestable(), findsOneWidget);
+      // Search moved to the drawer; it still takes text with the keyboard up.
+      await tester.tap(find.byTooltip('Open navigation'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Search chats'));
+      await tester.pumpAndSettle();
+      final search = find.byKey(const Key('navigation.search'));
       await tester.enterText(search, 'Custom');
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.text('Custom Studio'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('navigation.list')),
+          matching: find.text('Custom Studio'),
+        ),
+        findsOneWidget,
+      );
       await finishDraft(tester, desktop);
     });
   }

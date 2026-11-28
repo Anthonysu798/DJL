@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../core/presentation/djl_dialog.dart';
 import '../../desktop/presentation/desktop_controller.dart';
 import '../data/workspace_repository.dart';
 import 'checkpoint_controller.dart';
@@ -56,7 +57,7 @@ class _CheckpointPageState extends State<CheckpointPage> {
     }
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => DjlAlertDialog(
         title: Text(context.l10n.workspaceRestoreTitle),
         content: SizedBox(
           width: double.maxFinite,

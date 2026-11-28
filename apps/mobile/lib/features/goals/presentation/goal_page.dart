@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../core/presentation/djl_dialog.dart';
 import '../domain/thread_goal.dart';
 import 'goal_controller.dart';
 
@@ -61,7 +62,7 @@ class _GoalPageState extends State<GoalPage> {
   Future<bool> _confirm(String title, String body, String action) async =>
       (await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => DjlAlertDialog(
           title: Text(title),
           content: Text(body),
           actions: [

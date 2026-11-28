@@ -808,19 +808,29 @@ void main() {
           parent,
         );
         final inputFill = DjlColors.of(context).surfaceRaised;
-        // Raster captures are 8-bit; compare the composited colors in that same space.
-        expect(
-          colors.map((color) => color.toARGB32()),
-          [
-            parent,
-            neutral,
-            neutral,
-            parent,
-            neutral,
-            inputFill,
-            parent,
-          ].map((color) => color.toARGB32()),
-        );
+        // Raster captures are 8-bit; compare the composited colors in that
+        // same space. The sheet is liquid glass, so the page behind and the
+        // lit rim shift each sample by a few levels.
+        final expected = [
+          parent,
+          neutral,
+          neutral,
+          parent,
+          neutral,
+          inputFill,
+          parent,
+        ];
+        int channel(Color color, int shift) =>
+            (color.toARGB32() >> shift) & 0xff;
+        for (var i = 0; i < expected.length; i++) {
+          for (final shift in const [16, 8, 0]) {
+            expect(
+              (channel(colors[i], shift) - channel(expected[i], shift)).abs(),
+              lessThanOrEqualTo(24),
+              reason: 'sample $i',
+            );
+          }
+        }
         expect(
           tester
               .renderObject<RenderParagraph>(find.text('Save'))

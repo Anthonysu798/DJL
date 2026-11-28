@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../core/presentation/djl_dialog.dart';
+import '../../../core/presentation/djl_frosted.dart';
 import '../../desktop/presentation/desktop_controller.dart';
 import '../../pairing/data/pairing_repository.dart';
 
@@ -86,12 +88,13 @@ class _DeviceNameTileState extends State<DeviceNameTile> {
                     ? pair.displayName
                     : context.l10n.settingsDeviceNameOnPhone,
               ),
-              trailing: IconButton(
-                tooltip: context.l10n.settingsEditDeviceNameTooltip,
-                icon: const Icon(DjlIcons.edit),
+              trailing: DjlGlassIconButton(
+                size: 38,
+                label: context.l10n.settingsEditDeviceNameTooltip,
+                icon: DjlIcons.edit,
                 onPressed: !canEdit
                     ? null
-                    : () => showModalBottomSheet<void>(
+                    : () => showDjlSheet<void>(
                         context: context,
                         isScrollControlled: true,
                         useSafeArea: true,

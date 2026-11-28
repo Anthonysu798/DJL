@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'djl_switch.dart';
 import '../../features/settings/domain/appearance.dart';
 
 import '../design/djl_icons.dart';
@@ -138,15 +139,6 @@ class CloudSwitch extends StatelessWidget {
   final bool value;
   final ValueChanged<bool>? onChanged;
   @override
-  Widget build(BuildContext context) => Transform.scale(
-    scaleX: 63 / 51,
-    scaleY: 28 / 31,
-    child: CupertinoSwitch(
-      value: value,
-      onChanged: onChanged,
-      activeTrackColor: DjlColors.of(context).ink,
-      inactiveTrackColor: DjlColors.of(context).inkFaint,
-      thumbColor: DjlColors.of(context).surface,
-    ),
-  );
+  Widget build(BuildContext context) =>
+      DjlSwitch(value: value, onChanged: onChanged);
 }

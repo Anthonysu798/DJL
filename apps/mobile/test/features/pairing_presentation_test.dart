@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:djl_mobile/app/djl_theme.dart';
+import 'package:djl_mobile/core/design/djl_tokens.dart';
 import 'package:djl_mobile/app/desktop_deep_link.dart';
 import 'package:djl_mobile/features/settings/domain/appearance.dart';
 import 'package:djl_mobile/features/desktop/domain/desktop_composer.dart';
@@ -83,6 +84,14 @@ Future<void> close(WidgetTester tester, String label) async {
   await tester.pumpAndSettle();
 }
 
+/// The secure pairing sheet has no Close button: Back dismisses it.
+Future<void> dismissSecurePairing(WidgetTester tester) async {
+  expect(find.byKey(const Key('pairing_payload')), findsOneWidget);
+  await tester.binding.handlePopRoute();
+  await tester.pumpAndSettle();
+  expect(find.byKey(const Key('pairing_payload')), findsNothing);
+}
+
 Future<void> finish(WidgetTester tester, DesktopController desktop) async {
   await tester.pumpWidget(const SizedBox.shrink());
   desktop.dispose();
@@ -128,7 +137,9 @@ Future<void> expectDistinctPaint(
     Offset(rect.left - 8, rect.center.dy),
     if (capsule) rect.topLeft + const Offset(1, 1),
   ]);
-  expect(colors, [surface, parent, if (capsule) parent]);
+  // The sheet behind is liquid glass, so only the control's own fill is
+  // exact; it must still stand apart from the glass around it.
+  expect(colors.first, surface);
   expect(colors.first, isNot(colors[1]));
 }
 
@@ -172,9 +183,44 @@ void expectFieldLabelVisible(WidgetTester tester, String label) {
   final rect = tester.getRect(finder);
   expect(viewport.intersect(rect), rect);
   final scroll = tester.getRect(
-    find.ancestor(of: finder, matching: find.byType(ListView)).first,
+    find.ancestor(of: finder, matching: find.byType(Scrollable)).first,
   );
   expect(scroll.intersect(rect), rect);
+}
+
+/// The payload field is a hairline-bordered box on the sheet surface, so its
+/// edge stays visible although its fill matches the sheet.
+Future<void> expectFieldBoxed(WidgetTester tester, Finder field) async {
+  final box = find
+      .ancestor(
+        of: field,
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is DecoratedBox &&
+              w.decoration is BoxDecoration &&
+              (w.decoration as BoxDecoration).border != null,
+        ),
+      )
+      .first;
+  final colors = DjlColors.of(tester.element(field));
+  final decoration =
+      tester.widget<DecoratedBox>(box).decoration as BoxDecoration;
+  expect(decoration.border, Border.all(color: colors.hairline));
+  expect(decoration.color, colors.surface);
+  final sheet = Theme.of(
+    tester.element(field),
+  ).bottomSheetTheme.backgroundColor;
+  expect(colors.hairline, isNot(sheet));
+  final rect = tester.getRect(box);
+  final paint = await paintedColors(tester, [
+    Offset(rect.left + .5, rect.center.dy),
+    Offset(rect.left + 8, rect.center.dy),
+    Offset(rect.left - 8, rect.center.dy),
+  ]);
+  // The sheet around the field is liquid glass; the field's own border
+  // and fill are exact.
+  expect(paint.take(2).toList(), [colors.hairline, colors.surface]);
+  expect(paint[2], isNot(colors.surface));
 }
 
 void main() {
@@ -214,21 +260,22 @@ void main() {
         );
         await more(tester, title);
         const invalid = 'This is not a DJL pairing QR or pasteable code.';
-        TextEditingController? payload, relay;
-        if (title == 'Secure pairing details') {
+        final secure = title == 'Secure pairing details';
+        // The secure sheet's heading is "Pair with a computer".
+        final heading = secure ? 'Pair with a computer' : title;
+        TextEditingController? payload;
+        if (secure) {
           final field = find.byKey(const Key('pairing_payload'));
-          final relayField = find.byKey(const Key('pairing_relay'));
           await tester.enterText(field, '000');
-          await tester.enterText(relayField, 'wss://custom.test/relay');
+          await tester.pump();
           payload = tester.widget<TextField>(field).controller;
-          relay = tester.widget<TextField>(relayField).controller;
           await tester.tap(find.text('Pair securely'));
           await tester.pumpAndSettle();
           expect(find.text(invalid), findsOneWidget);
         }
         final sheet = find.byType(BottomSheet);
         final sheetElement = tester.element(sheet);
-        final route = ModalRoute.of(tester.element(find.text(title)))!;
+        final route = ModalRoute.of(tester.element(find.text(heading)))!;
         final rootState = tester.state(find.byType(PairingPage));
         final state = desktop.state;
         final error = desktop.error;
@@ -239,14 +286,16 @@ void main() {
           tester.platformDispatcher.platformBrightnessTestValue = brightness;
           await tester.pumpAndSettle();
           final dark = brightness == Brightness.dark;
-          final surface = djlTheme(brightness).bottomSheetTheme.backgroundColor;
           final foreground = djlTheme(brightness).colorScheme.onSurface;
           expect(tester.element(sheet), same(sheetElement));
-          expect(ModalRoute.of(tester.element(find.text(title))), same(route));
+          expect(
+            ModalRoute.of(tester.element(find.text(heading))),
+            same(route),
+          );
           expect(route.isCurrent, isTrue);
           expect(Theme.of(tester.element(sheet)).brightness, brightness);
           final textColor = tester
-              .renderObject<RenderParagraph>(find.text(title))
+              .renderObject<RenderParagraph>(find.text(heading))
               .text
               .style!
               .color!;
@@ -261,8 +310,9 @@ void main() {
           debugPrint(
             '$title system=${brightness.name} material=${material.color} paint=$paint text=$textColor',
           );
-          expect(paint, surface);
-          expect(material.color, surface);
+          // The sheet is liquid glass: no solid fill, and the text keeps
+          // its contrast against whatever shows through.
+          expect(material.color, Colors.transparent);
           final textLuminance = textColor.computeLuminance();
           final backgroundLuminance = paint.computeLuminance();
           final contrast = dark
@@ -273,13 +323,8 @@ void main() {
             final field = tester.widget<TextField>(
               find.byKey(const Key('pairing_payload')),
             );
-            final relayField = tester.widget<TextField>(
-              find.byKey(const Key('pairing_relay')),
-            );
             expect(field.controller, same(payload));
-            expect(relayField.controller, same(relay));
             expect(payload.text, '000');
-            expect(relay!.text, 'wss://custom.test/relay');
             expect(find.text(invalid), findsOneWidget);
           }
           expect(tester.state(find.byType(PairingPage)), same(rootState));
@@ -293,7 +338,11 @@ void main() {
           expect(transport.rpc, isEmpty);
           expect(transport.disconnects, 0);
         }
-        await close(tester, 'Close');
+        if (secure) {
+          await dismissSecurePairing(tester);
+        } else {
+          await close(tester, 'Close');
+        }
         await finish(tester, desktop);
       });
     }
@@ -374,72 +423,57 @@ void main() {
           await tester.tap(find.text('Pair with Code'));
           await tester.pumpAndSettle();
           await tester.enterText(find.byKey(const Key('pairing_code')), '000');
-          await close(tester, 'Relay settings');
-          for (final key in ['pairing_payload', 'pairing_relay']) {
-            final field = find.byKey(Key(key));
-            final label = key == 'pairing_payload'
-                ? 'Paste pairing code'
-                : 'Desktop relay URL';
-            await tester.ensureVisible(field);
-            await tester.pumpAndSettle();
-            await expectDistinctPaint(
-              tester,
-              tester.getRect(field),
-              theme.colorScheme.surfaceContainerLow,
-              theme.bottomSheetTheme.backgroundColor!,
-            );
-            expectFieldLabelVisible(tester, label);
-            expect(tester.getSemantics(field).label, contains(label));
-            await tester.tap(field);
-            await tester.enterText(
-              field,
-              key == 'pairing_payload'
-                  ? 'unfinished payload'
-                  : 'wss://custom.test/relay',
-            );
-            tester.view.viewInsets = const FakeViewPadding(bottom: 260);
-            addTearDown(tester.view.resetViewInsets);
-            await tester.pumpAndSettle();
-            await tester.ensureVisible(field);
-            await tester.pumpAndSettle();
-            expect(field.hitTestable(), findsOneWidget);
-            expect(
-              tester.getBottomRight(field).dy,
-              lessThanOrEqualTo(tester.view.physicalSize.height - 260),
-            );
-            await expectDistinctPaint(
-              tester,
-              tester.getRect(field),
-              theme.colorScheme.surfaceContainerLow,
-              theme.bottomSheetTheme.backgroundColor!,
-            );
-            expectFieldLabelVisible(tester, label);
-            expect(tester.getSemantics(field).label, contains(label));
-            await tester.testTextInput.receiveAction(TextInputAction.done);
-            tester.view.resetViewInsets();
-            await tester.pumpAndSettle();
-            if (key == 'pairing_relay') {
-              expect(
-                tester
-                    .widget<EditableText>(
-                      find.descendant(
-                        of: field,
-                        matching: find.byType(EditableText),
-                      ),
-                    )
-                    .focusNode
-                    .hasFocus,
-                isFalse,
-              );
-            }
-            await expectDistinctPaint(
-              tester,
-              tester.getRect(field),
-              theme.colorScheme.surfaceContainerLow,
-              theme.bottomSheetTheme.backgroundColor!,
-            );
-          }
-          await close(tester, 'Close');
+          await close(tester, 'Cancel');
+          await more(tester, 'Secure pairing details');
+          final field = find.byKey(const Key('pairing_payload'));
+          const hint = 'Paste pairing code';
+          final pairSecurely = find.widgetWithText(
+            FilledButton,
+            'Pair securely',
+          );
+          await tester.ensureVisible(field);
+          await tester.pumpAndSettle();
+          await expectFieldBoxed(tester, field);
+          expectFieldLabelVisible(tester, hint);
+          // Without a floating label, the hint names the empty field.
+          expect(
+            tester
+                .getSemantics(
+                  find.descendant(
+                    of: field,
+                    matching: find.byType(EditableText),
+                  ),
+                )
+                .label,
+            contains(hint),
+          );
+          // Empty: Paste is offered and Pair securely waits for a code.
+          expect(find.byKey(const Key('pairing_paste')), findsOneWidget);
+          expect(tester.widget<FilledButton>(pairSecurely).onPressed, isNull);
+          await tester.tap(field);
+          await tester.enterText(field, 'unfinished payload');
+          tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+          addTearDown(tester.view.resetViewInsets);
+          await tester.pumpAndSettle();
+          expect(find.byKey(const Key('pairing_paste')), findsNothing);
+          expect(
+            tester.widget<FilledButton>(pairSecurely).onPressed,
+            isNotNull,
+          );
+          await tester.ensureVisible(field);
+          await tester.pumpAndSettle();
+          expect(field.hitTestable(), findsOneWidget);
+          expect(
+            tester.getBottomRight(field).dy,
+            lessThanOrEqualTo(tester.view.physicalSize.height - 260),
+          );
+          await expectFieldBoxed(tester, field);
+          tester.view.resetViewInsets();
+          await tester.pumpAndSettle();
+          await expectFieldBoxed(tester, field);
+          await dismissSecurePairing(tester);
+          await tester.tap(find.text('Pair with Code'));
+          await tester.pumpAndSettle();
           expect(find.text('Enter one-time code'), findsOneWidget);
           expect(
             tester
@@ -457,14 +491,7 @@ void main() {
                 .text,
             'unfinished payload',
           );
-          expect(
-            tester
-                .widget<TextField>(find.byKey(const Key('pairing_relay')))
-                .controller!
-                .text,
-            'wss://custom.test/relay',
-          );
-          await close(tester, 'Close');
+          await dismissSecurePairing(tester);
           semantics.dispose();
         }
         await finish(tester, desktop);
@@ -507,7 +534,10 @@ void main() {
         MaterialApp(home: PairingPage(controller: desktop)),
       );
       await more(tester, 'Secure pairing details');
+      // The home's earlier error stays out of a sheet that has not paired.
+      expect(find.text('Existing controller error'), findsNothing);
       await tester.enterText(find.byKey(const Key('pairing_payload')), '000');
+      await tester.pump();
       await tester.tap(find.text('Pair securely'));
       await tester.pumpAndSettle();
       expect(find.text(message), findsOneWidget);
@@ -520,12 +550,12 @@ void main() {
       expect(network, 0);
       expect(transport.attempts, 0);
       expect(transport.rpc, isEmpty);
-      await close(tester, 'Close');
+      await dismissSecurePairing(tester);
       desktop.error =
           'StateError: FormatException: keep this unsupported error';
       await more(tester, 'Secure pairing details');
-      expect(find.text(desktop.error!), findsOneWidget);
-      await close(tester, 'Close');
+      expect(find.text(desktop.error!), findsNothing);
+      await dismissSecurePairing(tester);
       await finish(tester, desktop);
     },
   );
@@ -547,12 +577,15 @@ void main() {
         connection: transport,
         localStore: ActivityCacheStore(),
       );
-      var settings = 0, cloud = 0;
+      var cloud = 0;
       await tester.pumpWidget(
         MaterialApp(
           home: PairingPage(
             controller: desktop,
-            onSettings: () => settings++,
+            settings: (context, showHome) => TextButton(
+              onPressed: showHome,
+              child: const Text('Local settings'),
+            ),
             onCloud: () => cloud++,
           ),
         ),
@@ -568,11 +601,7 @@ void main() {
         find.byKey(const Key('pairing_payload')),
         'unfinished payload',
       );
-      await tester.enterText(
-        find.byKey(const Key('pairing_relay')),
-        'wss://custom.test/relay',
-      );
-      await close(tester, 'Close');
+      await dismissSecurePairing(tester);
       await tester.tap(find.text('Pair with Code'));
       await tester.pumpAndSettle();
       await tester.enterText(
@@ -599,14 +628,7 @@ void main() {
             .text,
         'unfinished payload',
       );
-      expect(
-        tester
-            .widget<TextField>(find.byKey(const Key('pairing_relay')))
-            .controller!
-            .text,
-        'wss://custom.test/relay',
-      );
-      await close(tester, 'Close');
+      await dismissSecurePairing(tester);
       expect(
         tester.widget<PairingPage>(find.byType(PairingPage)).controller,
         same(desktop),
@@ -618,19 +640,45 @@ void main() {
       expect(transport.attempts, 0);
       expect(transport.rpc, isEmpty);
       expect(transport.disconnects, 0);
-      await tester.tap(find.byTooltip('Settings'));
+      // Settings is a home tab: it opens in place and returns to the same
+      // page, with every draft and the controller untouched.
+      await tester.tap(find.byKey(const Key('home.tab.settings')));
+      await tester.pumpAndSettle();
+      expect(find.text('Local settings'), findsOneWidget);
+      expect(find.text('Connect to DJL Desktop'), findsNothing);
+      expect(find.byKey(const Key('home.tab.chats')), findsOneWidget);
+      await tester.tap(find.text('Local settings'));
+      await tester.pumpAndSettle();
+      expect(find.text('Local settings'), findsNothing);
+      expect(find.text('Connect to DJL Desktop'), findsOneWidget);
+      await more(tester, 'Secure pairing details');
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('pairing_payload')))
+            .controller!
+            .text,
+        'unfinished payload',
+      );
+      await dismissSecurePairing(tester);
+      expect(
+        tester.widget<PairingPage>(find.byType(PairingPage)).controller,
+        same(desktop),
+      );
+      expect(credentials.writes, 0);
+      expect(network, 0);
+      expect(transport.attempts, 0);
       await tester.tap(find.byTooltip('Open navigation'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Cloud chat').hitTestable());
       await tester.pumpAndSettle();
       expect(find.byTooltip('SSH terminals'), findsNothing);
-      expect([settings, cloud], [1, 1]);
+      expect(cloud, 1);
       await finish(tester, desktop);
     },
   );
 
   testWidgets(
-    'code validates alphabet and real relay, normalizes via repository, and Cancel during busy only dismisses',
+    'code validates alphabet, resolves through the built-in relay, normalizes via repository, and Cancel during busy only dismisses',
     (tester) async {
       final semantics = tester.ensureSemantics();
       final response = Completer<http.Response>();
@@ -670,13 +718,10 @@ void main() {
         'abcd-ef2345',
       );
       expect(tester.widget<FilledButton>(pair).onPressed, isNull);
-      await close(tester, 'Relay settings');
-      expect(find.byKey(const Key('pairing_code')), findsNothing);
-      await tester.enterText(
-        find.byKey(const Key('pairing_relay')),
-        'https://custom.test/base',
-      );
-      await close(tester, 'Close');
+      // The dialog no longer offers relay settings: codes use the built-in
+      // relay.
+      expect(find.text('Relay settings'), findsNothing);
+      expect(find.text('Relay configured'), findsNothing);
       await tester.enterText(
         find.byKey(const Key('pairing_code')),
         'abcd-ef2340',
@@ -696,10 +741,9 @@ void main() {
       // Deriving the lookup code yields to the event loop between rounds.
       await tester.pump(const Duration(milliseconds: 200));
       expect(requests, hasLength(1));
-      expect(
-        requests.single.url.toString(),
-        'https://custom.test/base/v1/pairing/code/resolve',
-      );
+      final relay = Uri.parse(defaultRelayUrl());
+      expect(requests.single.url.host, relay.host);
+      expect(requests.single.url.path, endsWith('/v1/pairing/code/resolve'));
       // The relay sees the derived lookup code, never the typed one.
       expect(jsonDecode(requests.single.body), {'code': '5MAZYXDMWC'});
       await tester.tap(find.text('Cancel'));
@@ -810,12 +854,6 @@ void main() {
         );
         await tester.tap(find.text('Open My Macs'));
         await tester.pumpAndSettle();
-        await more(tester, 'Secure pairing details');
-        await tester.enterText(
-          find.byKey(const Key('pairing_relay')),
-          'wss://relay.test/relay',
-        );
-        await close(tester, 'Close');
         await tester.tap(find.text('Pair with Code'));
         await tester.pumpAndSettle();
         await tester.enterText(
@@ -840,7 +878,7 @@ void main() {
   );
 
   testWidgets(
-    'secure payload completion during Close retains the parent route and code/payload/relay drafts',
+    'secure payload completion during dismissal retains the parent route',
     (tester) async {
       final pairs = PairingRepository(PairingWrites());
       final transport = ObservedPairingTransport(pairs)
@@ -878,6 +916,7 @@ void main() {
           'pairingSecret': base64Encode(List.filled(32, 5)),
         }),
       );
+      await tester.pump();
       await tester.tap(find.text('Pair securely'));
       await tester.pump();
       expect(desktop.busy, isTrue);
@@ -887,7 +926,8 @@ void main() {
             .enabled,
         isFalse,
       );
-      await tester.tap(find.text('Close'));
+      // Back dismisses the sheet while pairing is still in flight.
+      await tester.binding.handlePopRoute();
       transport.connectGate.complete();
       await tester.pumpAndSettle();
       expect(desktop.runtimeReady, isTrue);
@@ -1157,7 +1197,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(home: PairingPage(controller: desktop)),
       );
-      expect(find.text('Choose a saved Mac'), findsOneWidget);
+      expect(find.text('Choose a saved computer'), findsOneWidget);
       expect(find.text('Connect to DJL Desktop'), findsNothing);
       await tester.tap(find.text('Connections'));
       await tester.pumpAndSettle();
@@ -1181,7 +1221,7 @@ void main() {
         MaterialApp(home: PairingPage(controller: desktop)),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Projects'));
+      await tester.tap(find.byKey(const Key('home.scope.projects')));
       await tester.pumpAndSettle();
       expect(find.text('Cached conversation'), findsOneWidget);
       final history = desktop.threadList.data;
@@ -1266,7 +1306,7 @@ void main() {
         );
         expect(transport.attempts, 0);
         expect(tester.takeException(), isNull);
-        await close(tester, 'Close');
+        await dismissSecurePairing(tester);
         await finish(tester, desktop);
       },
     );
@@ -1314,7 +1354,7 @@ void main() {
                 ),
                 home: PairingPage(
                   controller: desktop,
-                  onSettings: () {},
+                  settings: (context, showHome) => const SizedBox(),
                   onCloud: () {},
                 ),
               ),
@@ -1322,7 +1362,7 @@ void main() {
             await tester.pumpAndSettle();
             final setupDetail = tester.renderObject<RenderParagraph>(
               find.text(
-                'Open DJL on your Mac or Windows PC, then go to Settings → Remote.',
+                'Open DJL on your Mac, Windows or Linux computer, then go to Settings → Remote.',
               ),
             );
             expect(setupDetail.didExceedMaxLines, isFalse);
@@ -1351,9 +1391,24 @@ void main() {
                 isTrue,
               );
             }
-            final settings = tester.getRect(find.byTooltip('Settings'));
+            final navigation = tester.getRect(
+              find.byTooltip('Open navigation'),
+            );
             final moreRect = tester.getRect(find.byTooltip('More actions'));
-            expect(settings.overlaps(moreRect), isFalse);
+            expect(navigation.overlaps(moreRect), isFalse);
+            final settingsTab = find.byKey(const Key('home.tab.settings'));
+            expect(tester.getRect(settingsTab).overlaps(moreRect), isFalse);
+            expect(
+              tester
+                  .renderObject<RenderParagraph>(
+                    find.descendant(
+                      of: settingsTab,
+                      matching: find.text('Settings'),
+                    ),
+                  )
+                  .didExceedMaxLines,
+              isFalse,
+            );
             await more(tester, 'Connections');
             expectHeaderContained(tester, 'Connections');
             await close(tester, 'Close');
@@ -1372,59 +1427,64 @@ void main() {
             await close(tester, 'Cancel');
             tester.view.resetViewInsets();
             await more(tester, 'Secure pairing details');
-            expectHeaderContained(tester, 'Secure pairing details');
+            final sheet = tester.getRect(find.byType(BottomSheet));
+            for (final text in [
+              'Pair with a computer',
+              'On your computer, open DJL → Settings → Remote, copy the pairing code, then paste it here.',
+              'Paste pairing code',
+              'Pair securely',
+            ]) {
+              await tester.ensureVisible(find.text(text));
+              await tester.pumpAndSettle();
+              expect(
+                tester
+                    .renderObject<RenderParagraph>(find.text(text))
+                    .didExceedMaxLines,
+                isFalse,
+              );
+              final rect = tester.getRect(find.text(text));
+              expect(sheet.intersect(rect), rect);
+            }
             tester.view.viewInsets = const FakeViewPadding(bottom: 260);
             await tester.pumpAndSettle();
-            for (final key in ['pairing_payload', 'pairing_relay']) {
-              await tester.scrollUntilVisible(
-                find.byKey(Key(key)),
-                180,
-                scrollable: find
-                    .descendant(
-                      of: find.byType(ListView).last,
-                      matching: find.byType(Scrollable),
-                    )
-                    .first,
-              );
-              await tester.pumpAndSettle();
-              expectFieldLabelVisible(
-                tester,
-                key == 'pairing_payload'
-                    ? 'Paste pairing code'
-                    : 'Desktop relay URL',
-              );
-            }
-            expect(
-              find.byKey(const Key('pairing_relay')).hitTestable(),
-              findsOneWidget,
-            );
-            final relay = find.byKey(const Key('pairing_relay'));
-            await tester.tap(relay);
-            await tester.enterText(relay, 'wss://last-field.test/relay');
-            await tester.testTextInput.receiveAction(TextInputAction.done);
-            await tester.pumpAndSettle();
-            expect(
-              tester
-                  .widget<EditableText>(
-                    find.descendant(
-                      of: relay,
-                      matching: find.byType(EditableText),
-                    ),
+            final payload = find.byKey(const Key('pairing_payload'));
+            await tester.scrollUntilVisible(
+              payload,
+              180,
+              scrollable: find
+                  .descendant(
+                    of: find.byType(BottomSheet),
+                    matching: find.byType(Scrollable),
                   )
-                  .focusNode
-                  .hasFocus,
-              isFalse,
+                  .first,
+            );
+            await tester.pumpAndSettle();
+            expectFieldLabelVisible(tester, 'Paste pairing code');
+            await tester.tap(payload);
+            await tester.enterText(payload, 'unfinished payload');
+            await tester.pumpAndSettle();
+            // The last action stays reachable above the keyboard.
+            final pairSecurely = find.widgetWithText(
+              FilledButton,
+              'Pair securely',
+            );
+            await tester.ensureVisible(pairSecurely);
+            await tester.pumpAndSettle();
+            expect(pairSecurely.hitTestable(), findsOneWidget);
+            expect(
+              tester.getBottomLeft(pairSecurely).dy,
+              lessThanOrEqualTo(380),
             );
             expect(
               tester
-                  .renderObject<RenderParagraph>(find.text('Desktop relay URL'))
+                  .renderObject<RenderParagraph>(find.text('Pair securely'))
                   .didExceedMaxLines,
               isFalse,
             );
             expect(tester.takeException(), isNull);
             tester.view.resetViewInsets();
             await tester.pumpAndSettle();
-            await close(tester, 'Close');
+            await dismissSecurePairing(tester);
             await finish(tester, desktop);
           },
         );

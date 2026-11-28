@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+import 'package:flutter/services.dart';
 import '../../reports/data/content_reporter.dart';
 import '../../reasoning/domain/desktop_reasoning.dart';
 import '../../../app/desktop_deep_link.dart';
@@ -6,7 +8,6 @@ import 'desktop_conversation_view.dart';
 import 'desktop_draft_toolbar.dart';
 import 'desktop_thread_menu.dart';
 import 'desktop_thread_location_sheet.dart';
-import '../../../core/presentation/djl_glass.dart';
 import '../domain/desktop_markdown_media.dart';
 import '../domain/desktop_worktree_routing.dart';
 import 'desktop_markdown_image.dart';
@@ -17,9 +18,9 @@ import '../../activity/domain/desktop_activity.dart';
 import '../../guardian/presentation/guardian_review_card.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../core/presentation/djl_dialog.dart';
 import 'package:flutter_markdown/flutter_markdown.dart'
     show MarkdownImageBuilder;
-import 'package:flutter/cupertino.dart' show CupertinoColors;
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/scheduler.dart';
 import '../../voice/presentation/voice_controller.dart';
@@ -43,6 +44,7 @@ import '../../status/domain/run_status.dart';
 import '../../settings/domain/appearance.dart';
 import '../data/desktop_composer_repository.dart';
 import '../domain/desktop_composer.dart';
+import '../domain/desktop_effort_ladder.dart';
 import '../domain/desktop_overview.dart';
 import 'desktop_composer_controller.dart';
 import 'desktop_composer_widgets.dart';
@@ -50,7 +52,15 @@ import 'desktop_composer_panel.dart';
 import 'desktop_project_controls.dart';
 import 'desktop_queued_drafts_sheet.dart';
 import 'desktop_composer_options_menu.dart';
-import 'desktop_context_picker.dart';
+import 'desktop_composer_popup.dart';
+import '../../multipost/presentation/multipost_composer_sheet.dart';
+import '../../multipost/data/multipost_link.dart';
+import '../../multipost/data/multipost_repository.dart';
+import '../../multipost/presentation/multipost_thread_card.dart';
+import '../../multipost/presentation/multipost_thread_watcher.dart';
+import 'desktop_composer_popup_controller.dart';
+import '../domain/composer_menu.dart';
+import '../domain/composer_trigger.dart';
 import 'desktop_thread_actions.dart';
 import '../../goals/data/goal_repository.dart';
 import '../../goals/domain/thread_goal.dart';
@@ -73,6 +83,8 @@ import '../../workspace/presentation/checkpoint_page.dart';
 import '../../workspace/presentation/response_undo_sheet.dart';
 import '../../workspace/domain/workspace_reference.dart';
 
+import '../../../core/presentation/djl_control_surface.dart';
+import '../../../core/design/djl_haptics.dart';
 import '../../../core/design/djl_icons.dart';
 
 import '../../../core/design/djl_tokens.dart';
@@ -110,12 +122,11 @@ class DesktopChatPage extends StatefulWidget {
     this.voiceDriver,
     this.focusTarget,
     this.draft,
-    this.onSettings,
     this.onCloud,
     this.runStatus,
   });
   final DesktopController controller;
-  final VoidCallback? onSettings, onCloud;
+  final VoidCallback? onCloud;
   final RunStatusProjector? runStatus;
   final DesktopNewChatDraft? draft;
   final DesktopComposerImagePicker? imagePicker;
@@ -137,6 +148,14 @@ class _DesktopChatPageState extends State<DesktopChatPage>
   bool Function()? _optionsOwner;
   late final VoiceController _voice;
   late final DesktopComposerController _composer;
+  late final DesktopComposerPopupController _popup;
+  final _popupLink = LayerLink();
+  final _popupPortal = OverlayPortalController();
+  Object? _popupFocusRequest, _popupScope;
+  late final MultiPostRepository _postRepository;
+  late final MultiPostThreadWatcher _postWatcher;
+  String? _postTurn;
+  int _postRows = 0;
   GoalController? _goal;
   String? _boundThread, _boundMac, _boundCwd, _boundDraft, _boundPin;
   bool _closing = false, _promoted = false, _sending = false;
@@ -149,6 +168,21 @@ class _DesktopChatPageState extends State<DesktopChatPage>
   Object? _draftToolbarOwner;
   Key _draftToolbarKey = UniqueKey();
   final _drawer = GlobalKey<DesktopPhoneDrawerState>();
+  // The page body, and the room the floating header and composer cover at
+  // its top and bottom, measured from the gap left between them.
+  final _bodyStack = GlobalKey();
+  EdgeInsets _conversationInsets = EdgeInsets.zero;
+
+  void _setConversationInsets(EdgeInsets insets) {
+    final old = _conversationInsets;
+    if (!mounted ||
+        ((insets.top - old.top).abs() < .5 &&
+            (insets.bottom - old.bottom).abs() < .5)) {
+      return;
+    }
+    setState(() => _conversationInsets = insets);
+  }
+
   ModalRoute<dynamic>? _route;
   ModalRoute<dynamic>? _queuedSheetRoute;
   bool get _ownsPage =>
@@ -216,9 +250,38 @@ class _DesktopChatPageState extends State<DesktopChatPage>
     );
     _composer = DesktopComposerController(picker: widget.imagePicker);
     _composer.addListener(_composerChanged);
+    _popup = DesktopComposerPopupController(
+      loadCatalog: () {
+        final desktop = widget.controller;
+        final thread = desktop.thread?['id'] as String?;
+        return DesktopComposerRepository(
+          desktop.transport,
+          cwd: _scope.cwd,
+        ).catalog(
+          threadId: thread,
+          provider: thread == null
+              ? (desktop.selectedModel?['djlProvider'] as String?)
+              : null,
+        );
+      },
+      searchFiles: (query, token) => DesktopComposerRepository(
+        widget.controller.transport,
+        cwd: _scope.cwd,
+      ).files(query, cancellationToken: token, includeFolders: true),
+    );
+    _popup.addListener(_popupChanged);
+    final postLink = DesktopMultiPostLink(widget.controller);
+    _postRepository = MultiPostRepository(postLink);
+    _postWatcher = MultiPostThreadWatcher(
+      repository: _postRepository,
+      link: postLink,
+    );
     _text.addListener(_saveDraft);
+    _text.addListener(_updatePopup);
     widget.controller.addListener(_desktopChanged);
     _bindThread();
+    // A chat opened with nothing left to load sends no change, so look now.
+    _watchPosts();
     _scheduleQueuedFlush();
   }
 
@@ -352,6 +415,8 @@ class _DesktopChatPageState extends State<DesktopChatPage>
 
   void _desktopChanged() {
     _bindThread();
+    _watchPosts();
+    if (_popup.trigger != null) _updatePopup();
     if (widget.controller.pendingUserInputs.isNotEmpty ||
         _questionComposerFocus?.owner != _gitOwner) {
       _questionComposerFocus = null;
@@ -550,7 +615,7 @@ class _DesktopChatPageState extends State<DesktopChatPage>
           flow.error != null) {
         await showDialog<void>(
           context: context,
-          builder: (dialog) => AlertDialog(
+          builder: (dialog) => DjlAlertDialog(
             title: Text(
               flow.errorTitle ?? dialog.l10n.chatUiWorktreeHandoffFailed,
             ),
@@ -599,6 +664,10 @@ class _DesktopChatPageState extends State<DesktopChatPage>
     WidgetsBinding.instance.removeObserver(this);
     widget.controller.removeListener(_desktopChanged);
     _text.removeListener(_saveDraft);
+    _text.removeListener(_updatePopup);
+    _popup.removeListener(_popupChanged);
+    _popup.dispose();
+    _postWatcher.dispose();
     _goal?.dispose();
     _voice.dispose();
     _composer.removeListener(_composerChanged);
@@ -630,7 +699,6 @@ class _DesktopChatPageState extends State<DesktopChatPage>
         controller: widget.controller,
         draft: draft,
         imagePicker: widget.imagePicker,
-        onSettings: widget.onSettings,
         onCloud: widget.onCloud,
         runStatus: widget.runStatus,
       ),
@@ -894,7 +962,7 @@ class _DesktopChatPageState extends State<DesktopChatPage>
     final open =
         await showDialog<bool>(
           context: gitContext,
-          builder: (dialog) => AlertDialog(
+          builder: (dialog) => DjlAlertDialog(
             title: Text(dialog.l10n.chatUiBranchOpenElsewhere),
             content: Text(
               id != null
@@ -1331,7 +1399,18 @@ class _DesktopChatPageState extends State<DesktopChatPage>
               _composer.pickImage(camera: value == 'camera');
             }
           case 'context':
-            if (desktop.connected && !desktop.busy) _pickContext();
+            if (desktop.connected && !desktop.busy) _openContextPopup();
+          case 'post':
+            if (desktop.connected) {
+              unawaited(
+                showMultiPostComposer(
+                  context,
+                  desktop: desktop,
+                  threadId: _scope.thread,
+                  workspaceRoot: _scope.cwd,
+                ),
+              );
+            }
           case 'plan':
             if (desktop.supportsPlan && desktop.turnId == null) {
               desktop.setPlan(!desktop.plan);
@@ -1360,6 +1439,11 @@ class _DesktopChatPageState extends State<DesktopChatPage>
           enabled: desktop.connected && !desktop.busy,
           child: Text(menuContext.l10n.chatUiAddDesktopContext),
         ),
+        PopupMenuItem(
+          value: 'post',
+          enabled: desktop.connected,
+          child: Text(menuContext.l10n.multipostMenuItem),
+        ),
         const PopupMenuDivider(),
         CheckedPopupMenuItem(
           value: 'plan',
@@ -1378,33 +1462,120 @@ class _DesktopChatPageState extends State<DesktopChatPage>
     );
   }
 
-  Future<void> _pickContext() async {
-    final desktop = widget.controller, scope = _scope, epoch = _bindingEpoch;
-    final selected = await showModalBottomSheet<DesktopComposerContext>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => DesktopContextPicker(
-        repository: DesktopComposerRepository(
-          desktop.transport,
-          cwd: scope.cwd,
-        ),
-        isCurrent: () =>
-            mounted &&
-            _ownsPage &&
-            epoch == _bindingEpoch &&
-            _scope == scope &&
-            desktop.connected,
-        scopeChanges: desktop,
-      ),
+  // The chat's MultiPost card: bound to the open chat, and told to look again
+  // when an agent used a MultiPost tool or a turn ended.
+  void _watchPosts() {
+    final desktop = widget.controller;
+    _postWatcher.bind(
+      desktop.supportsMultiPost ? (desktop.thread?['id'] as String?) : null,
     );
-    if (selected != null &&
-        mounted &&
-        _ownsPage &&
-        epoch == _bindingEpoch &&
-        _scope == scope &&
-        desktop.connected) {
-      _composer.addContext(selected);
+    final rows = desktop.timeline;
+    var nudge = _postTurn != null && desktop.turnId == null;
+    for (var i = _postRows.clamp(0, rows.length); i < rows.length; i++) {
+      final name = DesktopActivity.fromRow(rows[i])?.name ?? '';
+      if (name.contains('djl_multipost_')) nudge = true;
     }
+    _postTurn = desktop.turnId;
+    _postRows = rows.length;
+    if (nudge) _postWatcher.nudge();
+  }
+
+  // The `$`, `@` and `/` pop-up follows the composer text.
+  void _updatePopup() {
+    final desktop = widget.controller, thread = desktop.thread;
+    // A new chat's pop-up lists the chosen provider's skills and commands.
+    final provider = thread == null
+        ? (desktop.selectedModel?['djlProvider'] as String?)
+        : null;
+    final scope = (
+      _bindingEpoch,
+      desktop.connected,
+      desktop.transport.connectionRevision,
+      provider,
+    );
+    if (scope != _popupScope) {
+      _popupScope = scope;
+      _popup.reset();
+    }
+    _popup.update(
+      _text.value,
+      env: ComposerMenuEnvironment(
+        provider:
+            (desktop.selectedModel?['djlProvider'] as String?) ??
+            (thread?['modelProvider'] as String?) ??
+            '',
+        lockedProvider: desktop.timeline.isNotEmpty
+            ? (thread?['modelProvider'] as String?)
+            : null,
+        models: desktop.models,
+        supportsPlan: desktop.supportsPlan,
+        supportsFastMode: desktop.supportsFastMode,
+        canFork: thread != null,
+        idle: desktop.turnId == null,
+      ),
+      supported: desktop.supportsComposerCatalog,
+    );
+  }
+
+  void _popupChanged() {
+    if (_popup.visible) {
+      if (!_popupPortal.isShowing) _popupPortal.show();
+    } else {
+      if (_popupPortal.isShowing) _popupPortal.hide();
+      _popupFocusRequest = null;
+    }
+  }
+
+  void _selectPopupItem(ComposerMenuItem item) {
+    final desktop = widget.controller, trigger = _popup.trigger;
+    if (trigger == null) return;
+    final insertion = composerInsertion(
+      item,
+      provider: _popup.envProvider ?? '',
+    );
+    final result = applyComposerTriggerReplacement(
+      _text.text,
+      trigger,
+      insertion.base,
+      cursorOffset: insertion.cursorOffset,
+    );
+    _text.value = TextEditingValue(
+      text: result.text,
+      selection: TextSelection.collapsed(offset: result.cursor),
+    );
+    if (insertion.context case final context?) _composer.addContext(context);
+    if (insertion.modelId case final id?) desktop.setModel(id);
+    switch (insertion.command) {
+      case PhoneSlashCommand.plan:
+        desktop.setPlan(true);
+      case PhoneSlashCommand.defaultMode:
+        desktop.setPlan(false);
+      case PhoneSlashCommand.fast:
+        desktop.setServiceTier(
+          desktop.serviceTier == 'fast' ? 'default' : 'fast',
+        );
+      case PhoneSlashCommand.fork:
+        unawaited(_fork());
+      case PhoneSlashCommand.clear:
+        _newMenuChat(cwd: desktop.thread?['cwd'] as String?);
+      case PhoneSlashCommand.model || null:
+        break;
+    }
+  }
+
+  // "Add context" in the + menu starts an `@` mention and opens the pop-up.
+  void _openContextPopup() {
+    final value = _text.value, selection = value.selection;
+    final start = selection.isValid ? selection.start : value.text.length;
+    final end = selection.isValid ? selection.end : start;
+    final insert = start > 0 && !RegExp(r'\s').hasMatch(value.text[start - 1])
+        ? ' @'
+        : '@';
+    _text.value = TextEditingValue(
+      text: value.text.replaceRange(start, end, insert),
+      selection: TextSelection.collapsed(offset: start + insert.length),
+    );
+    setState(() => _popupFocusRequest = Object());
   }
 
   Future<void> _openLink(String href) async {
@@ -1789,52 +1960,98 @@ class _DesktopChatPageState extends State<DesktopChatPage>
                   kToolbarHeight)
               .clamp(0.0, double.infinity) *
           .8;
+      final canGoBack = ModalRoute.of(context)?.canPop ?? false;
       final page = Scaffold(
+        extendBodyBehindAppBar: true,
         appBar: AppBar(
-          centerTitle: true,
+          // Floating buttons over the conversation, no bar behind them.
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          forceMaterialTransparency: true,
+          // A see-through bar cannot pick the status bar colour from its
+          // background, so set it: dark icons in light, light in dark.
+          systemOverlayStyle: Theme.of(context).brightness == Brightness.dark
+              ? SystemUiOverlayStyle.light
+              : SystemUiOverlayStyle.dark,
+          centerTitle: false,
+          titleSpacing: 4,
           clipBehavior: Clip.none,
-          leadingWidth: 64,
+          // Back returns to the home and its tab bar; the menu still opens
+          // the chat list. Back shows only when there is a page to return to.
+          leadingWidth: canGoBack ? 120 : 64,
           leading: Padding(
             padding: const EdgeInsetsDirectional.only(start: 16),
-            child: Center(
-              child: DjlGlassSurface(
-                radius: 22,
-                child: IconButton(
-                  tooltip: context.l10n.chatUiOpenNavigation,
-                  onPressed: () => _drawer.currentState?.toggle(),
-                  constraints: const BoxConstraints.tightFor(
-                    width: 44,
-                    height: 44,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (canGoBack) ...[
+                  DjlControlSurface(
+                    shape: const CircleBorder(),
+                    child: IconButton(
+                      key: const Key('chat.back'),
+                      tooltip: MaterialLocalizations.of(
+                        context,
+                      ).backButtonTooltip,
+                      onPressed: () {
+                        DjlHaptics.tap();
+                        Navigator.of(context).maybePop();
+                      },
+                      constraints: const BoxConstraints.tightFor(
+                        width: 44,
+                        height: 44,
+                      ),
+                      // No padded tap target: it would widen the circle
+                      // into an oval in the 44-point header.
+                      style: IconButton.styleFrom(
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      icon: const Icon(DjlIcons.back, size: 20),
+                    ),
                   ),
-                  icon: SizedBox(
-                    width: 20,
-                    height: 14,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          height: 2,
-                          width: 20,
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.onSurface,
-                            borderRadius: BorderRadius.circular(1),
+                  const SizedBox(width: 8),
+                ],
+                DjlControlSurface(
+                  shape: const CircleBorder(),
+                  child: IconButton(
+                    tooltip: context.l10n.chatUiOpenNavigation,
+                    onPressed: () => _drawer.currentState?.toggle(),
+                    constraints: const BoxConstraints.tightFor(
+                      width: 44,
+                      height: 44,
+                    ),
+                    style: IconButton.styleFrom(
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    icon: SizedBox(
+                      width: 20,
+                      height: 14,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            height: 2,
+                            width: 20,
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.onSurface,
+                              borderRadius: BorderRadius.circular(1),
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 5),
-                        Container(
-                          height: 2,
-                          width: 10,
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.onSurface,
-                            borderRadius: BorderRadius.circular(1),
+                          const SizedBox(height: 5),
+                          Container(
+                            height: 2,
+                            width: 10,
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.onSurface,
+                              borderRadius: BorderRadius.circular(1),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
+              ],
             ),
           ),
           toolbarHeight: (media.textScaler.scale(30) + 1).clamp(
@@ -1907,6 +2124,9 @@ class _DesktopChatPageState extends State<DesktopChatPage>
               )
             else
               DesktopToolbarActions(
+                onNewChat: desktop.runtimeReady && desktop.thread != null
+                    ? () => _newMenuChat()
+                    : null,
                 showGit: savedPath != null,
                 gitStatus: _gitContextReady && _gitStatusOwner == _gitOwner
                     ? _gitStatus
@@ -2118,269 +2338,295 @@ class _DesktopChatPageState extends State<DesktopChatPage>
               ),
           ],
         ),
-        body: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, bodyConstraints) => Column(
-              children: [
-                if (_voice.error != null)
-                  Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Text(_voice.error!),
-                  ),
-                if (widget.focusTarget?.thread == desktop.thread?['id'] &&
-                    desktop.navigationError != null)
-                  Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Text(desktop.navigationError!),
-                  ),
-                if (!desktop.connected)
-                  MaterialBanner(
-                    content: Text(
-                      desktop.error ?? context.l10n.chatUiDesktopDisconnected,
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: desktop.reconnect,
-                        child: Text(context.l10n.chatUiReconnect),
-                      ),
-                    ],
-                  ),
-                if (widget.focusTarget?.hasFocus == true &&
-                    widget.focusTarget?.thread == desktop.thread?['id'] &&
-                    timeline.renderIndexFor(rawFocus) == null &&
-                    focusedRequest == null)
-                  Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Text(context.l10n.chatUiLinkedPositionUnavailable),
-                  ),
-                Expanded(
-                  child: idleEmpty
-                      ? DesktopConversationHero(
-                          draft: desktop.thread == null,
-                          generalDraft:
-                              desktop.thread == null &&
-                              widget.draft?.source ==
-                                  DesktopDraftSource.generalChat,
-                          folderPicker:
-                              isDraft &&
-                                  widget.draft?.source ==
-                                      DesktopDraftSource.generalChat &&
-                                  draftPath != null
-                              ? _draftFolderPicker()
-                              : null,
-                          folder: desktop.thread != null
-                              ? desktopConversationFolder(desktop.thread)
-                              : draftPath == null
-                              ? null
-                              : desktopConversationPathLabel(draftPath),
-                        )
-                      : DesktopFocusTimeline(
-                          key: ValueKey((
-                            _boundMac,
-                            _boundPin,
-                            _boundThread,
-                            _boundDraft,
-                            widget.focusTarget,
-                          )),
-                          followRevision: _timelineSendRevision,
-                          tailAnchor: timeline.renderIndexFor(
-                            desktop.timeline.lastIndexWhere(
-                              (row) => row['type'] == 'userMessage',
-                            ),
+        // The conversation fills the whole page and runs behind the header
+        // and the composer, which float over it with no band behind them.
+        body: LayoutBuilder(
+          builder: (context, bodyConstraints) {
+            final emptyThreadId = desktop.thread?['id'] as String?;
+            final conversation = idleEmpty
+                ? Padding(
+                    padding: _conversationInsets,
+                    child: Column(
+                      children: [
+                        Expanded(
+                          child: DesktopConversationHero(
+                            draft: desktop.thread == null,
+                            generalDraft:
+                                desktop.thread == null &&
+                                widget.draft?.source ==
+                                    DesktopDraftSource.generalChat,
+                            folderPicker:
+                                isDraft &&
+                                    widget.draft?.source ==
+                                        DesktopDraftSource.generalChat &&
+                                    draftPath != null
+                                ? _draftFolderPicker()
+                                : null,
+                            folder: desktop.thread != null
+                                ? desktopConversationFolder(desktop.thread)
+                                : draftPath == null
+                                ? null
+                                : desktopConversationPathLabel(draftPath),
                           ),
-                          target: timeline.renderIndexFor(rawFocus),
-                          count: timeline.items.length,
-                          itemBuilder: (context, renderIndex) {
-                            final entry = timeline.items[renderIndex];
-                            final index = entry.accessoryHost;
-                            final copy =
-                                entry.kind == DesktopTimelineKind.previous
-                                ? null
-                                : responseCopies[index];
-                            final scope = copy == null
-                                ? null
-                                : responseScope(index);
-                            Widget buildRow(int index) {
-                              final item = desktop.timeline[index];
-                              final type = item['type'];
-                              final user = type == 'userMessage';
-                              final review = isGuardianRow(item)
-                                  ? GuardianReview.fromRow(item)
-                                  : null;
-                              if (review != null) {
-                                return GuardianReviewCard(
-                                  key: ValueKey(item['id']),
-                                  review: review,
-                                  onRetry: () => desktop.approveGuardianRetry(
-                                    item['threadId'] as String? ??
-                                        desktop.thread!['id'] as String,
-                                    review.reviewId,
+                        ),
+                        // Posts made from the composer show even before the
+                        // chat has any messages.
+                        if (emptyThreadId != null)
+                          MultiPostThreadCard(
+                            watcher: _postWatcher,
+                            repository: _postRepository,
+                            threadId: emptyThreadId,
+                          ),
+                      ],
+                    ),
+                  )
+                : DesktopFocusTimeline(
+                    insets: _conversationInsets,
+                    key: ValueKey((
+                      _boundMac,
+                      _boundPin,
+                      _boundThread,
+                      _boundDraft,
+                      widget.focusTarget,
+                    )),
+                    followRevision: _timelineSendRevision,
+                    tailAnchor: timeline.renderIndexFor(
+                      desktop.timeline.lastIndexWhere(
+                        (row) => row['type'] == 'userMessage',
+                      ),
+                    ),
+                    target: timeline.renderIndexFor(rawFocus),
+                    count: timeline.items.length,
+                    itemBuilder: (context, renderIndex) {
+                      Widget rowAt() {
+                        final entry = timeline.items[renderIndex];
+                        final index = entry.accessoryHost;
+                        final copy = entry.kind == DesktopTimelineKind.previous
+                            ? null
+                            : responseCopies[index];
+                        final scope = copy == null
+                            ? null
+                            : responseScope(index);
+                        Widget buildRow(int index) {
+                          final item = desktop.timeline[index];
+                          final type = item['type'];
+                          final user = type == 'userMessage';
+                          final review = isGuardianRow(item)
+                              ? GuardianReview.fromRow(item)
+                              : null;
+                          if (review != null) {
+                            return GuardianReviewCard(
+                              key: ValueKey(item['id']),
+                              review: review,
+                              onRetry: () => desktop.approveGuardianRetry(
+                                item['threadId'] as String? ??
+                                    desktop.thread!['id'] as String,
+                                review.reviewId,
+                              ),
+                            );
+                          }
+                          final text = desktopItemText(item);
+                          final inferred = desktop.inferredPlanQuestionnaire(
+                            item,
+                          );
+                          if (type == 'systemMessage') {
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 2),
+                              child: SelectableText(
+                                text,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: DjlColors.of(context).inkMuted,
+                                ),
+                              ),
+                            );
+                          }
+                          final nativePlan = DesktopPlan.fromRow(item);
+                          final envelope = !user && item['isStreaming'] != true
+                              ? desktopProposedPlan(text)
+                              : null;
+                          final assistantPlan = envelope == null
+                              ? null
+                              : desktop.responsePlanProposal(item);
+                          final displayText = envelope?.prose ?? text;
+                          final imageEpoch = _bindingEpoch,
+                              imageScope = _scope,
+                              imagePin =
+                                  desktop.active?.data['macIdentityPublicKey']
+                                      as String?,
+                              imageData = desktop.threadList.data;
+                          bool currentImage() =>
+                              mounted &&
+                              _ownsPage &&
+                              identical(widget.controller, desktop) &&
+                              imageScope.mac != null &&
+                              imageScope.thread != null &&
+                              imagePin != null &&
+                              desktop.trusted.any(
+                                (pair) =>
+                                    pair.macDeviceId == imageScope.mac &&
+                                    pair.data['macIdentityPublicKey'] ==
+                                        imagePin,
+                              ) &&
+                              imageEpoch == _bindingEpoch &&
+                              imageScope == _scope &&
+                              imagePin ==
+                                  desktop
+                                      .active
+                                      ?.data['macIdentityPublicKey'] &&
+                              identical(imageData, desktop.threadList.data) &&
+                              item['id'] != null &&
+                              desktop.timeline.any(
+                                (row) => row['id'] == item['id'],
+                              );
+                          bool canReadImage() =>
+                              currentImage() &&
+                              desktop.connected &&
+                              desktop.state == 'connected' &&
+                              imageScope.cwd?.startsWith('/') == true &&
+                              desktop.transport.macDeviceId == imageScope.mac &&
+                              desktop.threadList.macDeviceId == imageScope.mac;
+                          Widget buildImage(
+                            Uri uri,
+                            String? title,
+                            String? alt,
+                          ) {
+                            final path = desktopMarkdownImagePath(
+                              uri.toString(),
+                              cwd: imageScope.cwd,
+                            );
+                            if (path == null) {
+                              return Text(
+                                alt ?? title ?? context.l10n.chatUiImage,
+                              );
+                            }
+                            return DesktopMarkdownImage(
+                              path: path,
+                              alt: alt ?? '',
+                              scope: (
+                                AssistantCodeScope(
+                                  mac: imageScope.mac,
+                                  pin: imagePin,
+                                  thread: imageScope.thread,
+                                  item: (
+                                    item['id'],
+                                    item['turnId'],
+                                    imageEpoch,
                                   ),
+                                ),
+                                imageData,
+                              ),
+                              scopeChanges: desktop,
+                              isCurrent: currentImage,
+                              canLoad: canReadImage,
+                              load: () async {
+                                if (!canReadImage()) {
+                                  throw StateError('Image owner changed.');
+                                }
+                                final lease = (
+                                  desktop.transport.sessionId,
+                                  desktop.host.connectionRevision,
                                 );
-                              }
-                              final text = desktopItemText(item);
-                              final inferred = desktop
-                                  .inferredPlanQuestionnaire(item);
-                              if (type == 'systemMessage') {
-                                return Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 2,
-                                  ),
-                                  child: SelectableText(
-                                    text,
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      color: DjlColors.of(context).inkMuted,
-                                    ),
-                                  ),
-                                );
-                              }
-                              final nativePlan = DesktopPlan.fromRow(item);
-                              final envelope =
-                                  !user && item['isStreaming'] != true
-                                  ? desktopProposedPlan(text)
-                                  : null;
-                              final assistantPlan = envelope == null
-                                  ? null
-                                  : desktop.responsePlanProposal(item);
-                              final displayText = envelope?.prose ?? text;
-                              final imageEpoch = _bindingEpoch,
-                                  imageScope = _scope,
-                                  imagePin =
-                                      desktop
-                                              .active
-                                              ?.data['macIdentityPublicKey']
-                                          as String?,
-                                  imageData = desktop.threadList.data;
-                              bool currentImage() =>
-                                  mounted &&
-                                  _ownsPage &&
-                                  identical(widget.controller, desktop) &&
-                                  imageScope.mac != null &&
-                                  imageScope.thread != null &&
-                                  imagePin != null &&
-                                  desktop.trusted.any(
-                                    (pair) =>
-                                        pair.macDeviceId == imageScope.mac &&
-                                        pair.data['macIdentityPublicKey'] ==
-                                            imagePin,
-                                  ) &&
-                                  imageEpoch == _bindingEpoch &&
-                                  imageScope == _scope &&
-                                  imagePin ==
-                                      desktop
-                                          .active
-                                          ?.data['macIdentityPublicKey'] &&
-                                  identical(
-                                    imageData,
-                                    desktop.threadList.data,
-                                  ) &&
-                                  item['id'] != null &&
-                                  desktop.timeline.any(
-                                    (row) => row['id'] == item['id'],
+                                final result = await WorkspaceRepository(
+                                  desktop.transport,
+                                  cwd: imageScope.cwd!,
+                                  threadId: imageScope.thread!,
+                                ).readImage(path);
+                                if (!canReadImage() ||
+                                    lease !=
+                                        (
+                                          desktop.transport.sessionId,
+                                          desktop.host.connectionRevision,
+                                        )) {
+                                  throw StateError('Image owner changed.');
+                                }
+                                return result;
+                              },
+                            );
+                          }
+
+                          if (inferred != null) {
+                            final content = buildInferredQuestions(
+                              item,
+                              inferred,
+                              plan: nativePlan,
+                              imageBuilder: buildImage,
+                              canContinue: ownsToolbar,
+                            );
+                            return nativePlan == null
+                                ? content
+                                : DesktopPlanDetailsCard(
+                                    plan: nativePlan,
+                                    body: content,
                                   );
-                              bool canReadImage() =>
-                                  currentImage() &&
-                                  desktop.connected &&
-                                  desktop.state == 'connected' &&
-                                  imageScope.cwd?.startsWith('/') == true &&
-                                  desktop.transport.macDeviceId ==
-                                      imageScope.mac &&
-                                  desktop.threadList.macDeviceId ==
-                                      imageScope.mac;
-                              Widget buildImage(
-                                Uri uri,
-                                String? title,
-                                String? alt,
-                              ) {
-                                final path = desktopMarkdownImagePath(
-                                  uri.toString(),
+                          }
+                          final media = user
+                              ? (
+                                  markdown: text,
+                                  images:
+                                      const <DesktopMarkdownImageReference>[],
+                                )
+                              : desktopMarkdownMedia(
+                                  displayText,
                                   cwd: imageScope.cwd,
                                 );
-                                if (path == null) {
-                                  return Text(
-                                    alt ?? title ?? context.l10n.chatUiImage,
-                                  );
+                          if (nativePlan case final plan?
+                              when plan.inlineResult) {
+                            return DesktopPlanResultCard(
+                              key: ValueKey(item['id']),
+                              plan: plan,
+                              codeScope: planCodeScope(plan),
+                              proposed: plan.presentation == 'resultReady',
+                              imageBuilder: buildImage,
+                              onLink: (href) {
+                                if (ownsToolbarContext()) {
+                                  unawaited(_openLink(href));
                                 }
-                                return DesktopMarkdownImage(
-                                  path: path,
-                                  alt: alt ?? '',
-                                  scope: (
-                                    AssistantCodeScope(
-                                      mac: imageScope.mac,
-                                      pin: imagePin,
-                                      thread: imageScope.thread,
-                                      item: (
-                                        item['id'],
-                                        item['turnId'],
-                                        imageEpoch,
-                                      ),
-                                    ),
-                                    imageData,
-                                  ),
-                                  scopeChanges: desktop,
-                                  isCurrent: currentImage,
-                                  canLoad: canReadImage,
-                                  load: () async {
-                                    if (!canReadImage()) {
-                                      throw StateError('Image owner changed.');
-                                    }
-                                    final lease = (
-                                      desktop.transport.sessionId,
-                                      desktop.host.connectionRevision,
-                                    );
-                                    final result = await WorkspaceRepository(
-                                      desktop.transport,
-                                      cwd: imageScope.cwd!,
-                                      threadId: imageScope.thread!,
-                                    ).readImage(path);
-                                    if (!canReadImage() ||
-                                        lease !=
-                                            (
-                                              desktop.transport.sessionId,
-                                              desktop.host.connectionRevision,
-                                            )) {
-                                      throw StateError('Image owner changed.');
-                                    }
-                                    return result;
-                                  },
-                                );
-                              }
-
-                              if (inferred != null) {
-                                final content = buildInferredQuestions(
-                                  item,
-                                  inferred,
-                                  plan: nativePlan,
-                                  imageBuilder: buildImage,
-                                  canContinue: ownsToolbar,
-                                );
-                                return nativePlan == null
-                                    ? content
-                                    : DesktopPlanDetailsCard(
-                                        plan: nativePlan,
-                                        body: content,
-                                      );
-                              }
-                              final media = user
-                                  ? (
-                                      markdown: text,
-                                      images:
-                                          const <
-                                            DesktopMarkdownImageReference
-                                          >[],
+                              },
+                              onImplement:
+                                  desktop.canImplementPlan(
+                                    item['id'] as String,
+                                    plan.body,
+                                  )
+                                  ? () => desktop.implementPlan(
+                                      item['id'] as String,
+                                      body: plan.body,
+                                      canContinue: ownsToolbar,
                                     )
-                                  : desktopMarkdownMedia(
-                                      displayText,
-                                      cwd: imageScope.cwd,
-                                    );
-                              if (nativePlan case final plan?
-                                  when plan.inlineResult) {
-                                return DesktopPlanResultCard(
-                                  key: ValueKey(item['id']),
-                                  plan: plan,
-                                  codeScope: planCodeScope(plan),
-                                  proposed: plan.presentation == 'resultReady',
+                                  : null,
+                            );
+                          }
+                          return DesktopConversationMessage(
+                            key: ValueKey(item['id']),
+                            item: item,
+                            text: media.markdown,
+                            user: user,
+                            imageBuilder: buildImage,
+                            trailingImages: [
+                              for (final image in media.images)
+                                buildImage(
+                                  Uri.file(image.path),
+                                  null,
+                                  image.alt,
+                                ),
+                            ],
+                            codeScope: AssistantCodeScope(
+                              mac: desktop.active?.macDeviceId,
+                              pin:
+                                  desktop.active?.data['macIdentityPublicKey']
+                                      as String?,
+                              thread: desktop.thread?['id'] as String?,
+                              item: item['id'],
+                            ),
+                            onTapLink: (_, href, _) {
+                              if (href != null) unawaited(_openLink(href));
+                            },
+                            accessories: [
+                              if (assistantPlan != null)
+                                DesktopPlanResultCard(
+                                  key: ValueKey(('assistant-plan', item['id'])),
+                                  plan: assistantPlan,
+                                  codeScope: planCodeScope(assistantPlan),
                                   imageBuilder: buildImage,
                                   onLink: (href) {
                                     if (ownsToolbarContext()) {
@@ -2390,616 +2636,863 @@ class _DesktopChatPageState extends State<DesktopChatPage>
                                   onImplement:
                                       desktop.canImplementPlan(
                                         item['id'] as String,
-                                        plan.body,
+                                        assistantPlan.body,
                                       )
                                       ? () => desktop.implementPlan(
                                           item['id'] as String,
-                                          body: plan.body,
+                                          body: assistantPlan.body,
                                           canContinue: ownsToolbar,
                                         )
                                       : null,
-                                );
-                              }
-                              return DesktopConversationMessage(
-                                key: ValueKey(item['id']),
-                                item: item,
-                                text: media.markdown,
-                                user: user,
-                                imageBuilder: buildImage,
-                                trailingImages: [
-                                  for (final image in media.images)
-                                    buildImage(
-                                      Uri.file(image.path),
-                                      null,
-                                      image.alt,
-                                    ),
-                                ],
-                                codeScope: AssistantCodeScope(
-                                  mac: desktop.active?.macDeviceId,
-                                  pin:
-                                      desktop
-                                              .active
-                                              ?.data['macIdentityPublicKey']
-                                          as String?,
-                                  thread: desktop.thread?['id'] as String?,
-                                  item: item['id'],
                                 ),
-                                onTapLink: (_, href, _) {
-                                  if (href != null) unawaited(_openLink(href));
-                                },
-                                accessories: [
-                                  if (assistantPlan != null)
-                                    DesktopPlanResultCard(
-                                      key: ValueKey((
-                                        'assistant-plan',
-                                        item['id'],
-                                      )),
-                                      plan: assistantPlan,
-                                      codeScope: planCodeScope(assistantPlan),
-                                      imageBuilder: buildImage,
-                                      onLink: (href) {
-                                        if (ownsToolbarContext()) {
-                                          unawaited(_openLink(href));
-                                        }
-                                      },
-                                      onImplement:
-                                          desktop.canImplementPlan(
-                                            item['id'] as String,
-                                            assistantPlan.body,
-                                          )
-                                          ? () => desktop.implementPlan(
-                                              item['id'] as String,
-                                              body: assistantPlan.body,
-                                              canContinue: ownsToolbar,
-                                            )
-                                          : null,
-                                    ),
-                                  if (!user &&
-                                      item['id'] is String &&
-                                      desktop.responseChangesFor(
-                                            item['id'] as String,
-                                          ) !=
-                                          null)
-                                    Builder(
-                                      builder: (context) {
-                                        final changes = desktop
-                                            .responseChangesFor(
-                                              item['id'] as String,
-                                            )!;
-                                        if (changes.evidence.isEmpty &&
-                                            changes.aggregate == null &&
-                                            changes.batches.isEmpty &&
-                                            changes
-                                                .incompleteOperations
-                                                .isEmpty) {
-                                          return const SizedBox.shrink();
-                                        }
-                                        final reason = desktop
-                                            .responseUndoBlocked(changes);
-                                        return Tooltip(
-                                          message:
-                                              reason ??
-                                              context
-                                                  .l10n
-                                                  .chatUiReviewResponseChanges,
-                                          child: TextButton.icon(
-                                            icon: const Icon(
-                                              DjlIcons.undo,
-                                              size: 18,
-                                            ),
-                                            label: Text(
-                                              changes.reverted
-                                                  ? context
-                                                        .l10n
-                                                        .chatUiResponseUndone
-                                                  : context
-                                                        .l10n
-                                                        .chatUiUndoResponse,
-                                            ),
-                                            onPressed: reason != null
-                                                ? null
-                                                : () async {
-                                                    final controller =
-                                                        await desktop
-                                                            .responseUndo(
-                                                              item['id']
-                                                                  as String,
-                                                            );
-                                                    final overlap = desktop
-                                                        .responseUndoOverlap(
-                                                          changes,
-                                                        );
-                                                    if (!context.mounted ||
-                                                        controller == null) {
-                                                      controller?.dispose();
-                                                      return;
-                                                    }
-                                                    try {
-                                                      await showModalBottomSheet<
-                                                        void
-                                                      >(
-                                                        context: context,
-                                                        isScrollControlled:
-                                                            true,
-                                                        builder: (_) =>
-                                                            ResponseUndoSheet(
-                                                              controller:
-                                                                  controller,
-                                                              overlap: overlap,
-                                                              scope: desktop,
-                                                            ),
-                                                      );
-                                                    } finally {
-                                                      controller.dispose();
-                                                    }
-                                                  },
-                                          ),
-                                        );
-                                      },
-                                    ),
-                                ],
-                              );
-                            }
+                              if (!user &&
+                                  item['id'] is String &&
+                                  desktop.responseChangesFor(
+                                        item['id'] as String,
+                                      ) !=
+                                      null)
+                                Builder(
+                                  builder: (context) {
+                                    final changes = desktop.responseChangesFor(
+                                      item['id'] as String,
+                                    )!;
+                                    if (changes.evidence.isEmpty &&
+                                        changes.aggregate == null &&
+                                        changes.batches.isEmpty &&
+                                        changes.incompleteOperations.isEmpty) {
+                                      return const SizedBox.shrink();
+                                    }
+                                    final reason = desktop.responseUndoBlocked(
+                                      changes,
+                                    );
+                                    return Tooltip(
+                                      message:
+                                          reason ??
+                                          context
+                                              .l10n
+                                              .chatUiReviewResponseChanges,
+                                      child: TextButton.icon(
+                                        icon: const Icon(
+                                          DjlIcons.undo,
+                                          size: 18,
+                                        ),
+                                        label: Text(
+                                          changes.reverted
+                                              ? context
+                                                    .l10n
+                                                    .chatUiResponseUndone
+                                              : context.l10n.chatUiUndoResponse,
+                                        ),
+                                        onPressed: reason != null
+                                            ? null
+                                            : () async {
+                                                final controller = await desktop
+                                                    .responseUndo(
+                                                      item['id'] as String,
+                                                    );
+                                                final overlap = desktop
+                                                    .responseUndoOverlap(
+                                                      changes,
+                                                    );
+                                                if (!context.mounted ||
+                                                    controller == null) {
+                                                  controller?.dispose();
+                                                  return;
+                                                }
+                                                try {
+                                                  await showModalBottomSheet<
+                                                    void
+                                                  >(
+                                                    context: context,
+                                                    isScrollControlled: true,
+                                                    builder: (_) =>
+                                                        ResponseUndoSheet(
+                                                          controller:
+                                                              controller,
+                                                          overlap: overlap,
+                                                          scope: desktop,
+                                                        ),
+                                                  );
+                                                } finally {
+                                                  controller.dispose();
+                                                }
+                                              },
+                                      ),
+                                    );
+                                  },
+                                ),
+                            ],
+                          );
+                        }
 
-                            final reporter = ContentReportScope.maybeOf(
-                              context,
-                            );
-                            final footer = copy == null
-                                ? null
-                                : DesktopResponseFooter(
-                                    scope: scope!,
-                                    text: copy,
-                                    report: reporter == null
-                                        ? null
-                                        : (reason, note) =>
-                                              reporter.reportDesktop(
-                                                text: copy,
-                                                reason: reason,
-                                                note: note,
-                                              ),
-                                    readText: () {
-                                      if (!mounted ||
-                                          !_ownsPage ||
-                                          index >= desktop.timeline.length ||
-                                          responseScope(index) != scope) {
-                                        return null;
-                                      }
-                                      return projectResponseCopies()[index];
-                                    },
-                                  );
-                            // A streaming answer redraws on its own as
-                            // words arrive (see DesktopController.liveText).
-                            Widget liveRow(int index) =>
-                                desktop.timeline[index]['isStreaming'] == true
-                                ? ListenableBuilder(
-                                    listenable: desktop.liveText,
-                                    builder: (_, _) =>
-                                        index < desktop.timeline.length
-                                        ? buildRow(index)
-                                        : const SizedBox.shrink(),
-                                  )
-                                : buildRow(index);
-                            if (entry.kind != DesktopTimelineKind.message) {
-                              final first =
-                                  entry.kind == DesktopTimelineKind.previous
-                                  ? entry.finalIndex!
-                                  : entry.indices.first;
-                              return DesktopTimelineGroup(
-                                key: ValueKey((
-                                  'timeline-group',
-                                  _bindingEpoch,
-                                  entry.kind,
-                                  desktop.timeline[first]['id'] ?? first,
-                                )),
-                                item: entry,
-                                itemBuilder: (_, rawIndex) => liveRow(rawIndex),
-                                focusedRawIndex:
-                                    timeline.renderIndexFor(rawFocus) ==
-                                        renderIndex
-                                    ? entry.indices
-                                          .where(
-                                            (index) => index <= focusedRaw!,
-                                          )
-                                          .lastOrNull
-                                    : null,
-                                footer: footer,
+                        final reporter = ContentReportScope.maybeOf(context);
+                        final footer = copy == null
+                            ? null
+                            : DesktopResponseFooter(
+                                scope: scope!,
+                                text: copy,
+                                report: reporter == null
+                                    ? null
+                                    : (reason, note) => reporter.reportDesktop(
+                                        text: copy,
+                                        reason: reason,
+                                        note: note,
+                                      ),
+                                readText: () {
+                                  if (!mounted ||
+                                      !_ownsPage ||
+                                      index >= desktop.timeline.length ||
+                                      responseScope(index) != scope) {
+                                    return null;
+                                  }
+                                  return projectResponseCopies()[index];
+                                },
                               );
-                            }
-                            return Column(
-                              key: ValueKey((
-                                'response-row',
-                                desktop.timeline[index]['id'] ?? index,
-                              )),
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [liveRow(index), ?footer],
-                            );
-                          },
-                        ),
-                ),
-                if (desktop.pendingUserInputs.isNotEmpty ||
-                    desktop.pendingApprovals.isNotEmpty)
-                  Flexible(
-                    child: SingleChildScrollView(
-                      child: Column(
+                        // A streaming answer redraws on its own as
+                        // words arrive (see DesktopController.liveText).
+                        Widget liveRow(int index) =>
+                            desktop.timeline[index]['isStreaming'] == true
+                            ? ListenableBuilder(
+                                listenable: desktop.liveText,
+                                builder: (_, _) =>
+                                    index < desktop.timeline.length
+                                    ? buildRow(index)
+                                    : const SizedBox.shrink(),
+                              )
+                            : buildRow(index);
+                        if (entry.kind != DesktopTimelineKind.message) {
+                          final first =
+                              entry.kind == DesktopTimelineKind.previous
+                              ? entry.finalIndex!
+                              : entry.indices.first;
+                          return DesktopTimelineGroup(
+                            key: ValueKey((
+                              'timeline-group',
+                              _bindingEpoch,
+                              entry.kind,
+                              desktop.timeline[first]['id'] ?? first,
+                            )),
+                            item: entry,
+                            itemBuilder: (_, rawIndex) => liveRow(rawIndex),
+                            focusedRawIndex:
+                                timeline.renderIndexFor(rawFocus) == renderIndex
+                                ? entry.indices
+                                      .where((index) => index <= focusedRaw!)
+                                      .lastOrNull
+                                : null,
+                            footer: footer,
+                          );
+                        }
+                        return Column(
+                          key: ValueKey((
+                            'response-row',
+                            desktop.timeline[index]['id'] ?? index,
+                          )),
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [liveRow(index), ?footer],
+                        );
+                      }
+
+                      final row = rowAt();
+                      final threadId = desktop.thread?['id'] as String?;
+                      // Every row has the same wrapper, so a row keeps its
+                      // state when it stops being the last one.
+                      return Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          for (final request in desktop.pendingUserInputs)
-                            requestCard(
-                              request,
-                              StructuredQuestionCard(
-                                key: ValueKey((
-                                  desktop.active?.macDeviceId,
-                                  desktop.active?.sessionId,
-                                  (request['params'] as Map?)?['turnId'],
-                                  request['id'],
-                                )),
-                                request: request,
-                                enabled:
-                                    desktop.runtimeReady &&
-                                    desktop.requestMatchesConnection(request),
-                                submitted:
-                                    request['_submitted'] == true ||
-                                    request['_submitting'] == true,
-                                responseUnknown:
-                                    request['_responseUnknown'] == true,
-                                cancelling: desktop.isClosingQuestion(request),
-                                onAnswer: (answers) =>
-                                    desktop.answer(request, answers),
-                                onCancel: () => _cancelQuestion(request),
-                              ),
-                            ),
-                          for (final request in desktop.pendingApprovals)
-                            requestCard(
-                              request,
-                              Card(
-                                margin: const EdgeInsets.all(12),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(16),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        context.l10n.chatUiApprovalRequired,
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 8),
-                                      switch (request['params']) {
-                                        {'command': final String command}
-                                            when command.isNotEmpty =>
-                                          Container(
-                                            width: double.infinity,
-                                            padding: const EdgeInsets.all(8),
-                                            decoration: BoxDecoration(
-                                              color: CupertinoColors
-                                                  .quaternarySystemFill
-                                                  .resolveFrom(context),
-                                              borderRadius:
-                                                  BorderRadius.circular(8),
-                                            ),
-                                            child: SelectableText(
-                                              command,
-                                              style: TextStyle(
-                                                fontFamily: DjlAppearance.of(
-                                                  context,
-                                                ).font.codeFamily,
-                                              ),
-                                            ),
-                                          ),
-                                        {'reason': final String reason}
-                                            when reason.isNotEmpty =>
-                                          SelectableText(reason),
-                                        _ => SelectableText(
-                                          request['method'] as String,
-                                        ),
-                                      },
-                                      if (request['_submitted'] == true)
-                                        Text(context.l10n.chatUiApprovalSent),
-                                      Wrap(
-                                        spacing: 12,
-                                        children: [
-                                          OutlinedButton(
-                                            onPressed:
-                                                !desktop.canRespond(request)
-                                                ? null
-                                                : () => desktop.approve(
-                                                    request,
-                                                    'decline',
-                                                  ),
-                                            child: Text(
-                                              context.l10n.chatUiDecline,
-                                            ),
-                                          ),
-                                          FilledButton(
-                                            onPressed:
-                                                !desktop.canRespond(request)
-                                                ? null
-                                                : () => desktop.approve(
-                                                    request,
-                                                    'accept',
-                                                  ),
-                                            child: Text(
-                                              context.l10n.chatUiApproveOnce,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
+                          row,
+                          if (renderIndex == timeline.items.length - 1 &&
+                              threadId != null)
+                            MultiPostThreadCard(
+                              watcher: _postWatcher,
+                              repository: _postRepository,
+                              threadId: threadId,
                             ),
                         ],
-                      ),
-                    ),
-                  ),
-                if (desktop.error != null && desktop.connected)
-                  Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Text(
-                      desktop.error!,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                      ),
-                    ),
-                  ),
-                // Keep the existing bottom controls together when accessibility
-                // text and the keyboard leave less room than their natural height.
-                if (desktop.pendingUserInputs.isEmpty)
-                  ConstrainedBox(
-                    key: const Key('desktop_bottom_controls'),
-                    constraints: BoxConstraints(
-                      maxHeight: bodyConstraints.maxHeight * .8,
-                    ),
-                    child: SingleChildScrollView(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (projectPath != null ||
-                              pinnedPlan != null ||
-                              _goal?.goal != null ||
-                              showQueued)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 4,
-                              ),
-                              child: Row(
-                                children: [
-                                  if (projectPath != null)
-                                    DesktopProjectControls(
-                                      key: ValueKey((
-                                        toolbarGitOwner,
-                                        _navigationOpen,
-                                      )),
-                                      branchLabel: projectStatus?.isRepo == true
-                                          ? projectStatus?.branch ??
-                                                context.l10n.chatUiBranch
-                                          : null,
-                                      worktree:
-                                          !isDraft &&
-                                          isManagedWorktreePath(projectPath),
-                                      branchEnabled: projectRoutingReady,
-                                      handoffEnabled: projectRoutingReady,
-                                      handoffLabel: _worktreeFlow != null
-                                          ? context.l10n.chatUiPreparingWorktree
-                                          : !isDraft &&
-                                                isManagedWorktreePath(
-                                                  projectPath,
-                                                )
-                                          ? context.l10n.chatUiHandOffToLocal
-                                          : isDraft
-                                          ? context.l10n.chatUiNewWorktree
-                                          : context
-                                                .l10n
-                                                .chatUiHandOffToWorktree,
-                                      onExpand: () {
-                                        if (_gitOwner == toolbarGitOwner &&
-                                            ownsToolbar()) {
-                                          _readProjectStatus();
-                                        }
-                                      },
-                                      onBranch: (anchor) {
-                                        if (_gitOwner == toolbarGitOwner &&
-                                            ownsToolbar()) {
-                                          _openComposerGit(
-                                            anchor,
-                                            GitComposerAction.branch,
-                                          );
-                                        }
-                                      },
-                                      onHandoff: () {
-                                        if (_gitOwner != toolbarGitOwner ||
-                                            !ownsToolbar()) {
-                                          return;
-                                        }
-                                        if (isDraft) {
-                                          _openComposerGit(
-                                            context,
-                                            GitComposerAction.worktree,
-                                          );
-                                        } else {
-                                          _openWorktreeFlow(
-                                            WorktreeFlowMode.handoff,
-                                          );
-                                        }
-                                      },
-                                    ),
-                                  if (pinnedPlan != null) ...[
-                                    if (projectPath != null)
-                                      const SizedBox(width: 6),
-                                    Flexible(
-                                      child: DesktopPlanAccessory(
-                                        plan: pinnedPlan,
-                                        onTap: () =>
-                                            openPlanDetails(pinnedPlan),
-                                      ),
-                                    ),
-                                  ],
-                                  if (showQueued) ...[
-                                    if (projectPath != null)
-                                      const SizedBox(width: 6),
-                                    Flexible(
-                                      child: DesktopQueuedStatus(
-                                        count: queuedCount,
-                                        onTap: _openQueuedDrafts,
-                                      ),
-                                    ),
-                                  ],
-                                  if (_goal?.goal != null)
-                                    Expanded(
-                                      child: Align(
-                                        alignment: Alignment.centerRight,
-                                        child: ActionChip(
-                                          avatar: const Icon(
-                                            DjlIcons.goal,
-                                            size: 18,
-                                          ),
-                                          label: Text(
-                                            context.l10n.chatUiGoalChip(
-                                              _goal!.goal!.status.label
-                                                  .toLowerCase(),
-                                              _goal!.elapsed(
-                                                running: desktop.turnId != null,
-                                              ),
-                                            ),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                          onPressed: () => _openGoal(),
-                                        ),
-                                      ),
-                                    )
-                                  else
-                                    const Spacer(),
-                                ],
-                              ),
-                            ),
-                          if (desktop.subagentParent case final parent?)
-                            Tooltip(
-                              message: context.l10n.chatUiReturnToParent,
-                              child: TextButton.icon(
-                                onPressed: desktop.returnToSubagentParent,
-                                icon: const Icon(DjlIcons.arrowBendLeft),
-                                label: Text(
-                                  context.l10n.chatUiReturnTo(
-                                    desktop.titleOf(parent),
-                                  ),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ),
-                          ConstrainedBox(
-                            key: const Key('desktop_composer_viewport'),
-                            constraints: BoxConstraints(
-                              maxHeight: composerMaxHeight,
-                            ),
-                            child: SingleChildScrollView(
-                              child: DesktopComposerPanel(
-                                controller: _text,
-                                focusRequest:
-                                    _questionComposerFocus?.owner ==
-                                            _gitOwner &&
-                                        _route?.isCurrent == true &&
-                                        !_navigationOpen
-                                    ? _questionComposerFocus?.request
-                                    : null,
-                                autofocus: widget.draft != null,
-                                placeholder: desktop.timeline.isEmpty
-                                    ? context.l10n.chatUiAskDjl
-                                    : context.l10n.chatUiFollowUp,
-                                hasAccessories:
-                                    _composer.slots.isNotEmpty ||
-                                    _composer.contexts.isNotEmpty ||
-                                    _composer.contextScopeError != null ||
-                                    desktop.plan ||
-                                    (desktop.supportsFastMode &&
-                                        desktop.serviceTier == 'fast'),
-                                accessories: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    DesktopComposerAttachments(
-                                      controller: _composer,
-                                    ),
-                                    if (desktop.plan ||
-                                        (desktop.supportsFastMode &&
-                                            desktop.serviceTier == 'fast'))
-                                      Wrap(
-                                        spacing: 6,
-                                        children: [
-                                          if (desktop.plan)
-                                            Chip(
-                                              label: Text(
-                                                context.l10n.chatUiPlanMode,
-                                              ),
-                                            ),
-                                          if (desktop.supportsFastMode &&
-                                              desktop.serviceTier == 'fast')
-                                            Chip(
-                                              label: Text(
-                                                context.l10n.chatUiFastMode,
-                                              ),
-                                            ),
-                                        ],
-                                      ),
-                                  ],
-                                ),
-                                options: _composerOptions(),
-                                runtimeControl: _runtimeControl(),
-                                accessControl: _accessControl(),
-                                onVoice: () {
-                                  if (_voice.listening) {
-                                    _voice.stop();
-                                  } else {
-                                    _voice.start(_text.text);
-                                  }
-                                },
-                                listening: _voice.listening,
-                                voiceInitializing: _voice.initializing,
-                                starting: _sending && desktop.turnId == null,
-                                stoppingTurn: desktop.stoppingTurn,
-                                queuePaused:
-                                    desktop.queuePauseMessage != null &&
-                                    queuedCount > 0,
-                                onResumeQueued: desktop.queuedActionInProgress
-                                    ? null
-                                    : () {
-                                        if (_ownsPage) {
-                                          unawaited(
-                                            desktop.resumeQueuedDrafts(),
-                                          );
-                                        }
-                                      },
-                                onSend:
-                                    !desktop.connected ||
-                                        desktop.busy ||
-                                        desktop.projectMoveBusy ||
-                                        _worktreeFlow != null ||
-                                        _sending ||
-                                        !_composer.canSend
-                                    ? null
-                                    : _send,
-                                onStop:
-                                    desktop.canStopTurn || desktop.stoppingTurn
-                                    ? () {
-                                        if (_ownsPage &&
-                                            _gitOwner == toolbarGitOwner) {
-                                          unawaited(desktop.stop());
-                                        }
-                                      }
-                                    : null,
-                              ),
+                      );
+                    },
+                  );
+            final safeHeight =
+                (bodyConstraints.maxHeight -
+                        MediaQuery.paddingOf(context).vertical)
+                    .clamp(0.0, double.infinity);
+            return Stack(
+              key: _bodyStack,
+              children: [
+                Positioned.fill(child: conversation),
+                // Solid behind the status bar only, fading out just below
+                // it, so the time and battery stay readable over text; the
+                // header buttons float free.
+                Builder(
+                  builder: (context) {
+                    final bar = MediaQueryData.fromView(
+                      View.of(context),
+                    ).padding.top;
+                    final page = DjlColors.of(context).canvas;
+                    return Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      height: bar + 14,
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [page, page, page.withValues(alpha: 0)],
+                              stops: [0, bar / (bar + 14), 1],
                             ),
                           ),
-                        ],
+                        ),
                       ),
-                    ),
+                    );
+                  },
+                ),
+                SafeArea(
+                  child: Column(
+                    children: [
+                      // A quiet notice, not a headline: icon, one muted line.
+                      if (_voice.error != null)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 6, 20, 6),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(top: 1),
+                                child: Icon(
+                                  DjlIcons.mic,
+                                  size: 16,
+                                  color: DjlColors.of(context).inkMuted,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  _voice.error!,
+                                  style: Theme.of(context).textTheme.bodySmall!
+                                      .copyWith(
+                                        fontSize: 13,
+                                        height: 1.35,
+                                        color: DjlColors.of(context).inkMuted,
+                                      ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      if (widget.focusTarget?.thread == desktop.thread?['id'] &&
+                          desktop.navigationError != null)
+                        Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: Text(desktop.navigationError!),
+                        ),
+                      if (!desktop.connected)
+                        MaterialBanner(
+                          content: Text(
+                            desktop.error ??
+                                context.l10n.chatUiDesktopDisconnected,
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: desktop.reconnect,
+                              child: Text(context.l10n.chatUiReconnect),
+                            ),
+                          ],
+                        ),
+                      if (widget.focusTarget?.hasFocus == true &&
+                          widget.focusTarget?.thread == desktop.thread?['id'] &&
+                          timeline.renderIndexFor(rawFocus) == null &&
+                          focusedRequest == null)
+                        Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: Text(
+                            context.l10n.chatUiLinkedPositionUnavailable,
+                          ),
+                        ),
+                      Expanded(
+                        child: _ConversationSlot(
+                          ancestor: _bodyStack,
+                          onInsets: _setConversationInsets,
+                        ),
+                      ),
+                      if (desktop.pendingUserInputs.isNotEmpty ||
+                          desktop.pendingApprovals.isNotEmpty)
+                        Flexible(
+                          child: SingleChildScrollView(
+                            child: Column(
+                              children: [
+                                for (final request in desktop.pendingUserInputs)
+                                  requestCard(
+                                    request,
+                                    StructuredQuestionCard(
+                                      key: ValueKey((
+                                        desktop.active?.macDeviceId,
+                                        desktop.active?.sessionId,
+                                        (request['params'] as Map?)?['turnId'],
+                                        request['id'],
+                                      )),
+                                      request: request,
+                                      enabled:
+                                          desktop.runtimeReady &&
+                                          desktop.requestMatchesConnection(
+                                            request,
+                                          ),
+                                      submitted:
+                                          request['_submitted'] == true ||
+                                          request['_submitting'] == true,
+                                      responseUnknown:
+                                          request['_responseUnknown'] == true,
+                                      cancelling: desktop.isClosingQuestion(
+                                        request,
+                                      ),
+                                      onAnswer: (answers) =>
+                                          desktop.answer(request, answers),
+                                      onCancel: () => _cancelQuestion(request),
+                                    ),
+                                  ),
+                                for (final request in desktop.pendingApprovals)
+                                  requestCard(
+                                    request,
+                                    // A calm decision card: what is asked, then two
+                                    // equal choices, with the approval in ink.
+                                    Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                        12,
+                                        8,
+                                        12,
+                                        8,
+                                      ),
+                                      child: DjlControlSurface.card(
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            20,
+                                          ),
+                                        ),
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(16),
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.stretch,
+                                            children: [
+                                              Row(
+                                                children: [
+                                                  Container(
+                                                    width: 34,
+                                                    height: 34,
+                                                    decoration: BoxDecoration(
+                                                      color: djlTileColor(
+                                                        context,
+                                                      ),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            11,
+                                                          ),
+                                                    ),
+                                                    child: const Icon(
+                                                      DjlIcons.shieldCheck,
+                                                      size: 18,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 12),
+                                                  Expanded(
+                                                    child: Text(
+                                                      context
+                                                          .l10n
+                                                          .chatUiApprovalRequired,
+                                                      style: Theme.of(context)
+                                                          .textTheme
+                                                          .titleMedium!
+                                                          .copyWith(
+                                                            fontSize: 16,
+                                                            fontWeight:
+                                                                FontWeight.w600,
+                                                          ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                              const SizedBox(height: 12),
+                                              switch (request['params']) {
+                                                {
+                                                  'command':
+                                                      final String command,
+                                                }
+                                                    when command.isNotEmpty =>
+                                                  Container(
+                                                    padding:
+                                                        const EdgeInsets.symmetric(
+                                                          horizontal: 12,
+                                                          vertical: 10,
+                                                        ),
+                                                    decoration: BoxDecoration(
+                                                      color: djlTileColor(
+                                                        context,
+                                                      ),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            12,
+                                                          ),
+                                                    ),
+                                                    child: SelectableText(
+                                                      command,
+                                                      style: TextStyle(
+                                                        fontFamily:
+                                                            DjlAppearance.of(
+                                                              context,
+                                                            ).font.codeFamily,
+                                                        fontSize: 13,
+                                                        height: 1.45,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                {'reason': final String reason}
+                                                    when reason.isNotEmpty =>
+                                                  SelectableText(
+                                                    reason,
+                                                    style: Theme.of(
+                                                      context,
+                                                    ).textTheme.bodyMedium,
+                                                  ),
+                                                _ => SelectableText(
+                                                  request['method'] as String,
+                                                  style: Theme.of(
+                                                    context,
+                                                  ).textTheme.bodyMedium,
+                                                ),
+                                              },
+                                              if (request['_submitted'] == true)
+                                                Padding(
+                                                  padding:
+                                                      const EdgeInsets.only(
+                                                        top: 10,
+                                                      ),
+                                                  child: Text(
+                                                    context
+                                                        .l10n
+                                                        .chatUiApprovalSent,
+                                                    style: Theme.of(
+                                                      context,
+                                                    ).textTheme.bodySmall,
+                                                  ),
+                                                ),
+                                              const SizedBox(height: 14),
+                                              Row(
+                                                children: [
+                                                  Expanded(
+                                                    child: OutlinedButton(
+                                                      style:
+                                                          OutlinedButton.styleFrom(
+                                                            minimumSize:
+                                                                const Size(
+                                                                  0,
+                                                                  46,
+                                                                ),
+                                                          ),
+                                                      onPressed:
+                                                          !desktop.canRespond(
+                                                            request,
+                                                          )
+                                                          ? null
+                                                          : () {
+                                                              DjlHaptics.tap();
+                                                              desktop.approve(
+                                                                request,
+                                                                'decline',
+                                                              );
+                                                            },
+                                                      child: Text(
+                                                        context
+                                                            .l10n
+                                                            .chatUiDecline,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 10),
+                                                  Expanded(
+                                                    child: FilledButton(
+                                                      style:
+                                                          FilledButton.styleFrom(
+                                                            minimumSize:
+                                                                const Size(
+                                                                  0,
+                                                                  46,
+                                                                ),
+                                                          ),
+                                                      onPressed:
+                                                          !desktop.canRespond(
+                                                            request,
+                                                          )
+                                                          ? null
+                                                          : () {
+                                                              DjlHaptics.success();
+                                                              desktop.approve(
+                                                                request,
+                                                                'accept',
+                                                              );
+                                                            },
+                                                      child: Text(
+                                                        context
+                                                            .l10n
+                                                            .chatUiApproveOnce,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      if (desktop.error != null && desktop.connected)
+                        Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Text(
+                            desktop.error!,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.error,
+                            ),
+                          ),
+                        ),
+                      // Keep the existing bottom controls together when accessibility
+                      // text and the keyboard leave less room than their natural height.
+                      if (desktop.pendingUserInputs.isEmpty)
+                        ConstrainedBox(
+                          key: const Key('desktop_bottom_controls'),
+                          constraints: BoxConstraints(
+                            maxHeight: safeHeight * .8,
+                          ),
+                          child: SingleChildScrollView(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (projectPath != null ||
+                                    pinnedPlan != null ||
+                                    _goal?.goal != null ||
+                                    showQueued)
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 4,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        if (projectPath != null)
+                                          DesktopProjectControls(
+                                            key: ValueKey((
+                                              toolbarGitOwner,
+                                              _navigationOpen,
+                                            )),
+                                            branchLabel:
+                                                projectStatus?.isRepo == true
+                                                ? projectStatus?.branch ??
+                                                      context.l10n.chatUiBranch
+                                                : null,
+                                            worktree:
+                                                !isDraft &&
+                                                isManagedWorktreePath(
+                                                  projectPath,
+                                                ),
+                                            branchEnabled: projectRoutingReady,
+                                            handoffEnabled: projectRoutingReady,
+                                            handoffLabel: _worktreeFlow != null
+                                                ? context
+                                                      .l10n
+                                                      .chatUiPreparingWorktree
+                                                : !isDraft &&
+                                                      isManagedWorktreePath(
+                                                        projectPath,
+                                                      )
+                                                ? context
+                                                      .l10n
+                                                      .chatUiHandOffToLocal
+                                                : isDraft
+                                                ? context.l10n.chatUiNewWorktree
+                                                : context
+                                                      .l10n
+                                                      .chatUiHandOffToWorktree,
+                                            onExpand: () {
+                                              if (_gitOwner ==
+                                                      toolbarGitOwner &&
+                                                  ownsToolbar()) {
+                                                _readProjectStatus();
+                                              }
+                                            },
+                                            onBranch: (anchor) {
+                                              if (_gitOwner ==
+                                                      toolbarGitOwner &&
+                                                  ownsToolbar()) {
+                                                _openComposerGit(
+                                                  anchor,
+                                                  GitComposerAction.branch,
+                                                );
+                                              }
+                                            },
+                                            onHandoff: () {
+                                              if (_gitOwner !=
+                                                      toolbarGitOwner ||
+                                                  !ownsToolbar()) {
+                                                return;
+                                              }
+                                              if (isDraft) {
+                                                _openComposerGit(
+                                                  context,
+                                                  GitComposerAction.worktree,
+                                                );
+                                              } else {
+                                                _openWorktreeFlow(
+                                                  WorktreeFlowMode.handoff,
+                                                );
+                                              }
+                                            },
+                                          ),
+                                        if (pinnedPlan != null) ...[
+                                          if (projectPath != null)
+                                            const SizedBox(width: 6),
+                                          Flexible(
+                                            child: DesktopPlanAccessory(
+                                              plan: pinnedPlan,
+                                              onTap: () =>
+                                                  openPlanDetails(pinnedPlan),
+                                            ),
+                                          ),
+                                        ],
+                                        if (showQueued) ...[
+                                          if (projectPath != null)
+                                            const SizedBox(width: 6),
+                                          Flexible(
+                                            child: DesktopQueuedStatus(
+                                              count: queuedCount,
+                                              onTap: _openQueuedDrafts,
+                                            ),
+                                          ),
+                                        ],
+                                        if (_goal?.goal != null)
+                                          Expanded(
+                                            child: Align(
+                                              alignment: Alignment.centerRight,
+                                              child: ActionChip(
+                                                avatar: const Icon(
+                                                  DjlIcons.goal,
+                                                  size: 18,
+                                                ),
+                                                label: Text(
+                                                  context.l10n.chatUiGoalChip(
+                                                    _goal!.goal!.status.label
+                                                        .toLowerCase(),
+                                                    _goal!.elapsed(
+                                                      running:
+                                                          desktop.turnId !=
+                                                          null,
+                                                    ),
+                                                  ),
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
+                                                onPressed: () => _openGoal(),
+                                              ),
+                                            ),
+                                          )
+                                        else
+                                          const Spacer(),
+                                      ],
+                                    ),
+                                  ),
+                                if (desktop.subagentParent case final parent?)
+                                  Tooltip(
+                                    message: context.l10n.chatUiReturnToParent,
+                                    child: TextButton.icon(
+                                      onPressed: desktop.returnToSubagentParent,
+                                      icon: const Icon(DjlIcons.arrowBendLeft),
+                                      label: Text(
+                                        context.l10n.chatUiReturnTo(
+                                          desktop.titleOf(parent),
+                                        ),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ),
+                                OverlayPortal(
+                                  controller: _popupPortal,
+                                  overlayChildBuilder: (_) => Positioned(
+                                    left: 0,
+                                    right: 0,
+                                    child: CompositedTransformFollower(
+                                      link: _popupLink,
+                                      showWhenUnlinked: false,
+                                      targetAnchor: Alignment.topCenter,
+                                      followerAnchor: Alignment.bottomCenter,
+                                      offset: const Offset(0, -8),
+                                      child: DesktopComposerPopup(
+                                        controller: _popup,
+                                        onSelected: _selectPopupItem,
+                                      ),
+                                    ),
+                                  ),
+                                  child: CompositedTransformTarget(
+                                    link: _popupLink,
+                                    child: CallbackShortcuts(
+                                      bindings: {
+                                        const SingleActivator(
+                                          LogicalKeyboardKey.escape,
+                                        ): _popup.dismiss,
+                                      },
+                                      child: ConstrainedBox(
+                                        key: const Key(
+                                          'desktop_composer_viewport',
+                                        ),
+                                        constraints: BoxConstraints(
+                                          maxHeight: composerMaxHeight,
+                                        ),
+                                        child: SingleChildScrollView(
+                                          child: DesktopComposerPanel(
+                                            controller: _text,
+                                            topEffort:
+                                                desktop.model != null &&
+                                                desktopIsTopEffort(
+                                                  desktop.reasoningEfforts,
+                                                  desktop.effort,
+                                                ),
+                                            focusRequest:
+                                                _popupFocusRequest ??
+                                                (_questionComposerFocus
+                                                                ?.owner ==
+                                                            _gitOwner &&
+                                                        _route?.isCurrent ==
+                                                            true &&
+                                                        !_navigationOpen
+                                                    ? _questionComposerFocus
+                                                          ?.request
+                                                    : null),
+                                            autofocus: widget.draft != null,
+                                            placeholder:
+                                                desktop.timeline.isEmpty
+                                                ? context.l10n.chatUiAskDjl
+                                                : context.l10n.chatUiFollowUp,
+                                            hasAccessories:
+                                                _composer.slots.isNotEmpty ||
+                                                _composer.contexts.isNotEmpty ||
+                                                _composer.contextScopeError !=
+                                                    null ||
+                                                desktop.plan ||
+                                                (desktop.supportsFastMode &&
+                                                    desktop.serviceTier ==
+                                                        'fast'),
+                                            accessories: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                DesktopComposerAttachments(
+                                                  controller: _composer,
+                                                ),
+                                                if (desktop.plan ||
+                                                    (desktop.supportsFastMode &&
+                                                        desktop.serviceTier ==
+                                                            'fast'))
+                                                  Wrap(
+                                                    spacing: 6,
+                                                    children: [
+                                                      if (desktop.plan)
+                                                        Chip(
+                                                          label: Text(
+                                                            context
+                                                                .l10n
+                                                                .chatUiPlanMode,
+                                                          ),
+                                                        ),
+                                                      if (desktop
+                                                              .supportsFastMode &&
+                                                          desktop.serviceTier ==
+                                                              'fast')
+                                                        Chip(
+                                                          label: Text(
+                                                            context
+                                                                .l10n
+                                                                .chatUiFastMode,
+                                                          ),
+                                                        ),
+                                                    ],
+                                                  ),
+                                              ],
+                                            ),
+                                            options: _composerOptions(),
+                                            runtimeControl: _runtimeControl(),
+                                            accessControl: _accessControl(),
+                                            onVoice: () {
+                                              if (_voice.listening) {
+                                                _voice.stop();
+                                              } else {
+                                                _voice.start(_text.text);
+                                              }
+                                            },
+                                            listening: _voice.listening,
+                                            voiceInitializing:
+                                                _voice.initializing,
+                                            starting:
+                                                _sending &&
+                                                desktop.turnId == null,
+                                            stoppingTurn: desktop.stoppingTurn,
+                                            queuePaused:
+                                                desktop.queuePauseMessage !=
+                                                    null &&
+                                                queuedCount > 0,
+                                            onResumeQueued:
+                                                desktop.queuedActionInProgress
+                                                ? null
+                                                : () {
+                                                    if (_ownsPage) {
+                                                      unawaited(
+                                                        desktop
+                                                            .resumeQueuedDrafts(),
+                                                      );
+                                                    }
+                                                  },
+                                            onSend:
+                                                !desktop.connected ||
+                                                    desktop.busy ||
+                                                    desktop.projectMoveBusy ||
+                                                    _worktreeFlow != null ||
+                                                    _sending ||
+                                                    !_composer.canSend
+                                                ? null
+                                                : _send,
+                                            onStop:
+                                                desktop.canStopTurn ||
+                                                    desktop.stoppingTurn
+                                                ? () {
+                                                    if (_ownsPage &&
+                                                        _gitOwner ==
+                                                            toolbarGitOwner) {
+                                                      unawaited(desktop.stop());
+                                                    }
+                                                  }
+                                                : null,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
+                ),
               ],
-            ),
-          ),
+            );
+          },
         ),
       );
       return PopScope(
@@ -3027,7 +3520,6 @@ class _DesktopChatPageState extends State<DesktopChatPage>
             onReview: () => _drawer.currentState?.close(),
             onNewChat: _newMenuChat,
             onRemote: _menuRemote,
-            onSettings: widget.onSettings,
             onCloud: widget.onCloud == null
                 ? null
                 : () {
@@ -3042,4 +3534,70 @@ class _DesktopChatPageState extends State<DesktopChatPage>
       );
     },
   );
+}
+
+/// The gap between the floating header and composer. It draws nothing and
+/// lets touches through to the conversation behind; it only reports how
+/// much of the page sits above and below it.
+class _ConversationSlot extends SingleChildRenderObjectWidget {
+  const _ConversationSlot({required this.ancestor, required this.onInsets});
+  final GlobalKey ancestor;
+  final ValueChanged<EdgeInsets> onInsets;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderConversationSlot(ancestor, onInsets);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderConversationSlot renderObject,
+  ) {
+    renderObject
+      ..ancestor = ancestor
+      ..onInsets = onInsets;
+  }
+}
+
+class _RenderConversationSlot extends RenderBox {
+  _RenderConversationSlot(this.ancestor, this.onInsets);
+  GlobalKey ancestor;
+  ValueChanged<EdgeInsets> onInsets;
+  bool _queued = false;
+
+  @override
+  bool get sizedByParent => true;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => constraints.biggest;
+
+  @override
+  bool hitTestSelf(Offset position) => false;
+
+  @override
+  void paint(PaintingContext context, Offset offset) => _report();
+
+  @override
+  void performResize() {
+    super.performResize();
+    _report();
+  }
+
+  void _report() {
+    if (_queued) return;
+    _queued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _queued = false;
+      if (!attached || !hasSize) return;
+      final body = ancestor.currentContext?.findRenderObject();
+      if (body is! RenderBox || !body.hasSize) return;
+      final top = localToGlobal(Offset.zero, ancestor: body).dy;
+      onInsets(
+        EdgeInsets.only(
+          top: top,
+          bottom: math.max(0, body.size.height - top - size.height),
+        ),
+      );
+    });
+  }
 }

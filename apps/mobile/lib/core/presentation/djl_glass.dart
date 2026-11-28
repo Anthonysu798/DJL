@@ -1,8 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../../features/settings/domain/appearance.dart';
-import 'djl_frosted.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import '../design/djl_tokens.dart';
+import 'djl_control_surface.dart';
 
 final _nativeGlassOverlays = Expando<ValueNotifier<int>>();
 
@@ -10,25 +11,10 @@ final _nativeGlassOverlays = Expando<ValueNotifier<int>>();
 ValueNotifier<int> djlNativeGlassOverlays(NavigatorState navigator) =>
     _nativeGlassOverlays[navigator] ??= ValueNotifier(0);
 
-Future<bool> supportsLiquidGlass() async {
-  if (kIsWeb) return false;
-  if (defaultTargetPlatform == TargetPlatform.android) {
-    return true;
-  }
-  if (defaultTargetPlatform != TargetPlatform.iOS) return false;
-  try {
-    return await const MethodChannel(
-          'djl.mobile/app-info',
-        ).invokeMethod<bool>('supportsLiquidGlass') ??
-        false;
-  } on MissingPluginException {
-    return false;
-  } on PlatformException {
-    return false;
-  }
-}
+/// Liquid glass is drawn by `liquid_glass_widgets` on every platform, so
+/// the setting is always offered (web aside).
+Future<bool> supportsLiquidGlass() async => !kIsWeb;
 
-/// The background changes independently of the input and its focus state.
 class DjlGlassSurface extends StatefulWidget {
   const DjlGlassSurface({
     super.key,
@@ -52,54 +38,61 @@ class DjlGlassSurface extends StatefulWidget {
 }
 
 class _DjlGlassSurfaceState extends State<DjlGlassSurface> {
-  late final _supported = supportsLiquidGlass();
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
-    final enabled = theme.extension<DjlAppearance>()?.liquidGlass ?? true;
-    final routeVisible = ModalRoute.of(context)?.isCurrent != false;
-    return ValueListenableBuilder<int>(
-      valueListenable: djlNativeGlassOverlays(Navigator.of(context)),
-      builder: (context, overlays, _) => Stack(
-        children: [
-          Positioned.fill(
-            child: ExcludeSemantics(
-              child: IgnorePointer(
-                child: FutureBuilder<bool>(
-                  future: _supported,
-                  builder: (context, snapshot) {
-                    if (snapshot.data == true) {
-                      if (defaultTargetPlatform == TargetPlatform.iOS &&
-                          routeVisible &&
-                          (overlays == 0 || widget._menu) &&
-                          widget.useNativeView) {
-                        return UiKitView(
-                          key: ValueKey((enabled, dark, widget.radius)),
-                          viewType: 'djl.mobile/glass',
-                          creationParamsCodec: const StandardMessageCodec(),
-                          creationParams: {
-                            'enabled': enabled,
-                            'dark': dark,
-                            'radius': widget.radius,
-                          },
-                        );
-                      }
-                    }
-                    // Everywhere else: the same frosted glass as the menus.
-                    return DjlFrosted(
-                      radius: widget.radius,
-                      shadow: widget._menu,
-                      child: const SizedBox.expand(),
-                    );
-                  },
-                ),
-              ),
-            ),
-          ),
-          widget.child,
-        ],
+    final colors = DjlColors.of(context);
+    final enabled =
+        (theme.extension<DjlAppearance>()?.liquidGlass ?? true) &&
+        !MediaQuery.highContrastOf(context);
+    final shape = RoundedSuperellipseBorder(
+      borderRadius: BorderRadius.circular(widget.radius),
+      side: BorderSide(
+        color: enabled
+            ? (dark ? Colors.white : Colors.black).withValues(
+                alpha: dark ? .14 : .10,
+              )
+            : (dark ? colors.hairline : Colors.black.withValues(alpha: .07)),
+        width: .8,
+      ),
+    );
+    final shadows = [
+      BoxShadow(
+        color: Colors.black.withValues(
+          alpha: dark ? (widget._menu ? .45 : .3) : (widget._menu ? .12 : .06),
+        ),
+        blurRadius: widget._menu ? 32 : 20,
+        offset: Offset(0, widget._menu ? 12 : 6),
+      ),
+    ];
+    Widget content = Material(
+      type: MaterialType.transparency,
+      shape: shape,
+      child: widget.child,
+    );
+    // Always present, so the child never remounts on theme or glass.
+    content = CustomPaint(
+      painter: enabled && !dark ? DjlGlassBody(shape) : null,
+      foregroundPainter: enabled && !dark ? DjlRimLight(shape) : null,
+      child: content,
+    );
+    // Same tree with glass on or off; glass is drawn behind the content,
+    // so fields inside keep focus and the keyboard.
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        color: enabled ? null : (dark ? colors.surfaceRaised : colors.surface),
+        shape: shape,
+        shadows: shadows,
+      ),
+      child: DjlGlassBacking(
+        glass: enabled,
+        shape: LiquidRoundedSuperellipse(borderRadius: widget.radius),
+        settings: djlGlassSettings(
+          dark,
+          strength: widget._menu ? (dark ? 1.6 : 1.2) : 1,
+        ),
+        child: content,
       ),
     );
   }

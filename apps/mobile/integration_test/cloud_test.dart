@@ -89,8 +89,13 @@ Future<void> nativeCloudEntry(WidgetTester tester) async {
 
 Future<void> nativeSettings(WidgetTester tester) async {
   expect(find.byType(AuthPage), findsNothing);
-  final settings = find.byTooltip('Settings');
-  final pair = find.text('Pair with a Mac');
+  // Cloud keeps a Settings button; a paired Mac's home has a Settings tab.
+  final settings = find.byWidgetPredicate(
+    (widget) =>
+        widget is Tooltip && widget.message == 'Settings' ||
+        widget.key == const Key('home.tab.settings'),
+  );
+  final pair = find.text('Pair with a computer');
   final navigation = find.byTooltip('Open navigation');
   await waitFor(
     tester,

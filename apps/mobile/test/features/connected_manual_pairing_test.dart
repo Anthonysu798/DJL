@@ -120,7 +120,7 @@ void main() {
         expect(f.desktop.automaticConnectionAllowed, isFalse);
         expect(f.credentials.values, saved);
         expect(f.transport.calls, calls);
-        final reconnect = find.widgetWithText(TextButton, 'Reconnect');
+        final reconnect = find.widgetWithText(FilledButton, 'Reconnect');
         expect(reconnect.hitTestable(), findsOneWidget);
         final reconnectStartedAt = DateTime.now().millisecondsSinceEpoch;
         await tester.tap(reconnect);

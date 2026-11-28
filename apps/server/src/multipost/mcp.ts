@@ -1,3 +1,4 @@
+import { redactMultiPost } from "./redact";
 import { draftSchema, workflowSchema } from "./toolSchemas";
 import { multiPostAttachments } from "./media";
 import { createServer, type Server } from "node:http";
@@ -290,25 +291,7 @@ export class MultiPostMcpServer {
                   if (suffix === "jobs") value = { jobs: state.jobs };
                   if (suffix === "workflow") value = { workflows: state.workflows };
                 }
-                const safe = JSON.parse(
-                  JSON.stringify(value, (key, value) =>
-                    [
-                      "homeUrl",
-                      "urls",
-                      "customInjectUrls",
-                      "authorizedRoot",
-                      "mediaRoot",
-                      "attachmentsRoot",
-                      "cookie",
-                      "token",
-                      "password",
-                      "secret",
-                      "authorization",
-                    ].includes(key)
-                      ? undefined
-                      : value,
-                  ),
-                );
+                const safe = redactMultiPost(value);
                 result = {
                   content: [{ type: "text", text: JSON.stringify(safe) }],
                   structuredContent: Array.isArray(safe)

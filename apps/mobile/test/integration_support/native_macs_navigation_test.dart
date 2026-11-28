@@ -198,7 +198,7 @@ void main() {
         builder: (context) => Scaffold(
           body: TextButton(
             onPressed: () => open(context, pairing()),
-            child: const Text('Pair with a Mac'),
+            child: const Text('Pair with a computer'),
           ),
         ),
       );
@@ -215,7 +215,7 @@ void main() {
                     builder: (context) => Scaffold(
                       body: TextButton(
                         onPressed: () => open(context, pairing()),
-                        child: const Text('My Macs'),
+                        child: const Text('My computers'),
                       ),
                     ),
                   ),

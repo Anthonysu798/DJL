@@ -249,6 +249,7 @@ import { REMOTE_GATEWAY_IPC_CHANNELS } from "./remoteGatewayIpc";
 import {
   createInitialRemoteGatewayState,
   reduceRemoteGatewayChildMessage,
+  remoteOpenScreenMenuAction,
   resolveRemoteRelayUrl,
   type RemoteGatewayPackageMetadata,
 } from "./remoteGatewayRuntime";
@@ -3346,7 +3347,8 @@ function startGuestGateway(gateway: GuestGateway): void {
         return;
       }
       // A guest's gateway never opens chats on this computer or asks it to update.
-      if (type === "open-thread" || type === "desktop-update-request") return;
+      if (type === "open-thread" || type === "open-screen" || type === "desktop-update-request")
+        return;
     }
     const next = reduceGuestLink(gateway.link, message);
     if (next.paired !== null) gateway.paired = next.paired;
@@ -3739,6 +3741,13 @@ function startRemoteGateway(): void {
           MENU_ACTION_CHANNEL,
           `notification-open-thread:${record.threadId}`,
         );
+        return;
+      }
+      const openScreenAction = remoteOpenScreenMenuAction(record);
+      if (openScreenAction) {
+        // The phone asked to show a sign-in or MultiPost accounts here.
+        focusMainWindow();
+        mainWindow?.webContents.send(MENU_ACTION_CHANNEL, openScreenAction);
         return;
       }
       if (record.type === "remote-mutation") {

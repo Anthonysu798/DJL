@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../../core/presentation/djl_glass.dart';
 import 'desktop_composer_options_menu.dart';
 
+import '../../../core/presentation/djl_control_surface.dart';
 import '../../../core/design/djl_icons.dart';
 import '../../../l10n/l10n.dart';
 
@@ -295,8 +296,8 @@ class _DesktopProjectControlsState extends State<DesktopProjectControls>
     child: CompositedTransformTarget(
       key: _anchor,
       link: _link,
-      child: DjlGlassSurface(
-        radius: 999,
+      child: DjlControlSurface(
+        shape: const CircleBorder(),
         child: SizedBox.square(
           dimension: 34,
           child: IconButton(

@@ -1,6 +1,11 @@
 // FILE: remoteGatewayChild.ts
 // Purpose: Isolated Node-mode Electron child that owns the DJL remote gateway runtime.
 
+import {
+  remoteGatewayComposerBuiltIns,
+  type RemoteGatewayComposerBuiltIns,
+} from "./remoteGatewayBuiltIns";
+
 interface GatewayHandle {
   stop(): void;
 }
@@ -13,6 +18,8 @@ interface GatewayModule {
     onRemoteMutationCommitted(mutation: unknown): void;
     onDesktopUpdateRequested(): Promise<unknown>;
     onOpenThreadRequested(threadId: string): void;
+    onOpenScreenRequested(request: unknown): void;
+    composerBuiltIns: RemoteGatewayComposerBuiltIns;
   }): GatewayHandle;
   resetBridgePairing(): unknown;
 }
@@ -112,6 +119,7 @@ function requestDesktopUpdate(): Promise<unknown> {
 
 const bridge = gateway.startBridge({
   printPairingQr: false,
+  composerBuiltIns: remoteGatewayComposerBuiltIns(),
   onPairingSession(session: unknown) {
     const source =
       session && typeof session === "object" ? (session as Record<string, unknown>) : null;
@@ -133,6 +141,9 @@ const bridge = gateway.startBridge({
   onDesktopUpdateRequested: requestDesktopUpdate,
   onOpenThreadRequested(threadId: string) {
     send({ type: "open-thread", threadId });
+  },
+  onOpenScreenRequested(request: unknown) {
+    if (request && typeof request === "object") send({ type: "open-screen", ...request });
   },
 });
 

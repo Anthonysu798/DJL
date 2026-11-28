@@ -1,23 +1,25 @@
 import 'package:djl_mobile/app/djl_theme.dart';
+import 'package:djl_mobile/core/presentation/djl_glass.dart';
 import 'package:djl_mobile/features/pairing/presentation/pairing_page.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'pairing_presentation_test.dart' show more, ObservedPairingTransport;
 import 'trusted_device_preferences_widget_test.dart' show fixture;
 
+/// The glass drawn behind [content] by its enclosing glass surface.
+Finder glassOf(Finder content) => find.descendant(
+  of: find.ancestor(of: content, matching: find.byType(DjlGlassSurface)),
+  matching: find.byType(GlassContainer),
+);
+
 void main() {
   for (final brightness in Brightness.values) {
     testWidgets(
-      'iOS removal review uses native glass and cancellation preserves trust in $brightness',
+      'iOS removal review sits on liquid glass and cancellation preserves trust in $brightness',
       (tester) async {
         SharedPreferences.setMockInitialValues({});
-        final messenger = tester.binding.defaultBinaryMessenger;
-        const info = MethodChannel('djl.mobile/app-info');
-        const views = MethodChannel('flutter/platform_views');
-        messenger.setMockMethodCallHandler(info, (_) async => true);
-        messenger.setMockMethodCallHandler(views, (_) async => null);
         final f = await fixture();
         try {
           await tester.pumpWidget(
@@ -36,10 +38,9 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(find.byTooltip('Forget desktop'));
           await tester.pumpAndSettle();
-          expect(find.byType(UiKitView), findsOneWidget);
-          final material = tester.widget<Material>(
-            find.byKey(const Key('forget_device_review')),
-          );
+          final review = find.byKey(const Key('forget_device_review'));
+          expect(glassOf(review), findsOneWidget);
+          final material = tester.widget<Material>(review);
           expect(material.color, Colors.transparent);
           expect(
             (material.shape as RoundedRectangleBorder).side,
@@ -52,7 +53,7 @@ void main() {
           await tester.tap(find.text('Cancel'));
           await tester.pumpAndSettle();
           expect(find.text('Forget this device?'), findsNothing);
-          expect(find.byType(UiKitView), findsNothing);
+          expect(review, findsNothing);
           expect(f.store.values, before);
           expect(f.desktop.active, active);
           expect(f.desktop.trusted, hasLength(2));
@@ -62,8 +63,6 @@ void main() {
           await tester.pumpWidget(const SizedBox.shrink());
           f.desktop.dispose();
           f.settings.dispose();
-          messenger.setMockMethodCallHandler(info, null);
-          messenger.setMockMethodCallHandler(views, null);
         }
       },
       variant: TargetPlatformVariant.only(TargetPlatform.iOS),
@@ -71,14 +70,9 @@ void main() {
   }
 
   testWidgets(
-    'iOS device menu exposes native material and cancels without changing trust',
+    'iOS device menu sits on liquid glass and cancels without changing trust',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
-      final messenger = tester.binding.defaultBinaryMessenger;
-      const info = MethodChannel('djl.mobile/app-info');
-      const views = MethodChannel('flutter/platform_views');
-      messenger.setMockMethodCallHandler(info, (_) async => true);
-      messenger.setMockMethodCallHandler(views, (_) async => null);
       final f = await fixture();
       try {
         await tester.pumpWidget(
@@ -92,10 +86,9 @@ void main() {
         final active = f.desktop.active;
         await tester.tap(find.byKey(const Key('device_menu')));
         await tester.pumpAndSettle();
-        expect(find.byType(UiKitView), findsOneWidget);
-        final material = tester.widget<Material>(
-          find.byKey(const Key('device_switch_menu')),
-        );
+        final menu = find.byKey(const Key('device_switch_menu'));
+        expect(glassOf(menu), findsOneWidget);
+        final material = tester.widget<Material>(menu);
         expect(material.color, Colors.transparent);
         expect(
           (material.shape as RoundedRectangleBorder).side,
@@ -106,7 +99,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Connections'), findsOneWidget);
         expect(find.text('Switch to'), findsNothing);
-        expect(find.byType(UiKitView), findsNothing);
+        expect(menu, findsNothing);
         expect(f.desktop.active, active);
         expect(f.store.writes, writes);
         expect((f.desktop.transport as ObservedPairingTransport).attempts, 0);
@@ -115,8 +108,6 @@ void main() {
         await tester.pumpWidget(const SizedBox.shrink());
         f.desktop.dispose();
         f.settings.dispose();
-        messenger.setMockMethodCallHandler(info, null);
-        messenger.setMockMethodCallHandler(views, null);
       }
     },
     variant: TargetPlatformVariant.only(TargetPlatform.iOS),

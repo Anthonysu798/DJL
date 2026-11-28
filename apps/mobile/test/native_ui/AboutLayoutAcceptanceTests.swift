@@ -86,12 +86,12 @@ final class AboutLayoutAcceptanceTests: XCTestCase {
       XCTAssertTrue(label("How It Works").waitForExistence(timeout: 5))
       XCTAssertFalse(app.keyboards.firstMatch.exists)
       attach("about54-" + mode + "-first-screen")
-      let wire = label("Codex to ~/.codex/sessions via JSONL rollout")
+      let wire = label("DJL bridge on your computer to DJL server, on your computer")
       guard scroll(app, to: wire, up: true) else { return }
       let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
       let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
       start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
-      XCTAssertTrue(label("DJL Mobile to Bridge on your paired device via WebSocket").exists)
+      XCTAssertTrue(label("This phone to DJL relay, end-to-end encrypted").exists)
       XCTAssertTrue(wire.exists)
       attach("about54-" + mode + "-flow")
       guard scroll(app, to: label("MIT License"), up: true) else { return }

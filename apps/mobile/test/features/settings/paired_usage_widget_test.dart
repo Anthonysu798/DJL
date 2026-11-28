@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:djl_mobile/core/presentation/djl_frosted.dart';
 import 'package:djl_mobile/app/djl_theme.dart';
 import 'package:djl_mobile/features/settings/presentation/paired_usage_card.dart';
 import 'package:djl_mobile/features/settings/presentation/paired_usage_controller.dart';
@@ -69,9 +70,9 @@ void main() {
         );
         final button = find.descendant(
           of: find.byTooltip('Refresh usage'),
-          matching: find.byWidgetPredicate((w) => w is TextButton),
+          matching: find.byType(DjlGlassPillButton),
         );
-        expect(tester.widget<TextButton>(button).onPressed, isNull);
+        expect(tester.widget<DjlGlassPillButton>(button).onPressed, isNull);
         bind(c, session: 's2');
         await tester.pumpAndSettle();
         expect(calls, 3);

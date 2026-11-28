@@ -80,14 +80,15 @@ void main() {
         findsNothing,
       );
       expect(find.byTooltip('Settings'), findsNothing);
+      expect(find.byKey(const Key('home.tab.settings')), findsNothing);
       expect(find.text('Terms'), findsNothing);
       expect(find.text('Privacy'), findsNothing);
-      await tester.tap(find.text('Pair with a Mac'));
+      await tester.tap(find.text('Pair with a computer'));
       await tester.pumpAndSettle();
       expect(find.byType(PairingPage), findsOneWidget);
-      expect(find.byTooltip('Settings'), findsOneWidget);
+      expect(find.byKey(const Key('home.tab.settings')), findsOneWidget);
       expect(find.text('Pair with Code'), findsOneWidget);
-      await tester.tap(find.byTooltip('Settings'));
+      await tester.tap(find.byKey(const Key('home.tab.settings')));
       await tester.pumpAndSettle();
       expect(find.text('Appearance'), findsOneWidget);
       expect(requests, ['/v1/client-config']);
@@ -148,7 +149,7 @@ void main() {
             for (final label in [
               'Continue with Google',
               'Continue with email',
-              'Pair with a Mac',
+              'Pair with a computer',
               'Terms',
               'Privacy',
             ]) {

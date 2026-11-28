@@ -1,3 +1,4 @@
+import 'composer_trigger.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 import '../../pairing/data/pairing_repository.dart';
@@ -38,21 +39,36 @@ class DesktopComposerContext {
     required this.id,
     required this.name,
     this.path,
+    this.skillPrefix,
   });
   final DesktopContextKind kind;
   final String id, name;
   final String? path;
+
+  /// How a skill is written in the prompt: `/` (default) or `/skill:` (Pi).
+  final String? skillPrefix;
   String get key => '${kind.name}:$id';
+
+  /// Whether a skill is written in [text]: `/name`, `/skill:name` or `$name`.
+  bool skillWrittenIn(String text) {
+    final lower = text.toLowerCase(), name = this.name.toLowerCase();
+    return lower.contains(token.toLowerCase()) ||
+        lower.contains('/$name') ||
+        lower.contains('/skill:$name') ||
+        lower.contains('\$$name');
+  }
+
   String get token => switch (kind) {
-    DesktopContextKind.file => '@$path',
-    DesktopContextKind.skill => '\$$name',
-    DesktopContextKind.plugin => '@$name',
+    DesktopContextKind.file => formatComposerMentionToken(path ?? ''),
+    DesktopContextKind.skill => '${skillPrefix ?? '/'}$name',
+    DesktopContextKind.plugin => formatComposerMentionToken(name),
   };
   RemoteJson toJson() => {
     'kind': kind.name,
     'id': id,
     'name': name,
     if (path != null) 'path': path,
+    if (skillPrefix != null) 'skillPrefix': skillPrefix,
   };
   factory DesktopComposerContext.fromJson(RemoteJson value) =>
       DesktopComposerContext(
@@ -60,6 +76,7 @@ class DesktopComposerContext {
         id: value['id'] as String,
         name: value['name'] as String,
         path: value['path'] as String?,
+        skillPrefix: value['skillPrefix'] as String?,
       );
 }
 
@@ -150,18 +167,20 @@ class DesktopComposerDraft {
         .where((context) {
           final token = context.token;
           if (context.kind == DesktopContextKind.file) {
-            final bounded = RegExp(
+            // The desktop's `@"path"` and the phone's older `@path` both count.
+            bool bounded(String candidate) => RegExp(
               r'''(?:^|[\s"'(\[{<])''' +
-                  RegExp.escape(token) +
+                  RegExp.escape(candidate) +
                   r'''(?=$|[\s"',;:!?)}\]>]|\.(?=\s|$))''',
               caseSensitive: false,
-            );
-            return !bounded.hasMatch(text);
+            ).hasMatch(text);
+            return !bounded(token) && !bounded('@${context.path}');
           }
-          // Keep Swift's substring/slash compatibility only for skill/plugin tokens.
+          if (context.kind == DesktopContextKind.skill) {
+            return !context.skillWrittenIn(text);
+          }
           return !lower.contains(token.toLowerCase()) &&
-              !(token.startsWith('\$') &&
-                  lower.contains('/${token.substring(1)}'.toLowerCase()));
+              !lower.contains('@${context.name}'.toLowerCase());
         })
         .map((context) => context.token)
         .toSet()

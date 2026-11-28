@@ -139,13 +139,7 @@ class _ConnectionsSheetState extends State<_ConnectionsSheet> {
                   useNativeView: nativeGlass,
                   child: Material(
                     key: const Key('device_switch_menu'),
-                    color: nativeGlass
-                        ? Colors.transparent
-                        : colors.surfaceContainerLow.withValues(
-                            alpha: colors.brightness == Brightness.dark
-                                ? .85
-                                : .70,
-                          ),
+                    color: Colors.transparent,
                     clipBehavior: Clip.antiAlias,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(34),
@@ -444,11 +438,7 @@ class _ConnectionsSheetState extends State<_ConnectionsSheet> {
             useNativeView: nativeGlass,
             child: Material(
               key: const Key('forget_device_review'),
-              color: nativeGlass
-                  ? Colors.transparent
-                  : colors.surfaceContainerLow.withValues(
-                      alpha: colors.brightness == Brightness.dark ? .85 : .70,
-                    ),
+              color: Colors.transparent,
               clipBehavior: Clip.antiAlias,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(34),
@@ -1207,48 +1197,4 @@ class _DeviceSwitchMenuLayout extends SingleChildLayoutDelegate {
   @override
   bool shouldRelayout(_DeviceSwitchMenuLayout oldDelegate) =>
       anchor != oldDelegate.anchor || media != oldDelegate.media;
-}
-
-class _PairingSheetHeader extends StatelessWidget {
-  const _PairingSheetHeader({required this.title});
-  final String title;
-  @override
-  Widget build(BuildContext context) {
-    final titleWidget = Text(
-      title,
-      textAlign: TextAlign.center,
-      style: Theme.of(
-        context,
-      ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-    );
-    final close = TextButton(
-      onPressed: () => Navigator.pop(context),
-      style: TextButton.styleFrom(
-        backgroundColor: Theme.of(context).colorScheme.surface,
-        foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
-        shape: const StadiumBorder(),
-      ),
-      child: Text(context.l10n.pairingClose),
-    );
-    // At large text the leading pill and full title take separate lines.
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: MediaQuery.textScalerOf(context).scale(16) > 24
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Align(alignment: Alignment.centerLeft, child: close),
-                titleWidget,
-                const SizedBox(height: 8),
-              ],
-            )
-          : Row(
-              children: [
-                close,
-                Expanded(child: titleWidget),
-                const SizedBox(width: 72),
-              ],
-            ),
-    );
-  }
 }

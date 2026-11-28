@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:djl_mobile/features/desktop/presentation/desktop_composer_panel.dart';
 import 'package:djl_mobile/features/git/presentation/worktree_flow_dialog.dart';
 import 'package:djl_mobile/features/pairing/data/pairing_repository.dart';
 import '../core/cloud_client_test.dart' show TestCredentials;
@@ -65,13 +66,11 @@ void main() {
       final composer = find.byKey(const Key('desktop_composer'));
       await tester.enterText(composer, 'Root draft stays unsent');
       await tester.pumpAndSettle();
+      // The page's own send handler: the button wraps it in a closure that
+      // reads the panel's current callback, so only this one stays stale.
       final oldSend = tester
-          .widget<IconButton>(
-            find.byWidgetPredicate(
-              (w) => w is IconButton && w.tooltip == 'Send to desktop',
-            ),
-          )
-          .onPressed!;
+          .widget<DesktopComposerPanel>(find.byType(DesktopComposerPanel))
+          .onSend!;
       await openSavedWorktreeReview(tester);
       await tester.enterText(branchField, 'root-feature');
       await tester.pumpAndSettle();

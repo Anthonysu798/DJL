@@ -1,7 +1,9 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import '../../../core/presentation/djl_dialog.dart';
 import '../../../core/design/djl_icons.dart';
 import '../../../core/presentation/djl_frosted.dart';
+import '../../../core/presentation/djl_progress.dart';
 import '../../settings/presentation/settings_group.dart';
 import 'host_controller.dart';
 import '../../../l10n/l10n.dart';
@@ -115,9 +117,12 @@ List<Widget> _sections(BuildContext context, HostController host) {
         if (version != null)
           _ValueRow(title: l10n.hostDjlVersion, value: version),
         if (busy)
-          const Padding(
-            padding: EdgeInsets.all(16),
-            child: LinearProgressIndicator(minHeight: 2),
+          DjlProgressRow(
+            label:
+                update ??
+                (host.waking
+                    ? l10n.hostReconnecting
+                    : l10n.hostCheckingVersion),
           ),
         if (host.statusError != null)
           _ActionRow(
@@ -140,11 +145,10 @@ List<Widget> _sections(BuildContext context, HostController host) {
               onTap: host.canWake ? host.wakeDisplay : null,
             ),
           if (caps.keepAwake)
-            SwitchListTile.adaptive(
+            SettingsSwitchRow(
               key: const Key('host.keepAwake'),
-              contentPadding: const EdgeInsets.fromLTRB(16, 4, 12, 4),
-              title: Text(l10n.hostKeepAwake),
-              subtitle: Text(l10n.hostKeepAwakeDetail),
+              title: l10n.hostKeepAwake,
+              subtitle: l10n.hostKeepAwakeDetail,
               value: host.keepAwake,
               onChanged: host.preferenceLoaded ? host.setKeepAwake : null,
             ),
@@ -348,7 +352,7 @@ Future<void> confirmHostBridgeUpdate(
   final version = host.snapshot?.bridgeVersion;
   final confirmed = await showDialog<bool>(
     context: context,
-    builder: (context) => AlertDialog(
+    builder: (context) => DjlAlertDialog(
       scrollable: true,
       title: Text(context.l10n.hostUpdateTitle),
       content: Text(
@@ -414,7 +418,7 @@ Future<void> confirmHostContinue(
       id = threadId;
   final confirmed = await showDialog<bool>(
     context: context,
-    builder: (context) => AlertDialog(
+    builder: (context) => DjlAlertDialog(
       scrollable: true,
       title: Text(context.l10n.hostContinueTitle),
       content: Text(context.l10n.hostContinueBody),

@@ -48,10 +48,21 @@ void main() {
         tester.getSize(find.byKey(const Key('composer.access.popover'))).width,
         312,
       );
-      expect(
-        tester.getTopLeft(find.byKey(const Key('composer.access.popover'))).dx,
-        10,
+      // The access control now sits after the runtime control near the
+      // trailing edge, so the popover centers on it and clamps inside the
+      // 10pt screen margins instead of pinning to the leading edge.
+      final popover = tester.getRect(
+        find.byKey(const Key('composer.access.popover')),
       );
+      final screen =
+          tester.view.physicalSize.width / tester.view.devicePixelRatio;
+      final access = tester.getCenter(find.byKey(const Key('composer.access')));
+      expect(
+        popover.left,
+        closeTo((access.dx - 156).clamp(10, screen - 10 - 312), .5),
+      );
+      expect(popover.left, greaterThanOrEqualTo(10));
+      expect(popover.right, lessThanOrEqualTo(screen - 10));
       Navigator.of(tester.element(find.text('Full access'))).pop();
       await tester.pumpAndSettle();
       expect(editable.widget.controller.text, 'Keep my draft');

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../core/presentation/djl_frosted.dart';
 import '../domain/appearance.dart';
 import 'paired_usage_controller.dart';
 import 'settings_group.dart';
@@ -162,24 +163,19 @@ class _PairedUsageCardState extends State<PairedUsageCard>
                 Align(
                   alignment: Alignment.centerRight,
                   heightFactor: 1,
-                  child: Tooltip(
-                    message: l10n.settingsUsageRefreshTooltip,
-                    child: TextButton.icon(
-                      onPressed: c.canRead && !c.loading
-                          ? () => unawaited(c.refresh())
-                          : null,
-                      icon: c.loading
-                          ? const SizedBox.square(
-                              dimension: 14,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 1.5,
-                              ),
-                            )
-                          : const Icon(DjlIcons.refresh, size: 15),
-                      label: Text(
-                        c.loading
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 4, bottom: 4),
+                    child: Tooltip(
+                      message: l10n.settingsUsageRefreshTooltip,
+                      child: DjlGlassPillButton(
+                        compact: true,
+                        icon: c.loading ? null : DjlIcons.refresh,
+                        label: c.loading
                             ? l10n.settingsUsageRefreshing
                             : l10n.settingsUsageRefresh,
+                        onPressed: c.canRead && !c.loading
+                            ? () => unawaited(c.refresh())
+                            : null,
                       ),
                     ),
                   ),

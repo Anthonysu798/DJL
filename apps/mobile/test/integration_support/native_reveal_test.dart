@@ -244,14 +244,25 @@ void main() {
       );
       await tester.pumpAndSettle();
       final field = find.byKey(const Key('pairing_payload'));
-      expect(find.byType(TextField), findsWidgets);
+      // The cached history home is shown, not the pairing screen.
+      expect(find.byKey(const Key('home.scope')), findsOneWidget);
       expect(
         field,
         findsNothing,
         reason: 'Secure entry is a secondary surface.',
       );
-      await tester.tap(find.text('Projects'));
+      await tester.tap(find.byKey(const Key('home.scope.projects')));
       await tester.pumpAndSettle();
+      expect(
+        tester.getSemantics(find.byKey(const Key('home.scope.projects'))),
+        matchesSemantics(
+          label: 'Code',
+          isButton: true,
+          isSelected: true,
+          hasSelectedState: true,
+          hasTapAction: true,
+        ),
+      );
       await reveal(tester, find.text('Saved fixture 29'));
       expect(find.text('Saved fixture 29').hitTestable(), findsOneWidget);
       expect(await securePairingEntry(tester), same(desktop));

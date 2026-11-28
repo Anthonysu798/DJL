@@ -91,6 +91,11 @@ test("only the guest's own group and thread can be read or written", () => {
     "djl/groups/agents",
     "fuzzyFileSearch",
     "notifications/push/register",
+    "djl/usage/read",
+    "djl/accounts/setActive",
+    "djl/desktop/openScreen",
+    "djl/composer/catalog",
+    "djl/attachments/upload",
     "something/new",
   ])
     assert.deepEqual(guestAdapterRequest(scope, method, { groupId: "group-1" }), deny, method);
@@ -252,6 +257,7 @@ test("a guest who lends an agent may announce it and answer, and nothing else", 
     ["model/list", {}],
     ["djl/groups/send", { groupId: "group-1", text: "hi" }],
     ["turn/start", { threadId: "thread-1" }],
+    ["djl/attachments/upload", { uploadId: "u" }],
     ["djl/terminal/open", {}],
   ])
     assert.deepEqual(guestAdapterRequest(lender, method, params), { kind: "deny" }, method);
@@ -330,4 +336,39 @@ test("what the agents did on the owner's computer never reaches a guest", () => 
   assert.deepEqual(event({ type: "mission.upserted", mission }).mission.stats.files, []);
   // The owner's own phone still gets everything: only a guest's gateway filters.
   assert.deepEqual(reply.files, ["/srv/owner/project/.env"]);
+});
+
+test("a guest cannot read usage, switch accounts or open screens", () => {
+  for (const guest of [scope, viewer])
+    for (const method of ["djl/usage/read", "djl/accounts/setActive", "djl/desktop/openScreen"])
+      assert.deepEqual(guestAdapterRequest(guest, method, {}), { kind: "deny" }, method);
+});
+
+test("a guest cannot read the composer catalog", () => {
+  for (const guest of [scope, viewer])
+    assert.deepEqual(guestAdapterRequest(guest, "djl/composer/catalog", {}), { kind: "deny" });
+});
+
+test("no MultiPost method is open to guests, whatever their role", () => {
+  for (const guest of [scope, viewer])
+    for (const method of [
+      "djl/multipost/workspaces",
+      "djl/multipost/state",
+      "djl/multipost/quickPost",
+      "djl/multipost/approveDraft",
+      "djl/multipost/submitDraft",
+      "djl/multipost/verifyJob",
+      "djl/multipost/openJob",
+      "djl/multipost/cancelJob",
+      "djl/multipost/retryJob",
+      "djl/multipost/setAutopilot",
+      "djl/multipost/connectAccount",
+      "djl/multipost/upload",
+      "djl/multipost/media",
+    ])
+      assert.deepEqual(
+        guestAdapterRequest(guest, method, { threadId: "thread-1" }),
+        { kind: "deny" },
+        method,
+      );
 });

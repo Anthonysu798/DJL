@@ -146,11 +146,12 @@ void main() {
         final before = tester.getRect(reading);
         await tester.tap(find.byTooltip('Send to desktop'));
         await tester.pumpAndSettle();
-        Offset pixels(Rect rect) => Offset(
-          (rect.left * profile.$2).roundToDouble(),
-          (rect.top * profile.$2).roundToDouble(),
-        );
-        expect(pixels(tester.getRect(find.text(label))), pixels(before));
+        // The composer now animates between its expanded and collapsed
+        // heights, which leaves a sub-device-pixel residue. Require the row to
+        // stay within half a device pixel instead of matching rounded pixels.
+        final after = tester.getRect(find.text(label));
+        expect((after.left - before.left) * profile.$2, closeTo(0, .5));
+        expect((after.top - before.top) * profile.$2, closeTo(0, .5));
         expect(desktop.queuedDrafts.single.draft.text, 'queued follow-up');
         expect(
           transport.calls.where(

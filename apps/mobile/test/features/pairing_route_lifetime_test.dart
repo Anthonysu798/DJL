@@ -11,7 +11,7 @@ import '../core/cloud_client_test.dart' show TestCredentials;
 import 'desktop_activity_test.dart' show ActivityCacheStore;
 import 'desktop_offline_test.dart' show savedPair;
 import 'pairing_presentation_test.dart'
-    show ObservedPairingTransport, more, close;
+    show ObservedPairingTransport, more, close, dismissSecurePairing;
 
 Future<void> showOwner(
   WidgetTester tester,
@@ -62,7 +62,11 @@ void main() {
             tester.widget<TextField>(field).controller!.text,
             'current draft',
           );
-          await close(tester, code ? 'Cancel' : 'Close');
+          if (code) {
+            await close(tester, 'Cancel');
+          } else {
+            await dismissSecurePairing(tester);
+          }
           expect(find.text('New root'), findsOneWidget);
           expect(find.byType(PairingPage), findsNothing);
         } finally {
@@ -92,12 +96,6 @@ void main() {
       final owner = ValueNotifier(true);
       try {
         await showOwner(tester, desktop, owner);
-        await more(tester, 'Secure pairing details');
-        await tester.enterText(
-          find.byKey(const Key('pairing_relay')),
-          'wss://relay.test/relay',
-        );
-        await close(tester, 'Close');
         await tester.tap(find.text('Pair with Code'));
         await tester.pumpAndSettle();
         await tester.enterText(

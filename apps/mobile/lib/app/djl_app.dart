@@ -621,7 +621,6 @@ class _DjlAppState extends State<DjlApp> with WidgetsBindingObserver {
                 builder: (context) => DesktopChatPage(
                   controller: _desktop,
                   focusTarget: target,
-                  onSettings: _desktopSettings,
                   onCloud: widget.cloudAccounts ? _desktopCloud : null,
                   runStatus: _runStatus,
                 ),
@@ -911,7 +910,8 @@ class _DjlAppState extends State<DjlApp> with WidgetsBindingObserver {
                 _desktop.threadList.data.responseChanges.running.isEmpty,
             child: PairingPage(
               controller: _desktop,
-              onSettings: _desktopSettings,
+              settings: (context, showHome) =>
+                  _localSettingsPage(context, onMyMacs: showHome),
               onCloud: widget.cloudAccounts ? _desktopCloud : null,
               runStatus: _runStatus,
             ),
@@ -1025,58 +1025,50 @@ class _DjlAppState extends State<DjlApp> with WidgetsBindingObserver {
     _cloudNavigationChanged();
   }
 
-  void _desktopSettings() {
-    final context = _navigator.currentState?.overlay?.context;
-    if (context != null) _localSettings(context);
-  }
-
-  void _localSettings(BuildContext context) {
-    Navigator.push<void>(
-      context,
-      MaterialPageRoute<void>(
-        fullscreenDialog: true,
-        builder: (coverContext) => ListenableBuilder(
-          listenable: _auth,
-          builder: (context, _) {
-            final user = _auth.account?['user'];
-            final email = user is Map ? user['email'] : null;
-            return LocalSettingsPage(
-              controller: _settingsController,
-              desktop: _desktop,
-              signedIn: _auth.signedIn,
-              email: email is String && email.isNotEmpty ? email : null,
-              remoteNotifications: RemotePushControls(
-                controller: _remotePush,
-                onCloudEntry: _enterRemoteCloudContext,
-              ),
-              taskStatus: StatusPermissionControls(
-                backend: _statusCoordinator.surface is StatusPermissionBackend
-                    ? _statusCoordinator.surface as StatusPermissionBackend
-                    : null,
-                onRetry: _statusCoordinator.retryAvailability,
-              ),
-              onCloud: widget.cloudAccounts
-                  ? () {
-                      if (!coverContext.mounted ||
-                          ModalRoute.of(coverContext)?.isCurrent != true) {
-                        return;
-                      }
-                      _desktopCloud();
-                    }
-                  : null,
-              onMyMacs: () {
+  /// The paired-desktop settings, shown as the home's Settings tab.
+  Widget _localSettingsPage(
+    BuildContext coverContext, {
+    required VoidCallback onMyMacs,
+  }) => ListenableBuilder(
+    listenable: _auth,
+    builder: (context, _) {
+      final user = _auth.account?['user'];
+      final email = user is Map ? user['email'] : null;
+      return LocalSettingsPage(
+        embedded: true,
+        controller: _settingsController,
+        desktop: _desktop,
+        signedIn: _auth.signedIn,
+        email: email is String && email.isNotEmpty ? email : null,
+        remoteNotifications: RemotePushControls(
+          controller: _remotePush,
+          onCloudEntry: _enterRemoteCloudContext,
+        ),
+        taskStatus: StatusPermissionControls(
+          backend: _statusCoordinator.surface is StatusPermissionBackend
+              ? _statusCoordinator.surface as StatusPermissionBackend
+              : null,
+          onRetry: _statusCoordinator.retryAvailability,
+        ),
+        onCloud: widget.cloudAccounts
+            ? () {
                 if (!coverContext.mounted ||
                     ModalRoute.of(coverContext)?.isCurrent != true) {
                   return;
                 }
-                _navigator.currentState?.popUntil((route) => route.isFirst);
-              },
-            );
-          },
-        ),
-      ),
-    );
-  }
+                _desktopCloud();
+              }
+            : null,
+        onMyMacs: () {
+          if (!coverContext.mounted ||
+              ModalRoute.of(coverContext)?.isCurrent != true) {
+            return;
+          }
+          onMyMacs();
+        },
+      );
+    },
+  );
 
   Widget _settingsPage(
     BuildContext settingsContext,

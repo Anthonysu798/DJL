@@ -222,4 +222,107 @@ void main() {
       expect(notifications, 0);
     },
   );
+
+  group('accounts mode', () {
+    Map<String, dynamic> payload() => {
+      'providerUsage': [
+        {
+          'provider': 'codex',
+          'status': 'ok',
+          'updatedAt': '2026-11-27T00:00:00Z',
+          'limits': [
+            {'window': 'Weekly', 'usedPercent': 40},
+          ],
+          'usageLines': <Object>[],
+        },
+        {
+          'provider': 'claudeAgent',
+          'status': 'ok',
+          'updatedAt': '2026-11-27T00:00:00Z',
+          'limits': [
+            {'window': 'Weekly', 'usedPercent': 10},
+          ],
+          'usageLines': <Object>[],
+        },
+      ],
+      'providerStatuses': <Object>[],
+      'errors': <String, Object>{},
+    };
+
+    test(
+      'accounts mode reads djl/usage/read and derives one entry per account',
+      () async {
+        final calls = <Object?>[];
+        final c = PairedUsageController(
+          (params) async => throw StateError('legacy read'),
+          readAccounts: (params) async {
+            calls.add(params);
+            return payload();
+          },
+        );
+        addTearDown(c.dispose);
+        c.setAccountsMode(true);
+        bind(c);
+        await c.refreshIfNeeded();
+        expect(calls, [<String, dynamic>{}]);
+        expect(c.accountsMode, isTrue);
+        expect(c.entries.map((e) => e.key), ['codex', 'claudeAgent']);
+        expect(c.resolved, isTrue);
+      },
+    );
+
+    test('pull to refresh forces a fresh read', () async {
+      final calls = <Object?>[];
+      final c = PairedUsageController(
+        (params) async => {},
+        readAccounts: (params) async {
+          calls.add(params);
+          return payload();
+        },
+      );
+      addTearDown(c.dispose);
+      c.setAccountsMode(true);
+      bind(c);
+      await c.refresh(force: true);
+      expect(calls, [
+        {'forceRefresh': true},
+      ]);
+    });
+
+    test(
+      'accounts mode clears entries when the paired computer changes',
+      () async {
+        final c = PairedUsageController(
+          (params) async => {},
+          readAccounts: (params) async => payload(),
+        );
+        addTearDown(c.dispose);
+        c.setAccountsMode(true);
+        bind(c);
+        await c.refresh();
+        expect(c.entries, isNotEmpty);
+        bind(c, mac: 'b', pin: 'pin-b', session: 's2');
+        expect(c.entries, isEmpty);
+        expect(c.stale, isFalse);
+      },
+    );
+
+    test('report keeps the entries and sign-in sets a notice', () async {
+      final c = PairedUsageController(
+        (params) async => {},
+        readAccounts: (params) async => payload(),
+      );
+      addTearDown(c.dispose);
+      c.setAccountsMode(true);
+      bind(c);
+      await c.refresh();
+      c.report('nope');
+      expect(c.error, 'nope');
+      expect(c.entries, isNotEmpty);
+      c.noteSignInStarted();
+      expect(c.notice, isNotNull);
+      await c.refreshAfterResume();
+      expect(c.notice, isNull);
+    });
+  });
 }
