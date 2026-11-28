@@ -24,7 +24,7 @@ what is still open. It is a checklist, not a guarantee of approval.
 | Android splash | DJL mark on the page colour, light and dark, including the Android 12 splash |
 | Android network | Cleartext is allowed only in the debug manifest |
 | Account deletion | Not required while sign-in is off (nobody can create an account in the app). With sign-in on: Account, Delete account (`DELETE v1/me`) |
-| Policy links | Terms and Privacy in Settings, About; also on the welcome screen and in Cloud settings when sign-in is on |
+| Policy links | Privacy Policy, Terms of Use and Support are in-app pages under Settings → About. The welcome screen and Cloud settings still use DJL Cloud's policy URLs when sign-in is on |
 | Pairing without configuration | With no compiled relay address the app uses DJL Cloud's relay, so nobody is asked for a relay URL |
 
 ## What only you can supply
@@ -59,6 +59,11 @@ what is still open. It is a checklist, not a guarantee of approval.
    manifest above: account email and user ID, messages and attached photos, all for app
    functionality, none used for tracking, none sold. Voice input uses the system speech service.
 7. **The submission itself**, in App Store Connect and Play Console.
+8. **Legal placeholders.** Fill every constant in
+   `apps/mobile/lib/features/settings/domain/legal_fill.dart` (`grep -rn "TO FILL" apps/mobile/lib`)
+   before an App Store or Play submission. An unfilled page shows the marker.
+   `cd apps/mobile && dart run tool/check_legal_fill.dart` lists what is left and exits non-zero
+   until every marker is gone; run it before building for the stores.
 
 ## Still open
 
