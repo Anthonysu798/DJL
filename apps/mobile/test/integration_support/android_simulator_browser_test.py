@@ -909,8 +909,13 @@ class NativeInputDiagnosticTests(unittest.TestCase):
         self.assertEqual(handler.result, [('application/json', b'{}')])
         self.assertEqual(self.calls, self.queries + [('shell', 'input', 'tap', '731', '1817')])
         self.receipt('complete', invoked=True, outcome='subprocess_completed', status=200, returncode=0)
+        # The random request ID and timestamp can contain these digits by chance.
+        logged = json.dumps([
+            {key: value for key, value in record.items() if key not in ('request_id', 'utc')}
+            for record in self.records
+        ])
         for forbidden in ['CANARY', '731', '1817', 'tap']:
-            self.assertNotIn(forbidden, json.dumps(self.records))
+            self.assertNotIn(forbidden, logged)
 
     def test_native_pinch_has_its_own_bounded_sdk_budget_and_parses_the_result(self):
         command = ['shell', 'uiautomator', 'runtest', '/data/local/tmp/owned.jar', '-c', 'fixed-case', '-s']
