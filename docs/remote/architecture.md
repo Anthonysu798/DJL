@@ -91,10 +91,10 @@ The relay also checks who is on each socket, separately from the end-to-end hand
 The relay can observe:
 
 - relay session and device identifiers, public identity keys, computer display name, and pairing expiry;
-- online/offline timestamps, IP/network metadata available to Cloudflare, encrypted frame sizes, timing, and rate-limit events;
-- APNs device token, push environment, thread/turn routing identifiers, and completion/failure state.
+- online/offline timestamps, IP and network metadata, encrypted frame sizes, timing, and rate-limit events;
+- APNs or FCM device token, push environment, thread/turn routing identifiers, and completion/failure state.
 
-The relay cannot decrypt prompts, responses, transcript history, approvals, file contents, image or voice data, terminal data, Git data, or application traffic keys. It does not queue transcript frames. APNs payloads contain only “DJL task finished,” an instruction to open DJL, routing IDs, and result state.
+The relay cannot decrypt prompts, responses, transcript history, approvals, file contents, image or voice data, terminal data, Git data, or application traffic keys. It does not queue transcript frames. APNs or FCM payloads contain only “DJL task finished,” an instruction to open DJL, routing IDs, and result state.
 
 ## Staying reachable
 

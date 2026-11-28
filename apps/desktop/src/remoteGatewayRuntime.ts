@@ -132,3 +132,29 @@ export function reduceRemoteGatewayChildMessage(
     message: detail,
   };
 }
+
+const OPEN_SCREEN_PROVIDER = /^[A-Za-z0-9:._-]{1,80}$/;
+const OPEN_SCREEN_ID = /^[A-Za-z0-9:._-]{1,200}$/;
+
+/** The renderer menu action for a phone's request to open a desktop screen. */
+export function remoteOpenScreenMenuAction(message: unknown): string | null {
+  if (!message || typeof message !== "object") return null;
+  const record = message as Record<string, unknown>;
+  if (record.type !== "open-screen") return null;
+  const text = (value: unknown) => (typeof value === "string" ? value : null);
+  if (record.screen === "aiAccountSignIn") {
+    const provider = text(record.provider);
+    if (!provider || !OPEN_SCREEN_PROVIDER.test(provider)) return null;
+    const accountId = text(record.accountId);
+    if (accountId !== null && !OPEN_SCREEN_ID.test(accountId)) return null;
+    const params = new URLSearchParams({ screen: "aiAccountSignIn", provider });
+    if (accountId) params.set("accountId", accountId);
+    return `remote-open-screen:${params}`;
+  }
+  if (record.screen === "multipostAccounts") {
+    const threadId = text(record.threadId);
+    if (!threadId || !OPEN_SCREEN_ID.test(threadId)) return null;
+    return `remote-open-screen:${new URLSearchParams({ screen: "multipostAccounts", threadId })}`;
+  }
+  return null;
+}

@@ -9,6 +9,7 @@ import type {
   HarnessToolId,
 } from "@djl/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppSettings } from "~/appSettings";
@@ -17,9 +18,16 @@ import { Button } from "~/components/ui/button";
 import { DisclosureChevron } from "~/components/ui/DisclosureChevron";
 import { Skeleton } from "~/components/ui/skeleton";
 import { StatusChip } from "~/components/ui/status-chip";
+import { toastManager } from "~/components/ui/toast";
 import { CheckIcon, ExternalLinkIcon } from "~/lib/icons";
 import { cn } from "~/lib/utils";
 import { ensureNativeApi } from "~/nativeApi";
+import {
+  claimRemoteSignIn,
+  readRemoteSignInRequest,
+  remoteSignInBlockedReason,
+  withoutRemoteSignIn,
+} from "~/lib/remoteOpenScreen";
 import { providerDiscoveryQueryKeys } from "~/lib/providerDiscoveryReactQuery";
 import { serverConfigQueryOptions, serverQueryKeys } from "~/lib/serverReactQuery";
 import { SettingsSection } from "./SettingsPanelPrimitives";
@@ -215,6 +223,35 @@ export function HarnessAccountsPanel({ revealPlans = false }: { revealPlans?: bo
     setSignIn({ request, label, statusAtOpen: accountStatus(request.harness), attempt: 0 });
     connect.mutate(request);
   };
+  // A paired phone's "Sign in on computer" for a main login starts that sign-in once.
+  const search = useSearch({ strict: false }) as Record<string, unknown>;
+  const remoteSignIn = readRemoteSignInRequest(search);
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (!remoteSignIn) return;
+    if (remoteSignIn.accountId && remoteSignIn.accountId !== "default") return;
+    const harness = HARNESSES.find((entry) => entry.id === remoteSignIn.provider);
+    const account = accounts.data?.accounts.find((item) => item.id === harness?.id);
+    if (!harness || !account) return;
+    const blocked = remoteSignInBlockedReason(account);
+    // Waits for a sign-in already open to finish rather than dropping the phone's request.
+    if (!blocked && (signIn !== null || connect.isPending)) return;
+    if (!claimRemoteSignIn(remoteSignIn.nonce)) return;
+    void navigate({ to: "/settings", search: withoutRemoteSignIn(search), replace: true });
+    if (!blocked) {
+      startSignIn({ harness: harness.id }, harness.label);
+      return;
+    }
+    const blockedMessage = {
+      "not-installed": "accounts.remoteSignInNotInstalled",
+      disabled: "accounts.remoteSignInDisabled",
+      incompatible: "accounts.remoteSignInIncompatible",
+    } as const;
+    toastManager.add({
+      type: "warning",
+      title: t(blockedMessage[blocked], { provider: harness.label }),
+    });
+  });
   const runInstall = (harness: HarnessId, label: string) => {
     installFor.current = harness;
     install.mutate({ harness, label });

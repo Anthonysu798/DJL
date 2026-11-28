@@ -17,6 +17,9 @@ const {
 } = require("./electron-event-projection");
 const { createDesktopTerminalMirror, TERMINAL_BACKEND_TAGS } = require("./desktop-terminal-mirror");
 const { createElectronGroups } = require("./electron-groups");
+const { createComposerCatalog } = require("./electron-composer-catalog");
+const { createElectronMultiPost } = require("./electron-multipost");
+const { createElectronAttachments } = require("./electron-attachments");
 
 const ORCHESTRATION = {
   dispatchCommand: "orchestration.dispatchCommand",
@@ -34,6 +37,21 @@ const FUZZY_FILE_SEARCH_LIMIT_PER_ROOT = 50;
 const PROVIDER_LIST_SKILLS_CATALOG = "provider.listSkillsCatalog";
 const PROVIDER_LIST_PLUGINS = "provider.listPlugins";
 const SERVER_LIST_PROVIDER_USAGE = "server.listProviderUsage";
+// The phone's usage card reads what the desktop's usage popover reads.
+const SERVER_GET_CONFIG = "server.getConfig";
+const SERVER_GET_SETTINGS = "server.getSettings";
+const CLI_ACCOUNTS_LIST = "cliAccounts.list";
+const CLI_ACCOUNTS_USAGE = "cliAccounts.usage";
+const HARNESSES_LIST_ACCOUNTS = "harnesses.listAccounts";
+const CODING_PLANS_LIST = "codingPlans.list";
+const CLOUD_GET_STATUS = "cloud.getStatus";
+const LIVE_RATE_LIMIT_KINDS = new Set(["account.rate-limits.updated", "account.rate-limited"]);
+const LIVE_RATE_LIMIT_MAX = 50;
+const CLI_ACCOUNTS_SET_ACTIVE = "cliAccounts.setActive";
+const CLI_ACCOUNT_PROVIDERS = new Set(["claudeAgent", "codex"]);
+// The CliAccountId pattern in packages/contracts/src/settings.ts.
+const ACCOUNT_ID_PATTERN = /^[a-zA-Z0-9_-]{1,80}$/;
+const OPEN_SCREEN_PROVIDER_PATTERN = /^[A-Za-z0-9:._-]{1,80}$/;
 const SKILLS_MAX_CWDS = 4;
 // Plugin marketplaces are a Codex concept; other providers have no plugin list.
 const PLUGIN_PROVIDER = "codex";
@@ -82,10 +100,18 @@ function createElectronAppServerTransport({
   fetchImpl = (url, init) => fetch(url, init),
   // Set when this gateway serves one invited guest of one group (see guest-scope.js).
   guestScope = null,
+  // Brings a desktop screen forward for the phone; null on a CLI-only bridge.
+  openScreen = null,
+  // DJL's built-in plugins and skills, handed over by the Electron child.
+  composerBuiltIns = { plugins: [], skills: [] },
 } = {}) {
   const rpc = backend || createElectronBackendRpcClient({ endpoint });
   const listeners = createListenerBag();
   const providerCatalog = createRemoteProviderCatalog((tag, payload) => rpc.request(tag, payload));
+  const composerCatalog = createComposerCatalog({
+    request: (tag, payload) => rpc.request(tag, payload),
+    builtIns: composerBuiltIns,
+  });
   let configUnsubscribe = null;
   const activeThreadSubscriptions = new Map();
   const threadStates = new Map();
@@ -115,6 +141,11 @@ function createElectronAppServerTransport({
     fetchImpl,
     guestScope,
   });
+  const multipost = createElectronMultiPost({
+    endpoint: typeof endpoint === "string" && endpoint.trim() ? endpoint.trim() : null,
+    fetchImpl,
+  });
+  const attachments = createElectronAttachments();
 
   rpc.onStarted(() => {
     if (stopped) return;
@@ -652,6 +683,10 @@ function createElectronAppServerTransport({
             djlThreadRuntimeModeSync: true,
             djlGroups: true,
             djlGroupAttachments: true,
+            djlUsage: true,
+            djlComposerCatalog: true,
+            djlMultiPost: true,
+            djlAttachments: true,
           },
           serverInfo: { name: "DJL Electron" },
         };
@@ -667,9 +702,11 @@ function createElectronAppServerTransport({
       case "thread/start":
         return startThread(params, mutation);
       case "turn/start":
-        return startTurn(params, mutation);
+        return startTurn(attachments.resolveInput(params), mutation);
       case "turn/steer":
-        return steerTurn(params, mutation);
+        return steerTurn(attachments.resolveInput(params), mutation);
+      case "djl/attachments/upload":
+        return attachments.upload(params);
       case "fuzzyFileSearch":
         return fuzzyFileSearch(params);
       case "skills/list":
@@ -678,6 +715,14 @@ function createElectronAppServerTransport({
         return listPlugins(params);
       case "account/rateLimits/read":
         return readRateLimits();
+      case "djl/usage/read":
+        return readDesktopUsage(params);
+      case "djl/composer/catalog":
+        return readComposerCatalog(params);
+      case "djl/accounts/setActive":
+        return setActiveCliAccount(params);
+      case "djl/desktop/openScreen":
+        return openDesktopScreen(params);
       case "turn/interrupt":
         return interruptTurn(params, mutation);
       case "djl/thread/runtimeMode/set":
@@ -706,6 +751,8 @@ function createElectronAppServerTransport({
       default: {
         const groupResult = groups.handleRequest(method, params, mutation);
         if (groupResult) return groupResult;
+        const multipostResult = multipost.handleRequest(method, params);
+        if (multipostResult) return multipostResult;
         throw new Error(`DJL Electron does not support remote method: ${method}`);
       }
     }
@@ -810,7 +857,10 @@ function createElectronAppServerTransport({
     const thread = readableThreads(snapshot).find((entry) => entry.id === threadId);
     if (!thread) throw new Error("DJL Electron chat was not found.");
     const messageText = extractInputText(params.input);
-    if (!messageText) throw new Error("A message is required.");
+    const attachments = readInputImageAttachments(params.input);
+    if (!messageText && attachments.length === 0) throw new Error("A message is required.");
+    const skills = readInputSkills(params.input);
+    const mentions = readInputMentions(params.input);
     if (dispatchMode === "steer" && !thread.session?.activeTurnId) {
       throw new Error("No active turn available to steer.");
     }
@@ -825,7 +875,9 @@ function createElectronAppServerTransport({
           messageId: mutation.entityId("djl-message", "message"),
           role: "user",
           text: messageText,
-          attachments: [],
+          attachments,
+          ...(skills.length > 0 ? { skills } : {}),
+          ...(mentions.length > 0 ? { mentions } : {}),
         },
         modelSelection,
         dispatchMode,
@@ -869,7 +921,8 @@ function createElectronAppServerTransport({
           cwd: root,
           query,
           limit: FUZZY_FILE_SEARCH_LIMIT_PER_ROOT,
-          kind: "file",
+          // The phone's `@` pop-up offers folders too; older phones get files only.
+          ...(params?.includeFolders === true ? {} : { kind: "file" }),
         });
       } catch (error) {
         logDiagnostic(diagnostics, `fuzzy-file-search-failed root=${root}`, error);
@@ -885,6 +938,7 @@ function createElectronAppServerTransport({
           fileName: path.split("/").pop(),
           score: Math.max(1, 1000 - files.length),
           indices: null,
+          ...(stringValue(entry?.kind) ? { kind: entry.kind } : {}),
         });
       }
     }
@@ -969,6 +1023,166 @@ function createElectronAppServerTransport({
       }
     }
     return { rateLimitsByLimitId };
+  }
+
+  // Everything the desktop usage popover and account settings read, mostly
+  // unshaped; the phone derives the cards. A failed source is null and named
+  // in `errors`, so the rest still render.
+  async function readDesktopUsage(params) {
+    const forceRefresh = params?.forceRefresh === true;
+    const refresh = forceRefresh ? { forceRefresh: true } : {};
+    const sources = {
+      providerUsage: () => rpc.request(SERVER_LIST_PROVIDER_USAGE, refresh),
+      providerStatuses: async () => {
+        const config = await rpc.request(SERVER_GET_CONFIG, {});
+        return (Array.isArray(config?.providers) ? config.providers : []).map((entry) => ({
+          provider: entry?.provider,
+          status: entry?.status,
+          available: entry?.available,
+          authStatus: entry?.authStatus,
+          ...(entry?.authLabel ? { authLabel: entry.authLabel } : {}),
+        }));
+      },
+      cliAccounts: async () => (await rpc.request(CLI_ACCOUNTS_LIST, {}))?.accounts ?? [],
+      cliAccountUsage: async () => (await rpc.request(CLI_ACCOUNTS_USAGE, refresh))?.usage ?? [],
+      cliAccountSettings: async () => {
+        const settings = (await rpc.request(SERVER_GET_SETTINGS, {}))?.cliAccounts;
+        if (!settings) return null;
+        return {
+          accounts: (Array.isArray(settings.accounts) ? settings.accounts : []).map((entry) => ({
+            id: entry?.id,
+            provider: entry?.provider,
+            name: entry?.name,
+          })),
+          active: settings.active ?? {},
+          autoSwitch: settings.autoSwitch !== false,
+        };
+      },
+      harnessAccounts: async () => (await rpc.request(HARNESSES_LIST_ACCOUNTS, {}))?.accounts ?? [],
+      codingPlans: async () =>
+        ((await rpc.request(CODING_PLANS_LIST, {}))?.plans ?? []).map((plan) => ({
+          planId: plan?.planId,
+          connected: plan?.connected === true,
+        })),
+      cloud: () => rpc.request(CLOUD_GET_STATUS, {}),
+    };
+    const names = Object.keys(sources);
+    const settled = await Promise.allSettled(names.map((name) => sources[name]()));
+    const result = { errors: {} };
+    settled.forEach((outcome, index) => {
+      const name = names[index];
+      if (outcome.status === "fulfilled") {
+        result[name] = outcome.value ?? null;
+      } else {
+        result[name] = null;
+        result.errors[name] = outcome.reason?.message || String(outcome.reason);
+      }
+    });
+    result.liveRateLimitActivities = await readLiveRateLimitActivities().catch(() => []);
+    return result;
+  }
+
+  // What the phone's `$`, `@` and `/` pop-up lists for a chat, or for a provider
+  // and folder before the chat exists.
+  async function readComposerCatalog(params) {
+    let provider = stringValue(params?.provider);
+    let cwd = stringValue(params?.cwd);
+    const threadId = stringValue(params?.threadId);
+    if (threadId) {
+      const snapshot = await rpc.request(ORCHESTRATION.getSnapshot, {});
+      const thread = readableThreads(snapshot).find((entry) => entry.id === threadId);
+      if (thread) {
+        provider = stringValue(thread.modelSelection?.provider) || provider;
+        const project = (Array.isArray(snapshot?.projects) ? snapshot.projects : []).find(
+          (entry) => entry?.id === thread.projectId,
+        );
+        cwd = stringValue(thread.worktreePath) || stringValue(project?.workspaceRoot) || cwd;
+      }
+    }
+    if (!provider) throw new Error("Choose a model before using the picker.");
+    return composerCatalog.read({ provider, cwd: cwd || null, threadId: threadId || null });
+  }
+
+  async function setActiveCliAccount(params) {
+    const provider = params?.provider;
+    const id = params?.id;
+    if (
+      !CLI_ACCOUNT_PROVIDERS.has(provider) ||
+      typeof id !== "string" ||
+      !ACCOUNT_ID_PATTERN.test(id)
+    )
+      throw new Error("DJL account request is invalid.");
+    return rpc.request(CLI_ACCOUNTS_SET_ACTIVE, { provider, id });
+  }
+
+  // Asks the desktop to show a screen the phone cannot: an AI account
+  // sign-in, or the MultiPost accounts of a workspace.
+  async function openDesktopScreen(params) {
+    const screen = params?.screen;
+    let request;
+    if (screen === "aiAccountSignIn") {
+      const provider = params?.provider;
+      const accountId = params?.accountId;
+      if (typeof provider !== "string" || !OPEN_SCREEN_PROVIDER_PATTERN.test(provider))
+        throw new Error("DJL screen request is invalid.");
+      if (
+        accountId != null &&
+        (typeof accountId !== "string" || !ACCOUNT_ID_PATTERN.test(accountId))
+      )
+        throw new Error("DJL screen request is invalid.");
+      request = { screen, provider, ...(accountId ? { accountId } : {}) };
+    } else if (screen === "multipostAccounts") {
+      const root = stringValue(params?.workspaceRoot);
+      request = { screen, threadId: null, root };
+    } else {
+      throw new Error("DJL screen request is invalid.");
+    }
+    if (typeof openScreen !== "function") return { opened: false };
+    if (screen === "multipostAccounts") {
+      const threadId = await newestThreadIn(request.root);
+      if (!threadId) return { opened: false };
+      request = { screen, threadId };
+    }
+    await openScreen(request);
+    return { opened: true };
+  }
+
+  async function newestThreadIn(root) {
+    const snapshot = await rpc.request(ORCHESTRATION.getSnapshot, {});
+    const roots = new Map(
+      (Array.isArray(snapshot?.projects) ? snapshot.projects : []).map((project) => [
+        project?.id,
+        stringValue(project?.workspaceRoot),
+      ]),
+    );
+    const threads = readableThreads(snapshot)
+      .filter(
+        (thread) =>
+          !root ||
+          stringValue(thread.worktreePath) === root ||
+          roots.get(thread.projectId) === root,
+      )
+      .sort((a, b) => String(b.updatedAt ?? "").localeCompare(String(a.updatedAt ?? "")));
+    return threads[0]?.id ?? null;
+  }
+
+  // Reads the snapshot directly so a usage read never subscribes to threads.
+  async function readLiveRateLimitActivities() {
+    const snapshot = await rpc.request(ORCHESTRATION.getSnapshot, {});
+    const activities = [];
+    for (const thread of Array.isArray(snapshot?.threads) ? snapshot.threads : []) {
+      if (thread?.deletedAt || thread?.archivedAt) continue;
+      for (const activity of Array.isArray(thread?.activities) ? thread.activities : []) {
+        if (!LIVE_RATE_LIMIT_KINDS.has(activity?.kind)) continue;
+        activities.push({
+          kind: activity.kind,
+          createdAt: activity.createdAt,
+          payload: activity.payload,
+        });
+      }
+    }
+    activities.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+    return activities.slice(0, LIVE_RATE_LIMIT_MAX);
   }
 
   async function setThreadRuntimeMode(params, mutation) {
@@ -1089,6 +1303,8 @@ function createElectronAppServerTransport({
       terminalEventsUnsubscribe = null;
       terminalMirror.reset();
       groups.stop();
+      multipost.stop();
+      attachments.stop();
       for (const unsubscribe of activeThreadSubscriptions.values()) unsubscribe?.();
       activeThreadSubscriptions.clear();
       for (const timer of turnReconcileTimers.values()) clearTimeout(timer);
@@ -1463,6 +1679,68 @@ function extractInputText(input) {
     .trim();
 }
 
+function inputItems(input) {
+  return Array.isArray(input) ? input.filter((entry) => entry && typeof entry === "object") : [];
+}
+
+// Skills the phone picked; the server inlines them for providers that cannot
+// load a skill themselves.
+function readInputSkills(input) {
+  const seen = new Set();
+  const skills = [];
+  for (const entry of inputItems(input)) {
+    if (entry.type !== "skill") continue;
+    const name = stringValue(entry.name)?.trim();
+    const path = stringValue(entry.path)?.trim();
+    if (!name || !path || seen.has(`${name}|${path}`)) continue;
+    seen.add(`${name}|${path}`);
+    skills.push({ name, path });
+  }
+  return skills;
+}
+
+// Plugins, MCP servers, SSH servers and files the phone mentioned. One entry
+// per path; a later item with the same name replaces an earlier one.
+function readInputMentions(input) {
+  const byName = new Map();
+  const paths = new Set();
+  for (const entry of inputItems(input)) {
+    if (entry.type !== "mention") continue;
+    const name = stringValue(entry.name)?.trim();
+    const path = stringValue(entry.path)?.trim();
+    if (!name || !path || paths.has(path)) continue;
+    paths.add(path);
+    byName.delete(name);
+    byName.set(name, { name, path });
+  }
+  return [...byName.values()];
+}
+
+const IMAGE_DATA_URL = /^data:(image\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=]*)$/i;
+
+// Phone images arrive as data URLs; the desktop takes them as uploads.
+function readInputImageAttachments(input) {
+  const attachments = [];
+  for (const entry of inputItems(input)) {
+    if (entry.type !== "image") continue;
+    const source =
+      stringValue(entry.url) || stringValue(entry.image_url) || stringValue(entry.imageUrl) || "";
+    const match = IMAGE_DATA_URL.exec(source);
+    if (!match) throw new Error("Invalid image attachment.");
+    const mimeType = match[1].toLowerCase();
+    const subtype = mimeType.slice("image/".length);
+    const ext = subtype === "jpeg" ? "jpg" : subtype === "svg+xml" ? "svg" : subtype;
+    attachments.push({
+      type: "image",
+      name: `image-${attachments.length + 1}.${ext}`,
+      mimeType,
+      sizeBytes: Buffer.from(match[2], "base64").length,
+      dataUrl: source,
+    });
+  }
+  return attachments;
+}
+
 function approvalMethodFor(kind) {
   return kind === "file-change"
     ? "item/fileChange/requestApproval"
@@ -1530,4 +1808,7 @@ module.exports = {
   createElectronAppServerTransport,
   extractInputText,
   listThreads,
+  readInputImageAttachments,
+  readInputMentions,
+  readInputSkills,
 };

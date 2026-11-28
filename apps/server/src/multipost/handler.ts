@@ -1,3 +1,5 @@
+import { listMultiPostWorkspaces } from "./workspaces";
+import { redactMultiPost } from "./redact";
 import { resolveMultiPostMedia } from "./media";
 import { importLegacyCampaign } from "./legacy";
 import { Effect } from "effect";
@@ -26,6 +28,15 @@ const mediaTypes: Record<string, string> = {
   ogg: "audio/ogg",
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 };
+/** Set only by the phone bridge, on loopback; browsers cannot send it (see CORS in http.ts). */
+export const MULTIPOST_ACTOR_HEADER = "x-djl-multipost-actor";
+
+export function multiPostRequestActor(value: string | undefined): "ui" | "remote-owner" {
+  if (value === undefined || value === "") return "ui";
+  if (value === "remote-owner") return "remote-owner";
+  throw new Error("Unknown MultiPost caller");
+}
+
 export const multiPostHandler = Effect.gen(function* () {
   const request = yield* HttpServerRequest.HttpServerRequest;
   const url = HttpServerRequest.toURL(request)!;
@@ -33,6 +44,7 @@ export const multiPostHandler = Effect.gen(function* () {
   const config = yield* ServerConfig;
   return yield* Effect.tryPromise({
     try: async () => {
+      const actor = multiPostRequestActor(request.headers[MULTIPOST_ACTOR_HEADER]);
       const media = url.pathname.includes("/media");
       let input: { threadId?: string; command?: MultiPostCommand } = {};
       const thread = url.searchParams.get("threadId");
@@ -42,6 +54,20 @@ export const multiPostHandler = Effect.gen(function* () {
           collectBoundedStream(request.stream, 2 * 1024 * 1024),
         );
         input = JSON.parse(new TextDecoder().decode(bytes));
+      }
+      if (url.pathname.endsWith("/workspaces")) {
+        if (request.method !== "GET") return HttpServerResponse.empty({ status: 405 });
+        const { service } = await getMultiPost(sql);
+        return HttpServerResponse.jsonUnsafe(
+          {
+            workspaces: await listMultiPostWorkspaces(
+              sql,
+              service,
+              url.searchParams.get("threadId") ?? undefined,
+            ),
+          },
+          { headers: { "Cache-Control": "no-store" } },
+        );
       }
       if (typeof input.threadId !== "string" || input.threadId.length > 200)
         throw new Error("Select an existing DJL conversation");
@@ -106,6 +132,8 @@ export const multiPostHandler = Effect.gen(function* () {
       const { service } = await getMultiPost(sql);
       if (request.method !== "POST" && request.method !== "GET")
         return HttpServerResponse.empty({ status: 405 });
+      if (input.command?.action === "import-campaign" && actor === "remote-owner")
+        throw new Error("This can only be done in DJL on your computer");
       if (input.command?.action === "import-campaign")
         return HttpServerResponse.jsonUnsafe(
           await Effect.runPromise(
@@ -118,9 +146,12 @@ export const multiPostHandler = Effect.gen(function* () {
       const result = await service.command(
         scope,
         request.method === "GET" ? { action: "state" } : input.command!,
-        "ui",
+        actor,
       );
-      return HttpServerResponse.jsonUnsafe(result, { headers: { "Cache-Control": "no-store" } });
+      return HttpServerResponse.jsonUnsafe(
+        actor === "remote-owner" ? redactMultiPost(result) : result,
+        { headers: { "Cache-Control": "no-store" } },
+      );
     },
     catch: (error) => error,
   }).pipe(

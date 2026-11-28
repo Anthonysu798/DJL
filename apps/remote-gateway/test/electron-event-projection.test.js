@@ -634,3 +634,25 @@ test("checkpoint history items and desktop git progress helpers", () => {
     },
   );
 });
+
+test("a Claude MCP call keeps its tool name", () => {
+  const projection = createThreadEventProjection();
+  projection.hydrate(THREAD, 10);
+  const item = projection.applyThreadEvent(
+    toolActivityEvent(
+      "claude-mcp",
+      "tool.started",
+      {
+        itemType: "mcp_tool_call",
+        status: "inProgress",
+        data: {
+          id: "claude-mcp-1",
+          toolName: "mcp__djl_multipost_ab__djl_multipost_post",
+          input: {},
+        },
+      },
+      11,
+    ),
+  )[0].params.item;
+  assert.equal(item.tool, "mcp__djl_multipost_ab__djl_multipost_post");
+});

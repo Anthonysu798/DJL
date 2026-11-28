@@ -219,7 +219,18 @@ export interface MultiPostScope {
   mediaRoot?: string;
   attachmentsRoot?: string;
 }
-export type MultiPostActor = "ui" | "agent";
+/** A project folder with social accounts ready to post, as the phone composer lists it. */
+export interface MultiPostWorkspace {
+  workspaceId: string;
+  root: string;
+  title: string;
+  /** The chat MultiPost requests are scoped to: the current chat, else the newest. */
+  threadId: string;
+  readyAccounts: number;
+  current: boolean;
+}
+/** `remote-owner` is the paired phone acting as the user, for a fixed set of commands. */
+export type MultiPostActor = "ui" | "agent" | "remote-owner";
 export type MultiPostCommand =
   | { action: "state" }
   | {

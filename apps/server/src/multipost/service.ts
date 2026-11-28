@@ -84,6 +84,22 @@ function noticeKind(job: MultiPostJob): MultiPostNotice["kind"] | null {
   if (["needs-login", "missed", "uncertain"].includes(job.state)) return "needs-you";
   return job.state === "prepared" && job.evidence?.requiresManual ? "needs-you" : null;
 }
+/** What the paired phone may do as the user: posting, never setup. */
+export const REMOTE_OWNER_COMMANDS: ReadonlySet<MultiPostCommand["action"]> = new Set<
+  MultiPostCommand["action"]
+>([
+  "state",
+  "quick-post",
+  "approve-draft",
+  "submit-draft",
+  "verify-job",
+  "cancel-job",
+  "retry-job",
+  "set-autopilot",
+  "connect-account",
+  "open-job",
+]);
+
 export class MultiPostService {
   private readonly aborts = new Map<string, AbortController>();
   private readonly busyAccounts = new Set<string>();
@@ -131,6 +147,31 @@ export class MultiPostService {
     );
     assert(rows[0], "MultiPost item is missing from this workspace");
     return JSON.parse(rows[0].body) as T;
+  }
+  /** Signed in, or on a platform DJL cannot check sign-in for: quick-post posts to it. */
+  private ready(account: MultiPostAccount): boolean {
+    return (
+      account.status === "connected" ||
+      (account.status === "needs-login" &&
+        !this.capabilities.some(
+          (x) => x.platformKey === account.platformKey && x.identitySupported,
+        ))
+    );
+  }
+  /** Ready accounts per workspace, for the phone's workspace list. */
+  async readyAccountCounts(): Promise<Map<string, number>> {
+    const rows = await Effect.runPromise(
+      this.sql<{
+        workspace_id: string;
+        body: string;
+      }>`SELECT workspace_id, body FROM multipost_records WHERE kind='account'`,
+    );
+    const counts = new Map<string, number>();
+    for (const row of rows) {
+      if (!this.ready(JSON.parse(row.body) as MultiPostAccount)) continue;
+      counts.set(row.workspace_id, (counts.get(row.workspace_id) ?? 0) + 1);
+    }
+    return counts;
   }
   private async list<T extends Stored>(kind: RecordKind, workspaceId: string): Promise<T[]> {
     const rows = await Effect.runPromise(
@@ -288,6 +329,14 @@ export class MultiPostService {
       "Missing trusted workspace scope",
     );
     assert(command && typeof command.action === "string", "Invalid MultiPost command");
+    if (actor === "remote-owner") {
+      // The paired phone posts as the user; setup stays on the computer.
+      assert(
+        REMOTE_OWNER_COMMANDS.has(command.action),
+        "This can only be done in DJL on your computer",
+      );
+      actor = "ui";
+    }
     switch (command.action) {
       case "state":
         return {
@@ -919,14 +968,7 @@ export class MultiPostService {
           assert(account, "That account is not in this workspace");
           return account;
         })
-      : all.filter(
-          (account) =>
-            account.status === "connected" ||
-            (account.status === "needs-login" &&
-              !this.capabilities.some(
-                (x) => x.platformKey === account.platformKey && x.identitySupported,
-              )),
-        );
+      : all.filter((account) => this.ready(account));
     assert(accounts.length, "Connect an account first: open MultiPost, then Accounts");
     const { targets, skipped } = planQuickPost(this.capabilities, accounts, files);
     assert(
