@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:djl_mobile/core/presentation/djl_progress.dart';
 import 'package:djl_mobile/features/host/presentation/host_controller.dart';
 import 'package:djl_mobile/features/desktop/data/remote_transport.dart';
 import 'package:djl_mobile/features/host/presentation/host_controls.dart';
@@ -29,7 +30,7 @@ void main() {
           home: HostPage(controller: host),
         ),
       );
-      expect(find.text('Your Mac'), findsOneWidget);
+      expect(find.text('Your computer'), findsOneWidget);
       expect(find.textContaining('ChatGPT'), findsNothing);
       expect(find.text('DJL version'), findsOneWidget);
       expect(find.text('1.0'), findsOneWidget);
@@ -38,7 +39,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Update DJL'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Your Mac has DJL 1.0.'), findsOneWidget);
+      expect(find.textContaining('Your computer has DJL 1.0.'), findsOneWidget);
       expect(find.textContaining('reconnects by itself'), findsOneWidget);
       expect(
         transport.calls.where((c) => c.$1 == 'desktop/bridge/updateAndRestart'),
@@ -53,11 +54,11 @@ void main() {
         1,
       );
       await tester.scrollUntilVisible(
-        find.textContaining('DJL is updating on your Mac'),
+        find.textContaining('DJL is updating on your computer'),
         120,
       );
       expect(
-        find.textContaining('DJL is updating on your Mac'),
+        find.textContaining('DJL is updating on your computer'),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
@@ -103,7 +104,7 @@ void main() {
       await host.setKeepAwake(true);
       await tester.pumpWidget(MaterialApp(home: HostPage(controller: host)));
       expect(find.text('Not connected'), findsOneWidget);
-      expect(find.textContaining('Open DJL on your Mac'), findsOneWidget);
+      expect(find.textContaining('Open DJL on your computer'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Try again'), 200);
       expect(find.textContaining('Could not save'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -146,7 +147,7 @@ void main() {
     transport.handler = (m, p) => pending.future;
     final refresh = host.refresh();
     await tester.pumpWidget(MaterialApp(home: HostPage(controller: host)));
-    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(find.byType(DjlProgressBar), findsOneWidget);
     pending.complete({
       'status': 'not_logged_in',
       'hostPlatform': 'linux',
@@ -159,9 +160,9 @@ void main() {
     });
     await refresh;
     await tester.pumpAndSettle();
-    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(find.byType(DjlProgressBar), findsNothing);
     expect(find.text('Wake the screen'), findsNothing);
-    expect(find.text('Keep Mac awake'), findsNothing);
+    expect(find.text('Keep computer awake'), findsNothing);
     expect(find.text('Update DJL'), findsNothing);
     expect(transport.calls.where((c) => c.$1.startsWith('desktop/')), isEmpty);
   });
@@ -222,7 +223,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text(host.actionError!.message), findsOneWidget);
         expect(
-          find.textContaining('DJL is updating on your Mac'),
+          find.textContaining('DJL is updating on your computer'),
           findsNothing,
         );
         expect(host.canUpdate, isTrue);
@@ -249,7 +250,7 @@ void main() {
           2,
         );
         expect(
-          find.textContaining('DJL is updating on your Mac'),
+          find.textContaining('DJL is updating on your computer'),
           findsOneWidget,
         );
       },

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/design/djl_haptics.dart';
 import 'package:flutter/cupertino.dart';
 import '../../../core/presentation/djl_glass_menu.dart';
 import '../domain/appearance.dart';
@@ -6,6 +7,8 @@ import '../domain/appearance.dart';
 import '../../../core/design/djl_icons.dart';
 
 import '../../../core/design/djl_tokens.dart';
+import '../../../core/presentation/djl_control_surface.dart';
+import '../../../core/presentation/djl_switch.dart';
 
 TextStyle settingsTextStyle(
   BuildContext context,
@@ -139,14 +142,14 @@ class SettingsPermissionRow extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: colors.surfaceSunken,
-                  borderRadius: BorderRadius.circular(10),
+              DjlControlSurface(
+                shape: RoundedSuperellipseBorder(
+                  borderRadius: BorderRadius.circular(11),
                 ),
-                child: Icon(icon, size: 18, color: colors.ink),
+                child: SizedBox.square(
+                  dimension: 34,
+                  child: Icon(icon, size: 18, color: colors.ink),
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -258,7 +261,7 @@ class SettingsGroup extends StatelessWidget {
         children: [
           if (title != null)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              padding: const EdgeInsets.fromLTRB(4, 14, 16, 8),
               child: Semantics(
                 container: true,
                 header: true,
@@ -266,19 +269,19 @@ class SettingsGroup extends StatelessWidget {
                   title!,
                   style: settingsTextStyle(
                     context,
-                    14,
-                    weight: FontWeight.w600,
+                    13,
+                    weight: FontWeight.w500,
                     color: scheme.onSurfaceVariant,
                   ),
                 ),
               ),
             ),
-          Material(
-            color: scheme.brightness == Brightness.dark
-                ? scheme.surfaceContainerLow
-                : scheme.surface,
-            borderRadius: BorderRadius.circular(26),
-            clipBehavior: Clip.antiAlias,
+          // A liquid glass panel with a fine rim; solid paper when Liquid
+          // Glass is off.
+          DjlControlSurface(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
             child: ListTileTheme.merge(
               titleTextStyle: settingsTextStyle(
                 context,
@@ -317,7 +320,7 @@ class SettingsGroup extends StatelessWidget {
           ),
           if (footer != null)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              padding: const EdgeInsets.fromLTRB(4, 8, 16, 0),
               child: Semantics(
                 container: true,
                 child: Text(
@@ -396,9 +399,9 @@ class _SettingsMenuRowState<T> extends State<SettingsMenuRow<T>> {
       child: InkWell(
         onTap: enabled ? _open : null,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 24),
+            constraints: const BoxConstraints(minHeight: 32),
             child: Row(
               children: [
                 Expanded(
@@ -418,63 +421,147 @@ class _SettingsMenuRowState<T> extends State<SettingsMenuRow<T>> {
                     alignment: Alignment.centerRight,
                     child:
                         widget.valueIcon ??
-                        LayoutBuilder(
-                          builder: (context, constraints) {
-                            final style = settingsTextStyle(
-                              context,
-                              widget.nativePickerStyle ? 17 : 14,
-                              color: widget.nativePickerStyle
-                                  ? scheme.onSurface
-                                  : scheme.onSurfaceVariant,
-                            );
-                            final scaler = MediaQuery.textScalerOf(context);
-                            final painter = TextPainter(
-                              text: TextSpan(
-                                text: widget.valueLabel,
-                                style: DefaultTextStyle.of(
-                                  context,
-                                ).style.merge(style),
-                              ),
-                              textDirection: Directionality.of(context),
-                              textScaler: scaler,
-                              maxLines: 1,
-                            )..layout();
-                            final fit = painter.width == 0
-                                ? 1.0
-                                : (constraints.maxWidth / painter.width).clamp(
-                                    .85,
-                                    1.0,
-                                  );
-                            painter.dispose();
-                            return Text(
-                              widget.valueLabel,
-                              textAlign: TextAlign.right,
-                              maxLines: 1,
-                              softWrap: false,
-                              overflow: TextOverflow.ellipsis,
-                              textScaler: fit == 1
-                                  ? scaler
-                                  : TextScaler.linear(
-                                      scaler.scale(14) * fit / 14,
-                                    ),
-                              style: style,
-                            );
-                          },
+                        // The value sits in a small glass capsule, the way
+                        // a pop-up button looks on iOS.
+                        DjlControlSurface(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 6, 10, 6),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Flexible(
+                                  child: LayoutBuilder(
+                                    builder: (context, constraints) {
+                                      final style = settingsTextStyle(
+                                        context,
+                                        widget.nativePickerStyle ? 17 : 14,
+                                        weight: FontWeight.w500,
+                                        color: scheme.onSurface,
+                                      );
+                                      final scaler = MediaQuery.textScalerOf(
+                                        context,
+                                      );
+                                      final painter = TextPainter(
+                                        text: TextSpan(
+                                          text: widget.valueLabel,
+                                          style: DefaultTextStyle.of(
+                                            context,
+                                          ).style.merge(style),
+                                        ),
+                                        textDirection: Directionality.of(
+                                          context,
+                                        ),
+                                        textScaler: scaler,
+                                        maxLines: 1,
+                                      )..layout();
+                                      final fit = painter.width == 0
+                                          ? 1.0
+                                          : (constraints.maxWidth /
+                                                    painter.width)
+                                                .clamp(.85, 1.0);
+                                      painter.dispose();
+                                      return Text(
+                                        widget.valueLabel,
+                                        textAlign: TextAlign.right,
+                                        maxLines: 1,
+                                        softWrap: false,
+                                        overflow: TextOverflow.ellipsis,
+                                        textScaler: fit == 1
+                                            ? scaler
+                                            : TextScaler.linear(
+                                                scaler.scale(14) * fit / 14,
+                                              ),
+                                        style: style,
+                                      );
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                Icon(
+                                  DjlIcons.expandVertical,
+                                  size: widget.nativePickerStyle ? 14 : 10,
+                                  color: widget.nativePickerStyle
+                                      ? scheme.onSurface
+                                      : scheme.onSurfaceVariant,
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                   ),
                 ),
-                if (widget.valueIcon == null) ...[
-                  const SizedBox(width: 4),
-                  Icon(
-                    DjlIcons.expandVertical,
-                    size: widget.nativePickerStyle ? 14 : 10,
-                    color: widget.nativePickerStyle
-                        ? scheme.onSurface
-                        : scheme.onSurfaceVariant,
-                  ),
-                ],
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A setting that is on or off: its name, an optional line under it, and a
+/// liquid glass switch. Tapping anywhere on the row flips it.
+class SettingsSwitchRow extends StatelessWidget {
+  const SettingsSwitchRow({
+    super.key,
+    required this.title,
+    required this.value,
+    required this.onChanged,
+    this.subtitle,
+  });
+  final String title;
+  final String? subtitle;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final enabled = onChanged != null;
+    return MergeSemantics(
+      child: InkWell(
+        onTap: enabled
+            ? () {
+                DjlHaptics.selection();
+                onChanged!(!value);
+              }
+            : null,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 14, 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: settingsTextStyle(
+                        context,
+                        15,
+                        color: enabled
+                            ? scheme.onSurface
+                            : scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        subtitle!,
+                        style: settingsTextStyle(
+                          context,
+                          12,
+                          color: scheme.onSurfaceVariant,
+                        ).copyWith(height: 1.35),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              DjlSwitch(value: value, onChanged: onChanged),
+            ],
           ),
         ),
       ),

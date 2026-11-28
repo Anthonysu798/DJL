@@ -325,7 +325,7 @@ function toolItemFromActivity(activity) {
       type: "mcpToolCall",
       status,
       server: stringValue(data.server),
-      tool: stringValue(data.tool),
+      tool: stringValue(data.tool) || stringValue(data.toolName),
       arguments: data.arguments ?? {},
       ...(data.result != null ? { result: data.result } : {}),
       ...(data.error != null ? { error: data.error } : {}),

@@ -35,7 +35,10 @@ class AgentAvatar extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: colors.surfaceRaised,
+        // White in light, like the rest of the light theme.
+        color: Theme.of(context).brightness == Brightness.dark
+            ? colors.surfaceRaised
+            : colors.surface,
         shape: BoxShape.circle,
         border: Border.all(color: colors.hairline),
       ),

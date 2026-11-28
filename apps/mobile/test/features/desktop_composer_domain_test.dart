@@ -48,7 +48,7 @@ void main() {
         [
           {
             'type': 'text',
-            'text': 'inspect @my folder/a.dart.bak\n\n@my folder/a.dart',
+            'text': 'inspect @my folder/a.dart.bak\n\n@"my folder/a.dart"',
           },
         ],
       );
@@ -140,4 +140,56 @@ void main() {
       expect(desktopImageSource(parts.last as Map), '/desktop/image.jpg');
     },
   );
+
+  test(
+    'skill tokens use the provider prefix and survive a JSON round trip',
+    () {
+      const context = DesktopComposerContext(
+        kind: DesktopContextKind.skill,
+        id: 'deploy',
+        name: 'deploy',
+        path: '/s/deploy',
+        skillPrefix: '/skill:',
+      );
+      expect(context.token, '/skill:deploy');
+      final copy = DesktopComposerContext.fromJson(context.toJson());
+      expect(copy.token, '/skill:deploy');
+      expect(copy.skillPrefix, '/skill:');
+    },
+  );
+
+  test(
+    'quoted mention tokens are found in the text and not appended twice',
+    () {
+      final draft = DesktopComposerDraft(
+        text: 'run @"mcp:DJL Work Tools (djl/multipost)" now',
+        contexts: const [
+          DesktopComposerContext(
+            kind: DesktopContextKind.plugin,
+            id: 'mcp',
+            name: 'mcp:DJL Work Tools (djl/multipost)',
+            path: 'plugin://djl-mcp/x/y',
+          ),
+        ],
+      );
+      final text = draft.input().firstWhere((item) => item['type'] == 'text');
+      expect(text['text'], 'run @"mcp:DJL Work Tools (djl/multipost)" now');
+    },
+  );
+
+  test(r'legacy $ skill tokens still count as present', () {
+    final draft = DesktopComposerDraft(
+      text: r'$deploy go',
+      contexts: const [
+        DesktopComposerContext(
+          kind: DesktopContextKind.skill,
+          id: 'deploy',
+          name: 'deploy',
+          path: '/s/deploy',
+        ),
+      ],
+    );
+    final text = draft.input().firstWhere((item) => item['type'] == 'text');
+    expect(text['text'], r'$deploy go');
+  });
 }

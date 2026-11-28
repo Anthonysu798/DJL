@@ -1693,6 +1693,7 @@ test("Electron adapter serves fuzzy file search from desktop workspace search", 
     fileName: "app.ts",
     score: 1000,
     indices: null,
+    kind: "file",
   });
   assert.ok(response.result.files[0].score > response.result.files[1].score);
   transport.shutdown();
@@ -2029,4 +2030,635 @@ test("chat terminals use the project directory when no worktree is set", async (
   } finally {
     transport.shutdown();
   }
+});
+
+function usageHandlers(overrides = {}) {
+  return {
+    "server.listProviderUsage": () => [
+      {
+        provider: "codex",
+        status: "ok",
+        planName: "Pro",
+        source: "codex-wham-usage",
+        usageLines: [{ label: "Credits", value: "$12" }],
+        limits: [{ window: "Weekly", usedPercent: 40 }],
+      },
+      { provider: "claudeAgent", status: "needs-auth", source: "s", usageLines: [], limits: [] },
+    ],
+    "server.getConfig": () => ({
+      providers: [
+        {
+          provider: "claudeAgent",
+          status: "ready",
+          available: true,
+          authStatus: "authenticated",
+          authLabel: "Max",
+          binaryPath: "/secret/bin",
+        },
+      ],
+    }),
+    "cliAccounts.list": () => ({
+      accounts: [{ id: "a1", provider: "codex", name: "work", active: false, status: "signedOut" }],
+    }),
+    "cliAccounts.usage": () => ({
+      usage: [{ accountId: "a1", provider: "codex", snapshot: null }],
+    }),
+    "server.getSettings": () => ({
+      cliAccounts: {
+        accounts: [{ id: "a1", provider: "codex", name: "work", dir: "/secret" }],
+        active: { codex: "a1" },
+        autoSwitch: true,
+      },
+    }),
+    "harnesses.listAccounts": () => ({ accounts: [{ harness: "cursor", status: "signedIn" }] }),
+    "codingPlans.list": () => ({ plans: [{ planId: "glm", connected: true, keyHint: "abcd" }] }),
+    "cloud.getStatus": () => ({ signedIn: false }),
+    ...overrides,
+  };
+}
+
+test("djl/usage/read returns every usage source the desktop popover uses", async () => {
+  const handlers = usageHandlers();
+  const { transport, outbound } = createDiscoveryTransport(handlers);
+  transport.send(JSON.stringify({ id: "u", method: "djl/usage/read", params: {} }));
+  await flushMicrotasks();
+  const result = outbound.find((m) => m.id === "u").result;
+  assert.deepEqual(result.providerUsage, handlers["server.listProviderUsage"]());
+  // The shared test wrapper answers server.getConfig itself.
+  assert.deepEqual(
+    result.providerStatuses,
+    ["opencode", "codex"].map((provider) => ({
+      provider,
+      available: true,
+      authStatus: "authenticated",
+    })),
+  );
+  assert.equal(result.cliAccounts[0].id, "a1");
+  assert.equal(result.cliAccountUsage[0].accountId, "a1");
+  assert.deepEqual(result.cliAccountSettings, {
+    accounts: [{ id: "a1", provider: "codex", name: "work" }],
+    active: { codex: "a1" },
+    autoSwitch: true,
+  });
+  assert.deepEqual(result.harnessAccounts, [{ harness: "cursor", status: "signedIn" }]);
+  assert.deepEqual(result.codingPlans, [{ planId: "glm", connected: true }]);
+  assert.deepEqual(result.cloud, { signedIn: false });
+  assert.deepEqual(result.errors, {});
+  transport.shutdown();
+});
+
+test("djl/usage/read passes forceRefresh to provider and account usage", async () => {
+  const { fake, transport } = createDiscoveryTransport(usageHandlers());
+  transport.send(
+    JSON.stringify({ id: "u", method: "djl/usage/read", params: { forceRefresh: true } }),
+  );
+  await flushMicrotasks();
+  for (const tag of ["server.listProviderUsage", "cliAccounts.usage"])
+    assert.equal(fake.requests.find((r) => r.tag === tag).payload.forceRefresh, true, tag);
+  transport.shutdown();
+});
+
+test("djl/usage/read keeps the other sources when one fails", async () => {
+  const { transport, outbound } = createDiscoveryTransport(
+    usageHandlers({
+      "codingPlans.list": () => {
+        throw new Error("boom");
+      },
+    }),
+  );
+  transport.send(JSON.stringify({ id: "u", method: "djl/usage/read", params: {} }));
+  await flushMicrotasks();
+  const result = outbound.find((m) => m.id === "u").result;
+  assert.equal(result.codingPlans, null);
+  assert.equal(result.errors.codingPlans, "boom");
+  assert.ok(Array.isArray(result.providerUsage));
+  transport.shutdown();
+});
+
+test("djl/usage/read returns the newest live rate-limit activities", async () => {
+  const { transport, outbound } = createDiscoveryTransport(
+    usageHandlers({
+      "orchestration.getSnapshot": () => ({
+        snapshotSequence: 1,
+        projects: [],
+        threads: [
+          {
+            id: "t1",
+            activities: [
+              {
+                kind: "account.rate-limits.updated",
+                createdAt: "2026-11-27T01:00:00Z",
+                payload: { a: 1 },
+              },
+              { kind: "tool.updated", createdAt: "2026-11-27T05:00:00Z", payload: {} },
+            ],
+          },
+          {
+            id: "t2",
+            activities: [
+              {
+                kind: "account.rate-limited",
+                createdAt: "2026-11-27T03:00:00Z",
+                payload: { b: 2 },
+              },
+            ],
+          },
+        ],
+      }),
+    }),
+  );
+  transport.send(JSON.stringify({ id: "u", method: "djl/usage/read", params: {} }));
+  await flushMicrotasks();
+  assert.deepEqual(outbound.find((m) => m.id === "u").result.liveRateLimitActivities, [
+    { kind: "account.rate-limited", createdAt: "2026-11-27T03:00:00Z", payload: { b: 2 } },
+    { kind: "account.rate-limits.updated", createdAt: "2026-11-27T01:00:00Z", payload: { a: 1 } },
+  ]);
+  transport.shutdown();
+});
+
+test("initialize advertises djlUsage", async () => {
+  const { transport, outbound } = createDiscoveryTransport({});
+  transport.send(JSON.stringify({ id: "i", method: "initialize", params: {} }));
+  await flushMicrotasks();
+  assert.equal(outbound.find((m) => m.id === "i").result.capabilities.djlUsage, true);
+  transport.shutdown();
+});
+
+function createOptionsTransport(handlers, options = {}) {
+  const fake = createStreamingBackend(snapshot);
+  const originalRequest = fake.backend.request;
+  fake.backend.request = async (tag, payload) => {
+    if (handlers[tag]) {
+      fake.requests.push({ tag, payload });
+      return handlers[tag](payload);
+    }
+    return originalRequest(tag, payload);
+  };
+  const transport = createElectronAppServerTransport({
+    endpoint: "ws://electron.test/ws",
+    backend: fake.backend,
+    ...options,
+  });
+  const outbound = [];
+  transport.onMessage((raw) => outbound.push(JSON.parse(raw)));
+  async function call(method, params) {
+    const id = `r-${outbound.length}-${method}`;
+    transport.send(JSON.stringify({ id, method, params }));
+    await flushMicrotasks();
+    return outbound.find((m) => m.id === id);
+  }
+  return { fake, transport, outbound, call };
+}
+
+test("djl/accounts/setActive forwards provider and id to cliAccounts.setActive", async () => {
+  const accounts = [{ id: "work", provider: "codex", active: true }];
+  const { fake, transport, call } = createOptionsTransport({
+    "cliAccounts.setActive": () => ({ accounts }),
+  });
+  const response = await call("djl/accounts/setActive", { provider: "codex", id: "work" });
+  assert.deepEqual(fake.requests.find((r) => r.tag === "cliAccounts.setActive").payload, {
+    provider: "codex",
+    id: "work",
+  });
+  assert.deepEqual(response.result, { accounts });
+  transport.shutdown();
+});
+
+test("djl/accounts/setActive refuses an unknown provider or a malformed id", async () => {
+  const { fake, transport, call } = createOptionsTransport({
+    "cliAccounts.setActive": () => ({ accounts: [] }),
+  });
+  for (const params of [
+    { provider: "cursor", id: "x" },
+    { provider: "codex", id: "../x" },
+  ]) {
+    const response = await call("djl/accounts/setActive", params);
+    assert.ok(response.error, JSON.stringify(params));
+  }
+  assert.equal(fake.requests.filter((r) => r.tag === "cliAccounts.setActive").length, 0);
+  transport.shutdown();
+});
+
+test("djl/accounts/setActive reports the desktop's refusal", async () => {
+  const { transport, call } = createOptionsTransport({
+    "cliAccounts.setActive": () => {
+      throw new Error("That account no longer exists.");
+    },
+  });
+  const response = await call("djl/accounts/setActive", { provider: "codex", id: "gone" });
+  assert.equal(response.error.message, "That account no longer exists.");
+  transport.shutdown();
+});
+
+function workspaceSnapshot() {
+  return {
+    snapshotSequence: 1,
+    projects: [
+      { id: "pa", workspaceRoot: "/a" },
+      { id: "pb", workspaceRoot: "/b" },
+    ],
+    threads: [
+      {
+        id: "a-old",
+        projectId: "pa",
+        updatedAt: "2026-11-01T00:00:00Z",
+        messages: [],
+        activities: [],
+      },
+      {
+        id: "a-new",
+        projectId: "pa",
+        updatedAt: "2026-11-20T00:00:00Z",
+        messages: [],
+        activities: [],
+      },
+      {
+        id: "b-1",
+        projectId: "pb",
+        updatedAt: "2026-11-25T00:00:00Z",
+        messages: [],
+        activities: [],
+      },
+    ],
+  };
+}
+
+test("openScreen sends an AI account sign-in to the desktop", async () => {
+  const calls = [];
+  const { transport, call } = createOptionsTransport(
+    {},
+    { openScreen: (request) => calls.push(request) },
+  );
+  const response = await call("djl/desktop/openScreen", {
+    screen: "aiAccountSignIn",
+    provider: "codex",
+    accountId: "work",
+  });
+  assert.deepEqual(calls, [{ screen: "aiAccountSignIn", provider: "codex", accountId: "work" }]);
+  assert.deepEqual(response.result, { opened: true });
+  transport.shutdown();
+});
+
+test("openScreen opens MultiPost accounts on the newest chat of that workspace", async () => {
+  const calls = [];
+  const { transport, call } = createOptionsTransport(
+    { "orchestration.getSnapshot": () => workspaceSnapshot() },
+    { openScreen: (request) => calls.push(request) },
+  );
+  const response = await call("djl/desktop/openScreen", {
+    screen: "multipostAccounts",
+    workspaceRoot: "/a",
+  });
+  assert.deepEqual(calls, [{ screen: "multipostAccounts", threadId: "a-new" }]);
+  assert.deepEqual(response.result, { opened: true });
+  transport.shutdown();
+});
+
+test("openScreen answers opened false without a desktop or a thread", async () => {
+  const bare = createOptionsTransport({});
+  assert.deepEqual(
+    (await bare.call("djl/desktop/openScreen", { screen: "aiAccountSignIn", provider: "codex" }))
+      .result,
+    { opened: false },
+  );
+  bare.transport.shutdown();
+  const calls = [];
+  const { transport, call } = createOptionsTransport(
+    { "orchestration.getSnapshot": () => workspaceSnapshot() },
+    { openScreen: (request) => calls.push(request) },
+  );
+  const response = await call("djl/desktop/openScreen", {
+    screen: "multipostAccounts",
+    workspaceRoot: "/none",
+  });
+  assert.deepEqual(response.result, { opened: false });
+  assert.deepEqual(calls, []);
+  transport.shutdown();
+});
+
+test("openScreen refuses unknown screens and malformed values", async () => {
+  const calls = [];
+  const { transport, call } = createOptionsTransport(
+    {},
+    { openScreen: (request) => calls.push(request) },
+  );
+  for (const params of [
+    { screen: "settings" },
+    { screen: "aiAccountSignIn" },
+    { screen: "aiAccountSignIn", provider: "a b" },
+    { screen: "aiAccountSignIn", provider: "codex", accountId: "../x" },
+  ]) {
+    const response = await call("djl/desktop/openScreen", params);
+    assert.ok(response.error, JSON.stringify(params));
+  }
+  assert.deepEqual(calls, []);
+  transport.shutdown();
+});
+
+test("a guest gateway refuses usage, accounts and openScreen", async () => {
+  const { parseGuestScope } = require("../src/guest-scope");
+  const calls = [];
+  const { fake, transport, call } = createOptionsTransport(usageHandlers(), {
+    openScreen: (request) => calls.push(request),
+    guestScope: parseGuestScope({
+      guestId: "abcdefgh",
+      groupId: "g",
+      threadId: "t",
+      role: "chat",
+      name: "n",
+    }),
+  });
+  for (const method of ["djl/usage/read", "djl/accounts/setActive", "djl/desktop/openScreen"]) {
+    const response = await call(method, { provider: "codex", id: "x", screen: "aiAccountSignIn" });
+    assert.equal(response.error.message, "This is not available to guests.", method);
+  }
+  assert.equal(
+    fake.requests.filter(
+      (r) => r.tag.startsWith("cliAccounts.") || r.tag === "server.listProviderUsage",
+    ).length,
+    0,
+  );
+  assert.deepEqual(calls, []);
+  transport.shutdown();
+});
+
+async function startPhoneTurn(input) {
+  const fake = createStreamingBackend(snapshot);
+  const transport = createElectronAppServerTransport({
+    endpoint: "ws://electron.test/ws",
+    backend: fake.backend,
+  });
+  const outbound = [];
+  transport.onMessage((raw) => outbound.push(JSON.parse(raw)));
+  transport.send(
+    JSON.stringify({
+      id: "phone-turn",
+      method: "turn/start",
+      params: { threadId: "electron-thread", input },
+    }),
+  );
+  await flushMicrotasks();
+  const dispatched = fake.requests.find((r) => r.tag === "orchestration.dispatchCommand");
+  transport.shutdown();
+  return {
+    message: dispatched?.payload?.message,
+    response: outbound.find((m) => m.id === "phone-turn"),
+    dispatched,
+  };
+}
+
+test("phone skill and mention items reach the turn as message skills and mentions", async () => {
+  const { message } = await startPhoneTurn([
+    { type: "text", text: "/deploy @GitHub go" },
+    { type: "skill", id: "deploy", name: "deploy", path: "/s/deploy/SKILL.md" },
+    { type: "skill", id: "nopath", name: "nopath" },
+    { type: "mention", name: "GitHub", path: "plugin://GitHub@codex" },
+    { type: "mention", name: "GitHub", path: "plugin://GitHub@codex" },
+  ]);
+  assert.equal(message.text, "/deploy @GitHub go");
+  assert.deepEqual(message.skills, [{ name: "deploy", path: "/s/deploy/SKILL.md" }]);
+  assert.deepEqual(message.mentions, [{ name: "GitHub", path: "plugin://GitHub@codex" }]);
+  assert.deepEqual(message.attachments, []);
+});
+
+test("phone images become upload attachments instead of being dropped", async () => {
+  const { message } = await startPhoneTurn([
+    { type: "text", text: "look" },
+    { type: "image", url: "data:image/png;base64,iVBORw0KGgo=" },
+    { type: "image", image_url: "data:image/jpeg;base64,/9j/" },
+  ]);
+  assert.deepEqual(message.attachments, [
+    {
+      type: "image",
+      name: "image-1.png",
+      mimeType: "image/png",
+      sizeBytes: 8,
+      dataUrl: "data:image/png;base64,iVBORw0KGgo=",
+    },
+    {
+      type: "image",
+      name: "image-2.jpg",
+      mimeType: "image/jpeg",
+      sizeBytes: 3,
+      dataUrl: "data:image/jpeg;base64,/9j/",
+    },
+  ]);
+  assert.equal("skills" in message, false);
+  assert.equal("mentions" in message, false);
+});
+
+test("an image-only phone message is sent", async () => {
+  const { message } = await startPhoneTurn([
+    { type: "image", url: "data:image/png;base64,iVBORw0KGgo=" },
+  ]);
+  assert.equal(message.text, "");
+  assert.equal(message.attachments.length, 1);
+});
+
+test("a malformed phone image is refused, not dropped", async () => {
+  const { response, dispatched } = await startPhoneTurn([
+    { type: "text", text: "x" },
+    { type: "image", url: "https://example.test/a.png" },
+  ]);
+  assert.equal(response.error.message, "Invalid image attachment.");
+  assert.equal(dispatched, undefined);
+});
+
+test("initialize advertises the composer catalog", async () => {
+  const { transport, call } = createOptionsTransport({});
+  const response = await call("initialize", {});
+  assert.equal(response.result.capabilities.djlComposerCatalog, true);
+  assert.equal(response.result.capabilities.djlGroups, true);
+  transport.shutdown();
+});
+
+test("djl/composer/catalog resolves provider and cwd from the thread", async () => {
+  const { fake, transport, call } = createOptionsTransport({
+    "provider.getComposerCapabilities": () => ({}),
+  });
+  const response = await call("djl/composer/catalog", { threadId: "electron-thread" });
+  assert.deepEqual(
+    fake.requests.find((r) => r.tag === "provider.getComposerCapabilities").payload,
+    { provider: "opencode" },
+  );
+  assert.equal(response.result.cwd, PROJECT_WORKSPACE_ROOT);
+  transport.shutdown();
+
+  const worktree = structuredClone(snapshot);
+  worktree.threads[0].worktreePath = "/wt";
+  const other = createOptionsTransport({
+    "orchestration.getSnapshot": () => worktree,
+    "provider.getComposerCapabilities": () => ({}),
+  });
+  const again = await other.call("djl/composer/catalog", { threadId: "electron-thread" });
+  assert.equal(again.result.cwd, "/wt");
+  other.transport.shutdown();
+});
+
+test("djl/composer/catalog without a thread needs a provider", async () => {
+  const { transport, call } = createOptionsTransport({
+    "provider.getComposerCapabilities": () => ({}),
+  });
+  const missing = await call("djl/composer/catalog", {});
+  assert.equal(missing.error.message, "Choose a model before using the picker.");
+  const ok = await call("djl/composer/catalog", { provider: "codex", cwd: "/a" });
+  assert.equal(ok.result.provider, "codex");
+  assert.equal(ok.result.cwd, "/a");
+  transport.shutdown();
+});
+
+test("fuzzy file search includes folders when the phone asks", async () => {
+  const { fake, transport, call } = createOptionsTransport({
+    "projects.searchEntries": () => ({
+      entries: [
+        { path: "docs", kind: "directory" },
+        { path: "docs/a.md", kind: "file" },
+      ],
+    }),
+  });
+  const response = await call("fuzzyFileSearch", {
+    query: "doc",
+    roots: ["/work"],
+    includeFolders: true,
+  });
+  const payload = fake.requests.find((r) => r.tag === "projects.searchEntries").payload;
+  assert.equal("kind" in payload, false);
+  assert.deepEqual(
+    response.result.files.map((file) => [file.path, file.kind]),
+    [
+      ["docs", "directory"],
+      ["docs/a.md", "file"],
+    ],
+  );
+  transport.shutdown();
+});
+
+test("initialize advertises MultiPost support", async () => {
+  const { transport, call } = createOptionsTransport({});
+  const response = await call("initialize", {});
+  assert.equal(response.result.capabilities.djlMultiPost, true);
+  transport.shutdown();
+});
+
+test("unknown djl/multipost methods are refused like any other", async () => {
+  const { transport, call } = createOptionsTransport({});
+  const response = await call("djl/multipost/removeAccount", { threadId: "t" });
+  assert.equal(
+    response.error.message,
+    "DJL Electron does not support remote method: djl/multipost/removeAccount",
+  );
+  transport.shutdown();
+});
+
+test("initialize advertises staged photo uploads", async () => {
+  const { transport, call } = createOptionsTransport({});
+  const response = await call("initialize", {});
+  assert.equal(response.result.capabilities.djlAttachments, true);
+  transport.shutdown();
+});
+
+test("a staged photo replaces its djl-attachment reference in turn/start, once", async () => {
+  const { fake, transport, call } = createOptionsTransport({});
+  const bytes = Buffer.from("staged photo");
+  const staged = await call("djl/attachments/upload", {
+    uploadId: "phone-photo-1",
+    mimeType: "image/jpeg",
+    sizeBytes: bytes.length,
+    offset: 0,
+    data: bytes.toString("base64"),
+    final: true,
+  });
+  const attachmentId = staged.result.attachmentId;
+  assert.equal(typeof attachmentId, "string");
+  const turn = await call("turn/start", {
+    threadId: "electron-thread",
+    input: [
+      { type: "image", url: `djl-attachment:${attachmentId}` },
+      { type: "text", text: "look" },
+    ],
+  });
+  assert.equal(turn.error, undefined);
+  const dispatched = fake.requests.find((r) => r.tag === "orchestration.dispatchCommand");
+  assert.deepEqual(dispatched.payload.message.attachments, [
+    {
+      type: "image",
+      name: "image-1.jpg",
+      mimeType: "image/jpeg",
+      sizeBytes: bytes.length,
+      dataUrl: `data:image/jpeg;base64,${bytes.toString("base64")}`,
+    },
+  ]);
+  const again = await call("turn/start", {
+    threadId: "electron-thread",
+    input: [{ type: "image", url: `djl-attachment:${attachmentId}` }],
+  });
+  assert.equal(again.error.message, "A photo expired before it was sent. Attach it again.");
+  assert.equal(fake.requests.filter((r) => r.tag === "orchestration.dispatchCommand").length, 1);
+  transport.shutdown();
+});
+
+test("turn/steer resolves staged photos too", async () => {
+  const runningSnapshot = structuredClone(snapshot);
+  runningSnapshot.threads[0].session = { activeTurnId: "turn-live" };
+  const { fake, transport, call } = createOptionsTransport({
+    "orchestration.getSnapshot": () => runningSnapshot,
+  });
+  const staged = await call("djl/attachments/upload", {
+    uploadId: "phone-photo-2",
+    mimeType: "image/png",
+    sizeBytes: 3,
+    offset: 0,
+    data: "YWJj",
+    final: true,
+  });
+  const steer = await call("turn/steer", {
+    threadId: "electron-thread",
+    expectedTurnId: "turn-live",
+    input: [{ type: "image", image_url: `djl-attachment:${staged.result.attachmentId}` }],
+  });
+  assert.equal(steer.error, undefined);
+  const dispatched = fake.requests.find((r) => r.tag === "orchestration.dispatchCommand");
+  assert.equal(dispatched.payload.dispatchMode, "steer");
+  assert.equal(dispatched.payload.message.attachments[0].dataUrl, "data:image/png;base64,YWJj");
+  transport.shutdown();
+});
+
+test("a turn naming an unknown staged photo is refused, not sent", async () => {
+  const { fake, transport, call } = createOptionsTransport({});
+  const response = await call("turn/start", {
+    threadId: "electron-thread",
+    input: [
+      { type: "text", text: "x" },
+      { type: "image", url: "djl-attachment:missing" },
+    ],
+  });
+  assert.equal(response.error.message, "A photo expired before it was sent. Attach it again.");
+  assert.equal(fake.requests.filter((r) => r.tag === "orchestration.dispatchCommand").length, 0);
+  transport.shutdown();
+});
+
+test("a guest gateway refuses staged photo uploads", async () => {
+  const { parseGuestScope } = require("../src/guest-scope");
+  const { transport, call } = createOptionsTransport(
+    {},
+    {
+      guestScope: parseGuestScope({
+        guestId: "abcdefgh",
+        groupId: "g",
+        threadId: "t",
+        role: "chat",
+        name: "n",
+      }),
+    },
+  );
+  const response = await call("djl/attachments/upload", {
+    uploadId: "u",
+    mimeType: "image/jpeg",
+    sizeBytes: 3,
+    offset: 0,
+    data: "YWJj",
+    final: true,
+  });
+  assert.equal(response.error.message, "This is not available to guests.");
+  transport.shutdown();
 });

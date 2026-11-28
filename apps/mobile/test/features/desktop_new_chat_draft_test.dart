@@ -21,6 +21,7 @@ import 'cloud_deep_links_test.dart' show client;
 import 'desktop_composer_widget_test.dart'
     show DelayedComposerCreationTransport;
 import 'desktop_recovery_test.dart' show RecoveryMemoryStore;
+import 'desktop_overview_test.dart' show chooseOverviewScope;
 import 'desktop_root_routing_test.dart' show savedPair;
 
 const projectPath = '/Users/mac/Projects/Exact opaque folder';
@@ -152,10 +153,7 @@ Future<void> enterDraft(
   await tester.pumpWidget(MaterialApp(home: PairingPage(controller: desktop)));
   await tester.pumpAndSettle();
   acknowledgeOverviewSetup(desktop.transport as DraftTransport);
-  if (project) {
-    await tester.tap(find.text('Projects'));
-    await tester.pumpAndSettle();
-  }
+  if (project) await chooseOverviewScope(tester, 'Projects');
   final folder = desktopConversationPathLabel(projectPath);
   final entry = project
       ? find.byTooltip('New chat in $folder')

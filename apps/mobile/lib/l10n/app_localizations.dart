@@ -272,7 +272,7 @@ abstract class AppLocalizations {
   /// No description provided for @appRestoreMacsFailed.
   ///
   /// In en, this message translates to:
-  /// **'Could not restore saved Macs. Unlock your device and retry.'**
+  /// **'Could not restore saved computers. Unlock your device and retry.'**
   String get appRestoreMacsFailed;
 
   /// No description provided for @appLinkedConversationFailed.
@@ -974,7 +974,7 @@ abstract class AppLocalizations {
   /// No description provided for @gitConnectCodexModel.
   ///
   /// In en, this message translates to:
-  /// **'Connect a Codex model on your Mac to generate commit messages and PR drafts.'**
+  /// **'Connect a Codex model on your computer to generate commit messages and PR drafts.'**
   String get gitConnectCodexModel;
 
   /// No description provided for @gitChangedFilesCount.
@@ -1551,89 +1551,11 @@ abstract class AppLocalizations {
   /// **'Image preview unavailable'**
   String get chatUiImagePreviewUnavailable;
 
-  /// No description provided for @chatUiContextSkills.
-  ///
-  /// In en, this message translates to:
-  /// **'Skills'**
-  String get chatUiContextSkills;
-
-  /// No description provided for @chatUiContextPlugins.
-  ///
-  /// In en, this message translates to:
-  /// **'Plugins'**
-  String get chatUiContextPlugins;
-
-  /// No description provided for @chatUiContextFiles.
-  ///
-  /// In en, this message translates to:
-  /// **'Files'**
-  String get chatUiContextFiles;
-
-  /// kind is the Skills/Plugins/Files label
-  ///
-  /// In en, this message translates to:
-  /// **'{kind} are not supported by this desktop runtime.'**
-  String chatUiContextUnsupported(String kind);
-
-  /// No description provided for @chatUiContextStale.
-  ///
-  /// In en, this message translates to:
-  /// **'The conversation changed. Reopen the context picker.'**
-  String get chatUiContextStale;
-
-  /// No description provided for @chatUiContextRetry.
-  ///
-  /// In en, this message translates to:
-  /// **'Retry discovery'**
-  String get chatUiContextRetry;
-
-  /// No description provided for @chatUiContextSearchFilesIn.
-  ///
-  /// In en, this message translates to:
-  /// **'Search files in {path}'**
-  String chatUiContextSearchFilesIn(String path);
-
-  /// No description provided for @chatUiContextSelectFolder.
-  ///
-  /// In en, this message translates to:
-  /// **'Select a project folder to search desktop files.'**
-  String get chatUiContextSelectFolder;
-
-  /// kind is the lowercased Skills/Plugins/Files label
-  ///
-  /// In en, this message translates to:
-  /// **'No {kind} found.'**
-  String chatUiContextNoneFound(String kind);
-
   /// No description provided for @chatUiAddDesktopContext.
   ///
   /// In en, this message translates to:
   /// **'Add desktop context'**
   String get chatUiAddDesktopContext;
-
-  /// No description provided for @chatUiContextSearchFiles.
-  ///
-  /// In en, this message translates to:
-  /// **'Search files on your desktop'**
-  String get chatUiContextSearchFiles;
-
-  /// kind is the lowercased Skills/Plugins label
-  ///
-  /// In en, this message translates to:
-  /// **'Search {kind}'**
-  String chatUiContextSearchKind(String kind);
-
-  /// No description provided for @chatUiContextDisabled.
-  ///
-  /// In en, this message translates to:
-  /// **'Disabled on desktop'**
-  String get chatUiContextDisabled;
-
-  /// No description provided for @chatUiContextOnDesktop.
-  ///
-  /// In en, this message translates to:
-  /// **'On paired desktop'**
-  String get chatUiContextOnDesktop;
 
   /// No description provided for @chatUiEmptyGeneralTitle.
   ///
@@ -1662,7 +1584,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatUiEncryptedCaption.
   ///
   /// In en, this message translates to:
-  /// **'Chats are End-to-end encrypted'**
+  /// **'Chats with your computer are end-to-end encrypted'**
   String get chatUiEncryptedCaption;
 
   /// No description provided for @chatUiUserMessage.
@@ -1785,29 +1707,11 @@ abstract class AppLocalizations {
   /// **'Refresh models'**
   String get chatUiRefreshModels;
 
-  /// No description provided for @chatUiProviderAndModel.
-  ///
-  /// In en, this message translates to:
-  /// **'Provider & model'**
-  String get chatUiProviderAndModel;
-
   /// No description provided for @chatUiDone.
   ///
   /// In en, this message translates to:
   /// **'Done'**
   String get chatUiDone;
-
-  /// No description provided for @chatUiAllProviders.
-  ///
-  /// In en, this message translates to:
-  /// **'All providers'**
-  String get chatUiAllProviders;
-
-  /// No description provided for @chatUiModelsConnectionChanged.
-  ///
-  /// In en, this message translates to:
-  /// **'Connection changed. Reopen model selection.'**
-  String get chatUiModelsConnectionChanged;
 
   /// No description provided for @chatUiLoadingModels.
   ///
@@ -1974,7 +1878,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatUiMenuYourMac.
   ///
   /// In en, this message translates to:
-  /// **'Your Mac'**
+  /// **'Your computer'**
   String get chatUiMenuYourMac;
 
   /// No description provided for @chatUiMenuActiveChats.
@@ -2060,6 +1964,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Chats'**
   String get homeTabChats;
+
+  /// No description provided for @homeGreetingMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning'**
+  String get homeGreetingMorning;
+
+  /// No description provided for @homeGreetingAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon'**
+  String get homeGreetingAfternoon;
+
+  /// No description provided for @homeGreetingEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening'**
+  String get homeGreetingEvening;
 
   /// No description provided for @chatUiExpandAll.
   ///
@@ -2178,13 +2100,13 @@ abstract class AppLocalizations {
   /// No description provided for @chatUiNoStudioThreads.
   ///
   /// In en, this message translates to:
-  /// **'No Studio threads'**
+  /// **'No Work chats yet'**
   String get chatUiNoStudioThreads;
 
   /// No description provided for @chatUiNoProjectChats.
   ///
   /// In en, this message translates to:
-  /// **'No project chats'**
+  /// **'No Code chats yet'**
   String get chatUiNoProjectChats;
 
   /// No description provided for @desktopAttentionApproval.
@@ -2226,19 +2148,19 @@ abstract class AppLocalizations {
   /// No description provided for @desktopFailureSignIn.
   ///
   /// In en, this message translates to:
-  /// **'Sign in again on your Mac, then retry the run.'**
+  /// **'Sign in again on your computer, then retry the run.'**
   String get desktopFailureSignIn;
 
   /// No description provided for @desktopFailureTimeout.
   ///
   /// In en, this message translates to:
-  /// **'Check the Mac connection, then retry the run.'**
+  /// **'Check the computer connection, then retry the run.'**
   String get desktopFailureTimeout;
 
   /// No description provided for @desktopFailureNetwork.
   ///
   /// In en, this message translates to:
-  /// **'Check that the Mac and relay are online, then retry the run.'**
+  /// **'Check that the computer and relay are online, then retry the run.'**
   String get desktopFailureNetwork;
 
   /// No description provided for @desktopFailureCheck.
@@ -2298,13 +2220,13 @@ abstract class AppLocalizations {
   /// No description provided for @desktopScopeStudio.
   ///
   /// In en, this message translates to:
-  /// **'Studio'**
+  /// **'Work'**
   String get desktopScopeStudio;
 
   /// No description provided for @desktopScopeProjects.
   ///
   /// In en, this message translates to:
-  /// **'Projects'**
+  /// **'Code'**
   String get desktopScopeProjects;
 
   /// No description provided for @desktopNoProject.
@@ -2340,7 +2262,7 @@ abstract class AppLocalizations {
   /// No description provided for @desktopApproveForMeUnsupported.
   ///
   /// In en, this message translates to:
-  /// **'Approve for me is not supported by this runtime. Update Codex on your Mac and retry.'**
+  /// **'Approve for me is not supported by this runtime. Update Codex on your computer and retry.'**
   String get desktopApproveForMeUnsupported;
 
   /// No description provided for @desktopEnterChatName.
@@ -2520,25 +2442,25 @@ abstract class AppLocalizations {
   /// No description provided for @desktopSelectionClearUnconfirmed.
   ///
   /// In en, this message translates to:
-  /// **'Could not confirm the saved selection was cleared. Unlock your device and choose a saved Mac to recover.'**
+  /// **'Could not confirm the saved selection was cleared. Unlock your device and choose a saved computer to recover.'**
   String get desktopSelectionClearUnconfirmed;
 
   /// No description provided for @desktopLinkIdentityUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'The saved Mac identity for this link is unavailable. Open the chat from a verified Mac.'**
+  /// **'The saved computer identity for this link is unavailable. Open the chat from a verified computer.'**
   String get desktopLinkIdentityUnavailable;
 
   /// No description provided for @desktopChooseMatchingMac.
   ///
   /// In en, this message translates to:
-  /// **'Choose the saved Mac matching this link. Its verified identity must match.'**
+  /// **'Choose the saved computer matching this link. Its verified identity must match.'**
   String get desktopChooseMatchingMac;
 
   /// No description provided for @desktopWaitingForMac.
   ///
   /// In en, this message translates to:
-  /// **'Waiting for the selected Mac. Retry when it is available.'**
+  /// **'Waiting for the selected computer. Retry when it is available.'**
   String get desktopWaitingForMac;
 
   /// No description provided for @desktopLinkedConversationUnavailable.
@@ -2550,7 +2472,7 @@ abstract class AppLocalizations {
   /// No description provided for @desktopLinkedConversationLoadFailed.
   ///
   /// In en, this message translates to:
-  /// **'Could not load the linked conversation. Retry on the selected Mac.'**
+  /// **'Could not load the linked conversation. Retry on the selected computer.'**
   String get desktopLinkedConversationLoadFailed;
 
   /// No description provided for @desktopDevicePreferencesLoadFailed.
@@ -2574,7 +2496,7 @@ abstract class AppLocalizations {
   /// No description provided for @desktopStopRunsUnconfirmed.
   ///
   /// In en, this message translates to:
-  /// **'Stopping runs could not be confirmed; they may still be running on the other Mac.'**
+  /// **'Stopping runs could not be confirmed; they may still be running on the other computer.'**
   String get desktopStopRunsUnconfirmed;
 
   /// No description provided for @desktopPairingIdentityReadFailed.
@@ -2634,7 +2556,7 @@ abstract class AppLocalizations {
   /// No description provided for @desktopConnectMacWithModels.
   ///
   /// In en, this message translates to:
-  /// **'Connect a Mac with available models before creating a new chat.'**
+  /// **'Connect a computer with available models before creating a new chat.'**
   String get desktopConnectMacWithModels;
 
   /// No description provided for @desktopChatCreatedElsewhere.
@@ -2844,7 +2766,7 @@ abstract class AppLocalizations {
   /// No description provided for @desktopMacIdentityMismatch.
   ///
   /// In en, this message translates to:
-  /// **'The selected Mac identity did not match.'**
+  /// **'The selected computer identity did not match.'**
   String get desktopMacIdentityMismatch;
 
   /// No description provided for @desktopOfflineChatsOpenFailed.
@@ -3048,8 +2970,14 @@ abstract class AppLocalizations {
   /// No description provided for @pairingPairedMac.
   ///
   /// In en, this message translates to:
-  /// **'Paired Mac'**
+  /// **'Paired computer'**
   String get pairingPairedMac;
+
+  /// No description provided for @pairingDeviceLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You can pair up to {count} computers. Remove one in {connections} to add another.'**
+  String pairingDeviceLimit(int count, String connections);
 
   /// No description provided for @pairingNotAPairingCode.
   ///
@@ -3084,7 +3012,7 @@ abstract class AppLocalizations {
   /// No description provided for @pairingCodeExpired.
   ///
   /// In en, this message translates to:
-  /// **'This pairing code has expired. Generate a new code on your Mac.'**
+  /// **'This pairing code has expired. Generate a new code on your computer.'**
   String get pairingCodeExpired;
 
   /// No description provided for @pairingPrefsUnavailable.
@@ -3102,7 +3030,7 @@ abstract class AppLocalizations {
   /// No description provided for @pairingRecoverSelectionFailed.
   ///
   /// In en, this message translates to:
-  /// **'Could not recover the saved selection. Unlock your device and retry before choosing a Mac.'**
+  /// **'Could not recover the saved selection. Unlock your device and retry before choosing a computer.'**
   String get pairingRecoverSelectionFailed;
 
   /// No description provided for @pairingDeviceChangedChooseAgain.
@@ -3114,7 +3042,7 @@ abstract class AppLocalizations {
   /// No description provided for @pairingConfirmSavedFailed.
   ///
   /// In en, this message translates to:
-  /// **'Could not confirm the selected Mac was saved. Unlock your device and choose a saved Mac to recover.'**
+  /// **'Could not confirm the selected computer was saved. Unlock your device and choose a saved computer to recover.'**
   String get pairingConfirmSavedFailed;
 
   /// No description provided for @pairingRelayDifferentIdentity.
@@ -3216,7 +3144,7 @@ abstract class AppLocalizations {
   /// No description provided for @pairingSecureDetailsBody.
   ///
   /// In en, this message translates to:
-  /// **'Open DJL desktop → Settings → Remote. Paste its pairing payload, or configure the relay used by your one-time code.'**
+  /// **'On your computer, open DJL → Settings → Remote, copy the pairing code, then paste it here.'**
   String get pairingSecureDetailsBody;
 
   /// No description provided for @pairingPasteCode.
@@ -3252,7 +3180,7 @@ abstract class AppLocalizations {
   /// No description provided for @pairingSwitchDeviceBody.
   ///
   /// In en, this message translates to:
-  /// **'DJL will try to stop in-progress runs on this Mac and reload chats for the other device.'**
+  /// **'DJL will try to stop in-progress runs on this computer and reload chats for the other device.'**
   String get pairingSwitchDeviceBody;
 
   /// No description provided for @pairingSwitch.
@@ -3282,13 +3210,13 @@ abstract class AppLocalizations {
   /// No description provided for @pairingChooseMatchingMac.
   ///
   /// In en, this message translates to:
-  /// **'Choose the saved Mac matching this link’s verified identity.'**
+  /// **'Choose the saved computer matching this link’s verified identity.'**
   String get pairingChooseMatchingMac;
 
   /// No description provided for @pairingChooseMacForLink.
   ///
   /// In en, this message translates to:
-  /// **'Choose a saved Mac to open the linked conversation.'**
+  /// **'Choose a saved computer to open the linked conversation.'**
   String get pairingChooseMacForLink;
 
   /// No description provided for @pairingOpeningLinkedConversation.
@@ -3360,19 +3288,19 @@ abstract class AppLocalizations {
   /// No description provided for @pairingChooseSavedMac.
   ///
   /// In en, this message translates to:
-  /// **'Choose a saved Mac'**
+  /// **'Choose a saved computer'**
   String get pairingChooseSavedMac;
 
   /// No description provided for @pairingFirstPairingHint.
   ///
   /// In en, this message translates to:
-  /// **'Open DJL on your Mac or Windows PC, then go to Settings → Remote.'**
+  /// **'Open DJL on your Mac, Windows or Linux computer, then go to Settings → Remote.'**
   String get pairingFirstPairingHint;
 
   /// No description provided for @pairingGetDesktop.
   ///
   /// In en, this message translates to:
-  /// **'Get DJL for your Mac or PC'**
+  /// **'Get DJL for your Mac, Windows or Linux computer'**
   String get pairingGetDesktop;
 
   /// No description provided for @pairingScanTitle.
@@ -3681,30 +3609,6 @@ abstract class AppLocalizations {
   /// **'Copied'**
   String get chatUiCopied;
 
-  /// No description provided for @chatUiEffortLow.
-  ///
-  /// In en, this message translates to:
-  /// **'Low'**
-  String get chatUiEffortLow;
-
-  /// No description provided for @chatUiEffortMedium.
-  ///
-  /// In en, this message translates to:
-  /// **'Medium'**
-  String get chatUiEffortMedium;
-
-  /// No description provided for @chatUiEffortHigh.
-  ///
-  /// In en, this message translates to:
-  /// **'High'**
-  String get chatUiEffortHigh;
-
-  /// No description provided for @chatUiEffortExtraHigh.
-  ///
-  /// In en, this message translates to:
-  /// **'Extra High'**
-  String get chatUiEffortExtraHigh;
-
   /// No description provided for @chatUiLoading.
   ///
   /// In en, this message translates to:
@@ -3716,12 +3620,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Select model'**
   String get chatUiSelectModel;
-
-  /// No description provided for @chatUiModel.
-  ///
-  /// In en, this message translates to:
-  /// **'Model'**
-  String get chatUiModel;
 
   /// No description provided for @chatUiSpeed.
   ///
@@ -3735,12 +3633,6 @@ abstract class AppLocalizations {
   /// **'Fast'**
   String get chatUiSpeedFast;
 
-  /// No description provided for @chatUiSpeedNormal.
-  ///
-  /// In en, this message translates to:
-  /// **'Normal'**
-  String get chatUiSpeedNormal;
-
   /// No description provided for @chatUiChatControls.
   ///
   /// In en, this message translates to:
@@ -3753,23 +3645,47 @@ abstract class AppLocalizations {
   /// **'Connection changed. Reopen chat controls.'**
   String get chatUiControlsConnectionChanged;
 
-  /// No description provided for @chatUiLoadingModelsEllipsis.
+  /// No description provided for @chatUiEffort.
   ///
   /// In en, this message translates to:
-  /// **'Loading models…'**
-  String get chatUiLoadingModelsEllipsis;
+  /// **'Effort'**
+  String get chatUiEffort;
 
-  /// No description provided for @chatUiOtherModels.
+  /// No description provided for @chatUiEffortFaster.
   ///
   /// In en, this message translates to:
-  /// **'Other models…'**
-  String get chatUiOtherModels;
+  /// **'Faster'**
+  String get chatUiEffortFaster;
 
-  /// No description provided for @chatUiIntelligence.
+  /// No description provided for @chatUiEffortSmarter.
   ///
   /// In en, this message translates to:
-  /// **'Intelligence'**
-  String get chatUiIntelligence;
+  /// **'Smarter'**
+  String get chatUiEffortSmarter;
+
+  /// No description provided for @chatUiEffortRecommended.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended'**
+  String get chatUiEffortRecommended;
+
+  /// No description provided for @chatUiAboutEffort.
+  ///
+  /// In en, this message translates to:
+  /// **'About effort'**
+  String get chatUiAboutEffort;
+
+  /// No description provided for @chatUiEffortNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Higher effort thinks longer before answering. Ultracode also lets Claude plan multi-step workflows on its own.'**
+  String get chatUiEffortNote;
+
+  /// No description provided for @chatUiEffortNoteBasic.
+  ///
+  /// In en, this message translates to:
+  /// **'Higher effort thinks longer before answering.'**
+  String get chatUiEffortNoteBasic;
 
   /// No description provided for @chatUiCopySessionId.
   ///
@@ -4137,6 +4053,18 @@ abstract class AppLocalizations {
   /// **'Liquid Glass'**
   String get settingsLiquidGlass;
 
+  /// No description provided for @settingsHaptics.
+  ///
+  /// In en, this message translates to:
+  /// **'Haptic feedback'**
+  String get settingsHaptics;
+
+  /// No description provided for @settingsHapticsDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Gentle taps when you press, pick and send.'**
+  String get settingsHapticsDetail;
+
   /// No description provided for @settingsTheme.
   ///
   /// In en, this message translates to:
@@ -4308,7 +4236,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsCloudSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Chat, images, and background tasks without your Mac'**
+  /// **'Chat, images, and background tasks without your computer'**
   String get settingsCloudSubtitle;
 
   /// No description provided for @settingsDevicePermissions.
@@ -4326,7 +4254,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsMyMacs.
   ///
   /// In en, this message translates to:
-  /// **'My Macs'**
+  /// **'My computers'**
   String get settingsMyMacs;
 
   /// No description provided for @settingsLocked.
@@ -4428,7 +4356,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsBridgeConnectHint.
   ///
   /// In en, this message translates to:
-  /// **'Connect to your Mac to see its DJL version.'**
+  /// **'Connect to your computer to see its DJL version.'**
   String get settingsBridgeConnectHint;
 
   /// No description provided for @settingsBridgeStaleHint.
@@ -4440,19 +4368,19 @@ abstract class AppLocalizations {
   /// No description provided for @settingsBridgeMatches.
   ///
   /// In en, this message translates to:
-  /// **'DJL on your Mac matches the latest release.'**
+  /// **'DJL on your computer matches the latest release.'**
   String get settingsBridgeMatches;
 
   /// No description provided for @settingsBridgeNewer.
   ///
   /// In en, this message translates to:
-  /// **'A newer DJL release is available. Update DJL on your Mac.'**
+  /// **'A newer DJL release is available. Update DJL on your computer.'**
   String get settingsBridgeNewer;
 
   /// No description provided for @settingsBridgeDifferent.
   ///
   /// In en, this message translates to:
-  /// **'Your Mac is running a different build than the latest release.'**
+  /// **'Your computer is running a different build than the latest release.'**
   String get settingsBridgeDifferent;
 
   /// No description provided for @settingsBridgeStatus.
@@ -4482,7 +4410,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsBridgeUpdate.
   ///
   /// In en, this message translates to:
-  /// **'Update DJL on your Mac'**
+  /// **'Update DJL on your computer'**
   String get settingsBridgeUpdate;
 
   /// No description provided for @settingsBridgeCheck.
@@ -4782,7 +4710,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsAboutFooter.
   ///
   /// In en, this message translates to:
-  /// **'Chats are end-to-end encrypted between your phone and paired device.'**
+  /// **'Chats with your paired computer are end-to-end encrypted. DJL Cloud chats are encrypted in transit and stored on DJL servers.'**
   String get settingsAboutFooter;
 
   /// No description provided for @settingsHowDjlWorks.
@@ -4794,7 +4722,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsChatSupport.
   ///
   /// In en, this message translates to:
-  /// **'Chat & Support'**
+  /// **'Contact & Support'**
   String get settingsChatSupport;
 
   /// No description provided for @settingsPrivacyPolicy.
@@ -4808,336 +4736,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Terms of Use'**
   String get settingsTermsOfUse;
-
-  /// No description provided for @settingsAboutRouteBridgeDevice.
-  ///
-  /// In en, this message translates to:
-  /// **'Bridge on your paired device'**
-  String get settingsAboutRouteBridgeDevice;
-
-  /// No description provided for @settingsAboutRouteBridge.
-  ///
-  /// In en, this message translates to:
-  /// **'Bridge'**
-  String get settingsAboutRouteBridge;
-
-  /// No description provided for @settingsAboutRouteLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'{from} to {to} via {via}'**
-  String settingsAboutRouteLabel(String from, String to, String via);
-
-  /// No description provided for @settingsAboutIntro.
-  ///
-  /// In en, this message translates to:
-  /// **'Control **Codex** from your phone.'**
-  String get settingsAboutIntro;
-
-  /// No description provided for @settingsAboutIntroNote.
-  ///
-  /// In en, this message translates to:
-  /// **'The Codex runtime stays on your paired device. Your phone is a secure remote control connected through a relay.'**
-  String get settingsAboutIntroNote;
-
-  /// No description provided for @settingsAboutHowItWorks.
-  ///
-  /// In en, this message translates to:
-  /// **'How It Works'**
-  String get settingsAboutHowItWorks;
-
-  /// No description provided for @settingsAboutBridge.
-  ///
-  /// In en, this message translates to:
-  /// **'Your paired device runs a lightweight **bridge** that connects to a **relay server** over WebSocket.'**
-  String get settingsAboutBridge;
-
-  /// No description provided for @settingsAboutStep1.
-  ///
-  /// In en, this message translates to:
-  /// **'You send a prompt from your phone.'**
-  String get settingsAboutStep1;
-
-  /// No description provided for @settingsAboutStep2.
-  ///
-  /// In en, this message translates to:
-  /// **'It travels through the relay to the bridge on your paired device.'**
-  String get settingsAboutStep2;
-
-  /// No description provided for @settingsAboutStep3.
-  ///
-  /// In en, this message translates to:
-  /// **'The bridge forwards it to `codex app-server` via JSON-RPC.'**
-  String get settingsAboutStep3;
-
-  /// No description provided for @settingsAboutStep4.
-  ///
-  /// In en, this message translates to:
-  /// **'Responses stream back along the same path in real time.'**
-  String get settingsAboutStep4;
-
-  /// No description provided for @settingsAboutWorkspaceNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Workspace tools and file edits run on your paired device. The relay routes encrypted traffic; it does not run your workspace.'**
-  String get settingsAboutWorkspaceNote;
-
-  /// No description provided for @settingsAboutArchitecture.
-  ///
-  /// In en, this message translates to:
-  /// **'Architecture'**
-  String get settingsAboutArchitecture;
-
-  /// No description provided for @settingsAboutRelay.
-  ///
-  /// In en, this message translates to:
-  /// **'The Relay'**
-  String get settingsAboutRelay;
-
-  /// No description provided for @settingsAboutRelayIntro.
-  ///
-  /// In en, this message translates to:
-  /// **'A lightweight WebSocket server routes messages between your phone and paired device.'**
-  String get settingsAboutRelayIntro;
-
-  /// No description provided for @settingsAboutRelayDiscovery.
-  ///
-  /// In en, this message translates to:
-  /// **'Handles session discovery so your phone finds the device\'s live session.'**
-  String get settingsAboutRelayDiscovery;
-
-  /// No description provided for @settingsAboutRelayPrivate.
-  ///
-  /// In en, this message translates to:
-  /// **'Never sees decrypted message contents after the handshake.'**
-  String get settingsAboutRelayPrivate;
-
-  /// No description provided for @settingsAboutRelayMetadata.
-  ///
-  /// In en, this message translates to:
-  /// **'Observes connection metadata such as session IDs, device IDs, and timing.'**
-  String get settingsAboutRelayMetadata;
-
-  /// No description provided for @settingsAboutRelaySelfHost.
-  ///
-  /// In en, this message translates to:
-  /// **'You can **self-host** the relay or use the hosted endpoint configured by your bridge.'**
-  String get settingsAboutRelaySelfHost;
-
-  /// No description provided for @settingsAboutAppServerIntro.
-  ///
-  /// In en, this message translates to:
-  /// **'For the Codex runtime, the bridge connects to **`codex app-server`**, the JSON-RPC interface used by Codex clients.'**
-  String get settingsAboutAppServerIntro;
-
-  /// No description provided for @settingsAboutAppServerSessions.
-  ///
-  /// In en, this message translates to:
-  /// **'Phone conversations are first-class Codex sessions.'**
-  String get settingsAboutAppServerSessions;
-
-  /// No description provided for @settingsAboutAppServerRollout.
-  ///
-  /// In en, this message translates to:
-  /// **'Codex produces JSONL rollout files under `~/.codex/sessions/`.'**
-  String get settingsAboutAppServerRollout;
-
-  /// No description provided for @settingsAboutAppServerHandoff.
-  ///
-  /// In en, this message translates to:
-  /// **'Use DJL\'s desktop handoff action to continue a phone thread on the paired device.'**
-  String get settingsAboutAppServerHandoff;
-
-  /// No description provided for @settingsAboutPairing.
-  ///
-  /// In en, this message translates to:
-  /// **'Pairing & Security'**
-  String get settingsAboutPairing;
-
-  /// No description provided for @settingsAboutPairingQr.
-  ///
-  /// In en, this message translates to:
-  /// **'On first connection, scan the bridge\'s **QR code**. It identifies the relay, session, paired device, and bridge identity public key.'**
-  String get settingsAboutPairingQr;
-
-  /// No description provided for @settingsAboutPairingAfter.
-  ///
-  /// In en, this message translates to:
-  /// **'After the secure handshake:'**
-  String get settingsAboutPairingAfter;
-
-  /// No description provided for @settingsAboutPairingTrusted.
-  ///
-  /// In en, this message translates to:
-  /// **'Your phone saves the bridge as a **trusted device** in platform-backed secure storage.'**
-  String get settingsAboutPairingTrusted;
-
-  /// No description provided for @settingsAboutPairingIdentity.
-  ///
-  /// In en, this message translates to:
-  /// **'The bridge persists your phone\'s identity locally.'**
-  String get settingsAboutPairingIdentity;
-
-  /// No description provided for @settingsAboutPairingReconnect.
-  ///
-  /// In en, this message translates to:
-  /// **'Saved trusted devices can reconnect without scanning again.'**
-  String get settingsAboutPairingReconnect;
-
-  /// No description provided for @settingsAboutPairingRecovery.
-  ///
-  /// In en, this message translates to:
-  /// **'The QR remains a recovery path if trust changes or the current session cannot be resolved. A one-time code is another pairing option when the same relay is configured.'**
-  String get settingsAboutPairingRecovery;
-
-  /// No description provided for @settingsAboutEncryption.
-  ///
-  /// In en, this message translates to:
-  /// **'End-to-End Encryption'**
-  String get settingsAboutEncryption;
-
-  /// No description provided for @settingsAboutEncryptionIntro.
-  ///
-  /// In en, this message translates to:
-  /// **'After pairing, messages use encrypted envelopes.'**
-  String get settingsAboutEncryptionIntro;
-
-  /// No description provided for @settingsAboutCipher.
-  ///
-  /// In en, this message translates to:
-  /// **'Cipher'**
-  String get settingsAboutCipher;
-
-  /// No description provided for @settingsAboutKeyDerivation.
-  ///
-  /// In en, this message translates to:
-  /// **'Key derivation'**
-  String get settingsAboutKeyDerivation;
-
-  /// No description provided for @settingsAboutKeyDerivationValue.
-  ///
-  /// In en, this message translates to:
-  /// **'HKDF-SHA256, per-direction keys'**
-  String get settingsAboutKeyDerivationValue;
-
-  /// No description provided for @settingsAboutKeyExchange.
-  ///
-  /// In en, this message translates to:
-  /// **'Key exchange'**
-  String get settingsAboutKeyExchange;
-
-  /// No description provided for @settingsAboutKeyExchangeValue.
-  ///
-  /// In en, this message translates to:
-  /// **'X25519 ephemeral keys'**
-  String get settingsAboutKeyExchangeValue;
-
-  /// No description provided for @settingsAboutIdentity.
-  ///
-  /// In en, this message translates to:
-  /// **'Identity'**
-  String get settingsAboutIdentity;
-
-  /// No description provided for @settingsAboutIdentityValue.
-  ///
-  /// In en, this message translates to:
-  /// **'Ed25519 signatures'**
-  String get settingsAboutIdentityValue;
-
-  /// No description provided for @settingsAboutReplayProtection.
-  ///
-  /// In en, this message translates to:
-  /// **'Replay protection'**
-  String get settingsAboutReplayProtection;
-
-  /// No description provided for @settingsAboutReplayProtectionValue.
-  ///
-  /// In en, this message translates to:
-  /// **'Monotonic counters'**
-  String get settingsAboutReplayProtectionValue;
-
-  /// No description provided for @settingsAboutCacheKey.
-  ///
-  /// In en, this message translates to:
-  /// **'Phone cache key'**
-  String get settingsAboutCacheKey;
-
-  /// No description provided for @settingsAboutCacheKeyValue.
-  ///
-  /// In en, this message translates to:
-  /// **'Protected by platform-backed secure storage'**
-  String get settingsAboutCacheKeyValue;
-
-  /// No description provided for @settingsAboutEncryptionNote.
-  ///
-  /// In en, this message translates to:
-  /// **'This describes **paired-device mode**. DJL Cloud is a separate service and account workflow.'**
-  String get settingsAboutEncryptionNote;
-
-  /// No description provided for @settingsAboutGit.
-  ///
-  /// In en, this message translates to:
-  /// **'Git & Workspace'**
-  String get settingsAboutGit;
-
-  /// No description provided for @settingsAboutGitIntro.
-  ///
-  /// In en, this message translates to:
-  /// **'The bridge handles Git commands locally on the paired device:'**
-  String get settingsAboutGitIntro;
-
-  /// No description provided for @settingsAboutGitRevert.
-  ///
-  /// In en, this message translates to:
-  /// **'DJL also supports **workspace revert**: preview and apply reverse patches when you want to undo assistant changes. Review the confirmation before applying changes.'**
-  String get settingsAboutGitRevert;
-
-  /// No description provided for @settingsAboutResilience.
-  ///
-  /// In en, this message translates to:
-  /// **'Connection Resilience'**
-  String get settingsAboutResilience;
-
-  /// No description provided for @settingsAboutReconnect.
-  ///
-  /// In en, this message translates to:
-  /// **'Automatic reconnect uses bounded backoff.'**
-  String get settingsAboutReconnect;
-
-  /// No description provided for @settingsAboutReplay.
-  ///
-  /// In en, this message translates to:
-  /// **'Encrypted replay cursors help recover missed events. Uncertain actions are not silently resent after a disconnect.'**
-  String get settingsAboutReplay;
-
-  /// No description provided for @settingsAboutRuntimeDrop.
-  ///
-  /// In en, this message translates to:
-  /// **'The runtime can keep working through a transient phone connection drop.'**
-  String get settingsAboutRuntimeDrop;
-
-  /// No description provided for @settingsAboutShutdown.
-  ///
-  /// In en, this message translates to:
-  /// **'The bridge handles clean shutdown on `SIGINT` and `SIGTERM`.'**
-  String get settingsAboutShutdown;
-
-  /// No description provided for @settingsAboutDesktop.
-  ///
-  /// In en, this message translates to:
-  /// **'Desktop App Integration'**
-  String get settingsAboutDesktop;
-
-  /// No description provided for @settingsAboutDesktopRollout.
-  ///
-  /// In en, this message translates to:
-  /// **'Codex persists phone threads as session rollout files on the paired device.'**
-  String get settingsAboutDesktopRollout;
-
-  /// No description provided for @settingsAboutDesktopHandoff.
-  ///
-  /// In en, this message translates to:
-  /// **'The desktop app may not live-reload external writes. Use **Continue on desktop** in DJL to hand off the current thread.'**
-  String get settingsAboutDesktopHandoff;
 
   /// No description provided for @settingsAboutDjl.
   ///
@@ -5160,43 +4758,43 @@ abstract class AppLocalizations {
   /// No description provided for @hostYourMac.
   ///
   /// In en, this message translates to:
-  /// **'Your Mac'**
+  /// **'Your computer'**
   String get hostYourMac;
 
   /// No description provided for @hostUpdating.
   ///
   /// In en, this message translates to:
-  /// **'DJL is updating on your Mac. This phone reconnects when it is back.'**
+  /// **'DJL is updating on your computer. This phone reconnects when it is back.'**
   String get hostUpdating;
 
   /// No description provided for @hostCheckingVersion.
   ///
   /// In en, this message translates to:
-  /// **'Checking the DJL version on your Mac…'**
+  /// **'Checking the DJL version on your computer…'**
   String get hostCheckingVersion;
 
   /// No description provided for @hostNowVersion.
   ///
   /// In en, this message translates to:
-  /// **'DJL on your Mac is now {version}.'**
+  /// **'DJL on your computer is now {version}.'**
   String hostNowVersion(String version);
 
   /// No description provided for @hostStillVersion.
   ///
   /// In en, this message translates to:
-  /// **'DJL on your Mac is still {version}. It may already be up to date.'**
+  /// **'DJL on your computer is still {version}. It may already be up to date.'**
   String hostStillVersion(String version);
 
   /// No description provided for @hostConnectedFooter.
   ///
   /// In en, this message translates to:
-  /// **'Your chats go straight to DJL on your Mac, encrypted end to end.'**
+  /// **'Your chats reach DJL on your computer through the DJL relay, end-to-end encrypted. The relay cannot read them.'**
   String get hostConnectedFooter;
 
   /// No description provided for @hostReconnectFooter.
   ///
   /// In en, this message translates to:
-  /// **'Open DJL on your Mac to reconnect.'**
+  /// **'Open DJL on your computer to reconnect.'**
   String get hostReconnectFooter;
 
   /// No description provided for @hostDjlVersion.
@@ -5208,7 +4806,7 @@ abstract class AppLocalizations {
   /// No description provided for @hostCheckFailedNow.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t check your Mac just now.'**
+  /// **'Couldn\'t check your computer just now.'**
   String get hostCheckFailedNow;
 
   /// No description provided for @hostReconnecting.
@@ -5226,19 +4824,19 @@ abstract class AppLocalizations {
   /// No description provided for @hostWakeScreenDetail.
   ///
   /// In en, this message translates to:
-  /// **'Turns your Mac\'s display on while DJL is running.'**
+  /// **'Turns your computer\'s display on while DJL is running.'**
   String get hostWakeScreenDetail;
 
   /// No description provided for @hostKeepAwake.
   ///
   /// In en, this message translates to:
-  /// **'Keep Mac awake'**
+  /// **'Keep computer awake'**
   String get hostKeepAwake;
 
   /// No description provided for @hostKeepAwakeDetail.
   ///
   /// In en, this message translates to:
-  /// **'Stops your Mac from sleeping while DJL is open. Best while it is charging.'**
+  /// **'Stops your computer from sleeping while DJL is open. Best while it is charging.'**
   String get hostKeepAwakeDetail;
 
   /// No description provided for @hostUpdates.
@@ -5256,7 +4854,7 @@ abstract class AppLocalizations {
   /// No description provided for @hostUpdateDjlDetail.
   ///
   /// In en, this message translates to:
-  /// **'Installs the newest DJL on your Mac, then reconnects.'**
+  /// **'Installs the newest DJL on your computer, then reconnects.'**
   String get hostUpdateDjlDetail;
 
   /// No description provided for @hostNotConnected.
@@ -5280,31 +4878,31 @@ abstract class AppLocalizations {
   /// No description provided for @hostStatusLabel.
   ///
   /// In en, this message translates to:
-  /// **'DJL on your Mac, {status}'**
+  /// **'DJL on your computer, {status}'**
   String hostStatusLabel(String status);
 
   /// No description provided for @hostDjlOnYourMac.
   ///
   /// In en, this message translates to:
-  /// **'DJL on your Mac'**
+  /// **'DJL on your computer'**
   String get hostDjlOnYourMac;
 
   /// No description provided for @hostUpdateTitle.
   ///
   /// In en, this message translates to:
-  /// **'Update DJL on your Mac?'**
+  /// **'Update DJL on your computer?'**
   String get hostUpdateTitle;
 
   /// No description provided for @hostUpdateCurrent.
   ///
   /// In en, this message translates to:
-  /// **'Your Mac has DJL {version}.'**
+  /// **'Your computer has DJL {version}.'**
   String hostUpdateCurrent(String version);
 
   /// No description provided for @hostUpdateBody.
   ///
   /// In en, this message translates to:
-  /// **'DJL restarts on your Mac to install the newest version. This phone disconnects for a moment and reconnects by itself.'**
+  /// **'DJL restarts on your computer to install the newest version. This phone disconnects for a moment and reconnects by itself.'**
   String get hostUpdateBody;
 
   /// No description provided for @hostUpdate.
@@ -5328,7 +4926,7 @@ abstract class AppLocalizations {
   /// No description provided for @hostContinueBody.
   ///
   /// In en, this message translates to:
-  /// **'Open this chat in DJL on your Mac.'**
+  /// **'Open this chat in DJL on your computer.'**
   String get hostContinueBody;
 
   /// No description provided for @hostContinue.
@@ -5346,67 +4944,67 @@ abstract class AppLocalizations {
   /// No description provided for @hostErrorUnsupported.
   ///
   /// In en, this message translates to:
-  /// **'DJL on your Mac can\'t do this yet. Update DJL on your Mac.'**
+  /// **'DJL on your computer can\'t do this yet. Update DJL on your computer.'**
   String get hostErrorUnsupported;
 
   /// No description provided for @hostErrorRefused.
   ///
   /// In en, this message translates to:
-  /// **'Your Mac turned this down. Check DJL on your Mac and try again.'**
+  /// **'Your computer turned this down. Check DJL on your computer and try again.'**
   String get hostErrorRefused;
 
   /// No description provided for @hostErrorUncertain.
   ///
   /// In en, this message translates to:
-  /// **'We could not tell whether this worked. Check your Mac before trying again.'**
+  /// **'We could not tell whether this worked. Check your computer before trying again.'**
   String get hostErrorUncertain;
 
   /// No description provided for @hostCheckFailed.
   ///
   /// In en, this message translates to:
-  /// **'Could not check your Mac. Try again.'**
+  /// **'Could not check your computer. Try again.'**
   String get hostCheckFailed;
 
   /// No description provided for @hostCheckingFirst.
   ///
   /// In en, this message translates to:
-  /// **'Checking your Mac first. Try again in a moment.'**
+  /// **'Checking your computer first. Try again in a moment.'**
   String get hostCheckingFirst;
 
   /// No description provided for @hostConnectFirst.
   ///
   /// In en, this message translates to:
-  /// **'Connect to your Mac first.'**
+  /// **'Connect to your computer first.'**
   String get hostConnectFirst;
 
   /// No description provided for @hostNotConfirmed.
   ///
   /// In en, this message translates to:
-  /// **'Your Mac did not confirm this. Check it before trying again.'**
+  /// **'Your computer did not confirm this. Check it before trying again.'**
   String get hostNotConfirmed;
 
   /// No description provided for @hostOpenedOnMac.
   ///
   /// In en, this message translates to:
-  /// **'Opened in DJL on your Mac.'**
+  /// **'Opened in DJL on your computer.'**
   String get hostOpenedOnMac;
 
   /// No description provided for @hostReconnectFirst.
   ///
   /// In en, this message translates to:
-  /// **'Reconnect to your Mac first.'**
+  /// **'Reconnect to your computer first.'**
   String get hostReconnectFirst;
 
   /// No description provided for @hostReachFailed.
   ///
   /// In en, this message translates to:
-  /// **'Could not reach DJL on your Mac. Check that it is open, then try again.'**
+  /// **'Could not reach DJL on your computer. Check that it is open, then try again.'**
   String get hostReachFailed;
 
   /// No description provided for @hostWaking.
   ///
   /// In en, this message translates to:
-  /// **'Your Mac\'s screen is waking up.'**
+  /// **'Your computer\'s screen is waking up.'**
   String get hostWaking;
 
   /// No description provided for @hostPrefReadFailed.
@@ -5424,7 +5022,7 @@ abstract class AppLocalizations {
   /// No description provided for @hostPrefUnconfirmed.
   ///
   /// In en, this message translates to:
-  /// **'Saved on this phone, but your Mac has not confirmed it yet.'**
+  /// **'Saved on this phone, but your computer has not confirmed it yet.'**
   String get hostPrefUnconfirmed;
 
   /// No description provided for @pushTitle.
@@ -5538,7 +5136,7 @@ abstract class AppLocalizations {
   /// No description provided for @whatsNew100Mac.
   ///
   /// In en, this message translates to:
-  /// **'Chats go straight to DJL on your Mac.'**
+  /// **'Chats go straight to DJL on your computer.'**
   String get whatsNew100Mac;
 
   /// No description provided for @accountSomethingWrong.
@@ -5898,7 +5496,7 @@ abstract class AppLocalizations {
   /// No description provided for @attachmentsCheckMac.
   ///
   /// In en, this message translates to:
-  /// **'Check that your Mac is connected, then try again.'**
+  /// **'Check that your computer is connected, then try again.'**
   String get attachmentsCheckMac;
 
   /// No description provided for @attachmentsImageUnshowable.
@@ -6138,7 +5736,7 @@ abstract class AppLocalizations {
   /// No description provided for @authWelcomeSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Your ideas, conversations, and Mac.\nTogether in DJL.'**
+  /// **'Your ideas, conversations, and computer.\nTogether in DJL.'**
   String get authWelcomeSubtitle;
 
   /// No description provided for @authRetrySignInOptions.
@@ -6174,13 +5772,13 @@ abstract class AppLocalizations {
   /// No description provided for @authPairWithMac.
   ///
   /// In en, this message translates to:
-  /// **'Pair with a Mac'**
+  /// **'Pair with a computer'**
   String get authPairWithMac;
 
   /// No description provided for @authNoMacHint.
   ///
   /// In en, this message translates to:
-  /// **'No Mac? Sign in to chat with DJL Cloud.'**
+  /// **'No computer? Sign in to chat with DJL Cloud.'**
   String get authNoMacHint;
 
   /// No description provided for @authTerms.
@@ -6618,7 +6216,7 @@ abstract class AppLocalizations {
   /// No description provided for @workspaceBackupSaved.
   ///
   /// In en, this message translates to:
-  /// **' A backup checkpoint was saved on your Mac.'**
+  /// **' A backup checkpoint was saved on your computer.'**
   String get workspaceBackupSaved;
 
   /// No description provided for @workspaceNoLocalFolders.
@@ -6792,7 +6390,7 @@ abstract class AppLocalizations {
   /// No description provided for @workspaceRestoreBody.
   ///
   /// In en, this message translates to:
-  /// **'This replaces current workspace files and removes untracked files. Review the affected files before restoring. The Mac saves a backup checkpoint first.'**
+  /// **'This replaces current workspace files and removes untracked files. Review the affected files before restoring. The computer saves a backup checkpoint first.'**
   String get workspaceRestoreBody;
 
   /// No description provided for @workspaceNoAffectedFiles.
@@ -6900,7 +6498,7 @@ abstract class AppLocalizations {
   /// No description provided for @workspaceFilePathOnMac.
   ///
   /// In en, this message translates to:
-  /// **'File path on your Mac'**
+  /// **'File path on your computer'**
   String get workspaceFilePathOnMac;
 
   /// No description provided for @workspaceSegmentText.
@@ -7080,7 +6678,7 @@ abstract class AppLocalizations {
   /// No description provided for @workspaceCreateFolderOnMac.
   ///
   /// In en, this message translates to:
-  /// **'Create folder on Mac'**
+  /// **'Create folder on computer'**
   String get workspaceCreateFolderOnMac;
 
   /// No description provided for @workspaceUse.
@@ -8028,7 +7626,7 @@ abstract class AppLocalizations {
   /// No description provided for @goalsUnsupported.
   ///
   /// In en, this message translates to:
-  /// **'Goals are unavailable on this runtime. Update Codex on your Mac and enable goals.'**
+  /// **'Goals are unavailable on this runtime. Update Codex on your computer and enable goals.'**
   String get goalsUnsupported;
 
   /// No description provided for @goalsEphemeral.
@@ -8256,7 +7854,7 @@ abstract class AppLocalizations {
   /// No description provided for @groupsMacUnreachable.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t reach your Mac. Try again.'**
+  /// **'Couldn\'t reach your computer. Try again.'**
   String get groupsMacUnreachable;
 
   /// No description provided for @groupsCreateFailed.
@@ -8298,31 +7896,31 @@ abstract class AppLocalizations {
   /// No description provided for @groupsSignInOnMac.
   ///
   /// In en, this message translates to:
-  /// **'Sign in on your Mac to use it'**
+  /// **'Sign in on your computer to use it'**
   String get groupsSignInOnMac;
 
   /// No description provided for @groupsUpdateMacTitle.
   ///
   /// In en, this message translates to:
-  /// **'Update DJL on your Mac'**
+  /// **'Update DJL on your computer'**
   String get groupsUpdateMacTitle;
 
   /// No description provided for @groupsUpdateMacBody.
   ///
   /// In en, this message translates to:
-  /// **'Group chats need the latest DJL on your Mac. Update it there, then come back.'**
+  /// **'Group chats need the latest DJL on your computer. Update it there, then come back.'**
   String get groupsUpdateMacBody;
 
   /// No description provided for @groupsConnectMacTitle.
   ///
   /// In en, this message translates to:
-  /// **'Connect to your Mac'**
+  /// **'Connect to your computer'**
   String get groupsConnectMacTitle;
 
   /// No description provided for @groupsConnectMacBody.
   ///
   /// In en, this message translates to:
-  /// **'Group chats live on your Mac. They appear here once it is connected.'**
+  /// **'Group chats live on your computer. They appear here once it is connected.'**
   String get groupsConnectMacBody;
 
   /// No description provided for @groupsLoadFailed.
@@ -8370,7 +7968,7 @@ abstract class AppLocalizations {
   /// No description provided for @groupsMacDidNotKeepFile.
   ///
   /// In en, this message translates to:
-  /// **'Your Mac did not keep the file.'**
+  /// **'Your computer did not keep the file.'**
   String get groupsMacDidNotKeepFile;
 
   /// No description provided for @groupsFileStillSending.
@@ -8382,13 +7980,13 @@ abstract class AppLocalizations {
   /// No description provided for @groupsMacTimeout.
   ///
   /// In en, this message translates to:
-  /// **'Your Mac did not answer in time. Check that DJL is open on it.'**
+  /// **'Your computer did not answer in time. Check that DJL is open on it.'**
   String get groupsMacTimeout;
 
   /// No description provided for @groupsMacNotConnected.
   ///
   /// In en, this message translates to:
-  /// **'Your Mac is not connected right now.'**
+  /// **'Your computer is not connected right now.'**
   String get groupsMacNotConnected;
 
   /// No description provided for @groupsRemoveAttachment.
@@ -8478,7 +8076,7 @@ abstract class AppLocalizations {
   /// No description provided for @groupsGroupGone.
   ///
   /// In en, this message translates to:
-  /// **'This group is no longer on your Mac.'**
+  /// **'This group is no longer on your computer.'**
   String get groupsGroupGone;
 
   /// No description provided for @groupsSayHelloPrompt.
@@ -8490,7 +8088,7 @@ abstract class AppLocalizations {
   /// No description provided for @groupsReconnectingToMac.
   ///
   /// In en, this message translates to:
-  /// **'Reconnecting to your Mac…'**
+  /// **'Reconnecting to your computer…'**
   String get groupsReconnectingToMac;
 
   /// No description provided for @groupsHeaderLabel.
@@ -8526,7 +8124,7 @@ abstract class AppLocalizations {
   /// No description provided for @groupsImageOnMac.
   ///
   /// In en, this message translates to:
-  /// **'Image on your Mac'**
+  /// **'Image on your computer'**
   String get groupsImageOnMac;
 
   /// No description provided for @groupsRemovedAgent.
@@ -8604,7 +8202,7 @@ abstract class AppLocalizations {
   /// No description provided for @groupsOfflineHint.
   ///
   /// In en, this message translates to:
-  /// **'Messages appear here once your Mac is connected.'**
+  /// **'Messages appear here once your computer is connected.'**
   String get groupsOfflineHint;
 
   /// No description provided for @groupsLoadingMessages.
@@ -8634,7 +8232,7 @@ abstract class AppLocalizations {
   /// No description provided for @groupsManageOnMac.
   ///
   /// In en, this message translates to:
-  /// **'Add or remove agents in DJL on your Mac.'**
+  /// **'Add or remove agents in DJL on your computer.'**
   String get groupsManageOnMac;
 
   /// No description provided for @groupsReady.
@@ -9038,6 +8636,1362 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Binary, rename, mode or symlink changes cannot be undone here.'**
   String get workspaceUndoBinary;
+
+  /// No description provided for @aboutIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'DJL runs your AI agents (Claude, Codex, Cursor, Gemini and others) on **your own computer**. This phone is a remote for it.'**
+  String get aboutIntro;
+
+  /// No description provided for @aboutIntroNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your projects, files and agent sessions stay on your computer. Some builds of this app can also use DJL Cloud, a hosted chat service with its own account.'**
+  String get aboutIntroNote;
+
+  /// No description provided for @aboutRouteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How It Works'**
+  String get aboutRouteTitle;
+
+  /// No description provided for @aboutRoutePhone.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone'**
+  String get aboutRoutePhone;
+
+  /// No description provided for @aboutRouteRelay.
+  ///
+  /// In en, this message translates to:
+  /// **'DJL relay'**
+  String get aboutRouteRelay;
+
+  /// No description provided for @aboutRouteBridge.
+  ///
+  /// In en, this message translates to:
+  /// **'DJL bridge on your computer'**
+  String get aboutRouteBridge;
+
+  /// No description provided for @aboutRouteServer.
+  ///
+  /// In en, this message translates to:
+  /// **'DJL server'**
+  String get aboutRouteServer;
+
+  /// No description provided for @aboutRouteAgents.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent CLIs on your computer'**
+  String get aboutRouteAgents;
+
+  /// No description provided for @aboutRouteViaEncrypted.
+  ///
+  /// In en, this message translates to:
+  /// **'end-to-end encrypted'**
+  String get aboutRouteViaEncrypted;
+
+  /// No description provided for @aboutRouteViaLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'on your computer'**
+  String get aboutRouteViaLocal;
+
+  /// No description provided for @aboutRouteHopLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}, {via}'**
+  String aboutRouteHopLabel(String from, String to, String via);
+
+  /// No description provided for @aboutRouteNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages always go through the relay (`api.slcor.com` unless your computer names another), never over your local network. Your computer then sends prompts to the AI provider each agent uses, under that provider\'s terms.'**
+  String get aboutRouteNote;
+
+  /// No description provided for @aboutPairingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pairing'**
+  String get aboutPairingTitle;
+
+  /// No description provided for @aboutPairingQr.
+  ///
+  /// In en, this message translates to:
+  /// **'The QR code on your computer carries the relay address, a random session ID, your computer\'s public key and a one-time **pairing secret**. It expires after five minutes.'**
+  String get aboutPairingQr;
+
+  /// No description provided for @aboutPairingSecret.
+  ///
+  /// In en, this message translates to:
+  /// **'The pairing secret is never sent to the relay and never saved. Phone and computer each prove they know it, so the relay cannot pair a device of its own or swap in its own key.'**
+  String get aboutPairingSecret;
+
+  /// No description provided for @aboutPairingCode.
+  ///
+  /// In en, this message translates to:
+  /// **'The ten-character code you can type instead is stretched with PBKDF2 (100,000 rounds). The relay only stores a lookup code derived from it.'**
+  String get aboutPairingCode;
+
+  /// No description provided for @aboutPairingTrust.
+  ///
+  /// In en, this message translates to:
+  /// **'After pairing, both devices remember each other\'s public identity and reconnect without scanning again until you reset the pairing. A computer trusts one phone at a time.'**
+  String get aboutPairingTrust;
+
+  /// No description provided for @aboutEncryptionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'End-to-End Encryption'**
+  String get aboutEncryptionTitle;
+
+  /// No description provided for @aboutSpecKeyExchange.
+  ///
+  /// In en, this message translates to:
+  /// **'Key exchange'**
+  String get aboutSpecKeyExchange;
+
+  /// No description provided for @aboutSpecKeyExchangeValue.
+  ///
+  /// In en, this message translates to:
+  /// **'X25519, new keys for each session'**
+  String get aboutSpecKeyExchangeValue;
+
+  /// No description provided for @aboutSpecIdentity.
+  ///
+  /// In en, this message translates to:
+  /// **'Identity'**
+  String get aboutSpecIdentity;
+
+  /// No description provided for @aboutSpecIdentityValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Ed25519 signatures'**
+  String get aboutSpecIdentityValue;
+
+  /// No description provided for @aboutSpecKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Keys'**
+  String get aboutSpecKeys;
+
+  /// No description provided for @aboutSpecKeysValue.
+  ///
+  /// In en, this message translates to:
+  /// **'HKDF-SHA256, one key per direction'**
+  String get aboutSpecKeysValue;
+
+  /// No description provided for @aboutSpecCipher.
+  ///
+  /// In en, this message translates to:
+  /// **'Cipher'**
+  String get aboutSpecCipher;
+
+  /// No description provided for @aboutSpecReplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay protection'**
+  String get aboutSpecReplay;
+
+  /// No description provided for @aboutSpecReplayValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Counters; replayed or out-of-order messages are rejected'**
+  String get aboutSpecReplayValue;
+
+  /// No description provided for @aboutRelayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What the Relay Can See'**
+  String get aboutRelayTitle;
+
+  /// No description provided for @aboutRelayIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'The relay passes encrypted messages along. It cannot read prompts, answers, files, images, voice, terminal output, Git data or approvals, and it does not store your conversations. It can see:'**
+  String get aboutRelayIntro;
+
+  /// No description provided for @aboutRelaySeesDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'device IDs and public identity keys'**
+  String get aboutRelaySeesDevices;
+
+  /// No description provided for @aboutRelaySeesName.
+  ///
+  /// In en, this message translates to:
+  /// **'your computer\'s display name'**
+  String get aboutRelaySeesName;
+
+  /// No description provided for @aboutRelaySeesIp.
+  ///
+  /// In en, this message translates to:
+  /// **'IP addresses'**
+  String get aboutRelaySeesIp;
+
+  /// No description provided for @aboutRelaySeesTraffic.
+  ///
+  /// In en, this message translates to:
+  /// **'message sizes and timing'**
+  String get aboutRelaySeesTraffic;
+
+  /// No description provided for @aboutRelaySeesPresence.
+  ///
+  /// In en, this message translates to:
+  /// **'when each device is online or offline, and when a pairing expires'**
+  String get aboutRelaySeesPresence;
+
+  /// No description provided for @aboutRelaySeesPushTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'push tokens (Apple or Google)'**
+  String get aboutRelaySeesPushTokens;
+
+  /// No description provided for @aboutRelaySeesPushRouting.
+  ///
+  /// In en, this message translates to:
+  /// **'for notifications: thread and turn IDs, and whether a task finished, failed or needs your answer'**
+  String get aboutRelaySeesPushRouting;
+
+  /// No description provided for @aboutRelaySeesRateLimits.
+  ///
+  /// In en, this message translates to:
+  /// **'rate-limit events'**
+  String get aboutRelaySeesRateLimits;
+
+  /// No description provided for @aboutRelayHosting.
+  ///
+  /// In en, this message translates to:
+  /// **'Where the relay runs: {hosting}'**
+  String aboutRelayHosting(String hosting);
+
+  /// No description provided for @aboutNotificationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get aboutNotificationsTitle;
+
+  /// No description provided for @aboutNotificationsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When a task finishes or an agent needs an answer, you get a generic notification such as “DJL task finished”, with no prompt or answer in it. For a paired computer, this phone gives its push token to the computer over the encrypted channel, and the relay sends the notification through Apple or Google. For DJL Cloud, DJL Cloud sends it.'**
+  String get aboutNotificationsBody;
+
+  /// No description provided for @aboutCloudTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'DJL Cloud'**
+  String get aboutCloudTitle;
+
+  /// No description provided for @aboutCloudBody.
+  ///
+  /// In en, this message translates to:
+  /// **'DJL Cloud is a separate hosted service with its own account (Apple, Google or email sign-in). Cloud conversations, files and usage are stored on DJL servers. They are encrypted in transit but not end to end, and they are sent on to the model provider that answers. Deleted conversations and accounts are erased after 30 days. With no device set up for notifications, DJL Cloud may email you when a task finishes.'**
+  String get aboutCloudBody;
+
+  /// No description provided for @aboutReportsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reporting an Answer'**
+  String get aboutReportsTitle;
+
+  /// No description provided for @aboutReportsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When you report an answer, its text (up to 20,000 characters), the agent\'s name, your reason and your note go to DJL Cloud for review. That includes answers from your own computer, and you do not need an account. Without an account, a hashed form of your IP address is used to limit how many reports can be sent.'**
+  String get aboutReportsBody;
+
+  /// No description provided for @aboutPhoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'On This Phone'**
+  String get aboutPhoneTitle;
+
+  /// No description provided for @aboutPhoneKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Keys and paired-computer details are kept in the system\'s secure storage.'**
+  String get aboutPhoneKeys;
+
+  /// No description provided for @aboutPhoneCache.
+  ///
+  /// In en, this message translates to:
+  /// **'The chat history cache is encrypted with AES-256-GCM, with its key in that secure storage.'**
+  String get aboutPhoneCache;
+
+  /// No description provided for @aboutPhoneVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice input uses your phone\'s own speech recognition.'**
+  String get aboutPhoneVoice;
+
+  /// No description provided for @aboutPhoneNoAnalytics.
+  ///
+  /// In en, this message translates to:
+  /// **'The app has no analytics, ads or crash reporting.'**
+  String get aboutPhoneNoAnalytics;
+
+  /// No description provided for @aboutGroupsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Group Chats and Guests'**
+  String get aboutGroupsTitle;
+
+  /// No description provided for @aboutGroupsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Group chats run on your computer like every other chat. A guest you invite joins one group from their DJL phone app with a five-minute code, over their own encrypted session to your computer. A guest sees only that group, not your other chats, files or settings, and the agents treat their messages as a visitor\'s.'**
+  String get aboutGroupsBody;
+
+  /// No description provided for @legalEffective.
+  ///
+  /// In en, this message translates to:
+  /// **'Effective date: {date}'**
+  String legalEffective(String date);
+
+  /// No description provided for @legalOperator.
+  ///
+  /// In en, this message translates to:
+  /// **'DJL is provided by {name}, {address}.'**
+  String legalOperator(String name, String address);
+
+  /// No description provided for @legalPrivacyScopeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What This Policy Covers'**
+  String get legalPrivacyScopeTitle;
+
+  /// No description provided for @legalPrivacyScopeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This policy covers the DJL desktop app, this phone app, the DJL relay and DJL Cloud.'**
+  String get legalPrivacyScopeBody;
+
+  /// No description provided for @legalPrivacyComputerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'On Your Computer'**
+  String get legalPrivacyComputerTitle;
+
+  /// No description provided for @legalPrivacyComputerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Projects, files, task history, terminal output, settings and provider credentials stay on your computer. DJL has no analytics, usage tracking or crash reporter.\n\nThe desktop app makes these connections by itself:\n\n- an install count, once per install: a random install ID, app version, operating system, CPU architecture and update channel (Cloudflare records the country and briefly uses the IP address);\n- an update check to Alibaba Cloud OSS, then GitHub;\n- the DJL relay, while Remote is on;\n- DJL Cloud reachability and, when you are signed in, account status;\n- provider update checks to npm and Homebrew;\n- link icons from Google and DuckDuckGo.\n\nThese happen only when you use a feature: AI providers, DJL Cloud models, voice dictation (through ChatGPT transcription with your own Codex sign-in), the usage ring, MultiPost (to the platforms you signed in to), plugins, downloads from Hugging Face and tool vendors, and the in-app browser.\n\nReleases up to 0.5.13 sent usage telemetry to PostHog. It has since been removed.'**
+  String get legalPrivacyComputerBody;
+
+  /// No description provided for @legalPrivacyRelayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The Relay'**
+  String get legalPrivacyRelayTitle;
+
+  /// No description provided for @legalPrivacyRelayBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages between your phone and your computer are end-to-end encrypted. The relay passes them along and cannot read them.\n\nThe relay can see device IDs and public identity keys, your computer\'s display name, IP addresses, message sizes and timing, when each device is online or offline and when a pairing expires, push tokens, the thread and turn IDs and task state used for notifications, and rate-limit events.\n\nPairing is protected by a secret the relay never receives, so the relay cannot pair a device of its own.\n\nWhere the relay runs: {hosting}'**
+  String legalPrivacyRelayBody(String hosting);
+
+  /// No description provided for @legalPrivacyNotificationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get legalPrivacyNotificationsTitle;
+
+  /// No description provided for @legalPrivacyNotificationsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When a task finishes or an agent needs an answer, you get a generic notification such as “DJL task finished”, with no prompt or answer in it. For a paired computer, this phone gives its push token to the computer over the encrypted channel, and the relay sends the notification through Apple (APNs) or Google (FCM). For DJL Cloud, DJL Cloud sends it.'**
+  String get legalPrivacyNotificationsBody;
+
+  /// No description provided for @legalPrivacyCloudTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'DJL Cloud'**
+  String get legalPrivacyCloudTitle;
+
+  /// No description provided for @legalPrivacyCloudBody.
+  ///
+  /// In en, this message translates to:
+  /// **'DJL Cloud processes:\n\n- account information: name, email, account IDs and sign-in method (passwords are stored only as a hash);\n- session and device information: device or browser identifiers, user agent, sign-in IP address and timestamps;\n- content: prompts, uploaded files, answers and saved conversations;\n- usage and billing: credits, subscription status and transaction references. Stripe handles payment.\n\nPrompts and files are sent to the model provider that answers.'**
+  String get legalPrivacyCloudBody;
+
+  /// No description provided for @legalPrivacyReviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Human Review and Model Training'**
+  String get legalPrivacyReviewTitle;
+
+  /// No description provided for @legalPrivacyReviewBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{practice}'**
+  String legalPrivacyReviewBody(String practice);
+
+  /// No description provided for @legalPrivacySharingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing'**
+  String get legalPrivacySharingTitle;
+
+  /// No description provided for @legalPrivacySharingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Information is shared with the service providers needed for the features you use: {processors}. Content you share by link can be seen by anyone with the link. DJL may disclose information when the law requires it. DJL makes no promise about where data is stored. Processing countries: {countries}'**
+  String legalPrivacySharingBody(String processors, String countries);
+
+  /// No description provided for @legalPrivacyReportsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reporting an Answer'**
+  String get legalPrivacyReportsTitle;
+
+  /// No description provided for @legalPrivacyReportsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When you report an answer, its text (up to 20,000 characters), the agent\'s name, your reason and your note go to DJL Cloud for review. That includes answers from your own computer, and you do not need an account. Without an account, a hashed form of your IP address is used to limit how many reports can be sent.'**
+  String get legalPrivacyReportsBody;
+
+  /// No description provided for @legalPrivacyRetentionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Retention and Deletion'**
+  String get legalPrivacyRetentionTitle;
+
+  /// No description provided for @legalPrivacyRetentionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A deleted DJL Cloud account is disabled and signed out at once, then erased after 30 days; accounting records are anonymized rather than erased. Deleted conversations are erased after 30 days. Everything else: {retention}'**
+  String legalPrivacyRetentionBody(String retention);
+
+  /// No description provided for @legalPrivacyChoicesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Choices'**
+  String get legalPrivacyChoicesTitle;
+
+  /// No description provided for @legalPrivacyChoicesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'- Turn Remote off in the desktop app\'s Settings → Remote.\n- Reset the trusted phone on the desktop.\n- Delete a DJL Cloud account in Settings → Account.\n- Privacy requests: {process}\n- Contact `support@slcor.com`.'**
+  String legalPrivacyChoicesBody(String process);
+
+  /// No description provided for @legalPrivacyChildrenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Children'**
+  String get legalPrivacyChildrenTitle;
+
+  /// No description provided for @legalPrivacyChildrenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'DJL Cloud is intended for adults aged 18 and over.'**
+  String get legalPrivacyChildrenBody;
+
+  /// No description provided for @legalPrivacyChangesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes and Contact'**
+  String get legalPrivacyChangesTitle;
+
+  /// No description provided for @legalPrivacyChangesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Material changes are communicated where required. Questions: `support@slcor.com`.'**
+  String get legalPrivacyChangesBody;
+
+  /// No description provided for @legalTermsScopeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What These Terms Cover'**
+  String get legalTermsScopeTitle;
+
+  /// No description provided for @legalTermsScopeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'These terms cover the DJL desktop app, this phone app, the DJL relay and DJL Cloud. The apps\' source code is published under the MIT License. That licence governs the code; these terms govern the services DJL runs.'**
+  String get legalTermsScopeBody;
+
+  /// No description provided for @legalTermsAgentsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Agents'**
+  String get legalTermsAgentsTitle;
+
+  /// No description provided for @legalTermsAgentsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Agents run on your computer with your own provider accounts, under those providers\' terms. They can read and change files and run commands in the projects you open. Review what they propose before you approve it. You are responsible for what you ask them to do.'**
+  String get legalTermsAgentsBody;
+
+  /// No description provided for @legalTermsRelayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The Relay'**
+  String get legalTermsRelayTitle;
+
+  /// No description provided for @legalTermsRelayBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The relay connects your devices and is offered as available. Message size and rate are limited, and a session can be revoked to stop abuse.'**
+  String get legalTermsRelayBody;
+
+  /// No description provided for @legalTermsAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your DJL Cloud Account'**
+  String get legalTermsAccountTitle;
+
+  /// No description provided for @legalTermsAccountBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You must be 18 or over and legally able to accept these terms to use DJL Cloud. Keep your account details accurate and your credentials secure. If you think your account has been compromised, contact `support@slcor.com`.'**
+  String get legalTermsAccountBody;
+
+  /// No description provided for @legalTermsContentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Content and AI Answers'**
+  String get legalTermsContentTitle;
+
+  /// No description provided for @legalTermsContentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You keep your rights in what you submit, and you authorize DJL and the providers needed to deliver the features you use to process it for that purpose. AI answers can be inaccurate or incomplete, so review them before relying on them. DJL does not give professional legal, medical or financial advice. Do not submit passwords, payment-card numbers or government identifiers.\n\nDo not use DJL to break the law or others\' rights, spread malicious software, gain unauthorized access, exploit children, threaten others, interfere with service security, or get around account restrictions, usage limits or payment.'**
+  String get legalTermsContentBody;
+
+  /// No description provided for @legalTermsBillingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plans, Credits and Payments'**
+  String get legalTermsBillingTitle;
+
+  /// No description provided for @legalTermsBillingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly plans renew until you cancel them in the billing portal. The price, included credits and taxes are shown before checkout. Credits measure DJL Cloud usage and are not money. Deleting an account does not cancel a subscription. {billing}'**
+  String legalTermsBillingBody(String billing);
+
+  /// No description provided for @legalTermsClosureTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing an Account'**
+  String get legalTermsClosureTitle;
+
+  /// No description provided for @legalTermsClosureBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can delete your DJL Cloud account in Settings → Account. It is disabled at once and erased after 30 days. Access can be suspended to deal with abuse, fraud, security threats or unpaid charges.'**
+  String get legalTermsClosureBody;
+
+  /// No description provided for @legalTermsDisputesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Availability and Disputes'**
+  String get legalTermsDisputesTitle;
+
+  /// No description provided for @legalTermsDisputesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The service is provided as available. Rights that cannot legally be excluded remain. Governing law: {law}. Contact `support@slcor.com` first to resolve a dispute.'**
+  String legalTermsDisputesBody(String law);
+
+  /// No description provided for @legalTermsChangesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes and Contact'**
+  String get legalTermsChangesTitle;
+
+  /// No description provided for @legalTermsChangesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes to these terms are communicated as required. Questions: `support@slcor.com`.'**
+  String get legalTermsChangesBody;
+
+  /// No description provided for @supportIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'For help with DJL, email us or open an issue on GitHub. Report security problems privately, never in a public issue.'**
+  String get supportIntro;
+
+  /// No description provided for @supportEmailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Email support'**
+  String get supportEmailTitle;
+
+  /// No description provided for @supportEmailCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'No mail app opened. The address support@slcor.com is copied.'**
+  String get supportEmailCopied;
+
+  /// No description provided for @supportIssuesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a problem on GitHub'**
+  String get supportIssuesTitle;
+
+  /// No description provided for @supportIssuesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Issues are public. Leave out private details.'**
+  String get supportIssuesSubtitle;
+
+  /// No description provided for @supportSecurityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a security issue privately'**
+  String get supportSecurityTitle;
+
+  /// No description provided for @supportSecuritySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub private vulnerability reporting'**
+  String get supportSecuritySubtitle;
+
+  /// No description provided for @usageWindowFiveHours.
+  ///
+  /// In en, this message translates to:
+  /// **'5h'**
+  String get usageWindowFiveHours;
+
+  /// No description provided for @usageWindowCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current'**
+  String get usageWindowCurrent;
+
+  /// No description provided for @usageResetsInDaysHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Resets in {days}d {hours}h'**
+  String usageResetsInDaysHours(int days, int hours);
+
+  /// No description provided for @usageResetsInHoursMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Resets in {hours}h {minutes}m'**
+  String usageResetsInHoursMinutes(int hours, int minutes);
+
+  /// No description provided for @usageResetsInMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Resets in {minutes}m'**
+  String usageResetsInMinutes(int minutes);
+
+  /// No description provided for @usageResetsSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Resets soon'**
+  String get usageResetsSoon;
+
+  /// No description provided for @usageMainAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Main account'**
+  String get usageMainAccount;
+
+  /// No description provided for @usageInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'In use'**
+  String get usageInUse;
+
+  /// No description provided for @usageStatusSignedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in'**
+  String get usageStatusSignedIn;
+
+  /// No description provided for @usageStatusNotSignedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Not signed in'**
+  String get usageStatusNotSignedIn;
+
+  /// No description provided for @usageStatusUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported'**
+  String get usageStatusUnsupported;
+
+  /// No description provided for @usageStatusUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get usageStatusUnavailable;
+
+  /// No description provided for @usageNoLimitData.
+  ///
+  /// In en, this message translates to:
+  /// **'No limit data'**
+  String get usageNoLimitData;
+
+  /// No description provided for @usageSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage source: {source}'**
+  String usageSource(String source);
+
+  /// No description provided for @usageCredits.
+  ///
+  /// In en, this message translates to:
+  /// **'{credits} credits available'**
+  String usageCredits(String credits);
+
+  /// No description provided for @usageAccountsFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Every AI subscription signed in on your computer.'**
+  String get usageAccountsFooter;
+
+  /// No description provided for @usageMakeActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Make active'**
+  String get usageMakeActive;
+
+  /// No description provided for @usageSignInOnComputer.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in on computer'**
+  String get usageSignInOnComputer;
+
+  /// No description provided for @usageFinishSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish signing in on your computer.'**
+  String get usageFinishSignIn;
+
+  /// No description provided for @usageOpenOnComputerFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open DJL on your computer. Open DJL there to sign in.'**
+  String get usageOpenOnComputerFailed;
+
+  /// No description provided for @usageMakeActiveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t switch accounts. Try again.'**
+  String get usageMakeActiveFailed;
+
+  /// No description provided for @usageLineCredits.
+  ///
+  /// In en, this message translates to:
+  /// **'Credits'**
+  String get usageLineCredits;
+
+  /// No description provided for @usageLineOnDemand.
+  ///
+  /// In en, this message translates to:
+  /// **'On-demand'**
+  String get usageLineOnDemand;
+
+  /// No description provided for @usageLineExtraUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra usage'**
+  String get usageLineExtraUsage;
+
+  /// No description provided for @usageLineHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}h'**
+  String usageLineHours(String count);
+
+  /// No description provided for @usageLineDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}d'**
+  String usageLineDays(String count);
+
+  /// No description provided for @usageLineRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} remaining'**
+  String usageLineRemaining(String amount);
+
+  /// No description provided for @usageLineOfRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} of {total} remaining'**
+  String usageLineOfRemaining(String amount, String total);
+
+  /// No description provided for @usageLineTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} tokens'**
+  String usageLineTokens(String count);
+
+  /// No description provided for @usageLineSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} recent sessions'**
+  String usageLineSessions(String count);
+
+  /// No description provided for @usageLineOneSession.
+  ///
+  /// In en, this message translates to:
+  /// **'1 recent session'**
+  String get usageLineOneSession;
+
+  /// No description provided for @desktopFeatureNeedsUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Update DJL on your computer to use this'**
+  String get desktopFeatureNeedsUpdate;
+
+  /// No description provided for @composerPopupGroupSuggested.
+  ///
+  /// In en, this message translates to:
+  /// **'For {provider}'**
+  String composerPopupGroupSuggested(String provider);
+
+  /// No description provided for @composerPopupGroupBuiltIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in'**
+  String get composerPopupGroupBuiltIn;
+
+  /// No description provided for @composerPopupGroupClaude.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude'**
+  String get composerPopupGroupClaude;
+
+  /// No description provided for @composerPopupGroupCodex.
+  ///
+  /// In en, this message translates to:
+  /// **'Codex'**
+  String get composerPopupGroupCodex;
+
+  /// No description provided for @composerPopupGroupShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared'**
+  String get composerPopupGroupShared;
+
+  /// No description provided for @composerPopupGroupOtherSkills.
+  ///
+  /// In en, this message translates to:
+  /// **'Other skills'**
+  String get composerPopupGroupOtherSkills;
+
+  /// No description provided for @composerPopupGroupAgents.
+  ///
+  /// In en, this message translates to:
+  /// **'Agents'**
+  String get composerPopupGroupAgents;
+
+  /// No description provided for @composerPopupGroupPlugins.
+  ///
+  /// In en, this message translates to:
+  /// **'Plugins'**
+  String get composerPopupGroupPlugins;
+
+  /// No description provided for @composerPopupGroupMcp.
+  ///
+  /// In en, this message translates to:
+  /// **'MCP'**
+  String get composerPopupGroupMcp;
+
+  /// No description provided for @composerPopupGroupServers.
+  ///
+  /// In en, this message translates to:
+  /// **'Servers'**
+  String get composerPopupGroupServers;
+
+  /// No description provided for @composerPopupGroupSubagents.
+  ///
+  /// In en, this message translates to:
+  /// **'Subagents'**
+  String get composerPopupGroupSubagents;
+
+  /// No description provided for @composerPopupGroupFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get composerPopupGroupFiles;
+
+  /// No description provided for @composerPopupGroupCommands.
+  ///
+  /// In en, this message translates to:
+  /// **'Commands'**
+  String get composerPopupGroupCommands;
+
+  /// No description provided for @composerPopupGroupModels.
+  ///
+  /// In en, this message translates to:
+  /// **'Models'**
+  String get composerPopupGroupModels;
+
+  /// No description provided for @composerPopupSourcePlugin.
+  ///
+  /// In en, this message translates to:
+  /// **'Plugin'**
+  String get composerPopupSourcePlugin;
+
+  /// No description provided for @composerPopupSourceProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Project'**
+  String get composerPopupSourceProject;
+
+  /// No description provided for @composerPopupSourcePersonal.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal'**
+  String get composerPopupSourcePersonal;
+
+  /// No description provided for @composerPopupSourceSubagent.
+  ///
+  /// In en, this message translates to:
+  /// **'Delegate to subagent'**
+  String get composerPopupSourceSubagent;
+
+  /// No description provided for @composerPopupTierApproveEach.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve each'**
+  String get composerPopupTierApproveEach;
+
+  /// No description provided for @composerPopupTierFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get composerPopupTierFull;
+
+  /// No description provided for @composerPopupTierReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only'**
+  String get composerPopupTierReadOnly;
+
+  /// No description provided for @composerPopupMcpServerOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{plugin} MCP server'**
+  String composerPopupMcpServerOf(String plugin);
+
+  /// No description provided for @composerPopupCommandClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a fresh chat'**
+  String get composerPopupCommandClear;
+
+  /// No description provided for @composerPopupCommandModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch the model for this chat'**
+  String get composerPopupCommandModel;
+
+  /// No description provided for @composerPopupCommandPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch this chat into plan mode'**
+  String get composerPopupCommandPlan;
+
+  /// No description provided for @composerPopupCommandDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch back to normal chat mode'**
+  String get composerPopupCommandDefault;
+
+  /// No description provided for @composerPopupCommandFast.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn fast mode on or off'**
+  String get composerPopupCommandFast;
+
+  /// No description provided for @composerPopupCommandFork.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue in a new chat'**
+  String get composerPopupCommandFork;
+
+  /// No description provided for @composerPopupLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading…'**
+  String get composerPopupLoading;
+
+  /// No description provided for @composerPopupEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches'**
+  String get composerPopupEmpty;
+
+  /// No description provided for @composerPopupError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load from your computer. Tap to retry.'**
+  String get composerPopupError;
+
+  /// No description provided for @composerPopupSearchFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Type to search files'**
+  String get composerPopupSearchFiles;
+
+  /// No description provided for @multipostMenuItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Post to social media'**
+  String get multipostMenuItem;
+
+  /// No description provided for @multipostTextHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you want to post?'**
+  String get multipostTextHint;
+
+  /// No description provided for @multipostAddVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a video'**
+  String get multipostAddVideo;
+
+  /// No description provided for @multipostAccountsFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts from'**
+  String get multipostAccountsFrom;
+
+  /// No description provided for @multipostScheduledFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Goes out at {time}. Keep DJL open on your computer then.'**
+  String multipostScheduledFor(String time);
+
+  /// No description provided for @multipostScheduleInPast.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a time in the future.'**
+  String get multipostScheduleInPast;
+
+  /// No description provided for @multipostUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading {percent}%'**
+  String multipostUploading(int percent);
+
+  /// No description provided for @multipostCancelUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel upload'**
+  String get multipostCancelUpload;
+
+  /// No description provided for @multipostConnectOnComputer.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect accounts on your computer'**
+  String get multipostConnectOnComputer;
+
+  /// No description provided for @multipostConnectOnComputerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to your social accounts in DJL on your computer. They show up here.'**
+  String get multipostConnectOnComputerBody;
+
+  /// No description provided for @multipostOpenAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Open on computer'**
+  String get multipostOpenAccounts;
+
+  /// No description provided for @multipostFinishOnComputer.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish on your computer'**
+  String get multipostFinishOnComputer;
+
+  /// No description provided for @multipostOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Your computer is offline. Posting needs it on.'**
+  String get multipostOffline;
+
+  /// No description provided for @multipostDesktopClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Open DJL on your computer to post.'**
+  String get multipostDesktopClosed;
+
+  /// No description provided for @multipostTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is over 100 MB. Choose a smaller one.'**
+  String get multipostTooLarge;
+
+  /// No description provided for @multipostUnsupportedFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a photo or video.'**
+  String get multipostUnsupportedFile;
+
+  /// No description provided for @multipostHeicUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This photo format can\'t be posted from this phone. Choose a JPEG or PNG.'**
+  String get multipostHeicUnsupported;
+
+  /// No description provided for @multipostQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to post to {name}…'**
+  String multipostQueued(String name);
+
+  /// No description provided for @multipostCheckAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get multipostCheckAgain;
+
+  /// No description provided for @multipostWhyPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'This post no longer has your OK. Press Try again.'**
+  String get multipostWhyPermission;
+
+  /// No description provided for @multipostAutopilot.
+  ///
+  /// In en, this message translates to:
+  /// **'Autopilot'**
+  String get multipostAutopilot;
+
+  /// No description provided for @multipostAutopilotTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on Autopilot for {name}?'**
+  String multipostAutopilotTitle(String name);
+
+  /// No description provided for @multipostAutopilotBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your agents can post to this account without asking you each time.'**
+  String get multipostAutopilotBody;
+
+  /// No description provided for @multipostAutopilotDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {count} posts a day'**
+  String multipostAutopilotDaily(int count);
+
+  /// No description provided for @multipostAutopilotExpiry.
+  ///
+  /// In en, this message translates to:
+  /// **'Turns itself off after 30 days'**
+  String get multipostAutopilotExpiry;
+
+  /// No description provided for @multipostAutopilotOnBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Autopilot on'**
+  String get multipostAutopilotOnBadge;
+
+  /// No description provided for @multipostCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to post'**
+  String get multipostCardTitle;
+
+  /// No description provided for @multipostCardPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Post'**
+  String get multipostCardPost;
+
+  /// No description provided for @multipostCardWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing goes out until you press Post.'**
+  String get multipostCardWaiting;
+
+  /// No description provided for @multipostCardReviewOnComputer.
+  ///
+  /// In en, this message translates to:
+  /// **'This post has details the phone can\'t show. Review and post it on your computer.'**
+  String get multipostCardReviewOnComputer;
+
+  /// No description provided for @multipostDraftChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'This post changed on your computer. Here is the latest version.'**
+  String get multipostDraftChanged;
+
+  /// No description provided for @multipostDontPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t post'**
+  String get multipostDontPost;
+
+  /// No description provided for @multipostTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get multipostTryAgain;
+
+  /// No description provided for @multipostNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get multipostNow;
+
+  /// No description provided for @multipostTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Post to social media'**
+  String get multipostTitle;
+
+  /// No description provided for @multipostAddMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photos or a video'**
+  String get multipostAddMedia;
+
+  /// No description provided for @multipostPostTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Post to'**
+  String get multipostPostTo;
+
+  /// No description provided for @multipostResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Results'**
+  String get multipostResults;
+
+  /// No description provided for @multipostPostNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Post now'**
+  String get multipostPostNow;
+
+  /// No description provided for @multipostSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule'**
+  String get multipostSchedule;
+
+  /// No description provided for @multipostWarnTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Too long for {name} by {count} characters. Shorten it, or {name} may cut it off.'**
+  String multipostWarnTooLong(String name, int count);
+
+  /// No description provided for @multipostWarnTooManyTags.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} allows {count} hashtags. Remove a few so the post is not rejected.'**
+  String multipostWarnTooManyTags(String name, int count);
+
+  /// No description provided for @multipostSkippedNeedsVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was skipped: it needs a video.'**
+  String multipostSkippedNeedsVideo(String name);
+
+  /// No description provided for @multipostSkippedNeedsMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was skipped: it needs a photo or video.'**
+  String multipostSkippedNeedsMedia(String name);
+
+  /// No description provided for @multipostSkippedUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was skipped: it only takes articles or podcasts. Use the advanced editor.'**
+  String multipostSkippedUnsupported(String name);
+
+  /// No description provided for @multipostPosting.
+  ///
+  /// In en, this message translates to:
+  /// **'Posting to {name}…'**
+  String multipostPosting(String name);
+
+  /// No description provided for @multipostPosted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your post is live on {name}.'**
+  String multipostPosted(String name);
+
+  /// No description provided for @multipostScheduledLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled for {name}: {time}. Keep DJL open then.'**
+  String multipostScheduledLine(String name, String time);
+
+  /// No description provided for @multipostNeedsYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Your {name} post needs you.'**
+  String multipostNeedsYou(String name);
+
+  /// No description provided for @multipostFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t post to {name}.'**
+  String multipostFailed(String name);
+
+  /// No description provided for @multipostUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Posting to {name} in {count}…'**
+  String multipostUndo(String name, int count);
+
+  /// No description provided for @multipostRetrying.
+  ///
+  /// In en, this message translates to:
+  /// **'The connection dropped. Trying {name} again in {count}…'**
+  String multipostRetrying(String name, int count);
+
+  /// No description provided for @multipostViewIt.
+  ///
+  /// In en, this message translates to:
+  /// **'View it'**
+  String get multipostViewIt;
+
+  /// No description provided for @multipostWhyLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Autopilot reached today\'s limit for this account. Raise the limit in Accounts, or try again tomorrow.'**
+  String get multipostWhyLimit;
+
+  /// No description provided for @multipostWhyAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'This account needs you to sign in again.'**
+  String get multipostWhyAccount;
+
+  /// No description provided for @multipostWhyConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'DJL lost its connection while posting. Check your internet, then try again.'**
+  String get multipostWhyConnection;
+
+  /// No description provided for @multipostWhyClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'The posting window closed before the post was finished. Try again and leave it open.'**
+  String get multipostWhyClosed;
+
+  /// No description provided for @multipostWhyMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo or video couldn\'t be added. Try again, or use a different file.'**
+  String get multipostWhyMedia;
+
+  /// No description provided for @multipostWhyUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong while posting. Try again.'**
+  String get multipostWhyUnknown;
+
+  /// No description provided for @multipostAutopilotTurnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on Autopilot'**
+  String get multipostAutopilotTurnOn;
 }
 
 class _AppLocalizationsDelegate

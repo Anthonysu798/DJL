@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../../core/presentation/djl_frosted.dart';
+import '../../../core/design/djl_haptics.dart';
 import '../../../core/presentation/djl_glass.dart';
 import '../domain/appearance.dart';
 import 'settings_controller.dart';
@@ -70,17 +72,28 @@ class _SettingsControlsState extends State<SettingsControls> {
                   onChanged: enabled ? controller.setFont : null,
                 ),
                 if (_glassSupported)
-                  SwitchListTile.adaptive(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-                    title: Text(
-                      l10n.settingsLiquidGlass,
-                      style: const TextStyle(fontSize: 15),
-                    ),
-                    activeTrackColor: scheme.primary,
-                    activeThumbColor: scheme.onPrimary,
+                  SettingsSwitchRow(
+                    key: const Key('liquid-glass-setting'),
+                    title: l10n.settingsLiquidGlass,
                     value: controller.liquidGlass,
                     onChanged: enabled ? controller.setLiquidGlass : null,
                   ),
+                SettingsSwitchRow(
+                  key: const Key('haptics-setting'),
+                  title: l10n.settingsHaptics,
+                  subtitle: l10n.settingsHapticsDetail,
+                  value: controller.haptics,
+                  onChanged: enabled
+                      ? (value) {
+                          // The one tap you feel is the one turning it on.
+                          if (value) {
+                            DjlHaptics.enabled = true;
+                            DjlHaptics.selection();
+                          }
+                          controller.setHaptics(value);
+                        }
+                      : null,
+                ),
                 SettingsMenuRow<ThemeMode>(
                   key: const Key('theme-setting'),
                   label: l10n.settingsTheme,
@@ -116,13 +129,8 @@ class _SettingsControlsState extends State<SettingsControls> {
                 title: l10n.settingsNotifications,
                 footer: l10n.settingsInAppAlertsFooter,
                 children: [
-                  SwitchListTile.adaptive(
-                    title: Text(
-                      l10n.settingsInAppAlerts,
-                      style: const TextStyle(fontSize: 15),
-                    ),
-                    activeTrackColor: scheme.primary,
-                    activeThumbColor: scheme.onPrimary,
+                  SettingsSwitchRow(
+                    title: l10n.settingsInAppAlerts,
                     value: controller.inAppAlerts,
                     onChanged: enabled ? controller.setInAppAlerts : null,
                   ),
@@ -132,13 +140,8 @@ class _SettingsControlsState extends State<SettingsControls> {
                 title: l10n.settingsVoice,
                 footer: l10n.settingsVoiceFooter,
                 children: [
-                  SwitchListTile.adaptive(
-                    title: Text(
-                      l10n.settingsSpeakReplies,
-                      style: const TextStyle(fontSize: 15),
-                    ),
-                    activeTrackColor: scheme.primary,
-                    activeThumbColor: scheme.onPrimary,
+                  SettingsSwitchRow(
+                    title: l10n.settingsSpeakReplies,
                     value: controller.spokenReplies,
                     onChanged: enabled ? controller.setSpokenReplies : null,
                   ),
@@ -160,9 +163,12 @@ class _SettingsControlsState extends State<SettingsControls> {
                 ),
               ),
             if (!controller.ready && controller.error != null)
-              TextButton(
-                onPressed: controller.saving ? null : controller.load,
-                child: Text(l10n.settingsRetryReading),
+              Align(
+                child: DjlGlassPillButton(
+                  compact: true,
+                  label: l10n.settingsRetryReading,
+                  onPressed: controller.saving ? null : controller.load,
+                ),
               ),
             if (controller.saving) const LinearProgressIndicator(),
           ],

@@ -100,7 +100,7 @@ void main() {
       await tap('Wake the screen');
       expect(calls('desktop/wakeDisplay'), 1);
       expect(host.actionMessage, contains('waking'));
-      await tap('Keep Mac awake');
+      await tap('Keep computer awake');
       expect(store.values[HostController.keepAwakeKey], true);
       expect(host.preferenceSynced, isTrue);
       await capture('preference');
@@ -140,14 +140,17 @@ void main() {
       await host.refresh();
       await tester.pumpAndSettle();
       expect(host.stale, isTrue);
-      expect(find.textContaining("Couldn't check your Mac"), findsOneWidget);
+      expect(
+        find.textContaining("Couldn't check your computer"),
+        findsOneWidget,
+      );
       await capture('read-failure');
       rejectRead = false;
       await tap('Try again');
       expect(host.statusError, isNull);
       expect(calls('desktop/wakeDisplay'), 1);
       expect(calls('desktop/bridge/updateAndRestart'), 1);
-      await tap('Keep Mac awake');
+      await tap('Keep computer awake');
       expect(store.values[HostController.keepAwakeKey], false);
       expect(host.preferenceSynced, isTrue);
 

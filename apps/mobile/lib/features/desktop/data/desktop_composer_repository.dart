@@ -1,4 +1,5 @@
 import 'remote_transport.dart';
+import '../domain/composer_catalog.dart';
 import '../../pairing/data/pairing_repository.dart';
 import '../../../l10n/l10n.dart';
 
@@ -148,12 +149,14 @@ class DesktopComposerRepository {
   Future<List<RemoteJson>> files(
     String query, {
     String? cancellationToken,
+    bool includeFolders = false,
   }) async {
     final text = query.trim(), root = _cwd;
     if (text.isEmpty || root == null) return [];
     final result = await _call('fuzzyFileSearch', {
       'query': text,
       'roots': [root],
+      if (includeFolders) 'includeFolders': true,
       'cancellationToken': cancellationToken?.trim().isNotEmpty == true
           ? cancellationToken!.trim()
           : null,
@@ -173,5 +176,16 @@ class DesktopComposerRepository {
         'path': path.startsWith(prefix) ? path.substring(prefix.length) : path,
       };
     }).toList();
+  }
+
+  /// Everything the `$`, `@` and `/` pop-up lists, for a chat or, before the
+  /// chat exists, for a provider in this folder.
+  Future<ComposerCatalog> catalog({String? threadId, String? provider}) async {
+    final params = threadId != null
+        ? <String, dynamic>{'threadId': threadId}
+        : <String, dynamic>{'provider': ?provider, 'cwd': ?_cwd};
+    return ComposerCatalog.fromJson(
+      await _call('djl/composer/catalog', params),
+    );
   }
 }

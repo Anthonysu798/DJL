@@ -1,6 +1,8 @@
 import 'dart:async';
+import '../../../core/design/djl_haptics.dart';
 import 'package:flutter/cupertino.dart' show CupertinoButton;
 import 'package:flutter/material.dart';
+import '../../../core/presentation/djl_dialog.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../../core/presentation/djl_glass.dart';
@@ -52,7 +54,7 @@ class _WorkspaceLinkedFilePageState extends State<WorkspaceLinkedFilePage> {
   Future<void> _copy(WorkspaceTextFile file) async {
     await Clipboard.setData(ClipboardData(text: file.content));
     if (!mounted) return;
-    unawaited(HapticFeedback.lightImpact());
+    unawaited(DjlHaptics.tap());
     _copyReset?.cancel();
     setState(() => _copied = true);
     _copyReset = Timer(const Duration(milliseconds: 1600), () {
@@ -80,7 +82,7 @@ class _WorkspaceLinkedFilePageState extends State<WorkspaceLinkedFilePage> {
     if (message != null) {
       await showDialog<void>(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => DjlAlertDialog(
           title: Text(context.l10n.workspaceImageTitle),
           content: Text(message!),
           actions: [

@@ -27,10 +27,12 @@ ThemeData djlTheme(
     onTertiary: colors.onInk,
     tertiaryContainer: colors.surfaceSunken,
     onTertiaryContainer: colors.ink,
-    error: colors.danger,
+    // Problems are told in words, in ink. Red (`danger`) is kept for
+    // destructive actions, which use it directly.
+    error: colors.ink,
     onError: colors.onInk,
     errorContainer: colors.surfaceRaised,
-    onErrorContainer: colors.danger,
+    onErrorContainer: colors.ink,
     surface: colors.surface,
     onSurface: colors.ink,
     onSurfaceVariant: colors.inkMuted,
@@ -65,10 +67,22 @@ ThemeData djlTheme(
       from?.copyWith(
         fontSize: size,
         fontWeight: weight,
-        letterSpacing: size >= 20 ? -.2 : 0,
+        // Tighter at display sizes, the way a grotesk is set in print.
+        letterSpacing: size >= 20
+            ? -.4
+            : size >= 16
+            ? -.15
+            : 0,
         color: colors.ink,
       );
   final text = base.textTheme;
+  // Built from the theme's own label style so it animates with Material's.
+  final buttonText = text.labelLarge?.copyWith(
+    inherit: false,
+    fontSize: 16,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -.15,
+  );
   return base.copyWith(
     textTheme: text.copyWith(
       headlineLarge: style(text.headlineLarge, 30, FontWeight.w700),
@@ -103,14 +117,30 @@ ThemeData djlTheme(
     cupertinoOverrideTheme: CupertinoThemeData(
       brightness: brightness,
       primaryColor: colors.ink,
-      scaffoldBackgroundColor: colors.surface,
-      barBackgroundColor: colors.surface,
+      scaffoldBackgroundColor: colors.canvas,
+      barBackgroundColor: colors.canvas,
       textTheme: family == null ? null : _cupertinoText(family),
     ),
-    scaffoldBackgroundColor: colors.surface,
+    scaffoldBackgroundColor: colors.canvas,
     iconTheme: IconThemeData(color: colors.ink, size: 22),
-    appBarTheme: AppBarTheme(
+    // Progress is a quiet hairline, not a thick Material bar.
+    progressIndicatorTheme: ProgressIndicatorThemeData(
+      color: colors.ink,
+      linearTrackColor: colors.hairline,
+      linearMinHeight: 2,
+      circularTrackColor: Colors.transparent,
+      borderRadius: BorderRadius.circular(1),
+    ),
+    // Notices sit on the page itself, not on a grey slab with a rule.
+    bannerTheme: MaterialBannerThemeData(
       backgroundColor: colors.surface,
+      surfaceTintColor: Colors.transparent,
+      dividerColor: Colors.transparent,
+      elevation: 0,
+      contentTextStyle: TextStyle(color: colors.inkMuted, fontSize: 14),
+    ),
+    appBarTheme: AppBarTheme(
+      backgroundColor: colors.canvas,
       foregroundColor: colors.ink,
       scrolledUnderElevation: 0,
       elevation: 0,
@@ -125,20 +155,41 @@ ThemeData djlTheme(
         borderSide: BorderSide.none,
       ),
     ),
+    // One button system: an ink pill for the main action, a hairline pill
+    // for everything beside it, and semibold ink for text actions. Same
+    // height and type on every screen, in both themes.
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size(48, 52),
         shape: const StadiumBorder(),
+        backgroundColor: colors.go,
+        foregroundColor: Colors.white,
+        disabledBackgroundColor: colors.surfaceSunken,
+        disabledForegroundColor: colors.ink.withValues(alpha: .38),
+        textStyle: buttonText,
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(48, 52),
+        shape: const StadiumBorder(),
+        backgroundColor: dark ? colors.surfaceRaised : colors.surface,
+        foregroundColor: colors.ink,
+        disabledForegroundColor: colors.ink.withValues(alpha: .38),
+        side: BorderSide(color: colors.hairline),
+        textStyle: buttonText,
       ),
     ),
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(foregroundColor: colors.ink),
+      style: TextButton.styleFrom(
+        foregroundColor: colors.ink,
+        textStyle: buttonText?.copyWith(fontSize: 15, letterSpacing: 0),
+      ),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
       backgroundColor: colors.ink,
       foregroundColor: colors.onInk,
     ),
-    progressIndicatorTheme: ProgressIndicatorThemeData(color: colors.ink),
     textSelectionTheme: TextSelectionThemeData(
       cursorColor: colors.ink,
       selectionColor: colors.ink.withValues(alpha: .18),
@@ -156,6 +207,8 @@ ThemeData djlTheme(
       ),
     ),
     dialogTheme: DialogThemeData(
+      // A light dim, so a glass dialog still shows the page behind it.
+      barrierColor: Colors.black.withValues(alpha: dark ? .38 : .18),
       backgroundColor: colors.surface,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(

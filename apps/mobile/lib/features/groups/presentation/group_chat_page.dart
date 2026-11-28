@@ -1,12 +1,13 @@
 import 'dart:async';
+import '../../../core/design/djl_haptics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import '../../../core/presentation/djl_dialog.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/design/djl_icons.dart';
 import '../../../core/design/djl_tokens.dart';
-import '../../../core/presentation/djl_glass.dart';
+import '../../../core/presentation/djl_control_surface.dart';
 import '../../../core/presentation/djl_glass_menu.dart';
 import '../../attachments/data/attachment_picker.dart';
 import '../../settings/domain/appearance.dart';
@@ -171,7 +172,7 @@ class _GroupChatPageState extends State<GroupChatPage> {
 
   Future<_Everyone?> _confirmEveryone(Group group) => showDialog<_Everyone>(
     context: context,
-    builder: (context) => AlertDialog(
+    builder: (context) => DjlAlertDialog(
       title: Text(context.l10n.groupsAskEveryoneTitle),
       content: Text(context.l10n.groupsAskEveryoneBody(group.members.length)),
       actionsAlignment: MainAxisAlignment.spaceBetween,
@@ -180,8 +181,11 @@ class _GroupChatPageState extends State<GroupChatPage> {
           onPressed: () => Navigator.pop(context, _Everyone.always),
           child: Text(context.l10n.groupsDontAskAgain),
         ),
-        Row(
-          mainAxisSize: MainAxisSize.min,
+        // Wraps instead of overflowing when the labels are long.
+        Wrap(
+          spacing: 4,
+          alignment: WrapAlignment.end,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             TextButton(
               onPressed: () => Navigator.pop(context),
@@ -226,7 +230,7 @@ class _GroupChatPageState extends State<GroupChatPage> {
     _focus.requestFocus();
   }
 
-  void _showMembers(Group group) => showModalBottomSheet<void>(
+  void _showMembers(Group group) => showDjlSheet<void>(
     context: context,
     showDragHandle: true,
     builder: (_) => _MembersSheet(controller: _groups, groupId: group.id),
@@ -260,7 +264,7 @@ class _GroupChatPageState extends State<GroupChatPage> {
           : null;
       final top = MediaQuery.paddingOf(context).top + 72;
       return Scaffold(
-        backgroundColor: colors.surface,
+        backgroundColor: colors.canvas,
         body: Stack(
           children: [
             Positioned.fill(
@@ -391,9 +395,9 @@ class _GroupChatPageState extends State<GroupChatPage> {
                       // Solid behind the status bar, then clear by the
                       // bottom of the header.
                       colors: [
-                        colors.surface,
-                        colors.surface,
-                        colors.surface.withValues(alpha: 0),
+                        colors.canvas,
+                        colors.canvas,
+                        colors.canvas.withValues(alpha: 0),
                       ],
                       stops: [0, (top - 72) / top, 1],
                     ),
@@ -428,6 +432,9 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = DjlColors.of(context);
     final theme = Theme.of(context);
+    final count = group.members.length;
+    // Two floating glass buttons with the title resting between them, so
+    // the page shows through instead of a bar across the top.
     return SafeArea(
       bottom: false,
       child: Padding(
@@ -438,42 +445,58 @@ class _Header extends StatelessWidget {
           0,
         ),
         child: SizedBox(
-          height: 52,
-          child: DjlGlassSurface(
-            radius: 26,
-            child: Row(
-              children: [
-                IconButton(
+          height: 48,
+          child: Row(
+            children: [
+              DjlControlSurface(
+                shape: const CircleBorder(),
+                child: IconButton(
+                  key: const Key('group-header-back'),
                   tooltip: context.l10n.coreBack,
-                  onPressed: () => Navigator.maybePop(context),
+                  constraints: const BoxConstraints.tightFor(
+                    width: 48,
+                    height: 48,
+                  ),
+                  onPressed: () {
+                    DjlHaptics.tap();
+                    Navigator.maybePop(context);
+                  },
                   icon: const Icon(DjlIcons.back, size: 22),
                 ),
-                Expanded(
-                  child: Semantics(
-                    button: true,
-                    label: context.l10n.groupsHeaderLabel(
-                      group.name,
-                      group.members.length,
-                    ),
-                    child: InkWell(
-                      onTap: onMembers,
-                      customBorder: const StadiumBorder(),
-                      child: Row(
+              ),
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  label: context.l10n.groupsHeaderLabel(group.name, count),
+                  excludeSemantics: true,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      DjlHaptics.tap();
+                      onMembers();
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: DjlSpace.sm,
+                      ),
+                      child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Flexible(
-                            child: Text(
-                              group.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.titleMedium,
+                          Text(
+                            group.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                              height: 1.2,
                             ),
                           ),
-                          const SizedBox(width: DjlSpace.sm),
                           Text(
-                            '${group.members.length}',
-                            style: theme.textTheme.bodyMedium?.copyWith(
+                            context.l10n.groupsAgentCount(count),
+                            maxLines: 1,
+                            style: theme.textTheme.bodySmall?.copyWith(
                               color: colors.inkMuted,
+                              height: 1.3,
                             ),
                           ),
                         ],
@@ -481,23 +504,42 @@ class _Header extends StatelessWidget {
                     ),
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.only(right: DjlSpace.sm),
-                  child: Semantics(
-                    button: true,
-                    label: context.l10n.groupsMembers,
-                    child: InkWell(
-                      onTap: onMembers,
-                      customBorder: const StadiumBorder(),
+              ),
+              Semantics(
+                button: true,
+                label: context.l10n.groupsMembers,
+                excludeSemantics: true,
+                child: DjlControlSurface(
+                  shape: count > 1
+                      ? const StadiumBorder()
+                      : const CircleBorder(),
+                  child: InkWell(
+                    onTap: () {
+                      DjlHaptics.tap();
+                      onMembers();
+                    },
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minWidth: 48,
+                        minHeight: 48,
+                      ),
                       child: Padding(
-                        padding: const EdgeInsets.all(DjlSpace.xs),
-                        child: AgentAvatarStack(members: group.members),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: count > 1 ? 10 : 0,
+                        ),
+                        child: Center(
+                          widthFactor: 1,
+                          child: AgentAvatarStack(
+                            members: group.members,
+                            size: 28,
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -608,7 +650,7 @@ class _MessageRow extends StatelessWidget {
       if (reporter != null && message.text.trim().isNotEmpty) {
         // Held, like a message in any chat app: no flag under every reply.
         onHold = () {
-          unawaited(HapticFeedback.mediumImpact());
+          unawaited(DjlHaptics.impact());
           unawaited(
             showReportSheet(
               context,
@@ -853,81 +895,111 @@ class _Composer extends StatelessWidget {
     final hasText = input.text.trim().isNotEmpty || drafts.isNotEmpty;
     final stops = running && !hasText;
     final active = enabled && (hasText || stops);
-    return DjlGlassSurface(
-      radius: 26,
+    Widget tool({
+      Key? key,
+      required String tooltip,
+      required IconData icon,
+      required VoidCallback? onPressed,
+    }) => IconButton(
+      key: key,
+      tooltip: tooltip,
+      constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+      padding: EdgeInsets.zero,
+      style: IconButton.styleFrom(
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        foregroundColor: colors.inkMuted,
+        backgroundColor: colors.ink.withValues(alpha: .05),
+      ),
+      onPressed: onPressed == null
+          ? null
+          : () {
+              DjlHaptics.tap();
+              onPressed();
+            },
+      icon: Icon(icon, size: 19),
+    );
+    // Text on its own line, tools and send underneath: the same shape as
+    // the chat composer, so typing never crowds the buttons.
+    return DjlControlSurface(
+      shape: const RoundedSuperellipseBorder(
+        borderRadius: BorderRadius.all(Radius.circular(24)),
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (drafts.isNotEmpty)
             AttachmentDraftStrip(drafts: drafts, onRemove: onRemoveDraft),
+          TextField(
+            key: const Key('group-composer-input'),
+            controller: input,
+            focusNode: focus,
+            enabled: enabled,
+            minLines: 1,
+            maxLines: 5,
+            textCapitalization: TextCapitalization.sentences,
+            style: Theme.of(context).textTheme.bodyLarge,
+            decoration: InputDecoration(
+              hintText: context.l10n.groupsMessageHint,
+              hintStyle: Theme.of(
+                context,
+              ).textTheme.bodyLarge?.copyWith(color: colors.inkFaint),
+              filled: false,
+              isDense: true,
+              border: InputBorder.none,
+              contentPadding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+            ),
+          ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(4, 4, 6, 4),
+            padding: const EdgeInsets.fromLTRB(8, 2, 8, 8),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                if (onAttach != null)
+                if (onAttach != null) ...[
                   Builder(
-                    builder: (anchor) => IconButton(
+                    builder: (anchor) => tool(
                       key: const Key('group-composer-attach'),
                       tooltip: context.l10n.groupsAttachTooltip,
+                      icon: DjlIcons.attach,
                       onPressed: enabled ? () => onAttach!(anchor) : null,
-                      icon: const Icon(DjlIcons.attach, size: 22),
                     ),
                   ),
-                IconButton(
+                  const SizedBox(width: 6),
+                ],
+                tool(
                   tooltip: context.l10n.groupsMentionAgent,
+                  icon: DjlIcons.mention,
                   onPressed: enabled ? onMention : null,
-                  icon: const Icon(DjlIcons.mention, size: 22),
                 ),
-                Expanded(
-                  child: TextField(
-                    key: const Key('group-composer-input'),
-                    controller: input,
-                    focusNode: focus,
-                    enabled: enabled,
-                    minLines: 1,
-                    maxLines: 5,
-                    textCapitalization: TextCapitalization.sentences,
-                    style: Theme.of(context).textTheme.bodyLarge,
-                    decoration: InputDecoration(
-                      hintText: context.l10n.groupsMessageHint,
-                      filled: false,
-                      isDense: true,
-                      border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: DjlSpace.xs),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Semantics(
-                    button: true,
-                    enabled: active,
-                    label: stops
-                        ? context.l10n.groupsStopAgents
-                        : context.l10n.cloudChatSendMessage,
-                    child: GestureDetector(
-                      key: const Key('group-composer-action'),
-                      onTap: !active
-                          ? null
-                          : stops
-                          ? onStop
-                          : onSend,
-                      child: AnimatedContainer(
-                        duration: DjlMotion.of(context, DjlMotion.fast),
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: active ? colors.ink : colors.surfaceSunken,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          stops ? DjlIcons.stop : DjlIcons.send,
-                          size: stops ? 14 : 18,
-                          color: active ? colors.onInk : colors.inkFaint,
-                        ),
+                const Spacer(),
+                Semantics(
+                  button: true,
+                  enabled: active,
+                  label: stops
+                      ? context.l10n.groupsStopAgents
+                      : context.l10n.cloudChatSendMessage,
+                  child: GestureDetector(
+                    key: const Key('group-composer-action'),
+                    onTap: !active
+                        ? null
+                        : () {
+                            DjlHaptics.impact();
+                            stops ? onStop() : onSend();
+                          },
+                    child: AnimatedContainer(
+                      duration: DjlMotion.of(context, DjlMotion.fast),
+                      curve: Curves.easeOut,
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: active
+                            ? colors.ink
+                            : colors.ink.withValues(alpha: .08),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        stops ? DjlIcons.stop : DjlIcons.send,
+                        size: stops ? 14 : 18,
+                        color: active ? colors.onInk : colors.inkFaint,
                       ),
                     ),
                   ),

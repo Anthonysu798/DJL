@@ -49,6 +49,17 @@ part 'desktop_controller_plans.dart';
 part 'desktop_controller_requests.dart';
 part 'desktop_controller_timeline.dart';
 
+/// Above this many data URL characters a message's photos are staged on the
+/// computer before the turn, which must fit in one 1 MiB relay frame.
+const desktopInlineImageLimit = 600000;
+const _attachmentChunkBytes = 384 * 1024;
+const _stagedImageTypes = {
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+};
+
 typedef _ReasoningConnection = ({
   String mac,
   String pin,
@@ -181,6 +192,14 @@ class DesktopSwitchIntent {
   final bool preserveNavigation;
 }
 
+/// An error as a person reads it: the message itself, without Dart's
+/// "Bad state:" or "FormatException:" prefix.
+String desktopErrorText(Object error) => switch (error) {
+  StateError(:final message) => message,
+  FormatException(:final message) => message,
+  _ => '$error',
+};
+
 class DesktopController extends ChangeNotifier {
   DesktopController(
     this.pairings, {
@@ -197,6 +216,7 @@ class DesktopController extends ChangeNotifier {
       (params) => params == null
           ? transport.requestNull('account/rateLimits/read')
           : transport.request('account/rateLimits/read', params),
+      readAccounts: (params) => transport.request('djl/usage/read', params),
     );
     host.addListener(_hostChanged);
     usage.addListener(_hostChanged);
@@ -895,6 +915,7 @@ class DesktopController extends ChangeNotifier {
   ({String thread, String id})? _queuedSteering;
   int _queuedOwnerEpoch = 0;
   int _queuedSequence = 0;
+  int _attachmentUploads = 0;
 
   Future<void> flushQueuedDrafts() async {
     final drafts = queuedDrafts;
@@ -914,6 +935,21 @@ class DesktopController extends ChangeNotifier {
 
   /// The Mac's bridge takes files and images in group chats.
   bool supportsGroupAttachments = false;
+
+  /// The computer lists every AI account's usage (`djl/usage/read`).
+  bool supportsUsage = false;
+
+  /// The computer serves the `$`, `@` and `/` pop-up (`djl/composer/catalog`)
+  /// and forwards what the phone picks.
+  bool supportsComposerCatalog = false;
+
+  /// The computer lets this phone post with MultiPost (`djl/multipost/*`).
+  bool supportsMultiPost = false;
+
+  /// The computer takes chat photos ahead of a turn in chunks
+  /// (`djl/attachments/upload`), so a message with large photos still fits in
+  /// one relay frame.
+  bool supportsAttachments = false;
 
   /// Threads that belong to group chats. The groups feature reads their events
   /// straight from the transport, so this controller leaves them alone.
@@ -1393,9 +1429,28 @@ class DesktopController extends ChangeNotifier {
     _notify();
   }
 
+  /// How many computers one phone can be paired with at a time.
+  static const maxPairedComputers = 5;
+
+  /// Whether pairing [pair] would add a sixth computer. Re-pairing a
+  /// computer that is already saved never counts against the limit.
+  bool _atComputerLimit(Pairing pair) {
+    final known = trusted.any((p) => p.macDeviceId == pair.macDeviceId);
+    if (known || trusted.length < maxPairedComputers) return false;
+    error = appStrings.pairingDeviceLimit(
+      maxPairedComputers,
+      appStrings.chatUiMenuConnections,
+    );
+    // The current computer, if any, stays connected.
+    state = connected ? 'connected' : 'disconnected';
+    _notify();
+    return true;
+  }
+
   Future<void> pair(String payload) async {
     if (busy) return;
     final pair = Pairing.parse(payload, allowLocal: pairings.allowLocal);
+    if (_atComputerLimit(pair)) return;
     await connect(pair, bootstrap: true);
   }
 
@@ -1412,6 +1467,7 @@ class DesktopController extends ChangeNotifier {
       final pair = await pairings.resolveCode(code, relay);
       if (generation != _connectGeneration) return;
       busy = false;
+      if (_atComputerLimit(pair)) return;
       await connect(pair, bootstrap: true);
     } catch (e) {
       if (generation != _connectGeneration) return;
@@ -1554,6 +1610,19 @@ class DesktopController extends ChangeNotifier {
             (initialized['capabilities']
                 as RemoteJson?)?['djlGroupAttachments'] ==
             true;
+        supportsUsage =
+            (initialized['capabilities'] as RemoteJson?)?['djlUsage'] == true;
+        usage.setAccountsMode(supportsUsage);
+        supportsComposerCatalog =
+            (initialized['capabilities']
+                as RemoteJson?)?['djlComposerCatalog'] ==
+            true;
+        supportsMultiPost =
+            (initialized['capabilities'] as RemoteJson?)?['djlMultiPost'] ==
+            true;
+        supportsAttachments =
+            (initialized['capabilities'] as RemoteJson?)?['djlAttachments'] ==
+            true;
       } on RemoteRpcException catch (e) {
         if (generation != _connectGeneration) return;
         if (e.code != -32602 ||
@@ -1574,6 +1643,11 @@ class DesktopController extends ChangeNotifier {
         _learnTurnPagination(initialized);
         supportsPlan = false;
         plan = false;
+        supportsUsage = false;
+        usage.setAccountsMode(false);
+        supportsComposerCatalog = false;
+        supportsMultiPost = false;
+        supportsAttachments = false;
       }
       if (generation != _connectGeneration) return;
       await transport.send({'method': 'initialized', 'params': {}});
@@ -1967,6 +2041,41 @@ class DesktopController extends ChangeNotifier {
         busy = false;
         _notify();
       }
+    }
+  }
+
+  /// Makes an extra AI account the one new chats use, then re-reads usage.
+  Future<void> setActiveAiAccount(String provider, String accountId) async {
+    try {
+      await transport.request('djl/accounts/setActive', {
+        'provider': provider,
+        'id': accountId,
+      });
+    } catch (_) {
+      // A refusal, a timeout or a dropped connection all leave it unchanged.
+      usage.report(appStrings.usageMakeActiveFailed);
+    }
+    await usage.refresh(force: true);
+  }
+
+  /// Asks the computer to show a screen the phone cannot, such as an AI
+  /// account sign-in. Returns whether the computer opened it; never throws.
+  Future<bool> openScreenOnComputer(
+    String screen, {
+    String? provider,
+    String? accountId,
+    String? workspaceRoot,
+  }) async {
+    try {
+      final result = await transport.request('djl/desktop/openScreen', {
+        'screen': screen,
+        'provider': ?provider,
+        'accountId': ?accountId,
+        'workspaceRoot': ?workspaceRoot,
+      });
+      return result['opened'] == true;
+    } catch (_) {
+      return false;
     }
   }
 
@@ -3076,14 +3185,23 @@ class DesktopController extends ChangeNotifier {
       if (!current()) {
         throw StateError('The conversation changed before sending.');
       }
+      // Staged again on every attempt: the computer spends a photo when a
+      // turn names it, even a turn it then refuses.
+      final staged = await _stageImages(draft, current);
       try {
         final params = {
           ...base,
-          'input': draft.input(
-            imageUrlKey: imageKey,
-            skills: skills,
-            plugins: plugins,
-          ),
+          'input': [
+            for (final item in draft.input(
+              imageUrlKey: imageKey,
+              skills: skills,
+              plugins: plugins,
+            ))
+              if (item['type'] == 'image' && staged.containsKey(item[imageKey]))
+                {...item, imageKey: staged[item[imageKey]]}
+              else
+                item,
+          ],
         };
         if (!includeCollaborationMode) params.remove('collaborationMode');
         if (method == 'turn/start') {
@@ -3150,6 +3268,62 @@ class DesktopController extends ChangeNotifier {
         }
       }
     }
+  }
+
+  /// Uploads a large message's photos ahead of its turn and returns each
+  /// photo's `djl-attachment:` reference by data URL. Empty when the photos
+  /// go inline: small ones, or a computer without `djlAttachments`.
+  Future<Map<String, String>> _stageImages(
+    DesktopComposerDraft draft,
+    bool Function() current,
+  ) async {
+    final staged = <String, String>{};
+    final size = draft.images.fold(0, (sum, v) => sum + v.dataUrl.length);
+    if (!supportsAttachments || size <= desktopInlineImageLimit) return staged;
+    for (final image in draft.images) {
+      final url = image.dataUrl;
+      final mimeType = url.substring('data:'.length, url.indexOf(';'));
+      if (staged.containsKey(url) || !_stagedImageTypes.contains(mimeType)) {
+        continue;
+      }
+      final bytes = image.bytes;
+      final uploadId =
+          'photo-${DateTime.now().microsecondsSinceEpoch}-${++_attachmentUploads}';
+      RemoteJson result = const {};
+      try {
+        for (var offset = 0; offset < bytes.length;) {
+          if (!current()) {
+            throw StateError('The conversation changed before sending.');
+          }
+          final end = (offset + _attachmentChunkBytes).clamp(0, bytes.length);
+          result = await transport.request('djl/attachments/upload', {
+            'uploadId': uploadId,
+            'mimeType': mimeType,
+            'sizeBytes': bytes.length,
+            'offset': offset,
+            'data': base64Encode(bytes.sublist(offset, end)),
+            if (end == bytes.length) 'final': true,
+          });
+          offset = end;
+        }
+      } catch (_) {
+        unawaited(
+          transport
+              .request('djl/attachments/upload', {
+                'uploadId': uploadId,
+                'cancel': true,
+              })
+              .then<void>((_) {}, onError: (_) {}),
+        );
+        rethrow;
+      }
+      final attachmentId = result['attachmentId'];
+      if (attachmentId is! String || attachmentId.isEmpty) {
+        throw StateError(appStrings.desktopImageEmptyOrTooLarge);
+      }
+      staged[url] = 'djl-attachment:$attachmentId';
+    }
+    return staged;
   }
 
   Future<RemoteJson> _runtimeRequest(
@@ -3353,7 +3527,7 @@ class DesktopController extends ChangeNotifier {
           expected = null;
           turnId = null;
           lifecycle?.starting(scope.thread);
-          error = e.toString();
+          error = desktopErrorText(e);
         } else {
           final message = e is RemoteRpcException && _shouldRefreshTurnTarget(e)
               ? e.message.toLowerCase()
@@ -3395,7 +3569,7 @@ class DesktopController extends ChangeNotifier {
             error = null;
             _rememberCurrent();
           } else {
-            error = e.toString();
+            error = desktopErrorText(e);
           }
         }
       }

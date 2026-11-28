@@ -1,13 +1,15 @@
 import 'dart:async';
 import 'dart:ui' show ImageFilter, SemanticsRole;
 import 'dart:math' as math;
+import '../../../core/presentation/djl_control_surface.dart';
 import '../../../core/presentation/djl_glass.dart';
 import '../../settings/presentation/settings_group.dart';
 import 'package:flutter/cupertino.dart'
     show CupertinoActivityIndicator, CupertinoButton;
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import '../../../core/presentation/djl_dialog.dart';
+import 'package:flutter/services.dart' show Clipboard, LogicalKeyboardKey;
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -75,9 +77,8 @@ Future<void> _selectSavedDevice(
                 useNativeView: false,
                 child: Material(
                   key: const Key('saved_switch_review'),
-                  color: colors.surfaceContainerLow.withValues(
-                    alpha: colors.brightness == Brightness.dark ? .85 : .70,
-                  ),
+                  // The glass behind shows through; no fill on top.
+                  color: Colors.transparent,
                   clipBehavior: Clip.antiAlias,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(34),
@@ -177,7 +178,7 @@ class _DeviceSwitchOverlay extends StatelessWidget {
                 filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
                 child: ColoredBox(
                   key: const Key('device_switch_progress'),
-                  color: colors.surfaceContainerLow.withValues(alpha: .9),
+                  color: colors.surfaceContainerLow.withValues(alpha: .35),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 24,
@@ -262,12 +263,15 @@ class PairingPage extends StatefulWidget {
     super.key,
     required this.controller,
     this.onCloud,
-    this.onSettings,
+    this.settings,
     this.runStatus,
   });
   final DesktopController controller;
+
+  /// Builds the home's Settings tab; `showHome` returns to the chats.
+  final Widget Function(BuildContext context, VoidCallback showHome)? settings;
   final RunStatusProjector? runStatus;
-  final VoidCallback? onCloud, onSettings;
+  final VoidCallback? onCloud;
   @override
   State<PairingPage> createState() => _PairingPageState();
 }
@@ -282,17 +286,32 @@ class _PairingPageState extends State<PairingPage> {
     super.dispose();
   }
 
-  String _relay = defaultRelayUrl();
+  final String _relay = defaultRelayUrl();
 
   bool get _canAdd => widget.controller.canEnterManualPairing;
 
   Future<String?> _pair(String text) async {
     if (!_canAdd) return null;
     try {
-      await widget.controller.pair(text);
+      // The short code the computer shows works here too, not only the
+      // full secure details.
+      if (_isPairingCode(text)) {
+        await widget.controller.pairCode(text, _relay);
+      } else {
+        await widget.controller.pair(text);
+      }
       return widget.controller.error;
     } catch (e) {
       return e.toString();
+    }
+  }
+
+  static bool _isPairingCode(String text) {
+    try {
+      normalizePairingCode(text);
+      return true;
+    } on FormatException {
+      return false;
     }
   }
 
@@ -317,7 +336,7 @@ class _PairingPageState extends State<PairingPage> {
   }
 
   Future<void> _connections() async {
-    final action = await showModalBottomSheet<String>(
+    final action = await showDjlSheet<String>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -332,7 +351,7 @@ class _PairingPageState extends State<PairingPage> {
   Future<void> _secureDetails() async {
     if (!_canAdd) return;
     widget.controller.pauseForManualPairing();
-    await showModalBottomSheet<void>(
+    await showDjlSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -340,12 +359,8 @@ class _PairingPageState extends State<PairingPage> {
       builder: (_) => _SecurePairingSheet(
         desktop: widget.controller,
         initialPayload: _payload,
-        initialRelay: _relay,
         onPayloadChanged: (value) {
           if (mounted) _payload = value;
-        },
-        onRelayChanged: (value) {
-          if (mounted) _relay = value;
         },
         onPair: _pair,
       ),
@@ -355,7 +370,7 @@ class _PairingPageState extends State<PairingPage> {
   Future<void> _pairWithCode() async {
     if (!_canAdd) return;
     widget.controller.pauseForManualPairing();
-    final action = await showDialog<String>(
+    await showDialog<String>(
       context: context,
       barrierColor: Colors.black.withValues(alpha: .42),
       animationStyle: MediaQuery.disableAnimationsOf(context)
@@ -370,10 +385,6 @@ class _PairingPageState extends State<PairingPage> {
         },
       ),
     );
-    if (mounted && action == 'relay' && _canAdd) {
-      await _secureDetails();
-      if (mounted && _canAdd) await _pairWithCode();
-    }
   }
 
   bool _openingChat = false, _navigationOpen = false;
@@ -433,7 +444,6 @@ class _PairingPageState extends State<PairingPage> {
       builder: (_) => DesktopChatPage(
         controller: controller,
         draft: draft,
-        onSettings: widget.onSettings,
         onCloud: widget.onCloud,
         runStatus: widget.runStatus,
       ),
@@ -667,21 +677,26 @@ class _PairingPageState extends State<PairingPage> {
     );
   }
 
-  Widget _feedback(DesktopController desktop) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      if (desktop.busy && desktop.switchingDevice == null)
-        const LinearProgressIndicator(),
-      if (desktop.error != null && ModalRoute.of(context)?.isCurrent == true)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          child: SelectableText(
-            desktop.error!,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
-          ),
-        ),
-    ],
-  );
+  /// [homeList]: the home's offline row tells offline errors itself.
+  Widget _feedback(DesktopController desktop, {bool homeList = false}) =>
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // The home shows its own status line and placeholder rows.
+          if (desktop.busy && desktop.switchingDevice == null && !homeList)
+            const LinearProgressIndicator(),
+          if (desktop.error != null &&
+              (!homeList || desktop.connected) &&
+              ModalRoute.of(context)?.isCurrent == true)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: SelectableText(
+                desktop.error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
+        ],
+      );
 
   Widget _emptyPanel(DesktopController desktop) {
     final theme = Theme.of(context);
@@ -835,7 +850,6 @@ class _PairingPageState extends State<PairingPage> {
           onThread: (thread) => _chat(thread),
           onReview: () => _drawer.currentState?.close(),
           onNewChat: () => _chat(null),
-          onSettings: widget.onSettings,
           onCloud: widget.onCloud == null
               ? null
               : () {
@@ -852,10 +866,10 @@ class _PairingPageState extends State<PairingPage> {
           onProject: _project,
           onQuickChat: _startChat,
           onChat: _chat,
-          onSettings: widget.onSettings,
+          settings: widget.settings,
           groups: _groups,
           emptyPanel: _emptyPanel(desktop),
-          feedback: _feedback(desktop),
+          feedback: _feedback(desktop, homeList: true),
           navigationNotice:
               desktop.navigationTarget != null ||
                   desktop.navigationError != null

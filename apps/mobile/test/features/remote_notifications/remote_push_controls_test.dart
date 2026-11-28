@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:djl_mobile/core/presentation/djl_switch.dart';
 import 'package:djl_mobile/features/remote_notifications/data/remote_push_store.dart';
 import 'package:djl_mobile/features/remote_notifications/domain/remote_notification.dart';
 import 'package:djl_mobile/features/remote_notifications/presentation/remote_push_controller.dart';
@@ -49,7 +50,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.byType(Switch), findsNothing);
+        expect(find.byType(DjlSwitch), findsNothing);
         expect(find.byType(TextButton), findsNothing);
         expect(
           find.textContaining("can't get push notifications"),
@@ -89,11 +90,11 @@ void main() {
         home: Scaffold(body: RemotePushControls(controller: controller)),
       ),
     );
-    await tester.tap(find.byType(Switch));
+    await tester.tap(find.byType(DjlSwitch));
     await tester.pumpAndSettle();
     expect(controller.enabled, isFalse);
     expect(store.value, isFalse);
-    expect(find.byType(Switch), findsNothing);
+    expect(find.byType(DjlSwitch), findsNothing);
     expect(native.prompts, 0);
     await tester.pumpWidget(const SizedBox());
   });

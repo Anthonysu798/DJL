@@ -8,6 +8,7 @@ import 'package:djl_mobile/features/desktop/presentation/desktop_focus_timeline.
 import 'package:djl_mobile/features/desktop/domain/desktop_composer.dart';
 import 'desktop_composer_picker_test.dart' show PendingImagePicker;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -151,34 +152,49 @@ void main() {
             ),
             child: child!,
           ),
-          home: PairingPage(controller: desktop, onSettings: () {}),
+          home: PairingPage(controller: desktop),
         ),
       );
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Open navigation'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      final chat = tester.getRect(
-        find
-            .ancestor(
-              of: find.text('Chat'),
-              matching: find.byWidgetPredicate((w) => w is FilledButton),
+      final newChat = find.byKey(const Key('navigation.newChat'));
+      final device = find.byKey(const Key('navigation.device'));
+      final chat = tester.getRect(newChat.hitTestable());
+      final switcher = tester.getRect(device.hitTestable());
+      final search = tester.getRect(
+        find.byTooltip('Search chats').hitTestable(),
+      );
+      final scrim = tester.getRect(find.byKey(const Key('navigation.scrim')));
+      expect(scrim.left, closeTo(size.width * .7, .01));
+      expect(switcher.right, lessThanOrEqualTo(search.left));
+      expect(search.right, lessThanOrEqualTo(scrim.left));
+      expect(chat.right, lessThanOrEqualTo(scrim.left));
+      expect(chat.top, greaterThanOrEqualTo(switcher.bottom));
+      // At 2.2x the longer "New chat" label wraps to two lines on a 70%
+      // drawer; it must stay whole and inside its button, never clipped.
+      final label = find.descendant(
+        of: newChat,
+        matching: find.text('New chat'),
+      );
+      final paragraph = tester.renderObject<RenderParagraph>(label);
+      expect(paragraph.didExceedMaxLines, isFalse);
+      expect(tester.getSize(label).height, lessThan(80));
+      final labelRect = tester.getRect(label);
+      expect(labelRect.left, greaterThanOrEqualTo(chat.left));
+      expect(labelRect.right, lessThanOrEqualTo(chat.right));
+      expect(labelRect.top, greaterThanOrEqualTo(chat.top));
+      expect(labelRect.bottom, lessThanOrEqualTo(chat.bottom));
+      expect(
+        tester
+            .getSize(
+              find.descendant(of: device, matching: find.byType(Text)).first,
             )
-            .first,
-      );
-      final settings = tester.getRect(find.byTooltip('Settings').hitTestable());
-      expect(chat.right, lessThanOrEqualTo(settings.left));
-      expect(
-        tester.getSize(find.text('Chat').hitTestable()).height,
-        lessThan(60),
-      );
-      expect(
-        tester.getSize(find.text('DJL').hitTestable()).height,
+            .height,
         lessThan(70),
       );
       expect(chat.bottom, lessThanOrEqualTo(size.height - 34));
-      final scrim = tester.getRect(find.byKey(const Key('navigation.scrim')));
-      expect(scrim.left, closeTo(size.width * .7, .01));
       await tester.scrollUntilVisible(
         find.byKey(const Key('navigation.thread.row-19')),
         220,
@@ -238,14 +254,7 @@ void main() {
       );
       await tester.tap(find.byTooltip('Open navigation'));
       await tester.pumpAndSettle();
-      await tester.tap(
-        find
-            .ancestor(
-              of: find.text('Chat'),
-              matching: find.byWidgetPredicate((w) => w is FilledButton),
-            )
-            .first,
-      );
+      await tester.tap(find.byKey(const Key('navigation.newChat')));
       await tester.pumpAndSettle();
       final fresh = desktop.newChatDraft!;
       expect(fresh, isNot(same(old)));
@@ -261,7 +270,10 @@ void main() {
       await tester.tap(find.byTooltip('Open navigation'));
       await tester.pumpAndSettle();
       final count = remote.calls.length;
-      await tester.tap(find.text('Remote').hitTestable());
+      // The drawer header's device switcher replaces the Remote row.
+      await tester.tap(
+        find.byKey(const Key('navigation.device')).hitTestable(),
+      );
       await tester.pumpAndSettle();
       expect(find.byType(PairingPage), findsOneWidget);
       expect(find.byType(DesktopChatPage), findsNothing);
@@ -361,10 +373,6 @@ void main() {
       );
       await tester.tap(find.byTooltip('Chat controls'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('desktop_runtime_model')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('runtime.other_models')));
-      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('runtime.model.other')));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Composer options'));
@@ -425,6 +433,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       await tester.tap(find.byTooltip('Search chats'));
       await tester.pump();
+      // The field grows open before it can take text.
+      await tester.pump(const Duration(milliseconds: 400));
       await tester.enterText(
         find.byKey(const Key('navigation.search')),
         'local',
@@ -434,14 +444,7 @@ void main() {
       expect(requests(remote, 'thread/start'), hasLength(1));
       expect(
         tester
-            .widget<FilledButton>(
-              find
-                  .ancestor(
-                    of: find.text('Chat'),
-                    matching: find.byWidgetPredicate((w) => w is FilledButton),
-                  )
-                  .first,
-            )
+            .widget<OutlinedButton>(find.byKey(const Key('navigation.newChat')))
             .onPressed,
         isNull,
       );
@@ -548,15 +551,10 @@ void main() {
       await tester.pumpAndSettle();
       final search = tester.getRect(find.byKey(const Key('navigation.search')));
       expect(search.bottom, lessThan(574));
-      final footer = tester.getRect(
-        find
-            .ancestor(
-              of: find.text('Chat'),
-              matching: find.byWidgetPredicate((w) => w is FilledButton),
-            )
-            .first,
-      );
-      expect(footer.bottom, closeTo(840, .01));
+      // The drawer list keeps the physical home-indicator inset under the
+      // keyboard rather than jumping to the keyboard's edge.
+      final list = tester.getRect(find.byKey(const Key('navigation.list')));
+      expect(list.bottom, closeTo(840, .01));
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
       expect(find.bySemanticsLabel('Recent chats'), findsNothing);

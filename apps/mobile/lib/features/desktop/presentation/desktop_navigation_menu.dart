@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import '../../../app/desktop_deep_link.dart';
-import '../../../core/presentation/djl_glass.dart';
 import '../../../core/platform/native_text_search.dart';
 import '../../pairing/data/pairing_repository.dart';
 import '../../status/domain/run_status.dart';
@@ -12,8 +11,13 @@ import '../domain/desktop_attention.dart';
 import 'desktop_attention_page.dart';
 import 'desktop_controller.dart';
 import 'desktop_thread_pin_menu.dart';
+import 'desktop_thread_time.dart';
+import '../domain/desktop_overview.dart' show desktopThreadTime;
 
+import '../../../core/presentation/djl_control_surface.dart';
 import '../../../core/design/djl_icons.dart';
+import '../../../core/design/djl_haptics.dart';
+import '../../../core/design/djl_tokens.dart';
 import '../../../l10n/l10n.dart';
 
 // Match the wire parser used by CodexThread: seconds, ms, us, ns or ISO-8601.
@@ -74,7 +78,6 @@ class DesktopNavigationMenu extends StatefulWidget {
     required this.onNewChat,
     required this.onRemote,
     required this.isCurrent,
-    this.onSettings,
     this.onCloud,
     this.onReview,
     this.selectedThreadId,
@@ -85,7 +88,7 @@ class DesktopNavigationMenu extends StatefulWidget {
   final DesktopController controller;
   final ValueChanged<RemoteJson> onThread;
   final VoidCallback onNewChat, onRemote;
-  final VoidCallback? onSettings, onCloud, onReview;
+  final VoidCallback? onCloud, onReview;
   final bool Function() isCurrent;
   final String? selectedThreadId;
   final bool remoteSelected, visible;
@@ -97,6 +100,7 @@ class DesktopNavigationMenu extends StatefulWidget {
 class _DesktopNavigationMenuState extends State<DesktopNavigationMenu>
     with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   final _search = TextEditingController();
+  final _listScroll = ScrollController();
   bool _showsSearch = false;
   String? _previewThread;
   String? _pressedThread;
@@ -160,8 +164,30 @@ class _DesktopNavigationMenuState extends State<DesktopNavigationMenu>
     WidgetsBinding.instance.removeObserver(this);
     _expiry?.cancel();
     _search.dispose();
+    _listScroll.dispose();
     _press.dispose();
     super.dispose();
+  }
+
+  /// The field is the list's first row: opening it brings the list back to
+  /// the top so the field is in view even after scrolling down.
+  void _toggleSearch() {
+    DjlHaptics.tap();
+    setState(() {
+      _showsSearch = !_showsSearch;
+      if (!_showsSearch) _search.clear();
+    });
+    if (_showsSearch && _listScroll.hasClients && _listScroll.offset > 0) {
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _listScroll.jumpTo(0);
+      } else {
+        _listScroll.animateTo(
+          0,
+          duration: const Duration(milliseconds: 280),
+          curve: Curves.easeInOutCubic,
+        );
+      }
+    }
   }
 
   @override
@@ -240,6 +266,8 @@ class _DesktopNavigationMenuState extends State<DesktopNavigationMenu>
       final running = live?.ids ?? const <String>{};
       _scheduleExpiry(live?.nextDeadline);
       final largeText = MediaQuery.textScalerOf(context).scale(22) > 33;
+      final deviceLabel =
+          desktop.selectedDeviceName ?? context.l10n.chatUiNavRemote;
       final scheme = Theme.of(context).colorScheme;
       final neutralControlStyle = IconButton.styleFrom(
         backgroundColor: Colors.transparent,
@@ -247,14 +275,14 @@ class _DesktopNavigationMenuState extends State<DesktopNavigationMenu>
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       );
       Widget section(String text) => Padding(
-        padding: const EdgeInsets.fromLTRB(14, 26, 14, 8),
+        padding: const EdgeInsets.fromLTRB(14, 22, 14, 6),
         child: Semantics(
           header: true,
           child: Text(
             text,
             style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
               color: scheme.onSurfaceVariant,
             ),
           ),
@@ -279,21 +307,16 @@ class _DesktopNavigationMenuState extends State<DesktopNavigationMenu>
         final previewTint =
             255 * .065 * (scheme.brightness == Brightness.dark ? 1 : -1);
         final content = ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 50),
+          constraints: const BoxConstraints(minHeight: 46),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14),
             child: Row(
               children: [
-                SizedBox(
-                  width: 26,
-                  child: Icon(pinned ? DjlIcons.pin : DjlIcons.chat, size: 18),
-                ),
-                const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     threadTitle(thread),
                     style: const TextStyle(
-                      fontSize: 17,
+                      fontSize: 16,
                       height: kTextHeightNone,
                     ),
                     maxLines: 1,
@@ -305,7 +328,21 @@ class _DesktopNavigationMenuState extends State<DesktopNavigationMenu>
                     width: 14,
                     height: 14,
                     child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
+                  )
+                // At very large text the title needs the whole row.
+                else if (MediaQuery.textScalerOf(context).scale(1) <= 1.5)
+                  if (desktopThreadTime(thread) case final time?)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 8),
+                      child: Text(
+                        desktopThreadTimeLabel(context, time),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: scheme.onSurfaceVariant,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
               ],
             ),
           ),
@@ -440,285 +477,345 @@ class _DesktopNavigationMenuState extends State<DesktopNavigationMenu>
           setState(() => _headerHeight = height);
         }
       });
-      return Material(
-        color: scheme.surface,
-        child: SafeArea(
-          right: false,
-          maintainBottomViewPadding: true,
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: ShaderMask(
-                  blendMode: BlendMode.dstIn,
-                  shaderCallback: (bounds) => LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: const [
-                      Colors.transparent,
-                      Colors.black,
-                      Colors.black,
-                    ],
-                    stops: [0, (20 / bounds.height).clamp(0, 1), 1],
-                  ).createShader(bounds),
-                  child: FutureBuilder<List<int>>(
-                    future: _matchingRows(rows),
-                    builder: (context, snapshot) {
-                      final matches = _search.text.isEmpty
-                          ? rows
-                          : snapshot.connectionState == ConnectionState.done &&
-                                !snapshot.hasError
-                          ? (snapshot.data ?? const <int>[])
-                                .map((index) => rows[index])
-                                .toList()
-                          : const <RemoteJson>[];
-                      final pinned = matches
-                          .where((t) => data.isPinned(t['id'] as String))
-                          .toList();
-                      final recent = matches
-                          .where((t) => !data.isPinned(t['id'] as String))
-                          .toList();
-                      return ListView(
-                        key: const Key('navigation.list'),
-                        padding: EdgeInsets.fromLTRB(
-                          10,
-                          _headerHeight,
-                          10,
-                          124,
-                        ),
-                        keyboardDismissBehavior:
-                            ScrollViewKeyboardDismissBehavior.onDrag,
-                        children: [
-                          if (widget.onCloud case final onCloud?)
-                            _destination(
-                              context.l10n.chatUiNavCloudChat,
-                              DjlIcons.cloud,
-                              () {
-                                if (current()) onCloud();
-                              },
-                            ),
-                          _destination(
-                            context.l10n.chatUiNavRemote,
-                            DjlIcons.desktop,
-                            () {
-                              if (current()) widget.onRemote();
-                            },
-                            selected: widget.remoteSelected,
-                            trailing: DjlIcons.arrowUpRight,
+      return DjlAmbientBackground(
+        child: Material(
+          type: MaterialType.transparency,
+          child: SafeArea(
+            right: false,
+            maintainBottomViewPadding: true,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: ShaderMask(
+                    blendMode: BlendMode.dstIn,
+                    shaderCallback: (bounds) => LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: const [
+                        Colors.transparent,
+                        Colors.black,
+                        Colors.black,
+                      ],
+                      stops: [0, (20 / bounds.height).clamp(0, 1), 1],
+                    ).createShader(bounds),
+                    child: FutureBuilder<List<int>>(
+                      future: _matchingRows(rows),
+                      builder: (context, snapshot) {
+                        final matches = _search.text.isEmpty
+                            ? rows
+                            : snapshot.connectionState ==
+                                      ConnectionState.done &&
+                                  !snapshot.hasError
+                            ? (snapshot.data ?? const <int>[])
+                                  .map((index) => rows[index])
+                                  .toList()
+                            : const <RemoteJson>[];
+                        final pinned = matches
+                            .where((t) => data.isPinned(t['id'] as String))
+                            .toList();
+                        final recent = matches
+                            .where((t) => !data.isPinned(t['id'] as String))
+                            .toList();
+                        return ListView(
+                          key: const Key('navigation.list'),
+                          controller: _listScroll,
+                          padding: EdgeInsets.fromLTRB(
+                            10,
+                            _headerHeight,
+                            10,
+                            24,
                           ),
-                          _destination(
-                            context.l10n.chatUiAttentionTitle,
-                            DjlIcons.attention,
-                            () => unawaited(openAttention()),
-                            count: attention.length,
-                          ),
-                          if (_search.text.isNotEmpty && snapshot.hasError) ...[
-                            empty(context.l10n.chatUiNavSearchFailed),
-                            TextButton(
-                              onPressed: () =>
-                                  setState(() => _matchQuery = null),
-                              child: Text(context.l10n.chatUiNavRetrySearch),
-                            ),
-                          ] else if (_search.text.isNotEmpty &&
-                              snapshot.connectionState != ConnectionState.done)
-                            empty(context.l10n.chatUiNavSearching)
-                          else ...[
-                            section(context.l10n.chatUiNavPinned),
-                            if (pinned.isEmpty)
-                              empty(context.l10n.chatUiNavPinnedEmpty),
-                            for (final thread in pinned) row(thread, true),
-                            section(context.l10n.chatUiNavRecent),
-                            if (recent.isEmpty)
-                              empty(
-                                _search.text.isEmpty
-                                    ? context.l10n.chatUiNavRecentEmpty
-                                    : context.l10n.chatUiNoMatchingChats,
-                              ),
-                            for (final thread in recent) row(thread, false),
-                          ],
-                        ],
-                      );
-                    },
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 0,
-                right: 0,
-                top: 0,
-                child: Column(
-                  key: _header,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        largeText ? 8 : 22,
-                        12,
-                        largeText ? 8 : 22,
-                        18,
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Flexible(
-                            child: DjlGlassSurface(
-                              radius: 22,
-                              child: Container(
-                                constraints: const BoxConstraints(
-                                  minHeight: 44,
+                          keyboardDismissBehavior:
+                              ScrollViewKeyboardDismissBehavior.onDrag,
+                          children: [
+                            // The search field is the list's first row, so everything below
+                            // eases down as it opens and back up as it closes.
+                            _searchArea(
+                              context,
+                              AnimatedSwitcher(
+                                duration: DjlMotion.of(
+                                  context,
+                                  const Duration(milliseconds: 220),
                                 ),
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: largeText ? 6 : 12,
-                                  vertical: 4,
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Image.asset(
-                                      'assets/djl-logo.png',
-                                      width: 25,
-                                      height: 25,
-                                      excludeFromSemantics: true,
-                                    ),
-                                    SizedBox(width: largeText ? 4 : 8),
-                                    Flexible(
-                                      child: Text(
-                                        'DJL',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .titleLarge
-                                            ?.copyWith(
-                                              fontSize: 22,
-                                              fontWeight: FontWeight.w600,
-                                            ),
+                                switchInCurve: Curves.easeOutCubic,
+                                switchOutCurve: Curves.easeInCubic,
+                                transitionBuilder: (child, animation) =>
+                                    FadeTransition(
+                                      opacity: animation,
+                                      child: SlideTransition(
+                                        position: Tween(
+                                          begin: const Offset(0, -.15),
+                                          end: Offset.zero,
+                                        ).animate(animation),
+                                        child: child,
                                       ),
                                     ),
-                                  ],
+                                child: _showsSearch
+                                    ? Padding(
+                                        key: const ValueKey('search-open'),
+                                        // Same insets as New chat below it.
+                                        padding: const EdgeInsets.fromLTRB(
+                                          4,
+                                          0,
+                                          4,
+                                          10,
+                                        ),
+                                        child: _DrawerSearchField(
+                                          controller: _search,
+                                          onChanged: () => setState(() {}),
+                                        ),
+                                      )
+                                    : const SizedBox(
+                                        key: ValueKey('search-closed'),
+                                        width: double.infinity,
+                                      ),
+                              ),
+                            ),
+                            if (widget.onCloud case final onCloud?)
+                              _destination(
+                                context.l10n.chatUiNavCloudChat,
+                                DjlIcons.cloud,
+                                () {
+                                  if (current()) onCloud();
+                                },
+                              ),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+                              child: OutlinedButton.icon(
+                                key: const Key('navigation.newChat'),
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size.fromHeight(46),
+                                  // Outlined on the drawer itself, not a card.
+                                  backgroundColor: Colors.transparent,
+                                  foregroundColor: scheme.onSurface,
+                                  side: BorderSide(
+                                    color: DjlColors.of(context).hairline,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(
+                                      DjlRadius.md,
+                                    ),
+                                  ),
+                                  textStyle: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                                onPressed: desktop.runtimeReady && current()
+                                    ? () {
+                                        if (current() && desktop.runtimeReady) {
+                                          DjlHaptics.tap();
+                                          widget.onNewChat();
+                                        }
+                                      }
+                                    : null,
+                                icon: const Icon(DjlIcons.compose, size: 19),
+                                label: Text(context.l10n.chatUiNewChat),
+                              ),
+                            ),
+                            if (attention.isNotEmpty)
+                              _destination(
+                                context.l10n.chatUiAttentionTitle,
+                                DjlIcons.attention,
+                                () => unawaited(openAttention()),
+                                count: attention.length,
+                              ),
+                            if (_search.text.isNotEmpty &&
+                                snapshot.hasError) ...[
+                              empty(context.l10n.chatUiNavSearchFailed),
+                              TextButton(
+                                onPressed: () =>
+                                    setState(() => _matchQuery = null),
+                                child: Text(context.l10n.chatUiNavRetrySearch),
+                              ),
+                            ] else if (_search.text.isNotEmpty &&
+                                snapshot.connectionState !=
+                                    ConnectionState.done)
+                              empty(context.l10n.chatUiNavSearching)
+                            else ...[
+                              if (pinned.isNotEmpty) ...[
+                                section(context.l10n.chatUiNavPinned),
+                                for (final thread in pinned) row(thread, true),
+                              ],
+                              section(context.l10n.chatUiNavRecent),
+                              if (recent.isEmpty)
+                                empty(
+                                  _search.text.isEmpty
+                                      ? context.l10n.chatUiNavRecentEmpty
+                                      : context.l10n.chatUiNoMatchingChats,
+                                ),
+                              for (final thread in recent) row(thread, false),
+                            ],
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  child: Column(
+                    key: _header,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          largeText ? 8 : 22,
+                          12,
+                          largeText ? 8 : 22,
+                          18,
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Flexible(
+                              child: Semantics(
+                                button: true,
+                                selected: widget.remoteSelected,
+                                label: deviceLabel,
+                                excludeSemantics: true,
+                                onTap: () {
+                                  if (current()) widget.onRemote();
+                                },
+                                child: InkWell(
+                                  key: const Key('navigation.device'),
+                                  borderRadius: BorderRadius.circular(12),
+                                  onTap: () {
+                                    if (current()) widget.onRemote();
+                                  },
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      minHeight: 44,
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Stack(
+                                          clipBehavior: Clip.none,
+                                          children: [
+                                            const Icon(
+                                              DjlIcons.desktop,
+                                              size: 22,
+                                            ),
+                                            Positioned(
+                                              right: -2,
+                                              top: -1,
+                                              child: Container(
+                                                width: 7,
+                                                height: 7,
+                                                decoration: BoxDecoration(
+                                                  shape: BoxShape.circle,
+                                                  color: desktop.connected
+                                                      ? scheme.onSurface
+                                                      : scheme.onSurfaceVariant
+                                                            .withValues(
+                                                              alpha: .45,
+                                                            ),
+                                                  border: Border.all(
+                                                    color: scheme.surface,
+                                                    width: 1.5,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Flexible(
+                                          child: Text(
+                                            deviceLabel,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .titleMedium
+                                                ?.copyWith(
+                                                  fontSize: 18,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Icon(
+                                          DjlIcons.chevronDown,
+                                          size: 15,
+                                          color: scheme.onSurfaceVariant,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                          DjlGlassSurface(
-                            radius: 22,
-                            child: IconButton(
-                              style: neutralControlStyle,
-                              constraints: const BoxConstraints.tightFor(
-                                width: 44,
-                                height: 44,
+                            DjlControlSurface(
+                              shape: const CircleBorder(),
+                              child: IconButton(
+                                style: neutralControlStyle,
+                                constraints: const BoxConstraints.tightFor(
+                                  width: 44,
+                                  height: 44,
+                                ),
+                                tooltip: _showsSearch
+                                    ? context.l10n.chatUiCloseSearch
+                                    : context.l10n.chatUiSearchChats,
+                                onPressed: _toggleSearch,
+                                // Search and close trade places with a soft
+                                // scale and fade rather than a snap.
+                                icon: AnimatedSwitcher(
+                                  duration: DjlMotion.of(
+                                    context,
+                                    const Duration(milliseconds: 220),
+                                  ),
+                                  switchInCurve: Curves.easeOutCubic,
+                                  switchOutCurve: Curves.easeInCubic,
+                                  transitionBuilder: (child, animation) =>
+                                      FadeTransition(
+                                        opacity: animation,
+                                        child: ScaleTransition(
+                                          scale: Tween(
+                                            begin: .5,
+                                            end: 1.0,
+                                          ).animate(animation),
+                                          child: child,
+                                        ),
+                                      ),
+                                  child: Icon(
+                                    _showsSearch
+                                        ? DjlIcons.close
+                                        : DjlIcons.search,
+                                    key: ValueKey(_showsSearch),
+                                    size: 19,
+                                  ),
+                                ),
                               ),
-                              tooltip: _showsSearch
-                                  ? context.l10n.chatUiCloseSearch
-                                  : context.l10n.chatUiSearchChats,
-                              onPressed: () => setState(() {
-                                _showsSearch = !_showsSearch;
-                                if (!_showsSearch) _search.clear();
-                              }),
-                              icon: Icon(
-                                _showsSearch ? DjlIcons.close : DjlIcons.search,
-                                size: 19,
-                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (_showsSearch)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
-                        child: TextField(
-                          key: const Key('navigation.search'),
-                          controller: _search,
-                          autofocus: true,
-                          autocorrect: false,
-                          textCapitalization: TextCapitalization.none,
-                          style: const TextStyle(fontSize: 17),
-                          onChanged: (_) => setState(() {}),
-                          decoration: InputDecoration(
-                            hintText: context.l10n.chatUiSearchChats,
-                            contentPadding: const EdgeInsets.all(12),
-                            filled: true,
-                            fillColor: scheme.surfaceContainerLow,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(14),
-                              borderSide: BorderSide.none,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    largeText ? 8 : 22,
-                    12,
-                    largeText ? 8 : 22,
-                    0,
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Flexible(
-                        child: FilledButton.icon(
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size(0, 50),
-                            padding: EdgeInsets.symmetric(
-                              horizontal: largeText ? 18 : 22,
-                              vertical: 10,
-                            ),
-                            backgroundColor: scheme.onSurface,
-                            foregroundColor: scheme.surface,
-                            disabledBackgroundColor: scheme.onSurface,
-                            disabledForegroundColor: scheme.onSurfaceVariant,
-                            textStyle: const TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          onPressed: desktop.runtimeReady && current()
-                              ? () {
-                                  if (current() && desktop.runtimeReady) {
-                                    widget.onNewChat();
-                                  }
-                                }
-                              : null,
-                          icon: const Icon(DjlIcons.compose, size: 20),
-                          label: Text(
-                            context.l10n.chatUiChatButton,
-                            semanticsLabel: context.l10n.chatUiNewChat,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ),
-                      DjlGlassSurface(
-                        radius: 25,
-                        child: IconButton(
-                          style: neutralControlStyle,
-                          tooltip: context.l10n.chatUiSettings,
-                          constraints: const BoxConstraints.tightFor(
-                            width: 50,
-                            height: 50,
-                          ),
-                          onPressed: widget.onSettings,
-                          icon: const Icon(DjlIcons.settings, size: 22),
+                          ],
                         ),
                       ),
                     ],
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       );
     },
   );
+
+  /// Grows the search area open and closed; with Reduce Motion the field
+  /// simply appears (a zero-length AnimatedSize would relayout itself).
+  Widget _searchArea(BuildContext context, Widget child) =>
+      MediaQuery.disableAnimationsOf(context)
+      ? child
+      : AnimatedSize(
+          duration: const Duration(milliseconds: 280),
+          curve: Curves.easeInOutCubic,
+          alignment: Alignment.topCenter,
+          child: child,
+        );
 
   Widget _destination(
     String label,
@@ -795,6 +892,140 @@ class _DesktopNavigationMenuState extends State<DesktopNavigationMenu>
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The drawer's search: a paper pill with the magnifier inside, a clear
+/// button that appears once there is text, and an edge that darkens while
+/// it has focus.
+class _DrawerSearchField extends StatefulWidget {
+  const _DrawerSearchField({required this.controller, required this.onChanged});
+  final TextEditingController controller;
+  final VoidCallback onChanged;
+
+  @override
+  State<_DrawerSearchField> createState() => _DrawerSearchFieldState();
+}
+
+class _DrawerSearchFieldState extends State<_DrawerSearchField> {
+  final _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(_changed);
+    widget.controller.addListener(_changed);
+  }
+
+  void _changed() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_changed);
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = DjlColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final focused = _focus.hasFocus;
+    final hasText = widget.controller.text.isNotEmpty;
+    final fast = DjlMotion.of(context, const Duration(milliseconds: 180));
+    return AnimatedContainer(
+      duration: fast,
+      curve: Curves.easeOutCubic,
+      // The same 46pt height and corner as the New chat button.
+      height: MediaQuery.textScalerOf(context).scale(1) > 1.3 ? null : 46,
+      constraints: const BoxConstraints(minHeight: 46),
+      decoration: BoxDecoration(
+        color: dark ? colors.surfaceRaised : colors.surface,
+        borderRadius: BorderRadius.circular(DjlRadius.md),
+        border: Border.all(
+          color: focused ? colors.ink.withValues(alpha: .28) : colors.hairline,
+          width: focused ? 1 : .8,
+        ),
+        boxShadow: dark
+            ? null
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: focused ? .06 : .035),
+                  blurRadius: focused ? 18 : 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+      ),
+      child: Row(
+        children: [
+          const SizedBox(width: 14),
+          Icon(
+            DjlIcons.search,
+            size: 18,
+            color: focused ? colors.ink : colors.inkMuted,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: TextField(
+              key: const Key('navigation.search'),
+              controller: widget.controller,
+              focusNode: _focus,
+              autofocus: true,
+              autocorrect: false,
+              textCapitalization: TextCapitalization.none,
+              textInputAction: TextInputAction.search,
+              cursorColor: colors.ink,
+              style: TextStyle(fontSize: 16, color: colors.ink),
+              onChanged: (_) => widget.onChanged(),
+              decoration: InputDecoration(
+                hintText: context.l10n.chatUiSearchChats,
+                hintStyle: TextStyle(fontSize: 16, color: colors.inkFaint),
+                isDense: true,
+                filled: false,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                contentPadding: const EdgeInsets.symmetric(vertical: 10),
+              ),
+            ),
+          ),
+          // The clear button only appears once there is something to clear.
+          AnimatedOpacity(
+            duration: fast,
+            curve: Curves.easeOutCubic,
+            opacity: hasText ? 1 : 0,
+            child: AnimatedScale(
+              duration: fast,
+              curve: Curves.easeOutCubic,
+              scale: hasText ? 1 : .6,
+              child: IgnorePointer(
+                ignoring: !hasText,
+                child: IconButton(
+                  tooltip: MaterialLocalizations.of(
+                    context,
+                  ).deleteButtonTooltip,
+                  onPressed: () {
+                    widget.controller.clear();
+                    widget.onChanged();
+                  },
+                  constraints: const BoxConstraints.tightFor(
+                    width: 40,
+                    height: 40,
+                  ),
+                  padding: EdgeInsets.zero,
+                  iconSize: 17,
+                  color: colors.inkFaint,
+                  icon: const Icon(DjlIcons.clear),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+        ],
       ),
     );
   }

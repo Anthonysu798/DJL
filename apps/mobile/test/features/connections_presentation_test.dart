@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:djl_mobile/core/presentation/djl_dialog.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:djl_mobile/app/djl_theme.dart';
 import 'package:djl_mobile/features/pairing/data/pairing_repository.dart';
@@ -722,7 +723,7 @@ void main() {
         final before = Map<String, String>.from(f.store.values);
         await tester.drag(row, const Offset(-500, 0));
         await tester.pumpAndSettle();
-        expect(find.byType(AlertDialog), findsNothing);
+        expect(find.byType(DjlAlertDialog), findsNothing);
         expect(find.byTooltip('Forget desktop'), findsOneWidget);
         expect(f.store.values, before);
         await tester.tap(find.byTooltip('Forget desktop'));

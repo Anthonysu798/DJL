@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'app/djl_app.dart';
 import 'core/network/cloud_client.dart';
 import 'core/security/credential_store.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Loads the liquid glass shaders before the first frame, so glass never
+  // flashes white while they compile.
+  await LiquidGlassWidgets.initialize(enablePerformanceMonitor: false);
   const endpoint = String.fromEnvironment(
     'DJL_CLOUD_API_URL',
     defaultValue: 'https://api.slcor.com',

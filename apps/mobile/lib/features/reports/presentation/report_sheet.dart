@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/presentation/djl_dialog.dart';
 
 import '../../../core/design/djl_icons.dart';
 import '../../../core/design/djl_tokens.dart';
@@ -10,7 +11,7 @@ typedef SendReport = Future<void> Function(ReportReason reason, String? note);
 
 /// Asks why an AI answer is being reported, sends it, and thanks the person.
 Future<void> showReportSheet(BuildContext context, SendReport send) async {
-  final sent = await showModalBottomSheet<bool>(
+  final sent = await showDjlSheet<bool>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

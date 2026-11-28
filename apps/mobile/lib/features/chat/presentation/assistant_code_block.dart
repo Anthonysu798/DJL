@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../../core/design/djl_haptics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
@@ -116,7 +117,7 @@ class _AssistantCodeBlockState extends State<AssistantCodeBlock> {
       return;
     }
     if (!mounted || generation != _copyGeneration) return;
-    unawaited(HapticFeedback.lightImpact());
+    unawaited(DjlHaptics.tap());
     setState(() => _copied = true);
     _timer = Timer(const Duration(milliseconds: 1500), () {
       if (mounted) setState(() => _copied = false);

@@ -49,9 +49,7 @@ void main() {
       final drafts = Map.of(desktop.threadList.data.drafts);
       final deleted = Set.of(desktop.threadList.data.deleted);
       final archiveOverrides = Map.of(desktop.threadList.data.archiveOverrides);
-      await tester.ensureVisible(find.text('Projects'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Projects'));
+      await tester.tap(find.byKey(const Key('home.scope.projects')));
       await tester.pumpAndSettle();
       final header = find.bySemanticsLabel(
         RegExp(r'^(Expand|Collapse) project workspace$'),

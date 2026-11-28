@@ -31,7 +31,7 @@ Future<DesktopController> openPanel(WidgetTester tester, bool dark) async {
 }
 
 const _setup =
-    'Open DJL on your Mac or Windows PC, then go to Settings → Remote.';
+    'Open DJL on your Mac, Windows or Linux computer, then go to Settings → Remote.';
 
 void main() {
   for (final dark in [false, true]) {

@@ -51,40 +51,41 @@ RenderParagraph paragraph(WidgetTester tester, String text) =>
 
 void main() {
   for (final brightness in Brightness.values) {
-    testWidgets('shared Settings rows use Swift semantic sizes in $brightness', (
-      tester,
-    ) async {
-      await showSourceRows(tester, brightness: brightness, onChanged: (_) {});
-      // SettingsBaseComponents uses AppFont.body/subheadline/footnote/caption2;
-      // the actual AppFont source defines these as 15/14/12/10 points.
-      final expected = {
-        'Composer Defaults': 14.0,
-        'Reasoning': 15.0,
-        'Extra high': 14.0,
-        'Used for new chats.': 12.0,
-      };
-      for (final entry in expected.entries) {
-        final style = (paragraph(tester, entry.key).text as TextSpan).style!;
-        expect(style.fontSize, entry.value, reason: entry.key);
-        expect(style.fontFamily, 'GeistMono');
-      }
-      expect(
-        tester.widget<Icon>(find.byIcon(DjlIcons.expandVertical)).size,
-        10,
-      );
-      final changed = <String>[];
-      await showSourceRows(
-        tester,
-        brightness: brightness,
-        onChanged: changed.add,
-      );
-      await tester.tap(find.text('Reasoning'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Auto').last);
-      await tester.pumpAndSettle();
-      expect(changed, ['auto']);
-      expect(tester.takeException(), isNull);
-    });
+    testWidgets(
+      'shared Settings rows use Swift semantic sizes in $brightness',
+      (tester) async {
+        await showSourceRows(tester, brightness: brightness, onChanged: (_) {});
+        // Rows keep the body/subheadline/footnote sizes (15/14/12); group
+        // titles are a quieter 13 in the simplified Settings.
+        final expected = {
+          'Composer Defaults': 13.0,
+          'Reasoning': 15.0,
+          'Extra high': 14.0,
+          'Used for new chats.': 12.0,
+        };
+        for (final entry in expected.entries) {
+          final style = (paragraph(tester, entry.key).text as TextSpan).style!;
+          expect(style.fontSize, entry.value, reason: entry.key);
+          expect(style.fontFamily, 'GeistMono');
+        }
+        expect(
+          tester.widget<Icon>(find.byIcon(DjlIcons.expandVertical)).size,
+          10,
+        );
+        final changed = <String>[];
+        await showSourceRows(
+          tester,
+          brightness: brightness,
+          onChanged: changed.add,
+        );
+        await tester.tap(find.text('Reasoning'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Auto').last);
+        await tester.pumpAndSettle();
+        expect(changed, ['auto']);
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
 
   testWidgets('Settings links inherit source body and subtitle sizes', (

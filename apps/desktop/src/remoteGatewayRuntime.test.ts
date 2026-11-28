@@ -5,6 +5,7 @@ import {
   normalizeRemoteRelayUrl,
   reduceRemoteGatewayChildMessage,
   resolveRemoteRelayUrl,
+  remoteOpenScreenMenuAction,
 } from "./remoteGatewayRuntime";
 
 describe("remote gateway runtime", () => {
@@ -101,4 +102,36 @@ it("preserves state identity for unchanged gateway status to avoid redundant ren
   });
   expect(offline).not.toBe(ready);
   expect(offline.status).toBe("offline");
+});
+
+describe("remoteOpenScreenMenuAction", () => {
+  it("builds the menu action for an AI account sign-in and MultiPost accounts", () => {
+    expect(
+      remoteOpenScreenMenuAction({
+        type: "open-screen",
+        screen: "aiAccountSignIn",
+        provider: "codex",
+        accountId: "work",
+      }),
+    ).toBe("remote-open-screen:screen=aiAccountSignIn&provider=codex&accountId=work");
+    expect(
+      remoteOpenScreenMenuAction({
+        type: "open-screen",
+        screen: "multipostAccounts",
+        threadId: "t-1",
+      }),
+    ).toBe("remote-open-screen:screen=multipostAccounts&threadId=t-1");
+  });
+
+  it("rejects anything else", () => {
+    for (const message of [
+      { type: "open-thread", screen: "aiAccountSignIn", provider: "codex" },
+      { type: "open-screen", screen: "settings", provider: "codex" },
+      { type: "open-screen", screen: "aiAccountSignIn", provider: "x".repeat(81) },
+      { type: "open-screen", screen: "aiAccountSignIn", provider: "a b" },
+      { type: "open-screen", screen: "multipostAccounts" },
+      null,
+    ])
+      expect(remoteOpenScreenMenuAction(message)).toBeNull();
+  });
 });

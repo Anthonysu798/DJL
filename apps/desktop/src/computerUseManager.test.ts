@@ -2329,9 +2329,11 @@ function seedRecoveryStores(directory: string) {
   history.configure({ ...history.getSettings(), enabled: true, semanticSummariesEnabled: true });
   const rawDirectory = join(directory, "activity");
   mkdirSync(rawDirectory, { recursive: true });
+  // Relative to now: fixed dates age past the 30-day retention and expire.
+  const capturedAt = Date.now() - 20 * 60_000;
   const evidence = {
     id: "synthetic-clear-source",
-    capturedAt: "2026-10-28T12:01:00.000Z",
+    capturedAt: new Date(capturedAt).toISOString(),
     target,
     appName: "Synthetic fixture",
     windowTitle: "Synthetic draft",
@@ -2344,7 +2346,7 @@ function seedRecoveryStores(directory: string) {
   const summaries = new ComputerActivitySummaries({
     directory: join(rawDirectory, "semantic"),
     settings: history.getSettings(),
-    now: () => new Date("2026-10-28T12:11:00.000Z"),
+    now: () => new Date(capturedAt + 10 * 60_000),
     readEvidence: () => [evidence],
   });
   const job = summaries.claim()!;

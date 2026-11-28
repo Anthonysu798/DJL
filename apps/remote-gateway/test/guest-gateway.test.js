@@ -222,6 +222,19 @@ test("everything that is the owner's is refused, and the chat list is empty", as
     ["djl/groups/attachment", { attachmentId: "att-1", offset: 0 }],
     ["fuzzyFileSearch", { query: "passwords" }],
     ["skills/list", {}],
+    ["djl/multipost/workspaces", { threadId: "group-thread" }],
+    ["djl/multipost/state", { threadId: "group-thread" }],
+    ["djl/multipost/quickPost", { threadId: "group-thread" }],
+    ["djl/multipost/approveDraft", { threadId: "group-thread" }],
+    ["djl/multipost/submitDraft", { threadId: "group-thread" }],
+    ["djl/multipost/verifyJob", { threadId: "group-thread" }],
+    ["djl/multipost/openJob", { threadId: "group-thread" }],
+    ["djl/multipost/cancelJob", { threadId: "group-thread" }],
+    ["djl/multipost/retryJob", { threadId: "group-thread" }],
+    ["djl/multipost/setAutopilot", { threadId: "group-thread" }],
+    ["djl/multipost/connectAccount", { threadId: "group-thread" }],
+    ["djl/multipost/upload", { threadId: "group-thread" }],
+    ["djl/multipost/media", { threadId: "group-thread" }],
   ]) {
     const response = await fake.call(method, params);
     assert.match(response.error.message, /not available to guests/, method);

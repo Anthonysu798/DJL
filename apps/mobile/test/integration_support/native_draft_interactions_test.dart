@@ -240,7 +240,14 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Open navigation'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Chat').hitTestable());
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byKey(const Key('navigation.newChat')),
+              matching: find.text('New chat'),
+            )
+            .hitTestable(),
+      );
       await tester.pumpAndSettle();
       final owner = desktop.newChatDraft!;
       final page = find.byType(DesktopChatPage);
@@ -290,9 +297,8 @@ void main() {
       expect(search.hitTestable(), findsOneWidget);
       await type(tester, search, 'draft-local-search');
       final query = tester.widget<TextField>(search).controller;
-      await tester.tap(find.byTooltip('Settings'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('settings.back')));
+      // The drawer no longer has a Settings button; Settings is a home tab.
+      expect(find.byTooltip('Settings'), findsNothing);
       await tester.pumpAndSettle();
       expect(search.hitTestable(), findsOneWidget);
       expect(tester.widget<TextField>(search).controller, same(query));
@@ -425,7 +431,7 @@ void main() {
       variant: TargetPlatformVariant.only(TargetPlatform.iOS),
     );
   }
-  testWidgets('native draft scoped footer label taps actual icon button once', (
+  testWidgets('native draft drawer New chat label taps actual button once', (
     tester,
   ) async {
     final remote = DraftTransport(PairingRepository(TestCredentials()));
@@ -446,18 +452,17 @@ void main() {
       of: find.byType(DesktopChatPage),
       matching: find.byType(DesktopNavigationMenu),
     );
-    final footer = find
-        .descendant(of: menu, matching: find.text('Chat'))
+    final label = find
+        .descendant(of: menu, matching: find.text('New chat'))
         .hitTestable();
-    expect(footer, findsOneWidget);
-    expect(
-      find.ancestor(
-        of: footer,
-        matching: find.byWidgetPredicate((widget) => widget is FilledButton),
-      ),
-      findsOneWidget,
+    expect(label, findsOneWidget);
+    // The label sits inside one real icon button, the keyed New chat button.
+    final button = find.ancestor(
+      of: label,
+      matching: find.byWidgetPredicate((widget) => widget is OutlinedButton),
     );
-    expect(find.widgetWithText(FilledButton, 'Chat'), findsNothing);
+    expect(button, findsOneWidget);
+    expect(tester.widget(button).key, const Key('navigation.newChat'));
     await tapNativeDraftFooterChat(tester);
     await tester.pumpAndSettle();
     final fresh = desktop.newChatDraft!;

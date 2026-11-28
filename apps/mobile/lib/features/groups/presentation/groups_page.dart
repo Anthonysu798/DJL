@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/presentation/djl_dialog.dart';
 import '../../../core/design/djl_icons.dart';
 import '../../../core/design/djl_tokens.dart';
 import '../domain/group_models.dart';
@@ -29,7 +30,7 @@ class GroupsList extends StatelessWidget {
     BuildContext context,
     GroupsController controller,
   ) async {
-    final created = await showModalBottomSheet<Group>(
+    final created = await showDjlSheet<Group>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,

@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:async';
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:djl_mobile/core/design/djl_tokens.dart';
 import 'package:djl_mobile/features/desktop/presentation/desktop_controller.dart';
@@ -9,7 +8,7 @@ import 'package:djl_mobile/features/desktop/domain/thread_local_state.dart';
 import 'package:djl_mobile/features/pairing/data/pairing_repository.dart';
 import '../core/cloud_client_test.dart' show TestCredentials;
 import 'desktop_overview_test.dart'
-    show OverviewTransport, seedOverview, showOverview;
+    show OverviewTransport, chooseOverviewScope, seedOverview, showOverview;
 import 'desktop_new_chat_draft_test.dart'
     show draftDesktop, finishDraft, requests;
 
@@ -33,7 +32,6 @@ class PendingProjectArchive extends OverviewTransport {
 
 Future<(OverviewTransport, DesktopController)> projectOverview(
   WidgetTester tester, {
-  bool filtered = false,
   OverviewTransport? wire,
 }) async {
   final remote =
@@ -55,21 +53,7 @@ Future<(OverviewTransport, DesktopController)> projectOverview(
   desktop.threadList.data.drafts['child'] = 'exact unsent project draft';
   desktop.thread = Map.of(desktop.threadList.data.find('child')!);
   await showOverview(tester, desktop);
-  if (filtered) {
-    final search = find.byWidgetPredicate(
-      (widget) =>
-          widget is TextField &&
-          widget.decoration?.hintText == 'Search conversations',
-    );
-    await tester.ensureVisible(search);
-    await tester.pumpAndSettle();
-    await tester.enterText(search, 'Alpha parent');
-    await tester.pumpAndSettle();
-  }
-  await tester.ensureVisible(find.text('Projects'));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('Projects'));
-  await tester.pumpAndSettle();
+  await chooseOverviewScope(tester, 'Projects');
   return (remote, desktop);
 }
 
@@ -232,7 +216,7 @@ void main() {
         tester.view.resetPadding();
         tester.platformDispatcher.clearTextScaleFactorTestValue();
       });
-      final (remote, desktop) = await projectOverview(tester, filtered: true);
+      final (remote, desktop) = await projectOverview(tester);
       await openProjectAction(tester, action);
       expect(tester.takeException(), isNull);
       expect(
@@ -288,10 +272,28 @@ void main() {
   }
 
   testWidgets(
-    'filtered project archive includes hidden/pinned roots and closes selected child',
+    'project archive includes pinned, archived and collapsed roots and closes selected child',
     (tester) async {
-      final (remote, desktop) = await projectOverview(tester, filtered: true);
-      expect(find.text('Hidden pinned Alpha'), findsNothing);
+      final (remote, desktop) = await projectOverview(tester);
+      // None of these show under the Alpha header: the pinned chat lives in
+      // Pinned, the child is collapsed and the archived chat is hidden.
+      final alpha = find.byKey(
+        const ValueKey('desktop.overview.group.project:/work/Alpha'),
+      );
+      expect(alpha, findsOneWidget);
+      expect(
+        find.descendant(of: alpha, matching: find.text('Hidden pinned Alpha')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('desktop.overview.group.pinned')),
+          matching: find.text('Hidden pinned Alpha'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Alpha child'), findsNothing);
+      expect(find.text('Archived Alpha'), findsNothing);
       await openProjectAction(tester, 'Archive Project');
       expect(
         find.text('All active chats in this project will be archived.'),
@@ -317,7 +319,7 @@ void main() {
   testWidgets(
     'project removal is local for archived, pinned and descendant chats',
     (tester) async {
-      final (remote, desktop) = await projectOverview(tester, filtered: true);
+      final (remote, desktop) = await projectOverview(tester);
       await openProjectAction(tester, 'Remove from Phone');
       expect(
         find.text(

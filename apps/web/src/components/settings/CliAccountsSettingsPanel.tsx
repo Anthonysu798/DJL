@@ -9,7 +9,8 @@ import {
   type CliAccountUsage,
 } from "@djl/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ProfileSignInDialog } from "~/components/agent-workspaces/ProfileSignInDialog";
@@ -22,6 +23,11 @@ import { CLI_ACCOUNTS_QUERY_KEY, CLI_ACCOUNTS_USAGE_QUERY_KEY } from "~/lib/cliA
 import { PlusIcon, RotateCcwIcon } from "~/lib/icons";
 import { cn } from "~/lib/utils";
 import { ensureNativeApi } from "~/nativeApi";
+import {
+  claimRemoteSignIn,
+  readRemoteSignInRequest,
+  withoutRemoteSignIn,
+} from "~/lib/remoteOpenScreen";
 import { Switch } from "~/components/ui/switch";
 import { serverQueryKeys, serverSettingsQueryOptions } from "~/lib/serverReactQuery";
 import { AccountUsage } from "./CliAccountUsage";
@@ -198,6 +204,22 @@ export function CliAccountsSettingsPanel() {
       setSignIn(account);
     },
   });
+  // A paired phone's "Sign in on computer" for an extra account opens its sign-in once.
+  const search = useSearch({ strict: false }) as Record<string, unknown>;
+  const navigate = useNavigate();
+  const remoteSignIn = readRemoteSignInRequest(search);
+  useEffect(() => {
+    if (!remoteSignIn) return;
+    const { provider, accountId, nonce } = remoteSignIn;
+    if ((provider !== "claudeAgent" && provider !== "codex") || !accountId) return;
+    if (accountId === "default") return;
+    const account = accounts.data?.accounts.find(
+      (item) => item.provider === provider && item.id === accountId,
+    );
+    if (!account || !claimRemoteSignIn(nonce)) return;
+    setSignIn(account);
+    void navigate({ to: "/settings", search: withoutRemoteSignIn(search), replace: true });
+  }, [accounts.data, remoteSignIn, navigate, search]);
   const remove = useMutation({
     mutationFn: (id: string) => ensureNativeApi().cliAccounts.remove({ id }),
     onSuccess: async (result) => {

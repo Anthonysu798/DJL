@@ -1,14 +1,15 @@
-import 'dart:ui' as ui;
+import '../design/djl_haptics.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import 'djl_control_surface.dart';
 import '../../features/settings/domain/appearance.dart';
 import '../design/djl_icons.dart';
 import '../design/djl_tokens.dart';
 import '../../l10n/l10n.dart';
 
-/// Frosted glass drawn in Flutter: a blur of what is behind, a translucent
-/// fill that is brighter at the top, and a fine light edge. With the Liquid
-/// Glass setting off it becomes a solid raised surface.
+/// Liquid glass from `liquid_glass_widgets`, tinted neutral: a clear lens
+/// with a fine rim, the same on iOS and Android. With the Liquid Glass
+/// setting off, or in high contrast, it becomes a solid raised surface.
 class DjlFrosted extends StatelessWidget {
   const DjlFrosted({
     super.key,
@@ -21,8 +22,7 @@ class DjlFrosted extends StatelessWidget {
   final double radius;
   final bool shadow;
 
-  /// Off for controls on a still background, where a blur shows nothing and
-  /// only costs a pass every frame.
+  /// Kept for callers; the glass always refracts what is behind it.
   final bool blur;
 
   @override
@@ -30,7 +30,9 @@ class DjlFrosted extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = DjlColors.of(context);
     final dark = theme.brightness == Brightness.dark;
-    final glass = theme.extension<DjlAppearance>()?.liquidGlass ?? true;
+    final glass =
+        (theme.extension<DjlAppearance>()?.liquidGlass ?? true) &&
+        !MediaQuery.highContrastOf(context);
     final shape = BorderRadius.circular(radius);
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -45,54 +47,40 @@ class DjlFrosted extends StatelessWidget {
               ]
             : null,
       ),
-      child: ClipRRect(
-        borderRadius: shape,
-        child: glass
-            ? _maybeBlur(
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: shape,
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: dark
-                          ? [
-                              const Color(0xff3a3a3c).withValues(alpha: .62),
-                              const Color(0xff1c1c1e).withValues(alpha: .58),
-                            ]
-                          : [
-                              const Color(0xfffcfcfc).withValues(alpha: .84),
-                              const Color(0xffededed).withValues(alpha: .80),
-                            ],
-                    ),
-                    border: Border.all(
-                      color: dark
-                          ? Colors.white.withValues(alpha: .12)
-                          : Colors.black.withValues(alpha: .07),
-                      width: .8,
-                    ),
-                  ),
-                  child: child,
-                ),
-              )
-            : DecoratedBox(
-                decoration: BoxDecoration(
-                  color: colors.surfaceRaised,
-                  borderRadius: shape,
-                  border: Border.all(color: colors.hairline),
-                ),
-                child: child,
-              ),
+      child: DjlGlassBacking(
+        glass: glass,
+        shape: LiquidRoundedSuperellipse(borderRadius: radius),
+        settings: djlGlassSettings(dark),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: glass
+                ? null
+                : (dark ? colors.surfaceRaised : colors.surface),
+            borderRadius: shape,
+            border: Border.all(
+              color: glass
+                  ? (dark ? Colors.white : Colors.black).withValues(
+                      alpha: dark ? .14 : .10,
+                    )
+                  : (dark
+                        ? colors.hairline
+                        : Colors.black.withValues(alpha: .07)),
+              width: .8,
+            ),
+          ),
+          child: CustomPaint(
+            painter: glass && !dark
+                ? DjlGlassBody(RoundedSuperellipseBorder(borderRadius: shape))
+                : null,
+            foregroundPainter: glass && !dark
+                ? DjlRimLight(RoundedSuperellipseBorder(borderRadius: shape))
+                : null,
+            child: child,
+          ),
+        ),
       ),
     );
   }
-
-  Widget _maybeBlur(Widget child) => blur
-      ? BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 28, sigmaY: 28),
-          child: child,
-        )
-      : child;
 }
 
 /// A round frosted button for floating chrome (back, close, more, settings).
@@ -163,7 +151,7 @@ class DjlGlassPillButton extends StatelessWidget {
     final foreground = !enabled
         ? colors.inkFaint
         : prominent
-        ? colors.onInk
+        ? Colors.white
         : colors.ink;
     final content = Padding(
       padding: compact
@@ -198,7 +186,7 @@ class DjlGlassPillButton extends StatelessWidget {
         child: prominent && enabled
             ? DecoratedBox(
                 decoration: BoxDecoration(
-                  color: colors.ink,
+                  color: colors.go,
                   borderRadius: BorderRadius.circular(DjlRadius.pill),
                 ),
                 child: content,
@@ -250,7 +238,7 @@ class _PressableState extends State<_Pressable> {
           onTapCancel: () => _set(false),
           onTap: enabled
               ? () {
-                  HapticFeedback.selectionClick();
+                  DjlHaptics.selection();
                   widget.onPressed!();
                 }
               : null,

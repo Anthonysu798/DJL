@@ -1,3 +1,4 @@
+import { parseRemoteOpenScreenAction, remoteOpenScreenNavigation } from "../lib/remoteOpenScreen";
 import type { ResolvedKeybindingsConfig } from "@djl/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { Outlet, createFileRoute, useLocation, useNavigate } from "@tanstack/react-router";
@@ -513,6 +514,19 @@ function ChatRouteGlobalShortcuts() {
       unsubscribe?.();
     };
   }, [navigate, toggleSidebar]);
+
+  // A paired phone asked to show an AI account sign-in or MultiPost accounts here.
+  useEffect(() => {
+    const onMenuAction = window.desktopBridge?.onMenuAction;
+    if (typeof onMenuAction !== "function") return;
+    const unsubscribe = onMenuAction((action) => {
+      const request = parseRemoteOpenScreenAction(action);
+      if (request) void navigate(remoteOpenScreenNavigation(request, String(Date.now())));
+    });
+    return () => {
+      unsubscribe?.();
+    };
+  }, [navigate]);
 
   return (
     <>

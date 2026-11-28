@@ -15,6 +15,8 @@ function createCodexTransport({
   electronBackendEndpoint = "",
   guestScope = null,
   onMutationCommitted = null,
+  onOpenScreenRequested = null,
+  composerBuiltIns = null,
   env = process.env,
   appPath = "",
   platform = process.platform,
@@ -26,6 +28,8 @@ function createCodexTransport({
       endpoint: electronBackendEndpoint,
       onMutationCommitted,
       guestScope,
+      openScreen: onOpenScreenRequested,
+      ...(composerBuiltIns ? { composerBuiltIns } : {}),
     });
   }
 

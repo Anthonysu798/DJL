@@ -173,23 +173,14 @@ class _PairingCodeDialogState extends State<_PairingCodeDialog> {
                     onSubmitted: (_) => _submit(context),
                   ),
                 ),
-                const SizedBox(height: 6),
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      relayError ?? context.l10n.pairingRelayConfigured,
+                if (relayError != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      relayError,
                       style: secondary.copyWith(fontSize: 13),
                     ),
-                    TextButton(
-                      onPressed: enabled
-                          ? () => Navigator.pop(context, 'relay')
-                          : null,
-                      child: Text(context.l10n.pairingRelaySettings),
-                    ),
-                  ],
-                ),
+                  ),
                 if (desktop.busy || pairingError != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 4, bottom: 8),
@@ -263,34 +254,58 @@ class _SecurePairingSheet extends StatefulWidget {
   const _SecurePairingSheet({
     required this.desktop,
     required this.initialPayload,
-    required this.initialRelay,
     required this.onPayloadChanged,
-    required this.onRelayChanged,
     required this.onPair,
   });
   final DesktopController desktop;
-  final String initialPayload, initialRelay;
-  final ValueChanged<String> onPayloadChanged, onRelayChanged;
+  final String initialPayload;
+  final ValueChanged<String> onPayloadChanged;
   final Future<String?> Function(String) onPair;
   @override
   State<_SecurePairingSheet> createState() => _SecurePairingSheetState();
 }
 
+/// Pairing by code: one instruction, one field and one button. The relay
+/// address comes from the code itself or the app's built-in default.
 class _SecurePairingSheetState extends State<_SecurePairingSheet> {
   late final payload = TextEditingController(text: widget.initialPayload);
-  late final relay = TextEditingController(text: widget.initialRelay);
   String? _error;
+
+  /// Errors show only after a pairing attempt from this sheet, not the
+  /// home's earlier connection problem.
+  bool _submitted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    payload.addListener(_changed);
+  }
+
+  void _changed() {
+    if (mounted) setState(() {});
+  }
 
   @override
   void dispose() {
     payload.dispose();
-    relay.dispose();
     super.dispose();
+  }
+
+  Future<void> _paste() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final text = data?.text?.trim();
+    if (!mounted || text == null || text.isEmpty) return;
+    payload.text = text;
+    payload.selection = TextSelection.collapsed(offset: text.length);
+    widget.onPayloadChanged(text);
   }
 
   Future<void> _submit() async {
     if (widget.desktop.busy || widget.desktop.connected) return;
-    setState(() => _error = null);
+    setState(() {
+      _error = null;
+      _submitted = true;
+    });
     final route = ModalRoute.of(context);
     final navigator = Navigator.of(context);
     final error = await widget.onPair(payload.text);
@@ -309,78 +324,165 @@ class _SecurePairingSheetState extends State<_SecurePairingSheet> {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: widget.desktop,
-    builder: (context, _) => Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: FractionallySizedBox(
-        heightFactor: .94,
-        child: Column(
-          children: [
-            _PairingSheetHeader(title: context.l10n.pairingSecureDetailsTitle),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.all(24),
-                children: [
-                  Text(context.l10n.pairingSecureDetailsBody),
-                  const SizedBox(height: 20),
-                  TextField(
-                    key: const Key('pairing_payload'),
-                    controller: payload,
-                    onChanged: widget.onPayloadChanged,
-                    enabled: !widget.desktop.busy && !widget.desktop.connected,
-                    minLines: 2,
-                    maxLines: 5,
-                    autocorrect: false,
-                    decoration: InputDecoration(
-                      label: Text(context.l10n.pairingPasteCode),
-                      hintText: context.l10n.pairingPayloadHint,
-                    ),
+    builder: (context, _) {
+      final colors = DjlColors.of(context);
+      final theme = Theme.of(context);
+      final desktop = widget.desktop;
+      final enabled = !desktop.busy && !desktop.connected;
+      final message = (_error ?? (_submitted ? desktop.error : null))
+          ?.replaceFirst(RegExp(r'^FormatException: '), '');
+      return Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: SingleChildScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.fromLTRB(24, 4, 24, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: djlTileColor(context),
+                    borderRadius: BorderRadius.circular(16),
                   ),
-                  const SizedBox(height: 12),
-                  FilledButton(
-                    onPressed: widget.desktop.busy || widget.desktop.connected
-                        ? null
-                        : _submit,
-                    child: Text(context.l10n.pairingPairSecurely),
+                  child: Icon(DjlIcons.laptop, size: 26, color: colors.ink),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Semantics(
+                header: true,
+                child: Text(
+                  context.l10n.authPairWithMac,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleLarge!.copyWith(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -.4,
                   ),
-                  if (widget.desktop.busy) ...[
-                    const LinearProgressIndicator(),
-                    Text(connectionStateLabel(context, widget.desktop.state)),
-                  ],
-                  if (_error != null || widget.desktop.error != null)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      child: Text(
-                        (_error ?? widget.desktop.error!).replaceFirst(
-                          RegExp(r'^FormatException: '),
-                          '',
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                context.l10n.pairingSecureDetailsBody,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium!.copyWith(
+                  fontSize: 15,
+                  height: 1.4,
+                  color: colors.inkMuted,
+                ),
+              ),
+              const SizedBox(height: 24),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  borderRadius: BorderRadius.circular(DjlRadius.md),
+                  border: Border.all(color: colors.hairline),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        key: const Key('pairing_payload'),
+                        controller: payload,
+                        onChanged: widget.onPayloadChanged,
+                        enabled: enabled,
+                        minLines: 1,
+                        maxLines: 4,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        style: theme.textTheme.bodyMedium!.copyWith(
+                          fontFamily: 'GeistMono',
+                          fontSize: 14,
                         ),
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
+                        decoration: InputDecoration(
+                          hintText: context.l10n.pairingPasteCode,
+                          hintStyle: theme.textTheme.bodyMedium!.copyWith(
+                            fontSize: 15,
+                            color: colors.inkFaint,
+                          ),
+                          filled: false,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          disabledBorder: InputBorder.none,
+                          contentPadding: const EdgeInsets.fromLTRB(
+                            16,
+                            15,
+                            8,
+                            15,
+                          ),
                         ),
                       ),
                     ),
-                  const Divider(height: 32),
-                  TextField(
-                    key: const Key('pairing_relay'),
-                    controller: relay,
-                    onChanged: widget.onRelayChanged,
-                    enabled: !widget.desktop.busy && !widget.desktop.connected,
-                    decoration: InputDecoration(
-                      label: Text(context.l10n.pairingRelayUrlLabel),
-                      hintText: 'wss://your-relay/relay',
-                    ),
-                    keyboardType: TextInputType.url,
-                    textInputAction: TextInputAction.done,
-                    autocorrect: false,
-                    onSubmitted: (_) => FocusScope.of(context).unfocus(),
-                  ),
-                ],
+                    if (payload.text.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: TextButton.icon(
+                          key: const Key('pairing_paste'),
+                          onPressed: enabled ? _paste : null,
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(0, 36),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            backgroundColor: djlTileColor(context),
+                            shape: const StadiumBorder(),
+                          ),
+                          icon: const Icon(DjlIcons.copy, size: 16),
+                          label: Text(
+                            MaterialLocalizations.of(context).pasteButtonLabel,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
-          ],
+              const SizedBox(height: 14),
+              FilledButton(
+                onPressed: enabled && payload.text.trim().isNotEmpty
+                    ? _submit
+                    : null,
+                child: desktop.busy
+                    ? Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox.square(
+                            dimension: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: colors.inkFaint,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Text(connectionStateLabel(context, desktop.state)),
+                        ],
+                      )
+                    : Text(context.l10n.pairingPairSecurely),
+              ),
+              if (message != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 14),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      message,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium!.copyWith(
+                        fontSize: 14,
+                        color: colors.inkMuted,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
-      ),
-    ),
+      );
+    },
   );
 }
 

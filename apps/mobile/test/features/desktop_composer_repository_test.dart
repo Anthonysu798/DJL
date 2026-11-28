@@ -170,4 +170,45 @@ void main() {
     gate.complete({'marketplaces': []});
     await expectLater(pending, throwsStateError);
   });
+
+  test('catalog sends the thread id, or provider and cwd', () async {
+    final payload = {
+      'provider': 'codex',
+      'skillsSource': 'provider',
+      'skills': <Object>[],
+      'plugins': <Object>[],
+    };
+    final transport = ComposerTransport()
+      ..results['djl/composer/catalog'] = [payload, payload];
+    final repository = DesktopComposerRepository(transport, cwd: '/repo');
+    await repository.catalog(threadId: 't1');
+    expect(transport.calls.last, {
+      'method': 'djl/composer/catalog',
+      'params': {'threadId': 't1'},
+    });
+    final catalog = await repository.catalog(provider: 'codex');
+    expect(transport.calls.last, {
+      'method': 'djl/composer/catalog',
+      'params': {'provider': 'codex', 'cwd': '/repo'},
+    });
+    expect(catalog.provider, 'codex');
+  });
+
+  test('file search can include folders', () async {
+    final transport = ComposerTransport()
+      ..results['fuzzyFileSearch'] = [
+        {
+          'files': [
+            {'root': '/repo', 'path': '/repo/lib', 'kind': 'directory'},
+          ],
+        },
+      ];
+    final files = await DesktopComposerRepository(
+      transport,
+      cwd: '/repo',
+    ).files('li', includeFolders: true);
+    expect((transport.calls.last['params'] as Map)['includeFolders'], isTrue);
+    expect(files.single['path'], 'lib');
+    expect(files.single['kind'], 'directory');
+  });
 }

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import '../../../core/presentation/djl_glass.dart';
 import '../../git/domain/git_models.dart';
 
+import '../../../core/presentation/djl_control_surface.dart';
 import '../../../core/design/djl_icons.dart';
 
 import '../../../core/design/djl_tokens.dart';
@@ -68,6 +68,7 @@ class DesktopToolbarActions extends StatelessWidget {
     required this.threadActions,
     this.gitStatus,
     this.gitBusy = false,
+    this.onNewChat,
   });
 
   final bool showGit;
@@ -75,6 +76,9 @@ class DesktopToolbarActions extends StatelessWidget {
   final GitStatus? gitStatus;
   final bool gitBusy;
   final Widget threadActions;
+
+  /// Shows a new-chat button first in the pill when set.
+  final VoidCallback? onNewChat;
 
   @override
   Widget build(BuildContext context) {
@@ -100,11 +104,21 @@ class DesktopToolbarActions extends StatelessWidget {
           elevation: 12,
           menuPadding: const EdgeInsets.symmetric(vertical: 8),
         ),
-        child: DjlGlassSurface(
-          radius: 22,
+        child: DjlControlSurface(
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (onNewChat != null)
+                SizedBox(
+                  width: 48,
+                  height: 44,
+                  child: IconButton(
+                    key: const Key('chat.newChat'),
+                    tooltip: context.l10n.chatUiNewChat,
+                    onPressed: onNewChat,
+                    icon: Icon(DjlIcons.compose, size: 22, color: color),
+                  ),
+                ),
               if (showGit)
                 SizedBox(
                   width: 48,

@@ -6,8 +6,9 @@ developers. See `PRODUCT.md` for who it is for and why. This file is how it look
 ## Colour
 
 Black, white and neutral grays, in light and dark, following the system setting. The only other
-colour on screen is an agent's own brand mark (`AgentAvatar`). One red, `danger`, marks destructive
-actions and failures; nothing else is coloured, including links, selection and switches.
+colour on screen is an agent's own brand mark (`AgentAvatar`). Nothing is coloured: no red, not even for
+destructive actions (`danger` is ink), links, selection, switches or error messages. A problem
+or a destructive action is said in words, in ink.
 
 All colours come from `DjlColors` in `lib/core/design/djl_tokens.dart`:
 
@@ -20,7 +21,7 @@ All colours come from `DjlColors` in `lib/core/design/djl_tokens.dart`:
 | `surfaceRaised` | Agent bubbles, grouped rows, inputs, quiet buttons |
 | `surfaceSunken` | Pressed and selected fills |
 | `hairline` | Dividers and avatar rings |
-| `danger` | Destructive actions and failed states |
+| `danger` | Destructive actions (delete, remove, disconnect, sign out); ink, never red |
 
 `lib/app/djl_theme.dart` maps every Material colour role onto these tokens, so a widget that reads
 `Theme.of(context).colorScheme` is already on the palette. Do not write `Color(0x…)`, `Colors.blue`

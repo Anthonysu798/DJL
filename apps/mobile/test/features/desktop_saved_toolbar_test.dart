@@ -1,6 +1,7 @@
 import 'package:djl_mobile/core/presentation/djl_glass_menu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:djl_mobile/core/presentation/djl_dialog.dart';
 import 'package:djl_mobile/app/desktop_deep_link.dart';
 import 'package:djl_mobile/features/desktop/presentation/desktop_controller.dart';
 import 'package:djl_mobile/features/git/presentation/git_page.dart';
@@ -144,7 +145,7 @@ void main() {
       final open = tester
           .widget<TextButton>(find.widgetWithText(TextButton, 'Open Chat'))
           .onPressed!;
-      final context = tester.element(find.byType(AlertDialog));
+      final context = tester.element(find.byType(DjlAlertDialog));
       showDialog<void>(
         context: context,
         builder: (_) => const AlertDialog(title: Text('Foreign review')),

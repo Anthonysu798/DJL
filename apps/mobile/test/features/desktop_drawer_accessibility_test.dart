@@ -32,7 +32,13 @@ void main() {
               node.getSemanticsData().hasAction(SemanticsAction.tap),
               isTrue,
             );
-            expect(find.text('Chat'), findsOneWidget);
+            expect(
+              find.descendant(
+                of: find.byKey(const Key('navigation.newChat')),
+                matching: find.text('New chat'),
+              ),
+              findsOneWidget,
+            );
             await tester.tap(button);
             await tester.pump();
             expect(presses, 1);

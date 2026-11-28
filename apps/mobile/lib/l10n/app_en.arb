@@ -51,7 +51,7 @@
   "chatUiAttentionConnectionChanged": "Connection changed. Go back to reopen Attention.",
   "chatUiAttentionSearch": "Search attention",
   "appSavedConnectionsUnreadable": "Saved desktop connection details could not be read. Your saved connections have been kept.",
-  "appRestoreMacsFailed": "Could not restore saved Macs. Unlock your device and retry.",
+  "appRestoreMacsFailed": "Could not restore saved computers. Unlock your device and retry.",
   "appLinkedConversationFailed": "Could not open the linked conversation. Check your connection and retry.",
   "appLinkedAccountUnavailable": "Account details are still unavailable. Retry the linked conversation when they load.",
   "appAccountStillLoading": "Account details are still loading. Please try again.",
@@ -185,7 +185,7 @@
   "gitCurrentBranch": "Current Branch",
   "gitBranchFallback": "Branch",
   "gitWriterModel": "Git writer model",
-  "gitConnectCodexModel": "Connect a Codex model on your Mac to generate commit messages and PR drafts.",
+  "gitConnectCodexModel": "Connect a Codex model on your computer to generate commit messages and PR drafts.",
   "gitChangedFilesCount": "{count} changed files",
   "@gitChangedFilesCount": {
     "placeholders": {
@@ -459,51 +459,7 @@
     }
   },
   "chatUiImagePreviewUnavailable": "Image preview unavailable",
-  "chatUiContextSkills": "Skills",
-  "chatUiContextPlugins": "Plugins",
-  "chatUiContextFiles": "Files",
-  "chatUiContextUnsupported": "{kind} are not supported by this desktop runtime.",
-  "@chatUiContextUnsupported": {
-    "description": "kind is the Skills/Plugins/Files label",
-    "placeholders": {
-      "kind": {
-        "type": "String"
-      }
-    }
-  },
-  "chatUiContextStale": "The conversation changed. Reopen the context picker.",
-  "chatUiContextRetry": "Retry discovery",
-  "chatUiContextSearchFilesIn": "Search files in {path}",
-  "@chatUiContextSearchFilesIn": {
-    "placeholders": {
-      "path": {
-        "type": "String"
-      }
-    }
-  },
-  "chatUiContextSelectFolder": "Select a project folder to search desktop files.",
-  "chatUiContextNoneFound": "No {kind} found.",
-  "@chatUiContextNoneFound": {
-    "description": "kind is the lowercased Skills/Plugins/Files label",
-    "placeholders": {
-      "kind": {
-        "type": "String"
-      }
-    }
-  },
   "chatUiAddDesktopContext": "Add desktop context",
-  "chatUiContextSearchFiles": "Search files on your desktop",
-  "chatUiContextSearchKind": "Search {kind}",
-  "@chatUiContextSearchKind": {
-    "description": "kind is the lowercased Skills/Plugins label",
-    "placeholders": {
-      "kind": {
-        "type": "String"
-      }
-    }
-  },
-  "chatUiContextDisabled": "Disabled on desktop",
-  "chatUiContextOnDesktop": "On paired desktop",
   "chatUiEmptyGeneralTitle": "What should we work on?",
   "chatUiEmptyFolderPrefix": "What should we do in ",
   "@chatUiEmptyFolderPrefix": {
@@ -514,7 +470,7 @@
     "description": "Text after the folder name in 'What should we do in <folder>?'"
   },
   "chatUiEmptyGreeting": "Hi! How can I help you?",
-  "chatUiEncryptedCaption": "Chats are End-to-end encrypted",
+  "chatUiEncryptedCaption": "Chats with your computer are end-to-end encrypted",
   "chatUiUserMessage": "User message",
   "chatUiAssistantMessage": "Assistant message",
   "chatUiThreadActions": "Thread actions",
@@ -545,10 +501,7 @@
     "description": "Group heading for models with no provider"
   },
   "chatUiRefreshModels": "Refresh models",
-  "chatUiProviderAndModel": "Provider & model",
   "chatUiDone": "Done",
-  "chatUiAllProviders": "All providers",
-  "chatUiModelsConnectionChanged": "Connection changed. Reopen model selection.",
   "chatUiLoadingModels": "Loading models",
   "chatUiNoModels": "No models available",
   "chatUiNoModelsHint": "Connect a provider in DJL on your computer, then refresh the model list.",
@@ -579,7 +532,7 @@
   "chatUiMenuNewProject": "New Project",
   "chatUiMenuConnections": "Connections",
   "chatUiMenuSecurePairing": "Secure pairing details",
-  "chatUiMenuYourMac": "Your Mac",
+  "chatUiMenuYourMac": "Your computer",
   "chatUiMenuActiveChats": "Active chats",
   "chatUiArchivedChats": "Archived chats",
   "chatUiMenuRefresh": "Refresh",
@@ -608,6 +561,9 @@
   },
   "chatUiGroups": "Groups",
   "homeTabChats": "Chats",
+  "homeGreetingMorning": "Good morning",
+  "homeGreetingAfternoon": "Good afternoon",
+  "homeGreetingEvening": "Good evening",
   "chatUiExpandAll": "Expand all",
   "chatUiCollapseAll": "Collapse all",
   "chatUiCollapseChildChats": "Collapse child chats for {title}",
@@ -679,17 +635,17 @@
   "chatUiOfflineSavedChats": "Offline · showing saved chats",
   "chatUiReconnect": "Reconnect",
   "chatUiNoMatchingChatsPeriod": "No matching chats.",
-  "chatUiNoStudioThreads": "No Studio threads",
-  "chatUiNoProjectChats": "No project chats",
+  "chatUiNoStudioThreads": "No Work chats yet",
+  "chatUiNoProjectChats": "No Code chats yet",
   "desktopAttentionApproval": "Approval needed",
   "desktopAttentionQuestion": "Agent has a question",
   "desktopAttentionFailedRun": "Run failed",
   "desktopAttentionBlockedGoal": "Goal needs attention",
   "desktopAttentionCompletedRun": "Ready to review",
   "desktopFailurePermission": "Review the requested access or change this chat's access mode, then retry the run.",
-  "desktopFailureSignIn": "Sign in again on your Mac, then retry the run.",
-  "desktopFailureTimeout": "Check the Mac connection, then retry the run.",
-  "desktopFailureNetwork": "Check that the Mac and relay are online, then retry the run.",
+  "desktopFailureSignIn": "Sign in again on your computer, then retry the run.",
+  "desktopFailureTimeout": "Check the computer connection, then retry the run.",
+  "desktopFailureNetwork": "Check that the computer and relay are online, then retry the run.",
   "desktopFailureCheck": "Open the chat to inspect the failing check, fix it, and retry.",
   "desktopFailureGeneric": "Open the chat to review the last step, correct the issue, and retry.",
   "desktopAttentionAllowCommand": "Allow Codex to run “{command}”?",
@@ -706,14 +662,14 @@
   "desktopGoalUsageLimited": "Usage limits paused this goal. Review the chat before resuming it.",
   "desktopGoalBudgetLimited": "The goal reached its budget. Review the result before deciding what to do next.",
   "desktopRunFinishedReview": "The run finished. Review the result and any file changes before continuing.",
-  "desktopScopeStudio": "Studio",
-  "desktopScopeProjects": "Projects",
+  "desktopScopeStudio": "Work",
+  "desktopScopeProjects": "Code",
   "desktopNoProject": "No Project",
   "desktopGroupPinned": "Pinned",
   "desktopUntitledChat": "Untitled chat",
   "desktopComposerTooManyImages": "Choose at most four images.",
   "desktopContextIncomplete": "A selected context is incomplete. Remove it and select it again.",
-  "desktopApproveForMeUnsupported": "Approve for me is not supported by this runtime. Update Codex on your Mac and retry.",
+  "desktopApproveForMeUnsupported": "Approve for me is not supported by this runtime. Update Codex on your computer and retry.",
   "desktopEnterChatName": "Enter a chat name.",
   "desktopContextPickerStale": "Connected desktop changed. Reopen the context picker.",
   "desktopNoSkillList": "The desktop returned no skill list.",
@@ -743,16 +699,16 @@
   "desktopProviderUnavailable": "The provider for this conversation is unavailable. Connect it on your desktop or choose another provider.",
   "desktopReopenBeforeRestore": "Reopen this chat to verify the turn before restoring changes.",
   "desktopSwitchCancelled": "Switch cancelled. Choose a device to reconnect.",
-  "desktopSelectionClearUnconfirmed": "Could not confirm the saved selection was cleared. Unlock your device and choose a saved Mac to recover.",
-  "desktopLinkIdentityUnavailable": "The saved Mac identity for this link is unavailable. Open the chat from a verified Mac.",
-  "desktopChooseMatchingMac": "Choose the saved Mac matching this link. Its verified identity must match.",
-  "desktopWaitingForMac": "Waiting for the selected Mac. Retry when it is available.",
+  "desktopSelectionClearUnconfirmed": "Could not confirm the saved selection was cleared. Unlock your device and choose a saved computer to recover.",
+  "desktopLinkIdentityUnavailable": "The saved computer identity for this link is unavailable. Open the chat from a verified computer.",
+  "desktopChooseMatchingMac": "Choose the saved computer matching this link. Its verified identity must match.",
+  "desktopWaitingForMac": "Waiting for the selected computer. Retry when it is available.",
   "desktopLinkedConversationUnavailable": "The linked desktop conversation is unavailable.",
-  "desktopLinkedConversationLoadFailed": "Could not load the linked conversation. Retry on the selected Mac.",
+  "desktopLinkedConversationLoadFailed": "Could not load the linked conversation. Retry on the selected computer.",
   "desktopDevicePreferencesLoadFailed": "Could not load local device preferences. Unlock your device and retry.",
   "desktopSavedDesktopsOpenFailed": "Could not open saved desktops. Unlock your device and try again.",
   "desktopModelUnavailable": "The selected desktop model is unavailable. Choose an available model.",
-  "desktopStopRunsUnconfirmed": "Stopping runs could not be confirmed; they may still be running on the other Mac.",
+  "desktopStopRunsUnconfirmed": "Stopping runs could not be confirmed; they may still be running on the other computer.",
   "desktopPairingIdentityReadFailed": "Could not read your secure pairing identity. Unlock your device, then choose Reconnect.",
   "desktopRuntimeOtherHistory": "The runtime returned another chat’s history.",
   "desktopLinkedHistoryUnverified": "Could not verify the linked conversation history.",
@@ -762,7 +718,7 @@
   "desktopForkNotSeparate": "The runtime did not create a separate conversation.",
   "desktopForkUnsupported": "This runtime does not support conversation forks. Update DJL on your desktop and retry.",
   "desktopReadSettingsFirst": "Read saved settings before creating a new chat.",
-  "desktopConnectMacWithModels": "Connect a Mac with available models before creating a new chat.",
+  "desktopConnectMacWithModels": "Connect a computer with available models before creating a new chat.",
   "desktopChatCreatedElsewhere": "The desktop created the chat in another project folder. Your local draft was retained.",
   "desktopDraftContextOtherFolder": "The draft context belongs to another project folder. Remove it and select context again.",
   "desktopQueuedPlanModelRequired": "Choose an available model that supports Plan mode before sending this queued draft.",
@@ -797,7 +753,7 @@
   "desktopSubagentIdentityUnknown": "Agent identity unknown",
   "desktopSubagentLoadFailed": "Could not load agent details",
   "desktopSavedDeviceChanged": "This saved device changed. Choose it again.",
-  "desktopMacIdentityMismatch": "The selected Mac identity did not match.",
+  "desktopMacIdentityMismatch": "The selected computer identity did not match.",
   "desktopOfflineChatsOpenFailed": "Could not open offline chats. Unlock your device or reconnect to load them.",
   "desktopOfflineChatsSaveFailed": "Could not save offline chats. Unlock your device and try again.",
   "desktopChoosePairedDesktop": "Choose a paired desktop.",
@@ -901,18 +857,29 @@
   "desktopWorktreeMayExist": "A worktree may have been created. It was kept; refresh and inspect it before trying again.",
   "pairingEnterTenCharCode": "Enter the ten-character code shown in desktop Remote settings.",
   "pairingSecureRelayRequired": "Pairing requires a secure relay URL.",
-  "pairingPairedMac": "Paired Mac",
+  "pairingPairedMac": "Paired computer",
+  "pairingDeviceLimit": "You can pair up to {count} computers. Remove one in {connections} to add another.",
+  "@pairingDeviceLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "connections": {
+        "type": "String"
+      }
+    }
+  },
   "pairingNotAPairingCode": "This is not a DJL pairing QR or pasteable code.",
   "pairingUpdateDesktop": "Update DJL on your desktop: this pairing uses a different protocol.",
   "pairingProofMismatch": "The pairing code or QR code did not match. Generate a new one and try again.",
   "pairingInvalidIdentifier": "Invalid device/session identifier.",
   "pairingInvalidIdentityKey": "Invalid desktop identity key.",
-  "pairingCodeExpired": "This pairing code has expired. Generate a new code on your Mac.",
+  "pairingCodeExpired": "This pairing code has expired. Generate a new code on your computer.",
   "pairingPrefsUnavailable": "Saved device preferences are unavailable.",
   "pairingDeviceChangedReopen": "This saved device changed. Close and reopen the editor.",
-  "pairingRecoverSelectionFailed": "Could not recover the saved selection. Unlock your device and retry before choosing a Mac.",
+  "pairingRecoverSelectionFailed": "Could not recover the saved selection. Unlock your device and retry before choosing a computer.",
   "pairingDeviceChangedChooseAgain": "The saved device changed. Choose it again.",
-  "pairingConfirmSavedFailed": "Could not confirm the selected Mac was saved. Unlock your device and choose a saved Mac to recover.",
+  "pairingConfirmSavedFailed": "Could not confirm the selected computer was saved. Unlock your device and choose a saved computer to recover.",
   "pairingRelayDifferentIdentity": "The trusted relay returned a different desktop identity. Pair again.",
   "pairingRelayTemporarilyUnavailable": "The desktop relay is temporarily unavailable.",
   "pairingRelayInvalidResponse": "The desktop relay returned an invalid response.",
@@ -929,19 +896,19 @@
   "pairingInProgress": "Pairing…",
   "pairingPair": "Pair",
   "pairingSecureDetailsTitle": "Secure pairing details",
-  "pairingSecureDetailsBody": "Open DJL desktop → Settings → Remote. Paste its pairing payload, or configure the relay used by your one-time code.",
+  "pairingSecureDetailsBody": "On your computer, open DJL → Settings → Remote, copy the pairing code, then paste it here.",
   "pairingPasteCode": "Paste pairing code",
   "pairingPayloadHint": "RMX1:… or QR JSON",
   "pairingPairSecurely": "Pair securely",
   "pairingRelayUrlLabel": "Desktop relay URL",
   "pairingSwitchDeviceTitle": "Switch device?",
-  "pairingSwitchDeviceBody": "DJL will try to stop in-progress runs on this Mac and reload chats for the other device.",
+  "pairingSwitchDeviceBody": "DJL will try to stop in-progress runs on this computer and reload chats for the other device.",
   "pairingSwitch": "Switch",
   "pairingCancellingSwitch": "Cancelling switch…",
   "pairingSwitchingDevice": "Switching device…",
   "pairingCancelSwitch": "Cancel switch",
-  "pairingChooseMatchingMac": "Choose the saved Mac matching this link’s verified identity.",
-  "pairingChooseMacForLink": "Choose a saved Mac to open the linked conversation.",
+  "pairingChooseMatchingMac": "Choose the saved computer matching this link’s verified identity.",
+  "pairingChooseMacForLink": "Choose a saved computer to open the linked conversation.",
   "pairingOpeningLinkedConversation": "Opening linked desktop conversation…",
   "pairingRetryDesktopLink": "Retry desktop link",
   "pairingCancelDesktopLink": "Cancel desktop link",
@@ -953,9 +920,9 @@
   "pairingScanQrCode": "Scan QR Code",
   "pairingPairWithCode": "Pair with Code",
   "pairingConnectToDesktop": "Connect to DJL Desktop",
-  "pairingChooseSavedMac": "Choose a saved Mac",
-  "pairingFirstPairingHint": "Open DJL on your Mac or Windows PC, then go to Settings → Remote.",
-  "pairingGetDesktop": "Get DJL for your Mac or PC",
+  "pairingChooseSavedMac": "Choose a saved computer",
+  "pairingFirstPairingHint": "Open DJL on your Mac, Windows or Linux computer, then go to Settings → Remote.",
+  "pairingGetDesktop": "Get DJL for your Mac, Windows or Linux computer",
   "pairingScanTitle": "Scan DJL desktop QR",
   "pairingCameraDenied": "Camera access is denied. You can paste the pairing code instead.",
   "pairingScanUnsupported": "QR scanning is not available on this device. You can paste the pairing code instead.",
@@ -1077,21 +1044,19 @@
   "chatUiDeleteQueued": "Delete queued message",
   "chatUiCopyResponse": "Copy response",
   "chatUiCopied": "Copied",
-  "chatUiEffortLow": "Low",
-  "chatUiEffortMedium": "Medium",
-  "chatUiEffortHigh": "High",
-  "chatUiEffortExtraHigh": "Extra High",
   "chatUiLoading": "Loading…",
   "chatUiSelectModel": "Select model",
-  "chatUiModel": "Model",
   "chatUiSpeed": "Speed",
   "chatUiSpeedFast": "Fast",
-  "chatUiSpeedNormal": "Normal",
   "chatUiChatControls": "Chat controls",
   "chatUiControlsConnectionChanged": "Connection changed. Reopen chat controls.",
-  "chatUiLoadingModelsEllipsis": "Loading models…",
-  "chatUiOtherModels": "Other models…",
-  "chatUiIntelligence": "Intelligence",
+  "chatUiEffort": "Effort",
+  "chatUiEffortFaster": "Faster",
+  "chatUiEffortSmarter": "Smarter",
+  "chatUiEffortRecommended": "Recommended",
+  "chatUiAboutEffort": "About effort",
+  "chatUiEffortNote": "Higher effort thinks longer before answering. Ultracode also lets Claude plan multi-step workflows on its own.",
+  "chatUiEffortNoteBasic": "Higher effort thinks longer before answering.",
   "chatUiCopySessionId": "Copy session ID",
   "chatUiRenameChat": "Rename chat",
   "chatUiUnpinChat": "Unpin chat",
@@ -1242,6 +1207,8 @@
   "settingsAppearance": "Appearance",
   "settingsFont": "Font",
   "settingsLiquidGlass": "Liquid Glass",
+  "settingsHaptics": "Haptic feedback",
+  "settingsHapticsDetail": "Gentle taps when you press, pick and send.",
   "settingsTheme": "Theme",
   "settingsNotifications": "Notifications",
   "settingsInAppAlertsFooter": "Show a banner when another conversation’s task finishes.",
@@ -1284,10 +1251,10 @@
   "settingsTitle": "Settings",
   "settingsOpenCloudChat": "Open DJL Cloud chat",
   "settingsSignInCloud": "Sign in to DJL Cloud",
-  "settingsCloudSubtitle": "Chat, images, and background tasks without your Mac",
+  "settingsCloudSubtitle": "Chat, images, and background tasks without your computer",
   "settingsDevicePermissions": "Device permissions",
   "settingsDevice": "Device",
-  "settingsMyMacs": "My Macs",
+  "settingsMyMacs": "My computers",
   "settingsLocked": "DJL is locked",
   "settingsPreparing": "Preparing DJL",
   "settingsStartFailed": "Could not start DJL",
@@ -1304,11 +1271,11 @@
   "settingsBridgeUpToDate": "Up to date",
   "settingsBridgeUpdateAvailable": "Update available",
   "settingsBridgeDifferentBuild": "Different build",
-  "settingsBridgeConnectHint": "Connect to your Mac to see its DJL version.",
+  "settingsBridgeConnectHint": "Connect to your computer to see its DJL version.",
   "settingsBridgeStaleHint": "Last known version. Reconnect to check again.",
-  "settingsBridgeMatches": "DJL on your Mac matches the latest release.",
-  "settingsBridgeNewer": "A newer DJL release is available. Update DJL on your Mac.",
-  "settingsBridgeDifferent": "Your Mac is running a different build than the latest release.",
+  "settingsBridgeMatches": "DJL on your computer matches the latest release.",
+  "settingsBridgeNewer": "A newer DJL release is available. Update DJL on your computer.",
+  "settingsBridgeDifferent": "Your computer is running a different build than the latest release.",
   "settingsBridgeStatus": "Status",
   "settingsBridgeLastKnown": "Last known · {status}",
   "@settingsBridgeLastKnown": {
@@ -1320,7 +1287,7 @@
   },
   "settingsVersion": "Version",
   "settingsBridgeLatest": "Latest",
-  "settingsBridgeUpdate": "Update DJL on your Mac",
+  "settingsBridgeUpdate": "Update DJL on your computer",
   "settingsBridgeCheck": "Check for a DJL update",
   "settingsElapsedDays": "{days, plural, =1{1 day} other{{days} days}}",
   "@settingsElapsedDays": {
@@ -1418,86 +1385,18 @@
   "settingsDeviceChanged": "This saved device changed. Close and reopen the editor.",
   "settingsUseDefault": "Use Default",
   "settingsSave": "Save",
-  "settingsAboutFooter": "Chats are end-to-end encrypted between your phone and paired device.",
+  "settingsAboutFooter": "Chats with your paired computer are end-to-end encrypted. DJL Cloud chats are encrypted in transit and stored on DJL servers.",
   "settingsHowDjlWorks": "How DJL Works",
-  "settingsChatSupport": "Chat & Support",
+  "settingsChatSupport": "Contact & Support",
   "settingsPrivacyPolicy": "Privacy Policy",
   "settingsTermsOfUse": "Terms of Use",
-  "settingsAboutRouteBridgeDevice": "Bridge on your paired device",
-  "settingsAboutRouteBridge": "Bridge",
-  "settingsAboutRouteLabel": "{from} to {to} via {via}",
-  "@settingsAboutRouteLabel": {
-    "placeholders": {
-      "from": {
-        "type": "String"
-      },
-      "to": {
-        "type": "String"
-      },
-      "via": {
-        "type": "String"
-      }
-    }
-  },
-  "settingsAboutIntro": "Control **Codex** from your phone.",
-  "settingsAboutIntroNote": "The Codex runtime stays on your paired device. Your phone is a secure remote control connected through a relay.",
-  "settingsAboutHowItWorks": "How It Works",
-  "settingsAboutBridge": "Your paired device runs a lightweight **bridge** that connects to a **relay server** over WebSocket.",
-  "settingsAboutStep1": "You send a prompt from your phone.",
-  "settingsAboutStep2": "It travels through the relay to the bridge on your paired device.",
-  "settingsAboutStep3": "The bridge forwards it to `codex app-server` via JSON-RPC.",
-  "settingsAboutStep4": "Responses stream back along the same path in real time.",
-  "settingsAboutWorkspaceNote": "Workspace tools and file edits run on your paired device. The relay routes encrypted traffic; it does not run your workspace.",
-  "settingsAboutArchitecture": "Architecture",
-  "settingsAboutRelay": "The Relay",
-  "settingsAboutRelayIntro": "A lightweight WebSocket server routes messages between your phone and paired device.",
-  "settingsAboutRelayDiscovery": "Handles session discovery so your phone finds the device's live session.",
-  "settingsAboutRelayPrivate": "Never sees decrypted message contents after the handshake.",
-  "settingsAboutRelayMetadata": "Observes connection metadata such as session IDs, device IDs, and timing.",
-  "settingsAboutRelaySelfHost": "You can **self-host** the relay or use the hosted endpoint configured by your bridge.",
-  "settingsAboutAppServerIntro": "For the Codex runtime, the bridge connects to **`codex app-server`**, the JSON-RPC interface used by Codex clients.",
-  "settingsAboutAppServerSessions": "Phone conversations are first-class Codex sessions.",
-  "settingsAboutAppServerRollout": "Codex produces JSONL rollout files under `~/.codex/sessions/`.",
-  "settingsAboutAppServerHandoff": "Use DJL's desktop handoff action to continue a phone thread on the paired device.",
-  "settingsAboutPairing": "Pairing & Security",
-  "settingsAboutPairingQr": "On first connection, scan the bridge's **QR code**. It identifies the relay, session, paired device, and bridge identity public key.",
-  "settingsAboutPairingAfter": "After the secure handshake:",
-  "settingsAboutPairingTrusted": "Your phone saves the bridge as a **trusted device** in platform-backed secure storage.",
-  "settingsAboutPairingIdentity": "The bridge persists your phone's identity locally.",
-  "settingsAboutPairingReconnect": "Saved trusted devices can reconnect without scanning again.",
-  "settingsAboutPairingRecovery": "The QR remains a recovery path if trust changes or the current session cannot be resolved. A one-time code is another pairing option when the same relay is configured.",
-  "settingsAboutEncryption": "End-to-End Encryption",
-  "settingsAboutEncryptionIntro": "After pairing, messages use encrypted envelopes.",
-  "settingsAboutCipher": "Cipher",
-  "settingsAboutKeyDerivation": "Key derivation",
-  "settingsAboutKeyDerivationValue": "HKDF-SHA256, per-direction keys",
-  "settingsAboutKeyExchange": "Key exchange",
-  "settingsAboutKeyExchangeValue": "X25519 ephemeral keys",
-  "settingsAboutIdentity": "Identity",
-  "settingsAboutIdentityValue": "Ed25519 signatures",
-  "settingsAboutReplayProtection": "Replay protection",
-  "settingsAboutReplayProtectionValue": "Monotonic counters",
-  "settingsAboutCacheKey": "Phone cache key",
-  "settingsAboutCacheKeyValue": "Protected by platform-backed secure storage",
-  "settingsAboutEncryptionNote": "This describes **paired-device mode**. DJL Cloud is a separate service and account workflow.",
-  "settingsAboutGit": "Git & Workspace",
-  "settingsAboutGitIntro": "The bridge handles Git commands locally on the paired device:",
-  "settingsAboutGitRevert": "DJL also supports **workspace revert**: preview and apply reverse patches when you want to undo assistant changes. Review the confirmation before applying changes.",
-  "settingsAboutResilience": "Connection Resilience",
-  "settingsAboutReconnect": "Automatic reconnect uses bounded backoff.",
-  "settingsAboutReplay": "Encrypted replay cursors help recover missed events. Uncertain actions are not silently resent after a disconnect.",
-  "settingsAboutRuntimeDrop": "The runtime can keep working through a transient phone connection drop.",
-  "settingsAboutShutdown": "The bridge handles clean shutdown on `SIGINT` and `SIGTERM`.",
-  "settingsAboutDesktop": "Desktop App Integration",
-  "settingsAboutDesktopRollout": "Codex persists phone threads as session rollout files on the paired device.",
-  "settingsAboutDesktopHandoff": "The desktop app may not live-reload external writes. Use **Continue on desktop** in DJL to hand off the current thread.",
   "settingsAboutDjl": "About DJL",
   "settingsOpenSource": "Open source",
   "settingsMitLicense": "MIT License",
-  "hostYourMac": "Your Mac",
-  "hostUpdating": "DJL is updating on your Mac. This phone reconnects when it is back.",
-  "hostCheckingVersion": "Checking the DJL version on your Mac…",
-  "hostNowVersion": "DJL on your Mac is now {version}.",
+  "hostYourMac": "Your computer",
+  "hostUpdating": "DJL is updating on your computer. This phone reconnects when it is back.",
+  "hostCheckingVersion": "Checking the DJL version on your computer…",
+  "hostNowVersion": "DJL on your computer is now {version}.",
   "@hostNowVersion": {
     "placeholders": {
       "version": {
@@ -1505,7 +1404,7 @@
       }
     }
   },
-  "hostStillVersion": "DJL on your Mac is still {version}. It may already be up to date.",
+  "hostStillVersion": "DJL on your computer is still {version}. It may already be up to date.",
   "@hostStillVersion": {
     "placeholders": {
       "version": {
@@ -1513,22 +1412,22 @@
       }
     }
   },
-  "hostConnectedFooter": "Your chats go straight to DJL on your Mac, encrypted end to end.",
-  "hostReconnectFooter": "Open DJL on your Mac to reconnect.",
+  "hostConnectedFooter": "Your chats reach DJL on your computer through the DJL relay, end-to-end encrypted. The relay cannot read them.",
+  "hostReconnectFooter": "Open DJL on your computer to reconnect.",
   "hostDjlVersion": "DJL version",
-  "hostCheckFailedNow": "Couldn't check your Mac just now.",
+  "hostCheckFailedNow": "Couldn't check your computer just now.",
   "hostReconnecting": "Reconnecting…",
   "hostWakeScreen": "Wake the screen",
-  "hostWakeScreenDetail": "Turns your Mac's display on while DJL is running.",
-  "hostKeepAwake": "Keep Mac awake",
-  "hostKeepAwakeDetail": "Stops your Mac from sleeping while DJL is open. Best while it is charging.",
+  "hostWakeScreenDetail": "Turns your computer's display on while DJL is running.",
+  "hostKeepAwake": "Keep computer awake",
+  "hostKeepAwakeDetail": "Stops your computer from sleeping while DJL is open. Best while it is charging.",
   "hostUpdates": "Updates",
   "hostUpdateDjl": "Update DJL",
-  "hostUpdateDjlDetail": "Installs the newest DJL on your Mac, then reconnects.",
+  "hostUpdateDjlDetail": "Installs the newest DJL on your computer, then reconnects.",
   "hostNotConnected": "Not connected",
   "hostConnectedChecking": "Connected · checking",
   "hostConnected": "Connected",
-  "hostStatusLabel": "DJL on your Mac, {status}",
+  "hostStatusLabel": "DJL on your computer, {status}",
   "@hostStatusLabel": {
     "placeholders": {
       "status": {
@@ -1536,9 +1435,9 @@
       }
     }
   },
-  "hostDjlOnYourMac": "DJL on your Mac",
-  "hostUpdateTitle": "Update DJL on your Mac?",
-  "hostUpdateCurrent": "Your Mac has DJL {version}.",
+  "hostDjlOnYourMac": "DJL on your computer",
+  "hostUpdateTitle": "Update DJL on your computer?",
+  "hostUpdateCurrent": "Your computer has DJL {version}.",
   "@hostUpdateCurrent": {
     "placeholders": {
       "version": {
@@ -1546,27 +1445,27 @@
       }
     }
   },
-  "hostUpdateBody": "DJL restarts on your Mac to install the newest version. This phone disconnects for a moment and reconnects by itself.",
+  "hostUpdateBody": "DJL restarts on your computer to install the newest version. This phone disconnects for a moment and reconnects by itself.",
   "hostUpdate": "Update",
   "hostContinueOnDesktop": "Continue on desktop",
   "hostContinueTitle": "Continue on desktop?",
-  "hostContinueBody": "Open this chat in DJL on your Mac.",
+  "hostContinueBody": "Open this chat in DJL on your computer.",
   "hostContinue": "Continue",
   "hostActionFinished": "Host action finished.",
-  "hostErrorUnsupported": "DJL on your Mac can't do this yet. Update DJL on your Mac.",
-  "hostErrorRefused": "Your Mac turned this down. Check DJL on your Mac and try again.",
-  "hostErrorUncertain": "We could not tell whether this worked. Check your Mac before trying again.",
-  "hostCheckFailed": "Could not check your Mac. Try again.",
-  "hostCheckingFirst": "Checking your Mac first. Try again in a moment.",
-  "hostConnectFirst": "Connect to your Mac first.",
-  "hostNotConfirmed": "Your Mac did not confirm this. Check it before trying again.",
-  "hostOpenedOnMac": "Opened in DJL on your Mac.",
-  "hostReconnectFirst": "Reconnect to your Mac first.",
-  "hostReachFailed": "Could not reach DJL on your Mac. Check that it is open, then try again.",
-  "hostWaking": "Your Mac's screen is waking up.",
+  "hostErrorUnsupported": "DJL on your computer can't do this yet. Update DJL on your computer.",
+  "hostErrorRefused": "Your computer turned this down. Check DJL on your computer and try again.",
+  "hostErrorUncertain": "We could not tell whether this worked. Check your computer before trying again.",
+  "hostCheckFailed": "Could not check your computer. Try again.",
+  "hostCheckingFirst": "Checking your computer first. Try again in a moment.",
+  "hostConnectFirst": "Connect to your computer first.",
+  "hostNotConfirmed": "Your computer did not confirm this. Check it before trying again.",
+  "hostOpenedOnMac": "Opened in DJL on your computer.",
+  "hostReconnectFirst": "Reconnect to your computer first.",
+  "hostReachFailed": "Could not reach DJL on your computer. Check that it is open, then try again.",
+  "hostWaking": "Your computer's screen is waking up.",
   "hostPrefReadFailed": "Could not read the saved preference. Retry.",
   "hostPrefSaveFailed": "Could not save this preference. Your previous choice is unchanged. Try again.",
-  "hostPrefUnconfirmed": "Saved on this phone, but your Mac has not confirmed it yet.",
+  "hostPrefUnconfirmed": "Saved on this phone, but your computer has not confirmed it yet.",
   "pushTitle": "Push notifications",
   "pushUnsupported": "This phone can't get push notifications from DJL yet. Open DJL to see when an agent is done.",
   "pushDenied": "Notifications are off for DJL in your phone's Settings.",
@@ -1585,7 +1484,7 @@
   "whatsNew100Design": "A calmer black and white design.",
   "whatsNew100Groups": "Group chats: talk to several agents at once and watch them reply live.",
   "whatsNew100Files": "Send files and photos in a group chat.",
-  "whatsNew100Mac": "Chats go straight to DJL on your Mac.",
+  "whatsNew100Mac": "Chats go straight to DJL on your computer.",
   "accountSomethingWrong": "Something went wrong",
   "accountTypeDeleteToConfirm": "Type DELETE to confirm.",
   "@accountTypeDeleteToConfirm": {
@@ -1728,7 +1627,7 @@
   "reportSend": "Send report",
   "attachmentsNoApp": "No app here opens this file. Pick one to send it to.",
   "attachmentsOpenFailed": "Couldn't open this file",
-  "attachmentsCheckMac": "Check that your Mac is connected, then try again.",
+  "attachmentsCheckMac": "Check that your computer is connected, then try again.",
   "attachmentsImageUnshowable": "This image can't be shown here",
   "attachmentsOpenElsewhere": "Open in another app",
   "attachmentsOpen": "Open",
@@ -1768,14 +1667,14 @@
   "authCloudDataNotCleared": "Some saved Cloud data could not be cleared.",
   "authLinkOpenFailed": "Could not open this link. Try again.",
   "authWelcomeTitle": "Welcome to DJL",
-  "authWelcomeSubtitle": "Your ideas, conversations, and Mac.\nTogether in DJL.",
+  "authWelcomeSubtitle": "Your ideas, conversations, and computer.\nTogether in DJL.",
   "authRetrySignInOptions": "Retry sign-in options",
   "authLoadingSignInOptions": "Loading sign-in options",
   "authContinueWithApple": "Continue with Apple",
   "authContinueWithGoogle": "Continue with Google",
   "authContinueWithEmail": "Continue with email",
-  "authPairWithMac": "Pair with a Mac",
-  "authNoMacHint": "No Mac? Sign in to chat with DJL Cloud.",
+  "authPairWithMac": "Pair with a computer",
+  "authNoMacHint": "No computer? Sign in to chat with DJL Cloud.",
   "authTerms": "Terms",
   "authPrivacy": "Privacy",
   "authVerifyAndContinue": "Verify and continue",
@@ -1900,7 +1799,7 @@
       }
     }
   },
-  "workspaceBackupSaved": " A backup checkpoint was saved on your Mac.",
+  "workspaceBackupSaved": " A backup checkpoint was saved on your computer.",
   "workspaceNoLocalFolders": "No local folders are available from this device.",
   "workspaceUndoReviewChanged": "The response or connection changed. Reopen this review.",
   "workspaceUndoPreviewFailed": "Could not preview the exact patch. Refresh the review before trying again.",
@@ -1950,7 +1849,7 @@
   "workspaceNoDesktopWorkspace": "The response has no desktop workspace.",
   "workspaceNoPatchCaptured": "No supported exact response patch was captured.",
   "workspaceRestoreTitle": "Restore workspace before this turn?",
-  "workspaceRestoreBody": "This replaces current workspace files and removes untracked files. Review the affected files before restoring. The Mac saves a backup checkpoint first.",
+  "workspaceRestoreBody": "This replaces current workspace files and removes untracked files. Review the affected files before restoring. The computer saves a backup checkpoint first.",
   "workspaceNoAffectedFiles": "No affected files reported.",
   "workspaceStagedFiles": "Staged files",
   "workspaceUntrackedFiles": "Untracked files",
@@ -1975,7 +1874,7 @@
   "workspaceCopyFileContents": "Copy file contents",
   "workspaceFileContentsCopied": "File contents copied.",
   "workspaceReloadFile": "Reload file",
-  "workspaceFilePathOnMac": "File path on your Mac",
+  "workspaceFilePathOnMac": "File path on your computer",
   "workspaceSegmentText": "Text",
   "workspaceSegmentImage": "Image",
   "workspaceOpen": "Open",
@@ -2029,7 +1928,7 @@
   "workspaceNextMatch": "Next match",
   "workspaceCloseFind": "Close find",
   "workspaceAddLocalFolder": "Add Local Folder",
-  "workspaceCreateFolderOnMac": "Create folder on Mac",
+  "workspaceCreateFolderOnMac": "Create folder on computer",
   "workspaceUse": "Use",
   "workspaceParentFolder": "Parent Folder",
   "workspaceSearchingFolders": "Searching folders...",
@@ -2282,7 +2181,7 @@
       }
     }
   },
-  "goalsUnsupported": "Goals are unavailable on this runtime. Update Codex on your Mac and enable goals.",
+  "goalsUnsupported": "Goals are unavailable on this runtime. Update Codex on your computer and enable goals.",
   "goalsEphemeral": "Goals need a saved chat. This chat is temporary.",
   "goalsDesktopChanged": "Connected desktop changed. Reopen this goal.",
   "goalsOtherChatGoal": "The runtime returned another chat’s goal.",
@@ -2327,7 +2226,7 @@
   "groupsKindVideo": "Video",
   "groupsKindAudio": "Audio",
   "groupsKindFile": "File",
-  "groupsMacUnreachable": "Couldn't reach your Mac. Try again.",
+  "groupsMacUnreachable": "Couldn't reach your computer. Try again.",
   "groupsCreateFailed": "Couldn't create the group. Try again.",
   "groupsNewGroup": "New group",
   "groupsChooseMembers": "Choose who is in the chat.",
@@ -2341,11 +2240,11 @@
       }
     }
   },
-  "groupsSignInOnMac": "Sign in on your Mac to use it",
-  "groupsUpdateMacTitle": "Update DJL on your Mac",
-  "groupsUpdateMacBody": "Group chats need the latest DJL on your Mac. Update it there, then come back.",
-  "groupsConnectMacTitle": "Connect to your Mac",
-  "groupsConnectMacBody": "Group chats live on your Mac. They appear here once it is connected.",
+  "groupsSignInOnMac": "Sign in on your computer to use it",
+  "groupsUpdateMacTitle": "Update DJL on your computer",
+  "groupsUpdateMacBody": "Group chats need the latest DJL on your computer. Update it there, then come back.",
+  "groupsConnectMacTitle": "Connect to your computer",
+  "groupsConnectMacBody": "Group chats live on your computer. They appear here once it is connected.",
   "groupsLoadFailed": "Couldn't load your groups",
   "groupsEmptyTitle": "Put your agents in one chat",
   "groupsEmptyBody": "Ask a question once and let Claude, Codex and the others answer together.",
@@ -2374,10 +2273,10 @@
       }
     }
   },
-  "groupsMacDidNotKeepFile": "Your Mac did not keep the file.",
+  "groupsMacDidNotKeepFile": "Your computer did not keep the file.",
   "groupsFileStillSending": "This file is still sending.",
-  "groupsMacTimeout": "Your Mac did not answer in time. Check that DJL is open on it.",
-  "groupsMacNotConnected": "Your Mac is not connected right now.",
+  "groupsMacTimeout": "Your computer did not answer in time. Check that DJL is open on it.",
+  "groupsMacNotConnected": "Your computer is not connected right now.",
   "groupsRemoveAttachment": "Remove {name}",
   "@groupsRemoveAttachment": {
     "placeholders": {
@@ -2437,7 +2336,7 @@
   },
   "groupsDontAskAgain": "Don't ask again",
   "groupsAskEveryone": "Ask everyone",
-  "groupsGroupGone": "This group is no longer on your Mac.",
+  "groupsGroupGone": "This group is no longer on your computer.",
   "groupsSayHelloPrompt": "{everyone} Say hello in one line.",
   "@groupsSayHelloPrompt": {
     "placeholders": {
@@ -2446,7 +2345,7 @@
       }
     }
   },
-  "groupsReconnectingToMac": "Reconnecting to your Mac…",
+  "groupsReconnectingToMac": "Reconnecting to your computer…",
   "groupsHeaderLabel": "{name}, {count} agents",
   "@groupsHeaderLabel": {
     "placeholders": {
@@ -2462,7 +2361,7 @@
   "groupsYou": "You",
   "groupsCouldNotReply": "Couldn't reply",
   "groupsNothingToAdd": "Nothing to add",
-  "groupsImageOnMac": "Image on your Mac",
+  "groupsImageOnMac": "Image on your computer",
   "groupsRemovedAgent": "Removed agent",
   "groupsWaitingTurn": "Waiting for its turn",
   "groupsWriting": "Writing",
@@ -2475,12 +2374,12 @@
   "groupsPausedBody": "They have been talking to each other for a while and have more to say.",
   "groupsEndItHere": "End it here",
   "groupsLetThemContinue": "Let them continue",
-  "groupsOfflineHint": "Messages appear here once your Mac is connected.",
+  "groupsOfflineHint": "Messages appear here once your computer is connected.",
   "groupsLoadingMessages": "Loading messages",
   "groupsEveryoneIsHere": "Everyone is here",
   "groupsEmptyChatHint": "Type @ to choose who answers. Your first message goes to everyone.",
   "groupsAskEveryoneToSayHello": "Ask everyone to say hello",
-  "groupsManageOnMac": "Add or remove agents in DJL on your Mac.",
+  "groupsManageOnMac": "Add or remove agents in DJL on your computer.",
   "groupsReady": "Ready",
   "groupsStop": "Stop",
   "guardianLiveReason": "Retry approvals are available only during the live session.",
@@ -2641,5 +2540,515 @@
   },
   "workspaceUndoNoExactPatch": "No complete exact unified patch was captured.",
   "workspaceUndoRenames": "Renames cannot be undone here.",
-  "workspaceUndoBinary": "Binary, rename, mode or symlink changes cannot be undone here."
+  "workspaceUndoBinary": "Binary, rename, mode or symlink changes cannot be undone here.",
+  "aboutIntro": "DJL runs your AI agents (Claude, Codex, Cursor, Gemini and others) on **your own computer**. This phone is a remote for it.",
+  "aboutIntroNote": "Your projects, files and agent sessions stay on your computer. Some builds of this app can also use DJL Cloud, a hosted chat service with its own account.",
+  "aboutRouteTitle": "How It Works",
+  "aboutRoutePhone": "This phone",
+  "aboutRouteRelay": "DJL relay",
+  "aboutRouteBridge": "DJL bridge on your computer",
+  "aboutRouteServer": "DJL server",
+  "aboutRouteAgents": "Agent CLIs on your computer",
+  "aboutRouteViaEncrypted": "end-to-end encrypted",
+  "aboutRouteViaLocal": "on your computer",
+  "aboutRouteHopLabel": "{from} to {to}, {via}",
+  "@aboutRouteHopLabel": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "via": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutRouteNote": "Messages always go through the relay (`api.slcor.com` unless your computer names another), never over your local network. Your computer then sends prompts to the AI provider each agent uses, under that provider's terms.",
+  "aboutPairingTitle": "Pairing",
+  "aboutPairingQr": "The QR code on your computer carries the relay address, a random session ID, your computer's public key and a one-time **pairing secret**. It expires after five minutes.",
+  "aboutPairingSecret": "The pairing secret is never sent to the relay and never saved. Phone and computer each prove they know it, so the relay cannot pair a device of its own or swap in its own key.",
+  "aboutPairingCode": "The ten-character code you can type instead is stretched with PBKDF2 (100,000 rounds). The relay only stores a lookup code derived from it.",
+  "aboutPairingTrust": "After pairing, both devices remember each other's public identity and reconnect without scanning again until you reset the pairing. A computer trusts one phone at a time.",
+  "aboutEncryptionTitle": "End-to-End Encryption",
+  "aboutSpecKeyExchange": "Key exchange",
+  "aboutSpecKeyExchangeValue": "X25519, new keys for each session",
+  "aboutSpecIdentity": "Identity",
+  "aboutSpecIdentityValue": "Ed25519 signatures",
+  "aboutSpecKeys": "Keys",
+  "aboutSpecKeysValue": "HKDF-SHA256, one key per direction",
+  "aboutSpecCipher": "Cipher",
+  "aboutSpecReplay": "Replay protection",
+  "aboutSpecReplayValue": "Counters; replayed or out-of-order messages are rejected",
+  "aboutRelayTitle": "What the Relay Can See",
+  "aboutRelayIntro": "The relay passes encrypted messages along. It cannot read prompts, answers, files, images, voice, terminal output, Git data or approvals, and it does not store your conversations. It can see:",
+  "aboutRelaySeesDevices": "device IDs and public identity keys",
+  "aboutRelaySeesName": "your computer's display name",
+  "aboutRelaySeesIp": "IP addresses",
+  "aboutRelaySeesTraffic": "message sizes and timing",
+  "aboutRelaySeesPresence": "when each device is online or offline, and when a pairing expires",
+  "aboutRelaySeesPushTokens": "push tokens (Apple or Google)",
+  "aboutRelaySeesPushRouting": "for notifications: thread and turn IDs, and whether a task finished, failed or needs your answer",
+  "aboutRelaySeesRateLimits": "rate-limit events",
+  "aboutRelayHosting": "Where the relay runs: {hosting}",
+  "@aboutRelayHosting": {
+    "placeholders": {
+      "hosting": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutNotificationsTitle": "Notifications",
+  "aboutNotificationsBody": "When a task finishes or an agent needs an answer, you get a generic notification such as “DJL task finished”, with no prompt or answer in it. For a paired computer, this phone gives its push token to the computer over the encrypted channel, and the relay sends the notification through Apple or Google. For DJL Cloud, DJL Cloud sends it.",
+  "aboutCloudTitle": "DJL Cloud",
+  "aboutCloudBody": "DJL Cloud is a separate hosted service with its own account (Apple, Google or email sign-in). Cloud conversations, files and usage are stored on DJL servers. They are encrypted in transit but not end to end, and they are sent on to the model provider that answers. Deleted conversations and accounts are erased after 30 days. With no device set up for notifications, DJL Cloud may email you when a task finishes.",
+  "aboutReportsTitle": "Reporting an Answer",
+  "aboutReportsBody": "When you report an answer, its text (up to 20,000 characters), the agent's name, your reason and your note go to DJL Cloud for review. That includes answers from your own computer, and you do not need an account. Without an account, a hashed form of your IP address is used to limit how many reports can be sent.",
+  "aboutPhoneTitle": "On This Phone",
+  "aboutPhoneKeys": "Keys and paired-computer details are kept in the system's secure storage.",
+  "aboutPhoneCache": "The chat history cache is encrypted with AES-256-GCM, with its key in that secure storage.",
+  "aboutPhoneVoice": "Voice input uses your phone's own speech recognition.",
+  "aboutPhoneNoAnalytics": "The app has no analytics, ads or crash reporting.",
+  "aboutGroupsTitle": "Group Chats and Guests",
+  "aboutGroupsBody": "Group chats run on your computer like every other chat. A guest you invite joins one group from their DJL phone app with a five-minute code, over their own encrypted session to your computer. A guest sees only that group, not your other chats, files or settings, and the agents treat their messages as a visitor's.",
+  "legalEffective": "Effective date: {date}",
+  "@legalEffective": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "legalOperator": "DJL is provided by {name}, {address}.",
+  "@legalOperator": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "legalPrivacyScopeTitle": "What This Policy Covers",
+  "legalPrivacyScopeBody": "This policy covers the DJL desktop app, this phone app, the DJL relay and DJL Cloud.",
+  "legalPrivacyComputerTitle": "On Your Computer",
+  "legalPrivacyComputerBody": "Projects, files, task history, terminal output, settings and provider credentials stay on your computer. DJL has no analytics, usage tracking or crash reporter.\n\nThe desktop app makes these connections by itself:\n\n- an install count, once per install: a random install ID, app version, operating system, CPU architecture and update channel (Cloudflare records the country and briefly uses the IP address);\n- an update check to Alibaba Cloud OSS, then GitHub;\n- the DJL relay, while Remote is on;\n- DJL Cloud reachability and, when you are signed in, account status;\n- provider update checks to npm and Homebrew;\n- link icons from Google and DuckDuckGo.\n\nThese happen only when you use a feature: AI providers, DJL Cloud models, voice dictation (through ChatGPT transcription with your own Codex sign-in), the usage ring, MultiPost (to the platforms you signed in to), plugins, downloads from Hugging Face and tool vendors, and the in-app browser.\n\nReleases up to 0.5.13 sent usage telemetry to PostHog. It has since been removed.",
+  "legalPrivacyRelayTitle": "The Relay",
+  "legalPrivacyRelayBody": "Messages between your phone and your computer are end-to-end encrypted. The relay passes them along and cannot read them.\n\nThe relay can see device IDs and public identity keys, your computer's display name, IP addresses, message sizes and timing, when each device is online or offline and when a pairing expires, push tokens, the thread and turn IDs and task state used for notifications, and rate-limit events.\n\nPairing is protected by a secret the relay never receives, so the relay cannot pair a device of its own.\n\nWhere the relay runs: {hosting}",
+  "@legalPrivacyRelayBody": {
+    "placeholders": {
+      "hosting": {
+        "type": "String"
+      }
+    }
+  },
+  "legalPrivacyNotificationsTitle": "Notifications",
+  "legalPrivacyNotificationsBody": "When a task finishes or an agent needs an answer, you get a generic notification such as “DJL task finished”, with no prompt or answer in it. For a paired computer, this phone gives its push token to the computer over the encrypted channel, and the relay sends the notification through Apple (APNs) or Google (FCM). For DJL Cloud, DJL Cloud sends it.",
+  "legalPrivacyCloudTitle": "DJL Cloud",
+  "legalPrivacyCloudBody": "DJL Cloud processes:\n\n- account information: name, email, account IDs and sign-in method (passwords are stored only as a hash);\n- session and device information: device or browser identifiers, user agent, sign-in IP address and timestamps;\n- content: prompts, uploaded files, answers and saved conversations;\n- usage and billing: credits, subscription status and transaction references. Stripe handles payment.\n\nPrompts and files are sent to the model provider that answers.",
+  "legalPrivacyReviewTitle": "Human Review and Model Training",
+  "legalPrivacyReviewBody": "{practice}",
+  "@legalPrivacyReviewBody": {
+    "placeholders": {
+      "practice": {
+        "type": "String"
+      }
+    }
+  },
+  "legalPrivacySharingTitle": "Sharing",
+  "legalPrivacySharingBody": "Information is shared with the service providers needed for the features you use: {processors}. Content you share by link can be seen by anyone with the link. DJL may disclose information when the law requires it. DJL makes no promise about where data is stored. Processing countries: {countries}",
+  "@legalPrivacySharingBody": {
+    "placeholders": {
+      "processors": {
+        "type": "String"
+      },
+      "countries": {
+        "type": "String"
+      }
+    }
+  },
+  "legalPrivacyReportsTitle": "Reporting an Answer",
+  "legalPrivacyReportsBody": "When you report an answer, its text (up to 20,000 characters), the agent's name, your reason and your note go to DJL Cloud for review. That includes answers from your own computer, and you do not need an account. Without an account, a hashed form of your IP address is used to limit how many reports can be sent.",
+  "legalPrivacyRetentionTitle": "Retention and Deletion",
+  "legalPrivacyRetentionBody": "A deleted DJL Cloud account is disabled and signed out at once, then erased after 30 days; accounting records are anonymized rather than erased. Deleted conversations are erased after 30 days. Everything else: {retention}",
+  "@legalPrivacyRetentionBody": {
+    "placeholders": {
+      "retention": {
+        "type": "String"
+      }
+    }
+  },
+  "legalPrivacyChoicesTitle": "Your Choices",
+  "legalPrivacyChoicesBody": "- Turn Remote off in the desktop app's Settings → Remote.\n- Reset the trusted phone on the desktop.\n- Delete a DJL Cloud account in Settings → Account.\n- Privacy requests: {process}\n- Contact `support@slcor.com`.",
+  "@legalPrivacyChoicesBody": {
+    "placeholders": {
+      "process": {
+        "type": "String"
+      }
+    }
+  },
+  "legalPrivacyChildrenTitle": "Children",
+  "legalPrivacyChildrenBody": "DJL Cloud is intended for adults aged 18 and over.",
+  "legalPrivacyChangesTitle": "Changes and Contact",
+  "legalPrivacyChangesBody": "Material changes are communicated where required. Questions: `support@slcor.com`.",
+  "legalTermsScopeTitle": "What These Terms Cover",
+  "legalTermsScopeBody": "These terms cover the DJL desktop app, this phone app, the DJL relay and DJL Cloud. The apps' source code is published under the MIT License. That licence governs the code; these terms govern the services DJL runs.",
+  "legalTermsAgentsTitle": "Your Agents",
+  "legalTermsAgentsBody": "Agents run on your computer with your own provider accounts, under those providers' terms. They can read and change files and run commands in the projects you open. Review what they propose before you approve it. You are responsible for what you ask them to do.",
+  "legalTermsRelayTitle": "The Relay",
+  "legalTermsRelayBody": "The relay connects your devices and is offered as available. Message size and rate are limited, and a session can be revoked to stop abuse.",
+  "legalTermsAccountTitle": "Your DJL Cloud Account",
+  "legalTermsAccountBody": "You must be 18 or over and legally able to accept these terms to use DJL Cloud. Keep your account details accurate and your credentials secure. If you think your account has been compromised, contact `support@slcor.com`.",
+  "legalTermsContentTitle": "Your Content and AI Answers",
+  "legalTermsContentBody": "You keep your rights in what you submit, and you authorize DJL and the providers needed to deliver the features you use to process it for that purpose. AI answers can be inaccurate or incomplete, so review them before relying on them. DJL does not give professional legal, medical or financial advice. Do not submit passwords, payment-card numbers or government identifiers.\n\nDo not use DJL to break the law or others' rights, spread malicious software, gain unauthorized access, exploit children, threaten others, interfere with service security, or get around account restrictions, usage limits or payment.",
+  "legalTermsBillingTitle": "Plans, Credits and Payments",
+  "legalTermsBillingBody": "Monthly plans renew until you cancel them in the billing portal. The price, included credits and taxes are shown before checkout. Credits measure DJL Cloud usage and are not money. Deleting an account does not cancel a subscription. {billing}",
+  "@legalTermsBillingBody": {
+    "placeholders": {
+      "billing": {
+        "type": "String"
+      }
+    }
+  },
+  "legalTermsClosureTitle": "Closing an Account",
+  "legalTermsClosureBody": "You can delete your DJL Cloud account in Settings → Account. It is disabled at once and erased after 30 days. Access can be suspended to deal with abuse, fraud, security threats or unpaid charges.",
+  "legalTermsDisputesTitle": "Availability and Disputes",
+  "legalTermsDisputesBody": "The service is provided as available. Rights that cannot legally be excluded remain. Governing law: {law}. Contact `support@slcor.com` first to resolve a dispute.",
+  "@legalTermsDisputesBody": {
+    "placeholders": {
+      "law": {
+        "type": "String"
+      }
+    }
+  },
+  "legalTermsChangesTitle": "Changes and Contact",
+  "legalTermsChangesBody": "Changes to these terms are communicated as required. Questions: `support@slcor.com`.",
+  "supportIntro": "For help with DJL, email us or open an issue on GitHub. Report security problems privately, never in a public issue.",
+  "supportEmailTitle": "Email support",
+  "supportEmailCopied": "No mail app opened. The address support@slcor.com is copied.",
+  "supportIssuesTitle": "Report a problem on GitHub",
+  "supportIssuesSubtitle": "Issues are public. Leave out private details.",
+  "supportSecurityTitle": "Report a security issue privately",
+  "supportSecuritySubtitle": "GitHub private vulnerability reporting",
+  "usageWindowFiveHours": "5h",
+  "usageWindowCurrent": "Current",
+  "usageResetsInDaysHours": "Resets in {days}d {hours}h",
+  "@usageResetsInDaysHours": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "usageResetsInHoursMinutes": "Resets in {hours}h {minutes}m",
+  "@usageResetsInHoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "usageResetsInMinutes": "Resets in {minutes}m",
+  "@usageResetsInMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "usageResetsSoon": "Resets soon",
+  "usageMainAccount": "Main account",
+  "usageInUse": "In use",
+  "usageStatusSignedIn": "Signed in",
+  "usageStatusNotSignedIn": "Not signed in",
+  "usageStatusUnsupported": "Unsupported",
+  "usageStatusUnavailable": "Unavailable",
+  "usageNoLimitData": "No limit data",
+  "usageSource": "Usage source: {source}",
+  "@usageSource": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "usageCredits": "{credits} credits available",
+  "@usageCredits": {
+    "placeholders": {
+      "credits": {
+        "type": "String"
+      }
+    }
+  },
+  "usageAccountsFooter": "Every AI subscription signed in on your computer.",
+  "usageMakeActive": "Make active",
+  "usageSignInOnComputer": "Sign in on computer",
+  "usageFinishSignIn": "Finish signing in on your computer.",
+  "usageOpenOnComputerFailed": "Couldn't open DJL on your computer. Open DJL there to sign in.",
+  "usageMakeActiveFailed": "Couldn't switch accounts. Try again.",
+  "usageLineCredits": "Credits",
+  "usageLineOnDemand": "On-demand",
+  "usageLineExtraUsage": "Extra usage",
+  "usageLineHours": "{count}h",
+  "@usageLineHours": {"placeholders": {"count": {"type": "String"}}},
+  "usageLineDays": "{count}d",
+  "@usageLineDays": {"placeholders": {"count": {"type": "String"}}},
+  "usageLineRemaining": "{amount} remaining",
+  "@usageLineRemaining": {"placeholders": {"amount": {"type": "String"}}},
+  "usageLineOfRemaining": "{amount} of {total} remaining",
+  "@usageLineOfRemaining": {"placeholders": {"amount": {"type": "String"}, "total": {"type": "String"}}},
+  "usageLineTokens": "{count} tokens",
+  "@usageLineTokens": {"placeholders": {"count": {"type": "String"}}},
+  "usageLineSessions": "{count} recent sessions",
+  "@usageLineSessions": {"placeholders": {"count": {"type": "String"}}},
+  "usageLineOneSession": "1 recent session",
+  "desktopFeatureNeedsUpdate": "Update DJL on your computer to use this",
+  "composerPopupGroupSuggested": "For {provider}",
+  "@composerPopupGroupSuggested": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "composerPopupGroupBuiltIn": "Built-in",
+  "composerPopupGroupClaude": "Claude",
+  "composerPopupGroupCodex": "Codex",
+  "composerPopupGroupShared": "Shared",
+  "composerPopupGroupOtherSkills": "Other skills",
+  "composerPopupGroupAgents": "Agents",
+  "composerPopupGroupPlugins": "Plugins",
+  "composerPopupGroupMcp": "MCP",
+  "composerPopupGroupServers": "Servers",
+  "composerPopupGroupSubagents": "Subagents",
+  "composerPopupGroupFiles": "Files",
+  "composerPopupGroupCommands": "Commands",
+  "composerPopupGroupModels": "Models",
+  "composerPopupSourcePlugin": "Plugin",
+  "composerPopupSourceProject": "Project",
+  "composerPopupSourcePersonal": "Personal",
+  "composerPopupSourceSubagent": "Delegate to subagent",
+  "composerPopupTierApproveEach": "Approve each",
+  "composerPopupTierFull": "Full",
+  "composerPopupTierReadOnly": "Read-only",
+  "composerPopupMcpServerOf": "{plugin} MCP server",
+  "@composerPopupMcpServerOf": {
+    "placeholders": {
+      "plugin": {
+        "type": "String"
+      }
+    }
+  },
+  "composerPopupCommandClear": "Start a fresh chat",
+  "composerPopupCommandModel": "Switch the model for this chat",
+  "composerPopupCommandPlan": "Switch this chat into plan mode",
+  "composerPopupCommandDefault": "Switch back to normal chat mode",
+  "composerPopupCommandFast": "Turn fast mode on or off",
+  "composerPopupCommandFork": "Continue in a new chat",
+  "composerPopupLoading": "Loading…",
+  "composerPopupEmpty": "No matches",
+  "composerPopupError": "Couldn't load from your computer. Tap to retry.",
+  "composerPopupSearchFiles": "Type to search files",
+  "multipostMenuItem": "Post to social media",
+  "multipostTextHint": "What do you want to post?",
+  "multipostAddVideo": "Choose a video",
+  "multipostAccountsFrom": "Accounts from",
+  "multipostScheduledFor": "Goes out at {time}. Keep DJL open on your computer then.",
+  "@multipostScheduledFor": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "multipostScheduleInPast": "Choose a time in the future.",
+  "multipostUploading": "Uploading {percent}%",
+  "@multipostUploading": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "multipostCancelUpload": "Cancel upload",
+  "multipostConnectOnComputer": "Connect accounts on your computer",
+  "multipostConnectOnComputerBody": "Sign in to your social accounts in DJL on your computer. They show up here.",
+  "multipostOpenAccounts": "Open on computer",
+  "multipostFinishOnComputer": "Finish on your computer",
+  "multipostOffline": "Your computer is offline. Posting needs it on.",
+  "multipostDesktopClosed": "Open DJL on your computer to post.",
+  "multipostTooLarge": "This file is over 100 MB. Choose a smaller one.",
+  "multipostUnsupportedFile": "Choose a photo or video.",
+  "multipostHeicUnsupported": "This photo format can't be posted from this phone. Choose a JPEG or PNG.",
+  "multipostQueued": "Waiting to post to {name}…",
+  "@multipostQueued": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "multipostCheckAgain": "Check again",
+  "multipostWhyPermission": "This post no longer has your OK. Press Try again.",
+  "multipostAutopilot": "Autopilot",
+  "multipostAutopilotTitle": "Turn on Autopilot for {name}?",
+  "@multipostAutopilotTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "multipostAutopilotBody": "Your agents can post to this account without asking you each time.",
+  "multipostAutopilotDaily": "Up to {count} posts a day",
+  "@multipostAutopilotDaily": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "multipostAutopilotExpiry": "Turns itself off after 30 days",
+  "multipostAutopilotOnBadge": "Autopilot on",
+  "multipostCardTitle": "Ready to post",
+  "multipostCardPost": "Post",
+  "multipostCardWaiting": "Nothing goes out until you press Post.",
+  "multipostCardReviewOnComputer": "This post has details the phone can't show. Review and post it on your computer.",
+  "multipostDraftChanged": "This post changed on your computer. Here is the latest version.",
+  "multipostDontPost": "Don't post",
+  "multipostTryAgain": "Try again",
+  "multipostNow": "Now",
+  "multipostTitle": "Post to social media",
+  "multipostAddMedia": "Add photos or a video",
+  "multipostPostTo": "Post to",
+  "multipostResults": "Results",
+  "multipostPostNow": "Post now",
+  "multipostSchedule": "Schedule",
+  "multipostWarnTooLong": "Too long for {name} by {count} characters. Shorten it, or {name} may cut it off.",
+  "@multipostWarnTooLong": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "multipostWarnTooManyTags": "{name} allows {count} hashtags. Remove a few so the post is not rejected.",
+  "@multipostWarnTooManyTags": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "multipostSkippedNeedsVideo": "{name} was skipped: it needs a video.",
+  "@multipostSkippedNeedsVideo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "multipostSkippedNeedsMedia": "{name} was skipped: it needs a photo or video.",
+  "@multipostSkippedNeedsMedia": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "multipostSkippedUnsupported": "{name} was skipped: it only takes articles or podcasts. Use the advanced editor.",
+  "@multipostSkippedUnsupported": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "multipostPosting": "Posting to {name}…",
+  "@multipostPosting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "multipostPosted": "Your post is live on {name}.",
+  "@multipostPosted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "multipostScheduledLine": "Scheduled for {name}: {time}. Keep DJL open then.",
+  "@multipostScheduledLine": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "multipostNeedsYou": "Your {name} post needs you.",
+  "@multipostNeedsYou": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "multipostFailed": "Couldn't post to {name}.",
+  "@multipostFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "multipostUndo": "Posting to {name} in {count}…",
+  "@multipostUndo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "multipostRetrying": "The connection dropped. Trying {name} again in {count}…",
+  "@multipostRetrying": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "multipostViewIt": "View it",
+  "multipostWhyLimit": "Autopilot reached today's limit for this account. Raise the limit in Accounts, or try again tomorrow.",
+  "multipostWhyAccount": "This account needs you to sign in again.",
+  "multipostWhyConnection": "DJL lost its connection while posting. Check your internet, then try again.",
+  "multipostWhyClosed": "The posting window closed before the post was finished. Try again and leave it open.",
+  "multipostWhyMedia": "The photo or video couldn't be added. Try again, or use a different file.",
+  "multipostWhyUnknown": "Something went wrong while posting. Try again.",
+  "multipostAutopilotTurnOn": "Turn on Autopilot"
 }

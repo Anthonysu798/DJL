@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../data/status_surface.dart';
 
 import '../../../core/design/djl_icons.dart';
-import '../../../core/design/djl_tokens.dart';
 import '../../../core/presentation/djl_frosted.dart';
 import '../../../l10n/l10n.dart';
 import '../../settings/presentation/settings_group.dart';
@@ -127,10 +126,10 @@ class _StatusPermissionControlsState extends State<StatusPermissionControls>
             onPressed: _busy ? null : _enable,
           )
         : allowed
-        ? IconButton(
-            tooltip: l10n.statusRefresh,
-            icon: const Icon(DjlIcons.refresh, size: 18),
-            color: DjlColors.of(context).ink,
+        ? DjlGlassIconButton(
+            size: 38,
+            label: l10n.statusRefresh,
+            icon: DjlIcons.refresh,
             onPressed: _busy ? null : () => _read(retry: true),
           )
         : canOpenSettings

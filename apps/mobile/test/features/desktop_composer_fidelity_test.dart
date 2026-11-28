@@ -114,12 +114,7 @@ void main() {
           expect(rect.right, lessThanOrEqualTo(size.width - 8));
           expect(
             find
-                .ancestor(
-                  of: entry,
-                  matching: find.byWidgetPredicate(
-                    (w) => w is PopupMenuItem<String>,
-                  ),
-                )
+                .ancestor(of: entry, matching: find.byType(TextButton))
                 .hitTestable(),
             findsOneWidget,
           );
@@ -166,10 +161,7 @@ void main() {
         expect(remote.calls, isEmpty);
         await tester.tap(
           find
-              .ancestor(
-                of: fast,
-                matching: find.byType(CheckedPopupMenuItem<String>),
-              )
+              .ancestor(of: fast, matching: find.byType(TextButton))
               .hitTestable(),
         );
         await tester.pumpAndSettle();
@@ -183,23 +175,28 @@ void main() {
         );
         await tester.tap(find.byTooltip('Composer options'));
         await tester.pumpAndSettle();
-        final checked = tester.widget<CheckedPopupMenuItem<String>>(
-          find.ancestor(
-            of: find.text('Fast mode'),
-            matching: find.byType(CheckedPopupMenuItem<String>),
+        // A toggle that is on shows the ink check on the right.
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('composer.option.fast')),
+            matching: find.byIcon(DjlIcons.check),
           ),
+          findsOneWidget,
         );
-        expect(checked.checked, isTrue);
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('composer.option.plan')),
+            matching: find.byIcon(DjlIcons.check),
+          ),
+          findsNothing,
+        );
         final plan = find.text('Plan mode');
         await tester.ensureVisible(plan);
         await tester.pumpAndSettle();
         expectVisible(plan);
         await tester.tap(
           find
-              .ancestor(
-                of: plan,
-                matching: find.byType(CheckedPopupMenuItem<String>),
-              )
+              .ancestor(of: plan, matching: find.byType(TextButton))
               .hitTestable(),
         );
         await tester.pumpAndSettle();
@@ -273,10 +270,7 @@ void main() {
         'Plan mode',
       ]) {
         final entry = find.text(label);
-        final row = find.ancestor(
-          of: entry,
-          matching: find.byWidgetPredicate((w) => w is PopupMenuItem<String>),
-        );
+        final row = find.ancestor(of: entry, matching: find.byType(TextButton));
         final rect = tester.getRect(row);
         expect(rect.top, greaterThanOrEqualTo(24), reason: label);
         expect(
@@ -286,12 +280,7 @@ void main() {
         );
         expect(
           find
-              .ancestor(
-                of: entry,
-                matching: find.byWidgetPredicate(
-                  (w) => w is PopupMenuItem<String>,
-                ),
-              )
+              .ancestor(of: entry, matching: find.byType(TextButton))
               .hitTestable(),
           findsOneWidget,
           reason: label,
@@ -708,20 +697,12 @@ void main() {
       await tester.tap(find.byTooltip('Chat controls'));
       await tester.pumpAndSettle();
       expect(remote.calls, isEmpty);
-      await tester.tap(find.byKey(const Key('desktop_runtime_model')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('runtime.other_models')));
-      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('runtime.model.other')));
       await tester.pumpAndSettle();
       expect(desktop.model, 'other');
       expect(desktop.effort, 'high');
       expect(remote.calls, isEmpty);
       await tester.tap(find.byTooltip('Chat controls'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('desktop_runtime_model')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('runtime.other_models')));
       await tester.pumpAndSettle();
       final staleChoice = tester
           .widget<TextButton>(find.byKey(const Key('runtime.model.qa')))
@@ -732,7 +713,9 @@ void main() {
       staleChoice();
       await tester.pumpAndSettle();
       expect(desktop.model, 'other');
-      await tester.tap(find.text('Done'));
+      Navigator.of(
+        tester.element(find.byKey(const Key('composer.runtime.popover'))),
+      ).pop();
       await tester.pumpAndSettle();
       await finishDraft(tester, desktop);
     },
@@ -980,7 +963,7 @@ void main() {
         await tester.pumpAndSettle();
         final plan = find.ancestor(
           of: find.text('Plan mode'),
-          matching: find.byType(CheckedPopupMenuItem<String>),
+          matching: find.byType(TextButton),
         );
         await tester.ensureVisible(plan);
         await tester.tap(plan);

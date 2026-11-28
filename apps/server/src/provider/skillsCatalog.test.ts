@@ -60,6 +60,27 @@ afterEach(() => {
 });
 
 describe("parseSkillFrontmatter", () => {
+  it("reads folded and literal block descriptions instead of their markers", () => {
+    expect(
+      parseSkillFrontmatter(`---
+name: canvas
+description: >-
+  A Cursor Canvas is a live React app
+  that the user can open beside the chat.
+notes: |
+  line one
+  line two
+user-invocable: true
+---
+`),
+    ).toEqual({
+      name: "canvas",
+      description: "A Cursor Canvas is a live React app that the user can open beside the chat.",
+      notes: "line one\nline two",
+      "user-invocable": true,
+    });
+  });
+
   it("parses scalar Agent Skill metadata", () => {
     expect(
       parseSkillFrontmatter(`---

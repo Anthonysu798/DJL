@@ -1,6 +1,13 @@
 import "../../index.css";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterProvider,
+} from "@tanstack/react-router";
 import type { HarnessAccount, HarnessLoginResult, HarnessTool } from "@djl/contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
@@ -88,12 +95,19 @@ async function openMoreOptions() {
   await page.getByRole("button", { name: /More ways to connect/ }).click();
 }
 
+// The panel reads the route's search for a paired phone's sign-in request.
 async function mount() {
+  const root = createRootRoute({ component: () => <HarnessAccountsPanel /> });
+  const settings = createRoute({ getParentRoute: () => root, path: "/settings" });
+  const router = createRouter({
+    routeTree: root.addChildren([settings]),
+    history: createMemoryHistory({ initialEntries: ["/settings"] }),
+  });
   return render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <HarnessAccountsPanel />
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   );
 }

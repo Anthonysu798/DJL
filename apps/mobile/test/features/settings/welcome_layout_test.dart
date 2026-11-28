@@ -86,7 +86,7 @@ void main() {
           expect(lock.requiresUnlock, isFalse);
           expect(lock.authenticating, isFalse);
           await reachable(tester, welcomeAction('Continue with email'), 500);
-          await reachable(tester, welcomeAction('Pair with a Mac'), 500);
+          await reachable(tester, welcomeAction('Pair with a computer'), 500);
           expect(tester.takeException(), isNull);
         } finally {
           semantics.dispose();
@@ -106,7 +106,7 @@ void main() {
       expect(Theme.of(context).textTheme.bodyMedium?.fontFamily, 'GeistMono');
       expect(tester.takeException(), isNull);
       await reachable(tester, welcomeAction('Continue with email'), 568);
-      await reachable(tester, welcomeAction('Pair with a Mac'), 568);
+      await reachable(tester, welcomeAction('Pair with a computer'), 568);
       expect(find.byTooltip('Settings'), findsNothing);
       expect(tester.takeException(), isNull);
     },
@@ -123,10 +123,10 @@ void main() {
     );
     expect(find.byType(AppBar), findsNothing);
     final body = tester.getRect(
-      find.text('Your ideas, conversations, and Mac.\nTogether in DJL.'),
+      find.text('Your ideas, conversations, and computer.\nTogether in DJL.'),
     );
     final email = tester.getRect(welcomeAction('Continue with email'));
-    final pair = tester.getRect(welcomeAction('Pair with a Mac'));
+    final pair = tester.getRect(welcomeAction('Pair with a computer'));
     final topGap = logo.top;
     final secondGap = email.top - body.bottom;
     expect(topGap, greaterThan(0));
@@ -135,7 +135,7 @@ void main() {
     expect(noMac.bottom, closeTo(876, .1));
     expect(pair.bottom, lessThanOrEqualTo(noMac.top));
     expect(welcomeAction('Continue with email').hitTestable(), findsOneWidget);
-    expect(welcomeAction('Pair with a Mac').hitTestable(), findsOneWidget);
+    expect(welcomeAction('Pair with a computer').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

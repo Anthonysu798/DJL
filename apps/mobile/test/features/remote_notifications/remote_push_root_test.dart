@@ -362,11 +362,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      if (find.byTooltip('Settings').evaluate().isEmpty) {
-        await tester.tap(find.byTooltip('Open navigation'));
-        await tester.pumpAndSettle();
-      }
-      await tester.tap(find.byTooltip('Settings'));
+      await tester.tap(find.byKey(const Key('home.tab.settings')));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.text('Push notifications'),
@@ -382,6 +378,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(native.prompts, 1);
       expect(calls, isEmpty);
+      // Let the usage card's unanswered refresh time out before teardown.
+      await tester.pump(const Duration(seconds: 31));
       await tester.pumpWidget(const SizedBox());
       desktop.dispose();
       lock.dispose();

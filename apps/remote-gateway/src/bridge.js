@@ -788,6 +788,9 @@ function startBridge({
   onRemoteMutationCommitted = null,
   onDesktopUpdateRequested = null,
   onOpenThreadRequested = null,
+  onOpenScreenRequested = null,
+  // DJL's built-in plugins and skills for the phone's composer pop-up.
+  composerBuiltIns = null,
 } = {}) {
   const config = explicitConfig || readBridgeConfig();
   const usesElectronBackend = Boolean(config.electronBackendEndpoint);
@@ -1012,6 +1015,9 @@ function startBridge({
     electronBackendEndpoint: config.electronBackendEndpoint,
     guestScope,
     onMutationCommitted: onRemoteMutationCommitted,
+    // A guest's gateway never opens screens on this computer.
+    onOpenScreenRequested: guestScope ? null : onOpenScreenRequested,
+    composerBuiltIns,
     env: process.env,
     appPath: config.codexAppPath,
     logPrefix: "[djl]",

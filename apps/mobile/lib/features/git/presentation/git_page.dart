@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' show SemanticsRole;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import '../../../core/presentation/djl_dialog.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -216,7 +217,7 @@ class _GitPageState extends State<GitPage> {
   Future<bool> _confirm(String title, String text, {String? accept}) async =>
       await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => DjlAlertDialog(
           title: Text(title),
           content: Text(text),
           actions: [
@@ -245,7 +246,7 @@ class _GitPageState extends State<GitPage> {
     final value = await showDialog<String>(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, update) => AlertDialog(
+        builder: (context, update) => DjlAlertDialog(
           title: Text(title),
           scrollable: true,
           content: TextField(
@@ -384,7 +385,7 @@ class _GitPageState extends State<GitPage> {
     final choice =
         await showDialog<_GitCreationDecision>(
           context: context,
-          builder: (dialog) => AlertDialog(
+          builder: (dialog) => DjlAlertDialog(
             title: Text(review.title),
             content: Text(review.message),
             scrollable: true,
@@ -478,7 +479,7 @@ class _GitPageState extends State<GitPage> {
       builder: (context) {
         namingRoute = ModalRoute.of<bool>(context);
         return StatefulBuilder(
-          builder: (context, update) => AlertDialog(
+          builder: (context, update) => DjlAlertDialog(
             title: Text(
               managed
                   ? context.l10n.gitCreateManagedWorktree
@@ -670,7 +671,7 @@ class _GitPageState extends State<GitPage> {
         if (result != null && mounted) {
           await showDialog<void>(
             context: context,
-            builder: (context) => AlertDialog(
+            builder: (context) => DjlAlertDialog(
               title: Text(result['title'] as String? ?? l10n.gitPrDraftTitle),
               content: SingleChildScrollView(
                 child: SelectableText(result['body'] as String? ?? ''),
@@ -756,7 +757,7 @@ class _GitPageState extends State<GitPage> {
       } else {
         await showDialog<void>(
           context: context,
-          builder: (dialog) => AlertDialog(
+          builder: (dialog) => DjlAlertDialog(
             title: Text(context.l10n.gitBranchSwitchFailed),
             content: Text(context.l10n.gitBranchOpenElsewhere),
             actions: [
@@ -843,7 +844,7 @@ class _GitPageState extends State<GitPage> {
       if (_git.error != null) {
         await showDialog<void>(
           context: context,
-          builder: (dialog) => AlertDialog(
+          builder: (dialog) => DjlAlertDialog(
             title: Text(context.l10n.gitErrorTitle),
             content: Text(_git.error!.replaceFirst('Bad state: ', '')),
             actions: [
@@ -1101,7 +1102,7 @@ class _GitPageState extends State<GitPage> {
             ),
           );
         } else if (c.error != null) {
-          child = AlertDialog(
+          child = DjlAlertDialog(
             title: Text(context.l10n.gitWorktreeUnavailable),
             content: Text(c.error!),
             actions: [

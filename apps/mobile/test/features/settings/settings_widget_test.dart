@@ -191,16 +191,17 @@ void main() {
       store.failWrite = true;
       await tester.tap(find.byKey(const Key('font-setting')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Geist'));
+      // Geist is the default face, so the failed save picks Geist Mono.
+      await tester.tap(find.text('Geist Mono'));
       await tester.pumpAndSettle();
-      expect(settings.font, AppFontStyle.system);
+      expect(settings.font, AppFontStyle.geist);
       expect(settings.error, isNotNull);
       store.failWrite = false;
       await tester.tap(find.byKey(const Key('font-setting')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Geist'));
+      await tester.tap(find.text('Geist Mono'));
       await tester.pumpAndSettle();
-      expect(store.values['codex.appFontStyle'], 'geist');
+      expect(store.values['codex.appFontStyle'], 'geistMono');
       expect(settings.error, isNull);
       settings.dispose();
     },
@@ -306,14 +307,14 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        await tester.ensureVisible(find.text('My Macs'));
+        await tester.ensureVisible(find.text('My computers'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('My Macs'));
+        await tester.tap(find.text('My computers'));
         expect(macs, 1);
         expect(find.text('SSH terminals'), findsNothing);
         await tester.drag(find.byType(CustomScrollView), const Offset(0, 4000));
         await tester.pumpAndSettle();
-        expect(tester.widget<Text>(find.text('Settings')).style?.fontSize, 34);
+        expect(tester.widget<Text>(find.text('Settings')).style?.fontSize, 28);
         final back = find.byKey(const Key('settings.back'));
         expect(back.hitTestable(), findsOneWidget);
         expect(

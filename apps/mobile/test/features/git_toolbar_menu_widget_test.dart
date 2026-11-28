@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:djl_mobile/core/presentation/djl_dialog.dart';
 import 'package:djl_mobile/app/djl_theme.dart';
 import 'package:djl_mobile/features/git/data/git_repository.dart';
 import 'package:djl_mobile/features/git/presentation/git_toolbar_menu.dart';
@@ -339,7 +340,7 @@ void main() {
     final oldCancel = tester
         .widget<TextButton>(find.widgetWithText(TextButton, 'Cancel'))
         .onPressed!;
-    final dialog = tester.element(find.byType(AlertDialog));
+    final dialog = tester.element(find.byType(DjlAlertDialog));
     unawaited(
       Navigator.of(dialog).push<void>(
         MaterialPageRoute<void>(
