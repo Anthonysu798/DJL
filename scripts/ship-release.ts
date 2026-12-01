@@ -5,7 +5,7 @@
 // refuses to do is a release that would either fail preflight minutes later or, worse, publish from
 // an unverified commit. Every check below fails closed.
 //
-// Usage: bun run ship [patch|minor|major|rc] [--notes-file <path>] [--dry-run]
+// Usage: bun run ship [patch|minor|major|rc] --notes-file <path> --notes-zh-file <path> [--dry-run]
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -27,10 +27,11 @@ const BUMP_LEVELS = new Set<ReleaseBumpLevel>(["patch", "minor", "major", "rc"])
 interface ShipOptions {
   readonly level: ReleaseBumpLevel;
   readonly notesFile: string | null;
+  readonly notesZhFile: string | null;
   readonly dryRun: boolean;
 }
 
-class ShipError extends Error {}
+export class ShipError extends Error {}
 
 function run(command: string, args: readonly string[]): string {
   return execFileSync(command, args, { encoding: "utf8" }).trim();
@@ -47,6 +48,7 @@ function tryRun(command: string, args: readonly string[]): string | null {
 function parseOptions(argv: readonly string[]): ShipOptions {
   let level: ReleaseBumpLevel = "patch";
   let notesFile: string | null = null;
+  let notesZhFile: string | null = null;
   let dryRun = false;
 
   for (let index = 0; index < argv.length; index += 1) {
@@ -57,16 +59,20 @@ function parseOptions(argv: readonly string[]): ShipOptions {
       notesFile = argv[index + 1] ?? null;
       index += 1;
       if (!notesFile) throw new ShipError("--notes-file needs a path.");
+    } else if (argument === "--notes-zh-file") {
+      notesZhFile = argv[index + 1] ?? null;
+      index += 1;
+      if (!notesZhFile) throw new ShipError("--notes-zh-file needs a path.");
     } else if (BUMP_LEVELS.has(argument as ReleaseBumpLevel)) {
       level = argument as ReleaseBumpLevel;
     } else {
       throw new ShipError(
-        `Unknown argument '${argument}'. Usage: ship [patch|minor|major|rc] [--notes-file <path>] [--dry-run]`,
+        `Unknown argument '${argument}'. Usage: ship [patch|minor|major|rc] --notes-file <path> --notes-zh-file <path> [--dry-run]`,
       );
     }
   }
 
-  return { level, notesFile, dryRun };
+  return { level, notesFile, notesZhFile, dryRun };
 }
 
 // ─── PREFLIGHT ───────────────────────────────────────────────
@@ -163,21 +169,50 @@ function assertVersionIsUnused(version: string, tag: string): void {
 
 // ─── RELEASE NOTES ───────────────────────────────────────────
 
-// The tag annotation becomes the published release body (see desktop-release.yml). When the caller
-// supplies notes we use them verbatim; otherwise we fall back to the commit subjects so a release is
-// never published with an empty changelog.
-function buildReleaseNotes(version: string, notesFile: string | null): string {
-  if (notesFile) {
-    const notes = readFileSync(resolve(notesFile), "utf8").trim();
-    if (!notes) throw new ShipError(`${notesFile} is empty.`);
-    return `DJL v${version}\n\n${notes}\n`;
-  }
+// The tag annotation becomes the published release body (see desktop-release.yml). It carries the
+// notes in both languages: English first, then the Chinese under CHINESE_NOTES_HEADING. The site's
+// Chinese changelog reads them from there (apps/landing/app/lib/githubReleases.ts), so a release
+// without them would show up untranslated. An h2 is also where every English reader of the body,
+// the desktop app's What's New included, already stops.
+export const CHINESE_NOTES_HEADING = "## 中文";
 
-  const previousTag = tryRun("git", ["describe", "--tags", "--abbrev=0", "--match", "v*"]);
-  const range = previousTag ? `${previousTag}..HEAD` : "HEAD";
-  const subjects = run("git", ["log", "--no-merges", "--format=- %s", range]);
-  const changes = subjects.length > 0 ? subjects : "- Maintenance release.";
-  return `DJL v${version}\n\n${changes}\n`;
+export function composeReleaseNotes(version: string, english: string, chinese: string): string {
+  const en = english.trim();
+  const zh = chinese.trim();
+  if (!en) throw new ShipError("The English release notes are empty.");
+  if (!zh) throw new ShipError("The Chinese release notes are empty.");
+  if (!/[\u4e00-\u9fff]/u.test(zh)) {
+    throw new ShipError("The Chinese release notes contain no Chinese. Pass the translation.");
+  }
+  // A horizontal rule or an h2 ends the notes for every reader of the release body, so either one
+  // would cut the notes short on the site and in the app.
+  for (const [language, notes] of [
+    ["English", en],
+    ["Chinese", zh],
+  ] as const) {
+    const stray = notes
+      .split("\n")
+      .find((line) => /^\s*---\s*$/u.test(line) || /^##\s/u.test(line));
+    if (stray !== undefined) {
+      throw new ShipError(
+        `The ${language} release notes contain '${stray.trim()}'. Use ### headings and no horizontal rules.`,
+      );
+    }
+  }
+  return `DJL v${version}\n\n${en}\n\n${CHINESE_NOTES_HEADING}\n\n${zh}\n`;
+}
+
+function buildReleaseNotes(version: string, options: ShipOptions): string {
+  if (!options.notesFile || !options.notesZhFile) {
+    throw new ShipError(
+      "Release notes are required in English and Chinese: --notes-file <path> --notes-zh-file <path>.",
+    );
+  }
+  return composeReleaseNotes(
+    version,
+    readFileSync(resolve(options.notesFile), "utf8"),
+    readFileSync(resolve(options.notesZhFile), "utf8"),
+  );
 }
 
 // ─── ENTRY POINT ─────────────────────────────────────────────
@@ -200,12 +235,16 @@ async function main(argv: readonly string[]): Promise<void> {
   assertReleaseVersionIsNewer(version, observed);
   assertVersionIsUnused(version, tag);
 
-  const notes = buildReleaseNotes(version, options.notesFile);
+  // A dry run without notes only shows the version it would tag.
+  const notes =
+    options.dryRun && !options.notesFile && !options.notesZhFile
+      ? null
+      : buildReleaseNotes(version, options);
 
   console.log(`Shipping ${tag} from ${commit.slice(0, 8)} (highest observed: ${highest})`);
-  console.log(`\n${notes}`);
+  if (notes) console.log(`\n${notes}`);
 
-  if (options.dryRun) {
+  if (options.dryRun || !notes) {
     console.log("Dry run: no tag created.");
     return;
   }

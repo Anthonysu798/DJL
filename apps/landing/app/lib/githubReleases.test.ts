@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { fetchChangelogReleases, parseReleaseNotes } from "./githubReleases";
+import {
+  fetchChangelogReleases,
+  parseChineseReleaseNotes,
+  parseReleaseNotes,
+} from "./githubReleases";
+import { zhReleaseNotes } from "./releaseNotesZh";
 
 // Verbatim structure of the real v0.5.7 release body, including the trailing block the release
 // workflow appends and GitHub's own generated sections. Testing against invented shapes is how a
@@ -146,6 +151,119 @@ describe("parseReleaseNotes — degenerate input", () => {
   it("strips a bare version echo in either form", () => {
     expect(parseReleaseNotes("v2.0.0\n\n### Added\n\n- One", "2.0.0").intro).toEqual([]);
     expect(parseReleaseNotes("2.0.0\n\n### Added\n\n- One", "2.0.0").intro).toEqual([]);
+  });
+});
+
+// What `bun run ship` writes into the tag annotation, followed by the footer desktop-release.yml
+// appends and GitHub's generated sections.
+const BILINGUAL_BODY = `DJL v1.2.3
+
+### Added
+- **Several AI accounts.** Add more than one subscription.
+
+### Fixed
+- A failed message no longer disappears.
+
+## 中文
+
+### 新增
+- **多个 AI 账户。** 可以添加多个订阅。
+
+### 修复
+- 发送失败的消息不再
+从屏幕上消失。
+
+
+---
+
+DJL desktop installers for macOS Apple Silicon, macOS Intel, and Windows x64.
+
+## What's Changed
+* Fix sign-in by @Anthonysu798 in https://github.com/Anthonysu798/DJL/pull/65
+
+**Full Changelog**: https://github.com/Anthonysu798/DJL/compare/v1.2.2...v1.2.3`;
+
+describe("bilingual release bodies", () => {
+  it("keeps the Chinese section out of the English notes", () => {
+    const english = parseReleaseNotes(BILINGUAL_BODY, "1.2.3");
+
+    expect(english.sections.map((s) => s.heading)).toEqual(["Added", "Fixed"]);
+    expect(JSON.stringify(english)).not.toMatch(/[\u4e00-\u9fff]/u);
+  });
+
+  it("reads the Chinese section and stops at the appended footer", () => {
+    const chinese = parseChineseReleaseNotes(BILINGUAL_BODY, "1.2.3");
+
+    expect(chinese?.sections.map((s) => s.heading)).toEqual(["新增", "修复"]);
+    expect(chinese?.sections[0]?.items).toEqual(["**多个 AI 账户。** 可以添加多个订阅。"]);
+  });
+
+  it("joins a line wrapped between two Chinese characters without a space", () => {
+    const chinese = parseChineseReleaseNotes(BILINGUAL_BODY, "1.2.3");
+
+    expect(chinese?.sections[1]?.items).toEqual(["发送失败的消息不再从屏幕上消失。"]);
+  });
+
+  it("returns null for an English-only body", () => {
+    expect(parseChineseReleaseNotes(V057_BODY, "0.5.7")).toBeNull();
+    expect(parseChineseReleaseNotes(null)).toBeNull();
+  });
+
+  it("uses the body's Chinese section for a new release", async () => {
+    const [result] = await fetchChangelogReleases(stub([release({ body: BILINGUAL_BODY })]));
+
+    expect(result?.zh?.sections.map((s) => s.heading)).toEqual(["新增", "修复"]);
+  });
+
+  it("falls back to the saved Chinese for a release published English-only", async () => {
+    const [result] = await fetchChangelogReleases(
+      stub([release({ tag_name: "v0.5.7", body: V057_BODY })]),
+    );
+
+    expect(result?.zh?.sections.map((s) => s.heading)).toEqual(["新增", "修复", "变更"]);
+  });
+
+  it("has no Chinese for an English-only release missing from the saved notes", async () => {
+    const [result] = await fetchChangelogReleases(stub([release()]));
+
+    expect(result?.zh).toBeNull();
+  });
+});
+
+describe("saved Chinese notes", () => {
+  // Each saved entry mirrors a published English release: same sections in the same order, with
+  // the same number of entries, so nothing was dropped or invented in translation.
+  const headings: Record<string, string> = {
+    Added: "新增",
+    Fixed: "修复",
+    Changed: "变更",
+    Privacy: "隐私",
+    "Before you update": "更新前须知",
+    Highlights: "亮点",
+  };
+
+  it("parses every saved release into headed sections", () => {
+    for (const [version, notes] of Object.entries(zhReleaseNotes)) {
+      const parsed = parseReleaseNotes(notes, version);
+      expect(parsed.sections.length, version).toBeGreaterThan(0);
+      for (const section of parsed.sections) {
+        expect(Object.values(headings), version).toContain(section.heading);
+      }
+    }
+  });
+
+  it("matches the shape of the English v0.5.7 and v0.5.6 notes", () => {
+    for (const [version, body] of [
+      ["0.5.7", V057_BODY],
+      ["0.5.6", V056_BODY],
+    ] as const) {
+      const english = parseReleaseNotes(body, version);
+      const chinese = parseReleaseNotes(zhReleaseNotes[version], version);
+      expect(chinese.sections.map((s) => s.heading)).toEqual(
+        english.sections.map((s) => headings[s.heading]),
+      );
+      expect(chinese.intro.length).toBe(english.intro.length);
+    }
   });
 });
 

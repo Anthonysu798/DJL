@@ -241,11 +241,11 @@ successful full Desktop CI run, and the version is unused and newer than every c
 release.
 
 ```bash
-bun run ship --dry-run                       # show the computed version, tag nothing
-bun run ship --notes-file notes.md           # next patch
-bun run ship minor --notes-file notes.md     # next minor
-bun run ship major --notes-file notes.md     # next major
-bun run ship rc --notes-file notes.md        # next release candidate
+bun run ship --dry-run                                             # show the version, tag nothing
+bun run ship --notes-file notes.md --notes-zh-file notes.zh.md         # next patch
+bun run ship minor --notes-file notes.md --notes-zh-file notes.zh.md   # next minor
+bun run ship major --notes-file notes.md --notes-zh-file notes.zh.md   # next major
+bun run ship rc --notes-file notes.md --notes-zh-file notes.zh.md      # next release candidate
 ```
 
 The version is derived from the highest version published in the canonical `Anthonysu798/DJL`
@@ -253,8 +253,10 @@ GitHub Releases feed — never from a file in the tree, so it cannot drift. Lega
 VPS manifests are not consulted during normal publication.
 
 The annotated tag message becomes the published release body, followed by the standing install and
-verification guidance and GitHub's generated changelog. Write the notes for someone deciding whether
-to update; `.claude/commands/ship.md` carries the full agent SOP.
+verification guidance and GitHub's generated changelog. It holds the English notes, then the same
+notes in Chinese under `## 中文`, which the Chinese changelog on slcor.com reads; `ship` refuses to
+tag without both. Write the notes for someone deciding whether to update; `.claude/commands/ship.md`
+carries the full agent SOP.
 
 Branch protection itself is codified in `scripts/setup-release-branch-protection.sh`
 (`bun run release:protect-main`), so the setting the preflight depends on is reviewable rather than a
