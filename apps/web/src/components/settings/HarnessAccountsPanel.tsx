@@ -41,7 +41,6 @@ import { DjlCloudAccountCard } from "./DjlCloudAccountCard";
 import { HarnessSignInDialog } from "./HarnessSignInDialog";
 import { SettingsLoadError, settingsLoadErrorDetail } from "./SettingsLoadError";
 
-const LEGACY_OPENCODE_QUERY_KEY = ["legacy-opencode-credentials"] as const;
 const ACCOUNTS_QUERY_KEY = ["harness-accounts"] as const;
 const HARNESSES: { id: HarnessId; label: string; docs: string }[] = [
   { id: "codex", label: "Codex", docs: "https://developers.openai.com/codex/cli/" },
@@ -116,24 +115,9 @@ export function HarnessAccountsPanel({ revealPlans = false }: { revealPlans?: bo
     staleTime: 15_000,
   });
   const tools = useQuery(harnessToolsQueryOptions());
-  const legacyOpenCode = useQuery({
-    queryKey: LEGACY_OPENCODE_QUERY_KEY,
-    queryFn: () => ensureNativeApi().harnesses.listLegacyOpenCodeCredentials(),
-    enabled:
-      accounts.data?.accounts.some((account) => account.id === "opencode" && account.installed) ??
-      false,
-    staleTime: 15_000,
-  });
-  const transferLegacyOpenCode = useMutation({
-    mutationFn: () => ensureNativeApi().harnesses.transferLegacyOpenCodeCredentials(),
-    onSuccess: async () => {
-      await refresh();
-    },
-  });
   const refresh = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ACCOUNTS_QUERY_KEY }),
-      queryClient.invalidateQueries({ queryKey: LEGACY_OPENCODE_QUERY_KEY }),
       ensureNativeApi()
         .server.refreshProviders()
         .then(() =>
@@ -487,44 +471,6 @@ export function HarnessAccountsPanel({ revealPlans = false }: { revealPlans?: bo
             <ClaudeCompatiblePlansCard />
             <div className="space-y-3 rounded-lg border px-4 py-4">
               <p className="text-sm text-muted-foreground">{t("accounts.openCodeSharedLogin")}</p>
-              {legacyOpenCode.data?.availableProviderIds.length ? (
-                <>
-                  <p className="text-sm text-muted-foreground">
-                    {t("accounts.openCodeLegacyAvailable", {
-                      providers: legacyOpenCode.data.availableProviderIds.join(", "),
-                    })}
-                  </p>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={
-                      transferLegacyOpenCode.isPending || connect.isPending || signIn !== null
-                    }
-                    onClick={() => transferLegacyOpenCode.mutate()}
-                  >
-                    {transferLegacyOpenCode.isPending
-                      ? t("accounts.openCodeTransferring")
-                      : t("accounts.openCodeTransfer")}
-                  </Button>
-                </>
-              ) : null}
-              {legacyOpenCode.data?.existingProviderIds.length ? (
-                <p className="text-xs text-muted-foreground">
-                  {t("accounts.openCodeExistingKept", {
-                    providers: legacyOpenCode.data.existingProviderIds.join(", "),
-                  })}
-                </p>
-              ) : null}
-              {transferLegacyOpenCode.isSuccess ? (
-                <p role="status" className="text-sm text-muted-foreground">
-                  {t("accounts.openCodeTransferComplete")}
-                </p>
-              ) : null}
-              {legacyOpenCode.isError || transferLegacyOpenCode.isError ? (
-                <p role="alert" className="text-sm text-destructive">
-                  {t("accounts.openCodeTransferError")}
-                </p>
-              ) : null}
             </div>
           </>
         ) : null}

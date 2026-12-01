@@ -16,7 +16,7 @@ describe("Kimi subscription regions", () => {
         kimi: { ...DEFAULT_SERVER_SETTINGS.providers.kimi, region },
       },
     };
-    const login = buildHarnessInvocation("kimi", settings, "/tmp", {
+    const login = buildHarnessInvocation("kimi", settings, {
       KIMI_MODEL_NAME: "api-model",
       KIMI_MODEL_API_KEY: "api-secret",
     });

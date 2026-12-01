@@ -333,8 +333,6 @@ export const WS_METHODS = {
   harnessMaintainTool: "harnesses.maintainTool",
   harnessProfileAccount: "harnesses.getProfileAccount",
   harnessListAccounts: "harnesses.listAccounts",
-  harnessListLegacyOpenCodeCredentials: "harnesses.listLegacyOpenCodeCredentials",
-  harnessTransferLegacyOpenCodeCredentials: "harnesses.transferLegacyOpenCodeCredentials",
   harnessStartLogin: "harnesses.startLogin",
   harnessEndLogin: "harnesses.endLogin",
   codingPlansList: "codingPlans.list",
@@ -644,8 +642,6 @@ const WebSocketRequestBody = Schema.Union([
 
   tagRequestBody(WS_METHODS.harnessProfileAccount, HarnessProfileAccountInput),
   tagRequestBody(WS_METHODS.harnessListAccounts, Schema.Struct({})),
-  tagRequestBody(WS_METHODS.harnessListLegacyOpenCodeCredentials, Schema.Struct({})),
-  tagRequestBody(WS_METHODS.harnessTransferLegacyOpenCodeCredentials, Schema.Struct({})),
   tagRequestBody(WS_METHODS.harnessListTools, Schema.Struct({})),
   tagRequestBody(WS_METHODS.harnessMaintainTool, HarnessMaintainToolInput),
   tagRequestBody(WS_METHODS.harnessStartLogin, HarnessLoginInput),

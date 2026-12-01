@@ -12,7 +12,6 @@ import { buildHarnessInvocation, probeHarnessAccount } from "./accounts";
 export function createHarnessLoginController(input: {
   terminal: Pick<TerminalManagerShape, "open" | "isRunning" | "close">;
   cwd: string;
-  managedRootDir: string;
 }) {
   type Entry = {
     promise: Promise<HarnessLoginResult>;
@@ -66,26 +65,14 @@ export function createHarnessLoginController(input: {
         if (await Effect.runPromise(input.terminal.isRunning(session))) return session;
         await Effect.runPromise(input.terminal.close({ ...session, deleteHistory: true }));
       }
-      const account = await probeHarnessAccount(
-        request.harness,
-        resolvedSettings,
-        input.managedRootDir,
-      );
+      const account = await probeHarnessAccount(request.harness, resolvedSettings);
       if (entry.cancelled) throw new Error("Sign-in cancelled.");
       if (!account.enabled) throw new Error("Enable this harness before signing in.");
       if (!account.installed)
         throw new Error("Install the official harness command-line tool before signing in.");
-      if (request.harness === "opencode" && account.status === "incompatible")
-        throw new Error(
-          "Update OpenCode to a supported version and check the provider setup guide before signing in.",
-        );
       if (request.harness !== "opencode" && request.modelProviderId)
         throw new Error("Model-provider login requires OpenCode.");
-      const invocation = buildHarnessInvocation(
-        request.harness,
-        resolvedSettings,
-        input.managedRootDir,
-      );
+      const invocation = buildHarnessInvocation(request.harness, resolvedSettings);
       const result: HarnessLoginResult = {
         harness: request.harness,
         threadId: `harness-login-${randomUUID()}`,

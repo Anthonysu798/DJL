@@ -23,7 +23,6 @@ const runtimeMock = {
   state: {
     startCalls: [] as string[],
     startCwds: [] as Array<string | undefined>,
-    managedRootDirs: [] as Array<string | undefined>,
     sessionCreateInputs: [] as Array<Record<string, unknown>>,
     promptUrls: [] as string[],
     promptInputs: [] as Array<Record<string, unknown>>,
@@ -38,7 +37,6 @@ const runtimeMock = {
   reset() {
     this.state.startCalls.length = 0;
     this.state.startCwds.length = 0;
-    this.state.managedRootDirs.length = 0;
     this.state.sessionCreateInputs.length = 0;
     this.state.promptUrls.length = 0;
     this.state.promptInputs.length = 0;
@@ -51,13 +49,12 @@ const runtimeMock = {
 };
 
 const OpenCodeRuntimeTestDouble: OpenCodeRuntimeShape = {
-  startOpenCodeServerProcess: ({ binaryPath, cwd, managedRootDir }) =>
+  startOpenCodeServerProcess: ({ binaryPath, cwd }) =>
     Effect.gen(function* () {
       const index = runtimeMock.state.startCalls.length + 1;
       const url = `http://127.0.0.1:${4_300 + index}`;
       runtimeMock.state.startCalls.push(binaryPath);
       runtimeMock.state.startCwds.push(cwd);
-      runtimeMock.state.managedRootDirs.push(managedRootDir);
 
       // Mirror the production scoped cleanup so we can assert idle shutdown behavior.
       yield* Effect.addFinalizer(() =>
@@ -214,9 +211,6 @@ it.layer(OpenCodeTextGenerationTestLayer)("OpenCodeTextGenerationServiceLive", (
       expect(runtimeMock.state.authHeaders).toEqual([
         `Basic ${btoa("opencode:managed-password-1")}`,
         `Basic ${btoa("opencode:managed-password-1")}`,
-      ]);
-      expect(runtimeMock.state.managedRootDirs).toEqual([
-        expect.stringMatching(/[\\/]userdata[\\/]opencode$/),
       ]);
       expect(runtimeMock.state.closeCalls).toEqual([]);
 

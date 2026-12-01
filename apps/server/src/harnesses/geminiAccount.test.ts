@@ -14,7 +14,7 @@ const settingsWith = (gemini: { binaryPath?: string }): ServerSettings => ({
 describe("Gemini CLI account", () => {
   it("uses the configured binary and no login subcommand, and lets sign-in open a browser", () => {
     const settings = settingsWith({ binaryPath: "/opt/my tools/gemini" });
-    const invocation = buildHarnessInvocation("gemini", settings, "/tmp/root", { PATH: "/bin" });
+    const invocation = buildHarnessInvocation("gemini", settings, { PATH: "/bin" });
     expect(invocation.binary).toBe("/opt/my tools/gemini");
     expect(invocation.loginArgs).toEqual([]);
     expect(invocation.statusArgs).toEqual(["--version"]);
@@ -26,12 +26,7 @@ describe("Gemini CLI account", () => {
     expect(geminiSubscriptionEnvironment({ PATH: "/bin" }).NO_BROWSER).toBe("true");
   });
   it("falls back to gemini on PATH", () => {
-    const invocation = buildHarnessInvocation(
-      "gemini",
-      settingsWith({ binaryPath: "" }),
-      "/tmp/root",
-      {},
-    );
+    const invocation = buildHarnessInvocation("gemini", settingsWith({ binaryPath: "" }), {});
     expect(invocation.binary).toBe("gemini");
   });
 });

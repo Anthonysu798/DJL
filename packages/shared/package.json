@@ -8,10 +8,6 @@
       "types": "./src/fcm.ts",
       "import": "./src/fcm.ts"
     },
-    "./openCodeCompatibility": {
-      "types": "./src/openCodeCompatibility.ts",
-      "import": "./src/openCodeCompatibility.ts"
-    },
     "./djlStoragePaths": {
       "types": "./src/djlStoragePaths.ts",
       "import": "./src/djlStoragePaths.ts"

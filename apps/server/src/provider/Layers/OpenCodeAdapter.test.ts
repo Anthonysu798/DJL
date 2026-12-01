@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { ThreadId } from "@djl/contracts";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -1851,6 +1851,51 @@ describe("OpenCodeAdapter runtime lifecycle", () => {
     expect(runtime.connectCalls[0]).toMatchObject({ cwd });
   });
 
+  it("runs the user's OpenCode as installed, without a DJL config overlay or tool limits", async () => {
+    const runtime = createMockOpenCodeRuntime();
+
+    await Effect.runPromise(
+      Effect.gen(function* () {
+        const adapter = yield* OpenCodeAdapter;
+        const config = yield* ServerConfig;
+        const threadId = asThreadId("thread-plain-opencode");
+        yield* adapter.startSession({ provider: "opencode", threadId, runtimeMode: "full-access" });
+        yield* adapter.sendTurn({
+          threadId,
+          input: "What is my disk size?",
+          attachments: [],
+          modelSelection: { provider: "opencode", model: "openai/fixture" },
+          workTurnPolicy: {
+            route: "system-info",
+            visibleTools: ["djl_system_info"],
+            requireSuccessfulTool: true,
+            evidenceRequired: true,
+            instructionScope: "work-isolated",
+          },
+        });
+        // The bundled-era overlay root is neither written nor handed to the runtime.
+        expect(existsSync(join(config.baseDir, "userdata", "opencode"))).toBe(false);
+        yield* adapter.stopSession(threadId);
+        expect(existsSync(join(config.baseDir, "userdata", "opencode"))).toBe(false);
+      }).pipe(
+        Effect.provide(
+          makeOpenCodeAdapterLive({ runtime: runtime.runtime }).pipe(
+            Layer.provideMerge(
+              ServerConfig.layerTest(process.cwd(), { prefix: "opencode-plain-test-" }),
+            ),
+            Layer.provideMerge(NodeServices.layer),
+          ),
+        ),
+      ),
+    );
+
+    expect(runtime.connectCalls).toHaveLength(1);
+    expect(runtime.connectCalls[0]).not.toHaveProperty("managedRootDir");
+    // Work turns keep the session's runtime-mode permissions: no per-turn deny-all lock-down.
+    expect(runtime.updateCalls).toEqual([]);
+    expect(runtime.promptCalls).toHaveLength(1);
+  });
+
   it("registers the server-owned Work MCP endpoint for OpenCode sessions only", async () => {
     const runtime = createMockOpenCodeRuntime();
     const unregisterCalls: string[] = [];
@@ -2538,8 +2583,6 @@ describe("OpenCodeAdapter runtime lifecycle", () => {
       "Do not assume project or memory context exists",
     );
     expect(runtime.promptCalls[0]).not.toHaveProperty("tools");
-    // A local provider from the user's own config runs on OpenCode's normal agent.
-    expect(runtime.promptCalls[0]?.agent).not.toBe("djl-local");
   });
 
   it("replays assistant text when OpenCode sends delta before part snapshot and assistant role", async () => {
@@ -4680,109 +4723,53 @@ describe("OpenCodeAdapter runtime lifecycle", () => {
   });
 });
 
-describe("OpenCodeAdapter queued session policies", () => {
-  const turn = (threadId: string, tool: string) => ({
+describe("OpenCodeAdapter queued turns", () => {
+  const turn = (threadId: string) => ({
     threadId: asThreadId(threadId),
-    input: "Use the requested tool.",
+    input: "Hello.",
     attachments: [],
     modelSelection: { provider: "opencode" as const, model: "openai/fixture" },
-    workTurnPolicy: {
-      route: "system-info" as const,
-      visibleTools: [tool],
-      requireSuccessfulTool: true,
-      evidenceRequired: true,
-      instructionScope: "work-isolated" as const,
-    },
   });
-
-  it("reserves concurrent submissions before setup and delays the next policy until interruption", async () => {
-    let releaseSetup!: () => void;
-    const setup = new Promise<void>((resolve) => {
-      releaseSetup = resolve;
-    });
-    let enterSetup!: () => void;
-    const entered = new Promise<void>((resolve) => {
-      enterSetup = resolve;
-    });
-    let preparations = 0;
-    const runtime = createMockOpenCodeRuntime({
-      onSessionUpdate: async () => {
-        preparations++;
-        if (preparations > 1) return;
-        enterSetup();
-        await setup;
-      },
-    });
-    const layer = makeOpenCodeAdapterLive({ runtime: runtime.runtime }).pipe(
-      Layer.provideMerge(
-        ServerConfig.layerTest(process.cwd(), { prefix: "opencode-queued-policy-" }),
-      ),
+  const layerFor = (runtime: ReturnType<typeof createMockOpenCodeRuntime>, prefix: string) =>
+    makeOpenCodeAdapterLive({
+      runtime: runtime.runtime,
+      promptSubmissionInlineWaitMs: 50,
+    }).pipe(
+      Layer.provideMerge(ServerConfig.layerTest(process.cwd(), { prefix })),
       Layer.provideMerge(NodeServices.layer),
     );
+
+  it("holds a second turn until the first is interrupted", async () => {
+    const runtime = createMockOpenCodeRuntime();
     await Effect.runPromise(
       Effect.gen(function* () {
         const adapter = yield* OpenCodeAdapter;
-        const config = yield* ServerConfig;
-        const readPolicy = () =>
-          Effect.promise(
-            async () =>
-              JSON.parse(
-                await readFile(
-                  join(config.managedOpenCodeRootDir, "compatibility", "policies.json"),
-                  "utf8",
-                ),
-              ) as Record<string, { visibleTools: string[] }>,
-          );
         yield* adapter.startSession({
           provider: "opencode",
           threadId: asThreadId("queued"),
           runtimeMode: "full-access",
         });
-        const first = yield* adapter.sendTurn(turn("queued", "read")).pipe(Effect.forkChild);
-        yield* Effect.promise(() => entered);
-        const second = yield* adapter.sendTurn(turn("queued", "websearch")).pipe(Effect.forkChild);
+        yield* adapter.sendTurn(turn("queued"));
+        const second = yield* adapter.sendTurn(turn("queued")).pipe(Effect.forkChild);
         yield* Effect.sleep("20 millis");
-        expect(preparations).toBe(1);
-        expect(runtime.updateCalls).toHaveLength(0);
-        releaseSetup();
-        yield* Fiber.join(first);
-        yield* Effect.sleep("20 millis");
-        expect(runtime.updateCalls).toHaveLength(1);
         expect(runtime.promptCalls).toHaveLength(1);
-        expect((yield* readPolicy())["opencode-session-1"]?.visibleTools).toEqual(["read"]);
-        expect(runtime.updateCalls[0]?.permission).toEqual([
-          { permission: "*", pattern: "*", action: "deny" },
-          { permission: "read", pattern: "*", action: "allow" },
-        ]);
         yield* adapter.interruptTurn(asThreadId("queued"));
         yield* Fiber.join(second);
-        expect(runtime.updateCalls).toHaveLength(2);
         expect(runtime.promptCalls).toHaveLength(2);
-        expect((yield* readPolicy())["opencode-session-1"]?.visibleTools).toEqual(["websearch"]);
-        expect(runtime.updateCalls[1]?.permission).toEqual([
-          { permission: "*", pattern: "*", action: "deny" },
-          { permission: "websearch", pattern: "*", action: "allow" },
-        ]);
         yield* adapter.interruptTurn(asThreadId("queued"));
-      }).pipe(Effect.provide(layer)),
+      }).pipe(Effect.provide(layerFor(runtime, "opencode-queued-turn-"))),
     );
   });
 
-  it("releases a failed setup reservation so the next submission can start", async () => {
-    let preparations = 0;
+  it("releases a failed submission so the next turn can start", async () => {
+    let prompts = 0;
     const runtime = createMockOpenCodeRuntime({
-      onSessionUpdate: async () => {
-        preparations++;
-        await Promise.resolve();
-        if (preparations === 1) throw new Error("Fixture setup failed");
+      promptAsync: async () => {
+        prompts++;
+        if (prompts === 1) throw new Error("Fixture prompt failed");
+        return { data: null };
       },
     });
-    const layer = makeOpenCodeAdapterLive({ runtime: runtime.runtime }).pipe(
-      Layer.provideMerge(
-        ServerConfig.layerTest(process.cwd(), { prefix: "opencode-failed-policy-" }),
-      ),
-      Layer.provideMerge(NodeServices.layer),
-    );
     await Effect.runPromise(
       Effect.gen(function* () {
         const adapter = yield* OpenCodeAdapter;
@@ -4791,27 +4778,16 @@ describe("OpenCodeAdapter queued session policies", () => {
           threadId: asThreadId("failed"),
           runtimeMode: "full-access",
         });
-        const first = yield* adapter
-          .sendTurn(turn("failed", "read"))
-          .pipe(Effect.exit, Effect.forkChild);
-        const second = yield* adapter.sendTurn(turn("failed", "read")).pipe(Effect.forkChild);
-        expect((yield* Fiber.join(first))._tag).toBe("Failure");
-        yield* Fiber.join(second);
-        expect(runtime.updateCalls).toHaveLength(1);
-        expect(runtime.promptCalls).toHaveLength(1);
+        expect((yield* Effect.exit(adapter.sendTurn(turn("failed"))))._tag).toBe("Failure");
+        yield* adapter.sendTurn(turn("failed"));
+        expect(runtime.promptCalls).toHaveLength(2);
         yield* adapter.interruptTurn(asThreadId("failed"));
-      }).pipe(Effect.provide(layer)),
+      }).pipe(Effect.provide(layerFor(runtime, "opencode-failed-turn-"))),
     );
   });
 
-  it("wakes a stopped session's queued submission without applying another policy", async () => {
+  it("wakes a stopped session's queued turn without submitting it", async () => {
     const runtime = createMockOpenCodeRuntime();
-    const layer = makeOpenCodeAdapterLive({ runtime: runtime.runtime }).pipe(
-      Layer.provideMerge(
-        ServerConfig.layerTest(process.cwd(), { prefix: "opencode-stopped-policy-" }),
-      ),
-      Layer.provideMerge(NodeServices.layer),
-    );
     await Effect.runPromise(
       Effect.gen(function* () {
         const adapter = yield* OpenCodeAdapter;
@@ -4820,67 +4796,13 @@ describe("OpenCodeAdapter queued session policies", () => {
           threadId: asThreadId("stopped"),
           runtimeMode: "full-access",
         });
-        yield* adapter.sendTurn(turn("stopped", "read"));
-        const second = yield* adapter
-          .sendTurn(turn("stopped", "websearch"))
-          .pipe(Effect.exit, Effect.forkChild);
+        yield* adapter.sendTurn(turn("stopped"));
+        const second = yield* adapter.sendTurn(turn("stopped")).pipe(Effect.exit, Effect.forkChild);
         yield* Effect.sleep("20 millis");
-        expect(runtime.updateCalls).toHaveLength(1);
         yield* adapter.stopSession(asThreadId("stopped"));
         expect((yield* Fiber.join(second))._tag).toBe("Failure");
-        expect(runtime.updateCalls).toHaveLength(1);
         expect(runtime.promptCalls).toHaveLength(1);
-      }).pipe(Effect.provide(layer)),
+      }).pipe(Effect.provide(layerFor(runtime, "opencode-stopped-turn-"))),
     );
   });
-});
-
-it("withholds native tools from a chat-only custom provider without relying on a local transport wrapper", async () => {
-  const runtime = createMockOpenCodeRuntime({
-    inventory: {
-      providerList: {
-        connected: ["custom"],
-        default: {},
-        all: [
-          makeProvider({
-            id: "custom",
-            name: "Custom",
-            models: { chat: { id: "chat", name: "Chat", capabilities: { toolcall: false } } },
-          }),
-        ],
-      },
-      agents: [],
-      consoleState: null,
-    },
-  });
-  await Effect.runPromise(
-    Effect.gen(function* () {
-      const adapter = yield* OpenCodeAdapter;
-      const threadId = asThreadId("chat-only-custom-provider");
-      yield* adapter.startSession({
-        provider: "opencode",
-        threadId,
-        runtimeMode: "full-access",
-        modelSelection: { provider: "opencode", model: "custom/chat" },
-      });
-      yield* adapter.sendTurn({
-        threadId,
-        input: "Hello",
-        attachments: [],
-        modelSelection: { provider: "opencode", model: "custom/chat" },
-      });
-      expect(runtime.updateCalls.at(-1)?.permission).toEqual([
-        { permission: "*", pattern: "*", action: "deny" },
-      ]);
-    }).pipe(
-      Effect.provide(
-        makeOpenCodeAdapterLive({ runtime: runtime.runtime }).pipe(
-          Layer.provideMerge(
-            ServerConfig.layerTest(process.cwd(), { prefix: "opencode-chat-only-" }),
-          ),
-          Layer.provideMerge(NodeServices.layer),
-        ),
-      ),
-    ),
-  );
 });

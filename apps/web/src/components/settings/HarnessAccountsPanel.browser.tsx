@@ -25,16 +25,6 @@ const api = vi.hoisted(() => ({
     listAccounts: vi.fn(async () => ({
       accounts: [{ id: "codex", installed: true, enabled: true, status: "required" }],
     })),
-    listLegacyOpenCodeCredentials: vi.fn(async () => ({
-      availableProviderIds: ["anthropic"],
-      existingProviderIds: ["openai"],
-      transferredProviderIds: [],
-    })),
-    transferLegacyOpenCodeCredentials: vi.fn(async () => ({
-      availableProviderIds: [],
-      existingProviderIds: ["openai"],
-      transferredProviderIds: ["anthropic"],
-    })),
     listTools: vi.fn<() => Promise<{ tools: HarnessTool[] }>>(async () => ({ tools: [] })),
     maintainTool: vi.fn<() => Promise<HarnessTool>>(),
     startLogin: vi.fn<() => Promise<HarnessLoginResult>>(),
@@ -473,25 +463,6 @@ describe("HarnessAccountsPanel install and sign in", () => {
     expect(page.getByRole("button", { name: "Install and sign in" }).elements()).toHaveLength(0);
     await expect.element(page.getByRole("link", { name: "Setup guide" }).first()).toBeVisible();
   });
-});
-
-it("requires an explicit click to copy saved OpenCode logins", async () => {
-  api.harnesses.listAccounts.mockResolvedValueOnce({
-    accounts: [{ id: "opencode", installed: true, enabled: true, status: "required" }],
-  });
-  await mount();
-  await openMoreOptions();
-  const transfer = page.getByRole("button", {
-    name: "Copy saved DJL logins to OpenCode",
-    exact: true,
-  });
-  await expect.element(transfer).toBeVisible();
-  expect(api.harnesses.transferLegacyOpenCodeCredentials).not.toHaveBeenCalled();
-  await expect.element(page.getByText("Existing CLI logins kept: openai.")).toBeVisible();
-  await transfer.click();
-  await expect
-    .poll(() => api.harnesses.transferLegacyOpenCodeCredentials.mock.calls.length)
-    .toBe(1);
 });
 
 it("saves and removes a coding-plan key without showing it again", async () => {

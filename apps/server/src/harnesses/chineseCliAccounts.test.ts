@@ -36,8 +36,8 @@ describe("iFlow and Qwen Code accounts", () => {
       QWEN_DEFAULT_AUTH_TYPE: "openai",
       PATH: "/usr/bin",
     };
-    const iflow = buildHarnessInvocation("iflow", DEFAULT_SERVER_SETTINGS, "/tmp", env);
-    const qwen = buildHarnessInvocation("qwen", DEFAULT_SERVER_SETTINGS, "/tmp", env);
+    const iflow = buildHarnessInvocation("iflow", DEFAULT_SERVER_SETTINGS, env);
+    const qwen = buildHarnessInvocation("qwen", DEFAULT_SERVER_SETTINGS, env);
     expect(iflow.binary).toBe("iflow");
     expect(iflow.loginArgs).toEqual([]);
     expect(iflow.env.IFLOW_API_KEY).toBeUndefined();
@@ -84,7 +84,7 @@ describe("iFlow and Qwen Code accounts", () => {
     );
     expect(await probePiSubscriptionAccount(ready, "/tmp")).toBe("ready");
     expect(await probePiSubscriptionAccount(required, "/tmp")).toBe("required");
-    const login = buildHarnessInvocation("pi", DEFAULT_SERVER_SETTINGS, "/tmp", {
+    const login = buildHarnessInvocation("pi", DEFAULT_SERVER_SETTINGS, {
       PATH: "/usr/bin",
     });
     expect(login.binary).toBe("pi");
@@ -100,7 +100,7 @@ describe("iFlow and Qwen Code accounts", () => {
     );
     expect(await probeCodeBuddySubscriptionAccount(ready, "/tmp")).toBe("ready");
     expect(await probeCodeBuddySubscriptionAccount(required, "/tmp")).toBe("required");
-    const login = buildHarnessInvocation("codebuddy", DEFAULT_SERVER_SETTINGS, "/tmp", {
+    const login = buildHarnessInvocation("codebuddy", DEFAULT_SERVER_SETTINGS, {
       CODEBUDDY_AUTH_TOKEN: "secret",
       PATH: "/usr/bin",
     });

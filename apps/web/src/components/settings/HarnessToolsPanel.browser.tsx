@@ -66,14 +66,6 @@ describe("provider tools", () => {
     await expect.element(toggle).toBeChecked();
     expect(api.harnesses.maintainTool).not.toHaveBeenCalled();
   });
-  it("distinguishes incompatible OpenCode from an installed current version", async () => {
-    await mount([{ ...tool("opencode"), status: "current", compatible: false }]);
-    const row = page.getByRole("group", { name: "OpenCode", exact: true });
-    await expect.element(row.getByRole("alert")).toHaveTextContent("Incompatible with DJL");
-    await expect.element(row.getByRole("button", { name: "Update", exact: true })).toBeEnabled();
-    await expect.element(row).not.toHaveTextContent("bundled OpenCode");
-  });
-
   it("shows versions, installs a missing CLI and refreshes status", async () => {
     api.harnesses.maintainTool.mockResolvedValue(tool("opencode"));
     await mount([tool("codex"), tool("claudeAgent"), tool("opencode", false)]);

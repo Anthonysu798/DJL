@@ -21,7 +21,6 @@ import { ProviderSessionDirectory } from "./Services/ProviderSessionDirectory";
 import { ProviderSessionRuntimeRepositoryLive } from "../persistence/Layers/ProviderSessionRuntime";
 import { WorkMcpServer, WorkMcpServerError } from "../work/Services/WorkMcpServer";
 import { makeWorkMcpServerLive } from "../work/Layers/WorkMcpServer";
-import { LocalModelsService } from "../localModels/LocalModelsService";
 import type { GroupDriverBridge } from "../groups/Services/GroupDriverBridge";
 
 export function makeServerProviderLayer(): Layer.Layer<
@@ -31,7 +30,6 @@ export function makeServerProviderLayer(): Layer.Layer<
   | ServerConfig
   | FileSystem.FileSystem
   | Path.Path
-  | LocalModelsService
   | ChildProcessSpawner.ChildProcessSpawner
   | GroupDriverBridge
 > {
@@ -48,14 +46,12 @@ export function makeServerProviderLayer(): Layer.Layer<
         })
       : undefined;
     const workMcpServer = yield* WorkMcpServer;
-    const localModels = yield* LocalModelsService;
     const providerSessionDirectoryLayer = ProviderSessionDirectoryLive.pipe(
       Layer.provide(ProviderSessionRuntimeRepositoryLive),
     );
     const openCodeAdapterLayer = makeOpenCodeAdapterLive({
       ...(nativeEventLogger ? { nativeEventLogger } : {}),
       workMcpServer,
-      localToolSupport: localModels.toolSupportForModel,
     }).pipe(Layer.provide(ServerSettingsLive));
     const adapterRegistryLayer = ProviderAdapterRegistryLive.pipe(
       Layer.provide(openCodeAdapterLayer),

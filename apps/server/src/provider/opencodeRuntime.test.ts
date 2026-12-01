@@ -3,7 +3,7 @@
 // Layer: Provider runtime tests
 // Exports: Vitest suites for opencodeRuntime.ts
 
-import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -122,17 +122,19 @@ function mockOpenCodeServerSpawnerLayer(input: { stdout: string; stderr: string 
 function mockPooledOpenCodeServerSpawnerLayer(state: {
   spawnUrls: Array<string>;
   spawnCwds?: Array<string | undefined>;
+  spawnEnvs?: Array<Record<string, string | undefined> | undefined>;
   killUrls: Array<string>;
 }) {
   return Layer.succeed(
     ChildProcessSpawner.ChildProcessSpawner,
     ChildProcessSpawner.make((command) => {
       const cmd = command as unknown as {
-        options?: { cwd?: string };
+        options?: { cwd?: string; env?: Record<string, string | undefined> };
       };
       const url = `http://127.0.0.1:${59000 + state.spawnUrls.length}`;
       state.spawnUrls.push(url);
       state.spawnCwds?.push(cmd.options?.cwd);
+      state.spawnEnvs?.push(cmd.options?.env);
       return Effect.succeed(
         mockOpenCodeServerHandle({
           stdout: `opencode server listening on ${url}\n`,
@@ -161,6 +163,7 @@ const advanceOpenCodePoolAlmostToIdle = Effect.gen(function* () {
 
 function openCodeRuntimePoolTestLayer(state: {
   spawnUrls: Array<string>;
+  spawnEnvs?: Array<Record<string, string | undefined> | undefined>;
   killUrls: Array<string>;
 }) {
   return Layer.merge(
@@ -215,7 +218,6 @@ describe("toOpenCodeFileParts", () => {
 describe("buildOpenCodeServerProcessEnv", () => {
   it("shares CLI config and credentials while retaining process-local authentication", () => {
     const env = buildOpenCodeServerProcessEnv({
-      managedRootDir: "/tmp/djl/legacy",
       serverPassword: "process-secret",
       baseEnv: {
         HOME: "/Users/example",
@@ -478,64 +480,60 @@ describe("OpenCodeRuntime local server pool", () => {
     );
   });
 
-  it.each(["local", "custom"])(
-    "starts a fresh managed server after an atomic %s config revision",
-    async (kind) => {
-      const state = { spawnUrls: [] as Array<string>, killUrls: [] as Array<string> };
-      const managedRootDir = await mkdtemp(join(tmpdir(), "djl-opencode-config-"));
-      const configDir = join(managedRootDir, "config", "opencode");
-      const configPath =
-        kind === "custom"
-          ? join(managedRootDir, "custom-providers.json")
-          : join(configDir, "opencode.json");
-      await mkdir(configDir, { recursive: true });
-      await writeFile(configPath, kind === "custom" ? "[]\n" : '{"provider":{}}\n');
+  it("ignores the old DJL overlay root: no generated config and no pool split on its files", async () => {
+    const state = {
+      spawnUrls: [] as Array<string>,
+      spawnEnvs: [] as Array<Record<string, string | undefined> | undefined>,
+      killUrls: [] as Array<string>,
+    };
+    const legacyRoot = await mkdtemp(join(tmpdir(), "djl-opencode-legacy-root-"));
+    const configPath = join(legacyRoot, "config", "opencode", "opencode.json");
+    await mkdir(join(legacyRoot, "config", "opencode"), { recursive: true });
+    await writeFile(configPath, '{"provider":{}}\n');
+    // An old caller may still pass the overlay root; the runtime must not act on it.
+    const input = { binaryPath: "opencode", managedRootDir: legacyRoot } as {
+      binaryPath: string;
+    };
 
-      try {
-        await Effect.runPromise(
-          Effect.scoped(
-            Effect.gen(function* () {
-              const runtime = yield* OpenCodeRuntime;
-              const firstScope = yield* Scope.make();
-              const secondScope = yield* Scope.make();
-              const first = yield* runtime
-                .connectToOpenCodeServer({ binaryPath: "opencode", managedRootDir })
-                .pipe(Effect.provideService(Scope.Scope, firstScope));
+    try {
+      await Effect.runPromise(
+        Effect.scoped(
+          Effect.gen(function* () {
+            const runtime = yield* OpenCodeRuntime;
+            const firstScope = yield* Scope.make();
+            const secondScope = yield* Scope.make();
+            const first = yield* runtime
+              .connectToOpenCodeServer(input)
+              .pipe(Effect.provideService(Scope.Scope, firstScope));
 
-              const temporaryPath = `${configPath}.tmp`;
-              yield* Effect.promise(() =>
-                writeFile(
-                  temporaryPath,
-                  kind === "custom"
-                    ? '[{"providerId":"relay","name":"Relay","baseUrl":"http://localhost:9000/v1","protocol":"openai-chat","models":[]}]\n'
-                    : '{"provider":{"ollama":{}}}\n',
-                ),
-              );
-              yield* Effect.promise(() => rename(temporaryPath, configPath));
+            const temporaryPath = `${configPath}.tmp`;
+            yield* Effect.promise(() => writeFile(temporaryPath, '{"provider":{"ollama":{}}}\n'));
+            yield* Effect.promise(() => rename(temporaryPath, configPath));
 
-              const second = yield* runtime
-                .connectToOpenCodeServer({ binaryPath: "opencode", managedRootDir })
-                .pipe(Effect.provideService(Scope.Scope, secondScope));
+            const second = yield* runtime
+              .connectToOpenCodeServer(input)
+              .pipe(Effect.provideService(Scope.Scope, secondScope));
 
-              expect(first.url).toBe("http://127.0.0.1:59000");
-              expect(second.url).toBe("http://127.0.0.1:59001");
-              expect(state.killUrls).toEqual([]);
-              yield* Scope.close(firstScope, Exit.void);
-              yield* Scope.close(secondScope, Exit.void);
-            }),
-          ).pipe(Effect.provide(openCodeRuntimePoolTestLayer(state))),
-        );
-      } finally {
-        await rm(managedRootDir, { recursive: true, force: true });
-      }
-    },
-  );
+            expect(first.url).toBe("http://127.0.0.1:59000");
+            expect(second.url).toBe(first.url);
+            yield* Scope.close(firstScope, Exit.void);
+            yield* Scope.close(secondScope, Exit.void);
+          }),
+        ).pipe(Effect.provide(openCodeRuntimePoolTestLayer(state))),
+      );
+      expect(state.spawnEnvs).toHaveLength(1);
+      expect(state.spawnEnvs[0]?.OPENCODE_CONFIG_CONTENT).toBe(process.env.OPENCODE_CONFIG_CONTENT);
+      expect(await readdir(legacyRoot)).toEqual(["config"]);
+    } finally {
+      await rm(legacyRoot, { recursive: true, force: true });
+    }
+  });
 
   it("starts a fresh server after shared CLI credentials change", async () => {
     const state = { spawnUrls: [] as Array<string>, killUrls: [] as Array<string> };
-    const managedRootDir = await mkdtemp(join(tmpdir(), "djl-opencode-auth-"));
-    vi.stubEnv("XDG_DATA_HOME", join(managedRootDir, "data"));
-    const authDir = join(managedRootDir, "data", "opencode");
+    const dataRoot = await mkdtemp(join(tmpdir(), "djl-opencode-auth-"));
+    vi.stubEnv("XDG_DATA_HOME", join(dataRoot, "data"));
+    const authDir = join(dataRoot, "data", "opencode");
     const authPath = join(authDir, "auth.json");
     await mkdir(authDir, { recursive: true });
     await writeFile(authPath, "{}\n");
@@ -548,7 +546,7 @@ describe("OpenCodeRuntime local server pool", () => {
             const firstScope = yield* Scope.make();
             const secondScope = yield* Scope.make();
             const first = yield* runtime
-              .connectToOpenCodeServer({ binaryPath: "opencode", managedRootDir })
+              .connectToOpenCodeServer({ binaryPath: "opencode" })
               .pipe(Effect.provideService(Scope.Scope, firstScope));
 
             const temporaryPath = `${authPath}.tmp`;
@@ -558,7 +556,7 @@ describe("OpenCodeRuntime local server pool", () => {
             yield* Effect.promise(() => rename(temporaryPath, authPath));
 
             const second = yield* runtime
-              .connectToOpenCodeServer({ binaryPath: "opencode", managedRootDir })
+              .connectToOpenCodeServer({ binaryPath: "opencode" })
               .pipe(Effect.provideService(Scope.Scope, secondScope));
 
             expect(first.url).toBe("http://127.0.0.1:59000");
@@ -571,7 +569,7 @@ describe("OpenCodeRuntime local server pool", () => {
       );
     } finally {
       vi.unstubAllEnvs();
-      await rm(managedRootDir, { recursive: true, force: true });
+      await rm(dataRoot, { recursive: true, force: true });
     }
   });
 

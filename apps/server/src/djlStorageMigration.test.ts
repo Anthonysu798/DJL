@@ -27,75 +27,43 @@ afterEach(async () => {
 });
 
 describe("migrateLegacyDjlStorage", () => {
-  it("copies legacy state and merges credentials without overwriting canonical providers", async () => {
+  it("copies legacy state but leaves the old OpenCode folders behind", async () => {
     const roots = await makeRoots();
-    const canonicalAuth = join(roots.canonicalBaseDir, "userdata/opencode/data/opencode/auth.json");
     const legacyUserdataAuth = join(
       roots.legacyBaseDir,
       "userdata/opencode/data/opencode/auth.json",
     );
     const legacyDevAuth = join(roots.legacyBaseDir, "dev/opencode/data/opencode/auth.json");
-
-    await writeJson(canonicalAuth, {
-      openai: { type: "api", key: "canonical-openai-secret" },
-    });
-    await writeJson(legacyUserdataAuth, {
-      openai: { type: "api", key: "legacy-openai-secret" },
-      deepseek: { type: "api", key: "legacy-deepseek-secret" },
-    });
-    await writeJson(legacyDevAuth, {
-      anthropic: { type: "api", key: "legacy-anthropic-secret" },
-    });
-    await mkdir(join(roots.legacyBaseDir, "userdata"), { recursive: true });
+    await writeJson(legacyUserdataAuth, { deepseek: { type: "api", key: "legacy-secret" } });
+    await writeJson(legacyDevAuth, { anthropic: { type: "api", key: "legacy-secret" } });
     await writeFile(join(roots.legacyBaseDir, "userdata/settings.json"), '{"theme":"dark"}\n');
 
     const result = await migrateLegacyDjlStorage({ ...roots, importLegacyDefault: true });
-    const saved = JSON.parse(await readFile(canonicalAuth, "utf8")) as Record<string, unknown>;
 
-    expect(saved).toEqual({
-      openai: { type: "api", key: "canonical-openai-secret" },
-      deepseek: { type: "api", key: "legacy-deepseek-secret" },
-      anthropic: { type: "api", key: "legacy-anthropic-secret" },
-    });
-    expect(result.migratedProviderIds).toEqual(["anthropic", "deepseek"]);
-    expect(JSON.stringify(result)).not.toContain("secret");
+    expect(result.copiedRelativePaths).toEqual([join("userdata", "settings.json")]);
     expect(await readFile(join(roots.canonicalBaseDir, "userdata/settings.json"), "utf8")).toBe(
       '{"theme":"dark"}\n',
     );
-    if (process.platform !== "win32") {
-      expect((await stat(canonicalAuth)).mode & 0o777).toBe(0o600);
-    }
+    await expect(stat(join(roots.canonicalBaseDir, "userdata/opencode"))).rejects.toThrow();
+    await expect(stat(join(roots.canonicalBaseDir, "dev/opencode"))).rejects.toThrow();
+    // The legacy data itself is never touched.
+    await expect(readFile(legacyUserdataAuth, "utf8")).resolves.toContain("legacy-secret");
 
     const second = await migrateLegacyDjlStorage({ ...roots, importLegacyDefault: true });
-    expect(second.migratedProviderIds).toEqual([]);
     expect(second.copiedRelativePaths).toEqual([]);
   });
 
   it("never imports the default legacy profile into an explicit custom home", async () => {
     const roots = await makeRoots();
-    await writeJson(join(roots.legacyBaseDir, "dev/opencode/data/opencode/auth.json"), {
-      deepseek: { type: "api", key: "must-not-migrate" },
-    });
+    await mkdir(join(roots.legacyBaseDir, "userdata"), { recursive: true });
+    await writeFile(join(roots.legacyBaseDir, "userdata/settings.json"), "{}\n");
 
     const result = await migrateLegacyDjlStorage({ ...roots, importLegacyDefault: false });
 
-    expect(result).toEqual({ copiedRelativePaths: [], migratedProviderIds: [], warnings: [] });
+    expect(result).toEqual({ copiedRelativePaths: [] });
     await expect(
-      readFile(join(roots.canonicalBaseDir, "userdata/opencode/data/opencode/auth.json")),
+      readFile(join(roots.canonicalBaseDir, "userdata/settings.json")),
     ).rejects.toThrow();
-  });
-
-  it("ignores malformed legacy credential files without exposing their contents", async () => {
-    const roots = await makeRoots();
-    const malformedPath = join(roots.legacyBaseDir, "userdata/opencode/data/opencode/auth.json");
-    await mkdir(join(malformedPath, ".."), { recursive: true });
-    await writeFile(malformedPath, '{"deepseek":{"key":"top-secret"');
-
-    const result = await migrateLegacyDjlStorage({ ...roots, importLegacyDefault: true });
-
-    expect(result.migratedProviderIds).toEqual([]);
-    expect(result.warnings).toEqual(["Skipped an invalid legacy OpenCode credential file."]);
-    expect(JSON.stringify(result)).not.toContain("top-secret");
   });
 
   it("merges missing development state into shared userdata without replacing production", async () => {

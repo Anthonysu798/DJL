@@ -40,10 +40,6 @@ import type {
 import { resolveAttachmentPath } from "../../attachmentStore.ts";
 import { ServerConfig } from "../../config.ts";
 import { ServerSettingsService } from "../../serverSettings.ts";
-import { existsSync } from "node:fs";
-import { join } from "node:path";
-import { writeOpenCodeSessionPolicy } from "../openCodeInstalledEnvironment";
-import { migrateInstalledOpenCodeSession } from "../openCodeInstalledMigration";
 import { isOpenCodeSessionNotFoundDetail } from "../openCodeSessionRecovery.ts";
 import { type EventNdjsonLogger, makeEventNdjsonLogger } from "./EventNdjsonLogger.ts";
 import {
@@ -88,7 +84,6 @@ import type {
 import { PluginsService } from "../../plugins/PluginsService.ts";
 import { recordProviderModelDocumentCapabilities } from "../../work/modelDocumentRouting.ts";
 import { isSupportedOfficialDeepSeekCatalogModel } from "../deepSeekCompatibility.ts";
-import { readCustomProviders } from "../customModelProviders";
 
 const collectKnownMessageIds = (context: OpenCodeSessionContext): Set<string> =>
   new Set(context.messageRoleById.keys());
@@ -239,7 +234,6 @@ export interface OpenCodeAdapterLiveOptions {
   readonly promptAcceptedRecoveryDelaysMs?: ReadonlyArray<number>;
   readonly promptSubmissionInlineWaitMs?: number;
   readonly workMcpServer?: WorkMcpServerShape;
-  readonly localToolSupport?: (modelSlug: string) => Effect.Effect<boolean | null, unknown>;
 }
 
 function nowIso(): string {
@@ -2031,8 +2025,6 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
         }
         return Effect.succeed(adapterConfig.defaultBinaryPath);
       };
-      const managedRootDir =
-        provider === "opencode" ? serverConfig.managedOpenCodeRootDir : undefined;
       const buildEventBase = (
         input: Omit<
           Parameters<typeof buildProviderEventBase>[0],
@@ -2043,47 +2035,6 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
           provider,
           runtimeEventSource: adapterConfig.runtimeEventSource,
           ...input,
-        });
-      const migrateLegacySessionIfNeeded = (
-        client: OpencodeClient,
-        sessionId: string,
-        binaryPath: string,
-        directory: string,
-      ) =>
-        Effect.gen(function* () {
-          if (
-            provider !== "opencode" ||
-            !existsSync(join(serverConfig.managedOpenCodeRootDir, "data", "opencode"))
-          )
-            return;
-          const shared = yield* runOpenCodeSdk("session.get", () =>
-            client.session.get({ sessionID: sessionId }),
-          ).pipe(Effect.exit);
-          if (Exit.isSuccess(shared)) return;
-          const error = Cause.squash(shared.cause);
-          if (!OpenCodeRuntimeError.is(error) || !isMissingOpenCodeSessionError(error))
-            return yield* new OpenCodeRuntimeError({
-              operation: "session.get",
-              detail: "Could not verify the existing OpenCode session before migration.",
-              cause: error,
-            });
-          yield* Effect.tryPromise({
-            try: () =>
-              migrateInstalledOpenCodeSession({
-                binaryPath,
-                legacyRootDir: serverConfig.managedOpenCodeRootDir,
-                sessionId,
-                cwd: directory,
-                env: process.env,
-              }),
-            catch: (cause) =>
-              new OpenCodeRuntimeError({
-                operation: "migrateInstalledOpenCodeSession",
-                detail:
-                  "The legacy OpenCode conversation could not be migrated safely. Its original data has been retained.",
-                cause,
-              }),
-          });
         });
       const toAdapterRequestError = (cause: OpenCodeRuntimeError) =>
         toRequestError(provider, cause);
@@ -4184,7 +4135,6 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
                 const server = yield* openCodeRuntime.connectToOpenCodeServer({
                   binaryPath,
                   cliSpec: adapterConfig.cliSpec,
-                  ...(managedRootDir ? { managedRootDir } : {}),
                   cwd: directory,
                   ...(serverUrl ? { serverUrl } : {}),
                   ...(provider === "opencode" && experimentalWebSockets
@@ -4197,20 +4147,8 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
                   cliSpec: adapterConfig.cliSpec,
                   ...sdkServerPasswordOption(server, serverPassword),
                 });
-                // A model measured as unable to drive tool calls does not get DJL's tools. Handing
-                // them over produces invalid calls whose validation errors then surface in the
-                // user's chat as raw developer text — which reads as DJL being broken rather than
-                // the model being too small. Only a definite `false` withholds them.
-                const localToolsUsable =
-                  options?.localToolSupport && initialParsedModel
-                    ? (yield* options
-                        .localToolSupport(
-                          `${initialParsedModel.providerID}/${initialParsedModel.modelID}`,
-                        )
-                        .pipe(Effect.orElseSucceed(() => null))) !== false
-                    : true;
                 const workMcpRegistration: WorkMcpSessionRegistration | null =
-                  provider === "opencode" && workMcpServer && localToolsUsable
+                  provider === "opencode" && workMcpServer
                     ? yield* workMcpServer.registerSession({
                         threadId: input.threadId,
                         authorizedRoot: directory,
@@ -4313,7 +4251,7 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
                 }
                 // The user's connected plugins. They are extras: a plugin that cannot be
                 // attached never stops the chat from starting.
-                if (Option.isSome(pluginsService) && localToolsUsable) {
+                if (Option.isSome(pluginsService)) {
                   const plugins = pluginsService.value;
                   const pluginSession = yield* plugins.registerSession.pipe(
                     Effect.orElseSucceed(() => undefined),
@@ -4371,13 +4309,6 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
                           ),
                     ),
                   );
-                if (resumedSessionId)
-                  yield* migrateLegacySessionIfNeeded(
-                    client,
-                    resumedSessionId,
-                    binaryPath,
-                    directory,
-                  );
                 const createSessionId = resumedSessionId
                   ? // Verify that the persisted native id still belongs to this OpenCode
                     // server before reporting the DJL provider session as ready. A server
@@ -4433,12 +4364,6 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
                   [createSessionId, loadModelMetadata],
                   { concurrency: "unbounded" },
                 );
-                if (!localToolsUsable && initialParsedModel) {
-                  modelMetadata.toolSupport.set(
-                    `${initialParsedModel.providerID}/${initialParsedModel.modelID}`,
-                    false,
-                  );
-                }
 
                 return {
                   sessionScope,
@@ -4533,19 +4458,6 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
             sessionScope: started.sessionScope,
           };
           sessions.set(input.threadId, context);
-          if (provider === "opencode" && managedRootDir) {
-            yield* Scope.addFinalizer(
-              context.sessionScope,
-              Effect.promise(async () => {
-                const stillUsed = [...sessions.values()].some(
-                  (other) =>
-                    other !== context && other.openCodeSessionId === context.openCodeSessionId,
-                );
-                if (!stillUsed)
-                  await writeOpenCodeSessionPolicy(managedRootDir, context.openCodeSessionId, null);
-              }).pipe(Effect.ignore),
-            );
-          }
           yield* startEventPump(context);
 
           yield* emit({
@@ -4684,88 +4596,6 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
               provider,
               method: "sendTurn",
               detail: "The OpenCode session stopped while preparing this turn.",
-            });
-          }
-          if (provider === "opencode" && managedRootDir) {
-            const policy = input.workTurnPolicy;
-            const computerQaTools =
-              process.env.DJL_COMPUTER_QA_PROFILE === "1"
-                ? (context.workMcpRegistration?.computer?.toolNames() ?? [])
-                : undefined;
-            const usesAliases = parsedModel.providerID === "deepseek";
-            const nativeTool = (tool: string) =>
-              scopedDjlToolName(
-                tool,
-                context.workMcpName,
-                context.workMcpRegistration?.multipost?.name,
-              );
-            const policySystem = policy
-              ? policy.visibleTools.reduce(
-                  (text, tool) => (usesAliases ? text : text.replaceAll(tool, nativeTool(tool))),
-                  buildWorkTurnSystemPrompt(policy),
-                )
-              : "";
-            const permission =
-              context.modelToolSupportBySlug.get(modelSlug) === false
-                ? [{ permission: "*", pattern: "*", action: "deny" as const }]
-                : computerQaTools
-                  ? [
-                      { permission: "*", pattern: "*", action: "deny" as const },
-                      ...computerQaTools.map((tool) => ({
-                        permission: nativeTool(tool),
-                        pattern: "*",
-                        action: "allow" as const,
-                      })),
-                    ]
-                  : policy
-                    ? [
-                        { permission: "*", pattern: "*", action: "deny" as const },
-                        ...policy.visibleTools.map((tool) => ({
-                          permission: nativeTool(tool),
-                          pattern: "*",
-                          action: "allow" as const,
-                        })),
-                      ]
-                    : buildOpenCodePermissionRules(context.session.runtimeMode);
-            yield* runOpenCodeSdk("session.update", () =>
-              context.client.session.update({ sessionID: context.openCodeSessionId, permission }),
-            ).pipe(Effect.mapError(toAdapterRequestError));
-            yield* Effect.tryPromise({
-              try: () =>
-                writeOpenCodeSessionPolicy(
-                  managedRootDir,
-                  context.openCodeSessionId,
-                  computerQaTools
-                    ? { instructionScope: "native", visibleTools: computerQaTools.map(nativeTool) }
-                    : policy
-                      ? {
-                          instructionScope:
-                            policy.instructionScope === "work-isolated"
-                              ? "work-isolated"
-                              : "native",
-                          system: [policySystem],
-                          requiredToolCall: policy.requireSuccessfulTool,
-                          visibleTools: policy.visibleTools.map((tool) =>
-                            usesAliases ? tool : nativeTool(tool),
-                          ),
-                        }
-                      : { instructionScope: "native" },
-                ),
-              catch: (cause) =>
-                new ProviderAdapterRequestError({
-                  provider,
-                  method: "sendTurn",
-                  detail: "Could not apply the OpenCode session policy.",
-                  cause,
-                }),
-            });
-          }
-
-          if (yield* Ref.get(context.stopped)) {
-            return yield* new ProviderAdapterRequestError({
-              provider,
-              method: "sendTurn",
-              detail: "The OpenCode session stopped before the prompt was submitted.",
             });
           }
           context.activeTurnId = turnId;
@@ -5083,7 +4913,6 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
               .connectToOpenCodeServer({
                 binaryPath,
                 cliSpec: adapterConfig.cliSpec,
-                ...(managedRootDir ? { managedRootDir } : {}),
                 cwd: directory,
               })
               .pipe(Effect.mapError(toAdapterRequestError));
@@ -5093,12 +4922,6 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
               cliSpec: adapterConfig.cliSpec,
               ...sdkServerPasswordOption(server),
             });
-            yield* migrateLegacySessionIfNeeded(
-              client,
-              input.externalThreadId,
-              binaryPath,
-              directory,
-            ).pipe(Effect.mapError(toAdapterRequestError));
             const session = yield* runOpenCodeSdk("session.get", () =>
               client.session.get({
                 sessionID: input.externalThreadId,
@@ -5220,7 +5043,6 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
                   .connectToOpenCodeServer({
                     binaryPath,
                     cliSpec: adapterConfig.cliSpec,
-                    ...(managedRootDir ? { managedRootDir } : {}),
                     cwd: sourceDirectory,
                     ...(serverUrl ? { serverUrl } : {}),
                   })
@@ -5235,13 +5057,6 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
             );
           }
 
-          if (!sourceContext)
-            yield* migrateLegacySessionIfNeeded(
-              client,
-              sourceSessionId,
-              binaryPath,
-              sourceDirectory,
-            ).pipe(Effect.mapError(toAdapterRequestError));
           const forked = yield* runOpenCodeSdk("session.fork", () =>
             client.session.fork({
               sessionID: sourceSessionId,
@@ -5327,7 +5142,6 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
                 .connectToOpenCodeServer({
                   binaryPath: yield* resolveBinaryPath(input.binaryPath),
                   cliSpec: adapterConfig.cliSpec,
-                  ...(managedRootDir ? { managedRootDir } : {}),
                   cwd: input.cwd?.trim() || serverConfig.cwd,
                   ...(serverUrl ? { serverUrl } : {}),
                   ...(provider === "opencode" && input.experimentalWebSockets
@@ -5376,9 +5190,9 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
         withDiscoveryClient(
           {
             ...input,
-            // Managed OpenCode discovery must reacquire through the runtime pool. Its pool key
-            // includes the atomically written config revision, so a newly installed local model
-            // appears immediately while active sessions keep their existing server undisturbed.
+            // OpenCode discovery must reacquire through the runtime pool. Its pool key includes
+            // the revision of the user's OpenCode config and credentials, so a change appears
+            // immediately while active sessions keep their existing server undisturbed.
             reuseAnyActiveContext: provider !== "opencode",
           },
           ({ activeContext, client }) =>
@@ -5400,7 +5214,6 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
                 yield* openCodeRuntime.loadOpenCodeCredentialProviderIDs(
                   client,
                   adapterConfig.cliSpec,
-                  managedRootDir,
                 );
               return yield* fn({
                 client,
@@ -5524,27 +5337,14 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
         });
       };
 
-      const customProviderError = (cause: unknown) =>
-        new ProviderAdapterRequestError({
-          provider,
-          method: "customProvider",
-          detail: cause instanceof Error ? cause.message : "Custom provider operation failed.",
-        });
-
       const listModelProviders: OpenCodeAdapterShape["listModelProviders"] = (input) =>
         Effect.gen(function* () {
-          const customProviders = managedRootDir
-            ? yield* Effect.tryPromise({
-                try: () => readCustomProviders(managedRootDir),
-                catch: customProviderError,
-              })
-            : [];
           return yield* withDiscoveryInventory(
             input.cwd ? { cwd: input.cwd } : {},
             ({ client, inventory, credentialProviderIDs }) =>
               runOpenCodeSdk("provider.auth", () => client.provider.auth()).pipe(
                 Effect.map((response) => {
-                  const catalogProviders = flattenOpenCodeProviderConnections({
+                  const providers = flattenOpenCodeProviderConnections({
                     providers: inventory.providerList.all,
                     connectedProviderIds: [
                       ...new Set([...credentialProviderIDs, ...inventory.providerList.connected]),
@@ -5552,19 +5352,6 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
                     storedCredentialProviderIds: credentialProviderIDs,
                     authMethods: response.data ?? {},
                   });
-                  const customIds = new Set(customProviders.map((entry) => entry.providerId));
-                  const providers = [
-                    ...catalogProviders.filter((entry) => !customIds.has(entry.id)),
-                    ...customProviders.map((custom) => ({
-                      id: custom.providerId,
-                      name: custom.name,
-                      supportsApiKey: true,
-                      hasStoredCredential: credentialProviderIDs.includes(custom.providerId),
-                      connected: true,
-                      modelCount: custom.models.length,
-                      custom,
-                    })),
-                  ];
                   return {
                     providers,
                     configuredProviderCount: providers.filter((entry) => entry.connected).length,

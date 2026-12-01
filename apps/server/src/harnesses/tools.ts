@@ -12,7 +12,6 @@ import { inspectGrokTool, maintainGrokTool } from "./grokTools";
 import { inspectCursorTool, maintainCursorTool } from "./cursorTools";
 import { inspectKimiNativeTool, maintainKimiNativeTool } from "./kimiTools";
 import { isNativeKimiPath, resolveKimiBinaryPath } from "./kimiExecutable";
-import { inspectInstalledOpenCodeProtocol } from "../provider/openCodeInstalledProtocol";
 import { resolveDjlOpenCodeBinaryPath } from "../provider/opencodeRuntime";
 import { PACKAGE_MANAGED_PROVIDER_UPDATES } from "../provider/Layers/ProviderHealth";
 import {
@@ -90,10 +89,6 @@ export const inspectHarnessTool = Effect.fn("inspectHarnessTool")(function* (
     ? yield* resolveLatestProviderVersion(capabilities, true)
     : null;
   const currentVersion = result.code === 0 ? parseGenericCliVersion(result.stdout) : null;
-  const compatibility =
-    id === "opencode" && currentVersion
-      ? yield* Effect.promise(() => inspectInstalledOpenCodeProtocol(binary, currentVersion))
-      : {};
   const advisory = createProviderVersionAdvisory({ provider: id, currentVersion, latestVersion });
   const npm =
     result.missing && binary === definition(id).binaryName
@@ -101,7 +96,6 @@ export const inspectHarnessTool = Effect.fn("inspectHarnessTool")(function* (
       : null;
   return {
     id,
-    ...compatibility,
     installed: result.code === 0,
     currentVersion,
     latestVersion,
@@ -208,11 +202,6 @@ export function createHarnessToolsController(deps: {
         if (!after.installed || !after.currentVersion)
           throw new Error(
             "The CLI was not detected after installation. Check PATH and the provider setup guide.",
-          );
-        if (after.id === "opencode" && after.compatible !== true)
-          throw new Error(
-            after.compatibilityMessage ??
-              "OpenCode protocol compatibility could not be verified. Check the provider setup guide.",
           );
         if (after.status === "behind_latest")
           throw new Error(

@@ -195,14 +195,6 @@ export function HarnessToolsPanel({ disabled = false }: { disabled?: boolean }) 
                   {t("tools.bundledNote")}
                 </p>
               ) : null}
-              {tool?.installed && tool.compatible !== undefined ? (
-                <p
-                  className={`mt-2 max-w-lg text-xs ${tool.compatible ? "text-muted-foreground" : "text-destructive"}`}
-                  role={tool.compatible ? undefined : "alert"}
-                >
-                  {t(tool.compatible ? "tools.compatible" : "tools.incompatible")}
-                </p>
-              ) : null}
               {result ? (
                 <p
                   role={result.ok ? "status" : "alert"}
@@ -236,9 +228,7 @@ export function HarnessToolsPanel({ disabled = false }: { disabled?: boolean }) 
                 disabled={
                   busy ||
                   !tool ||
-                  (tool.installed
-                    ? !tool.canUpdate || (tool.status === "current" && tool.compatible !== false)
-                    : !tool.canInstall)
+                  (tool.installed ? !tool.canUpdate || tool.status === "current" : !tool.canInstall)
                 }
                 onClick={() => maintain.mutate([id])}
               >
@@ -246,7 +236,7 @@ export function HarnessToolsPanel({ disabled = false }: { disabled?: boolean }) 
                   ? t("tools.working")
                   : !tool?.installed
                     ? t("tools.install")
-                    : tool.status === "current" && tool.compatible !== false
+                    : tool.status === "current"
                       ? t("tools.current")
                       : t("tools.update")}
               </Button>

@@ -58,7 +58,7 @@ export function buildProfileTerminalLaunch(
     ]),
   ];
   for (const name of removeEnv) delete cleanEnv[name];
-  const invocation = buildHarnessInvocation(profile.provider, settings, directory, cleanEnv);
+  const invocation = buildHarnessInvocation(profile.provider, settings, cleanEnv);
   const env: Record<string, string> = {};
   for (const [name, value] of Object.entries(invocation.env)) {
     if (value !== undefined && value !== baseEnv[name]) env[name] = value;
@@ -143,7 +143,7 @@ export function openProfileTerminal(
           ];
           const baseEnv = { ...process.env, ...input.env };
           for (const name of removeEnv) delete baseEnv[name];
-          const invocation = buildHarnessInvocation(harness, settings, root, baseEnv);
+          const invocation = buildHarnessInvocation(harness, settings, baseEnv);
           for (const name of Object.keys(baseEnv)) {
             if (invocation.env[name] === undefined) removeEnv.push(name);
           }
