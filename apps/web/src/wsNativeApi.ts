@@ -830,6 +830,10 @@ export function createWsNativeApi(): NativeApi {
         transport.request(WS_METHODS.serverGenerateThreadRecap, input, {
           timeoutMs: null,
         }),
+      generateNextMessageSuggestion: (input) =>
+        transport.request(WS_METHODS.serverGenerateNextMessageSuggestion, input, {
+          timeoutMs: null,
+        }),
       generateAutomationIntent: (input) =>
         transport.request(WS_METHODS.serverGenerateAutomationIntent, input, {
           timeoutMs: null,

@@ -3098,7 +3098,10 @@
         "terminalCloseConfirmation": {
           "description": "터미널 탭을 닫고 기록을 지우기 전에 묻습니다."
         },
-        "toggleAriaLabel": "{{setting}} 전환"
+        "toggleAriaLabel": "{{setting}} 전환",
+        "nextMessageSuggestions": {
+          "description": "답변이 끝나면 빈 입력창에 예상되는 다음 메시지를 표시합니다. Tab 키를 누르면 보내기 전에 편집할 수 있는 초안으로 삽입됩니다."
+        }
       },
       "changedSettings": {
         "chatsSection": "채팅 섹션",
@@ -3453,6 +3456,10 @@
           "git-writing-model": {
             "keywords": "커밋 메시지 PR 제목 브랜치",
             "title": "Git 작성 모델"
+          },
+          "next-message-suggestions": {
+            "keywords": "추천 다음 메시지 예측 tab 입력창",
+            "title": "추천 표시"
           },
           "terminal-close-confirmation": {
             "keywords": "터미널 탭 기록",
@@ -4872,9 +4879,6 @@
         "deleteWorkspace": "작업공간 삭제",
         "kanban": "워크스페이스",
         "marketing": "마케팅 스튜디오",
-        "shop": "스토어",
-        "shopWindow": "별도 창 ↗",
-        "shopOpenFailed": "스토어를 열 수 없습니다. 팝업을 허용한 후 다시 시도하세요.",
         "newTask": "새 작업",
         "newThread": "새 스레드",
         "newWorkspace": "새로운 작업공간",

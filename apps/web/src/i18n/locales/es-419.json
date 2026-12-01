@@ -3098,7 +3098,10 @@
         "terminalCloseConfirmation": {
           "description": "Pregunta antes de cerrar una pestaña de terminal y borrar su historial."
         },
-        "toggleAriaLabel": "Cambiar {{setting}}"
+        "toggleAriaLabel": "Cambiar {{setting}}",
+        "nextMessageSuggestions": {
+          "description": "Cuando termina una respuesta, muestra en el campo vacío una predicción del siguiente mensaje. Presiona Tab para insertarla como borrador que puedes editar antes de enviar."
+        }
       },
       "changedSettings": {
         "chatsSection": "Sección Chats",
@@ -3453,6 +3456,10 @@
           "git-writing-model": {
             "keywords": "mensajes commit títulos PR ramas",
             "title": "Modelo de redacción de Git"
+          },
+          "next-message-suggestions": {
+            "keywords": "sugerencia siguiente mensaje predicción tab",
+            "title": "Mostrar sugerencias"
           },
           "terminal-close-confirmation": {
             "keywords": "preguntar pestaña terminal historial",
@@ -4872,9 +4879,6 @@
         "deleteWorkspace": "Eliminar espacio de trabajo",
         "kanban": "Espacios de trabajo",
         "marketing": "Estudio de marketing",
-        "shop": "Tienda",
-        "shopWindow": "Ventana independiente ↗",
-        "shopOpenFailed": "No se pudo abrir la tienda. Permite las ventanas emergentes e inténtalo de nuevo.",
         "newTask": "Nueva tarea",
         "newThread": "Nuevo hilo",
         "newWorkspace": "Nuevo espacio de trabajo",

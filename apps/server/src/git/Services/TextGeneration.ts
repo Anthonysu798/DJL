@@ -128,6 +128,24 @@ export interface ThreadRecapGenerationResult {
   recap: string;
 }
 
+export interface NextMessageSuggestionGenerationInput {
+  cwd: string;
+  /** Recent turns, oldest first, as plain "User:"/"Agent:" text. */
+  conversation: string;
+  codexHomePath?: string;
+  /** Model to use for generation. Defaults to gpt-5.4-mini if not specified. */
+  model?: string;
+  /** Optional provider-aware selection for providers that need more than a raw model slug. */
+  modelSelection?: ModelSelection;
+  /** Optional provider startup overrides, such as custom binary paths or server URLs. */
+  providerOptions?: ProviderStartOptions;
+}
+
+export interface NextMessageSuggestionGenerationResult {
+  /** Empty when the model had no useful prediction. */
+  suggestion: string;
+}
+
 export interface AutomationIntentGenerationInput {
   cwd: string;
   message: string;
@@ -174,6 +192,7 @@ export type TextGenerationOperation =
   | "generateBranchName"
   | "generateThreadTitle"
   | "generateThreadRecap"
+  | "generateNextMessageSuggestion"
   | "generateAutomationIntent"
   | "evaluateAutomationCompletion";
 
@@ -186,6 +205,9 @@ export interface TextGenerationService {
   generateBranchName(input: BranchNameGenerationInput): Promise<BranchNameGenerationResult>;
   generateThreadTitle(input: ThreadTitleGenerationInput): Promise<ThreadTitleGenerationResult>;
   generateThreadRecap(input: ThreadRecapGenerationInput): Promise<ThreadRecapGenerationResult>;
+  generateNextMessageSuggestion(
+    input: NextMessageSuggestionGenerationInput,
+  ): Promise<NextMessageSuggestionGenerationResult>;
   generateAutomationIntent(
     input: AutomationIntentGenerationInput,
   ): Promise<AutomationIntentGenerationResult>;
@@ -239,6 +261,13 @@ export interface TextGenerationShape {
   readonly generateThreadRecap: (
     input: ThreadRecapGenerationInput,
   ) => Effect.Effect<ThreadRecapGenerationResult, TextGenerationError>;
+
+  /**
+   * Predict the user's next message after an agent reply, for the composer suggestion.
+   */
+  readonly generateNextMessageSuggestion: (
+    input: NextMessageSuggestionGenerationInput,
+  ) => Effect.Effect<NextMessageSuggestionGenerationResult, TextGenerationError>;
 
   /**
    * Convert a composer automation invocation into a structured creation intent.

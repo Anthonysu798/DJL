@@ -29,7 +29,6 @@ import {
   PinIcon,
   PlayIcon,
   SearchIcon,
-  ShoppingBagIcon,
   SettingsIcon,
   SparklesIcon,
   StopFilledIcon,
@@ -106,7 +105,6 @@ import {
   useAppSettings,
 } from "../appSettings";
 import { isElectron } from "../env";
-import { openShop } from "../openShop";
 import { showConfirmDialogFallback } from "../confirmDialogFallback";
 import { formatRelativeTime } from "../lib/relativeTime";
 import { useSelectedLocale } from "../i18n/intl";
@@ -1494,24 +1492,6 @@ export default function Sidebar() {
   const isOnAutomations = pathname.startsWith("/automations");
   const isOnMultiAgents = pathname.startsWith("/multi-agents");
   const isOnSocial = pathname.startsWith("/social/");
-  const handleOpenShop = useCallback(() => {
-    void openShop().then(
-      (opened) => {
-        if (!opened) {
-          toastManager.add({
-            type: "error",
-            title: t("sidebar.actions.shopOpenFailed", { ns: "shell" }),
-          });
-        }
-      },
-      () => {
-        toastManager.add({
-          type: "error",
-          title: t("sidebar.actions.shopOpenFailed", { ns: "shell" }),
-        });
-      },
-    );
-  }, [t]);
   // Lightweight read of automations to drive the sidebar attention badge. Shares the
   // ["automations"] query cache with the Automations route (and its live stream updates).
   const automationListQuery = useQuery({
@@ -6780,11 +6760,6 @@ export default function Sidebar() {
                 onClick: handleOpenSocial,
               },
               {
-                label: t("sidebar.actions.shop", { ns: "shell" }),
-                icon: "shopping-bag-1",
-                onClick: handleOpenShop,
-              },
-              {
                 label: t("sidebar.actions.kanban", { ns: "shell" }),
                 icon: "folders-2",
                 active: isOnKanban,
@@ -6977,12 +6952,6 @@ export default function Sidebar() {
                           setSearchPaletteOpen(true);
                         }}
                         shortcutLabel={searchShortcutLabel}
-                      />
-                      <SidebarPrimaryAction
-                        icon={ShoppingBagIcon}
-                        label={t("sidebar.actions.shop", { ns: "shell" })}
-                        secondaryLabel={t("sidebar.actions.shopWindow", { ns: "shell" })}
-                        onClick={handleOpenShop}
                       />
                       <SidebarPrimaryAction
                         icon={TerminalIcon}

@@ -5,7 +5,7 @@
 
 export type BackendWindowReadySource = "listening" | "http";
 
-/** Auxiliary windows (for example the shop) must not suppress the AI main window. */
+/** Auxiliary windows must not suppress the AI main window. */
 export function hasLiveMainWindow(window: { isDestroyed: () => boolean } | null): boolean {
   return window !== null && !window.isDestroyed();
 }

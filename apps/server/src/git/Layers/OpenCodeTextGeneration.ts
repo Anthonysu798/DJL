@@ -47,12 +47,14 @@ import {
   buildCommitMessagePrompt,
   buildDiffSummaryPrompt,
   buildPrContentPrompt,
+  buildNextMessageSuggestionPrompt,
   buildThreadRecapPrompt,
   buildThreadTitlePrompt,
   decodeStructuredTextGenerationOutput,
   type RawTextFallback,
   sanitizeCommitSubject,
   sanitizeDiffSummary,
+  sanitizeNextMessageSuggestion,
   sanitizeThreadRecap,
   sanitizePrTitle,
 } from "../textGenerationShared.ts";
@@ -673,6 +675,32 @@ const makeOpenCodeCompatibleTextGeneration = (config: OpenCodeCompatibleTextGene
       };
     });
 
+    const generateNextMessageSuggestion: TextGenerationShape["generateNextMessageSuggestion"] =
+      Effect.fn(`${config.serviceName}.generateNextMessageSuggestion`)(function* (input) {
+        const modelSelection = resolveOpenCodeCompatibleModelSelection(config, input);
+        if (!modelSelection) {
+          return yield* new TextGenerationError({
+            operation: "generateNextMessageSuggestion",
+            detail: `Invalid ${config.displayName} model selection.`,
+          });
+        }
+
+        const { prompt, outputSchemaJson, rawTextFallback } = buildNextMessageSuggestionPrompt({
+          conversation: input.conversation,
+        });
+        const generated = yield* runOpenCodeJson({
+          operation: "generateNextMessageSuggestion",
+          cwd: input.cwd,
+          prompt,
+          outputSchemaJson,
+          rawTextFallback,
+          modelSelection,
+          ...(input.providerOptions ? { providerOptions: input.providerOptions } : {}),
+        });
+
+        return { suggestion: sanitizeNextMessageSuggestion(generated.suggestion) };
+      });
+
     const generateAutomationIntent: TextGenerationShape["generateAutomationIntent"] = Effect.fn(
       `${config.serviceName}.generateAutomationIntent`,
     )(function* (input) {
@@ -727,6 +755,7 @@ const makeOpenCodeCompatibleTextGeneration = (config: OpenCodeCompatibleTextGene
       generateBranchName,
       generateThreadTitle,
       generateThreadRecap,
+      generateNextMessageSuggestion,
       generateAutomationIntent,
       evaluateAutomationCompletion,
     } satisfies TextGenerationShape;

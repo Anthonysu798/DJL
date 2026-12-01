@@ -3098,7 +3098,10 @@
         "terminalCloseConfirmation": {
           "description": "關閉終端機分頁並清除其歷史記錄前詢問。"
         },
-        "toggleAriaLabel": "切換{{setting}}"
+        "toggleAriaLabel": "切換{{setting}}",
+        "nextMessageSuggestions": {
+          "description": "回覆完成後，在空白輸入框中顯示預測的下一則訊息。按 Tab 鍵可將其插入為草稿，傳送前可編輯。"
+        }
       },
       "changedSettings": {
         "chatsSection": "聊天區段",
@@ -3453,6 +3456,10 @@
           "git-writing-model": {
             "keywords": "提交訊息 PR 標題 分支",
             "title": "Git 撰寫模型"
+          },
+          "next-message-suggestions": {
+            "keywords": "建議 下一則 訊息 預測 tab 輸入框",
+            "title": "顯示建議"
           },
           "terminal-close-confirmation": {
             "keywords": "詢問 終端機 分頁 歷史",
@@ -4872,9 +4879,6 @@
         "deleteWorkspace": "刪除工作區",
         "kanban": "工作空間",
         "marketing": "行銷工作室",
-        "shop": "商城",
-        "shopWindow": "獨立視窗 ↗",
-        "shopOpenFailed": "無法開啟商城，請允許彈出視窗後重試。",
         "newTask": "新任務",
         "newThread": "新話題",
         "newWorkspace": "新工作區",

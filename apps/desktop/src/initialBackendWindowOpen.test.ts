@@ -41,8 +41,8 @@ describe("openInitialBackendWindow", () => {
     expect(hasLiveMainWindow({ isDestroyed: () => false })).toBe(true);
   });
 
-  it("reopens the AI window when only the shop remains, without changing the shop", () => {
-    const shop = { isDestroyed: () => false, close: vi.fn(), focus: vi.fn() };
+  it("reopens the AI window when only an auxiliary window remains, without changing it", () => {
+    const auxiliary = { isDestroyed: () => false, close: vi.fn(), focus: vi.fn() };
     const mainWindow = null;
     const options = createOptions({
       hasExistingWindow: () => hasLiveMainWindow(mainWindow),
@@ -51,9 +51,9 @@ describe("openInitialBackendWindow", () => {
     openInitialBackendWindow(options);
 
     expect(options.createWindow).toHaveBeenCalledOnce();
-    expect(shop.isDestroyed()).toBe(false);
-    expect(shop.close).not.toHaveBeenCalled();
-    expect(shop.focus).not.toHaveBeenCalled();
+    expect(auxiliary.isDestroyed()).toBe(false);
+    expect(auxiliary.close).not.toHaveBeenCalled();
+    expect(auxiliary.focus).not.toHaveBeenCalled();
   });
 
   it("replaces a destroyed main-window reference", () => {
