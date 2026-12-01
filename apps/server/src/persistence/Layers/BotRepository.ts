@@ -31,7 +31,8 @@ const BotDbRow = Schema.Struct({
   pinned: Schema.Number,
   hidden: Schema.Number,
   permission: BotPermission,
-  // Raw JSON, decoded leniently in toBot so one bad value never hides the bot.
+  // App ids and voice are raw JSON, decoded leniently in toBot so a bad app list or voice never
+  // hides the bot. Permission above stays strict: a bad value must never become "auto".
   appIds: Schema.NullOr(Schema.String),
   voice: Schema.String,
   serverId: Schema.NullOr(Schema.String),

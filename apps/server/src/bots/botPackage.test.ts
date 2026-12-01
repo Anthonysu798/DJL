@@ -119,4 +119,31 @@ describe("bot package", () => {
     expect(broken).toMatchObject({ ok: false, reason: "invalid" });
     if (!broken.ok) expect(broken.detail).not.toMatch(/YAML|line \d+, column/);
   });
+
+  it("share file round-trips permission and voiceRate but never appIds, serverId or voiceName", () => {
+    const v2 = { ...pkg, permission: "ask" as const, voiceRate: 1.5 };
+    const leaky = { ...v2, appIds: ["website"], serverId: "server-lab", voiceName: "Samantha" };
+    const text = serializeBotPackage(leaky as BotPackageData);
+    expect(text).toContain("permission: ask\n");
+    expect(text).toContain("voice-rate: 1.5\n");
+    expect(text).not.toMatch(/website|server-lab|Samantha/);
+    expect(parseBotPackage(text)).toEqual({ ok: true, package: v2, ignoredKeys: [] });
+
+    const hostile = text.replace(
+      "djl-bot: 1\n",
+      "djl-bot: 1\napp-ids: [website]\nserver: server-lab\nvoice-name: Samantha\n",
+    );
+    const parsed = parseBotPackage(hostile);
+    expect(parsed.ok && parsed.package).toEqual(v2);
+    expect(parsed.ok && parsed.ignoredKeys).toEqual(["app-ids", "server", "voice-name"]);
+  });
+
+  it("drops a bad permission or voice rate instead of refusing the file", () => {
+    const text = serializeBotPackage(pkg).replace(
+      "djl-bot: 1\n",
+      "djl-bot: 1\npermission: root\nvoice-rate: 9\n",
+    );
+    const result = parseBotPackage(text);
+    expect(result.ok && result.package).toEqual(pkg);
+  });
 });

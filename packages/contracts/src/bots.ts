@@ -202,10 +202,14 @@ export const BotRestoreMemoryInput = Schema.Struct({
 });
 export type BotRestoreMemoryInput = typeof BotRestoreMemoryInput.Type;
 
+// File names are kept exactly as they are on disk (" notes.txt" is a real name), so no trimming.
+const BotOutputPath = Schema.String.check(Schema.isNonEmpty());
+
 /** A file the bot made, under its home's outputs folder. */
 export const BotOutputFile = Schema.Struct({
-  name: TrimmedNonEmptyString,
-  relativePath: TrimmedNonEmptyString,
+  name: BotOutputPath,
+  /** Relative to the outputs folder, with `/` separators. */
+  relativePath: BotOutputPath,
   size: NonNegativeInt,
   modifiedAt: IsoDateTime,
 });

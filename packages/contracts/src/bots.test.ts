@@ -6,6 +6,7 @@ import {
   BotCreateInput,
   BotImportPreviewResult,
   BotImportSource,
+  BotOutputFile,
   BotRestoreMemoryInput,
   BotUpdateInput,
 } from "./bots";
@@ -100,5 +101,17 @@ describe("bot contracts", () => {
     const restore = Schema.decodeUnknownSync(BotRestoreMemoryInput);
     expect(restore({ botId: "bot-1", ref: "a1b2c3d" }).ref).toBe("a1b2c3d");
     expect(() => restore({ botId: "bot-1", ref: "HEAD~1" })).toThrow();
+  });
+
+  it("keeps output file names exactly as on disk", () => {
+    const file = Schema.decodeUnknownSync(BotOutputFile)({
+      name: " notes.txt",
+      relativePath: "drafts/ notes.txt",
+      size: 3,
+      modifiedAt: "2026-12-01T00:00:00.000Z",
+    });
+    expect(file.name).toBe(" notes.txt");
+    expect(file.relativePath).toBe("drafts/ notes.txt");
+    expect(() => Schema.decodeUnknownSync(BotOutputFile)({ ...file, name: "" })).toThrow();
   });
 });

@@ -187,6 +187,7 @@ export function makeServerRuntimeServicesLayer() {
 
   const botServiceLayer = BotServiceLive.pipe(
     Layer.provideMerge(BotRepositoryLive),
+    Layer.provideMerge(ServerRepositoryLive),
     Layer.provideMerge(OrchestrationLayerLive),
   );
 

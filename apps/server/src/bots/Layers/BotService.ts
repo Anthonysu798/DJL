@@ -5,6 +5,7 @@
 
 import {
   type Bot,
+  BOT_LIMITS,
   BOT_PACKAGE_MAX_BYTES,
   BOT_PERMISSION_DEFAULT,
   BOT_VOICE_DEFAULT,
@@ -23,7 +24,16 @@ import { isIP } from "node:net";
 import { ServerConfig } from "../../config";
 import { OrchestrationEngineService } from "../../orchestration/Services/OrchestrationEngine";
 import { BotRepository } from "../../persistence/Services/BotRepository.ts";
-import { botHomePath, readBotHome, writeBotHome, writeBotMemory } from "../botHome";
+import { ServerRepository } from "../../persistence/Services/ServerRepository.ts";
+import {
+  botHomePath,
+  listBotMemoryHistory,
+  listBotOutputs,
+  readBotHome,
+  restoreBotMemory,
+  writeBotHome,
+  writeBotMemory,
+} from "../botHome";
 import {
   botPackageFileName,
   findSecretLikeStrings,
@@ -90,6 +100,7 @@ export const makeBotServiceLive = (
     BotService,
     Effect.gen(function* () {
       const repository = yield* BotRepository;
+      const servers = yield* ServerRepository;
       const engine = yield* OrchestrationEngineService;
       const config = yield* ServerConfig;
       const fetchText = options.fetch ?? guardedFetch;
@@ -113,16 +124,32 @@ export const makeBotServiceLive = (
           ),
         );
 
+      // The instructions name the server by its record name only; credentials never enter them.
+      // A server removed since it was chosen means this computer.
+      const serverFor = (bot: Bot) =>
+        bot.serverId === null
+          ? Effect.succeed(null)
+          : servers
+              .getById(bot.serverId)
+              .pipe(
+                Effect.mapError(io("Failed to read the bot's server")),
+                Effect.map(Option.match({ onNone: () => null, onSome: ({ name }) => ({ name }) })),
+              );
+
       const writeHome = (bot: Bot, soul: string) =>
-        Effect.tryPromise({
-          try: () =>
-            writeBotHome(bot.homePath, {
-              name: bot.name,
-              description: bot.description,
-              soul,
-              skills: bot.skills,
-            }),
-          catch: io("Failed to write the bot's folder"),
+        Effect.gen(function* () {
+          const server = yield* serverFor(bot);
+          yield* Effect.tryPromise({
+            try: () =>
+              writeBotHome(bot.homePath, {
+                name: bot.name,
+                description: bot.description,
+                soul,
+                skills: bot.skills,
+                server,
+              }),
+            catch: io("Failed to write the bot's folder"),
+          });
         });
 
       const readHomeFiles = (bot: Bot) =>
@@ -142,6 +169,17 @@ export const makeBotServiceLive = (
 
       const create: BotServiceShape["create"] = (input) =>
         Effect.gen(function* () {
+          const existing = yield* repository
+            .list()
+            .pipe(Effect.mapError(io("Failed to list bots")));
+          if (existing.length >= BOT_LIMITS.bots) {
+            return yield* Effect.fail(
+              new BotServiceError({
+                reason: "limit",
+                message: `You can have up to ${BOT_LIMITS.bots} bots. Delete one to make another.`,
+              }),
+            );
+          }
           const id = BotId.makeUnsafe(newId());
           const now = new Date().toISOString();
           const bot: Bot = {
@@ -277,6 +315,34 @@ export const makeBotServiceLive = (
           return yield* readHome({ botId });
         });
 
+      const memoryHistory: BotServiceShape["memoryHistory"] = ({ botId }) =>
+        Effect.gen(function* () {
+          const bot = yield* load(botId);
+          // Never fails: a home without history lists nothing.
+          const entries = yield* Effect.promise(() => listBotMemoryHistory(bot.homePath));
+          return { entries };
+        });
+
+      const restoreMemory: BotServiceShape["restoreMemory"] = ({ botId, ref }) =>
+        Effect.gen(function* () {
+          const bot = yield* load(botId);
+          yield* Effect.tryPromise({
+            try: () => restoreBotMemory(bot.homePath, ref),
+            catch: io("That version of memory could not be restored"),
+          });
+          return yield* readHome({ botId });
+        });
+
+      const listOutputs: BotServiceShape["listOutputs"] = ({ botId }) =>
+        Effect.gen(function* () {
+          const bot = yield* load(botId);
+          const files = yield* Effect.tryPromise({
+            try: () => listBotOutputs(bot.homePath),
+            catch: io("Failed to list the bot's files"),
+          });
+          return { files };
+        });
+
       const exportBot: BotServiceShape["exportBot"] = ({ botId }) =>
         Effect.gen(function* () {
           const bot = yield* load(botId);
@@ -290,6 +356,8 @@ export const makeBotServiceLive = (
             computerUse: bot.computerUse,
             skillNames: bot.skills.map((skill) => skill.name),
             starters: bot.starters,
+            permission: bot.permission,
+            voiceRate: bot.voice.rate,
           });
           // Soul findings keep soul line numbers; anything in the other fields is one "profile" hit.
           const profile = [
@@ -380,6 +448,9 @@ export const makeBotServiceLive = (
         delete: remove,
         readHome,
         writeMemory,
+        memoryHistory,
+        restoreMemory,
+        listOutputs,
         exportBot,
         previewImport,
       } satisfies BotServiceShape;

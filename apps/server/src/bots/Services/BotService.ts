@@ -12,7 +12,10 @@ import type {
   BotImportPreviewResult,
   BotImportSource,
   BotListResult,
+  BotMemoryHistoryResult,
+  BotOutputsResult,
   BotRef,
+  BotRestoreMemoryInput,
   BotUpdateInput,
   BotWriteMemoryInput,
 } from "@djl/contracts";
@@ -20,7 +23,7 @@ import { Data, ServiceMap } from "effect";
 import type { Effect } from "effect";
 
 export class BotServiceError extends Data.TaggedError("BotServiceError")<{
-  readonly reason: "not-found" | "io" | "dispatch";
+  readonly reason: "not-found" | "io" | "dispatch" | "limit";
   readonly message: string;
   readonly cause?: unknown;
 }> {}
@@ -34,6 +37,9 @@ export interface BotServiceShape {
   readonly delete: (input: BotRef) => Op<BotDeleteResult>;
   readonly readHome: (input: BotRef) => Op<BotHome>;
   readonly writeMemory: (input: BotWriteMemoryInput) => Op<BotHome>;
+  readonly memoryHistory: (input: BotRef) => Op<BotMemoryHistoryResult>;
+  readonly restoreMemory: (input: BotRestoreMemoryInput) => Op<BotHome>;
+  readonly listOutputs: (input: BotRef) => Op<BotOutputsResult>;
   readonly exportBot: (input: BotRef) => Op<BotExportResult>;
   readonly previewImport: (input: BotImportSource) => Op<BotImportPreviewResult>;
 }

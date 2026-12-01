@@ -44,10 +44,11 @@ layer("automation migration", (it) => {
 
       yield* runMigrations();
 
-      assert.includeMembers(yield* tableNames(sql), [
+      assert.deepStrictEqual(yield* tableNames(sql), [
         "automation_definitions",
         "automation_runs",
         "automation_scheduler_leases",
+        "automation_webhooks",
       ]);
       assert.includeMembers(yield* indexNames(sql), [
         "idx_automation_definitions_due",

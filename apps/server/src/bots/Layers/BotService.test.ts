@@ -16,8 +16,11 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ServerConfig } from "../../config";
 import { OrchestrationEngineService } from "../../orchestration/Services/OrchestrationEngine";
 import { BotRepositoryLive } from "../../persistence/Layers/BotRepository.ts";
+import { ServerRepositoryLive } from "../../persistence/Layers/ServerRepository.ts";
 import { SqlitePersistenceMemory } from "../../persistence/Layers/Sqlite.ts";
 import { runMigrations } from "../../persistence/Migrations.ts";
+import { BotRepository } from "../../persistence/Services/BotRepository.ts";
+import { ServerRepository } from "../../persistence/Services/ServerRepository.ts";
 import { BotService } from "../Services/BotService";
 import { makeBotServiceLive } from "./BotService";
 
@@ -67,13 +70,14 @@ const fakeLookup = async (_host: string) => lookupAddresses;
 const makeLayer = () =>
   makeBotServiceLive({ fetch: fakeFetch, lookup: fakeLookup }).pipe(
     Layer.provideMerge(BotRepositoryLive),
+    Layer.provideMerge(ServerRepositoryLive),
     Layer.provideMerge(Layer.succeed(OrchestrationEngineService, fakeEngine)),
     Layer.provideMerge(SqlitePersistenceMemory),
     Layer.provide(ServerConfig.layerTest(process.cwd(), baseDir)),
     Layer.provide(NodeServices.layer),
   );
 
-const run = <A>(effect: Effect.Effect<A, unknown, BotService>) =>
+const run = <A>(effect: Effect.Effect<A, unknown, BotService | BotRepository | ServerRepository>) =>
   Effect.gen(function* () {
     yield* runMigrations();
     return yield* effect;
@@ -430,5 +434,126 @@ describe("BotService", () => {
       }),
     );
     expect(result.ok === false && result.detail).not.toContain("http://x");
+  });
+
+  it("create refuses the 51st bot", async () => {
+    const error = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        const repository = yield* BotRepository;
+        const first = yield* service.create(valid);
+        for (let index = 1; index < 50; index++) {
+          yield* repository.upsert({ ...first, id: BotId.makeUnsafe(`bot-${index}`) });
+        }
+        return yield* Effect.flip(service.create(valid));
+      }),
+    );
+    expect(error.reason).toBe("limit");
+    expect(error.message).toContain("You can have up to 50 bots");
+    expect(dispatched.filter((command) => command.type === "project.create")).toHaveLength(1);
+  });
+
+  it("update writes the server's name into the instructions and removes it when cleared", async () => {
+    const { withServer, cleared } = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        const servers = yield* ServerRepository;
+        const server = yield* servers.create({
+          id: ServerId.makeUnsafe("server-lab"),
+          input: {
+            name: "Lab box",
+            host: "10.0.0.5",
+            port: 22,
+            username: "ops",
+            auth: { type: "agent" },
+            tags: [],
+            permissionTier: "read-only",
+            notes: "",
+            source: "manual",
+          },
+          now: Date.now(),
+        });
+        const bot = yield* service.create(valid);
+        const read = (name: string) => fs.readFileSync(join(bot.homePath, name), "utf8");
+        yield* service.update({ botId: bot.id, serverId: server.id });
+        const withServer = { agents: read("AGENTS.md"), claude: read("CLAUDE.md") };
+        yield* service.update({ botId: bot.id, serverId: null });
+        return { withServer, cleared: read("AGENTS.md") };
+      }),
+    );
+    expect(withServer.agents).toContain("## Your computer");
+    expect(withServer.agents).toContain('djl-ssh "Lab box" df -h');
+    expect(withServer.agents).not.toContain("10.0.0.5");
+    expect(withServer.claude).toBe(withServer.agents);
+    expect(cleared).not.toContain("## Your computer");
+  });
+
+  it.skipIf(process.platform === "win32")(
+    "memoryHistory and restoreMemory go through the home's git history",
+    async () => {
+      const { history, restored, after } = await run(
+        Effect.gen(function* () {
+          const service = yield* BotService;
+          const bot = yield* service.create(valid);
+          yield* service.writeMemory({ botId: bot.id, memory: "first\n" });
+          yield* service.writeMemory({ botId: bot.id, memory: "second\n" });
+          const history = yield* service.memoryHistory({ botId: bot.id });
+          const restored = yield* service.restoreMemory({
+            botId: bot.id,
+            ref: history.entries[1]!.ref,
+          });
+          const after = yield* service.memoryHistory({ botId: bot.id });
+          return { history, restored, after };
+        }),
+      );
+      expect(history.entries).toHaveLength(3);
+      expect(restored.memory).toBe("first\n");
+      expect(after.entries).toHaveLength(4);
+    },
+  );
+
+  it("restoreMemory of an unknown version fails with io", async () => {
+    const error = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        const bot = yield* service.create(valid);
+        return yield* Effect.flip(service.restoreMemory({ botId: bot.id, ref: "0000000" }));
+      }),
+    );
+    expect(error.reason).toBe("io");
+  });
+
+  it("listOutputs lists the outputs folder", async () => {
+    const result = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        const bot = yield* service.create(valid);
+        fs.writeFileSync(join(bot.homePath, "outputs", "report.md"), "# Report\n");
+        return yield* service.listOutputs({ botId: bot.id });
+      }),
+    );
+    expect(result.files.map((file) => file.relativePath)).toEqual(["report.md"]);
+  });
+
+  it("export shares permission and voice rate, never app ids, server or voice name", async () => {
+    const exported = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        const bot = yield* service.create({
+          ...valid,
+          permission: "ask",
+          voice: { autoRead: true, voiceName: "Samantha", rate: 1.25 },
+        });
+        yield* service.update({
+          botId: bot.id,
+          appIds: ["website"],
+          serverId: ServerId.makeUnsafe("server-lab"),
+        });
+        return yield* service.exportBot({ botId: bot.id });
+      }),
+    );
+    expect(exported.text).toContain("permission: ask\n");
+    expect(exported.text).toContain("voice-rate: 1.25\n");
+    expect(exported.text).not.toMatch(/Samantha|website|server-lab|autoRead|auto-read/);
   });
 });

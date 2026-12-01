@@ -12,6 +12,7 @@ import {
   BOT_STARTERS_MAX,
   type BotPackageData,
   BotPackageData as BotPackageDataSchema,
+  BotPermission,
   type BotSecretFinding,
   NewTaskModelSelection,
 } from "@djl/contracts";
@@ -30,6 +31,8 @@ const KNOWN_KEYS = new Set([
   "computer-use",
   "skills",
   "starters",
+  "permission",
+  "voice-rate",
 ]);
 
 export type BotPackageParseResult =
@@ -50,12 +53,17 @@ export function serializeBotPackage(pkg: BotPackageData): string {
     "computer-use": pkg.computerUse,
     skills: [...pkg.skillNames],
     starters: [...pkg.starters],
+    // Only these two settings travel; app ids, the server and the voice name stay on this computer.
+    ...(pkg.permission ? { permission: pkg.permission } : {}),
+    ...(pkg.voiceRate !== undefined ? { "voice-rate": pkg.voiceRate } : {}),
   };
   return `---\n${stringify(frontmatter, { lineWidth: 0 })}---\n\n${pkg.soul.trimEnd()}\n`;
 }
 
 const decodeModel = Schema.decodeUnknownOption(NewTaskModelSelection);
 const decodePackage = Schema.decodeUnknownOption(BotPackageDataSchema);
+const isPermission = Schema.is(BotPermission);
+const isVoiceRate = Schema.is(BotPackageDataSchema.fields.voiceRate);
 
 const invalid = (detail: string): BotPackageParseResult => ({
   ok: false,
@@ -128,6 +136,11 @@ export function parseBotPackage(text: string): BotPackageParseResult {
     computerUse: fields["computer-use"] === true,
     skillNames: skillNames.map((skill) => (typeof skill === "string" ? skill.trim() : skill)),
     starters: starters.map((starter) => (typeof starter === "string" ? starter.trim() : starter)),
+    // Suggestions only: a bad value is dropped rather than refusing the whole file.
+    ...(isPermission(fields.permission) ? { permission: fields.permission } : {}),
+    ...(typeof fields["voice-rate"] === "number" && isVoiceRate(fields["voice-rate"])
+      ? { voiceRate: fields["voice-rate"] }
+      : {}),
   };
   const decoded = decodePackage(candidate);
   if (Option.isNone(decoded)) {
