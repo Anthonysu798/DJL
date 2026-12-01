@@ -1,12 +1,16 @@
 // Measures startup of the built desktop app (run `bun run build:desktop` first).
 //
-//   node scripts/measure-startup.mjs [--runs 5] [--idle-seconds 60] [--out result.json]
+//   node scripts/measure-startup.mjs [--runs 5] [--idle-seconds 60] [--shell-delay-ms 0]
+//                                   [--out result.json]
 //
 // Launches the app against a disposable profile: one unmeasured launch to create the profile,
 // then `--runs` measured launches. Stage times come from the app's own startup timeline
 // (DJL_STARTUP_TRACE_FILE). The last launch is left idle to sample memory and CPU per process.
 // Provider CLIs the backend starts (for example `opencode serve`) are listed but not totalled:
 // they are not DJL code, and in a brand-new home directory they run their first-time setup.
+// The backend starts only after the login shell has reported its environment, and the disposable
+// home directory has no shell startup files, so that wait is close to zero here. Pass
+// `--shell-delay-ms` (zsh only) to make the login shell take as long as a real one does.
 
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -30,11 +34,13 @@ const { values: options } = parseArgs({
   options: {
     runs: { type: "string", default: "5" },
     "idle-seconds": { type: "string", default: "60" },
+    "shell-delay-ms": { type: "string", default: "0" },
     out: { type: "string" },
   },
 });
 const runs = Number(options.runs);
 const idleSeconds = Number(options["idle-seconds"]);
+const shellDelayMs = Number(options["shell-delay-ms"]);
 
 const desktopDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const mainJs = resolve(desktopDir, "dist-electron/main.js");
@@ -46,6 +52,7 @@ if (!existsSync(mainJs)) {
 const root = mkdtempSync(join(tmpdir(), "djl-startup-measure-"));
 const userDataDirectory = join(root, "profile");
 for (const directory of ["home", "state", "profile"]) mkdirSync(join(root, directory));
+if (shellDelayMs > 0) writeFileSync(join(root, "home", ".zshrc"), `sleep ${shellDelayMs / 1000}\n`);
 const traceFile = join(root, "startup-trace.json");
 const environment = {
   ...buildSmokeEnvironment(process.env, root, String(20_000 + (process.pid % 20_000))),
@@ -167,6 +174,8 @@ async function launch({ idle }) {
     const forceKill = setTimeout(() => terminateSmokeProcessTree(child, "SIGKILL"), 10_000);
     await exited;
     clearTimeout(forceKill);
+    // `opencode serve` ignores SIGTERM, so it outlives the app unless the group is killed.
+    terminateSmokeProcessTree(child, "SIGKILL");
   }
 }
 
