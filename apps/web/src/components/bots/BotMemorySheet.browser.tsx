@@ -21,6 +21,8 @@ const state = vi.hoisted(() => ({
   // While set, restores wait on it.
   restoreGate: null as Promise<void> | null,
   definitions: [] as Array<Record<string, unknown> & { id: string }>,
+  // While set, automation list fetches wait on it.
+  listGate: null as Promise<void> | null,
 }));
 const api = vi.hoisted(() => ({
   bots: {
@@ -59,7 +61,10 @@ const api = vi.hoisted(() => ({
     }),
   },
   automation: {
-    list: vi.fn(async () => ({ definitions: state.definitions, runs: [] })),
+    list: vi.fn(async () => {
+      if (state.listGate) await state.listGate;
+      return { definitions: state.definitions, runs: [] };
+    }),
     onEvent: vi.fn(() => () => {}),
     create: vi.fn(async (input: Record<string, unknown>) => {
       const definition = {
@@ -106,11 +111,11 @@ const scout: Bot = {
 };
 
 let client = new QueryClient();
-const renderSheet = () => {
+const renderSheet = (bot: Bot = scout) => {
   client = new QueryClient();
   return render(
     <QueryClientProvider client={client}>
-      <BotMemorySheet bot={scout} open onOpenChange={() => {}} />
+      <BotMemorySheet bot={bot} open onOpenChange={() => {}} />
     </QueryClientProvider>,
   );
 };
@@ -129,6 +134,7 @@ afterEach(async () => {
   state.snapshotOnRead = null;
   state.restoreGate = null;
   state.definitions = [];
+  state.listGate = null;
   vi.clearAllMocks();
 });
 
@@ -292,10 +298,44 @@ describe("BotMemorySheet", () => {
       prompt: TIDY_MEMORY_PROMPT,
       mode: "heartbeat",
       schedule: { type: "daily", timeOfDay: "03:00" },
+      // Scout acts on its own; the warning was on screen when the switch went on.
+      runtimeMode: "full-access",
+      acknowledgedRisks: ["full-access"],
     });
     await expect.element(tidy).toBeChecked();
     await tidy.click();
     await vi.waitFor(() => expect(api.automation.delete).toHaveBeenCalledWith({ id: "auto-1" }));
     await expect.element(tidy).not.toBeChecked();
+  });
+
+  it("the tidy-up warns about full access only for a bot that acts on its own", async () => {
+    await renderSheet();
+    await expect
+      .element(
+        page.getByText("Scheduled full-access runs can make changes without per-step approval."),
+      )
+      .toBeVisible();
+    await cleanup();
+    await renderSheet({ ...scout, permission: "ask" });
+    await expect
+      .element(page.getByRole("switch", { name: "Tidy memory every night" }))
+      .toBeVisible();
+    expect(
+      page
+        .getByText("Scheduled full-access runs can make changes without per-step approval.")
+        .elements(),
+    ).toHaveLength(0);
+  });
+
+  it("the tidy switch waits for the routines to load", async () => {
+    let release!: () => void;
+    state.listGate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await renderSheet();
+    const tidy = page.getByRole("switch", { name: "Tidy memory every night" });
+    await expect.element(tidy).toBeDisabled();
+    release();
+    await expect.element(tidy).toBeEnabled();
   });
 });

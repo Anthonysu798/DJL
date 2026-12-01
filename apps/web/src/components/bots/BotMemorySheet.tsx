@@ -41,6 +41,8 @@ import {
 } from "~/lib/botsReactQuery";
 import { cn } from "~/lib/utils";
 
+import { RoutineFullAccessNotice } from "./NewRoutineDialog";
+
 const LABEL_CLASS_NAME =
   "font-system-ui text-[length:var(--app-font-size-ui-sm,11px)] font-medium text-muted-foreground";
 const NOTE_CLASS_NAME = "text-[12px] leading-[17px]";
@@ -100,7 +102,7 @@ function HistoryEntry(props: {
 function TidySwitch(props: { readonly bot: Bot }) {
   const { t } = useTranslation("shell");
   const { bot } = props;
-  const { routines, tidy, create, updateMutation, deleteMutation } = useBotRoutines(bot);
+  const { routines, tidy, isLoading, create, updateMutation, deleteMutation } = useBotRoutines(bot);
   const [pending, setPending] = useState<boolean | null>(null);
   const [problem, setProblem] = useState<"limit" | "failed" | null>(null);
   const checked = pending ?? tidy?.enabled ?? false;
@@ -118,7 +120,13 @@ function TidySwitch(props: { readonly bot: Bot }) {
       } else if (tidy) {
         await updateMutation.mutateAsync({ id: tidy.id, enabled: true });
       } else {
-        await create((threadId) => tidyRoutineInput(bot, threadId, localTimezone()));
+        // The full-access notice below is on screen for a bot that acts on its own; turning the
+        // switch on with it showing is the confirmation.
+        await create((threadId) =>
+          tidyRoutineInput(bot, threadId, localTimezone(), {
+            fullAccessConfirmed: bot.permission === "auto",
+          }),
+        );
       }
     } catch {
       setProblem("failed");
@@ -139,11 +147,13 @@ function TidySwitch(props: { readonly bot: Bot }) {
         <Switch
           aria-label={t("bots.routines.tidy")}
           checked={checked}
-          disabled={pending !== null}
+          // Until the routines load, an existing tidy-up is unknown; on would make a second one.
+          disabled={pending !== null || isLoading}
           onCheckedChange={(next) => void change(next)}
           className="mt-0.5 data-checked:bg-[var(--bot-color)]"
         />
       </div>
+      <RoutineFullAccessNotice bot={bot} />
       {problem ? (
         <p role="alert" className={cn(NOTE_CLASS_NAME, "text-destructive")}>
           {problem === "limit"

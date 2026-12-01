@@ -17,6 +17,7 @@ import {
   isAtRoutineLimit,
   routineName,
   routineSchedule,
+  TIDY_MEMORY_MARKER,
   TIDY_MEMORY_PROMPT,
   tidyRoutineInput,
 } from "./botRoutines";
@@ -114,16 +115,25 @@ describe("buildBotRoutineInput", () => {
     expect(() => Schema.decodeUnknownSync(AutomationCreateInput)(input)).not.toThrow();
   });
 
-  it("an auto bot's routine runs in full access and says it was acknowledged", () => {
-    const input = buildBotRoutineInput(
-      { ...scout, permission: "auto" },
-      threadId,
-      "Water the plants",
-      { kind: "every", hours: 6 },
-      TZ,
-    );
-    expect(input.runtimeMode).toBe("full-access");
-    expect(input.acknowledgedRisks).toEqual(["full-access"]);
+  it("an auto bot's routine runs in full access, acknowledged only once the person confirmed", () => {
+    const build = (fullAccessConfirmed: boolean) =>
+      buildBotRoutineInput(
+        { ...scout, permission: "auto" },
+        threadId,
+        "Water the plants",
+        { kind: "every", hours: 6 },
+        TZ,
+        { fullAccessConfirmed },
+      );
+    expect(build(false).runtimeMode).toBe("full-access");
+    expect(build(false).acknowledgedRisks).toEqual([]);
+    expect(build(true).acknowledgedRisks).toEqual(["full-access"]);
+    // An ask bot never acknowledges full access.
+    expect(
+      buildBotRoutineInput(scout, threadId, "x", { kind: "every", hours: 6 }, TZ, {
+        fullAccessConfirmed: true,
+      }).acknowledgedRisks,
+    ).toEqual([]);
   });
 
   it("the name is the first 60 characters of the instruction", () => {
@@ -156,8 +166,16 @@ describe("limits and lookups", () => {
     expect(findTidyRoutine(definitions.slice(0, 2), scout)).toBeNull();
   });
 
+  it("a routine whose prompt starts with the tidy marker counts as the tidy-up", () => {
+    expect(TIDY_MEMORY_PROMPT.split("\n")[0]).toBe(TIDY_MEMORY_MARKER);
+    const edited = definition("edited", scout.projectId, {
+      prompt: `${TIDY_MEMORY_MARKER}\nTidy it, but keep my recipes.`,
+    });
+    expect(findTidyRoutine([definition("a", scout.projectId), edited], scout)).toBe(edited);
+  });
+
   it("the tidy-up runs daily at 03:00 with the fixed prompt", () => {
-    const input = tidyRoutineInput(scout, threadId, TZ);
+    const input = tidyRoutineInput(scout, threadId, TZ, { fullAccessConfirmed: false });
     expect(input).toMatchObject({
       name: "Tidy memory",
       prompt: TIDY_MEMORY_PROMPT,

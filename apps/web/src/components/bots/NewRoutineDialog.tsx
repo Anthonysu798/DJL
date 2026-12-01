@@ -7,7 +7,12 @@ import { type Bot, BOT_LIMITS } from "@djl/contracts";
 import { type CSSProperties, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { isAtRoutineLimit, localTimezone, type RoutineWhen } from "~/bots/botRoutines";
+import {
+  type BotRoutineConsent,
+  isAtRoutineLimit,
+  localTimezone,
+  type RoutineWhen,
+} from "~/bots/botRoutines";
 import { Button } from "~/components/ui/button";
 import {
   Dialog,
@@ -85,11 +90,36 @@ function readWhen(form: {
   }
 }
 
+/**
+ * For a bot that acts on its own: its routines run with full access. Uses the Automations
+ * page's own warning copy. Adding the routine (or turning the tidy-up on) with this on screen
+ * is the person's confirmation.
+ */
+export function RoutineFullAccessNotice(props: { readonly bot: Pick<Bot, "permission"> }) {
+  const { t } = useTranslation("work");
+  if (props.bot.permission !== "auto") return null;
+  return (
+    <p
+      role="note"
+      className="flex flex-col gap-0.5 rounded-[10px] border border-[color:var(--color-border-light)] px-3 py-2 text-[12px] leading-[17px]"
+    >
+      <span className="font-medium text-foreground">
+        {t("automations.warnings.fullAccess.title")}
+      </span>
+      <span className="text-muted-foreground">{t("automations.warnings.fullAccess.detail")}</span>
+    </p>
+  );
+}
+
 /** Mounted only while open, so every opening starts blank. */
 function NewRoutineForm(props: {
   readonly bot: Bot;
   readonly routineCount: number;
-  readonly onCreate: (instruction: string, when: RoutineWhen) => Promise<void>;
+  readonly onCreate: (
+    instruction: string,
+    when: RoutineWhen,
+    consent: BotRoutineConsent,
+  ) => Promise<void>;
   readonly onDone: () => void;
 }) {
   const { t } = useTranslation("shell");
@@ -117,7 +147,10 @@ function NewRoutineForm(props: {
     setCreating(true);
     setFailed(false);
     try {
-      await props.onCreate(instruction, read.when);
+      // The full-access notice is on screen for a bot that acts on its own; adding confirms it.
+      await props.onCreate(instruction, read.when, {
+        fullAccessConfirmed: bot.permission === "auto",
+      });
       props.onDone();
     } catch {
       setFailed(true);
@@ -256,6 +289,7 @@ function NewRoutineForm(props: {
               t("bots.routines.timezoneHint", { timezone: localTimezone(), name: bot.name })}
           </p>
         </fieldset>
+        <RoutineFullAccessNotice bot={bot} />
       </DialogPanel>
       <DialogFooter className="px-5 pb-5">
         {atLimit || failed ? (
@@ -281,7 +315,11 @@ export function NewRoutineDialog(props: {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
   readonly routineCount: number;
-  readonly onCreate: (instruction: string, when: RoutineWhen) => Promise<void>;
+  readonly onCreate: (
+    instruction: string,
+    when: RoutineWhen,
+    consent: BotRoutineConsent,
+  ) => Promise<void>;
 }) {
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>

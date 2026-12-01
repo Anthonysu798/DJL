@@ -144,9 +144,9 @@ export function BotRoutinesSection(props: { readonly bot: Bot }) {
         open={creating}
         onOpenChange={setCreating}
         routineCount={routines.length}
-        onCreate={async (instruction, when) => {
+        onCreate={async (instruction, when, consent) => {
           await create((threadId) =>
-            buildBotRoutineInput(bot, threadId, instruction, when, localTimezone()),
+            buildBotRoutineInput(bot, threadId, instruction, when, localTimezone(), consent),
           );
         }}
       />

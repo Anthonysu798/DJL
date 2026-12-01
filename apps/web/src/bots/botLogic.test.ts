@@ -14,6 +14,7 @@ import {
   orderRoster,
   pickLatestBotThread,
   pickLatestBotThreadOf,
+  pickLatestLocalBotThread,
   resolveBotSkillNames,
   starterSkillRef,
   validateBotDraft,
@@ -34,6 +35,7 @@ const thread = (
   updatedAt: activity,
   latestUserMessageAt: null,
   archivedAt: null,
+  worktreePath: null,
   ...extra,
 });
 
@@ -76,6 +78,16 @@ describe("bot logic", () => {
     expect(pickLatestBotThread([], projectA)).toBeNull();
     // The summary itself comes back, so callers need no second scan to find it.
     expect(pickLatestBotThreadOf(threads, projectA)).toBe(threads[3]);
+  });
+
+  it("pickLatestLocalBotThread skips worktree chats, even newer ones", () => {
+    const threads = [
+      thread("local", projectA, "2026-11-02T00:00:00.000Z"),
+      thread("worktree", projectA, "2026-11-05T00:00:00.000Z", { worktreePath: "/tmp/wt" }),
+    ];
+    expect(pickLatestBotThread(threads, projectA)).toBe("worktree");
+    expect(pickLatestLocalBotThread(threads, projectA)).toBe("local");
+    expect(pickLatestLocalBotThread(threads.slice(1), projectA)).toBeNull();
   });
 
   it("orderBotsByActivity puts the most recently used bot first, then new bots", () => {

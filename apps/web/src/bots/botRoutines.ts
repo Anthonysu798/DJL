@@ -28,11 +28,12 @@ const ROUTINE_NAME_MAX = 60;
 /** The tidy-up's stored name (spec D15). The pane shows it in the person's language. */
 export const TIDY_MEMORY_NAME = "Tidy memory";
 
-/**
- * The fixed tidy-up prompt (spec D15). It is also how the tidy-up is found again: the name can
- * be edited on the Automations page, but this exact prompt marks the routine the switch made.
- */
+/** The first line of the tidy-up's prompt: how the switch finds its routine again. */
+export const TIDY_MEMORY_MARKER = "[djl:tidy-memory]";
+
+/** The fixed tidy-up prompt (spec D15), led by the marker so later edits keep it findable. */
 export const TIDY_MEMORY_PROMPT = [
+  TIDY_MEMORY_MARKER,
   "Tidy your memory file, MEMORY.md.",
   "Merge lines that say the same thing into one, and drop duplicates.",
   "Drop lines that are stale: out of date, replaced by a newer line, or no longer true.",
@@ -40,6 +41,17 @@ export const TIDY_MEMORY_PROMPT = [
   "Never add new facts, and change no other file.",
   "When you are done, reply with one short line saying what you changed.",
 ].join("\n");
+
+// The prompt as the first build shipped it (no marker), still recognized.
+const LEGACY_TIDY_MEMORY_PROMPT = TIDY_MEMORY_PROMPT.slice(TIDY_MEMORY_MARKER.length + 1);
+
+/**
+ * `fullAccessConfirmed`: the person saw the full-access warning and went ahead. Only then does
+ * a routine of a bot that acts on its own carry the acknowledgement the server requires.
+ */
+export interface BotRoutineConsent {
+  readonly fullAccessConfirmed: boolean;
+}
 
 export function routineSchedule(when: RoutineWhen, timezone: string): AutomationSchedule {
   switch (when.kind) {
@@ -67,6 +79,7 @@ function botAutomationInput(
   name: string,
   prompt: string,
   schedule: AutomationSchedule,
+  consent: BotRoutineConsent,
 ): AutomationCreateInput {
   const runtimeMode = botPermissionToRuntimeMode(bot.permission);
   return {
@@ -88,8 +101,8 @@ function botAutomationInput(
     // A routine that fails once keeps its schedule; the failure shows in the chat.
     stopOnError: false,
     completionPolicy: { type: "none" },
-    // The bot's "auto" permission is the person's choice to let it act on its own.
-    acknowledgedRisks: runtimeMode === "full-access" ? ["full-access"] : [],
+    acknowledgedRisks:
+      runtimeMode === "full-access" && consent.fullAccessConfirmed ? ["full-access"] : [],
   };
 }
 
@@ -100,6 +113,7 @@ export function buildBotRoutineInput(
   instruction: string,
   when: RoutineWhen,
   timezone: string,
+  consent: BotRoutineConsent = { fullAccessConfirmed: false },
 ): AutomationCreateInput {
   return botAutomationInput(
     bot,
@@ -107,6 +121,7 @@ export function buildBotRoutineInput(
     routineName(instruction),
     instruction.trim(),
     routineSchedule(when, timezone),
+    consent,
   );
 }
 
@@ -115,6 +130,7 @@ export function tidyRoutineInput(
   bot: Bot,
   threadId: ThreadId,
   timezone: string,
+  consent: BotRoutineConsent = { fullAccessConfirmed: false },
 ): AutomationCreateInput {
   return botAutomationInput(
     bot,
@@ -122,6 +138,7 @@ export function tidyRoutineInput(
     TIDY_MEMORY_NAME,
     TIDY_MEMORY_PROMPT,
     routineSchedule({ kind: "daily", time: "03:00" }, timezone),
+    consent,
   );
 }
 
@@ -134,7 +151,10 @@ export function botRoutinesOf(
 }
 
 export function isTidyRoutine(definition: Pick<AutomationDefinition, "prompt">): boolean {
-  return definition.prompt === TIDY_MEMORY_PROMPT;
+  return (
+    definition.prompt.startsWith(TIDY_MEMORY_MARKER) ||
+    definition.prompt === LEGACY_TIDY_MEMORY_PROMPT
+  );
 }
 
 export function findTidyRoutine(

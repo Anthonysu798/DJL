@@ -83,12 +83,14 @@ const existing = (index: number): Definition => ({
   createdAt: `2026-11-30T10:00:${String(index).padStart(2, "0")}.000Z`,
 });
 
-const renderSection = () =>
+const renderSection = (bot: Bot = scout) =>
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <BotRoutinesSection bot={scout} />
+      <BotRoutinesSection bot={bot} />
     </QueryClientProvider>,
   );
+
+const FULL_ACCESS = "Scheduled full-access runs can make changes without per-step approval.";
 
 afterEach(async () => {
   await cleanup();
@@ -103,6 +105,8 @@ describe("BotRoutinesSection", () => {
     await renderSection();
     await page.getByRole("button", { name: "New routine" }).click();
     await page.getByRole("textbox", { name: "What should Scout do?" }).fill("Check the news");
+    // Scout asks before acting, so there is no full-access warning.
+    expect(page.getByText(FULL_ACCESS).elements()).toHaveLength(0);
     await page.getByRole("button", { name: "Add routine" }).click();
 
     // With no chat yet, the bot gets a real chat in its home for the routine to post into.
@@ -126,6 +130,7 @@ describe("BotRoutinesSection", () => {
       name: "Check the news",
       runtimeMode: "approval-required",
       schedule: { type: "daily", timeOfDay: "09:00" },
+      acknowledgedRisks: [],
     });
 
     const toggle = page.getByRole("switch", { name: "Check the news runs on schedule" });
@@ -159,5 +164,18 @@ describe("BotRoutinesSection", () => {
     await page.getByRole("button", { name: "Delete", exact: true }).click();
     await vi.waitFor(() => expect(api.automation.delete).toHaveBeenCalledWith({ id: "old-1" }));
     await expect.element(page.getByText("Routine 1", { exact: true })).not.toBeInTheDocument();
+  });
+
+  it("an auto bot's dialog warns about full access, and adding confirms it", async () => {
+    await renderSection({ ...scout, permission: "auto" });
+    await page.getByRole("button", { name: "New routine" }).click();
+    await expect.element(page.getByText(FULL_ACCESS)).toBeVisible();
+    await page.getByRole("textbox", { name: "What should Scout do?" }).fill("Water the plants");
+    await page.getByRole("button", { name: "Add routine" }).click();
+    await vi.waitFor(() => expect(api.automation.create).toHaveBeenCalledTimes(1));
+    expect(api.automation.create.mock.calls[0]![0]).toMatchObject({
+      runtimeMode: "full-access",
+      acknowledgedRisks: ["full-access"],
+    });
   });
 });

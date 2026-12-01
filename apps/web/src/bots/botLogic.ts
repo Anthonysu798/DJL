@@ -24,20 +24,27 @@ export type BotModelSelection = BotCreateInput["modelSelection"];
 
 export type BotThreadLike = Pick<
   SidebarThreadSummary,
-  "id" | "projectId" | "createdAt" | "updatedAt" | "latestUserMessageAt" | "archivedAt"
+  | "id"
+  | "projectId"
+  | "createdAt"
+  | "updatedAt"
+  | "latestUserMessageAt"
+  | "archivedAt"
+  | "worktreePath"
 >;
 
 const activityOf = (thread: BotThreadLike): string =>
   thread.latestUserMessageAt ?? thread.updatedAt ?? thread.createdAt;
 
-/** The bot's most recent unarchived chat itself, found in one pass. */
+/** The bot's most recent unarchived chat itself (that `accept` allows), found in one pass. */
 export function pickLatestBotThreadOf<T extends BotThreadLike>(
   threads: readonly T[],
   projectId: ProjectId,
+  accept: (thread: T) => boolean = () => true,
 ): T | null {
   let latest: T | null = null;
   for (const thread of threads) {
-    if (thread.projectId !== projectId || thread.archivedAt) continue;
+    if (thread.projectId !== projectId || thread.archivedAt || !accept(thread)) continue;
     if (!latest || activityOf(thread) > activityOf(latest)) latest = thread;
   }
   return latest;
@@ -48,6 +55,16 @@ export function pickLatestBotThread(
   projectId: ProjectId,
 ): ThreadId | null {
   return pickLatestBotThreadOf(threads, projectId)?.id ?? null;
+}
+
+/** The bot's most recent chat that works in its home, not in a worktree. */
+export function pickLatestLocalBotThread(
+  threads: readonly BotThreadLike[],
+  projectId: ProjectId,
+): ThreadId | null {
+  return (
+    pickLatestBotThreadOf(threads, projectId, (thread) => thread.worktreePath === null)?.id ?? null
+  );
 }
 
 export function orderBotsByActivity(
