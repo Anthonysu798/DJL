@@ -39,7 +39,9 @@ describe("classifyProviderFailure", () => {
       ),
     ).toBe("generic");
     expect(
-      classifyProviderFailure("C:\\Users\\me\\network-share\\socket-tools\\run.cmd exited with code 1"),
+      classifyProviderFailure(
+        "C:\\Users\\me\\network-share\\socket-tools\\run.cmd exited with code 1",
+      ),
     ).toBe("generic");
     expect(classifyProviderFailure("see https://example.com/network/timed-out for help")).toBe(
       "generic",

@@ -15,7 +15,8 @@ export type ProviderFailureKind =
 
 // File paths and links are not the failure's words: a folder named `lan-connection-x` must not
 // read as a network error. Matches URLs, POSIX absolute paths and Windows drive paths.
-const PATH_OR_URL_PATTERN = /\b[a-z][a-z0-9+.-]*:\/\/\S+|(?:\b[a-z]:)?(?:[\\/][^\s"'`()[\]{}<>]+)+/g;
+const PATH_OR_URL_PATTERN =
+  /\b[a-z][a-z0-9+.-]*:\/\/\S+|(?:\b[a-z]:)?(?:[\\/][^\s"'`()[\]{}<>]+)+/g;
 
 export function classifyProviderFailure(detail: string | null | undefined): ProviderFailureKind {
   const lowered = detail?.toLowerCase() ?? "";
