@@ -30,6 +30,6 @@ export default defineConfig([
   },
   {
     ...shared,
-    entry: ["src/computerStopPreload.ts", "src/commerce-preload.ts"],
+    entry: ["src/computerStopPreload.ts"],
   },
 ]);

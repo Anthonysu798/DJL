@@ -24,7 +24,10 @@ const lastAttemptAtMs = new Map<string, number>();
 async function refreshClaudeCli(homeDir: string, configDir?: string): Promise<void> {
   const env = buildClaudeProcessEnv(homeDir ? { homeDir } : undefined);
   // An extra account refreshes the login stored for its own config folder.
-  if (configDir) env.CLAUDE_CONFIG_DIR = configDir;
+  if (configDir) {
+    env.CLAUDE_CONFIG_DIR = configDir;
+    env.CLAUDE_SECURESTORAGE_CONFIG_DIR = configDir;
+  }
   const binary = await resolveClaudeExecutable("claude", env);
   // `claude auth status` refreshes a near-expiry token and writes it back to the Keychain.
   // It shares the process-wide lock with every other `claude auth status` caller.

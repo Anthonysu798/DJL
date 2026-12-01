@@ -27,14 +27,19 @@ Write to a scratch file, grouped as `### Added` / `### Fixed` / `### Changed`. S
 (test refactors, CI plumbing) unless behaviour changed. Five useful lines beat twenty mechanical
 ones. Never invent a change; if everything is internal, say "Maintenance and stability release."
 
+Then write the same notes in Simplified Chinese to a second file, grouped as `### 新增` /
+`### 修复` / `### 变更`, with features named as in `apps/web/src/i18n/locales/zh-Hans.json`. The
+Chinese changelog on slcor.com shows them, and `ship` refuses to tag without them. Use `###`
+headings only, with no `##` headings or `---` rules in either file.
+
 **2. Show the computed version, then ship.**
 
 ```bash
-bun run ship --dry-run --notes-file NOTES.md     # prints the version, tags nothing
-bun run ship --notes-file NOTES.md               # next patch
-bun run ship minor --notes-file NOTES.md         # next minor
-bun run ship major --notes-file NOTES.md         # next major
-bun run ship rc --notes-file NOTES.md            # next release candidate
+bun run ship --dry-run --notes-file NOTES.md --notes-zh-file NOTES.zh.md   # prints, tags nothing
+bun run ship --notes-file NOTES.md --notes-zh-file NOTES.zh.md             # next patch
+bun run ship minor --notes-file NOTES.md --notes-zh-file NOTES.zh.md       # next minor
+bun run ship major --notes-file NOTES.md --notes-zh-file NOTES.zh.md       # next major
+bun run ship rc --notes-file NOTES.md --notes-zh-file NOTES.zh.md          # next release candidate
 ```
 
 **3. Monitor, then hand off the approval.**

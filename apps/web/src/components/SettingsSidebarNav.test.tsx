@@ -127,6 +127,7 @@ describe("rankSettingsSearchEntries", () => {
       "notifications:desktop-notifications": "setting-desktop-notifications",
       "plugins:plugins": null,
       "behavior:assistant-output": "setting-assistant-output",
+      "behavior:next-message-suggestions": "setting-next-message-suggestions",
       "behavior:diff-line-wrapping": "setting-diff-line-wrapping",
       "behavior:delete-confirmation": "setting-delete-confirmation",
       "behavior:archive-confirmation": "setting-archive-confirmation",

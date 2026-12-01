@@ -2126,7 +2126,11 @@
       "switchNote": "Les nouvelles discussions utilisent le compte marqué Utilisé. Celles déjà commencées gardent leur compte.",
       "usageUnavailable": "Utilisation indisponible pour le moment",
       "autoSwitch": "Changer de compte automatiquement",
-      "autoSwitchHint": "Quand le compte d'une discussion atteint sa limite de 5 heures ou hebdomadaire, DJL continue sur le compte connecté qui a le plus d'utilisation restante et l'indique dans la discussion."
+      "autoSwitchHint": "Quand le compte d'une discussion atteint sa limite de 5 heures ou hebdomadaire, DJL continue sur le compte connecté qui a le plus d'utilisation restante et l'indique dans la discussion.",
+      "sameLogin": "Même connexion que {{name}}",
+      "sameLoginHint": "Ce compte est de nouveau connecté en tant que {{name}}, d'où la même utilisation. Déconnectez-vous de {{site}} dans votre navigateur, puis reconnectez ce compte.",
+      "signInOtherAccountHint": "Votre navigateur se connecte avec le compte {{site}} déjà ouvert. Pour ajouter un autre compte, déconnectez-vous d'abord de {{site}} ou ouvrez le lien dans une fenêtre privée.",
+      "idleUsage": "Connecté. L'utilisation s'affichera après la prochaine discussion de ce compte."
     },
     "appearance": {
       "baseFontSize": {
@@ -3018,6 +3022,44 @@
         },
         "limits": "Un portable se met en veille quand son écran est rabattu, et un ordinateur en veille ne peut pas être réveillé depuis le téléphone.",
         "saveFailed": "Impossible d’enregistrer ce réglage."
+      },
+      "mode": {
+        "title": "Connexion du téléphone",
+        "description": "Choisissez Relais DJL pour joindre cet ordinateur de n'importe où, ou LAN pour vous connecter directement sans passer par le serveur de DJL.",
+        "relay": {
+          "label": "Relais DJL",
+          "hint": "Fonctionne de n'importe où via le serveur relais de DJL. Les discussions sont chiffrées de bout en bout."
+        },
+        "lan": {
+          "label": "Réseau local (LAN)",
+          "hint": "Le téléphone doit être sur ce Wi-Fi ou connecté via Tailscale. Aucun compte requis."
+        }
+      },
+      "lan": {
+        "addressLabel": "Adresse de cet ordinateur",
+        "addressHint": "Le téléphone doit pouvoir joindre cette adresse via Tailscale ou le Wi-Fi. Après un changement de mode ou d'adresse, scannez à nouveau depuis votre téléphone.",
+        "tailscale": "Tailscale",
+        "rescan": "Rechercher à nouveau les adresses",
+        "noAddress": "Aucune adresse réseau trouvée. Connectez-vous au Wi-Fi ou activez Tailscale, puis recherchez à nouveau.",
+        "wifiOnly": "Cette adresse Wi-Fi ne fonctionne que sur ce réseau. Choisissez l'adresse Tailscale pour utiliser DJL de n'importe où.",
+        "pasteHint": "Ou copiez le code d'appairage et collez-le dans l'app DJL sur le téléphone.",
+        "copyCode": "Copier le code d'appairage",
+        "securityNote": "Votre téléphone se connecte directement à cet ordinateur, sans relais. Les discussions sont chiffrées de bout en bout."
+      },
+      "tailscale": {
+        "title": "Utilisez DJL partout avec Tailscale",
+        "description": "Une adresse Wi-Fi ne fonctionne qu'à la maison. Tailscale donne à cet ordinateur une adresse que votre téléphone peut joindre de n'importe où, gratuitement pour un usage personnel.",
+        "computerStep": "Sur cet ordinateur",
+        "computerMissing": "Tailscale n'est pas installé.",
+        "computerInstalled": "Installé. Ouvrez Tailscale et connectez-vous.",
+        "install": "Installer Tailscale",
+        "open": "Ouvrir Tailscale",
+        "phoneStep": "Sur votre téléphone",
+        "phoneHint": "Installez Tailscale depuis l'App Store ou Google Play, puis connectez-vous au même compte.",
+        "phoneChina": "Tailscale n'est pas disponible sur l'App Store en Chine continentale.",
+        "autoStep": "DJL s'occupe du reste",
+        "autoHint": "Dès que cet ordinateur est connecté à Tailscale, DJL passe à son adresse Tailscale et crée un nouveau code QR. Scannez-le avec DJL sur votre téléphone.",
+        "waiting": "En attente de Tailscale sur cet ordinateur…"
       }
     },
     "route": {
@@ -3094,7 +3136,10 @@
         "terminalCloseConfirmation": {
           "description": "Demande confirmation avant de fermer un onglet de terminal et d’effacer son historique."
         },
-        "toggleAriaLabel": "Activer ou désactiver {{setting}}"
+        "toggleAriaLabel": "Activer ou désactiver {{setting}}",
+        "nextMessageSuggestions": {
+          "description": "Une fois une réponse terminée, affiche dans le champ vide une proposition de message suivant. Appuyez sur Tab pour l’insérer comme brouillon modifiable avant l’envoi."
+        }
       },
       "changedSettings": {
         "chatsSection": "Section Discussions",
@@ -3449,6 +3494,10 @@
           "git-writing-model": {
             "keywords": "messages commit titres PR branches",
             "title": "Modèle de rédaction Git"
+          },
+          "next-message-suggestions": {
+            "keywords": "suggestion message suivant prédiction tab",
+            "title": "Afficher des suggestions"
           },
           "terminal-close-confirmation": {
             "keywords": "demander onglet terminal historique",
@@ -4868,9 +4917,6 @@
         "deleteWorkspace": "Supprimer l'espace de travail",
         "kanban": "Espaces de travail",
         "marketing": "Studio marketing",
-        "shop": "Boutique",
-        "shopWindow": "Fenêtre séparée ↗",
-        "shopOpenFailed": "Impossible d’ouvrir la boutique. Autorisez les fenêtres contextuelles et réessayez.",
         "newTask": "Nouvelle tâche",
         "newThread": "Nouveau fil",
         "newWorkspace": "Nouvel espace de travail",

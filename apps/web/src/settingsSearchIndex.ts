@@ -60,6 +60,7 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
   row("notifications:desktop-notifications", "notifications", "desktop-notifications"),
   row("remote:remote-access", "remote", "remote-access"),
   row("behavior:assistant-output", "behavior", "assistant-output"),
+  row("behavior:next-message-suggestions", "behavior", "next-message-suggestions"),
   row("behavior:diff-line-wrapping", "behavior", "diff-line-wrapping"),
   row("behavior:delete-confirmation", "behavior", "delete-confirmation"),
   row("behavior:archive-confirmation", "behavior", "archive-confirmation"),

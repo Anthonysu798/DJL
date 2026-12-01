@@ -1,0 +1,1344 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-29T15:05:10+00:00",
+  "title": "Design System: DJL",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#f7f7f4",
+        "purpose": "Page and nav ground; label colour on the dark pill.",
+        "tonalRamp": [
+          "oklch(15.0% 0.001 106.5)",
+          "oklch(26.4% 0.002 106.5)",
+          "oklch(37.9% 0.003 106.5)",
+          "oklch(49.3% 0.004 106.5)",
+          "oklch(60.7% 0.004 106.5)",
+          "oklch(72.1% 0.003 106.5)",
+          "oklch(83.6% 0.002 106.5)",
+          "oklch(95.0% 0.001 106.5)"
+        ]
+      },
+      "paper-sunk": {
+        "role": "neutral",
+        "displayName": "Sunk Paper",
+        "canonical": "#efeee8",
+        "purpose": "Recessed tray behind feature blocks, grid cards and release cards.",
+        "tonalRamp": [
+          "oklch(15.0% 0.002 98.9)",
+          "oklch(26.4% 0.004 98.9)",
+          "oklch(37.9% 0.006 98.9)",
+          "oklch(49.3% 0.007 98.9)",
+          "oklch(60.7% 0.007 98.9)",
+          "oklch(72.1% 0.006 98.9)",
+          "oklch(83.6% 0.004 98.9)",
+          "oklch(95.0% 0.002 98.9)"
+        ]
+      },
+      "paper-sunk-hover": {
+        "role": "neutral",
+        "displayName": "Sunk Paper Hover",
+        "canonical": "#e8e7e0",
+        "purpose": "Hover fill for release cards.",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 100.0)",
+          "oklch(26.4% 0.005 100.0)",
+          "oklch(37.9% 0.006 100.0)",
+          "oklch(49.3% 0.008 100.0)",
+          "oklch(60.7% 0.008 100.0)",
+          "oklch(72.1% 0.006 100.0)",
+          "oklch(83.6% 0.005 100.0)",
+          "oklch(95.0% 0.003 100.0)"
+        ]
+      },
+      "card": {
+        "role": "neutral",
+        "displayName": "Card White",
+        "canonical": "#ffffff",
+        "purpose": "App window bodies and the light pill button.",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 89.9)",
+          "oklch(26.4% 0.000 89.9)",
+          "oklch(37.9% 0.000 89.9)",
+          "oklch(49.3% 0.000 89.9)",
+          "oklch(60.7% 0.000 89.9)",
+          "oklch(72.1% 0.000 89.9)",
+          "oklch(83.6% 0.000 89.9)",
+          "oklch(95.0% 0.000 89.9)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#26251e",
+        "purpose": "Headings, body text and the primary pill.",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 100.5)",
+          "oklch(26.4% 0.006 100.5)",
+          "oklch(37.9% 0.009 100.5)",
+          "oklch(49.3% 0.011 100.5)",
+          "oklch(60.7% 0.011 100.5)",
+          "oklch(72.1% 0.009 100.5)",
+          "oklch(83.6% 0.006 100.5)",
+          "oklch(95.0% 0.003 100.5)"
+        ]
+      },
+      "ink-hover": {
+        "role": "neutral",
+        "displayName": "Ink Hover",
+        "canonical": "#3b3a32",
+        "purpose": "Primary pill hover.",
+        "tonalRamp": [
+          "oklch(15.0% 0.004 101.2)",
+          "oklch(26.4% 0.007 101.2)",
+          "oklch(37.9% 0.009 101.2)",
+          "oklch(49.3% 0.012 101.2)",
+          "oklch(60.7% 0.012 101.2)",
+          "oklch(72.1% 0.009 101.2)",
+          "oklch(83.6% 0.007 101.2)",
+          "oklch(95.0% 0.004 101.2)"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Ink 2",
+        "canonical": "#5d5c55",
+        "purpose": "Continuation text: subs, bodies, nav links, footer.",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 100.2)",
+          "oklch(26.4% 0.005 100.2)",
+          "oklch(37.9% 0.008 100.2)",
+          "oklch(49.3% 0.010 100.2)",
+          "oklch(60.7% 0.010 100.2)",
+          "oklch(72.1% 0.008 100.2)",
+          "oklch(83.6% 0.005 100.2)",
+          "oklch(95.0% 0.003 100.2)"
+        ]
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Ink 3",
+        "canonical": "#66655d",
+        "purpose": "Quietest text: fact line, notes, dates, 'and N more', window titles, mirror lead-in.",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 101.0)",
+          "oklch(26.4% 0.006 101.0)",
+          "oklch(37.9% 0.009 101.0)",
+          "oklch(49.3% 0.011 101.0)",
+          "oklch(60.7% 0.011 101.0)",
+          "oklch(72.1% 0.009 101.0)",
+          "oklch(83.6% 0.006 101.0)",
+          "oklch(95.0% 0.003 101.0)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "#e2e1da",
+        "purpose": "Nav, FAQ and footer hairlines.",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 100.0)",
+          "oklch(26.4% 0.005 100.0)",
+          "oklch(37.9% 0.007 100.0)",
+          "oklch(49.3% 0.008 100.0)",
+          "oklch(60.7% 0.008 100.0)",
+          "oklch(72.1% 0.007 100.0)",
+          "oklch(83.6% 0.005 100.0)",
+          "oklch(95.0% 0.003 100.0)"
+        ]
+      },
+      "line-2": {
+        "role": "neutral",
+        "displayName": "Line 2",
+        "canonical": "#d3d2ca",
+        "purpose": "Pill and version-tag borders, mirror underline.",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 100.8)",
+          "oklch(26.4% 0.005 100.8)",
+          "oklch(37.9% 0.008 100.8)",
+          "oklch(49.3% 0.010 100.8)",
+          "oklch(60.7% 0.010 100.8)",
+          "oklch(72.1% 0.008 100.8)",
+          "oklch(83.6% 0.005 100.8)",
+          "oklch(95.0% 0.003 100.8)"
+        ]
+      },
+      "ember": {
+        "role": "primary",
+        "displayName": "Ember",
+        "canonical": "#b23c0a",
+        "purpose": "The one accent: links, focus ring, live state.",
+        "tonalRamp": [
+          "oklch(15.0% 0.044 38.8)",
+          "oklch(26.4% 0.078 38.8)",
+          "oklch(37.9% 0.112 38.8)",
+          "oklch(49.3% 0.145 38.8)",
+          "oklch(60.7% 0.145 38.8)",
+          "oklch(72.1% 0.112 38.8)",
+          "oklch(83.6% 0.078 38.8)",
+          "oklch(95.0% 0.044 38.8)"
+        ]
+      },
+      "ember-selection": {
+        "role": "primary",
+        "displayName": "Ember Selection",
+        "canonical": "#f3d7c4",
+        "purpose": "Text-selection background.",
+        "tonalRamp": [
+          "oklch(15.0% 0.011 56.3)",
+          "oklch(26.4% 0.019 56.3)",
+          "oklch(37.9% 0.028 56.3)",
+          "oklch(49.3% 0.036 56.3)",
+          "oklch(60.7% 0.036 56.3)",
+          "oklch(72.1% 0.028 56.3)",
+          "oklch(83.6% 0.019 56.3)",
+          "oklch(95.0% 0.011 56.3)"
+        ]
+      },
+      "ok": {
+        "role": "neutral",
+        "displayName": "Signal OK",
+        "canonical": "#15803d",
+        "purpose": "Installed / default status inside product UI.",
+        "tonalRamp": [
+          "oklch(15.0% 0.037 150.1)",
+          "oklch(26.4% 0.066 150.1)",
+          "oklch(37.9% 0.094 150.1)",
+          "oklch(49.3% 0.123 150.1)",
+          "oklch(60.7% 0.123 150.1)",
+          "oklch(72.1% 0.094 150.1)",
+          "oklch(83.6% 0.066 150.1)",
+          "oklch(95.0% 0.037 150.1)"
+        ]
+      },
+      "warn": {
+        "role": "neutral",
+        "displayName": "Signal Warn",
+        "canonical": "#b42318",
+        "purpose": "Usage-limit status inside product UI.",
+        "tonalRamp": [
+          "oklch(15.0% 0.050 29.5)",
+          "oklch(26.4% 0.087 29.5)",
+          "oklch(37.9% 0.125 29.5)",
+          "oklch(49.3% 0.163 29.5)",
+          "oklch(60.7% 0.163 29.5)",
+          "oklch(72.1% 0.125 29.5)",
+          "oklch(83.6% 0.087 29.5)",
+          "oklch(95.0% 0.050 29.5)"
+        ]
+      },
+      "art-ground": {
+        "role": "tertiary",
+        "displayName": "Art Ground",
+        "canonical": "#e6e1d8",
+        "purpose": "Painterly panel fallback base.",
+        "tonalRamp": [
+          "oklch(15.0% 0.004 82.4)",
+          "oklch(26.4% 0.006 82.4)",
+          "oklch(37.9% 0.009 82.4)",
+          "oklch(49.3% 0.012 82.4)",
+          "oklch(60.7% 0.012 82.4)",
+          "oklch(72.1% 0.009 82.4)",
+          "oklch(83.6% 0.006 82.4)",
+          "oklch(95.0% 0.004 82.4)"
+        ]
+      },
+      "dusk": {
+        "role": "tertiary",
+        "displayName": "Dusk",
+        "canonical": "#e8e0d6",
+        "purpose": "Painterly panel tone: base colour.",
+        "tonalRamp": [
+          "oklch(15.0% 0.004 73.7)",
+          "oklch(26.4% 0.008 73.7)",
+          "oklch(37.9% 0.011 73.7)",
+          "oklch(49.3% 0.014 73.7)",
+          "oklch(60.7% 0.014 73.7)",
+          "oklch(72.1% 0.011 73.7)",
+          "oklch(83.6% 0.008 73.7)",
+          "oklch(95.0% 0.004 73.7)"
+        ]
+      },
+      "dusk-peach": {
+        "role": "tertiary",
+        "displayName": "Dusk Peach",
+        "canonical": "#f2d6c2",
+        "purpose": "Painterly panel tone: radial colour field.",
+        "tonalRamp": [
+          "oklch(15.0% 0.011 57.7)",
+          "oklch(26.4% 0.020 57.7)",
+          "oklch(37.9% 0.028 57.7)",
+          "oklch(49.3% 0.037 57.7)",
+          "oklch(60.7% 0.037 57.7)",
+          "oklch(72.1% 0.028 57.7)",
+          "oklch(83.6% 0.020 57.7)",
+          "oklch(95.0% 0.011 57.7)"
+        ]
+      },
+      "dusk-lilac": {
+        "role": "tertiary",
+        "displayName": "Dusk Lilac",
+        "canonical": "#dccbe5",
+        "purpose": "Painterly panel tone: radial colour field.",
+        "tonalRamp": [
+          "oklch(15.0% 0.011 314.1)",
+          "oklch(26.4% 0.019 314.1)",
+          "oklch(37.9% 0.027 314.1)",
+          "oklch(49.3% 0.036 314.1)",
+          "oklch(60.7% 0.036 314.1)",
+          "oklch(72.1% 0.027 314.1)",
+          "oklch(83.6% 0.019 314.1)",
+          "oklch(95.0% 0.011 314.1)"
+        ]
+      },
+      "dusk-blue": {
+        "role": "tertiary",
+        "displayName": "Dusk Blue",
+        "canonical": "#bfcbdc",
+        "purpose": "Painterly panel tone: radial colour field.",
+        "tonalRamp": [
+          "oklch(15.0% 0.007 257.0)",
+          "oklch(26.4% 0.013 257.0)",
+          "oklch(37.9% 0.019 257.0)",
+          "oklch(49.3% 0.024 257.0)",
+          "oklch(60.7% 0.024 257.0)",
+          "oklch(72.1% 0.019 257.0)",
+          "oklch(83.6% 0.013 257.0)",
+          "oklch(95.0% 0.007 257.0)"
+        ]
+      },
+      "dusk-sand": {
+        "role": "tertiary",
+        "displayName": "Dusk Sand",
+        "canonical": "#e7d2b8",
+        "purpose": "Painterly panel tone: radial colour field.",
+        "tonalRamp": [
+          "oklch(15.0% 0.011 73.1)",
+          "oklch(26.4% 0.020 73.1)",
+          "oklch(37.9% 0.029 73.1)",
+          "oklch(49.3% 0.038 73.1)",
+          "oklch(60.7% 0.038 73.1)",
+          "oklch(72.1% 0.029 73.1)",
+          "oklch(83.6% 0.020 73.1)",
+          "oklch(95.0% 0.011 73.1)"
+        ]
+      },
+      "sage": {
+        "role": "tertiary",
+        "displayName": "Sage",
+        "canonical": "#dfe2d6",
+        "purpose": "Painterly panel tone: base colour.",
+        "tonalRamp": [
+          "oklch(15.0% 0.004 118.1)",
+          "oklch(26.4% 0.008 118.1)",
+          "oklch(37.9% 0.011 118.1)",
+          "oklch(49.3% 0.015 118.1)",
+          "oklch(60.7% 0.015 118.1)",
+          "oklch(72.1% 0.011 118.1)",
+          "oklch(83.6% 0.008 118.1)",
+          "oklch(95.0% 0.004 118.1)"
+        ]
+      },
+      "sage-leaf": {
+        "role": "tertiary",
+        "displayName": "Sage Leaf",
+        "canonical": "#dfe7d3",
+        "purpose": "Painterly panel tone: radial colour field.",
+        "tonalRamp": [
+          "oklch(15.0% 0.008 124.8)",
+          "oklch(26.4% 0.013 124.8)",
+          "oklch(37.9% 0.019 124.8)",
+          "oklch(49.3% 0.025 124.8)",
+          "oklch(60.7% 0.025 124.8)",
+          "oklch(72.1% 0.019 124.8)",
+          "oklch(83.6% 0.013 124.8)",
+          "oklch(95.0% 0.008 124.8)"
+        ]
+      },
+      "sage-moss": {
+        "role": "tertiary",
+        "displayName": "Sage Moss",
+        "canonical": "#c7d5c3",
+        "purpose": "Painterly panel tone: radial colour field.",
+        "tonalRamp": [
+          "oklch(15.0% 0.008 138.7)",
+          "oklch(26.4% 0.014 138.7)",
+          "oklch(37.9% 0.020 138.7)",
+          "oklch(49.3% 0.026 138.7)",
+          "oklch(60.7% 0.026 138.7)",
+          "oklch(72.1% 0.020 138.7)",
+          "oklch(83.6% 0.014 138.7)",
+          "oklch(95.0% 0.008 138.7)"
+        ]
+      },
+      "sage-straw": {
+        "role": "tertiary",
+        "displayName": "Sage Straw",
+        "canonical": "#eee3c9",
+        "purpose": "Painterly panel tone: radial colour field.",
+        "tonalRamp": [
+          "oklch(15.0% 0.010 87.8)",
+          "oklch(26.4% 0.018 87.8)",
+          "oklch(37.9% 0.025 87.8)",
+          "oklch(49.3% 0.033 87.8)",
+          "oklch(60.7% 0.033 87.8)",
+          "oklch(72.1% 0.025 87.8)",
+          "oklch(83.6% 0.018 87.8)",
+          "oklch(95.0% 0.010 87.8)"
+        ]
+      },
+      "mist": {
+        "role": "tertiary",
+        "displayName": "Mist",
+        "canonical": "#dde2e7",
+        "purpose": "Painterly panel tone: base colour.",
+        "tonalRamp": [
+          "oklch(15.0% 0.002 247.9)",
+          "oklch(26.4% 0.004 247.9)",
+          "oklch(37.9% 0.006 247.9)",
+          "oklch(49.3% 0.008 247.9)",
+          "oklch(60.7% 0.008 247.9)",
+          "oklch(72.1% 0.006 247.9)",
+          "oklch(83.6% 0.004 247.9)",
+          "oklch(95.0% 0.002 247.9)"
+        ]
+      },
+      "mist-frost": {
+        "role": "tertiary",
+        "displayName": "Mist Frost",
+        "canonical": "#e3e9ef",
+        "purpose": "Painterly panel tone: radial colour field.",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 247.9)",
+          "oklch(26.4% 0.005 247.9)",
+          "oklch(37.9% 0.007 247.9)",
+          "oklch(49.3% 0.009 247.9)",
+          "oklch(60.7% 0.009 247.9)",
+          "oklch(72.1% 0.007 247.9)",
+          "oklch(83.6% 0.005 247.9)",
+          "oklch(95.0% 0.003 247.9)"
+        ]
+      },
+      "mist-slate": {
+        "role": "tertiary",
+        "displayName": "Mist Slate",
+        "canonical": "#c9d4df",
+        "purpose": "Painterly panel tone: radial colour field.",
+        "tonalRamp": [
+          "oklch(15.0% 0.005 248.1)",
+          "oklch(26.4% 0.009 248.1)",
+          "oklch(37.9% 0.013 248.1)",
+          "oklch(49.3% 0.017 248.1)",
+          "oklch(60.7% 0.017 248.1)",
+          "oklch(72.1% 0.013 248.1)",
+          "oklch(83.6% 0.009 248.1)",
+          "oklch(95.0% 0.005 248.1)"
+        ]
+      },
+      "mist-heather": {
+        "role": "tertiary",
+        "displayName": "Mist Heather",
+        "canonical": "#d9d3e3",
+        "purpose": "Painterly panel tone: radial colour field.",
+        "tonalRamp": [
+          "oklch(15.0% 0.006 302.9)",
+          "oklch(26.4% 0.011 302.9)",
+          "oklch(37.9% 0.016 302.9)",
+          "oklch(49.3% 0.020 302.9)",
+          "oklch(60.7% 0.020 302.9)",
+          "oklch(72.1% 0.016 302.9)",
+          "oklch(83.6% 0.011 302.9)",
+          "oklch(95.0% 0.006 302.9)"
+        ]
+      },
+      "clay": {
+        "role": "tertiary",
+        "displayName": "Clay",
+        "canonical": "#e8ddd1",
+        "purpose": "Painterly panel tone: base colour.",
+        "tonalRamp": [
+          "oklch(15.0% 0.006 70.0)",
+          "oklch(26.4% 0.010 70.0)",
+          "oklch(37.9% 0.014 70.0)",
+          "oklch(49.3% 0.018 70.0)",
+          "oklch(60.7% 0.018 70.0)",
+          "oklch(72.1% 0.014 70.0)",
+          "oklch(83.6% 0.010 70.0)",
+          "oklch(95.0% 0.006 70.0)"
+        ]
+      },
+      "clay-blush": {
+        "role": "tertiary",
+        "displayName": "Clay Blush",
+        "canonical": "#efd9c7",
+        "purpose": "Painterly panel tone: radial colour field.",
+        "tonalRamp": [
+          "oklch(15.0% 0.009 61.7)",
+          "oklch(26.4% 0.017 61.7)",
+          "oklch(37.9% 0.024 61.7)",
+          "oklch(49.3% 0.031 61.7)",
+          "oklch(60.7% 0.031 61.7)",
+          "oklch(72.1% 0.024 61.7)",
+          "oklch(83.6% 0.017 61.7)",
+          "oklch(95.0% 0.009 61.7)"
+        ]
+      },
+      "clay-linen": {
+        "role": "tertiary",
+        "displayName": "Clay Linen",
+        "canonical": "#e6dccd",
+        "purpose": "Painterly panel tone: radial colour field.",
+        "tonalRamp": [
+          "oklch(15.0% 0.006 78.2)",
+          "oklch(26.4% 0.011 78.2)",
+          "oklch(37.9% 0.016 78.2)",
+          "oklch(49.3% 0.021 78.2)",
+          "oklch(60.7% 0.021 78.2)",
+          "oklch(72.1% 0.016 78.2)",
+          "oklch(83.6% 0.011 78.2)",
+          "oklch(95.0% 0.006 78.2)"
+        ]
+      },
+      "clay-terracotta": {
+        "role": "tertiary",
+        "displayName": "Clay Terracotta",
+        "canonical": "#d8bfad",
+        "purpose": "Painterly panel tone: radial colour field.",
+        "tonalRamp": [
+          "oklch(15.0% 0.010 57.9)",
+          "oklch(26.4% 0.018 57.9)",
+          "oklch(37.9% 0.026 57.9)",
+          "oklch(49.3% 0.034 57.9)",
+          "oklch(60.7% 0.034 57.9)",
+          "oklch(72.1% 0.026 57.9)",
+          "oklch(83.6% 0.018 57.9)",
+          "oklch(95.0% 0.010 57.9)"
+        ]
+      },
+      "stone": {
+        "role": "tertiary",
+        "displayName": "Stone",
+        "canonical": "#e1ddd5",
+        "purpose": "Painterly panel tone: base colour.",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 84.6)",
+          "oklch(26.4% 0.006 84.6)",
+          "oklch(37.9% 0.008 84.6)",
+          "oklch(49.3% 0.010 84.6)",
+          "oklch(60.7% 0.010 84.6)",
+          "oklch(72.1% 0.008 84.6)",
+          "oklch(83.6% 0.006 84.6)",
+          "oklch(95.0% 0.003 84.6)"
+        ]
+      },
+      "stone-chalk": {
+        "role": "tertiary",
+        "displayName": "Stone Chalk",
+        "canonical": "#ece9e2",
+        "purpose": "Painterly panel tone: radial colour field.",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 87.5)",
+          "oklch(26.4% 0.005 87.5)",
+          "oklch(37.9% 0.007 87.5)",
+          "oklch(49.3% 0.009 87.5)",
+          "oklch(60.7% 0.009 87.5)",
+          "oklch(72.1% 0.007 87.5)",
+          "oklch(83.6% 0.005 87.5)",
+          "oklch(95.0% 0.003 87.5)"
+        ]
+      },
+      "stone-pebble": {
+        "role": "tertiary",
+        "displayName": "Stone Pebble",
+        "canonical": "#d6d1c7",
+        "purpose": "Painterly panel tone: radial colour field.",
+        "tonalRamp": [
+          "oklch(15.0% 0.004 84.6)",
+          "oklch(26.4% 0.007 84.6)",
+          "oklch(37.9% 0.010 84.6)",
+          "oklch(49.3% 0.013 84.6)",
+          "oklch(60.7% 0.013 84.6)",
+          "oklch(72.1% 0.010 84.6)",
+          "oklch(83.6% 0.007 84.6)",
+          "oklch(95.0% 0.004 84.6)"
+        ]
+      },
+      "window-bar": {
+        "role": "neutral",
+        "displayName": "Window Bar",
+        "canonical": "#fafaf9",
+        "purpose": "Product UI / device chrome colour inside app windows.",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 106.4)",
+          "oklch(26.4% 0.001 106.4)",
+          "oklch(37.9% 0.001 106.4)",
+          "oklch(49.3% 0.001 106.4)",
+          "oklch(60.7% 0.001 106.4)",
+          "oklch(72.1% 0.001 106.4)",
+          "oklch(83.6% 0.001 106.4)",
+          "oklch(95.0% 0.000 106.4)"
+        ]
+      },
+      "window-bar-line": {
+        "role": "neutral",
+        "displayName": "Window Bar Line",
+        "canonical": "#ececea",
+        "purpose": "Product UI / device chrome colour inside app windows.",
+        "tonalRamp": [
+          "oklch(15.0% 0.001 106.5)",
+          "oklch(26.4% 0.001 106.5)",
+          "oklch(37.9% 0.002 106.5)",
+          "oklch(49.3% 0.002 106.5)",
+          "oklch(60.7% 0.002 106.5)",
+          "oklch(72.1% 0.002 106.5)",
+          "oklch(83.6% 0.001 106.5)",
+          "oklch(95.0% 0.001 106.5)"
+        ]
+      },
+      "traffic-red": {
+        "role": "neutral",
+        "displayName": "Traffic Red",
+        "canonical": "#ff5f57",
+        "purpose": "Product UI / device chrome colour inside app windows.",
+        "tonalRamp": [
+          "oklch(15.0% 0.054 26.4)",
+          "oklch(26.4% 0.094 26.4)",
+          "oklch(37.9% 0.135 26.4)",
+          "oklch(49.3% 0.176 26.4)",
+          "oklch(60.7% 0.176 26.4)",
+          "oklch(72.1% 0.135 26.4)",
+          "oklch(83.6% 0.094 26.4)",
+          "oklch(95.0% 0.054 26.4)"
+        ]
+      },
+      "traffic-amber": {
+        "role": "neutral",
+        "displayName": "Traffic Amber",
+        "canonical": "#febc2e",
+        "purpose": "Product UI / device chrome colour inside app windows.",
+        "tonalRamp": [
+          "oklch(15.0% 0.044 80.9)",
+          "oklch(26.4% 0.077 80.9)",
+          "oklch(37.9% 0.111 80.9)",
+          "oklch(49.3% 0.144 80.9)",
+          "oklch(60.7% 0.144 80.9)",
+          "oklch(72.1% 0.111 80.9)",
+          "oklch(83.6% 0.077 80.9)",
+          "oklch(95.0% 0.044 80.9)"
+        ]
+      },
+      "traffic-green": {
+        "role": "neutral",
+        "displayName": "Traffic Green",
+        "canonical": "#28c840",
+        "purpose": "Product UI / device chrome colour inside app windows.",
+        "tonalRamp": [
+          "oklch(15.0% 0.059 144.7)",
+          "oklch(26.4% 0.104 144.7)",
+          "oklch(37.9% 0.150 144.7)",
+          "oklch(49.3% 0.195 144.7)",
+          "oklch(60.7% 0.195 144.7)",
+          "oklch(72.1% 0.150 144.7)",
+          "oklch(83.6% 0.104 144.7)",
+          "oklch(95.0% 0.059 144.7)"
+        ]
+      },
+      "ui-text": {
+        "role": "neutral",
+        "displayName": "Ui Text",
+        "canonical": "#141414",
+        "purpose": "Product UI / device chrome colour inside app windows.",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 89.9)",
+          "oklch(26.4% 0.000 89.9)",
+          "oklch(37.9% 0.000 89.9)",
+          "oklch(49.3% 0.000 89.9)",
+          "oklch(60.7% 0.000 89.9)",
+          "oklch(72.1% 0.000 89.9)",
+          "oklch(83.6% 0.000 89.9)",
+          "oklch(95.0% 0.000 89.9)"
+        ]
+      },
+      "ui-mute": {
+        "role": "neutral",
+        "displayName": "Ui Mute",
+        "canonical": "#5c5c5c",
+        "purpose": "Product UI / device chrome colour inside app windows.",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 89.9)",
+          "oklch(26.4% 0.000 89.9)",
+          "oklch(37.9% 0.000 89.9)",
+          "oklch(49.3% 0.000 89.9)",
+          "oklch(60.7% 0.000 89.9)",
+          "oklch(72.1% 0.000 89.9)",
+          "oklch(83.6% 0.000 89.9)",
+          "oklch(95.0% 0.000 89.9)"
+        ]
+      },
+      "ui-line": {
+        "role": "neutral",
+        "displayName": "Ui Line",
+        "canonical": "#e7e7e8",
+        "purpose": "Product UI / device chrome colour inside app windows.",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 286.4)",
+          "oklch(26.4% 0.001 286.4)",
+          "oklch(37.9% 0.001 286.4)",
+          "oklch(49.3% 0.001 286.4)",
+          "oklch(60.7% 0.001 286.4)",
+          "oklch(72.1% 0.001 286.4)",
+          "oklch(83.6% 0.001 286.4)",
+          "oklch(95.0% 0.000 286.4)"
+        ]
+      },
+      "ui-soft": {
+        "role": "neutral",
+        "displayName": "Ui Soft",
+        "canonical": "#f4f4f5",
+        "purpose": "Product UI / device chrome colour inside app windows.",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 286.4)",
+          "oklch(26.4% 0.001 286.4)",
+          "oklch(37.9% 0.001 286.4)",
+          "oklch(49.3% 0.001 286.4)",
+          "oklch(60.7% 0.001 286.4)",
+          "oklch(72.1% 0.001 286.4)",
+          "oklch(83.6% 0.001 286.4)",
+          "oklch(95.0% 0.000 286.4)"
+        ]
+      },
+      "ui-sidebar": {
+        "role": "neutral",
+        "displayName": "Ui Sidebar",
+        "canonical": "#f7f7f8",
+        "purpose": "Product UI / device chrome colour inside app windows.",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 286.4)",
+          "oklch(26.4% 0.001 286.4)",
+          "oklch(37.9% 0.001 286.4)",
+          "oklch(49.3% 0.001 286.4)",
+          "oklch(60.7% 0.001 286.4)",
+          "oklch(72.1% 0.001 286.4)",
+          "oklch(83.6% 0.001 286.4)",
+          "oklch(95.0% 0.000 286.4)"
+        ]
+      },
+      "ui-footer": {
+        "role": "neutral",
+        "displayName": "Ui Footer",
+        "canonical": "#fafafa",
+        "purpose": "Product UI / device chrome colour inside app windows.",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 89.9)",
+          "oklch(26.4% 0.000 89.9)",
+          "oklch(37.9% 0.000 89.9)",
+          "oklch(49.3% 0.000 89.9)",
+          "oklch(60.7% 0.000 89.9)",
+          "oklch(72.1% 0.000 89.9)",
+          "oklch(83.6% 0.000 89.9)",
+          "oklch(95.0% 0.000 89.9)"
+        ]
+      },
+      "ui-white": {
+        "role": "neutral",
+        "displayName": "Ui White",
+        "canonical": "#ffffff",
+        "purpose": "Product UI / device chrome colour inside app windows.",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 89.9)",
+          "oklch(26.4% 0.000 89.9)",
+          "oklch(37.9% 0.000 89.9)",
+          "oklch(49.3% 0.000 89.9)",
+          "oklch(60.7% 0.000 89.9)",
+          "oklch(72.1% 0.000 89.9)",
+          "oklch(83.6% 0.000 89.9)",
+          "oklch(95.0% 0.000 89.9)"
+        ]
+      },
+      "ui-dim": {
+        "role": "neutral",
+        "displayName": "UI Dim",
+        "canonical": "#6b6b6b",
+        "purpose": "Quietest legible text in the hero app: side labels, menu titles, stage labels, placeholders.",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 89.9)",
+          "oklch(26.4% 0.000 89.9)",
+          "oklch(37.9% 0.000 89.9)",
+          "oklch(49.3% 0.000 89.9)",
+          "oklch(60.7% 0.000 89.9)",
+          "oklch(72.1% 0.000 89.9)",
+          "oklch(83.6% 0.000 89.9)",
+          "oklch(95.0% 0.000 89.9)"
+        ]
+      },
+      "ui-idle": {
+        "role": "neutral",
+        "displayName": "Ui Idle",
+        "canonical": "#b5b5b5",
+        "purpose": "Product UI / device chrome colour inside app windows.",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 89.9)",
+          "oklch(26.4% 0.000 89.9)",
+          "oklch(37.9% 0.000 89.9)",
+          "oklch(49.3% 0.000 89.9)",
+          "oklch(60.7% 0.000 89.9)",
+          "oklch(72.1% 0.000 89.9)",
+          "oklch(83.6% 0.000 89.9)",
+          "oklch(95.0% 0.000 89.9)"
+        ]
+      },
+      "ui-favourite": {
+        "role": "neutral",
+        "displayName": "Ui Favourite",
+        "canonical": "#d4a017",
+        "purpose": "Product UI / device chrome colour inside app windows.",
+        "tonalRamp": [
+          "oklch(15.0% 0.040 84.3)",
+          "oklch(26.4% 0.070 84.3)",
+          "oklch(37.9% 0.101 84.3)",
+          "oklch(49.3% 0.131 84.3)",
+          "oklch(60.7% 0.131 84.3)",
+          "oklch(72.1% 0.101 84.3)",
+          "oklch(83.6% 0.070 84.3)",
+          "oklch(95.0% 0.040 84.3)"
+        ]
+      },
+      "ui-badge-ember": {
+        "role": "neutral",
+        "displayName": "UI Badge Ember",
+        "canonical": "#a3470c",
+        "purpose": "Hero app 'new' model badge text on a 10% orange tint.",
+        "tonalRamp": [
+          "oklch(15.0% 0.037 46.3)",
+          "oklch(26.4% 0.066 46.3)",
+          "oklch(37.9% 0.094 46.3)",
+          "oklch(49.3% 0.123 46.3)",
+          "oklch(60.7% 0.123 46.3)",
+          "oklch(72.1% 0.094 46.3)",
+          "oklch(83.6% 0.066 46.3)",
+          "oklch(95.0% 0.037 46.3)"
+        ]
+      },
+      "ui-ok-soft": {
+        "role": "neutral",
+        "displayName": "Ui Ok Soft",
+        "canonical": "#e7f5ec",
+        "purpose": "Product UI / device chrome colour inside app windows.",
+        "tonalRamp": [
+          "oklch(15.0% 0.005 157.9)",
+          "oklch(26.4% 0.009 157.9)",
+          "oklch(37.9% 0.013 157.9)",
+          "oklch(49.3% 0.017 157.9)",
+          "oklch(60.7% 0.017 157.9)",
+          "oklch(72.1% 0.013 157.9)",
+          "oklch(83.6% 0.009 157.9)",
+          "oklch(95.0% 0.005 157.9)"
+        ]
+      },
+      "ui-warn-soft": {
+        "role": "neutral",
+        "displayName": "Ui Warn Soft",
+        "canonical": "#fdecea",
+        "purpose": "Product UI / device chrome colour inside app windows.",
+        "tonalRamp": [
+          "oklch(15.0% 0.005 25.6)",
+          "oklch(26.4% 0.009 25.6)",
+          "oklch(37.9% 0.013 25.6)",
+          "oklch(49.3% 0.017 25.6)",
+          "oklch(60.7% 0.017 25.6)",
+          "oklch(72.1% 0.013 25.6)",
+          "oklch(83.6% 0.009 25.6)",
+          "oklch(95.0% 0.005 25.6)"
+        ]
+      },
+      "ui-live": {
+        "role": "neutral",
+        "displayName": "Ui Live",
+        "canonical": "#22c55e",
+        "purpose": "Product UI / device chrome colour inside app windows.",
+        "tonalRamp": [
+          "oklch(15.0% 0.052 149.6)",
+          "oklch(26.4% 0.092 149.6)",
+          "oklch(37.9% 0.132 149.6)",
+          "oklch(49.3% 0.172 149.6)",
+          "oklch(60.7% 0.172 149.6)",
+          "oklch(72.1% 0.132 149.6)",
+          "oklch(83.6% 0.092 149.6)",
+          "oklch(95.0% 0.052 149.6)"
+        ]
+      },
+      "ui-toast-check": {
+        "role": "neutral",
+        "displayName": "Ui Toast Check",
+        "canonical": "#86efac",
+        "purpose": "Product UI / device chrome colour inside app windows.",
+        "tonalRamp": [
+          "oklch(15.0% 0.037 154.4)",
+          "oklch(26.4% 0.065 154.4)",
+          "oklch(37.9% 0.094 154.4)",
+          "oklch(49.3% 0.122 154.4)",
+          "oklch(60.7% 0.122 154.4)",
+          "oklch(72.1% 0.094 154.4)",
+          "oklch(83.6% 0.065 154.4)",
+          "oklch(95.0% 0.037 154.4)"
+        ]
+      },
+      "avatar-claude": {
+        "role": "neutral",
+        "displayName": "Avatar Claude",
+        "canonical": "#c96442",
+        "purpose": "Product UI / device chrome colour inside app windows.",
+        "tonalRamp": [
+          "oklch(15.0% 0.038 39.0)",
+          "oklch(26.4% 0.066 39.0)",
+          "oklch(37.9% 0.095 39.0)",
+          "oklch(49.3% 0.123 39.0)",
+          "oklch(60.7% 0.123 39.0)",
+          "oklch(72.1% 0.095 39.0)",
+          "oklch(83.6% 0.066 39.0)",
+          "oklch(95.0% 0.038 39.0)"
+        ]
+      },
+      "avatar-codex": {
+        "role": "neutral",
+        "displayName": "Avatar Codex",
+        "canonical": "#1f1f1f",
+        "purpose": "Product UI / device chrome colour inside app windows.",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 89.9)",
+          "oklch(26.4% 0.000 89.9)",
+          "oklch(37.9% 0.000 89.9)",
+          "oklch(49.3% 0.000 89.9)",
+          "oklch(60.7% 0.000 89.9)",
+          "oklch(72.1% 0.000 89.9)",
+          "oklch(83.6% 0.000 89.9)",
+          "oklch(95.0% 0.000 89.9)"
+        ]
+      },
+      "avatar-gemini": {
+        "role": "neutral",
+        "displayName": "Avatar Gemini",
+        "canonical": "#4f6bdc",
+        "purpose": "Product UI / device chrome colour inside app windows.",
+        "tonalRamp": [
+          "oklch(15.0% 0.048 269.6)",
+          "oklch(26.4% 0.084 269.6)",
+          "oklch(37.9% 0.120 269.6)",
+          "oklch(49.3% 0.157 269.6)",
+          "oklch(60.7% 0.157 269.6)",
+          "oklch(72.1% 0.120 269.6)",
+          "oklch(83.6% 0.084 269.6)",
+          "oklch(95.0% 0.048 269.6)"
+        ]
+      },
+      "phone-body": {
+        "role": "neutral",
+        "displayName": "Phone Body",
+        "canonical": "#1c1c1e",
+        "purpose": "Product UI / device chrome colour inside app windows.",
+        "tonalRamp": [
+          "oklch(15.0% 0.001 286.1)",
+          "oklch(26.4% 0.002 286.1)",
+          "oklch(37.9% 0.003 286.1)",
+          "oklch(49.3% 0.003 286.1)",
+          "oklch(60.7% 0.003 286.1)",
+          "oklch(72.1% 0.003 286.1)",
+          "oklch(83.6% 0.002 286.1)",
+          "oklch(95.0% 0.001 286.1)"
+        ]
+      },
+      "phone-bezel": {
+        "role": "neutral",
+        "displayName": "Phone Bezel",
+        "canonical": "#3a3a3c",
+        "purpose": "Product UI / device chrome colour inside app windows.",
+        "tonalRamp": [
+          "oklch(15.0% 0.001 286.2)",
+          "oklch(26.4% 0.002 286.2)",
+          "oklch(37.9% 0.002 286.2)",
+          "oklch(49.3% 0.003 286.2)",
+          "oklch(60.7% 0.003 286.2)",
+          "oklch(72.1% 0.002 286.2)",
+          "oklch(83.6% 0.002 286.2)",
+          "oklch(95.0% 0.001 286.2)"
+        ]
+      },
+      "phone-screen": {
+        "role": "neutral",
+        "displayName": "Phone Screen",
+        "canonical": "#f2f2f7",
+        "purpose": "Product UI / device chrome colour inside app windows.",
+        "tonalRamp": [
+          "oklch(15.0% 0.002 286.3)",
+          "oklch(26.4% 0.003 286.3)",
+          "oklch(37.9% 0.005 286.3)",
+          "oklch(49.3% 0.006 286.3)",
+          "oklch(60.7% 0.006 286.3)",
+          "oklch(72.1% 0.005 286.3)",
+          "oklch(83.6% 0.003 286.3)",
+          "oklch(95.0% 0.002 286.3)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Hero headline only; left-aligned, max 17ch. zh-CN: letter-spacing 0, line-height 1.2."
+      },
+      "display-closing": {
+        "displayName": "Display Closing",
+        "purpose": "Closing CTA heading, centred."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section headings (grid, changelog, FAQ)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Feature-block headings."
+      },
+      "title-sm": {
+        "displayName": "Title Sm",
+        "purpose": "Grid card titles."
+      },
+      "note": {
+        "displayName": "Note",
+        "purpose": "Free/MIT fact line beside the download pills; zh release-notes note. ink-3."
+      },
+      "ui-title": {
+        "displayName": "Ui Title",
+        "purpose": "15px/600 product title inside a window (e.g. a local model name)."
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "Hero sub, max 44ch, ink-2."
+      },
+      "body-lg": {
+        "displayName": "Body Lg",
+        "purpose": "Feature-block bodies, ink-2."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Base page text; FAQ answers at 64ch."
+      },
+      "body-sm": {
+        "displayName": "Body Sm",
+        "purpose": "Card bodies and release summaries."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Nav links, footer headings, button text."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Mirror links, release meta, footer base."
+      },
+      "window-title": {
+        "displayName": "Window Title",
+        "purpose": "App window title bar."
+      },
+      "ui-body": {
+        "displayName": "Ui Body",
+        "purpose": "Product UI base inside windows."
+      },
+      "ui-small": {
+        "displayName": "Ui Small",
+        "purpose": "Product UI controls and chips."
+      },
+      "ui-micro": {
+        "displayName": "Ui Micro",
+        "purpose": "Product UI pills and meta."
+      },
+      "ui-demo-meta": {
+        "displayName": "Ui Demo Meta",
+        "purpose": "Hero app miniature meta text."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Commands and code inside product UI."
+      },
+      "mono-sm": {
+        "displayName": "Mono Sm",
+        "purpose": "Keyboard shortcuts and inline code in the hero app."
+      }
+    },
+    "shadows": [
+      {
+        "name": "window",
+        "value": "0 0 0 1px rgba(38,37,30,0.08), 0 24px 60px -18px rgba(38,37,30,0.32), 0 4px 12px -6px rgba(38,37,30,0.12)",
+        "purpose": "Every app window on a painterly panel."
+      },
+      {
+        "name": "phone",
+        "value": "0 30px 60px -24px rgba(38,37,30,0.45), inset 0 0 0 1.5px #3a3a3c",
+        "purpose": "Phone mockup body."
+      },
+      {
+        "name": "popover",
+        "value": "0 20px 50px -20px rgba(20,20,20,0.35)",
+        "purpose": "Model picker popover."
+      },
+      {
+        "name": "toast",
+        "value": "0 18px 40px -16px rgba(20,20,20,0.5)",
+        "purpose": "Dark account-switch toast."
+      },
+      {
+        "name": "composer",
+        "value": "0 10px 30px -16px rgba(20,20,20,0.25)",
+        "purpose": "Floating composer in a panel."
+      },
+      {
+        "name": "menu",
+        "value": "0 12px 32px rgba(0,0,0,0.1)",
+        "purpose": "Hero-app dropdown menus."
+      },
+      {
+        "name": "segment",
+        "value": "0 1px 2px rgba(0,0,0,0.08)",
+        "purpose": "Selected segment / tab in in-app controls."
+      },
+      {
+        "name": "nav-hairline",
+        "value": "0 1px 0 #e2e1da",
+        "purpose": "Under the sticky nav once scrolled."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "The page's one easing curve."
+      },
+      {
+        "name": "reveal",
+        "value": "opacity 0.35→1, translateY 18px→0, 0.7s ease",
+        "purpose": "Blocks below the fold settle once as they enter; skipped under reduced motion."
+      },
+      {
+        "name": "state",
+        "value": "0.2s ease",
+        "purpose": "Button background, border and release-card hover."
+      },
+      {
+        "name": "press",
+        "value": "scale(0.98), 0.2s ease",
+        "purpose": "Button active state."
+      },
+      {
+        "name": "sheet",
+        "value": "translateY(-8px)→0 + fade, 0.25s ease",
+        "purpose": "Mobile nav sheet open/close."
+      },
+      {
+        "name": "faq-toggle",
+        "value": "rotate(45deg), 0.25s ease",
+        "purpose": "FAQ plus icon when open."
+      },
+      {
+        "name": "line-in",
+        "value": "translateY(5px)→0 + fade, 0.35s ease",
+        "purpose": "New lines in the hero app run; off under reduced motion."
+      },
+      {
+        "name": "spin",
+        "value": "rotate 360deg, 1.4s linear infinite",
+        "purpose": "In-progress plan step icon."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animation/transition 0.01ms, reveal disabled",
+        "purpose": "prefers-reduced-motion: reduce."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "nav-collapse",
+        "value": "900px"
+      },
+      {
+        "name": "portrait",
+        "value": "640px"
+      },
+      {
+        "name": "compact",
+        "value": "560px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Dark ink pill for the one primary action (Download).",
+      "html": "<a class=\"ds-btn-primary\" href=\"#\">Download for macOS <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 15V3\"/><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10 5 5 5-5\"/></svg></a>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 20px; border: 1px solid transparent; border-radius: 999px; background: #26251e; color: #f7f7f4; font-family: Geist, 'PingFang SC', system-ui, sans-serif; font-size: 0.95rem; font-weight: 500; line-height: 1; text-decoration: none; transition: background-color 0.2s ease, transform 0.2s cubic-bezier(0.22,1,0.36,1); } .ds-btn-primary:hover { background: #3b3a32; } .ds-btn-primary:active { transform: scale(0.98); } .ds-btn-primary:focus-visible { outline: 2px solid #b23c0a; outline-offset: 3px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "White pill with a hairline for the alternative action.",
+      "html": "<a class=\"ds-btn-light\" href=\"#\">Download for Windows</a>",
+      "css": ".ds-btn-light { display: inline-flex; align-items: center; height: 44px; padding: 0 20px; border: 1px solid #d3d2ca; border-radius: 999px; background: #ffffff; color: #26251e; font-family: Geist, 'PingFang SC', system-ui, sans-serif; font-size: 0.95rem; font-weight: 500; line-height: 1; text-decoration: none; transition: border-color 0.2s ease, transform 0.2s cubic-bezier(0.22,1,0.36,1); } .ds-btn-light:hover { border-color: #66655d; } .ds-btn-light:active { transform: scale(0.98); } .ds-btn-light:focus-visible { outline: 2px solid #b23c0a; outline-offset: 3px; }"
+    },
+    {
+      "name": "Download Pair with Fact",
+      "kind": "custom",
+      "refersTo": "fact-line",
+      "description": "Dark and light pills with the free/MIT fact line beside them.",
+      "html": "<div class=\"ds-ctas\"><a class=\"ds-ctas-dark\" href=\"#\">Download for macOS</a><a class=\"ds-ctas-light\" href=\"#\">Download for Windows</a><span class=\"ds-fact\">Free and MIT-licensed</span></div>",
+      "css": ".ds-ctas { display: flex; flex-wrap: wrap; gap: 10px; font-family: Geist, 'PingFang SC', system-ui, sans-serif; } .ds-ctas a { display: inline-flex; align-items: center; height: 44px; padding: 0 20px; border-radius: 999px; font-size: 0.95rem; font-weight: 500; text-decoration: none; transition: background-color 0.2s ease, border-color 0.2s ease; } .ds-ctas-dark { border: 1px solid transparent; background: #26251e; color: #f7f7f4; } .ds-ctas-dark:hover { background: #3b3a32; } .ds-ctas-light { border: 1px solid #d3d2ca; background: #ffffff; color: #26251e; } .ds-ctas-light:hover { border-color: #66655d; } .ds-ctas a:focus-visible { outline: 2px solid #b23c0a; outline-offset: 3px; } .ds-fact { align-self: center; margin-left: 6px; color: #66655d; font-size: 0.9rem; }"
+    },
+    {
+      "name": "Text Link",
+      "kind": "custom",
+      "refersTo": "link",
+      "description": "The one Ember voice: a link with a trailing arrow.",
+      "html": "<a class=\"ds-link\" href=\"#\">See every agent <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/></svg></a>",
+      "css": ".ds-link { display: inline-flex; align-items: center; gap: 4px; color: #b23c0a; font-family: Geist, 'PingFang SC', system-ui, sans-serif; font-weight: 500; text-decoration: none; } .ds-link:hover { text-decoration: underline; text-underline-offset: 3px; } .ds-link:focus-visible { outline: 2px solid #b23c0a; outline-offset: 3px; }"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "refersTo": "nav",
+      "description": "Sticky translucent paper bar: brand, centred links, dark Download pill.",
+      "html": "<header class=\"ds-nav\"><a class=\"ds-nav-brand\" href=\"#\"><span class=\"ds-nav-logo\"></span>DJL</a><nav class=\"ds-nav-links\"><a href=\"#\">Agents</a><a href=\"#\">Features</a><a href=\"#\">Phone</a><a href=\"#\">Changelog</a><a href=\"#\">Docs</a></nav><a class=\"ds-nav-cta\" href=\"#\">Download</a></header>",
+      "css": ".ds-nav { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 64px; padding: 0 24px; background: rgba(247,247,244,0.92); backdrop-filter: saturate(160%) blur(12px); box-shadow: 0 1px 0 #e2e1da; font-family: Geist, 'PingFang SC', system-ui, sans-serif; color: #26251e; } .ds-nav-brand { display: inline-flex; align-items: center; gap: 8px; font-size: 1.05rem; font-weight: 600; letter-spacing: -0.01em; color: inherit; text-decoration: none; } .ds-nav-logo { width: 28px; height: 28px; border-radius: 7px; background: #26251e; } .ds-nav-links { display: flex; gap: 28px; font-size: 0.9rem; } .ds-nav-links a { color: #5d5c55; text-decoration: none; } .ds-nav-links a:hover { color: #26251e; } .ds-nav-cta { justify-self: end; display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 999px; background: #26251e; color: #f7f7f4; font-size: 0.875rem; font-weight: 500; text-decoration: none; } .ds-nav-cta:hover { background: #3b3a32; } .ds-nav a:focus-visible { outline: 2px solid #b23c0a; outline-offset: 3px; }"
+    },
+    {
+      "name": "Painterly Panel with App Window",
+      "kind": "card",
+      "refersTo": "art-panel",
+      "description": "The signature ground: colour fields under paper grain holding a light macOS window.",
+      "html": "<div class=\"ds-art\"><div class=\"ds-win\"><div class=\"ds-win-bar\"><span class=\"ds-win-dots\"><i></i><i></i><i></i></span><span>DJL</span><span></span></div><div class=\"ds-win-body\">Fix the failing login test</div></div></div>",
+      "css": ".ds-art { position: relative; isolation: isolate; overflow: hidden; display: grid; place-items: center; padding: 40px; border-radius: 8px; background: radial-gradient(70% 60% at 18% 18%, #f2d6c2 0%, transparent 70%), radial-gradient(60% 55% at 82% 22%, #dccbe5 0%, transparent 70%), radial-gradient(80% 60% at 70% 95%, #bfcbdc 0%, transparent 70%), radial-gradient(70% 50% at 10% 100%, #e7d2b8 0%, transparent 70%), #e8e0d6; } .ds-art::after { content: ''; position: absolute; inset: 0; background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.15 0 0 0 0 0.14 0 0 0 0 0.11 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\"); opacity: 0.22; mix-blend-mode: multiply; pointer-events: none; } .ds-win { position: relative; z-index: 1; width: 100%; max-width: 420px; overflow: hidden; border-radius: 10px; background: #ffffff; box-shadow: 0 0 0 1px rgba(38,37,30,0.08), 0 24px 60px -18px rgba(38,37,30,0.32), 0 4px 12px -6px rgba(38,37,30,0.12); font-family: Geist, system-ui, sans-serif; } .ds-win-bar { display: grid; grid-template-columns: 60px 1fr 60px; align-items: center; height: 30px; padding: 0 12px; border-bottom: 1px solid #ececea; background: #fafaf9; color: #66655d; font-size: 0.72rem; text-align: center; } .ds-win-dots { display: flex; gap: 6px; } .ds-win-dots i { width: 10px; height: 10px; border-radius: 50%; background: #ff5f57; } .ds-win-dots i:nth-child(2) { background: #febc2e; } .ds-win-dots i:nth-child(3) { background: #28c840; } .ds-win-body { padding: 16px; color: #141414; font-size: 13px; line-height: 1.4; }"
+    },
+    {
+      "name": "Release Card",
+      "kind": "card",
+      "refersTo": "release-card",
+      "description": "Sunk-paper card with a version tag, date and a clamped summary.",
+      "html": "<a class=\"ds-release\" href=\"#\"><span class=\"ds-release-meta\"><span class=\"ds-version\">v0.5.16</span>Nov 29, 2026</span><p>Several AI accounts, Automatic account switching, Images and files reach your agents</p><span class=\"ds-release-more\">and 6 more</span></a>",
+      "css": ".ds-release { display: flex; flex-direction: column; gap: 10px; max-width: 280px; min-height: 132px; padding: 16px; border-radius: 8px; background: #efeee8; color: #26251e; font-family: Geist, 'PingFang SC', system-ui, sans-serif; text-decoration: none; transition: background-color 0.2s ease; } .ds-release:hover { background: #e8e7e0; } .ds-release:focus-visible { outline: 2px solid #b23c0a; outline-offset: 3px; } .ds-release-meta { display: flex; align-items: center; gap: 10px; color: #66655d; font-size: 0.85rem; } .ds-version { padding: 1px 8px; border: 1px solid #d3d2ca; border-radius: 999px; color: #5d5c55; font-size: 0.8rem; font-variant-numeric: tabular-nums; } .ds-release p { margin: 0; font-size: 0.95rem; line-height: 1.45; } .ds-release-more { margin-top: auto; color: #66655d; font-size: 0.85rem; }"
+    },
+    {
+      "name": "UI Chip",
+      "kind": "chip",
+      "refersTo": "ui-chip",
+      "description": "In-app attachment chip: white, hairline, 6px corners.",
+      "html": "<span class=\"ds-ui-chip\">login.test.ts</span>",
+      "css": ".ds-ui-chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border: 1px solid #e7e7e8; border-radius: 6px; background: #ffffff; color: #141414; font-family: Geist, system-ui, sans-serif; font-size: 12px; }"
+    },
+    {
+      "name": "UI Status Pills",
+      "kind": "chip",
+      "refersTo": "ui-pill",
+      "description": "In-app status pills: neutral, ok and warn.",
+      "html": "<span class=\"ds-ui-pill\">Default</span> <span class=\"ds-ui-pill ds-ui-pill--ok\">Installed</span> <span class=\"ds-ui-pill ds-ui-pill--warn\">Limit reached</span>",
+      "css": ".ds-ui-pill { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; background: #f4f4f5; color: #5c5c5c; font-family: Geist, system-ui, sans-serif; font-size: 11px; font-weight: 500; } .ds-ui-pill--ok { background: #e7f5ec; color: #15803d; } .ds-ui-pill--warn { background: #fdecea; color: #b42318; }"
+    },
+    {
+      "name": "UI Buttons",
+      "kind": "button",
+      "refersTo": "ui-button",
+      "description": "In-app 28px controls with 7px corners; dark variant for the primary in-app action.",
+      "html": "<span class=\"ds-ui-btn\">Details</span> <span class=\"ds-ui-btn ds-ui-btn--dark\">Install</span>",
+      "css": ".ds-ui-btn { display: inline-flex; align-items: center; justify-content: center; height: 28px; padding: 0 12px; border: 1px solid #e7e7e8; border-radius: 7px; background: #ffffff; color: #141414; font-family: Geist, system-ui, sans-serif; font-size: 12px; font-weight: 500; cursor: pointer; } .ds-ui-btn--dark { border-color: #141414; background: #141414; color: #ffffff; }"
+    },
+    {
+      "name": "FAQ Row",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Native details row between hairlines with a rotating plus.",
+      "html": "<details class=\"ds-faq\"><summary>Is DJL free?<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg></summary><p>Yes. DJL is MIT-licensed and uses the agent subscriptions you already have.</p></details>",
+      "css": ".ds-faq { max-width: 560px; border-top: 1px solid #e2e1da; border-bottom: 1px solid #e2e1da; font-family: Geist, 'PingFang SC', system-ui, sans-serif; color: #26251e; } .ds-faq summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 0; font-size: 1.02rem; font-weight: 500; list-style: none; cursor: pointer; } .ds-faq summary::-webkit-details-marker { display: none; } .ds-faq summary svg { color: #66655d; transition: transform 0.25s cubic-bezier(0.22,1,0.36,1); } .ds-faq[open] summary svg { transform: rotate(45deg); } .ds-faq summary:focus-visible { outline: 2px solid #b23c0a; outline-offset: 3px; } .ds-faq p { margin: -4px 0 20px; color: #5d5c55; line-height: 1.55; }"
+    },
+    {
+      "name": "Group Chat Messages",
+      "kind": "custom",
+      "refersTo": "group-chat",
+      "description": "The Multi agents showcase: your message with an ember mention and agents' reaction chips, then an agent reply with its work chip. On the page the avatars are provider logos in white discs; letters stand in for them here.",
+      "html": "<div class=\"ds-gc\"><div class=\"ds-gc-mine\"><p class=\"ds-gc-bubble\"><span class=\"ds-gc-at\">@all</span> The signup form feels slow. Any ideas?</p><span class=\"ds-gc-react\"><i class=\"ds-gc-av ds-gc-av--claude\">C</i>✅</span></div><div class=\"ds-gc-msg\"><i class=\"ds-gc-av ds-gc-av--codex\">X</i><div><strong>Codex</strong><p>Done. The form checks on blur.</p><span class=\"ds-gc-chip\">Changed 2 files · ran 1 command</span></div></div></div>",
+      "css": ".ds-gc { display: flex; flex-direction: column; gap: 14px; width: 420px; padding: 18px 20px; border-radius: 10px; background: #ffffff; color: #141414; font-family: Geist, 'PingFang SC', system-ui, sans-serif; font-size: 13px; line-height: 1.45; } .ds-gc-mine { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; } .ds-gc-bubble { margin: 0; padding: 8px 12px; border-radius: 12px 12px 4px 12px; background: #f4f4f5; } .ds-gc-at { color: #b23c0a; font-weight: 500; } .ds-gc-react { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 7px 0 3px; border: 1px solid #e7e7e8; border-radius: 999px; font-size: 12px; } .ds-gc-av { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 7px; color: #fff; font-size: 11px; font-style: normal; font-weight: 600; } .ds-gc-react .ds-gc-av { width: 16px; height: 16px; border-radius: 999px; font-size: 9px; } .ds-gc-av--claude { background: #c96442; } .ds-gc-av--codex { background: #1f1f1f; } .ds-gc-msg { display: flex; gap: 10px; } .ds-gc-msg strong { font-size: 12px; font-weight: 600; } .ds-gc-msg p { margin: 2px 0 0; } .ds-gc-chip { display: inline-flex; align-items: center; height: 24px; margin-top: 8px; padding: 0 8px; border: 1px solid #e7e7e8; border-radius: 6px; color: #5c5c5c; font-size: 11.5px; }"
+    },
+    {
+      "name": "Effort Slider",
+      "kind": "custom",
+      "refersTo": "model-panel",
+      "description": "The foot of the app's model panel: effort level, Faster and Smarter ends, one tick per level with a taller tick under Recommended, and a white snapping thumb.",
+      "html": "<div class=\"ds-es\"><div class=\"ds-es-head\"><span>Effort</span><strong>Medium</strong></div><div class=\"ds-es-ends\"><span>Faster</span><span>Smarter</span></div><div class=\"ds-es-track\"><i style=\"left:8px\"></i><i class=\"rec\" style=\"left:calc(8px + (100% - 16px) / 3)\"></i><i style=\"left:calc(8px + (100% - 16px) * 2 / 3)\"></i><i style=\"left:calc(100% - 8px)\"></i><b style=\"left:calc((100% - 16px) / 3)\"></b></div><div class=\"ds-es-cap\">Recommended</div></div>",
+      "css": ".ds-es { display: grid; gap: 8px; width: 256px; padding: 10px 12px 8px; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,0.08), 0 16px 40px -12px rgba(20,18,30,0.22); color: #262626; font-family: -apple-system, 'SF Pro Text', 'PingFang SC', system-ui, sans-serif; font-size: 12.5px; } .ds-es-head { display: flex; gap: 6px; } .ds-es-head span, .ds-es-ends, .ds-es-cap { color: #686868; } .ds-es-head strong { font-weight: 600; } .ds-es-ends { display: flex; justify-content: space-between; font-size: 11px; } .ds-es-track { position: relative; height: 22px; border-radius: 8px; background: rgba(0,0,0,0.04); } .ds-es-track i { position: absolute; top: 8px; width: 2px; height: 6px; margin-left: -1px; border-radius: 1px; background: rgba(38,38,38,0.24); } .ds-es-track i.rec { top: 6px; height: 10px; background: rgba(38,38,38,0.48); } .ds-es-track b { position: absolute; top: 0; width: 16px; height: 22px; border-radius: 6px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.28), 0 0 0 0.5px rgba(0,0,0,0.18); } .ds-es-cap { padding-left: 60px; font-size: 10.5px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Product on the Easel",
+    "overview": "The page is a quiet, warm-white product-startup site in the manner the user pointed to (cursor.com): a short plain statement, then the real DJL app at work, then one capability per block with the product beside it. Everything around the product is held back so the product carries the page. The page chrome is warm paper and near-black ink; the colour lives in soft painted grounds that the light app windows sit on, like canvases on an easel.\n\nDensity is low and even. Each section is one idea, one heading, one product view. Type is a single family at moderate sizes with tight negative tracking on headings; there is no display face, no ornament, and no decorative label above a heading. The one interactive set-piece is the hero window, a working miniature of the app (suggestion, plan, tools, review gate, apply). Motion is a quiet fade-and-rise on scroll and nothing else: no pinning, no scroll-jacking, no sound.\n\nThis system replaces the cobalt \"night shift\" pixel world, which the user rejected on 2026-11-29. Nothing of that world (its fonts, colours, stamps, game or sound) carries over. Product truth comes from PRODUCT.md: prove with the product, never with invented social proof.",
+    "keyCharacteristics": [
+      "Warm off-white ground, near-black warm ink, two grey continuation steps.",
+      "One accent, a burnt orange, reserved for text links, focus rings and in-app \"live\" states.",
+      "The primary action is a dark ink pill; the secondary is a white pill with a hairline.",
+      "Painterly panels (blurred colour fields under paper grain) in five tones hold light macOS-style app windows.",
+      "Geist for all text, Geist Mono only for code and commands; Chinese falls to the system CJK stack.",
+      "Small, layered radii: pills for actions, 8px panels, 10px windows, 6–7px in-app controls."
+    ],
+    "rules": [
+      {
+        "name": "The One Ember Rule",
+        "body": "Burnt orange is the only accent on the page. It marks links, focus and a live state; it never fills a button, a panel or a heading.",
+        "section": "colors"
+      },
+      {
+        "name": "The Colour-Lives-in-the-Paint Rule",
+        "body": "Page chrome stays neutral. Chroma appears only in the painted panels and in the product UI those panels hold.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Inks Rule",
+        "body": "Page text uses the warm inks (`ink`, `ink-2`, `ink-3`); product UI inside a window uses the cool `ui-*` greys. Don't mix them across that boundary.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Family Rule",
+        "body": "Geist sets every heading and paragraph. Geist Mono appears only where code, a command or a keyboard shortcut appears.",
+        "section": "typography"
+      },
+      {
+        "name": "The CJK Reset Rule",
+        "body": "Under `lang=\"zh-CN\"`, headings drop to 0 letter-spacing and the hero headline opens to 1.2 line-height (max 14em). Negative tracking is for Latin only.",
+        "section": "typography"
+      },
+      {
+        "name": "The Only-Software-Floats Rule",
+        "body": "If it is not a window, popover, toast or phone, it does not cast a shadow.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Grain Rule",
+        "body": "Every painted panel carries the fractal-noise paper grain at 0.22 opacity, multiply blend. A colour field without grain reads as a stock gradient.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do let the real product carry each section: one heading, one sentence, one window or product fragment on a painted panel.",
+      "Do keep Ember for links, focus and live state only.",
+      "Do put every app window on a painterly panel, with the grain, in one of the five tones.",
+      "Do use the dark ink pill for the one primary action (Download) and the white pill for its alternative.",
+      "Do keep product UI inside windows at its real app sizes (11–15px) and in the cool `ui-*` greys.",
+      "Do reset letter-spacing to 0 for Chinese headings, and keep both locales in sync.",
+      "Do keep motion to the quiet fade-and-rise; honour reduced motion and reduced transparency."
+    ],
+    "donts": [
+      "Don't bring back a themed world, mascot, game, stamp or sound; the cobalt \"night shift\" theme was rejected.",
+      "Don't show invented social proof: no user counts, download counts, testimonials, customer logos, benchmarks or prices.",
+      "Don't add a second accent or fill a button, heading or panel with Ember.",
+      "Don't use a display or second sans face; Geist Mono is for code only.",
+      "Don't put eyebrow or kicker labels above headings.",
+      "Don't apply gradients to text, buttons or page chrome; colour fields belong only inside painterly panels, under the grain.",
+      "Don't give flat page elements shadows, and never use hard offset shadows.",
+      "Don't pin, scroll-jack or chain scroll-scrubbed animation."
+    ]
+  }
+}

@@ -2126,7 +2126,11 @@
       "switchNote": "새 채팅은 '사용 중' 계정을 씁니다. 이미 시작한 채팅은 처음 계정을 계속 씁니다.",
       "usageUnavailable": "지금은 사용량을 볼 수 없습니다",
       "autoSwitch": "계정 자동 전환",
-      "autoSwitchHint": "채팅에 쓰는 계정이 5시간 또는 주간 한도에 도달하면, 사용량이 가장 많이 남은 로그인된 계정으로 이어서 진행하고 채팅에 표시합니다."
+      "autoSwitchHint": "채팅에 쓰는 계정이 5시간 또는 주간 한도에 도달하면, 사용량이 가장 많이 남은 로그인된 계정으로 이어서 진행하고 채팅에 표시합니다.",
+      "sameLogin": "{{name}}와(과) 같은 로그인",
+      "sameLoginHint": "이 계정이 다시 {{name}}(으)로 로그인되어 같은 사용량이 표시됩니다. 브라우저에서 {{site}}에서 로그아웃한 다음 이 계정에 다시 로그인하세요.",
+      "signInOtherAccountHint": "브라우저는 이미 열려 있는 {{site}} 계정으로 로그인합니다. 다른 계정을 추가하려면 먼저 {{site}}에서 로그아웃하거나 비공개 창에서 링크를 여세요.",
+      "idleUsage": "로그인되어 있습니다. 사용량은 이 계정의 다음 채팅 후에 표시됩니다."
     },
     "appearance": {
       "baseFontSize": {
@@ -3018,6 +3022,44 @@
         },
         "limits": "노트북은 덮개를 닫으면 잠자기에 들어가며, 잠든 컴퓨터는 휴대폰에서 깨울 수 없습니다.",
         "saveFailed": "이 설정을 저장하지 못했습니다."
+      },
+      "mode": {
+        "title": "휴대폰 연결 방식",
+        "description": "어디서나 이 컴퓨터에 연결하려면 DJL 릴레이를, DJL 서버를 거치지 않고 직접 연결하려면 LAN을 선택하세요.",
+        "relay": {
+          "label": "DJL 릴레이",
+          "hint": "DJL 릴레이 서버를 통해 어디서나 사용할 수 있습니다. 채팅은 종단 간 암호화됩니다."
+        },
+        "lan": {
+          "label": "로컬 네트워크(LAN)",
+          "hint": "휴대폰이 이 Wi-Fi에 연결되어 있거나 Tailscale로 연결되어 있어야 합니다. 계정이 필요 없습니다."
+        }
+      },
+      "lan": {
+        "addressLabel": "이 컴퓨터의 주소",
+        "addressHint": "휴대폰이 Tailscale 또는 Wi-Fi로 이 주소에 접속할 수 있어야 합니다. 연결 방식이나 주소를 바꾸면 휴대폰에서 다시 스캔해야 합니다.",
+        "tailscale": "Tailscale",
+        "rescan": "주소 다시 찾기",
+        "noAddress": "네트워크 주소를 찾을 수 없습니다. Wi-Fi에 연결하거나 Tailscale을 켠 뒤 다시 찾아보세요.",
+        "wifiOnly": "이 Wi-Fi 주소는 이 네트워크에서만 작동합니다. 어디서나 사용하려면 Tailscale 주소를 선택하세요.",
+        "pasteHint": "또는 페어링 코드를 복사해 DJL 휴대폰 앱에 붙여 넣으세요.",
+        "copyCode": "페어링 코드 복사",
+        "securityNote": "휴대폰이 릴레이 없이 이 컴퓨터에 직접 연결됩니다. 채팅은 종단 간 암호화됩니다."
+      },
+      "tailscale": {
+        "title": "Tailscale로 어디서나 DJL 사용하기",
+        "description": "Wi-Fi 주소는 집에서만 작동합니다. Tailscale은 휴대폰이 어디서나 접속할 수 있는 주소를 이 컴퓨터에 부여하며, 개인 사용은 무료입니다.",
+        "computerStep": "이 컴퓨터에서",
+        "computerMissing": "Tailscale이 설치되어 있지 않습니다.",
+        "computerInstalled": "설치되어 있습니다. Tailscale을 열고 로그인하세요.",
+        "install": "Tailscale 설치",
+        "open": "Tailscale 열기",
+        "phoneStep": "휴대폰에서",
+        "phoneHint": "App Store 또는 Google Play에서 Tailscale을 설치한 뒤 같은 계정으로 로그인하세요.",
+        "phoneChina": "중국 본토 App Store에서는 Tailscale을 받을 수 없습니다.",
+        "autoStep": "나머지는 DJL이 처리합니다",
+        "autoHint": "이 컴퓨터가 Tailscale에 연결되면 DJL이 Tailscale 주소로 전환하고 새 QR 코드를 만듭니다. 휴대폰의 DJL로 새 QR 코드를 스캔하세요.",
+        "waiting": "이 컴퓨터의 Tailscale 연결을 기다리는 중…"
       }
     },
     "route": {
@@ -3094,7 +3136,10 @@
         "terminalCloseConfirmation": {
           "description": "터미널 탭을 닫고 기록을 지우기 전에 묻습니다."
         },
-        "toggleAriaLabel": "{{setting}} 전환"
+        "toggleAriaLabel": "{{setting}} 전환",
+        "nextMessageSuggestions": {
+          "description": "답변이 끝나면 빈 입력창에 예상되는 다음 메시지를 표시합니다. Tab 키를 누르면 보내기 전에 편집할 수 있는 초안으로 삽입됩니다."
+        }
       },
       "changedSettings": {
         "chatsSection": "채팅 섹션",
@@ -3449,6 +3494,10 @@
           "git-writing-model": {
             "keywords": "커밋 메시지 PR 제목 브랜치",
             "title": "Git 작성 모델"
+          },
+          "next-message-suggestions": {
+            "keywords": "추천 다음 메시지 예측 tab 입력창",
+            "title": "추천 표시"
           },
           "terminal-close-confirmation": {
             "keywords": "터미널 탭 기록",
@@ -4868,9 +4917,6 @@
         "deleteWorkspace": "작업공간 삭제",
         "kanban": "워크스페이스",
         "marketing": "마케팅 스튜디오",
-        "shop": "스토어",
-        "shopWindow": "별도 창 ↗",
-        "shopOpenFailed": "스토어를 열 수 없습니다. 팝업을 허용한 후 다시 시도하세요.",
         "newTask": "새 작업",
         "newThread": "새 스레드",
         "newWorkspace": "새로운 작업공간",

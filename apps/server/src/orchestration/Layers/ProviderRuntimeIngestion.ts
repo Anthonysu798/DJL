@@ -1574,6 +1574,7 @@ function runtimeEventToActivities(
         });
       const normalizedPayload = {
         provider: event.provider,
+        ...(event.payload.cliAccountId ? { cliAccountId: event.payload.cliAccountId } : {}),
         ...rl,
         ...(resetsAt ? { resetsAt } : {}),
         ...(typeof utilization === "number" ? { utilization } : {}),

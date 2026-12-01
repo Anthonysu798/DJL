@@ -1,4 +1,8 @@
-import type { ProviderStartOptions, ServerSettings } from "@djl/contracts";
+import {
+  DEFAULT_CLI_ACCOUNT_ID,
+  type ProviderStartOptions,
+  type ServerSettings,
+} from "@djl/contracts";
 import type { NativeProvider } from "./types";
 import { activeCliAccountDir, chatCliAccountDir } from "../cliAccountSelection";
 
@@ -134,6 +138,27 @@ export function applyChatAccount(
     return { claudeAgent: { ...rest, ...(account.dir ? { configDir: account.dir } : {}) } };
   }
   return options;
+}
+
+/**
+ * Which subscription account a resolved profile (after applyChatAccount) runs on: the chat's own
+ * pick, else the extra account owning the folder, else the normal login (`default`). Undefined
+ * for agents without accounts.
+ */
+export function chatAccountIdOf(
+  provider: NativeProvider,
+  options: ProviderStartOptions,
+  settings: Pick<ServerSettings, "cliAccounts">,
+): string | undefined {
+  if (provider !== "codex" && provider !== "claudeAgent") return undefined;
+  const picked = options[provider]?.cliAccountId;
+  if (picked) return picked;
+  const dir = profileAccountDir(provider, options)?.trim();
+  return (
+    settings.cliAccounts.accounts.find(
+      (account) => account.provider === provider && dir && account.dir.trim() === dir,
+    )?.id ?? DEFAULT_CLI_ACCOUNT_ID
+  );
 }
 
 /** The account folder a profile runs in (Codex home / Claude config dir), for comparisons. */

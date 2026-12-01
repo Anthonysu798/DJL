@@ -16,6 +16,12 @@
 // One renewal at a time, under the shared lock, with a timeout long enough that it is never
 // killed halfway. Claude Code's own refresh lock keeps it from racing chats and terminals.
 //
+// Caveat (checked 2026-11-30 with Claude CLI 2.1.333): `auth status` only reports the stored
+// login and no longer renews it, so this job renews nothing with that CLI; Claude renews a login
+// itself right before its next real request. A renewal also does not move the login's end
+// (`refreshTokenExpiresAt` stayed the same to the millisecond), so no renewal avoids signing in
+// again once that date passes.
+//
 // On by default. Opt out: DJL_CLAUDE_KEEPALIVE=0
 // Tune:                   DJL_CLAUDE_KEEPALIVE_MINUTES=<n>   (default 15)
 
@@ -96,7 +102,10 @@ async function renewClaudeLogin(
   configDir: string | undefined,
 ): Promise<void> {
   const env = buildClaudeProcessEnv(homeDir ? { homeDir } : undefined);
-  if (configDir) env.CLAUDE_CONFIG_DIR = configDir;
+  if (configDir) {
+    env.CLAUDE_CONFIG_DIR = configDir;
+    env.CLAUDE_SECURESTORAGE_CONFIG_DIR = configDir;
+  }
   const binary = await resolveClaudeExecutable(binaryPath, env);
   const release = await acquireClaudeAuthStatusLock();
   try {

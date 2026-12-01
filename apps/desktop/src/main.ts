@@ -30,23 +30,6 @@ import { COMPUTER_USE_IPC_CHANNELS } from "./computerUseIpcChannels";
 // Depends on: Electron, backend startup helpers, browser manager, and update runtime.
 
 import { createRemotePairingRenewal } from "./remotePairingRenewal";
-import {
-  openVerifiedShopCheckout,
-  readCheckoutStatus,
-  SHOP_CHECKOUT_CHANNEL,
-} from "./shopCheckout";
-import {
-  getShopEntryUrl,
-  isShopNavigationUrl,
-  isShopOpenerUrl,
-  isShopResourceUrl,
-  selectAiMenuWindow,
-  SHOP_OPEN_CHANNEL,
-  SHOP_WEB_PREFERENCES,
-  resolveShopDestination,
-  shopSessionPartition,
-  type ShopDestination,
-} from "./shopWindowPolicy";
 import * as ChildProcess from "node:child_process";
 import * as Crypto from "node:crypto";
 import * as FS from "node:fs";
@@ -86,6 +69,8 @@ import type {
   DesktopGroupGuestInvite,
   DesktopGroupGuestLink,
   DesktopRemoteGatewayState,
+  DesktopRemoteMode,
+  DesktopTailscaleStatus,
   DesktopTheme,
   DesktopUpdateActionResult,
   DesktopUpdateState,
@@ -259,6 +244,14 @@ import {
   type RemoteGatewayPackageMetadata,
 } from "./remoteGatewayRuntime";
 import {
+  listRemoteNetworkInterfaces,
+  readTailscaleStatus,
+  REMOTE_LAN_PORT,
+  resolveRemoteLanAddress,
+  tailscaleAppPath,
+  tailscaleDownloadUrl,
+} from "./remoteNetwork";
+import {
   agentLinkEnv,
   agentLinkStateDir,
   agentLinksFile,
@@ -428,10 +421,6 @@ const browserPerfLoggingEnabled = process.env.DJL_BROWSER_PERF === "1";
 type DesktopUpdateErrorContext = DesktopUpdateState["errorContext"];
 
 let mainWindow: BrowserWindow | null = null;
-let shopWindow: BrowserWindow | null = null;
-let shopDestination: ShopDestination | null = null;
-let shopCheckoutOpening = false;
-let shopSessionConfigured = false;
 // The replacement is opt-in until packaged acceptance; one actuator is chosen at boot.
 const useCuaComputerEngine = computerQaBuild || process.env.DJL_COMPUTER_ENGINE === "cua";
 const cuaCapability = Crypto.randomBytes(32).toString("hex");
@@ -615,6 +604,9 @@ let sharedStateLock: Awaited<ReturnType<typeof acquireSharedStateLock>> | null =
 let remoteGatewayProcess: ChildProcess.ChildProcess | null = null;
 let remoteGatewayRelayUrl: string | null = null;
 let remoteGatewayEnabled = true;
+let remoteGatewayMode: DesktopRemoteMode = "relay";
+// The address the user picked for LAN mode; null picks the best one (Tailscale first).
+let remoteGatewayLanPreference: string | null = null;
 let remoteGatewayIntentionalStop = false;
 let remoteGatewayRestartAttempt = 0;
 let remoteGatewayRestartTimer: ReturnType<typeof setTimeout> | null = null;
@@ -1557,12 +1549,8 @@ function registerDesktopProtocol(): void {
 }
 
 function dispatchMenuAction(action: string): void {
-  const existingWindow = selectAiMenuWindow(
-    BrowserWindow.getFocusedWindow(),
-    mainWindow,
-    BrowserWindow.getAllWindows(),
-    shopWindow,
-  );
+  const existingWindow =
+    BrowserWindow.getFocusedWindow() ?? mainWindow ?? BrowserWindow.getAllWindows()[0];
   const targetWindow = existingWindow ?? createWindow();
   if (!existingWindow) {
     mainWindow = targetWindow;
@@ -3190,24 +3178,63 @@ function remoteGatewayPreferencesPath(): string {
   return Path.join(app.getPath("userData"), REMOTE_GATEWAY_PREFERENCES_FILE);
 }
 
-function readRemoteGatewayEnabled(): boolean {
+interface RemoteGatewayPreferences {
+  enabled: boolean;
+  mode: DesktopRemoteMode;
+  lanAddress: string | null;
+}
+
+function readRemoteGatewayPreferences(): RemoteGatewayPreferences {
   try {
     const parsed = JSON.parse(FS.readFileSync(remoteGatewayPreferencesPath(), "utf8"));
-    return parsed?.enabled !== false;
+    return {
+      enabled: parsed?.enabled !== false,
+      mode: parsed?.mode === "lan" ? "lan" : "relay",
+      lanAddress:
+        typeof parsed?.lanAddress === "string" && parsed.lanAddress ? parsed.lanAddress : null,
+    };
   } catch {
-    return true;
+    return { enabled: true, mode: "relay", lanAddress: null };
   }
 }
 
-function writeRemoteGatewayEnabled(enabled: boolean): void {
+function writeRemoteGatewayPreferences(): void {
   const target = remoteGatewayPreferencesPath();
+  const preferences: RemoteGatewayPreferences = {
+    enabled: remoteGatewayEnabled,
+    mode: remoteGatewayMode,
+    lanAddress: remoteGatewayLanPreference,
+  };
   FS.mkdirSync(Path.dirname(target), { recursive: true });
-  FS.writeFileSync(target, JSON.stringify({ enabled }, null, 2), { mode: 0o600 });
+  FS.writeFileSync(target, JSON.stringify(preferences, null, 2), { mode: 0o600 });
   try {
     FS.chmodSync(target, 0o600);
   } catch {
     // Best effort for filesystems without POSIX permissions.
   }
+}
+
+/** LAN mode: the address the phone is pointed at, re-checked against the current interfaces. */
+function remoteGatewayLanAddress(): string | null {
+  if (remoteGatewayMode !== "lan") return null;
+  return resolveRemoteLanAddress(remoteGatewayLanPreference, listRemoteNetworkInterfaces());
+}
+
+function initialRemoteGatewayState(enabled: boolean): DesktopRemoteGatewayState {
+  return createInitialRemoteGatewayState({
+    enabled,
+    relayUrl: remoteGatewayRelayUrl,
+    mode: remoteGatewayMode,
+    lanAddress: remoteGatewayLanAddress(),
+    lanPort: REMOTE_LAN_PORT,
+  });
+}
+
+/** Whether the owner's phone gateway can run: a relay to dial, or a LAN address to listen on. */
+function remoteGatewayAvailable(): boolean {
+  return remoteGatewayMode === "lan"
+    ? remoteGatewayLanAddress() !== null
+    : remoteGatewayRelayUrl !== null;
 }
 
 function emitRemoteGatewayState(): void {
@@ -3250,7 +3277,7 @@ function syncRemoteStayAwake(): boolean {
   return remoteStayAwake.set(
     shouldStayAwake({
       mode: remoteReachabilityPreferences.keepAwake,
-      remoteEnabled: remoteGatewayEnabled && remoteGatewayRelayUrl !== null,
+      remoteEnabled: remoteGatewayEnabled && remoteGatewayAvailable(),
       // An invited guest needs this computer awake just as the owner's own phone does.
       phonePaired:
         remotePhonePaired || [...guestGateways.values()].some((gateway) => gateway.paired),
@@ -3674,12 +3701,12 @@ function consumeHiddenLoginLaunch(): boolean {
 }
 
 function initializeRemoteGatewayConfiguration(): void {
-  remoteGatewayEnabled = !computerQaBuild && readRemoteGatewayEnabled();
+  const preferences = readRemoteGatewayPreferences();
+  remoteGatewayEnabled = !computerQaBuild && preferences.enabled;
+  remoteGatewayMode = preferences.mode;
+  remoteGatewayLanPreference = preferences.lanAddress;
   remoteGatewayRelayUrl = resolveRemoteRelayUrl(process.env, readRemoteGatewayPackageMetadata());
-  remoteGatewayState = createInitialRemoteGatewayState({
-    enabled: remoteGatewayEnabled,
-    relayUrl: remoteGatewayRelayUrl,
-  });
+  remoteGatewayState = initialRemoteGatewayState(remoteGatewayEnabled);
 }
 
 function clearRemoteGatewayRestartTimer(): void {
@@ -3689,7 +3716,12 @@ function clearRemoteGatewayRestartTimer(): void {
 }
 
 function scheduleRemoteGatewayRestart(): void {
-  if (remoteGatewayRestartTimer || isQuitting || !remoteGatewayEnabled || !remoteGatewayRelayUrl) {
+  if (
+    remoteGatewayRestartTimer ||
+    isQuitting ||
+    !remoteGatewayEnabled ||
+    !remoteGatewayAvailable()
+  ) {
     return;
   }
   const delay = Math.min(
@@ -3718,27 +3750,24 @@ function sendRemoteUpdateResult(child: ChildProcess.ChildProcess, requestId: str
 
 function startRemoteGateway(): void {
   if (remoteGatewayProcess || isQuitting) return;
-  if (!remoteGatewayEnabled || !remoteGatewayRelayUrl) {
-    setRemoteGatewayState(
-      createInitialRemoteGatewayState({
-        enabled: remoteGatewayEnabled,
-        relayUrl: remoteGatewayRelayUrl,
-      }),
-    );
+  const initialState = initialRemoteGatewayState(remoteGatewayEnabled);
+  if (!remoteGatewayEnabled || !initialState.configured) {
+    setRemoteGatewayState(initialState);
     return;
   }
 
   clearRemoteGatewayRestartTimer();
-  setRemoteGatewayState({
-    ...createInitialRemoteGatewayState({ enabled: true, relayUrl: remoteGatewayRelayUrl }),
-    status: "starting",
-  });
+  setRemoteGatewayState({ ...initialState, status: "starting" });
   const childEntry = Path.join(__dirname, "remoteGatewayChild.js");
   const child = ChildProcess.spawn(process.execPath, [childEntry], {
     env: {
       ...process.env,
       ELECTRON_RUN_AS_NODE: "1",
-      DJL_RELAY: remoteGatewayRelayUrl,
+      DJL_RELAY: remoteGatewayRelayUrl ?? "",
+      // LAN mode: the gateway listens for the phone on Wi-Fi/Tailscale instead of dialing the relay.
+      DJL_REMOTE_MODE: initialState.mode,
+      DJL_REMOTE_LAN_ADDRESS: initialState.lanAddress ?? "",
+      DJL_REMOTE_LAN_PORT: String(REMOTE_LAN_PORT),
       DJL_DEVICE_STATE_DIR: Path.join(BASE_DIR, "remote"),
       // The phone bridge talks only to this Electron process's authenticated
       // loopback backend. It never attaches to Codex Desktop's global IPC bus
@@ -3885,7 +3914,7 @@ async function restartRemoteGateway(): Promise<DesktopRemoteGatewayState> {
 
 async function setRemoteGatewayEnabled(enabled: boolean): Promise<DesktopRemoteGatewayState> {
   remoteGatewayEnabled = enabled;
-  writeRemoteGatewayEnabled(enabled);
+  writeRemoteGatewayPreferences();
   if (!enabled) {
     await stopRemoteGateway();
     // Turning Remote off closes the guests' connections too; their invites stay.
@@ -3893,18 +3922,57 @@ async function setRemoteGatewayEnabled(enabled: boolean): Promise<DesktopRemoteG
     for (const gateway of guestGateways.values())
       gateway.link = { ...initialGuestLink(gateway.invite), status: "offline" };
     emitGuestLinks();
-    setRemoteGatewayState(
-      createInitialRemoteGatewayState({ enabled: false, relayUrl: remoteGatewayRelayUrl }),
-    );
+    setRemoteGatewayState(initialRemoteGatewayState(false));
     return remoteGatewayState;
   }
-  remoteGatewayState = createInitialRemoteGatewayState({
-    enabled: true,
-    relayUrl: remoteGatewayRelayUrl,
-  });
+  remoteGatewayState = initialRemoteGatewayState(true);
   startRemoteGateway();
   for (const gateway of guestGateways.values()) startGuestGateway(gateway);
   return remoteGatewayState;
+}
+
+async function setRemoteGatewayMode(mode: DesktopRemoteMode): Promise<DesktopRemoteGatewayState> {
+  if (mode === remoteGatewayMode) return remoteGatewayState;
+  remoteGatewayMode = mode;
+  writeRemoteGatewayPreferences();
+  if (!remoteGatewayEnabled) {
+    setRemoteGatewayState(initialRemoteGatewayState(false));
+    return remoteGatewayState;
+  }
+  return restartRemoteGateway();
+}
+
+async function setRemoteGatewayLanAddress(address: string): Promise<DesktopRemoteGatewayState> {
+  if (!listRemoteNetworkInterfaces().some((entry) => entry.address === address)) {
+    throw new Error("This computer no longer has that address.");
+  }
+  remoteGatewayLanPreference = address;
+  writeRemoteGatewayPreferences();
+  if (!remoteGatewayEnabled || remoteGatewayMode !== "lan") {
+    setRemoteGatewayState(initialRemoteGatewayState(remoteGatewayEnabled));
+    return remoteGatewayState;
+  }
+  if (remoteGatewayState.lanAddress === address && remoteGatewayProcess) return remoteGatewayState;
+  return restartRemoteGateway();
+}
+
+function currentTailscaleStatus(): DesktopTailscaleStatus {
+  const appPath = tailscaleAppPath(process.platform, process.env);
+  return readTailscaleStatus({
+    installed: appPath !== null && FS.existsSync(appPath),
+    interfaces: listRemoteNetworkInterfaces(),
+  });
+}
+
+/** Opens Tailscale so the user can sign in, or its official download page when it is missing. */
+async function openTailscale(): Promise<DesktopTailscaleStatus> {
+  const appPath = tailscaleAppPath(process.platform, process.env);
+  if (process.platform !== "linux" && appPath && FS.existsSync(appPath)) {
+    const failure = await shell.openPath(appPath);
+    if (!failure) return currentTailscaleStatus();
+  }
+  await shell.openExternal(tailscaleDownloadUrl(process.platform));
+  return currentTailscaleStatus();
 }
 
 async function resetRemoteGatewayPairing(): Promise<DesktopRemoteGatewayState> {
@@ -4028,214 +4096,7 @@ function getPreferredSystemLanguageCandidates(): readonly string[] {
   return locale && !preferred.includes(locale) ? [...preferred, locale] : preferred;
 }
 
-async function openShopWindow(): Promise<boolean> {
-  if (shopWindow && !shopWindow.isDestroyed()) {
-    if (shopWindow.isMinimized()) shopWindow.restore();
-    shopWindow.show();
-    shopWindow.focus();
-    return true;
-  }
-
-  const rendererEntry = isDevelopment
-    ? (process.env.VITE_DEV_SERVER_URL as string)
-    : DJL_DESKTOP_ENTRY_URL;
-  let destination: ShopDestination;
-  try {
-    destination = resolveShopDestination(rendererEntry, process.env, isDevelopment);
-  } catch {
-    writeDesktopLogHeader("shop configuration is invalid; refusing to open a window");
-    return false;
-  }
-  const partition = shopSessionPartition(destination);
-  const shopSession = session.fromPartition(partition);
-  if (!shopSessionConfigured) {
-    // Commerce gets neither the AI session's credentials nor its local API access.
-    shopSession.setPermissionRequestHandler((_contents, permission, callback) => {
-      callback(permission === "clipboard-sanitized-write");
-    });
-    shopSession.setPermissionCheckHandler(
-      (_contents, permission) => permission === "clipboard-sanitized-write",
-    );
-    shopSession.on("will-download", (event) => event.preventDefault());
-    shopSession.webRequest.onBeforeRequest((details, callback) => {
-      callback({
-        cancel: !isShopResourceUrl(details.url, rendererEntry, destination, details.method),
-      });
-    });
-    if (!isDevelopment && destination.kind === "prototype") {
-      const staticRoot = resolveServedStaticRoot()?.dir;
-      if (!staticRoot) return false;
-      const shopRoot = Path.resolve(staticRoot, "shop");
-      shopSession.protocol.registerFileProtocol(DESKTOP_SCHEME, (request, callback) => {
-        try {
-          if (!isShopResourceUrl(request.url, rendererEntry)) {
-            callback({ error: -6 });
-            return;
-          }
-          const relative = decodeURIComponent(new URL(request.url).pathname.slice("/shop/".length));
-          const file = Path.resolve(shopRoot, relative);
-          if (!file.startsWith(`${shopRoot}${Path.sep}`) || !FS.statSync(file).isFile()) {
-            callback({ error: -6 });
-            return;
-          }
-          callback({ path: file });
-        } catch {
-          callback({ error: -6 });
-        }
-      });
-    }
-    shopSessionConfigured = true;
-  }
-
-  const window = new BrowserWindow({
-    width: 1180,
-    height: 820,
-    minWidth: 390,
-    minHeight: 620,
-    title: destination.kind === "cloud" ? "DJL 商城" : "DJL 商城 · 演示原型",
-    backgroundColor: "#fbfaf7",
-    autoHideMenuBar: true,
-    show: false,
-    ...getIconOption(),
-    webPreferences: {
-      ...SHOP_WEB_PREFERENCES,
-      partition,
-      ...(destination.kind === "cloud"
-        ? { preload: Path.join(__dirname, "commerce-preload.js") }
-        : {}),
-    },
-  });
-  shopWindow = window;
-  shopDestination = destination;
-  window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
-  window.webContents.on("will-navigate", (event, url) => {
-    if (!isShopNavigationUrl(url, rendererEntry, destination)) event.preventDefault();
-  });
-  window.webContents.on("will-redirect", (event, url) => {
-    if (!isShopNavigationUrl(url, rendererEntry, destination)) event.preventDefault();
-  });
-  window.on("closed", () => {
-    if (shopWindow === window) {
-      shopWindow = null;
-      shopDestination = null;
-    }
-  });
-  window.once("ready-to-show", () => window.show());
-  try {
-    await window.loadURL(getShopEntryUrl(rendererEntry, destination));
-    return true;
-  } catch (error) {
-    writeDesktopLogHeader(
-      `shop window load failed: ${error instanceof Error ? error.name : "unknown error"}`,
-    );
-    if (!window.isDestroyed()) window.destroy();
-    return false;
-  }
-}
-
 function registerIpcHandlers(): void {
-  ipcMain.removeHandler(SHOP_OPEN_CHANNEL);
-  ipcMain.handle(SHOP_OPEN_CHANNEL, async (event) => {
-    const owner = mainWindow;
-    const rendererEntry = isDevelopment
-      ? (process.env.VITE_DEV_SERVER_URL as string)
-      : DJL_DESKTOP_ENTRY_URL;
-    if (
-      !owner ||
-      owner.isDestroyed() ||
-      event.sender !== owner.webContents ||
-      event.senderFrame !== owner.webContents.mainFrame ||
-      !isShopOpenerUrl(event.senderFrame.url, rendererEntry)
-    ) {
-      return false;
-    }
-    return openShopWindow();
-  });
-  ipcMain.removeHandler(SHOP_CHECKOUT_CHANNEL);
-  ipcMain.handle(SHOP_CHECKOUT_CHANNEL, async (event, input: unknown) => {
-    const owner = shopWindow;
-    const destination = shopDestination;
-    const senderFrame = event.senderFrame;
-    const rendererEntry = isDevelopment
-      ? (process.env.VITE_DEV_SERVER_URL as string)
-      : DJL_DESKTOP_ENTRY_URL;
-    if (
-      !owner ||
-      owner.isDestroyed() ||
-      shopCheckoutOpening ||
-      destination?.kind !== "cloud" ||
-      destination.scopedTest ||
-      !destination.apiOrigin ||
-      event.sender !== owner.webContents ||
-      !senderFrame ||
-      senderFrame !== owner.webContents.mainFrame ||
-      !isShopNavigationUrl(senderFrame.url, rendererEntry, destination)
-    )
-      return false;
-    const sourceUrl = senderFrame.url;
-    const checkoutContents = owner.webContents;
-    const checkoutSession = checkoutContents.session;
-    let navigated = false;
-    let cookiesChanged = false;
-    const invalidate = (details: { isMainFrame: boolean }) => {
-      if (details.isMainFrame) navigated = true;
-    };
-    const invalidateCookies = () => {
-      cookiesChanged = true;
-    };
-    const assertCurrent = () => {
-      if (
-        navigated ||
-        cookiesChanged ||
-        owner.isDestroyed() ||
-        shopWindow !== owner ||
-        shopDestination !== destination ||
-        event.sender !== checkoutContents ||
-        checkoutContents.isDestroyed() ||
-        event.senderFrame !== senderFrame ||
-        senderFrame !== checkoutContents.mainFrame ||
-        senderFrame.url !== sourceUrl ||
-        !isShopNavigationUrl(senderFrame.url, rendererEntry, destination)
-      )
-        throw new Error("Shop checkout context changed.");
-    };
-    checkoutContents.on("did-start-navigation", invalidate);
-    checkoutSession.cookies.on("changed", invalidateCookies);
-    shopCheckoutOpening = true;
-    try {
-      return await openVerifiedShopCheckout(input, {
-        sessionFingerprint: async (orderId) => {
-          assertCurrent();
-          const endpoint = `${destination.apiOrigin}/v1/commerce/orders/${orderId}/payment`;
-          const cookies = await checkoutSession.cookies.get({ url: endpoint });
-          assertCurrent();
-          const values = cookies
-            .map(({ name, domain, path, value }) => JSON.stringify([name, domain, path, value]))
-            .toSorted();
-          return Crypto.createHash("sha256").update(JSON.stringify(values)).digest("hex");
-        },
-        payment: async (orderId) => {
-          assertCurrent();
-          const endpoint = `${destination.apiOrigin}/v1/commerce/orders/${orderId}/payment`;
-          const response = await checkoutSession.fetch(endpoint, {
-            credentials: "include",
-            redirect: "error",
-            headers: { accept: "application/json" },
-            signal: AbortSignal.timeout(10_000),
-          });
-          return readCheckoutStatus(response);
-        },
-        openExternal: async (url) => {
-          assertCurrent();
-          await shell.openExternal(url);
-        },
-      });
-    } finally {
-      shopCheckoutOpening = false;
-      checkoutContents.removeListener("did-start-navigation", invalidate);
-      checkoutSession.cookies.removeListener("changed", invalidateCookies);
-    }
-  });
   const storageSnapshotPath = resolveDjlStorageSnapshotReadPath(app.getPath("userData"));
   const localePreferencePath = resolveDesktopLocalePreferencePath(app.getPath("userData"));
 
@@ -4353,6 +4214,29 @@ function registerIpcHandlers(): void {
       return remoteGatewayState;
     return restartRemoteGateway();
   });
+
+  ipcMain.removeHandler(REMOTE_GATEWAY_IPC_CHANNELS.setMode);
+  ipcMain.handle(REMOTE_GATEWAY_IPC_CHANNELS.setMode, async (_event, mode: unknown) => {
+    if (mode !== "relay" && mode !== "lan") throw new Error("Unknown remote connection mode.");
+    return setRemoteGatewayMode(mode);
+  });
+
+  ipcMain.removeHandler(REMOTE_GATEWAY_IPC_CHANNELS.listNetworkInterfaces);
+  ipcMain.handle(REMOTE_GATEWAY_IPC_CHANNELS.listNetworkInterfaces, () =>
+    listRemoteNetworkInterfaces(),
+  );
+
+  ipcMain.removeHandler(REMOTE_GATEWAY_IPC_CHANNELS.setLanAddress);
+  ipcMain.handle(REMOTE_GATEWAY_IPC_CHANNELS.setLanAddress, async (_event, address: unknown) => {
+    if (typeof address !== "string" || !address) throw new Error("Choose an address.");
+    return setRemoteGatewayLanAddress(address);
+  });
+
+  ipcMain.removeHandler(REMOTE_GATEWAY_IPC_CHANNELS.getTailscaleStatus);
+  ipcMain.handle(REMOTE_GATEWAY_IPC_CHANNELS.getTailscaleStatus, () => currentTailscaleStatus());
+
+  ipcMain.removeHandler(REMOTE_GATEWAY_IPC_CHANNELS.openTailscale);
+  ipcMain.handle(REMOTE_GATEWAY_IPC_CHANNELS.openTailscale, () => openTailscale());
 
   ipcMain.removeHandler(REMOTE_GATEWAY_IPC_CHANNELS.resetPairing);
   ipcMain.handle(REMOTE_GATEWAY_IPC_CHANNELS.resetPairing, async () => {

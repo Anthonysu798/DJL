@@ -8,6 +8,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
+import { SameLoginNote } from "~/components/settings/CliAccountUsage";
 import { CLOUD_ACCOUNT_QUERY_KEY } from "~/components/settings/DjlCloudAccountCard";
 import { PILL_CLASS_NAME, statusPill } from "~/components/settings/ProviderUsageSettingsPanel";
 import { CentralIcon } from "~/lib/central-icons";
@@ -82,6 +83,9 @@ function UsageRingEntryBlock({ entry }: { entry: UsageRingEntry }) {
           </span>
         ) : null}
       </div>
+      {entry.sameLoginAs ? (
+        <SameLoginNote provider={entry.provider} name={entry.sameLoginAs} />
+      ) : null}
       <ProviderUsageLimitRows rows={entry.rows} surface="popover" />
       {entry.usageLines.length > 0 ? (
         <ProviderUsageLineList lines={entry.usageLines} surface="popover" />
@@ -93,6 +97,9 @@ function UsageRingEntryBlock({ entry }: { entry: UsageRingEntry }) {
       ) : null}
       {entry.status === "ok" && !hasUsage ? (
         <p className="text-[11px] text-muted-foreground">{t("usage.noLimitData")}</p>
+      ) : null}
+      {entry.status === "needs-auth" && entry.cliSignedIn ? (
+        <p className="text-[11px] text-muted-foreground">{t("aiAccounts.idleUsage")}</p>
       ) : null}
       {entry.source ? (
         <p className="text-[10px] text-muted-foreground/80">

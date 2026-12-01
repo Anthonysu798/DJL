@@ -33,7 +33,7 @@ export function buildProfileTerminalLaunch(
           /(?:_API_KEY|_AUTH_TOKEN|_OAUTH_TOKEN|_ACCESS_TOKEN|_BEARER_TOKEN|_SESSION_TOKEN|_ACCESS_KEY_ID|_SECRET_ACCESS_KEY)$/.test(
             name,
           ) ||
-          /^(?:CODEX_HOME|CODEX_SQLITE_HOME|CODEX_THREAD_ID|CODEX_INTERNAL_ORIGINATOR_OVERRIDE|CLAUDE_CONFIG_DIR|CLAUDECODE|CLAUDE_CODE_ENTRYPOINT|CLAUDE_CODE_USE_.*|CURSOR_CONFIG_DIR|OPENCODE_CONFIG.*|OPENCODE_AUTH.*|GOOGLE_APPLICATION_CREDENTIALS|AWS_PROFILE|AWS_DEFAULT_PROFILE|ANTHROPIC_BASE_URL|OPENAI_BASE_URL)$/.test(
+          /^(?:CODEX_HOME|CODEX_SQLITE_HOME|CODEX_THREAD_ID|CODEX_INTERNAL_ORIGINATOR_OVERRIDE|CLAUDE_CONFIG_DIR|CLAUDE_SECURESTORAGE_CONFIG_DIR|CLAUDECODE|CLAUDE_CODE_ENTRYPOINT|CLAUDE_CODE_USE_.*|CURSOR_CONFIG_DIR|OPENCODE_CONFIG.*|OPENCODE_AUTH.*|GOOGLE_APPLICATION_CREDENTIALS|AWS_PROFILE|AWS_DEFAULT_PROFILE|ANTHROPIC_BASE_URL|OPENAI_BASE_URL)$/.test(
             name,
           ),
       ),
@@ -73,8 +73,11 @@ export function buildProfileTerminalLaunch(
       createHash("sha256").update(sessionKey).digest("hex"),
     );
     prefix.push("-c", 'cli_auth_credentials_store="file"');
-  } else if (profile.provider === "claudeAgent") env.CLAUDE_CONFIG_DIR = directory;
-  else if (profile.provider === "cursor") env.CURSOR_CONFIG_DIR = directory;
+  } else if (profile.provider === "claudeAgent") {
+    env.CLAUDE_CONFIG_DIR = directory;
+    // Claude names the login's Keychain item after this folder.
+    env.CLAUDE_SECURESTORAGE_CONFIG_DIR = directory;
+  } else if (profile.provider === "cursor") env.CURSOR_CONFIG_DIR = directory;
   else if (profile.provider === "opencode") {
     // Explicit workspace account profiles remain isolated; the default Accounts
     // login shares the installed CLI's home instead.

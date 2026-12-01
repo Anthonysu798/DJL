@@ -2126,7 +2126,11 @@
       "switchNote": "Los chats nuevos usan la cuenta marcada En uso. Los chats que ya empezaste conservan su cuenta.",
       "usageUnavailable": "El uso no está disponible ahora",
       "autoSwitch": "Cambiar de cuenta automáticamente",
-      "autoSwitchHint": "Cuando la cuenta de un chat alcanza su límite de 5 horas o semanal, DJL continúa con la cuenta conectada que tenga más uso disponible y lo indica en el chat."
+      "autoSwitchHint": "Cuando la cuenta de un chat alcanza su límite de 5 horas o semanal, DJL continúa con la cuenta conectada que tenga más uso disponible y lo indica en el chat.",
+      "sameLogin": "Mismo inicio de sesión que {{name}}",
+      "sameLoginHint": "Volvió a iniciar sesión como {{name}}, por eso muestra el mismo uso. Cierra sesión en {{site}} en tu navegador y vuelve a iniciar sesión en esta cuenta.",
+      "signInOtherAccountHint": "Tu navegador inicia sesión con la cuenta de {{site}} que ya tiene abierta. Para agregar otra cuenta, cierra sesión en {{site}} primero o abre el enlace en una ventana privada.",
+      "idleUsage": "Sesión iniciada. El uso aparecerá después del próximo chat de esta cuenta."
     },
     "appearance": {
       "baseFontSize": {
@@ -3018,6 +3022,44 @@
         },
         "limits": "Una laptop entra en reposo al cerrar la tapa, y el teléfono no puede activar una computadora en reposo.",
         "saveFailed": "No se pudo guardar este ajuste."
+      },
+      "mode": {
+        "title": "Cómo se conecta tu teléfono",
+        "description": "Elige Relay de DJL para conectarte a esta computadora desde cualquier lugar, o LAN para conectarte directamente sin pasar por el servidor de DJL.",
+        "relay": {
+          "label": "Relay de DJL",
+          "hint": "Funciona desde cualquier lugar a través del servidor de relay de DJL. Los chats tienen cifrado de extremo a extremo."
+        },
+        "lan": {
+          "label": "Red local (LAN)",
+          "hint": "El teléfono debe estar en esta red Wi-Fi o conectado mediante Tailscale. No necesitas una cuenta."
+        }
+      },
+      "lan": {
+        "addressLabel": "Dirección de esta computadora",
+        "addressHint": "El teléfono debe poder llegar a esta dirección por Tailscale o Wi-Fi. Si cambias el modo o la dirección, vuelve a escanear en tu teléfono.",
+        "tailscale": "Tailscale",
+        "rescan": "Buscar direcciones de nuevo",
+        "noAddress": "No se encontró ninguna dirección de red. Conéctate a Wi-Fi o activa Tailscale y vuelve a buscar.",
+        "wifiOnly": "Esta dirección Wi-Fi solo funciona en esta red. Elige la dirección de Tailscale para usar DJL desde cualquier lugar.",
+        "pasteHint": "O copia el código de vinculación y pégalo en la app de DJL para teléfono.",
+        "copyCode": "Copiar código de vinculación",
+        "securityNote": "Tu teléfono se conecta directamente a esta computadora, sin relay de por medio. Los chats tienen cifrado de extremo a extremo."
+      },
+      "tailscale": {
+        "title": "Usa DJL desde cualquier lugar con Tailscale",
+        "description": "Una dirección Wi-Fi solo funciona en casa. Tailscale le da a esta computadora una dirección a la que tu teléfono puede llegar desde cualquier lugar, y es gratis para uso personal.",
+        "computerStep": "En esta computadora",
+        "computerMissing": "Tailscale no está instalado.",
+        "computerInstalled": "Instalado. Abre Tailscale e inicia sesión.",
+        "install": "Instalar Tailscale",
+        "open": "Abrir Tailscale",
+        "phoneStep": "En tu teléfono",
+        "phoneHint": "Instala Tailscale desde la App Store o Google Play y luego inicia sesión con la misma cuenta.",
+        "phoneChina": "Tailscale no está disponible en la App Store de China continental.",
+        "autoStep": "DJL hace el resto",
+        "autoHint": "En cuanto esta computadora se conecte a Tailscale, DJL cambia a su dirección de Tailscale y crea un nuevo código QR. Escanéalo con DJL en tu teléfono.",
+        "waiting": "Esperando a Tailscale en esta computadora…"
       }
     },
     "route": {
@@ -3094,7 +3136,10 @@
         "terminalCloseConfirmation": {
           "description": "Pregunta antes de cerrar una pestaña de terminal y borrar su historial."
         },
-        "toggleAriaLabel": "Cambiar {{setting}}"
+        "toggleAriaLabel": "Cambiar {{setting}}",
+        "nextMessageSuggestions": {
+          "description": "Cuando termina una respuesta, muestra en el campo vacío una predicción del siguiente mensaje. Presiona Tab para insertarla como borrador que puedes editar antes de enviar."
+        }
       },
       "changedSettings": {
         "chatsSection": "Sección Chats",
@@ -3449,6 +3494,10 @@
           "git-writing-model": {
             "keywords": "mensajes commit títulos PR ramas",
             "title": "Modelo de redacción de Git"
+          },
+          "next-message-suggestions": {
+            "keywords": "sugerencia siguiente mensaje predicción tab",
+            "title": "Mostrar sugerencias"
           },
           "terminal-close-confirmation": {
             "keywords": "preguntar pestaña terminal historial",
@@ -4868,9 +4917,6 @@
         "deleteWorkspace": "Eliminar espacio de trabajo",
         "kanban": "Espacios de trabajo",
         "marketing": "Estudio de marketing",
-        "shop": "Tienda",
-        "shopWindow": "Ventana independiente ↗",
-        "shopOpenFailed": "No se pudo abrir la tienda. Permite las ventanas emergentes e inténtalo de nuevo.",
         "newTask": "Nueva tarea",
         "newThread": "Nuevo hilo",
         "newWorkspace": "Nuevo espacio de trabajo",

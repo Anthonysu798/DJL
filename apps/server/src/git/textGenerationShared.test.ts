@@ -9,7 +9,9 @@ import { describe, expect, it } from "vitest";
 import {
   buildAutomationCompletionEvaluationPrompt,
   buildAutomationIntentPrompt,
+  buildNextMessageSuggestionPrompt,
   decodeStructuredTextGenerationOutput,
+  sanitizeNextMessageSuggestion,
 } from "./textGenerationShared.ts";
 
 describe("textGenerationShared", () => {
@@ -55,5 +57,28 @@ describe("textGenerationShared", () => {
     expect(prompt).toContain("Task prompt quality checklist");
     expect(prompt).toContain("Decision gates");
     expect(prompt).toContain("commit/push only if there is an actual count change");
+  });
+
+  it("asks for a short next message in the user's language", () => {
+    const { prompt } = buildNextMessageSuggestionPrompt({
+      conversation: "User: 帮我修登录\nAgent: 已修好，要加测试吗？",
+    });
+
+    expect(prompt).toContain("same language the user writes in");
+    expect(prompt).toContain("at most 20 words");
+    expect(prompt).toContain("已修好，要加测试吗？");
+  });
+
+  it("cleans next-message suggestions to one unquoted line", () => {
+    expect(sanitizeNextMessageSuggestion('  "Yes, add a test\n for it"  ')).toBe(
+      "Yes, add a test for it",
+    );
+    expect(sanitizeNextMessageSuggestion("Suggestion: run the build")).toBe("run the build");
+    expect(sanitizeNextMessageSuggestion("「好的，继续」")).toBe("好的，继续");
+    expect(sanitizeNextMessageSuggestion("   ")).toBe("");
+  });
+
+  it("drops a suggestion that is too long instead of cutting it", () => {
+    expect(sanitizeNextMessageSuggestion("word ".repeat(60))).toBe("");
   });
 });

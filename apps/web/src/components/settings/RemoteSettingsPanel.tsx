@@ -10,6 +10,7 @@ import { Switch } from "~/components/ui/switch";
 import { CentralIcon } from "~/lib/central-icons";
 import { cn } from "~/lib/utils";
 import { settingRowAnchorId } from "~/settingsNavigation";
+import { RemoteConnectionModeCard } from "./remote/RemoteConnectionModeCard";
 import { RemoteHero } from "./remote/RemoteHero";
 import { RemoteReachabilityCard } from "./remote/RemoteReachabilityCard";
 import "./remote/remoteSettings.css";
@@ -23,6 +24,14 @@ const STATUS_TONE: Record<DesktopRemoteGatewayState["status"], string> = {
   offline: "bg-amber-500",
   error: "bg-destructive",
 };
+
+/** The pairing code a phone can paste instead of scanning: the QR payload, base64url-wrapped. */
+function pasteablePairingCode(payloadJson: string): string {
+  const bytes = new TextEncoder().encode(payloadJson);
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return `RMX1:${btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "")}`;
+}
 
 export function RemoteSettingsPanel() {
   const { t } = useTranslation("settings");
@@ -100,6 +109,14 @@ export function RemoteSettingsPanel() {
   const expired = Boolean(state?.pairingExpiresAt && state.pairingExpiresAt <= clock);
   const statusLabel = t(`remote.status.${state?.status ?? "starting"}`);
   const remoteIsConfigured = state?.configured === true;
+  const lanMode = state?.mode === "lan";
+  // In LAN mode the short code cannot help (it is looked up on the relay), so the phone pastes
+  // the whole pairing code instead.
+  const copyableCode = lanMode
+    ? state?.pairingPayloadJson
+      ? pasteablePairingCode(state.pairingPayloadJson)
+      : null
+    : (state?.pairingCode ?? null);
 
   const runAction = async (
     action: "toggle" | "refresh" | "reset",
@@ -117,7 +134,7 @@ export function RemoteSettingsPanel() {
   };
 
   const copyPairingCode = async () => {
-    const code = state?.pairingCode;
+    const code = copyableCode;
     if (!code) return;
     try {
       await navigator.clipboard.writeText(code);
@@ -168,6 +185,13 @@ export function RemoteSettingsPanel() {
           onCheckedChange={(next) => void runAction("toggle", () => bridge.setEnabled(next))}
         />
       </section>
+      {state ? (
+        <RemoteConnectionModeCard
+          state={state}
+          disabled={busyAction !== null}
+          onChange={(operation) => void runAction("refresh", operation)}
+        />
+      ) : null}
 
       <section className="remote-pairing" aria-labelledby="remote-pairing-heading">
         <div className="remote-guide">
@@ -235,7 +259,9 @@ export function RemoteSettingsPanel() {
             {!state ? (
               <p className="remote-empty-state">{t("remote.status.starting")}</p>
             ) : !state.configured ? (
-              <p className="remote-empty-state">{t("remote.unavailable")}</p>
+              <p className="remote-empty-state">
+                {lanMode ? t("remote.lan.noAddress") : t("remote.unavailable")}
+              </p>
             ) : !state.enabled ? (
               <div className="remote-empty-state">
                 <CentralIcon name="phone-haptic" className="mx-auto mb-4 size-8 opacity-40" />
@@ -274,7 +300,12 @@ export function RemoteSettingsPanel() {
 
           {!connected && enabled && qrDataUrl && !expired ? (
             <>
-              {state?.pairingCode ? (
+              {lanMode && state?.lanEndpoint ? (
+                <div className="remote-pairing-code">
+                  <code className="remote-lan-endpoint">{state.lanEndpoint}</code>
+                  <span>{t("remote.lan.pasteHint")}</span>
+                </div>
+              ) : state?.pairingCode ? (
                 <div className="remote-pairing-code">
                   <span>{t("remote.pairing.codeLabel")}</span>
                   <code>{state.pairingCode}</code>
@@ -283,12 +314,14 @@ export function RemoteSettingsPanel() {
               <button
                 type="button"
                 className="remote-copy-trigger"
-                disabled={!state?.pairingCode}
+                disabled={!copyableCode}
                 onClick={() => void copyPairingCode()}
               >
-                {copiedPairingCode === state?.pairingCode
+                {copiedPairingCode === copyableCode
                   ? t("remote.actions.copiedCode")
-                  : t("remote.actions.copyCode")}
+                  : lanMode
+                    ? t("remote.lan.copyCode")
+                    : t("remote.actions.copyCode")}
                 <svg viewBox="0 0 16 16" aria-hidden="true">
                   <rect x="5" y="5" width="8" height="8" rx="2" />
                   <path d="M10 5V3a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" />
@@ -349,7 +382,7 @@ export function RemoteSettingsPanel() {
           <path d="M8 1.5 13 3v4.5c0 3-5 6.5-5 6.5S3 10.5 3 7.5V3Z" />
           <path d="m5.5 7.5 1.5 1.5 3-3" />
         </svg>
-        {t("remote.pairing.securityNote")}
+        {lanMode ? t("remote.lan.securityNote") : t("remote.pairing.securityNote")}
       </p>
     </div>
   );

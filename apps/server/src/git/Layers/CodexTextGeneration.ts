@@ -33,10 +33,12 @@ import {
   buildCommitMessagePrompt,
   buildDiffSummaryPrompt,
   buildPrContentPrompt,
+  buildNextMessageSuggestionPrompt,
   buildThreadRecapPrompt,
   buildThreadTitlePrompt,
   sanitizeCommitSubject,
   sanitizeDiffSummary,
+  sanitizeNextMessageSuggestion,
   sanitizeThreadRecap,
   sanitizePrTitle,
   toJsonSchemaObject,
@@ -593,6 +595,29 @@ const makeCodexTextGeneration = Effect.gen(function* () {
     );
   };
 
+  const generateNextMessageSuggestion: TextGenerationShape["generateNextMessageSuggestion"] = (
+    input,
+  ) => {
+    const { prompt, outputSchemaJson } = buildNextMessageSuggestionPrompt({
+      conversation: input.conversation,
+    });
+
+    return runCodexJson({
+      operation: "generateNextMessageSuggestion",
+      cwd: input.cwd,
+      prompt,
+      outputSchemaJson,
+      ...(input.codexHomePath ? { codexHomePath: input.codexHomePath } : {}),
+      ...(input.model ? { model: input.model } : {}),
+      ...(input.modelSelection ? { modelSelection: input.modelSelection } : {}),
+      ...(input.providerOptions ? { providerOptions: input.providerOptions } : {}),
+    }).pipe(
+      Effect.map((generated) => ({
+        suggestion: sanitizeNextMessageSuggestion(generated.suggestion),
+      })),
+    );
+  };
+
   const generateAutomationIntent: TextGenerationShape["generateAutomationIntent"] = (input) => {
     const { prompt, outputSchemaJson } = buildAutomationIntentPrompt({
       message: input.message,
@@ -636,6 +661,7 @@ const makeCodexTextGeneration = Effect.gen(function* () {
     generateBranchName,
     generateThreadTitle,
     generateThreadRecap,
+    generateNextMessageSuggestion,
     generateAutomationIntent,
     evaluateAutomationCompletion,
   } satisfies TextGenerationShape;

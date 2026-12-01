@@ -152,7 +152,11 @@ export function buildHarnessInvocation(
   }
   if (harness === "claudeAgent") {
     const accountDir = activeCliAccountDir(settings, "claudeAgent");
-    if (accountDir) env.CLAUDE_CONFIG_DIR = accountDir;
+    if (accountDir) {
+      env.CLAUDE_CONFIG_DIR = accountDir;
+      // Claude names the login's Keychain item after this folder; an inherited one must not win.
+      env.CLAUDE_SECURESTORAGE_CONFIG_DIR = accountDir;
+    }
     return {
       binary: settings.providers.claudeAgent.binaryPath.trim() || "claude",
       prefixArgs: [] as string[],

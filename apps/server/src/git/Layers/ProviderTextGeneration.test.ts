@@ -44,6 +44,12 @@ function createTextGenerationDouble(label: string) {
       recap: `${label} recap`,
     }),
   );
+  const generateNextMessageSuggestion = vi.fn<TextGenerationShape["generateNextMessageSuggestion"]>(
+    () =>
+      Effect.succeed({
+        suggestion: `${label} suggestion`,
+      }),
+  );
   const generateAutomationIntent = vi.fn<TextGenerationShape["generateAutomationIntent"]>(() =>
     Effect.succeed({
       isAutomation: true,
@@ -76,6 +82,7 @@ function createTextGenerationDouble(label: string) {
       generateBranchName,
       generateThreadTitle,
       generateThreadRecap,
+      generateNextMessageSuggestion,
       generateAutomationIntent,
       evaluateAutomationCompletion,
     } satisfies TextGenerationShape,
@@ -85,6 +92,7 @@ function createTextGenerationDouble(label: string) {
     generateBranchName,
     generateThreadTitle,
     generateThreadRecap,
+    generateNextMessageSuggestion,
     generateAutomationIntent,
     evaluateAutomationCompletion,
   };
@@ -268,6 +276,31 @@ describe("ProviderTextGenerationLive", () => {
     );
     expect(codex.generateThreadTitle).not.toHaveBeenCalled();
     expect(opencode.generateThreadTitle).not.toHaveBeenCalled();
+  });
+
+  it("routes next-message suggestions through the selected provider", async () => {
+    const { layer, codex, cursor, opencode } = makeProviderTextGenerationTestLayer();
+
+    const result = await Effect.runPromise(
+      Effect.gen(function* () {
+        const textGeneration = yield* TextGeneration;
+        return yield* textGeneration.generateNextMessageSuggestion({
+          cwd: "/repo",
+          conversation: "User: fix the login bug\nAgent: Fixed it. Want me to add a test?",
+          modelSelection: {
+            provider: "opencode",
+            model: "openai/gpt-5",
+          },
+        });
+      }).pipe(Effect.provide(layer)),
+    );
+
+    expect(result.suggestion).toBe("opencode suggestion");
+    expect(opencode.generateNextMessageSuggestion).toHaveBeenCalledWith(
+      expect.objectContaining({ conversation: expect.stringContaining("add a test") }),
+    );
+    expect(codex.generateNextMessageSuggestion).not.toHaveBeenCalled();
+    expect(cursor.generateNextMessageSuggestion).not.toHaveBeenCalled();
   });
 
   it("routes automation intent generation through the selected provider", async () => {

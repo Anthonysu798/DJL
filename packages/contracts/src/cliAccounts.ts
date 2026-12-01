@@ -58,6 +58,13 @@ export const CliAccountUsage = Schema.Struct({
   accountId: CliAccountId,
   provider: CliAccountProvider,
   snapshot: Schema.NullOr(ServerProviderUsageSnapshot),
+  /** An earlier account of the same provider that this one is signed in as (same login). */
+  sameLoginAs: Schema.optional(CliAccountId),
+  /**
+   * The CLI still holds a valid login even though usage could not be read: an idle Claude login
+   * whose access token ran out, which Claude renews at the account's next chat.
+   */
+  signedIn: Schema.optional(Schema.Boolean),
 });
 export type CliAccountUsage = typeof CliAccountUsage.Type;
 

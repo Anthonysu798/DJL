@@ -11,7 +11,9 @@ import { activeCliAccountDir } from "./cliAccountSelection";
 import {
   addCliAccount,
   listCliAccounts,
+  readLoginIdentity,
   removeCliAccount,
+  sameLoginsOf,
   setActiveCliAccount,
 } from "./cliAccounts";
 import { nativeProfileOptions } from "./native/profile";
@@ -133,6 +135,12 @@ describe("AI accounts", () => {
     expect(buildHarnessInvocation("claudeAgent", settings, root, {}).env.CLAUDE_CONFIG_DIR).toBe(
       account.dir,
     );
+    // An inherited Keychain folder must never send this account's login to another item.
+    expect(
+      buildHarnessInvocation("claudeAgent", settings, root, {
+        CLAUDE_SECURESTORAGE_CONFIG_DIR: "/elsewhere",
+      }).env.CLAUDE_SECURESTORAGE_CONFIG_DIR,
+    ).toBe(account.dir);
   });
 
   it("refuses to switch to an account that does not exist", () => {
@@ -171,5 +179,84 @@ describe("AI accounts", () => {
     const dir = "/Users/me/.djl/userdata/terminal-accounts/claudeAgent/claude-abc";
     const hash = createHash("sha256").update(dir).digest("hex").slice(0, 8);
     expect(claudeKeychainServiceForConfigDir(dir)).toBe(`Claude Code-credentials-${hash}`);
+  });
+});
+
+// What Claude stores for a login, with the account it belongs to.
+const claudeLoginFile = (accountUuid: string, organizationUuid = "org-1") =>
+  JSON.stringify({
+    claudeAiOauth: { accessToken: "a", refreshToken: "r", accountUuid, organizationUuid },
+  });
+const codexAuth = (userId: string, accountId: string) => {
+  const claims = Buffer.from(
+    JSON.stringify({
+      sub: `auth0|${userId}`,
+      email: "a@b.co",
+      "https://api.openai.com/auth": { chatgpt_user_id: userId, chatgpt_account_id: accountId },
+    }),
+  ).toString("base64url");
+  return JSON.stringify({
+    tokens: { access_token: "x", id_token: `e30.${claims}.sig`, account_id: accountId },
+  });
+};
+
+describe("same login detection", () => {
+  it("reads who each Claude account is signed in as from its stored login", async () => {
+    const { homeDir } = await sandbox();
+    const work = path.join(homeDir, "work");
+    const other = path.join(homeDir, "other");
+    const stale = path.join(homeDir, "stale");
+    for (const dir of [work, other, stale]) await mkdir(dir);
+    await writeFile(path.join(homeDir, ".claude", ".credentials.json"), claudeLoginFile("user-1"));
+    await writeFile(path.join(work, ".credentials.json"), claudeLoginFile("user-1"));
+    await writeFile(path.join(other, ".credentials.json"), claudeLoginFile("user-1", "org-2"));
+    // `.claude.json` can name an old account after a new sign-in: it must not decide.
+    await writeFile(path.join(stale, ".credentials.json"), claudeLoginFile("user-9"));
+    await writeFile(
+      path.join(stale, ".claude.json"),
+      JSON.stringify({ oauthAccount: { accountUuid: "user-1", organizationUuid: "org-1" } }),
+    );
+    const settings = DEFAULT_SERVER_SETTINGS;
+    const env = {};
+    const main = await readLoginIdentity("claudeAgent", undefined, settings, homeDir, env);
+    expect(main).not.toBeNull();
+    expect(await readLoginIdentity("claudeAgent", work, settings, homeDir, env)).toBe(main);
+    // Same person in another organization: its own subscription.
+    expect(await readLoginIdentity("claudeAgent", other, settings, homeDir, env)).not.toBe(main);
+    expect(await readLoginIdentity("claudeAgent", stale, settings, homeDir, env)).not.toBe(main);
+    expect(
+      await readLoginIdentity("claudeAgent", path.join(homeDir, "none"), settings, homeDir, env),
+    ).toBeNull();
+  });
+
+  it("reads who each Codex account is signed in as from its auth file", async () => {
+    const { homeDir } = await sandbox();
+    const work = path.join(homeDir, "work");
+    const team = path.join(homeDir, "team");
+    await mkdir(path.join(homeDir, ".codex"));
+    await mkdir(work);
+    await mkdir(team);
+    await writeFile(path.join(homeDir, ".codex", "auth.json"), codexAuth("user-1", "acct-1"));
+    await writeFile(path.join(work, "auth.json"), codexAuth("user-1", "acct-1"));
+    await writeFile(path.join(team, "auth.json"), codexAuth("user-1", "acct-team"));
+    const settings = DEFAULT_SERVER_SETTINGS;
+    const main = await readLoginIdentity("codex", undefined, settings, homeDir, {});
+    expect(main).not.toBeNull();
+    expect(await readLoginIdentity("codex", work, settings, homeDir, {})).toBe(main);
+    // Same person in a team workspace: its own limits.
+    expect(await readLoginIdentity("codex", team, settings, homeDir, {})).not.toBe(main);
+  });
+
+  it("points an account at the earlier account of the same provider with the same login", () => {
+    expect(
+      sameLoginsOf([
+        { provider: "claudeAgent", id: "default", identity: "a" },
+        { provider: "claudeAgent", id: "claude-work", identity: "a" },
+        { provider: "claudeAgent", id: "claude-home", identity: "b" },
+        { provider: "claudeAgent", id: "claude-out", identity: null },
+        { provider: "codex", id: "default", identity: "a" },
+        { provider: "codex", id: "codex-work", identity: null },
+      ]),
+    ).toEqual([undefined, "default", undefined, undefined, undefined, undefined]);
   });
 });

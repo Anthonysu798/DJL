@@ -717,6 +717,9 @@ function SettingsRouteView() {
     ...(settings.enableAssistantStreaming !== defaults.enableAssistantStreaming
       ? [t("search.entries.behavior.assistant-output.title")]
       : []),
+    ...(settings.showNextMessageSuggestions !== defaults.showNextMessageSuggestions
+      ? [t("search.entries.behavior.next-message-suggestions.title")]
+      : []),
     ...(settings.enableProviderUpdateChecks !== defaults.enableProviderUpdateChecks
       ? [t("route.changedSettings.providerUpdateChecks")]
       : []),
@@ -1937,6 +1940,17 @@ function SettingsRouteView() {
           resetLabel: t("search.entries.behavior.assistant-output.title"),
           ariaLabel: t("route.behavior.toggleAriaLabel", {
             setting: t("search.entries.behavior.assistant-output.title"),
+          }),
+        })}
+
+        {renderBooleanSettingRow({
+          settingId: "next-message-suggestions",
+          settingKey: "showNextMessageSuggestions",
+          title: t("search.entries.behavior.next-message-suggestions.title"),
+          description: t("route.behavior.nextMessageSuggestions.description"),
+          resetLabel: t("search.entries.behavior.next-message-suggestions.title"),
+          ariaLabel: t("route.behavior.toggleAriaLabel", {
+            setting: t("search.entries.behavior.next-message-suggestions.title"),
           }),
         })}
 

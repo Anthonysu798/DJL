@@ -24,12 +24,14 @@ import {
   buildCommitMessagePrompt,
   buildDiffSummaryPrompt,
   buildPrContentPrompt,
+  buildNextMessageSuggestionPrompt,
   buildThreadRecapPrompt,
   buildThreadTitlePrompt,
   decodeStructuredTextGenerationOutput,
   type RawTextFallback,
   sanitizeCommitSubject,
   sanitizeDiffSummary,
+  sanitizeNextMessageSuggestion,
   sanitizeThreadRecap,
   sanitizePrTitle,
 } from "../textGenerationShared.ts";
@@ -382,6 +384,32 @@ const makeCursorTextGeneration = Effect.gen(function* () {
     };
   });
 
+  const generateNextMessageSuggestion: TextGenerationShape["generateNextMessageSuggestion"] =
+    Effect.fn("CursorTextGeneration.generateNextMessageSuggestion")(function* (input) {
+      const modelSelection = resolveCursorModelSelection(input);
+      if (!modelSelection) {
+        return yield* new TextGenerationError({
+          operation: "generateNextMessageSuggestion",
+          detail: "Invalid Cursor model selection.",
+        });
+      }
+
+      const { prompt, outputSchemaJson, rawTextFallback } = buildNextMessageSuggestionPrompt({
+        conversation: input.conversation,
+      });
+      const generated = yield* runCursorJson({
+        operation: "generateNextMessageSuggestion",
+        cwd: input.cwd,
+        prompt,
+        outputSchemaJson,
+        rawTextFallback,
+        modelSelection,
+        ...(input.providerOptions ? { providerOptions: input.providerOptions } : {}),
+      });
+
+      return { suggestion: sanitizeNextMessageSuggestion(generated.suggestion) };
+    });
+
   const generateAutomationIntent: TextGenerationShape["generateAutomationIntent"] = Effect.fn(
     "CursorTextGeneration.generateAutomationIntent",
   )(function* (input) {
@@ -436,6 +464,7 @@ const makeCursorTextGeneration = Effect.gen(function* () {
     generateBranchName,
     generateThreadTitle,
     generateThreadRecap,
+    generateNextMessageSuggestion,
     generateAutomationIntent,
     evaluateAutomationCompletion,
   } satisfies TextGenerationShape;

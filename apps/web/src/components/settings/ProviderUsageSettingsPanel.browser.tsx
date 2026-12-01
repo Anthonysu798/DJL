@@ -40,6 +40,10 @@ async function mount(
     snapshot("claudeAgent", 92),
     snapshot("codex", 40),
   ],
+  aiUsage: ReadonlyArray<Record<string, unknown>> = [
+    { accountId: "default", provider: "claudeAgent", snapshot: snapshot("claudeAgent", 92) },
+    { accountId: "claude-work", provider: "claudeAgent", snapshot: snapshot("claudeAgent", 30) },
+  ],
 ) {
   api.cloud.getStatus.mockResolvedValue({
     signedIn: false,
@@ -49,12 +53,7 @@ async function mount(
   api.server.listProviderUsage.mockResolvedValue(usage);
   api.server.getConfig.mockResolvedValue({ providers: [] });
   api.server.getSettings.mockResolvedValue({ ...DEFAULT_SERVER_SETTINGS, cliAccounts });
-  api.cliAccounts.usage.mockResolvedValue({
-    usage: [
-      { accountId: "default", provider: "claudeAgent", snapshot: snapshot("claudeAgent", 92) },
-      { accountId: "claude-work", provider: "claudeAgent", snapshot: snapshot("claudeAgent", 30) },
-    ],
-  });
+  api.cliAccounts.usage.mockResolvedValue({ usage: aiUsage });
   const { ProviderUsageSettingsPanel } = await import("./ProviderUsageSettingsPanel");
   const root = createRootRoute({ component: () => <ProviderUsageSettingsPanel /> });
   const settings = createRoute({ getParentRoute: () => root, path: "/settings" });
@@ -90,6 +89,26 @@ it("shows each extra AI account next to its provider and marks the one in use", 
   expect(page.getByText("In use", { exact: true }).elements()).toHaveLength(1);
   // Codex has no extra accounts, so its card keeps its plain name.
   await expect.element(page.getByText("Codex", { exact: true })).toBeVisible();
+});
+
+it("says when an extra account is signed in as the main login again", async () => {
+  await mount(
+    {
+      accounts: [{ id: "claude-work", provider: "claudeAgent", name: "Work", dir: "/tmp/work" }],
+      active: {},
+    },
+    undefined,
+    [
+      { accountId: "default", provider: "claudeAgent", snapshot: snapshot("claudeAgent", 92) },
+      {
+        accountId: "claude-work",
+        provider: "claudeAgent",
+        snapshot: snapshot("claudeAgent", 92),
+        sameLoginAs: "default",
+      },
+    ],
+  );
+  await expect.element(page.getByText("Same login as Main account")).toBeVisible();
 });
 
 it("does not ask for account usage when there are no extra accounts", async () => {

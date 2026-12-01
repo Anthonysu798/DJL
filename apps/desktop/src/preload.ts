@@ -19,7 +19,6 @@ import {
   resolveDesktopWsUrlFromEnv,
 } from "./desktopWsBridge";
 import { SERVER_TRANSCRIBE_VOICE_CHANNEL } from "./voiceTranscription";
-import { SHOP_OPEN_CHANNEL } from "./shopWindowPolicy";
 import { createMenuActionDelivery } from "./menuActionDelivery";
 import {
   CLOUD_AUTH_CALLBACK_CHANNEL,
@@ -125,7 +124,6 @@ contextBridge.exposeInMainWorld("desktopBridge", {
   setTheme: (theme) => ipcRenderer.invoke(SET_THEME_CHANNEL, theme),
   showContextMenu: (items, position) => ipcRenderer.invoke(CONTEXT_MENU_CHANNEL, items, position),
   openExternal: (url: string) => ipcRenderer.invoke(OPEN_EXTERNAL_CHANNEL, url),
-  openShop: () => ipcRenderer.invoke(SHOP_OPEN_CHANNEL),
   printPdf: (url: string) => ipcRenderer.invoke(PRINT_PDF_CHANNEL, url),
   openPath: (path: string) => ipcRenderer.invoke(OPEN_PATH_CHANNEL, path),
   showInFolder: (path: string) => ipcRenderer.invoke(SHOW_IN_FOLDER_CHANNEL, path),
@@ -209,6 +207,13 @@ contextBridge.exposeInMainWorld("desktopBridge", {
     setEnabled: (enabled) => ipcRenderer.invoke(REMOTE_GATEWAY_IPC_CHANNELS.setEnabled, enabled),
     refreshPairing: () => ipcRenderer.invoke(REMOTE_GATEWAY_IPC_CHANNELS.refreshPairing),
     resetPairing: () => ipcRenderer.invoke(REMOTE_GATEWAY_IPC_CHANNELS.resetPairing),
+    setMode: (mode) => ipcRenderer.invoke(REMOTE_GATEWAY_IPC_CHANNELS.setMode, mode),
+    listNetworkInterfaces: () =>
+      ipcRenderer.invoke(REMOTE_GATEWAY_IPC_CHANNELS.listNetworkInterfaces),
+    setLanAddress: (address) =>
+      ipcRenderer.invoke(REMOTE_GATEWAY_IPC_CHANNELS.setLanAddress, address),
+    getTailscaleStatus: () => ipcRenderer.invoke(REMOTE_GATEWAY_IPC_CHANNELS.getTailscaleStatus),
+    openTailscale: () => ipcRenderer.invoke(REMOTE_GATEWAY_IPC_CHANNELS.openTailscale),
     syncGroupGuests: (guests) =>
       ipcRenderer.invoke(REMOTE_GATEWAY_IPC_CHANNELS.syncGroupGuests, guests),
     renewGroupGuestInvite: (guestId) =>

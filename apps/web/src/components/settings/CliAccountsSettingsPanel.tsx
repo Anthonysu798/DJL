@@ -30,7 +30,7 @@ import {
 } from "~/lib/remoteOpenScreen";
 import { Switch } from "~/components/ui/switch";
 import { serverQueryKeys, serverSettingsQueryOptions } from "~/lib/serverReactQuery";
-import { AccountUsage } from "./CliAccountUsage";
+import { AccountUsage, SameLoginNote, sameLoginName } from "./CliAccountUsage";
 import { providerUsageDisplayName } from "@djl/shared/providerUsage";
 
 const PROVIDERS: readonly CliAccountProvider[] = ["claudeAgent", "codex"];
@@ -38,6 +38,7 @@ const PROVIDERS: readonly CliAccountProvider[] = ["claudeAgent", "codex"];
 function AccountCard({
   account,
   usage,
+  sameLoginAs,
   busy,
   onUse,
   onSignIn,
@@ -45,6 +46,8 @@ function AccountCard({
 }: {
   account: CliAccountSummary;
   usage: CliAccountUsage | undefined;
+  /** The account this one is really signed in as, if any. */
+  sameLoginAs: string | null;
   busy: boolean;
   onUse: () => void;
   onSignIn: () => void;
@@ -81,6 +84,9 @@ function AccountCard({
         </div>
       </div>
 
+      {signedIn && sameLoginAs ? (
+        <SameLoginNote provider={account.provider} name={sameLoginAs} />
+      ) : null}
       {signedIn ? <AccountUsage usage={usage} /> : null}
 
       <div className="mt-auto flex flex-wrap items-center gap-2">
@@ -302,6 +308,11 @@ export function CliAccountsSettingsPanel() {
                     key={account.id}
                     account={account}
                     usage={usage.data ? usageById.get(`${provider}:${account.id}`) : undefined}
+                    sameLoginAs={sameLoginName(
+                      usageById.get(`${provider}:${account.id}`),
+                      list.filter((item) => !item.isDefault),
+                      t("aiAccounts.mainAccount"),
+                    )}
                     busy={busy}
                     onUse={() => setActive.mutate(account)}
                     onSignIn={() => setSignIn(account)}
