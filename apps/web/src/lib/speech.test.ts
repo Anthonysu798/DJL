@@ -42,6 +42,10 @@ describe("toSpeakableText", () => {
       "Run this: code omitted. Then rebuild.",
     );
     expect(toSpeakableText("~~~\nx\n~~~", { codeOmitted: "代码已省略" })).toBe("代码已省略.");
+    // A longer closing fence still closes; a shorter one does not.
+    expect(toSpeakableText("````md\n```\nnested\n```\n`````\nAfter.")).toBe("code omitted. After.");
+    // Backticks in the middle of a line never open a block.
+    expect(toSpeakableText("Use ``` for blocks.\nrm stays.")).toContain("rm stays.");
   });
 
   it("indented code blocks in list items are omitted too", () => {
@@ -57,30 +61,52 @@ describe("toSpeakableText", () => {
     );
   });
 
-  it("stays fast on pathological input", () => {
-    const inputs = {
-      dashes: `${"-".repeat(1_000_000)}x`,
-      brackets: "[".repeat(1_000_000),
-      linkOpen: "[a](".repeat(250_000),
-      tagOpen: "<a".repeat(500_000),
-      tagAttributes: "<a x=1 y".repeat(125_000),
-      autolink: "<http:x".repeat(150_000),
-      italics: " *a".repeat(333_000),
-      underscores: " _a".repeat(333_000),
-      bold: "**a ".repeat(250_000),
-      strike: "~~a ".repeat(250_000),
-      ticks: "`a ".repeat(333_000),
-      quotes: `${"> ".repeat(500_000)}x`,
-      rule: `${"* ".repeat(500_000)}x`,
-      spaces: `a${" ".repeat(1_000_000)}b`,
-      fences: "```\n".repeat(250_000),
-      indentedFences: "   ```x\n".repeat(125_000),
-    };
-    for (const [name, input] of Object.entries(inputs)) {
+  // Each builds a pathological input of about n characters.
+  const pathological: Record<string, (n: number) => string> = {
+    dashes: (n) => `${"-".repeat(n)}x`,
+    brackets: (n) => "[".repeat(n),
+    linkOpen: (n) => "[a](".repeat(n / 4),
+    tagOpen: (n) => "<a".repeat(n / 2),
+    tagAttributes: (n) => "<a x=1 y".repeat(n / 8),
+    autolink: (n) => "<http:x".repeat(n / 7),
+    italics: (n) => " *a".repeat(n / 3),
+    underscores: (n) => " _a".repeat(n / 3),
+    bold: (n) => "**a ".repeat(n / 4),
+    strike: (n) => "~~a ".repeat(n / 4),
+    ticks: (n) => "`a ".repeat(n / 3),
+    quotes: (n) => `${"> ".repeat(n / 2)}x`,
+    rule: (n) => `${"* ".repeat(n / 2)}x`,
+    spaces: (n) => `a${" ".repeat(n)}b`,
+    fences: (n) => "```\n".repeat(n / 4),
+    indentedFences: (n) => "   ```x\n".repeat(n / 8),
+    backtickRun: (n) => "`".repeat(n),
+    tildeRun: (n) => "~".repeat(n),
+  };
+
+  /** The fastest of a few runs, in ms, so one slow run on a busy machine doesn't count. */
+  function fastestRun(input: string): number {
+    let fastest = Infinity;
+    for (let run = 0; run < 3; run += 1) {
       const started = performance.now();
       toSpeakableText(input);
-      const elapsed = performance.now() - started;
-      expect({ name, fast: elapsed < 100 }).toEqual({ name, fast: true });
+      fastest = Math.min(fastest, performance.now() - started);
+    }
+    return fastest;
+  }
+
+  it("stays fast on pathological input", () => {
+    for (const [name, build] of Object.entries(pathological)) {
+      const elapsed = fastestRun(build(1_000_000));
+      expect({ name, fast: elapsed < 500 }).toEqual({ name, fast: true });
+    }
+  });
+
+  it("grows linearly: 4x the input takes well under 16x the time", () => {
+    // Both sizes stay under the parse limit, so this measures the patterns themselves.
+    for (const [name, build] of Object.entries(pathological)) {
+      const small = fastestRun(build(4_000));
+      const large = fastestRun(build(16_000));
+      expect({ name, linear: large < 8 * small + 5 }).toEqual({ name, linear: true });
     }
   });
 

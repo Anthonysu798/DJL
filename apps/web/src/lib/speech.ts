@@ -30,7 +30,9 @@ export function toSpeakableText(
   const text = markdown
     .slice(0, PARSE_LIMIT)
     .replace(
-      /^[ \t]*(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^[ \t]*\1[^\n]*$|(?![\s\S]))/gm,
+      // The fence takes its whole run (the lookaheads), so a long run without a newline is
+      // tried once instead of at every shorter length.
+      /^[ \t]*(`{3,}(?!`)|~{3,}(?!~))[^\n]*\n[\s\S]*?(?:^[ \t]*\1[^\n]*$|(?![\s\S]))/gm,
       ` ${codeOmitted}. `,
     )
     .replace(/!?\[([^[\]\n]{0,500})\]\([^()[\]\n]{0,2000}\)/g, "$1")
