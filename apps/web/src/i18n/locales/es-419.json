@@ -5535,6 +5535,22 @@
         "waiting": "Necesita tu respuesta",
         "blocked": "Algo salió mal",
         "done": "Listo"
+      },
+      "roster": {
+        "search": "Buscar bots",
+        "add": "Agregar un bot",
+        "pinned": "Fijados",
+        "hidden": "Bots ocultos",
+        "noChats": "Aún no hay chats",
+        "noMatches": "Ningún bot coincide",
+        "unread": "No leído",
+        "waitingApproval": "Esperando aprobación"
+      },
+      "menu": {
+        "pin": "Fijar",
+        "unpin": "Dejar de fijar",
+        "hide": "Ocultar",
+        "show": "Mostrar en la lista"
       }
     }
   },

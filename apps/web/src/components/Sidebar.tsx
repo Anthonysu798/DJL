@@ -41,6 +41,7 @@ import {
   AGENT_ROBOT_ICON_NAME,
   BotIcon,
 } from "~/lib/icons";
+import { BotRosterSidebar } from "~/components/bots/BotRosterSidebar";
 import { SidebarBotsSection } from "~/components/bots/SidebarBotsSection";
 import { PinStatusIcon, pinActionLabel } from "~/lib/pin";
 import { ensureNativeApi } from "~/nativeApi";
@@ -1858,6 +1859,9 @@ export default function Sidebar() {
   const activeRouteProject = activeRouteProjectId
     ? (projectById.get(activeRouteProjectId) ?? null)
     : null;
+  // Bots mode (spec D1): the Bots pages and any chat in a bot's project show the bot roster in
+  // place of the threads surface.
+  const isInBotsMode = isOnBots || activeRouteProject?.kind === "bot";
   // Same predicate the Studio collectors use — trusting `kind` alone here would let a drifted
   // studio-kind row (root outside the configured Studio root) activate the Studio segment while
   // every Studio list excludes it, stranding the active thread in neither segment.
@@ -6160,7 +6164,8 @@ export default function Sidebar() {
         return;
       }
       const jumpIndex = threadJumpIndexFromCommand(command ?? "");
-      if (jumpIndex !== null) {
+      // In bots mode the roster owns Mod+1..9 (opens the nth bot).
+      if (jumpIndex !== null && !isInBotsMode) {
         event.preventDefault();
         event.stopPropagation();
         const threadJumpTargetId = threadJumpThreadIds[jumpIndex];
@@ -6226,6 +6231,7 @@ export default function Sidebar() {
     keybindings,
     getCurrentSidebarShortcutContext,
     homeDir,
+    isInBotsMode,
     navigate,
     searchPaletteMode,
     threadJumpCommandByThreadId,
@@ -6948,7 +6954,10 @@ export default function Sidebar() {
                 Workspace) remounts the content with a short enter animation
                 instead of a hard cut. The picker above stays outside the key so
                 its thumb can glide across the switch. */}
-            <div key={isOnWorkspace ? "workspace" : "threads"} className="sidebar-surface-enter">
+            <div
+              key={isOnWorkspace ? "workspace" : isInBotsMode ? "bots" : "threads"}
+              className="sidebar-surface-enter"
+            >
               {/* Primary sidebar actions stay limited to features we currently ship. */}
               <SidebarGroup className="px-1.5 pt-1 pb-1.5">
                 <SidebarMenu className="gap-0.5">
@@ -7131,6 +7140,10 @@ export default function Sidebar() {
                       </SortableContext>
                     </SidebarMenu>
                   </DndContext>
+                </SidebarGroup>
+              ) : isInBotsMode ? (
+                <SidebarGroup className="p-0">
+                  <BotRosterSidebar activeProjectId={activeRouteProjectId} />
                 </SidebarGroup>
               ) : (
                 <SidebarGroup className="px-1.5 py-1.5">
@@ -7329,7 +7342,7 @@ export default function Sidebar() {
             </div>
           </>
         )}
-        {!isOnSettings ? (
+        {!isOnSettings && !isInBotsMode ? (
           <SidebarBotsSection
             activeProjectId={
               routeActiveSidebarThreadId

@@ -61,6 +61,23 @@ export function orderBotsByActivity(
   });
 }
 
+export interface BotRoster {
+  readonly pinned: Bot[];
+  readonly others: Bot[];
+  readonly hidden: Bot[];
+}
+
+/** The bots-mode roster: pinned bots, then the rest, then hidden ones; each by recent use. */
+export function orderRoster(bots: readonly Bot[], threads: readonly BotThreadLike[]): BotRoster {
+  const roster: BotRoster = { pinned: [], others: [], hidden: [] };
+  for (const bot of orderBotsByActivity(bots, threads)) {
+    if (bot.hidden) roster.hidden.push(bot);
+    else if (bot.pinned) roster.pinned.push(bot);
+    else roster.others.push(bot);
+  }
+  return roster;
+}
+
 export function starterSkillRef(id: string): ProviderSkillReference {
   return { name: id, path: `${STARTER_SKILL_PATH_PREFIX}${id}` };
 }

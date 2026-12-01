@@ -5535,6 +5535,22 @@
         "waiting": "回答が必要です",
         "blocked": "問題が発生しました",
         "done": "完了"
+      },
+      "roster": {
+        "search": "ボットを検索",
+        "add": "ボットを追加",
+        "pinned": "ピン留め",
+        "hidden": "非表示のボット",
+        "noChats": "まだチャットがありません",
+        "noMatches": "一致するボットはありません",
+        "unread": "未読",
+        "waitingApproval": "承認待ち"
+      },
+      "menu": {
+        "pin": "ピン留め",
+        "unpin": "ピン留めを外す",
+        "hide": "非表示",
+        "show": "リストに表示"
       }
     }
   },

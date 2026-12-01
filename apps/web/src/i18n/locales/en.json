@@ -5535,6 +5535,22 @@
         "waiting": "Needs your answer",
         "blocked": "Something went wrong",
         "done": "Done"
+      },
+      "roster": {
+        "search": "Search bots",
+        "add": "Add a bot",
+        "pinned": "Pinned",
+        "hidden": "Hidden bots",
+        "noChats": "No chats yet",
+        "noMatches": "No bots match",
+        "unread": "Unread",
+        "waitingApproval": "Waiting for approval"
+      },
+      "menu": {
+        "pin": "Pin",
+        "unpin": "Unpin",
+        "hide": "Hide",
+        "show": "Show in list"
       }
     }
   },

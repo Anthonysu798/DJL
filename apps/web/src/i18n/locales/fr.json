@@ -5535,6 +5535,22 @@
         "waiting": "Attend votre réponse",
         "blocked": "Un problème est survenu",
         "done": "Terminé"
+      },
+      "roster": {
+        "search": "Rechercher des bots",
+        "add": "Ajouter un bot",
+        "pinned": "Épinglés",
+        "hidden": "Bots masqués",
+        "noChats": "Aucune discussion pour l’instant",
+        "noMatches": "Aucun bot ne correspond",
+        "unread": "Non lu",
+        "waitingApproval": "En attente d’approbation"
+      },
+      "menu": {
+        "pin": "Épingler",
+        "unpin": "Désépingler",
+        "hide": "Masquer",
+        "show": "Afficher dans la liste"
       }
     }
   },

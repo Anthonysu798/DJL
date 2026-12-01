@@ -5535,6 +5535,22 @@
         "waiting": "需要你的回答",
         "blocked": "出了點問題",
         "done": "已完成"
+      },
+      "roster": {
+        "search": "搜尋機器人",
+        "add": "新增機器人",
+        "pinned": "已釘選",
+        "hidden": "已隱藏的機器人",
+        "noChats": "還沒有聊天",
+        "noMatches": "沒有符合的機器人",
+        "unread": "未讀",
+        "waitingApproval": "等待核准"
+      },
+      "menu": {
+        "pin": "釘選",
+        "unpin": "取消釘選",
+        "hide": "隱藏",
+        "show": "在清單中顯示"
       }
     }
   },

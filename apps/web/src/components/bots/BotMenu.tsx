@@ -1,6 +1,7 @@
 // FILE: BotMenu.tsx
 // Purpose: The "…" menu for a DJL Bot, used on its settings page, the Bots page and the
-//          sidebar: New chat, Settings, Share, Duplicate and Delete (asks first; the folder stays).
+//          sidebar: New chat, Pin, Hide, Settings, Share, Duplicate and Delete (asks first; the
+//          folder stays).
 // Layer: UI component
 
 import type { Bot } from "@djl/contracts";
@@ -33,13 +34,16 @@ export function BotMenu(props: {
   /** Called after the bot is deleted, e.g. to leave its page. */
   readonly onDeleted?: () => void;
   readonly className?: string;
+  /** Controlled open state, e.g. to open the menu from a right-click on a roster row. */
+  readonly open?: boolean;
+  readonly onOpenChange?: (open: boolean) => void;
 }) {
   const { t } = useTranslation("shell");
   const { t: tCommon } = useTranslation("common");
   const { bot } = props;
   const navigate = useNavigate();
   const openBotChat = useOpenBotChat();
-  const { create, remove } = useBotMutations();
+  const { create, update, remove } = useBotMutations();
   const [sharing, setSharing] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
@@ -57,6 +61,14 @@ export function BotMenu(props: {
     }
   };
 
+  const toggle = async (patch: { pinned: boolean } | { hidden: boolean }) => {
+    try {
+      await update({ botId: bot.id, ...patch });
+    } catch {
+      failed();
+    }
+  };
+
   const confirmDelete = async () => {
     try {
       await remove(bot.id);
@@ -69,7 +81,10 @@ export function BotMenu(props: {
 
   return (
     <>
-      <Menu>
+      <Menu
+        {...(props.open === undefined ? {} : { open: props.open })}
+        {...(props.onOpenChange ? { onOpenChange: props.onOpenChange } : {})}
+      >
         <MenuTrigger
           render={
             <Button
@@ -86,6 +101,13 @@ export function BotMenu(props: {
           <MenuItem onClick={() => void openBotChat(bot, { fresh: true })}>
             {t("bots.newChat")}
           </MenuItem>
+          <MenuItem onClick={() => void toggle({ pinned: !bot.pinned })}>
+            {bot.pinned ? t("bots.menu.unpin") : t("bots.menu.pin")}
+          </MenuItem>
+          <MenuItem onClick={() => void toggle({ hidden: !bot.hidden })}>
+            {bot.hidden ? t("bots.menu.show") : t("bots.menu.hide")}
+          </MenuItem>
+          <MenuSeparator />
           <MenuItem
             onClick={() => void navigate({ to: "/bots/$botId", params: { botId: bot.id } })}
           >

@@ -10,6 +10,7 @@ import {
   chooseImportedModel,
   duplicateDraft,
   orderBotsByActivity,
+  orderRoster,
   pickLatestBotThread,
   resolveBotSkillNames,
   starterSkillRef,
@@ -170,5 +171,33 @@ describe("bot logic", () => {
       starters: ["Plan my week"],
     });
     expect(() => Schema.decodeUnknownSync(BotCreateInput)(draft)).not.toThrow();
+  });
+});
+
+describe("orderRoster", () => {
+  it("orders pinned first, hidden last, then by activity", () => {
+    const at = "2026-11-01T00:00:00.000Z";
+    const make = (id: string, extra: Partial<Bot> = {}): Bot => ({
+      ...bot(id, ProjectId.makeUnsafe(`p-${id}`), at),
+      ...extra,
+    });
+    const quiet = make("quiet");
+    const busy = make("busy");
+    const pinnedOld = make("pinned-old", { pinned: true });
+    const pinnedNew = make("pinned-new", { pinned: true });
+    const hidden = make("hidden", { hidden: true });
+    const hiddenPinned = make("hidden-pinned", { hidden: true, pinned: true });
+    const threads = [
+      thread("t1", ProjectId.makeUnsafe("p-busy"), "2026-11-30T00:00:00.000Z"),
+      thread("t2", ProjectId.makeUnsafe("p-pinned-new"), "2026-11-29T00:00:00.000Z"),
+      thread("t3", ProjectId.makeUnsafe("p-pinned-old"), "2026-11-02T00:00:00.000Z"),
+      thread("t4", ProjectId.makeUnsafe("p-hidden-pinned"), "2026-11-28T00:00:00.000Z"),
+    ];
+
+    const roster = orderRoster([quiet, hidden, pinnedOld, busy, hiddenPinned, pinnedNew], threads);
+
+    expect(roster.pinned.map((entry) => entry.id)).toEqual(["pinned-new", "pinned-old"]);
+    expect(roster.others.map((entry) => entry.id)).toEqual(["busy", "quiet"]);
+    expect(roster.hidden.map((entry) => entry.id)).toEqual(["hidden-pinned", "hidden"]);
   });
 });

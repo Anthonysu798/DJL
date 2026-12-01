@@ -5535,6 +5535,22 @@
         "waiting": "需要你的回答",
         "blocked": "出了点问题",
         "done": "已完成"
+      },
+      "roster": {
+        "search": "搜索机器人",
+        "add": "添加机器人",
+        "pinned": "已置顶",
+        "hidden": "已隐藏的机器人",
+        "noChats": "还没有聊天",
+        "noMatches": "没有匹配的机器人",
+        "unread": "未读",
+        "waitingApproval": "等待批准"
+      },
+      "menu": {
+        "pin": "置顶",
+        "unpin": "取消置顶",
+        "hide": "隐藏",
+        "show": "在列表中显示"
       }
     }
   },

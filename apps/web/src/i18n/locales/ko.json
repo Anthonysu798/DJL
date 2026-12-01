@@ -5535,6 +5535,22 @@
         "waiting": "답변이 필요합니다",
         "blocked": "문제가 발생했습니다",
         "done": "완료"
+      },
+      "roster": {
+        "search": "봇 검색",
+        "add": "봇 추가",
+        "pinned": "고정됨",
+        "hidden": "숨긴 봇",
+        "noChats": "아직 채팅이 없습니다",
+        "noMatches": "일치하는 봇이 없습니다",
+        "unread": "읽지 않음",
+        "waitingApproval": "승인 대기 중"
+      },
+      "menu": {
+        "pin": "고정",
+        "unpin": "고정 해제",
+        "hide": "숨기기",
+        "show": "목록에 표시"
       }
     }
   },
