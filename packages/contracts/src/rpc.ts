@@ -148,6 +148,19 @@ import {
   GroupUpdateInput,
   GroupUpdateMemberInput,
 } from "./groups";
+import {
+  Bot,
+  BotCreateInput,
+  BotDeleteResult,
+  BotExportResult,
+  BotHome,
+  BotImportPreviewResult,
+  BotPreviewImportInput,
+  BotListResult,
+  BotRef,
+  BotUpdateInput,
+  BotWriteMemoryInput,
+} from "./bots";
 import { CommandId } from "./baseSchemas";
 
 import {
@@ -1587,6 +1600,46 @@ export const WsSubscribeServerEventsRpc = Rpc.make(WS_METHODS.subscribeServerEve
   stream: true,
 });
 
+export const WsBotsListRpc = Rpc.make(WS_METHODS.botsList, {
+  payload: Schema.Struct({}),
+  success: BotListResult,
+  error: WsRpcError,
+});
+export const WsBotsCreateRpc = Rpc.make(WS_METHODS.botsCreate, {
+  payload: BotCreateInput,
+  success: Bot,
+  error: WsRpcError,
+});
+export const WsBotsUpdateRpc = Rpc.make(WS_METHODS.botsUpdate, {
+  payload: BotUpdateInput,
+  success: Bot,
+  error: WsRpcError,
+});
+export const WsBotsDeleteRpc = Rpc.make(WS_METHODS.botsDelete, {
+  payload: BotRef,
+  success: BotDeleteResult,
+  error: WsRpcError,
+});
+export const WsBotsReadHomeRpc = Rpc.make(WS_METHODS.botsReadHome, {
+  payload: BotRef,
+  success: BotHome,
+  error: WsRpcError,
+});
+export const WsBotsWriteMemoryRpc = Rpc.make(WS_METHODS.botsWriteMemory, {
+  payload: BotWriteMemoryInput,
+  success: BotHome,
+  error: WsRpcError,
+});
+export const WsBotsExportRpc = Rpc.make(WS_METHODS.botsExport, {
+  payload: BotRef,
+  success: BotExportResult,
+  error: WsRpcError,
+});
+export const WsBotsPreviewImportRpc = Rpc.make(WS_METHODS.botsPreviewImport, {
+  payload: BotPreviewImportInput,
+  success: BotImportPreviewResult,
+  error: WsRpcError,
+});
 export const WsGroupsListRpc = Rpc.make(WS_METHODS.groupsList, {
   payload: Schema.Struct({}),
   success: GroupListResult,
@@ -2150,6 +2203,17 @@ const WsModelAccessRpcGroup = RpcGroup.make(
   WsCodingPlansDisconnectRpc,
   WsCodingPlansImportFromOpenCodeRpc,
 );
+// Bots calls have their own group for the same reason.
+const WsBotsRpcGroup = RpcGroup.make(
+  WsBotsListRpc,
+  WsBotsCreateRpc,
+  WsBotsUpdateRpc,
+  WsBotsDeleteRpc,
+  WsBotsReadHomeRpc,
+  WsBotsWriteMemoryRpc,
+  WsBotsExportRpc,
+  WsBotsPreviewImportRpc,
+);
 // Multi agents calls have their own group for the same reason.
 const WsGroupsRpcGroup = RpcGroup.make(
   WsGroupsListRpc,
@@ -2255,6 +2319,7 @@ export const WsRpcGroup: RpcGroup.RpcGroup<
   | RpcGroup.Rpcs<typeof WsPluginSourcesRpcGroup>
   | RpcGroup.Rpcs<typeof WsModelAccessRpcGroup>
   | RpcGroup.Rpcs<typeof WsGroupsRpcGroup>
+  | RpcGroup.Rpcs<typeof WsBotsRpcGroup>
   | RpcGroup.Rpcs<typeof WsSitesRpcGroup>
   | RpcGroup.Rpcs<typeof WsAccountsRpcGroup>
   | RpcGroup.Rpcs<typeof WsCliAccountsRpcGroup>
@@ -2264,6 +2329,7 @@ export const WsRpcGroup: RpcGroup.RpcGroup<
   WsPluginSourcesRpcGroup,
   WsModelAccessRpcGroup,
   WsGroupsRpcGroup,
+  WsBotsRpcGroup,
   WsSitesRpcGroup,
   WsAccountsRpcGroup,
   WsCliAccountsRpcGroup,

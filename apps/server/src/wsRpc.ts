@@ -2331,6 +2331,23 @@ export const makeWsRpcLayer = () =>
             ),
             serverCommandService.streamEvents,
           ).pipe(Stream.mapError((cause) => toWsRpcError(cause, "Server event stream failed"))),
+        // Temporary until BotService lands (plan Task 5).
+        [WS_METHODS.botsList]: () =>
+          Effect.fail(new WsRpcError({ message: "Bots are not available yet" })),
+        [WS_METHODS.botsCreate]: () =>
+          Effect.fail(new WsRpcError({ message: "Bots are not available yet" })),
+        [WS_METHODS.botsUpdate]: () =>
+          Effect.fail(new WsRpcError({ message: "Bots are not available yet" })),
+        [WS_METHODS.botsDelete]: () =>
+          Effect.fail(new WsRpcError({ message: "Bots are not available yet" })),
+        [WS_METHODS.botsReadHome]: () =>
+          Effect.fail(new WsRpcError({ message: "Bots are not available yet" })),
+        [WS_METHODS.botsWriteMemory]: () =>
+          Effect.fail(new WsRpcError({ message: "Bots are not available yet" })),
+        [WS_METHODS.botsExport]: () =>
+          Effect.fail(new WsRpcError({ message: "Bots are not available yet" })),
+        [WS_METHODS.botsPreviewImport]: () =>
+          Effect.fail(new WsRpcError({ message: "Bots are not available yet" })),
         [WS_METHODS.groupsList]: () =>
           rpcEffect(
             Effect.all({

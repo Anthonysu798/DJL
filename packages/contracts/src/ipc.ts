@@ -137,6 +137,19 @@ import type {
   GroupUpdateInput,
   GroupUpdateMemberInput,
 } from "./groups";
+import {
+  Bot,
+  BotCreateInput,
+  BotDeleteResult,
+  BotExportResult,
+  BotHome,
+  BotImportPreviewResult,
+  BotImportSource,
+  BotListResult,
+  BotRef,
+  BotUpdateInput,
+  BotWriteMemoryInput,
+} from "./bots";
 import type {
   GitCheckoutInput,
   GitActionProgressEvent,
@@ -1168,6 +1181,16 @@ export interface NativeApi {
     resolveCommand: (input: ServerResolveCommandInput) => Promise<ServerCommandRecord>;
     listCommands: (input: ServerListCommandsInput) => Promise<ServerListCommandsResult>;
     onEvent: (callback: (event: ServerCommandStreamEvent) => void) => () => void;
+  };
+  bots: {
+    list: () => Promise<BotListResult>;
+    create: (input: BotCreateInput) => Promise<Bot>;
+    update: (input: BotUpdateInput) => Promise<Bot>;
+    delete: (input: BotRef) => Promise<BotDeleteResult>;
+    readHome: (input: BotRef) => Promise<BotHome>;
+    writeMemory: (input: BotWriteMemoryInput) => Promise<BotHome>;
+    exportBot: (input: BotRef) => Promise<BotExportResult>;
+    previewImport: (input: BotImportSource) => Promise<BotImportPreviewResult>;
   };
   groups: {
     list: () => Promise<GroupListResult>;

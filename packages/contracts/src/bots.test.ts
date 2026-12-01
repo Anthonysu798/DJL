@@ -1,0 +1,73 @@
+import { Schema } from "effect";
+import { describe, expect, it } from "vitest";
+import {
+  BOT_SOUL_MAX_CHARS,
+  BotCreateInput,
+  BotImportPreviewResult,
+  BotImportSource,
+} from "./bots";
+import { ProjectKind } from "./project";
+
+const valid = {
+  name: "Scout",
+  description: "Finds and checks facts, with sources.",
+  avatar: { emoji: "🔭", color: "#2563EB", image: null },
+  soul: "## What I do\nResearch.",
+  modelSelection: { provider: "codex", model: "gpt-5.5" },
+  computerUse: false,
+  skills: [{ name: "djl-research", path: "djl-starter://djl-research" }],
+  starters: ["What changed in AI this week?"],
+};
+
+const decode = Schema.decodeUnknownSync(BotCreateInput);
+
+describe("bot contracts", () => {
+  it("accepts a complete bot draft", () => {
+    expect(decode(valid).name).toBe("Scout");
+  });
+
+  it("accepts a Chinese name and an emoji-only name", () => {
+    expect(decode({ ...valid, name: "侦察兵" }).name).toBe("侦察兵");
+    expect(decode({ ...valid, name: "🤖" }).name).toBe("🤖");
+  });
+
+  it("rejects a name over 64 characters", () => {
+    expect(() => decode({ ...valid, name: "a".repeat(65) })).toThrow();
+  });
+
+  it("rejects a soul over BOT_SOUL_MAX_CHARS", () => {
+    expect(() => decode({ ...valid, soul: "a".repeat(BOT_SOUL_MAX_CHARS + 1) })).toThrow();
+  });
+
+  it("rejects an avatar color that is not #RRGGBB", () => {
+    expect(() => decode({ ...valid, avatar: { ...valid.avatar, color: "red" } })).toThrow();
+  });
+
+  it("rejects more than 32 skills and more than 3 starters", () => {
+    const skills = Array.from({ length: 33 }, (_, index) => ({
+      name: `skill-${index}`,
+      path: `/skills/${index}/SKILL.md`,
+    }));
+    expect(() => decode({ ...valid, skills })).toThrow();
+    expect(() => decode({ ...valid, starters: ["a", "b", "c", "d"] })).toThrow();
+  });
+
+  it("decodes both import sources", () => {
+    const source = Schema.decodeUnknownSync(BotImportSource);
+    expect(source({ kind: "text", text: "---\ndjl-bot: 1\n---" }).kind).toBe("text");
+    expect(source({ kind: "url", url: "https://example.com/a.djlbot.md" }).kind).toBe("url");
+  });
+
+  it("decodes an import failure", () => {
+    const result = Schema.decodeUnknownSync(BotImportPreviewResult)({
+      ok: false,
+      reason: "newer-version",
+      detail: "djl-bot: 2",
+    });
+    expect(result.ok).toBe(false);
+  });
+
+  it("decodes the bot project kind", () => {
+    expect(Schema.decodeUnknownSync(ProjectKind)("bot")).toBe("bot");
+  });
+});

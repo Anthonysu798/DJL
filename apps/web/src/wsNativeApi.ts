@@ -1012,6 +1012,16 @@ export function createWsNativeApi(): NativeApi {
         };
       },
     },
+    bots: {
+      list: () => transport.request(WS_METHODS.botsList, {}),
+      create: (input) => transport.request(WS_METHODS.botsCreate, input),
+      update: (input) => transport.request(WS_METHODS.botsUpdate, input),
+      delete: (input) => transport.request(WS_METHODS.botsDelete, input),
+      readHome: (input) => transport.request(WS_METHODS.botsReadHome, input),
+      writeMemory: (input) => transport.request(WS_METHODS.botsWriteMemory, input),
+      exportBot: (input) => transport.request(WS_METHODS.botsExport, input),
+      previewImport: (source) => transport.request(WS_METHODS.botsPreviewImport, { source }),
+    },
     groups: {
       list: () => transport.request(WS_METHODS.groupsList, {}),
       create: (input) => transport.request(WS_METHODS.groupsCreate, input),

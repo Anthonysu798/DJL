@@ -71,6 +71,13 @@ import {
   GroupUpdateMemberInput,
 } from "./groups";
 import {
+  BotCreateInput,
+  BotPreviewImportInput,
+  BotRef,
+  BotUpdateInput,
+  BotWriteMemoryInput,
+} from "./bots";
+import {
   ClientOrchestrationCommand,
   OrchestrationEvent,
   OrchestrationImportThreadInput,
@@ -425,6 +432,14 @@ export const WS_METHODS = {
   serversResolveCommand: "servers.commands.resolve",
   serversListCommands: "servers.commands.list",
   subscribeServerEvents: "servers.subscribe",
+  botsList: "bots.list",
+  botsCreate: "bots.create",
+  botsUpdate: "bots.update",
+  botsDelete: "bots.delete",
+  botsReadHome: "bots.readHome",
+  botsWriteMemory: "bots.writeMemory",
+  botsExport: "bots.export",
+  botsPreviewImport: "bots.previewImport",
   groupsList: "groups.list",
   groupsCreate: "groups.create",
   groupsUpdate: "groups.update",
@@ -706,6 +721,14 @@ const WebSocketRequestBody = Schema.Union([
 
   // Server registry methods
   tagRequestBody(WS_METHODS.serversList, EmptyServersInput),
+  tagRequestBody(WS_METHODS.botsList, Schema.Struct({})),
+  tagRequestBody(WS_METHODS.botsCreate, BotCreateInput),
+  tagRequestBody(WS_METHODS.botsUpdate, BotUpdateInput),
+  tagRequestBody(WS_METHODS.botsDelete, BotRef),
+  tagRequestBody(WS_METHODS.botsReadHome, BotRef),
+  tagRequestBody(WS_METHODS.botsWriteMemory, BotWriteMemoryInput),
+  tagRequestBody(WS_METHODS.botsExport, BotRef),
+  tagRequestBody(WS_METHODS.botsPreviewImport, BotPreviewImportInput),
   tagRequestBody(WS_METHODS.groupsList, Schema.Struct({})),
   tagRequestBody(WS_METHODS.groupsCreate, GroupCreateInput),
   tagRequestBody(WS_METHODS.groupsUpdate, GroupUpdateInput),
