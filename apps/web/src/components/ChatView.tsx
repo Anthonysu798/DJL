@@ -8162,6 +8162,7 @@ export default function ChatView({
         message: messageForAutomation,
         cwd: activeProject.cwd,
         generateIntent: (request) => api.server.generateAutomationIntent(request),
+        provider: selectedProvider,
       });
       // Drop a stale resolve: bail if the user switched threads, or cancelled/changed the
       // setup, while generateAutomationIntent was awaiting.
