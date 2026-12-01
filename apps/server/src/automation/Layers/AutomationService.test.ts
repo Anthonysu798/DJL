@@ -3732,7 +3732,12 @@ layer("AutomationService", (it) => {
       assert.deepStrictEqual(rows, [{ tokenHash: hashWebhookToken(enabled.token) }]);
       assert.deepStrictEqual(
         yield* service.resolveWebhookToken(enabled.token),
-        Option.some(created.id),
+        Option.some({ automationId: created.id, enabled: true }),
+      );
+      yield* service.update({ id: created.id, enabled: false });
+      assert.deepStrictEqual(
+        yield* service.resolveWebhookToken(enabled.token),
+        Option.some({ automationId: created.id, enabled: false }),
       );
       assert.deepStrictEqual(yield* service.resolveWebhookToken("not-a-token"), Option.none());
     }),
@@ -3753,7 +3758,7 @@ layer("AutomationService", (it) => {
       assert.deepStrictEqual(yield* service.resolveWebhookToken(first.token), Option.none());
       assert.deepStrictEqual(
         yield* service.resolveWebhookToken(second.token),
-        Option.some(created.id),
+        Option.some({ automationId: created.id, enabled: true }),
       );
     }),
   );
@@ -3812,9 +3817,10 @@ layer("AutomationService", (it) => {
       if (turnStart?.type !== "thread.turn.start") {
         return assert.fail("Expected a thread.turn.start command.");
       }
+      const nonce = /\(block ([0-9a-f]{16}); /.exec(turnStart.message.text)?.[1];
       assert.strictEqual(
         turnStart.message.text,
-        wrapExternalInput("Check stale dependencies.", "build failed"),
+        wrapExternalInput("Check stale dependencies.", "build failed", nonce),
       );
       const listed = yield* service.list({ projectId });
       const stored = listed.definitions.find((definition) => definition.id === created.id);

@@ -5660,7 +5660,7 @@
           "body": "Send a POST request to a secret link to start this routine now. The request body reaches the routine as text, up to 16 KB.",
           "warning": "Anyone with this link can start this routine and send it text. The text is treated as data, but the routine still runs with its permissions.",
           "fullAccess": "This routine runs with full access, so a call to the link can make changes without asking.",
-          "localOnly": "In the desktop app, the link works only on this computer (127.0.0.1).",
+          "localOnly": "The link works only where this computer's DJL server can be reached.",
           "turnOn": "Turn on link",
           "urlLabel": "Link",
           "copied": "Copied",

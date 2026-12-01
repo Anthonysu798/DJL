@@ -23,7 +23,7 @@ import { makeAutomationWebhookRouteLayer } from "./http";
 const TOKEN = "k".repeat(43);
 const automationId = AutomationId.makeUnsafe("routine-1");
 
-const hooks = new Map<string, AutomationId>();
+const hooks = new Map<string, { automationId: AutomationId; enabled: boolean }>();
 const runNowCalls: Array<AutomationRunNowInput & { readonly externalInput?: string }> = [];
 
 afterEach(() => {
@@ -32,8 +32,7 @@ afterEach(() => {
 });
 
 const automationService = {
-  resolveWebhookToken: (token: string) =>
-    Effect.succeed(hooks.has(token) ? Option.some(hooks.get(token)!) : Option.none()),
+  resolveWebhookToken: (token: string) => Effect.succeed(Option.fromNullishOr(hooks.get(token))),
   runNow: (input: AutomationRunNowInput & { readonly externalInput?: string }) =>
     Effect.sync(() => {
       runNowCalls.push(input);
@@ -89,7 +88,7 @@ describe("routine link route", () => {
   });
 
   it("valid token → 202 with runId and runNow called with wrapped input", async () => {
-    hooks.set(TOKEN, automationId);
+    hooks.set(TOKEN, { automationId, enabled: true });
     await withWebhookServer(async (origin) => {
       const response = await post(origin, TOKEN, "build failed on main");
       expect(response.status).toBe(202);
@@ -103,7 +102,7 @@ describe("routine link route", () => {
   });
 
   it("body over 16 KB is truncated, not rejected", async () => {
-    hooks.set(TOKEN, automationId);
+    hooks.set(TOKEN, { automationId, enabled: true });
     await withWebhookServer(async (origin) => {
       const response = await post(origin, TOKEN, "x".repeat(WEBHOOK_BODY_MAX_BYTES * 4));
       expect(response.status).toBe(202);
@@ -112,7 +111,7 @@ describe("routine link route", () => {
   });
 
   it("31st call within a minute → 429", async () => {
-    hooks.set(TOKEN, automationId);
+    hooks.set(TOKEN, { automationId, enabled: true });
     await withWebhookServer(async (origin) => {
       for (let call = 0; call < 30; call += 1) {
         expect((await post(origin, TOKEN, `call ${call}`)).status).toBe(202);
@@ -125,7 +124,7 @@ describe("routine link route", () => {
   });
 
   it("disable removes the hook → 404", async () => {
-    hooks.set(TOKEN, automationId);
+    hooks.set(TOKEN, { automationId, enabled: true });
     await withWebhookServer(async (origin) => {
       expect((await post(origin, TOKEN, "first")).status).toBe(202);
       hooks.delete(TOKEN);
@@ -134,8 +133,18 @@ describe("routine link route", () => {
     });
   });
 
+  it("a paused routine does not run from its link → 409", async () => {
+    hooks.set(TOKEN, { automationId, enabled: false });
+    await withWebhookServer(async (origin) => {
+      const response = await post(origin, TOKEN, "hello");
+      expect(response.status).toBe(409);
+      expect(await response.json()).toEqual({ error: "This routine is paused." });
+      expect(runNowCalls).toHaveLength(0);
+    });
+  });
+
   it("only POST starts a run", async () => {
-    hooks.set(TOKEN, automationId);
+    hooks.set(TOKEN, { automationId, enabled: true });
     await withWebhookServer(async (origin) => {
       const response = await fetch(`${origin}/hooks/automation/${TOKEN}`);
       expect(response.status).toBe(405);

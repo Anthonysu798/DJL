@@ -575,9 +575,12 @@ export function makeAutomationWebhookRouteLayer() {
         return notFound();
       }
       const automations = yield* AutomationService;
-      const automationId = yield* automations.resolveWebhookToken(token);
-      if (Option.isNone(automationId)) return notFound();
-      if (!limiter.allow(automationId.value)) {
+      const hook = yield* automations.resolveWebhookToken(token);
+      if (Option.isNone(hook)) return notFound();
+      // Pausing a routine stops its link too, not just its schedule.
+      if (!hook.value.enabled) return webhookJson(409, { error: "This routine is paused." });
+      const automationId = hook.value.automationId;
+      if (!limiter.allow(automationId)) {
         return webhookJson(
           429,
           { error: "Too many calls to this link. Wait a minute and try again." },
@@ -599,16 +602,14 @@ export function makeAutomationWebhookRouteLayer() {
         return webhookJson(400, { error: "The request body could not be read." });
       }
       if (body.value.truncated) incoming.resume();
-      return yield* automations
-        .runNow({ automationId: automationId.value, externalInput: body.value.text })
-        .pipe(
-          Effect.map(({ run }) => webhookJson(202, { runId: run.id })),
-          Effect.orElseSucceed(() =>
-            webhookJson(409, {
-              error: "The routine could not start. It may already be running; try again later.",
-            }),
-          ),
-        );
+      return yield* automations.runNow({ automationId, externalInput: body.value.text }).pipe(
+        Effect.map(({ run }) => webhookJson(202, { runId: run.id })),
+        Effect.orElseSucceed(() =>
+          webhookJson(409, {
+            error: "The routine could not start. It may already be running; try again later.",
+          }),
+        ),
+      );
     }).pipe(Effect.orElseSucceed(() => webhookJson(500, { error: "Something went wrong." }))),
   );
 }

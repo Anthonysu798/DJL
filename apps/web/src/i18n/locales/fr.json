@@ -5660,7 +5660,7 @@
           "body": "Envoyez une requête POST à un lien secret pour lancer cette routine maintenant. Le corps de la requête parvient à la routine sous forme de texte, jusqu'à 16 Ko.",
           "warning": "Toute personne qui a ce lien peut lancer cette routine et lui envoyer du texte. Le texte est traité comme des données, mais la routine s'exécute quand même avec ses autorisations.",
           "fullAccess": "Cette routine s'exécute avec un accès complet : un appel au lien peut donc faire des modifications sans demander.",
-          "localOnly": "Dans l'app de bureau, le lien ne fonctionne que sur cet ordinateur (127.0.0.1).",
+          "localOnly": "Le lien ne fonctionne que là où le serveur DJL de cet ordinateur est accessible.",
           "turnOn": "Activer le lien",
           "urlLabel": "Lien",
           "copied": "Copié",

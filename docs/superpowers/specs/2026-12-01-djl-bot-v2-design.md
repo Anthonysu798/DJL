@@ -212,7 +212,8 @@ OpenMausBot adds, beyond Grok, what DJL already has room for:
       - It answers `202 {runId}`.
       - Unknown tokens get 404. More than 30 calls a minute per hook gets 429.
     - The route needs no session cookie (the token is the credential). It is reachable wherever the DJL server
-      is: on the desktop that is `127.0.0.1` only, which the UI says.
+      is. The UI says: "The link works only where this computer's DJL server can be reached."
+    - A paused routine does not run from its link: the route answers `409 {"error":"This routine is paused."}`.
 15. **Memory history:**
     - The bot home is already a git repository (Phase 1).
     - `snapshotBotMemory(home)` commits `MEMORY.md` when it differs from `HEAD`, with the message

@@ -54,10 +54,13 @@ export interface AutomationServiceShape {
   readonly webhookStatus: (
     input: AutomationWebhookStatusInput,
   ) => Effect.Effect<AutomationWebhookStatus, AutomationServiceError>;
-  /** The live automation a link token belongs to, if any. */
+  /** The live automation a link token belongs to, if any, and whether it is paused. */
   readonly resolveWebhookToken: (
     token: string,
-  ) => Effect.Effect<Option.Option<AutomationId>, AutomationServiceError>;
+  ) => Effect.Effect<
+    Option.Option<{ readonly automationId: AutomationId; readonly enabled: boolean }>,
+    AutomationServiceError
+  >;
   readonly cancelRun: (
     input: AutomationCancelRunInput,
   ) => Effect.Effect<AutomationCancelRunResult, AutomationServiceError>;

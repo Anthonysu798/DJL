@@ -2178,7 +2178,7 @@ export const AutomationServiceLive = Layer.effect(
           .getDefinitionById({ id: webhook.value.automationId })
           .pipe(Effect.mapError(toServiceError("Failed to load automation.")));
         return Option.isSome(definition) && !definition.value.archivedAt
-          ? Option.some(definition.value.id)
+          ? Option.some({ automationId: definition.value.id, enabled: definition.value.enabled })
           : Option.none();
       });
 
