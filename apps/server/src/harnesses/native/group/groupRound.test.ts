@@ -538,6 +538,51 @@ describe("group rounds", () => {
     expect(flags.get("Claude")).toEqual([true]);
   });
 
+  it("an ask-bot's hand-off is a proposal: the target acts only after the person's go-ahead", async () => {
+    group = {
+      ...group,
+      members: group.members.map((entry) =>
+        entry.handle === "Claude" ? { ...entry, botId: BotId.makeUnsafe("bot-ask") } : entry,
+      ),
+    };
+    runtime.botProfile = async () => ({
+      name: "Asker",
+      soul: "",
+      memory: "",
+      permission: "ask",
+    });
+    script("Claude", ["@Codex do X"]);
+    script("Codex", ["Here is how I would do X"]);
+    await round("@Claude plan X").done;
+    // Codex is woken only to propose: its change is declined and its answer is a proposal.
+    expect(flags.get("Codex")).toEqual([true]);
+    const codexReply = runtime.replies.find((reply) => reply.memberId === idOf("Codex"))!;
+    expect(codexReply.proposeOnly).toBe(true);
+    // The ask-bot's own answer carries no go-ahead: that would only wake the ask-bot again.
+    const claudeReply = runtime.replies.find((reply) => reply.memberId === idOf("Claude"))!;
+    expect(claudeReply.proposeOnly).toBeUndefined();
+    // The person's go-ahead on Codex's proposal wakes Codex, which may now act.
+    await round("@Codex ✅ go with your proposal").done;
+    expect(flags.get("Codex")).toEqual([true, false]);
+  });
+
+  it("reads a bot's soul and memory only when it is briefed", async () => {
+    group = {
+      ...group,
+      members: group.members.map((entry) =>
+        entry.handle === "Claude" ? { ...entry, botId: BotId.makeUnsafe("bot-ada") } : entry,
+      ),
+    };
+    const reads: boolean[] = [];
+    runtime.botProfile = async (_botId, readHome) => {
+      reads.push(readHome);
+      return { name: "Ada", soul: readHome ? "soul" : "", memory: "", permission: "auto" };
+    };
+    await round("@Claude one").done;
+    await round("@Claude two").done;
+    expect(reads).toEqual([true, false]);
+  });
+
   it("publishes a member's draft while it writes, and nothing once it is stopped", async () => {
     const stopped = Promise.withResolvers<ChildReply>();
     let write: ((delta: string, restart: boolean) => void) | undefined;

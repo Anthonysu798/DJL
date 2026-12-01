@@ -7,6 +7,7 @@ import {
   ProjectId,
 } from "@djl/contracts";
 import { Effect, Fiber, Layer, Stream } from "effect";
+import * as SqlClient from "effect/unstable/sql/SqlClient";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -58,7 +59,11 @@ const makeLayer = () =>
   );
 
 const run = <A>(
-  effect: Effect.Effect<A, unknown, GroupService | GroupDriverBridge | BotRepository>,
+  effect: Effect.Effect<
+    A,
+    unknown,
+    GroupService | GroupDriverBridge | BotRepository | SqlClient.SqlClient
+  >,
 ) =>
   Effect.gen(function* () {
     yield* runMigrations();
@@ -861,9 +866,10 @@ describe.skipIf(isWindows)("GroupService", () => {
         const listed = yield* service.list();
         const added = yield* service.addMember({ groupId: group.id, botId: ada.id });
         const runtime = (yield* GroupDriverBridge).current()!.runtime;
-        const profile = yield* Effect.promise(() => runtime.botProfile!(ada.id));
-        const missing = yield* Effect.promise(() => runtime.botProfile!("bot-gone"));
-        return { group, listed, added, profile, missing };
+        const profile = yield* Effect.promise(() => runtime.botProfile!(ada.id, true));
+        const settingsOnly = yield* Effect.promise(() => runtime.botProfile!(ada.id, false));
+        const missing = yield* Effect.promise(() => runtime.botProfile!("bot-gone", true));
+        return { group, listed, added, profile, settingsOnly, missing };
       }),
     );
     expect(outcome.group.members).toMatchObject([
@@ -894,6 +900,12 @@ describe.skipIf(isWindows)("GroupService", () => {
       name: "Ada Lovelace",
       soul: "You are Ada.",
       memory: "- likes tea\n",
+      permission: "auto",
+    });
+    expect(outcome.settingsOnly).toEqual({
+      name: "Ada Lovelace",
+      soul: "",
+      memory: "",
       permission: "auto",
     });
     expect(outcome.missing).toBeNull();
@@ -928,6 +940,18 @@ describe.skipIf(isWindows)("GroupService", () => {
     const event = outcome.events[0]!;
     const member = event.type === "group.upserted" ? event.group.members[0] : undefined;
     expect(member).not.toHaveProperty("botId");
+  });
+
+  it("a group listing that fails does not block deleting a bot", async () => {
+    const outcome = await run(
+      Effect.gen(function* () {
+        const service = yield* GroupService;
+        const sql = yield* SqlClient.SqlClient;
+        yield* sql`DROP TABLE groups`;
+        return yield* service.removingBot(BotId.makeUnsafe("bot-x"), Effect.succeed("deleted"));
+      }),
+    );
+    expect(outcome).toBe("deleted");
   });
 
   it("a bot on a non-group provider is refused with the named message", async () => {

@@ -99,8 +99,11 @@ export interface GroupRuntime {
   loadMission(missionId: string): Promise<GroupMission | null>;
   saveMission(mission: GroupMission): Promise<void>;
   skills(): Promise<{ name: string; description: string; path: string }[]>;
-  /** A DJL Bot's name, soul and memory, for briefing a member that is that bot; null if gone. */
-  botProfile?(botId: string): Promise<PromptBot | null>;
+  /**
+   * A DJL Bot's name and permission, for a member that is that bot; null if it is gone. Its soul
+   * and memory are read only with `readHome` (they are empty otherwise).
+   */
+  botProfile?(botId: string, readHome: boolean): Promise<PromptBot | null>;
 }
 
 export interface RoundHost {
@@ -355,10 +358,10 @@ export function startRound(
   const ask = async (
     member: GroupMember,
     wake: Wake,
-  ): Promise<{ reply: ChildReply; child: ChildSession | null }> => {
+  ): Promise<{ reply: ChildReply; child: ChildSession | null; askFirst: boolean }> => {
     try {
       const { child, fresh, saved } = await openFor(member);
-      if (isStopped(member.id)) return { reply: stoppedReply, child: null };
+      if (isStopped(member.id)) return { reply: stoppedReply, child: null, askFirst: false };
       running.set(member.id, child);
       const after = fresh ? 0 : saved.readSeq;
       const entries = (await runtime.logAfter(group.id, after)).filter(
@@ -377,7 +380,9 @@ export function startRound(
       // they cannot be read it only proposes; a deleted bot (null) is a plain member.
       const profile =
         member.botId && runtime.botProfile
-          ? await runtime.botProfile(member.botId).catch(() => "unreadable" as const)
+          ? await runtime
+              .botProfile(member.botId, fresh || setupChanged)
+              .catch(() => "unreadable" as const)
           : null;
       const bot = profile === "unreadable" ? null : profile;
       const askFirst = profile === "unreadable" || bot?.permission === "ask";
@@ -407,7 +412,7 @@ export function startRound(
         mission: wake.mission ? await missionPrompt(wake.mission) : null,
       });
       const abort = aborts.get(member.id);
-      if (isStopped(member.id)) return { reply: stoppedReply, child: null };
+      if (isStopped(member.id)) return { reply: stoppedReply, child: null, askFirst };
       const from = wake.fromMemberId as GroupMemberId | null;
       const base = wake.review ? "reviewing" : wake.missionPlan ? "planning" : "thinking";
       showActivity(member.id, { kind: base, detail: null, from });
@@ -439,12 +444,13 @@ export function startRound(
           if (!isStopped(member.id)) showActivity(member.id, { kind, detail, from });
         },
       );
-      return { reply, child };
+      return { reply, child, askFirst };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       return {
         reply: { status: "failed", error: message, work: { files: [], commands: [] } },
         child: null,
+        askFirst: false,
       };
     }
   };
@@ -523,6 +529,7 @@ export function startRound(
     reply: ChildReply,
     child: ChildSession | null,
     resetSeen: number,
+    askFirst: boolean,
   ): Promise<WakeOutcome> => {
     if (
       !members.has(member.id) ||
@@ -607,14 +614,15 @@ export function startRound(
       // A muted member answers only the user; an agent's mention does not wake it.
       if (!target || target.muted) continue;
       // A reviewer's "@Author fix this" must let the author fix it.
-      // A visiting agent is someone else's: what it hands over is a proposal, so the owner's
-      // agents change nothing on its word alone.
+      // A visiting agent is someone else's, and a bot that asks before acting needs the person's
+      // go-ahead: what either hands over is a proposal, so the target changes nothing on its word
+      // alone. The target's proposal then carries the go-ahead that lets it act.
       handOff(
         member,
         target,
         seq,
         reply.text,
-        isProposal || Boolean(member.guestId),
+        isProposal || askFirst || Boolean(member.guestId),
         null,
         replyId,
         wake.mission,
@@ -661,12 +669,12 @@ export function startRound(
         // The member shows it picked the message up, then how it ended.
         if (wake.target) runtime.setReaction(group.id, wake.target, memberId, "seen");
         const resetSeen = resets.get(memberId) ?? 0;
-        const { reply, child } = await ask(member, wake);
+        const { reply, child, askFirst } = await ask(member, wake);
         lock.release(memberId);
         running.set(memberId, null);
         let outcome: WakeOutcome = "failed";
         try {
-          outcome = await settle(member, wake, reply, child, resetSeen);
+          outcome = await settle(member, wake, reply, child, resetSeen, askFirst);
         } catch {
           // Saving the reply failed (storage error, or the group was deleted meanwhile).
           runtime.setMemberState(group.id, memberId, "failed");

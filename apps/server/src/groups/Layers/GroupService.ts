@@ -516,7 +516,8 @@ const makeGroupService = Effect.gen(function* () {
 
   const removingBot: GroupServiceShape["removingBot"] = (botId, remove) =>
     Effect.gen(function* () {
-      const affected = (yield* list())
+      // Re-sending is a courtesy to open clients; it must never block the delete itself.
+      const affected = (yield* list().pipe(Effect.orElseSucceed(() => [])))
         .filter((group) => group.members.some((member) => member.botId === botId))
         .map((group) => group.id);
       const result = yield* remove;
@@ -1150,11 +1151,13 @@ const makeGroupService = Effect.gen(function* () {
           path: skill.path,
         }));
     },
-    botProfile: async (botId) => {
+    botProfile: async (botId, readHome) => {
       const bot = await run(bots.get(BotId.makeUnsafe(botId)));
       if (Option.isNone(bot)) return null;
       // No memory snapshot here: only the bot's own chats and its Memory sheet record history.
-      const { soul, memory } = await readBotHome(bot.value.homePath);
+      const { soul, memory } = readHome
+        ? await readBotHome(bot.value.homePath)
+        : { soul: "", memory: "" };
       return { name: bot.value.name, soul, memory, permission: bot.value.permission };
     },
   };
