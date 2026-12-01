@@ -1541,14 +1541,15 @@
       "microphoneBlocked": "DJL はマイクを使用できません。システムのプライバシー設定の「マイク」で DJL をオンにしてから、もう一度お試しください。",
       "microphoneBlockedTitle": "マイクへのアクセスがオフです",
       "noAudio": "音声はキャプチャされませんでした。",
+      "openDictationSettings": "音声入力の設定を開く",
       "openMicrophoneSettings": "設定を開く",
       "record": "録音ボイスノート",
       "refreshStatus": "ステータスの更新",
       "send": "音声メモの送信",
       "sessionRejected": "音声文字起こしには、Codex の ChatGPT セッションが使用されます。そのセッションは拒否されたため、そこで再度サインインして再試行してください。",
-      "sessionRequired": "音声メモには、ChatGPT 認証された Codex セッションが必要です。",
+      "setupRequired": "DJL が音声をテキストにする方法を選んでください：Codex（ChatGPT）のログイン、Apple のオンデバイス音声認識、またはこのコンピュータ上の Whisper モデル。",
+      "setupRequiredTitle": "音声入力を設定",
       "signInAgain": "ChatGPT に再度サインインします",
-      "signInRequired": "音声メモを使用する前に、Codex の ChatGPT にサインインします。",
       "startFailed": "録音を開始できませんでした",
       "stop": "ボイスノートを止めて下さい({{duration}})",
       "transcribing": "ボイスノートの翻訳",
@@ -2743,6 +2744,11 @@
           "eyebrow": "デスクトップ",
           "label": "コンピューター操作"
         },
+        "dictation": {
+          "description": "Codex、Apple のオンデバイス音声認識、または Whisper モデルで音声メモをテキストにします。",
+          "eyebrow": "音声",
+          "label": "音声入力"
+        },
         "general": {
           "description": "スレッドモードとサイドバー構成。",
           "eyebrow": "ワークフローの初期値",
@@ -3507,6 +3513,24 @@
             "title": "ターミナルを閉じるときに確認"
           }
         },
+        "dictation": {
+          "engine": {
+            "keywords": "音声 マイク 文字起こし codex apple whisper",
+            "title": "音声入力エンジン"
+          },
+          "language": {
+            "keywords": "音声 言語 文字起こし",
+            "title": "音声入力の言語"
+          },
+          "test": {
+            "keywords": "音声 マイク テスト 録音",
+            "title": "マイクをテスト"
+          },
+          "whisper-models": {
+            "keywords": "whisper ローカル オフライン 音声 モデル ダウンロード",
+            "title": "Whisper モデル"
+          }
+        },
         "general": {
           "chats-section": {
             "keywords": "単独 チャット サイドバー",
@@ -4065,7 +4089,110 @@
     "computerControl": "Computer control",
     "permissionGranted": "Permission granted",
     "nav_advanced": "Advanced",
-    "stock": "Stock"
+    "stock": "Stock",
+    "dictation": {
+      "actionFailed": "問題が発生しました。もう一度お試しください。",
+      "cancel": "キャンセル",
+      "downloading": "ダウンロード中…",
+      "engine": {
+        "current": "現在は {{engine}} を使用中",
+        "description": "音声メモをテキストにするエンジンです。自動では、ChatGPT で Codex にサインインしていれば Codex、次に Apple のオンデバイス音声認識、次にダウンロード済みの Whisper モデルを使います。",
+        "notReady": "使えるエンジンがまだありません。下で設定してください。",
+        "title": "音声入力エンジン"
+      },
+      "engines": {
+        "apple": {
+          "download": "ダウンロード",
+          "label": "Apple オンデバイス",
+          "state": {
+            "installing": "{{locale}} の音声モデルをダウンロード中…",
+            "localeUnsupported": "Apple の音声認識は {{locale}} に対応していません。別の言語を選んでください。",
+            "needsAssets": "{{locale}} の音声モデルを一度ダウンロードしてください（Apple によるダウンロード）。",
+            "permissionNeeded": "システム設定 › プライバシーとセキュリティで DJL の音声認識を許可してください。",
+            "ready": "この Mac 上でのプライベートな音声認識です。データはコンピュータの外に出ません。",
+            "unavailable": "Apple の音声認識が応答していません。",
+            "unsupported": "このコンピュータでは使用できません。"
+          }
+        },
+        "auto": {
+          "label": "自動"
+        },
+        "codex": {
+          "label": "Codex（ChatGPT）",
+          "openAccounts": "AI アカウント",
+          "state": {
+            "apiKeyOnly": "Codex は API キーでサインインしているため音声を文字起こしできません。ChatGPT でサインインしてください。",
+            "ready": "Codex の ChatGPT ログインを使います。音声は OpenAI に送信されます。",
+            "signedOut": "使うには Codex に ChatGPT でサインインしてください。",
+            "unavailable": "Codex がインストールされていないか、応答していません。"
+          }
+        },
+        "title": "エンジン",
+        "whisper": {
+          "label": "Whisper（ローカル）",
+          "state": {
+            "noModel": "Whisper を使うには下でモデルをダウンロードしてください。",
+            "ready": "このコンピュータ上でオフラインで動作します。",
+            "runtimeDownload": "下でモデルをダウンロードしてください。音声エンジン（{{size}}）も一緒にダウンロードされます。",
+            "runtimeMissing": "下でモデルをダウンロードしてください。音声エンジンも一緒にダウンロードされます。",
+            "runtimeUnavailable": "このコンピュータ向けの Whisper 音声エンジンはまだ利用できません。",
+            "unsupported": "このコンピュータでは使用できません。"
+          }
+        }
+      },
+      "language": {
+        "description": "自動ではエンジンが判断します。よく聞き間違える場合は言語を選んでください。",
+        "options": {
+          "auto": "自動",
+          "en-US": "英語（米国）",
+          "es-MX": "スペイン語",
+          "fr-FR": "フランス語",
+          "ja-JP": "日本語",
+          "ko-KR": "韓国語",
+          "zh-CN": "中国語（簡体字）",
+          "zh-TW": "中国語（繁体字）"
+        },
+        "title": "話す言語"
+      },
+      "loadFailed": "音声入力の状態を読み込めませんでした。",
+      "loading": "音声入力を読み込み中…",
+      "models": {
+        "delete": "削除",
+        "download": "ダウンロード",
+        "inUse": "使用中",
+        "names": {
+          "base": "Base",
+          "large-v3-turbo": "Large v3 Turbo",
+          "large-v3-turbo-q5_0": "Large v3 Turbo（軽量）",
+          "small": "Small",
+          "tiny": "Tiny"
+        },
+        "notes": {
+          "base": "速く、ほとんどのメモに十分な精度",
+          "large-v3-turbo": "最も正確、ダウンロードが最大",
+          "large-v3-turbo-q5_0": "とても正確、速いコンピュータ向け",
+          "small": "より正確、やや遅い",
+          "tiny": "最速、精度は最も低い"
+        },
+        "recommended": "おすすめ",
+        "retry": "再試行",
+        "runtimeDownloading": "音声エンジンをダウンロード中… {{percent}}%",
+        "title": "Whisper モデル",
+        "use": "使う"
+      },
+      "ready": "使用可能",
+      "test": {
+        "description": "4 秒録音して、現在のエンジンで文字起こしします。",
+        "heard": "「{{text}}」と認識しました（{{engine}}）",
+        "listening": "聞き取り中…",
+        "noAudio": "音声が録音されませんでした。",
+        "start": "テスト",
+        "title": "マイクをテスト",
+        "transcribing": "文字起こし中…"
+      },
+      "title": "音声入力",
+      "voiceNotes": "音声メモ"
+    }
   },
   "shell": {
     "error": {

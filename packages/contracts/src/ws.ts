@@ -211,6 +211,12 @@ import {
   AiDetectorInstallModelInput,
   AiDetectorRemoveModelInput,
 } from "./aiDetector";
+import {
+  DictationEvent,
+  DictationInstallInput,
+  DictationRemoveModelInput,
+  DictationTranscribeInput,
+} from "./dictation";
 
 // ── WebSocket RPC Method Names ───────────────────────────────────────
 
@@ -410,6 +416,14 @@ export const WS_METHODS = {
   aiDetectorClearCache: "aiDetector.clearCache",
   subscribeAiDetectorEvents: "aiDetector.subscribe",
 
+  // Composer voice dictation (Codex / Apple on-device / Whisper)
+  dictationGetStatus: "dictation.getStatus",
+  dictationTranscribe: "dictation.transcribe",
+  dictationInstall: "dictation.install",
+  dictationCancelInstall: "dictation.cancelInstall",
+  dictationRemoveModel: "dictation.removeModel",
+  subscribeDictationEvents: "dictation.subscribe",
+
   // Server registry methods
   serversList: "servers.list",
   serversCreate: "servers.create",
@@ -477,6 +491,7 @@ export const WS_CHANNELS = {
   workDocumentRenderEvent: "work.documentRenderEvent",
   localModelEvent: "localModels.event",
   aiDetectorEvent: "aiDetector.event",
+  dictationEvent: "dictation.event",
   serverWelcome: "server.welcome",
   serverMaintenanceUpdated: "server.maintenanceUpdated",
   serverConfigUpdated: "server.configUpdated",
@@ -704,6 +719,14 @@ const WebSocketRequestBody = Schema.Union([
   tagRequestBody(WS_METHODS.aiDetectorClearCache, Schema.Struct({})),
   tagRequestBody(WS_METHODS.subscribeAiDetectorEvents, Schema.Struct({})),
 
+  // Composer voice dictation
+  tagRequestBody(WS_METHODS.dictationGetStatus, Schema.Struct({})),
+  tagRequestBody(WS_METHODS.dictationTranscribe, DictationTranscribeInput),
+  tagRequestBody(WS_METHODS.dictationInstall, DictationInstallInput),
+  tagRequestBody(WS_METHODS.dictationCancelInstall, DictationInstallInput),
+  tagRequestBody(WS_METHODS.dictationRemoveModel, DictationRemoveModelInput),
+  tagRequestBody(WS_METHODS.subscribeDictationEvents, Schema.Struct({})),
+
   // Server registry methods
   tagRequestBody(WS_METHODS.serversList, EmptyServersInput),
   tagRequestBody(WS_METHODS.groupsList, Schema.Struct({})),
@@ -806,6 +829,7 @@ export interface WsPushPayloadByChannel {
   readonly [WS_CHANNELS.workDocumentRenderEvent]: typeof DocumentRenderEvent.Type;
   readonly [WS_CHANNELS.localModelEvent]: typeof LocalModelEvent.Type;
   readonly [WS_CHANNELS.aiDetectorEvent]: typeof AiDetectorEvent.Type;
+  readonly [WS_CHANNELS.dictationEvent]: typeof DictationEvent.Type;
   readonly [ORCHESTRATION_WS_CHANNELS.domainEvent]: OrchestrationEvent;
   readonly [ORCHESTRATION_WS_CHANNELS.shellEvent]: OrchestrationShellStreamItem;
   readonly [ORCHESTRATION_WS_CHANNELS.threadEvent]: OrchestrationThreadStreamItem;
@@ -866,6 +890,7 @@ export const WsPushWorkDocumentRenderEvent = makeWsPushSchema(
 );
 export const WsPushLocalModelEvent = makeWsPushSchema(WS_CHANNELS.localModelEvent, LocalModelEvent);
 export const WsPushAiDetectorEvent = makeWsPushSchema(WS_CHANNELS.aiDetectorEvent, AiDetectorEvent);
+export const WsPushDictationEvent = makeWsPushSchema(WS_CHANNELS.dictationEvent, DictationEvent);
 export const WsPushOrchestrationDomainEvent = makeWsPushSchema(
   ORCHESTRATION_WS_CHANNELS.domainEvent,
   OrchestrationEvent,
@@ -896,6 +921,7 @@ export const WsPushChannelSchema = Schema.Literals([
   WS_CHANNELS.workDocumentRenderEvent,
   WS_CHANNELS.localModelEvent,
   WS_CHANNELS.aiDetectorEvent,
+  WS_CHANNELS.dictationEvent,
   ORCHESTRATION_WS_CHANNELS.domainEvent,
   ORCHESTRATION_WS_CHANNELS.shellEvent,
   ORCHESTRATION_WS_CHANNELS.threadEvent,
@@ -918,6 +944,7 @@ export const WsPush = Schema.Union([
   WsPushWorkDocumentRenderEvent,
   WsPushLocalModelEvent,
   WsPushAiDetectorEvent,
+  WsPushDictationEvent,
   WsPushOrchestrationDomainEvent,
   WsPushOrchestrationShellEvent,
   WsPushOrchestrationThreadEvent,

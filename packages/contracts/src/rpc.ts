@@ -352,6 +352,14 @@ import {
   LocalModelsSnapshot,
 } from "./localModels";
 import {
+  DictationEvent,
+  DictationInstallInput,
+  DictationRemoveModelInput,
+  DictationStatus,
+  DictationTranscribeInput,
+  DictationTranscribeResult,
+} from "./dictation";
+import {
   PluginAppInput,
   PluginAppTokenInput,
   PluginCreateSkillInput,
@@ -874,6 +882,43 @@ export const WsAiDetectorClearCacheRpc = Rpc.make(WS_METHODS.aiDetectorClearCach
   payload: Schema.Struct({}),
   success: AiDetectorState,
   error: WsRpcError,
+});
+
+export const WsDictationGetStatusRpc = Rpc.make(WS_METHODS.dictationGetStatus, {
+  payload: Schema.Struct({}),
+  success: DictationStatus,
+  error: WsRpcError,
+});
+
+export const WsDictationTranscribeRpc = Rpc.make(WS_METHODS.dictationTranscribe, {
+  payload: DictationTranscribeInput,
+  success: DictationTranscribeResult,
+  error: WsRpcError,
+});
+
+export const WsDictationInstallRpc = Rpc.make(WS_METHODS.dictationInstall, {
+  payload: DictationInstallInput,
+  success: DictationStatus,
+  error: WsRpcError,
+});
+
+export const WsDictationCancelInstallRpc = Rpc.make(WS_METHODS.dictationCancelInstall, {
+  payload: DictationInstallInput,
+  success: DictationStatus,
+  error: WsRpcError,
+});
+
+export const WsDictationRemoveModelRpc = Rpc.make(WS_METHODS.dictationRemoveModel, {
+  payload: DictationRemoveModelInput,
+  success: DictationStatus,
+  error: WsRpcError,
+});
+
+export const WsSubscribeDictationEventsRpc = Rpc.make(WS_METHODS.subscribeDictationEvents, {
+  payload: Schema.Struct({}),
+  success: DictationEvent,
+  error: WsRpcError,
+  stream: true,
 });
 
 export const WsSubscribeAiDetectorEventsRpc = Rpc.make(WS_METHODS.subscribeAiDetectorEvents, {
@@ -2044,6 +2089,12 @@ const WsCoreRpcGroup = RpcGroup.make(
   WsAiDetectorRemoveModelRpc,
   WsAiDetectorClearCacheRpc,
   WsSubscribeAiDetectorEventsRpc,
+  WsDictationGetStatusRpc,
+  WsDictationTranscribeRpc,
+  WsDictationInstallRpc,
+  WsDictationCancelInstallRpc,
+  WsDictationRemoveModelRpc,
+  WsSubscribeDictationEventsRpc,
   WsFilesystemBrowseRpc,
   WsShellOpenInEditorRpc,
   WsGitGithubRepositoryRpc,

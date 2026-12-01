@@ -1541,14 +1541,15 @@
       "microphoneBlocked": "DJL이 마이크를 사용할 수 없습니다. 시스템 개인정보 설정의 마이크에서 DJL을 켠 다음 다시 시도하세요.",
       "microphoneBlockedTitle": "마이크 접근이 꺼져 있습니다",
       "noAudio": "오디오가 캡처되지 않았습니다.",
+      "openDictationSettings": "음성 입력 설정 열기",
       "openMicrophoneSettings": "설정 열기",
       "record": "음성 메모",
       "refreshStatus": "새로고침 상태",
       "send": "음성 메모",
       "sessionRejected": "음성 전사는 Codex의 ChatGPT 세션을 사용합니다. 해당 세션이 거부되었으므로 해당 세션에 다시 로그인하여 다시 시도하세요.",
-      "sessionRequired": "음성 메모에는 ChatGPT 인증 Codex 세션이 필요합니다.",
+      "setupRequired": "DJL이 음성을 텍스트로 바꾸는 방법을 선택하세요: Codex(ChatGPT) 로그인, Apple 기기 내 음성 인식, 또는 이 컴퓨터의 Whisper 모델.",
+      "setupRequiredTitle": "음성 입력 설정",
       "signInAgain": "ChatGPT에 다시 로그인하세요.",
-      "signInRequired": "음성 메모를 사용하기 전에 Codex에서 ChatGPT에 로그인하세요.",
       "startFailed": "녹음을 시작할 수 없습니다.",
       "stop": "음성 메모 중지 ({{duration}})",
       "transcribing": "연락처",
@@ -2743,6 +2744,11 @@
           "eyebrow": "데스크톱",
           "label": "컴퓨터 사용"
         },
+        "dictation": {
+          "description": "Codex, Apple 기기 내 음성 인식 또는 Whisper 모델로 음성 메모를 텍스트로 바꿉니다.",
+          "eyebrow": "음성",
+          "label": "음성 입력"
+        },
         "general": {
           "description": "스레드 모드와 사이드바 구성을 설정합니다.",
           "eyebrow": "워크플로 기본값",
@@ -3507,6 +3513,24 @@
             "title": "터미널 닫기 확인"
           }
         },
+        "dictation": {
+          "engine": {
+            "keywords": "음성 마이크 받아쓰기 codex apple whisper",
+            "title": "음성 입력 엔진"
+          },
+          "language": {
+            "keywords": "음성 언어 받아쓰기",
+            "title": "음성 입력 언어"
+          },
+          "test": {
+            "keywords": "음성 마이크 테스트 녹음",
+            "title": "마이크 테스트"
+          },
+          "whisper-models": {
+            "keywords": "whisper 로컬 오프라인 음성 모델 다운로드",
+            "title": "Whisper 모델"
+          }
+        },
         "general": {
           "chats-section": {
             "keywords": "독립 채팅 사이드바 섹션",
@@ -4065,7 +4089,110 @@
     "computerControl": "Computer control",
     "permissionGranted": "Permission granted",
     "nav_advanced": "Advanced",
-    "stock": "Stock"
+    "stock": "Stock",
+    "dictation": {
+      "actionFailed": "문제가 발생했습니다. 다시 시도하세요.",
+      "cancel": "취소",
+      "downloading": "다운로드 중…",
+      "engine": {
+        "current": "현재 {{engine}} 사용 중",
+        "description": "음성 메모를 텍스트로 바꾸는 엔진입니다. 자동은 ChatGPT로 Codex에 로그인했으면 Codex를, 그다음 Apple 기기 내 음성 인식을, 그다음 다운로드한 Whisper 모델을 사용합니다.",
+        "notReady": "아직 사용할 수 있는 엔진이 없습니다. 아래에서 설정하세요.",
+        "title": "음성 입력 엔진"
+      },
+      "engines": {
+        "apple": {
+          "download": "다운로드",
+          "label": "Apple 기기 내",
+          "state": {
+            "installing": "{{locale}} 음성 모델을 다운로드하는 중…",
+            "localeUnsupported": "Apple 음성 인식은 {{locale}}을(를) 지원하지 않습니다. 다른 언어를 선택하세요.",
+            "needsAssets": "{{locale}} 음성 모델을 한 번 다운로드하세요(Apple 제공).",
+            "permissionNeeded": "시스템 설정 › 개인정보 보호 및 보안에서 DJL의 음성 인식을 허용하세요.",
+            "ready": "이 Mac에서 하는 비공개 음성 인식입니다. 데이터가 컴퓨터 밖으로 나가지 않습니다.",
+            "unavailable": "Apple 음성 인식이 응답하지 않습니다.",
+            "unsupported": "이 컴퓨터에서는 사용할 수 없습니다."
+          }
+        },
+        "auto": {
+          "label": "자동"
+        },
+        "codex": {
+          "label": "Codex(ChatGPT)",
+          "openAccounts": "AI 계정",
+          "state": {
+            "apiKeyOnly": "Codex가 API 키로 로그인되어 음성을 받아쓸 수 없습니다. ChatGPT로 로그인하세요.",
+            "ready": "Codex의 ChatGPT 로그인을 사용합니다. 오디오는 OpenAI로 전송됩니다.",
+            "signedOut": "사용하려면 Codex에 ChatGPT로 로그인하세요.",
+            "unavailable": "Codex가 설치되어 있지 않거나 응답하지 않습니다."
+          }
+        },
+        "title": "엔진",
+        "whisper": {
+          "label": "Whisper(로컬)",
+          "state": {
+            "noModel": "Whisper를 사용하려면 아래에서 모델을 다운로드하세요.",
+            "ready": "이 컴퓨터에서 오프라인으로 실행됩니다.",
+            "runtimeDownload": "아래에서 모델을 다운로드하세요. 음성 엔진({{size}})도 함께 다운로드됩니다.",
+            "runtimeMissing": "아래에서 모델을 다운로드하세요. 음성 엔진도 함께 다운로드됩니다.",
+            "runtimeUnavailable": "이 컴퓨터용 Whisper 음성 엔진은 아직 사용할 수 없습니다.",
+            "unsupported": "이 컴퓨터에서는 사용할 수 없습니다."
+          }
+        }
+      },
+      "language": {
+        "description": "자동은 엔진이 판단합니다. 자주 잘못 인식되면 언어를 선택하세요.",
+        "options": {
+          "auto": "자동",
+          "en-US": "영어(미국)",
+          "es-MX": "스페인어",
+          "fr-FR": "프랑스어",
+          "ja-JP": "일본어",
+          "ko-KR": "한국어",
+          "zh-CN": "중국어(간체)",
+          "zh-TW": "중국어(번체)"
+        },
+        "title": "말하는 언어"
+      },
+      "loadFailed": "음성 입력 상태를 불러오지 못했습니다.",
+      "loading": "음성 입력을 불러오는 중…",
+      "models": {
+        "delete": "삭제",
+        "download": "다운로드",
+        "inUse": "사용 중",
+        "names": {
+          "base": "Base",
+          "large-v3-turbo": "Large v3 Turbo",
+          "large-v3-turbo-q5_0": "Large v3 Turbo(경량)",
+          "small": "Small",
+          "tiny": "Tiny"
+        },
+        "notes": {
+          "base": "빠르고 대부분의 메모에 충분히 정확",
+          "large-v3-turbo": "가장 정확, 다운로드가 가장 큼",
+          "large-v3-turbo-q5_0": "매우 정확, 빠른 컴퓨터 필요",
+          "small": "더 정확하지만 느림",
+          "tiny": "가장 빠르고 정확도는 가장 낮음"
+        },
+        "recommended": "추천",
+        "retry": "다시 시도",
+        "runtimeDownloading": "음성 엔진을 다운로드하는 중… {{percent}}%",
+        "title": "Whisper 모델",
+        "use": "사용"
+      },
+      "ready": "사용 가능",
+      "test": {
+        "description": "4초 동안 녹음하고 현재 엔진으로 받아씁니다.",
+        "heard": "“{{text}}”(으)로 인식했습니다({{engine}})",
+        "listening": "듣는 중…",
+        "noAudio": "녹음된 소리가 없습니다.",
+        "start": "테스트",
+        "title": "마이크 테스트",
+        "transcribing": "받아쓰는 중…"
+      },
+      "title": "음성 입력",
+      "voiceNotes": "음성 메모"
+    }
   },
   "shell": {
     "error": {

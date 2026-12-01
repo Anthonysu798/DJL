@@ -1541,14 +1541,15 @@
       "microphoneBlocked": "DJL 沒有使用麥克風的權限。請在系統隱私設定的「麥克風」中為 DJL 開啟權限，然後再試一次。",
       "microphoneBlockedTitle": "麥克風權限已關閉",
       "noAudio": "没有捕获任何音频。",
+      "openDictationSettings": "開啟語音輸入設定",
       "openMicrophoneSettings": "開啟設定",
       "record": "記錄語音符",
       "refreshStatus": "刷新状态",
       "send": "傳送語音符",
       "sessionRejected": "语音转录使用 Codex 中的 ChatGPT 会话。该会话被拒绝，因此请再次登录并重试。",
-      "sessionRequired": "语音注释需要经过 ChatGPT 验证的 Codex 会话。",
+      "setupRequired": "選擇 DJL 將語音轉成文字的方式：你的 Codex（ChatGPT）登入、Apple 裝置端語音辨識，或本機上的 Whisper 模型。",
+      "setupRequiredTitle": "設定語音輸入",
       "signInAgain": "再次登录 ChatGPT",
-      "signInRequired": "使用语音注释之前，请先登录 Codex 中的 ChatGPT。",
       "startFailed": "无法开始录音",
       "stop": "停止語音符{{duration}}",
       "transcribing": "轉錄語音註釋",
@@ -2743,6 +2744,11 @@
           "eyebrow": "桌面",
           "label": "電腦操作"
         },
+        "dictation": {
+          "description": "用 Codex、Apple 裝置端語音辨識或 Whisper 模型把語音筆記轉成文字。",
+          "eyebrow": "語音",
+          "label": "語音輸入"
+        },
         "general": {
           "description": "對話模式與側邊欄配置。",
           "eyebrow": "工作流程預設值",
@@ -3507,6 +3513,24 @@
             "title": "終端機關閉確認"
           }
         },
+        "dictation": {
+          "engine": {
+            "keywords": "語音 麥克風 轉寫 codex apple whisper",
+            "title": "語音輸入引擎"
+          },
+          "language": {
+            "keywords": "語音 語言 轉寫",
+            "title": "語音輸入語言"
+          },
+          "test": {
+            "keywords": "語音 麥克風 測試 錄音",
+            "title": "測試麥克風"
+          },
+          "whisper-models": {
+            "keywords": "whisper 本機 離線 語音 模型 下載",
+            "title": "Whisper 模型"
+          }
+        },
         "general": {
           "chats-section": {
             "keywords": "獨立聊天 側邊欄 區段",
@@ -4065,7 +4089,110 @@
     "computerControl": "電腦控制",
     "permissionGranted": "已授予權限",
     "nav_advanced": "高級",
-    "stock": "預設"
+    "stock": "預設",
+    "dictation": {
+      "actionFailed": "發生錯誤，請重試。",
+      "cancel": "取消",
+      "downloading": "正在下載…",
+      "engine": {
+        "current": "目前使用 {{engine}}",
+        "description": "選擇把語音筆記轉成文字的引擎。自動：已用 ChatGPT 登入 Codex 時使用 Codex，其次是 Apple 裝置端語音辨識，再其次是已下載的 Whisper 模型。",
+        "notReady": "還沒有可用的引擎，請在下方設定。",
+        "title": "語音輸入引擎"
+      },
+      "engines": {
+        "apple": {
+          "download": "下載",
+          "label": "Apple 裝置端",
+          "state": {
+            "installing": "正在下載 {{locale}} 的語音模型…",
+            "localeUnsupported": "Apple 語音辨識不支援 {{locale}}，請選擇其他語言。",
+            "needsAssets": "需要為 {{locale}} 下載一次語音模型（由 Apple 提供）。",
+            "permissionNeeded": "請在「系統設定 › 隱私權與安全性」中允許 DJL 使用語音辨識。",
+            "ready": "在這台 Mac 上進行私密語音辨識，資料不會離開電腦。",
+            "unavailable": "Apple 語音辨識沒有回應。",
+            "unsupported": "這台電腦不支援。"
+          }
+        },
+        "auto": {
+          "label": "自動"
+        },
+        "codex": {
+          "label": "Codex（ChatGPT）",
+          "openAccounts": "AI 帳戶",
+          "state": {
+            "apiKeyOnly": "Codex 使用 API 金鑰登入，無法轉寫語音。請改用 ChatGPT 登入。",
+            "ready": "使用你在 Codex 中的 ChatGPT 登入，音訊會傳送給 OpenAI。",
+            "signedOut": "請先在 Codex 中用 ChatGPT 登入。",
+            "unavailable": "Codex 未安裝或沒有回應。"
+          }
+        },
+        "title": "引擎",
+        "whisper": {
+          "label": "Whisper（本機）",
+          "state": {
+            "noModel": "請在下方下載一個模型來使用 Whisper。",
+            "ready": "在這台電腦上離線執行。",
+            "runtimeDownload": "請在下方下載一個模型，語音引擎（{{size}}）會一起下載。",
+            "runtimeMissing": "請在下方下載一個模型，語音引擎會一起下載。",
+            "runtimeUnavailable": "這台電腦暫時無法使用 Whisper 語音引擎。",
+            "unsupported": "這台電腦不支援。"
+          }
+        }
+      },
+      "language": {
+        "description": "自動由引擎判斷。如果經常辨識錯誤，請指定語言。",
+        "options": {
+          "auto": "自動",
+          "en-US": "英語（美國）",
+          "es-MX": "西班牙語",
+          "fr-FR": "法語",
+          "ja-JP": "日語",
+          "ko-KR": "韓語",
+          "zh-CN": "简体中文",
+          "zh-TW": "繁體中文"
+        },
+        "title": "口述語言"
+      },
+      "loadFailed": "無法載入語音輸入狀態。",
+      "loading": "正在載入語音輸入…",
+      "models": {
+        "delete": "刪除",
+        "download": "下載",
+        "inUse": "使用中",
+        "names": {
+          "base": "Base",
+          "large-v3-turbo": "Large v3 Turbo",
+          "large-v3-turbo-q5_0": "Large v3 Turbo（精簡）",
+          "small": "Small",
+          "tiny": "Tiny"
+        },
+        "notes": {
+          "base": "速度快，大多數筆記足夠準確",
+          "large-v3-turbo": "最準確，下載最大",
+          "large-v3-turbo-q5_0": "非常準確，需要較快的電腦",
+          "small": "更準確，速度較慢",
+          "tiny": "最快，準確度最低"
+        },
+        "recommended": "推薦",
+        "retry": "重試",
+        "runtimeDownloading": "正在下載語音引擎… {{percent}}%",
+        "title": "Whisper 模型",
+        "use": "使用"
+      },
+      "ready": "可用",
+      "test": {
+        "description": "錄音 4 秒並用目前引擎轉寫。",
+        "heard": "辨識到「{{text}}」（{{engine}}）",
+        "listening": "正在聆聽…",
+        "noAudio": "沒有錄到聲音。",
+        "start": "測試",
+        "title": "測試麥克風",
+        "transcribing": "正在轉寫…"
+      },
+      "title": "語音輸入",
+      "voiceNotes": "語音筆記"
+    }
   },
   "shell": {
     "error": {

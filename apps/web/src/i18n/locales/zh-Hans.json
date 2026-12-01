@@ -1541,14 +1541,15 @@
       "microphoneBlocked": "DJL 没有使用麦克风的权限。请在系统隐私设置的“麦克风”中为 DJL 开启权限，然后再试一次。",
       "microphoneBlockedTitle": "麦克风权限已关闭",
       "noAudio": "没有捕获任何音频。",
+      "openDictationSettings": "打开语音输入设置",
       "openMicrophoneSettings": "打开设置",
       "record": "记录语音符",
       "refreshStatus": "刷新状态",
       "send": "发送语音符",
       "sessionRejected": "语音转录使用 Codex 中的 ChatGPT 会话。该会话被拒绝，因此请再次登录并重试。",
-      "sessionRequired": "语音注释需要经过 ChatGPT 验证的 Codex 会话。",
+      "setupRequired": "选择 DJL 将语音转成文字的方式：你的 Codex（ChatGPT）登录、Apple 设备端语音识别，或本机上的 Whisper 模型。",
+      "setupRequiredTitle": "设置语音输入",
       "signInAgain": "再次登录 ChatGPT",
-      "signInRequired": "使用语音注释之前，请先登录 Codex 中的 ChatGPT。",
       "startFailed": "无法开始录音",
       "stop": "停止语音符{{duration}}",
       "transcribing": "转录语音注释",
@@ -2743,6 +2744,11 @@
           "eyebrow": "桌面",
           "label": "电脑操作"
         },
+        "dictation": {
+          "description": "用 Codex、Apple 设备端语音识别或 Whisper 模型把语音笔记转成文字。",
+          "eyebrow": "语音",
+          "label": "语音输入"
+        },
         "general": {
           "description": "会话模式和侧边栏布局。",
           "eyebrow": "工作流默认设置",
@@ -3507,6 +3513,24 @@
             "title": "终端关闭确认"
           }
         },
+        "dictation": {
+          "engine": {
+            "keywords": "语音 麦克风 转写 codex apple whisper",
+            "title": "语音输入引擎"
+          },
+          "language": {
+            "keywords": "语音 语言 转写",
+            "title": "语音输入语言"
+          },
+          "test": {
+            "keywords": "语音 麦克风 测试 录音",
+            "title": "测试麦克风"
+          },
+          "whisper-models": {
+            "keywords": "whisper 本地 离线 语音 模型 下载",
+            "title": "Whisper 模型"
+          }
+        },
         "general": {
           "chats-section": {
             "keywords": "独立聊天 侧边栏 分区",
@@ -4065,7 +4089,110 @@
     "computerControl": "计算机控制",
     "permissionGranted": "已授予权限",
     "nav_advanced": "高级",
-    "stock": "默认"
+    "stock": "默认",
+    "dictation": {
+      "actionFailed": "出错了，请重试。",
+      "cancel": "取消",
+      "downloading": "正在下载…",
+      "engine": {
+        "current": "当前使用 {{engine}}",
+        "description": "选择把语音笔记转成文字的引擎。自动：已用 ChatGPT 登录 Codex 时使用 Codex，其次是 Apple 设备端语音识别，再其次是已下载的 Whisper 模型。",
+        "notReady": "还没有可用的引擎，请在下方设置。",
+        "title": "语音输入引擎"
+      },
+      "engines": {
+        "apple": {
+          "download": "下载",
+          "label": "Apple 设备端",
+          "state": {
+            "installing": "正在下载 {{locale}} 的语音模型…",
+            "localeUnsupported": "Apple 语音识别不支持 {{locale}}，请选择其他语言。",
+            "needsAssets": "需要为 {{locale}} 下载一次语音模型（由 Apple 提供）。",
+            "permissionNeeded": "请在“系统设置 › 隐私与安全性”中允许 DJL 使用语音识别。",
+            "ready": "在这台 Mac 上进行私密语音识别，数据不会离开电脑。",
+            "unavailable": "Apple 语音识别没有响应。",
+            "unsupported": "这台电脑不支持。"
+          }
+        },
+        "auto": {
+          "label": "自动"
+        },
+        "codex": {
+          "label": "Codex（ChatGPT）",
+          "openAccounts": "AI 账户",
+          "state": {
+            "apiKeyOnly": "Codex 使用 API 密钥登录，无法转写语音。请改用 ChatGPT 登录。",
+            "ready": "使用你在 Codex 中的 ChatGPT 登录，音频会发送给 OpenAI。",
+            "signedOut": "请先在 Codex 中用 ChatGPT 登录。",
+            "unavailable": "Codex 未安装或没有响应。"
+          }
+        },
+        "title": "引擎",
+        "whisper": {
+          "label": "Whisper（本地）",
+          "state": {
+            "noModel": "请在下方下载一个模型来使用 Whisper。",
+            "ready": "在这台电脑上离线运行。",
+            "runtimeDownload": "请在下方下载一个模型，语音引擎（{{size}}）会一起下载。",
+            "runtimeMissing": "请在下方下载一个模型，语音引擎会一起下载。",
+            "runtimeUnavailable": "这台电脑暂时无法使用 Whisper 语音引擎。",
+            "unsupported": "这台电脑不支持。"
+          }
+        }
+      },
+      "language": {
+        "description": "自动由引擎判断。如果经常识别错误，请指定语言。",
+        "options": {
+          "auto": "自动",
+          "en-US": "英语（美国）",
+          "es-MX": "西班牙语",
+          "fr-FR": "法语",
+          "ja-JP": "日语",
+          "ko-KR": "韩语",
+          "zh-CN": "简体中文",
+          "zh-TW": "繁體中文"
+        },
+        "title": "口述语言"
+      },
+      "loadFailed": "无法加载语音输入状态。",
+      "loading": "正在加载语音输入…",
+      "models": {
+        "delete": "删除",
+        "download": "下载",
+        "inUse": "使用中",
+        "names": {
+          "base": "Base",
+          "large-v3-turbo": "Large v3 Turbo",
+          "large-v3-turbo-q5_0": "Large v3 Turbo（精简）",
+          "small": "Small",
+          "tiny": "Tiny"
+        },
+        "notes": {
+          "base": "速度快，大多数笔记足够准确",
+          "large-v3-turbo": "最准确，下载最大",
+          "large-v3-turbo-q5_0": "非常准确，需要较快的电脑",
+          "small": "更准确，速度较慢",
+          "tiny": "最快，准确度最低"
+        },
+        "recommended": "推荐",
+        "retry": "重试",
+        "runtimeDownloading": "正在下载语音引擎… {{percent}}%",
+        "title": "Whisper 模型",
+        "use": "使用"
+      },
+      "ready": "可用",
+      "test": {
+        "description": "录音 4 秒并用当前引擎转写。",
+        "heard": "识别到“{{text}}”（{{engine}}）",
+        "listening": "正在聆听…",
+        "noAudio": "没有录到声音。",
+        "start": "测试",
+        "title": "测试麦克风",
+        "transcribing": "正在转写…"
+      },
+      "title": "语音输入",
+      "voiceNotes": "语音笔记"
+    }
   },
   "shell": {
     "error": {
