@@ -7,6 +7,25 @@ import { useOpenBotChat } from "~/hooks/useOpenBotChat";
 
 const newThreadId = ThreadId.makeUnsafe("draft-bot-chat");
 const handleNewThread = vi.hoisted(() => vi.fn());
+const calls = vi.hoisted(() => [] as string[]);
+const api = vi.hoisted(() => ({
+  orchestration: {
+    getShellSnapshot: vi.fn(async () => {
+      calls.push("snapshot");
+      return {
+        snapshotSequence: 0,
+        projects: [],
+        threads: [],
+        updatedAt: "2026-12-01T00:00:00.000Z",
+      };
+    }),
+  },
+}));
+vi.mock("~/nativeApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("~/nativeApi")>()),
+  ensureNativeApi: () => api,
+  readNativeApi: () => api,
+}));
 vi.mock("~/hooks/useHandleNewThread", () => ({
   useHandleNewThread: () => ({ handleNewThread }),
 }));
@@ -42,6 +61,8 @@ afterEach(() => {
   cleanup();
   open = null;
   handleNewThread.mockReset();
+  api.orchestration.getShellSnapshot.mockClear();
+  calls.length = 0;
 });
 
 describe("opening a bot chat", () => {
@@ -60,5 +81,14 @@ describe("opening a bot chat", () => {
       model: "claude-sonnet-5",
       options: { effort: "max" },
     });
+  });
+  it("syncs projects from the server first when the bot's project is not known yet", async () => {
+    handleNewThread.mockImplementation(async () => {
+      calls.push("newThread");
+      return newThreadId;
+    });
+    await render(<Probe />);
+    await open!(bot);
+    expect(calls).toEqual(["snapshot", "newThread"]);
   });
 });

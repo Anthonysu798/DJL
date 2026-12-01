@@ -9,6 +9,7 @@ import { useCallback, useMemo } from "react";
 
 import { pickLatestBotThread } from "~/bots/botLogic";
 import { useComposerDraftStore } from "~/composerDraftStore";
+import { ensureNativeApi } from "~/nativeApi";
 import { useStore } from "~/store";
 import { createSidebarThreadSummariesSelector } from "~/storeSelectors";
 
@@ -26,6 +27,12 @@ export function useOpenBotChat(): (bot: Bot, options?: { fresh?: boolean }) => P
       if (latest) {
         await navigate({ to: "/$threadId", params: { threadId: latest } });
         return;
+      }
+      // A just-created bot's project can reach this window after the bot does; without it the
+      // new chat would open as a plain folder chat. Ask the server for the projects first.
+      if (!useStore.getState().projects.some((project) => project.id === bot.projectId)) {
+        const snapshot = await ensureNativeApi().orchestration.getShellSnapshot();
+        useStore.getState().syncServerShellSnapshot(snapshot);
       }
       const threadId = await handleNewThread(
         bot.projectId,
