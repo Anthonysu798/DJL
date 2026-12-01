@@ -8,13 +8,7 @@ import {
   type ThreadId,
   type RuntimeMode,
 } from "@djl/contracts";
-import {
-  CheckIcon,
-  ChevronDownIcon,
-  ChevronRightIcon,
-  HandoffIcon,
-  WorktreeIcon,
-} from "~/lib/icons";
+import { ChevronDownIcon, ChevronRightIcon, HandoffIcon, WorktreeIcon } from "~/lib/icons";
 import { HiOutlineCommandLine, HiOutlineHandRaised, HiOutlinePencilSquare } from "react-icons/hi2";
 import { CentralIcon } from "~/lib/central-icons";
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
@@ -27,6 +21,7 @@ import { useComposerDraftStore } from "../composerDraftStore";
 import { useProviderUsageSummary } from "../hooks/useProviderUsageSummary";
 import {
   deriveProviderUsageDisplayRows,
+  PROVIDER_USAGE_TONE_CLASS_NAME,
   selectPrimaryProviderUsageDisplayRow,
 } from "../lib/providerUsageDisplay";
 import { resolveThreadEnvironmentPresentation } from "../lib/threadEnvironment";
@@ -61,6 +56,8 @@ import {
 import type { ContextWindowSnapshot } from "../lib/contextWindow";
 import { ProviderUsagePanelContent } from "./ProviderUsagePanelContent";
 import { ComposerPickerMenuPopup } from "./chat/ComposerPickerMenuPopup";
+import { ComposerOptionCheck, ComposerOptionContent } from "./chat/ComposerOptionRow";
+import { ProviderIcon } from "./ProviderIcon";
 import { Button } from "./ui/button";
 import { Collapsible, CollapsiblePanel } from "./ui/collapsible";
 import {
@@ -68,7 +65,6 @@ import {
   MenuGroup,
   MenuGroupLabel,
   MenuItem,
-  MenuPopup,
   MenuRadioGroup,
   MenuRadioItem,
   MenuSeparator,
@@ -80,9 +76,6 @@ function WorktreeGlyph({ className }: { className?: string }) {
   return <WorktreeIcon className={className} />;
 }
 
-/** Leading glyph treatment shared by every "Continue in" menu row (16px, muted). */
-const ENV_MENU_ICON_CLASS_NAME = "size-3.5 text-muted-foreground";
-
 /**
  * One row of the "Continue in" menu: `[glyph] [label …grows] [✓ when selected]`.
  * Centralizes the icon/label/check treatment so the local, worktree, and handoff
@@ -91,25 +84,36 @@ const ENV_MENU_ICON_CLASS_NAME = "size-3.5 text-muted-foreground";
 function ContinueInMenuItem({
   icon,
   label,
+  description,
   selected = false,
   disabled = false,
   onSelect,
 }: {
   icon: ReactNode;
   label: ReactNode;
+  description?: ReactNode;
   selected?: boolean;
   disabled?: boolean;
   onSelect?: () => void;
 }) {
   return (
-    <MenuItem disabled={disabled} {...(onSelect ? { onClick: onSelect } : {})}>
-      {icon}
-      <span className="min-w-0 flex-1 truncate">{label}</span>
-      {selected ? (
-        <CheckIcon className="size-3.5 shrink-0 text-[var(--color-text-foreground)]" />
-      ) : null}
+    <MenuItem
+      disabled={disabled}
+      className="gap-2 py-0.5 pr-2.5 pl-1.5"
+      {...(onSelect ? { onClick: onSelect } : {})}
+    >
+      <ComposerOptionContent icon={icon} title={label} description={description} />
+      <ComposerOptionCheck selected={selected} />
     </MenuItem>
   );
+}
+
+function runtimeModeIcon(mode: RuntimeMode) {
+  if (mode === "full-access" || mode === "bypass-permissions")
+    return <CentralIcon name="shield-access" />;
+  if (mode === "auto-approval") return <HiOutlineCommandLine />;
+  if (mode === "accept-edits") return <HiOutlinePencilSquare />;
+  return <HiOutlineHandRaised />;
 }
 
 export interface BranchToolbarProps {
@@ -239,9 +243,16 @@ export function RuntimeUsageControls({
               />
             </span>
           </MenuTrigger>
-          <MenuPopup align="start" side="top" className="w-[min(24rem,calc(100vw-2rem))] min-w-72">
+          <ComposerPickerMenuPopup
+            align="start"
+            side="top"
+            sideOffset={6}
+            className="w-[min(20rem,calc(100vw-2rem))]"
+          >
             <MenuGroup>
-              <MenuGroupLabel>{t("branch.permissions.heading")}</MenuGroupLabel>
+              <MenuGroupLabel className="composer-popover-label">
+                {t("branch.permissions.heading")}
+              </MenuGroupLabel>
               <MenuRadioGroup
                 value={runtimeMode}
                 onValueChange={(value) => {
@@ -272,24 +283,34 @@ export function RuntimeUsageControls({
                       key={mode}
                       value={mode}
                       disabled={disabled}
-                      className="items-start py-2.5"
+                      className={cn(
+                        "py-0.5 pr-2.5 pl-1.5",
+                        (mode === "full-access" || mode === "bypass-permissions") &&
+                          "data-checked:text-[var(--runtime-full-access-accent)]",
+                      )}
                     >
-                      <span className="flex min-w-0 flex-col gap-0.5">
-                        <span>{t(`branch.permissions.${modeKey(mode)}`)}</span>
-                        <span className="text-xs font-normal text-[var(--color-text-foreground-tertiary)]">
-                          {modelBlocked
+                      <ComposerOptionContent
+                        icon={runtimeModeIcon(mode)}
+                        tone={
+                          mode === "full-access" || mode === "bypass-permissions"
+                            ? "warning"
+                            : "default"
+                        }
+                        title={t(`branch.permissions.${modeKey(mode)}`)}
+                        description={
+                          modelBlocked
                             ? t("branch.permissions.autoModelUnavailable")
                             : unverified
                               ? t("branch.permissions.checkingSupport")
-                              : (capability?.reason ?? t(`branch.permissions.${titleKey(mode)}`))}
-                        </span>
-                      </span>
+                              : (capability?.reason ?? t(`branch.permissions.${titleKey(mode)}`))
+                        }
+                      />
                     </MenuRadioItem>
                   );
                 })}
               </MenuRadioGroup>
             </MenuGroup>
-          </MenuPopup>
+          </ComposerPickerMenuPopup>
         </Menu>
       ) : null}
     </div>
@@ -456,7 +477,8 @@ export default function BranchToolbar({
       ),
     [i18n.language, i18n.resolvedLanguage, t, usageSummary.rateLimits],
   );
-  const [rateLimitsOpen, setRateLimitsOpen] = useState(true);
+  // The summary row already shows what's left; the full breakdown opens on demand.
+  const [rateLimitsOpen, setRateLimitsOpen] = useState(false);
   const [envPickerOpen, setEnvPickerOpen] = useState(false);
 
   if (!activeThreadId || !activeProject) return null;
@@ -510,49 +532,57 @@ export default function BranchToolbar({
               align="start"
               side={isPanel ? "bottom" : "top"}
               sideOffset={6}
-              className="w-60 min-w-60"
+              className="w-[min(18rem,calc(100vw-2rem))]"
             >
               <MenuGroup>
-                <MenuGroupLabel>{t("branch.continueIn")}</MenuGroupLabel>
+                <MenuGroupLabel className="composer-popover-label">
+                  {t("branch.continueIn")}
+                </MenuGroupLabel>
                 {environmentPresentation.mode === "local" ? (
                   <ContinueInMenuItem
-                    icon={<CentralIcon name="macbook-air" className={ENV_MENU_ICON_CLASS_NAME} />}
+                    icon={<CentralIcon name="macbook-air" />}
                     label={localOptionLabel}
+                    description={t("branch.optionDescriptions.local")}
                     selected
                   />
                 ) : (
                   <ContinueInMenuItem
-                    icon={<CentralIcon name="macbook-air" className={ENV_MENU_ICON_CLASS_NAME} />}
+                    icon={<CentralIcon name="macbook-air" />}
                     label={localOptionLabel}
+                    description={t("branch.optionDescriptions.local")}
                     onSelect={() => onEnvModeChange("local")}
                   />
                 )}
                 {canSwitchToWorktree ? (
                   <ContinueInMenuItem
-                    icon={<WorktreeGlyph className={ENV_MENU_ICON_CLASS_NAME} />}
+                    icon={<WorktreeGlyph />}
                     label={t("branch.newWorktree")}
+                    description={t("branch.optionDescriptions.newWorktree")}
                     onSelect={() => onEnvModeChange("worktree")}
                   />
                 ) : null}
                 {effectiveEnvMode === "worktree" && !canHandoffToLocal ? (
                   <ContinueInMenuItem
-                    icon={<WorktreeGlyph className={ENV_MENU_ICON_CLASS_NAME} />}
+                    icon={<WorktreeGlyph />}
                     label={worktreeOptionLabel}
+                    description={t("branch.optionDescriptions.worktree")}
                     selected
                   />
                 ) : null}
                 {canHandoffToWorktree && onHandoffToWorktree ? (
                   <ContinueInMenuItem
-                    icon={<WorktreeGlyph className={ENV_MENU_ICON_CLASS_NAME} />}
+                    icon={<WorktreeGlyph />}
                     label={t("branch.handoffWorktree")}
+                    description={t("branch.optionDescriptions.handoffWorktree")}
                     disabled={handoffBusy}
                     onSelect={() => onHandoffToWorktree()}
                   />
                 ) : null}
                 {canHandoffToLocal && onHandoffToLocal ? (
                   <ContinueInMenuItem
-                    icon={<HandoffIcon className={ENV_MENU_ICON_CLASS_NAME} />}
+                    icon={<HandoffIcon />}
                     label={t("branch.handoffLocal")}
+                    description={t("branch.optionDescriptions.handoffLocal")}
                     disabled={handoffBusy}
                     onSelect={() => onHandoffToLocal()}
                   />
@@ -562,19 +592,63 @@ export default function BranchToolbar({
               <MenuSeparator />
 
               <Collapsible open={rateLimitsOpen} onOpenChange={setRateLimitsOpen}>
-                <MenuItem closeOnClick={false} onClick={() => setRateLimitsOpen((open) => !open)}>
-                  <CentralIcon name="clock" className="size-3.5 text-muted-foreground" />
-                  <span className="min-w-0 flex-1 truncate">
-                    {primaryUsageRow
-                      ? t("branch.rateLimitsRemaining", { percent: primaryUsageRow.remainingLabel })
-                      : t("branch.rateLimits")}
-                  </span>
-                  <ChevronRightIcon
-                    className={cn(
-                      "size-3.5 shrink-0 text-[var(--color-text-foreground-secondary)] transition-transform duration-150",
-                      rateLimitsOpen && "rotate-90",
-                    )}
-                  />
+                <MenuItem
+                  closeOnClick={false}
+                  className="px-2"
+                  aria-expanded={rateLimitsOpen}
+                  onClick={() => setRateLimitsOpen((open) => !open)}
+                >
+                  {primaryUsageRow ? (
+                    <span className="composer-usage-summary">
+                      <span className="composer-usage-summary-head">
+                        <ProviderIcon
+                          provider={activeProvider}
+                          className="size-3.5 shrink-0"
+                          fallback={
+                            <CentralIcon
+                              name="clock"
+                              className="size-3.5 shrink-0 text-muted-foreground"
+                            />
+                          }
+                        />
+                        <span className="min-w-0 flex-1 truncate">
+                          {t("branch.rateLimitsRemaining", {
+                            percent: primaryUsageRow.remainingLabel,
+                          })}
+                        </span>
+                        {primaryUsageRow.resetText ? (
+                          <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
+                            {primaryUsageRow.resetText}
+                          </span>
+                        ) : null}
+                        <ChevronRightIcon
+                          className={cn(
+                            "size-3.5 shrink-0 text-muted-foreground transition-transform duration-150",
+                            rateLimitsOpen && "rotate-90",
+                          )}
+                        />
+                      </span>
+                      <span className="composer-usage-meter" aria-hidden="true">
+                        <span
+                          className={PROVIDER_USAGE_TONE_CLASS_NAME[primaryUsageRow.remainingTone]}
+                          style={{
+                            width: `${Math.max(0, Math.min(100, primaryUsageRow.remainingPercent))}%`,
+                          }}
+                        />
+                      </span>
+                    </span>
+                  ) : (
+                    <>
+                      <CentralIcon name="clock" className="size-3.5 text-muted-foreground" />
+                      <span className="min-w-0 flex-1 truncate">{t("branch.rateLimits")}</span>
+                      <ChevronRightIcon
+                        className={cn(
+                          "size-3.5 shrink-0 text-[var(--color-text-foreground-secondary)] transition-transform duration-150",
+                          rateLimitsOpen && "rotate-90",
+                        )}
+                      />
+                    </>
+                  )}
                 </MenuItem>
                 <CollapsiblePanel>
                   <ProviderUsagePanelContent
