@@ -5531,7 +5531,7 @@
       "presence": {
         "idle": "就绪",
         "thinking": "正在思考…",
-        "working": "正在工作…",
+        "working": "正在处理…",
         "waiting": "需要你的回答",
         "blocked": "出了点问题",
         "done": "已完成"

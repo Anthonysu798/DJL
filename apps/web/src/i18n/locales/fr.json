@@ -5531,7 +5531,7 @@
       "presence": {
         "idle": "Disponible",
         "thinking": "Réflexion…",
-        "working": "En cours…",
+        "working": "Au travail…",
         "waiting": "Attend votre réponse",
         "blocked": "Un problème est survenu",
         "done": "Terminé"

@@ -568,6 +568,86 @@ describe("store pure functions", () => {
     expect(withActivity("turn-1")).toBe(false);
   });
 
+  it("sees the latest turn's tools past a late row from an older turn", () => {
+    const next = syncServerReadModel(
+      makeState(makeThread()),
+      makeReadModel(
+        makeReadModelThread({
+          latestTurn: {
+            turnId: TurnId.makeUnsafe("turn-2"),
+            state: "running",
+            requestedAt: "2026-02-27T00:04:00.000Z",
+            startedAt: "2026-02-27T00:04:01.000Z",
+            completedAt: null,
+            assistantMessageId: null,
+          },
+          activities: [
+            makeActivity({
+              id: "tool-turn-2",
+              kind: "tool.started",
+              tone: "tool",
+              turnId: "turn-2",
+              sequence: 1,
+              createdAt: "2026-02-27T00:04:02.000Z",
+            }),
+            makeActivity({
+              id: "late-turn-1",
+              kind: "task.completed",
+              tone: "info",
+              turnId: "turn-1",
+              sequence: 2,
+              createdAt: "2026-02-27T00:04:03.000Z",
+            }),
+          ],
+        }),
+      ),
+    );
+
+    expect(next.sidebarThreadSummaryById["thread-1"]?.hasLatestTurnToolActivity).toBe(true);
+  });
+
+  it("sets the tool-activity flag when a live tool event arrives on the hot path", () => {
+    const threadId = ThreadId.makeUnsafe("thread-1");
+    const initialState = syncServerReadModel(
+      makeState(makeThread()),
+      makeReadModel(
+        makeReadModelThread({
+          latestTurn: {
+            turnId: TurnId.makeUnsafe("turn-2"),
+            state: "running",
+            requestedAt: "2026-02-27T00:04:00.000Z",
+            startedAt: "2026-02-27T00:04:01.000Z",
+            completedAt: null,
+            assistantMessageId: null,
+          },
+        }),
+      ),
+    );
+    expect(initialState.sidebarThreadSummaryById[threadId]?.hasLatestTurnToolActivity).toBe(false);
+
+    const toolEvent = (id: string, turnId: string, sequence: number) =>
+      makeDomainEvent(
+        "thread.activity-appended",
+        {
+          threadId,
+          activity: makeActivity({ id, kind: "tool.started", tone: "tool", turnId, sequence }),
+        },
+        { sequence },
+      );
+
+    const olderTurn = applyOrchestrationEventsHotPath(initialState, [
+      toolEvent("tool-old", "turn-1", 1),
+    ]);
+    expect(olderTurn.sidebarThreadSummaryById[threadId]?.hasLatestTurnToolActivity).toBe(false);
+
+    const next = applyOrchestrationEventsHotPath(olderTurn, [toolEvent("tool-new", "turn-2", 2)]);
+    expect(next.sidebarThreadSummaryById[threadId]?.hasLatestTurnToolActivity).toBe(true);
+
+    // Once set, later tools of the same turn do not rebuild the summary.
+    const later = applyOrchestrationEventsHotPath(next, [toolEvent("tool-more", "turn-2", 3)]);
+    expect(later.sidebarThreadSummaryById[threadId]).toBe(next.sidebarThreadSummaryById[threadId]);
+  });
+
   it("updates thread error and marks the running latest turn failed from session-set events", () => {
     const initialState = makeState(
       makeThread({
