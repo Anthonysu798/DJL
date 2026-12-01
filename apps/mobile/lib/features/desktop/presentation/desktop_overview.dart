@@ -1159,6 +1159,9 @@ class _DesktopOverviewState extends State<DesktopOverview> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([desktop, widget.groups, widget.bots]),
     builder: (context, _) {
+      // A tab that went away (the computer stopped serving bots) leaves the
+      // home on Chats, header included.
+      if (!_tabs.contains(_tab)) _tab = _HomeTab.chats;
       final history =
           desktop.connected ||
           desktop.active != null &&

@@ -12,7 +12,8 @@ import 'desktop_attention_page.dart';
 import 'desktop_controller.dart';
 import 'desktop_thread_pin_menu.dart';
 import 'desktop_thread_time.dart';
-import '../domain/desktop_overview.dart' show desktopThreadTime;
+import '../domain/desktop_overview.dart'
+    show desktopThreadTime, isDesktopBotThread;
 
 import '../../../core/presentation/djl_control_surface.dart';
 import '../../../core/design/djl_icons.dart';
@@ -56,7 +57,8 @@ List<RemoteJson> desktopPhoneThreads(ThreadLocalState data) {
         !data.isArchived(id) &&
         thread['syncState'] != 'archivedLocal' &&
         thread['sync_state'] != 'archivedLocal' &&
-        normalizeThread(thread)['parentThreadId'] == null;
+        normalizeThread(thread)['parentThreadId'] == null &&
+        !isDesktopBotThread(thread);
   }).toList();
   result.sort((a, b) {
     final left = _recentDate(a), right = _recentDate(b);

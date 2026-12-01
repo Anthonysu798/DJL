@@ -144,6 +144,7 @@ class _BotsListState extends State<BotsList> {
     return [
       SliverList(
         delegate: SliverChildListDelegate([
+          if (controller.error != null) _RefreshError(controller.error!),
           if (pinned.isNotEmpty) ...[
             _Heading(label: l10n.botsPinned),
             for (final bot in pinned) _row(bot),
@@ -180,6 +181,40 @@ class _BotsListState extends State<BotsList> {
       live: status != BotStatus.idle,
       onTap: () => _open(bot),
       onNewChat: () => _open(bot, fresh: true),
+    );
+  }
+}
+
+/// A refresh that failed after the list loaded; the old rows stay below.
+class _RefreshError extends StatelessWidget {
+  const _RefreshError(this.message);
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = DjlColors.of(context);
+    return Padding(
+      key: const Key('bots.refreshError'),
+      padding: const EdgeInsets.fromLTRB(
+        DjlSpace.page,
+        DjlSpace.sm,
+        DjlSpace.page,
+        DjlSpace.xs,
+      ),
+      child: Row(
+        children: [
+          Icon(DjlIcons.error, size: 16, color: colors.inkMuted),
+          const SizedBox(width: DjlSpace.sm),
+          Expanded(
+            child: Text(
+              message,
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall!.copyWith(color: colors.inkMuted),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

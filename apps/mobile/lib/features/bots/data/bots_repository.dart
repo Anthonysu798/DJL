@@ -64,6 +64,11 @@ abstract interface class BotsLink implements Listenable {
 
   /// Chats with a finished reply the phone has not opened yet.
   Set<String> get unreadThreads;
+
+  /// Tags a chat in the phone's saved chat list as [botId]'s, so it stays
+  /// out of the regular chats before `thread/list` tags it. With [create]
+  /// false, a chat the phone has not seen is left alone.
+  void markBotThread(String threadId, String botId, {bool create = true});
 }
 
 class DesktopBotsLink implements BotsLink {
@@ -81,6 +86,14 @@ class DesktopBotsLink implements BotsLink {
     for (final item in desktop.attentionItems)
       if (item.kind == DesktopAttentionKind.completedRun) item.target.thread,
   };
+  @override
+  void markBotThread(String threadId, String botId, {bool create = true}) {
+    final data = desktop.threadList.data, known = data.find(threadId);
+    if (known == null && !create || known?['botId'] == botId) return;
+    data.upsert({'id': threadId, 'botId': botId});
+    desktop.threadList.scheduleSave();
+  }
+
   @override
   void addListener(VoidCallback listener) => desktop.addListener(listener);
   @override

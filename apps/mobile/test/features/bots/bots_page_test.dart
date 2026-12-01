@@ -1,7 +1,10 @@
 import 'package:djl_mobile/app/djl_theme.dart';
 import 'package:djl_mobile/features/bots/presentation/bots_controller.dart';
 import 'package:djl_mobile/features/bots/presentation/bots_page.dart';
+import 'package:djl_mobile/features/desktop/data/remote_transport.dart';
+import 'package:djl_mobile/features/desktop/domain/thread_local_state.dart';
 import 'package:djl_mobile/features/desktop/presentation/desktop_chat_page.dart';
+import 'package:djl_mobile/features/desktop/presentation/desktop_navigation_menu.dart';
 import 'package:djl_mobile/features/desktop/presentation/desktop_controller.dart';
 import 'package:djl_mobile/features/pairing/data/pairing_repository.dart';
 import 'package:flutter/material.dart';
@@ -35,11 +38,29 @@ class BotsTransport extends OverviewTransport {
       calls.add({'method': method, 'params': params});
       return {'threadId': 'bot-new-thread'};
     }
+    // Like the gateway, reading a bot chat calls it a project chat and
+    // leaves out the bot id.
+    if ((method == 'thread/read' || method == 'thread/resume') &&
+        params['threadId'] == 'bot-new-thread') {
+      calls.add({'method': method, 'params': params});
+      return {
+        'thread': {
+          'id': 'bot-new-thread',
+          'name': 'Fresh chat',
+          'cwd': '/bots/fresh',
+          'djlScope': 'project',
+          'turns': [],
+        },
+      };
+    }
     return super.request(method, params, timeout: timeout);
   }
 }
 
-Future<List<String>> mountList(WidgetTester tester, FakeBotsLink link) async {
+Future<({List<String> opened, BotsController controller})> mountList(
+  WidgetTester tester,
+  FakeBotsLink link,
+) async {
   final opened = <String>[];
   final controller = BotsController(link);
   addTearDown(controller.dispose);
@@ -55,7 +76,7 @@ Future<List<String>> mountList(WidgetTester tester, FakeBotsLink link) async {
     ),
   );
   await tester.pumpAndSettle();
-  return opened;
+  return (opened: opened, controller: controller);
 }
 
 Finder botsTab() => find.byKey(const Key('home.tab.bots'));
@@ -119,7 +140,7 @@ void main() {
   testWidgets('tap opens chat', (tester) async {
     final link = FakeBotsLink()
       ..bots.add(fakeBot('writer', 'Writer', latestThreadId: 't-w'));
-    final opened = await mountList(tester, link);
+    final (:opened, controller: _) = await mountList(tester, link);
     await tester.tap(find.text('Writer'));
     await tester.pumpAndSettle();
     expect(opened, ['t-w']);
@@ -128,7 +149,7 @@ void main() {
 
   testWidgets('no latest thread → newChat then open', (tester) async {
     final link = FakeBotsLink()..bots.add(fakeBot('writer', 'Writer'));
-    final opened = await mountList(tester, link);
+    final (:opened, controller: _) = await mountList(tester, link);
     await tester.tap(find.text('Writer'));
     await tester.pumpAndSettle();
     expect(link.calls('djl/bots/newChat'), [
@@ -140,7 +161,7 @@ void main() {
   testWidgets('+ starts a new chat even when there is one', (tester) async {
     final link = FakeBotsLink()
       ..bots.add(fakeBot('writer', 'Writer', latestThreadId: 't-w'));
-    final opened = await mountList(tester, link);
+    final (:opened, controller: _) = await mountList(tester, link);
     await tester.tap(find.byKey(const Key('bots.newChat.writer')));
     await tester.pumpAndSettle();
     expect(link.calls('djl/bots/newChat'), [
@@ -243,6 +264,118 @@ void main() {
     expect(find.text('Plain chat'), findsOneWidget);
     expect(find.text('Bot chat'), findsNothing);
     expect(find.text('Bot chat read'), findsNothing);
+    await finishDraft(tester, desktop);
+  });
+
+  testWidgets('a new chat is tagged as the bot\'s before it opens', (
+    tester,
+  ) async {
+    final link = FakeBotsLink()
+      ..bots.add(fakeBot('writer', 'Writer'))
+      ..bots.add(fakeBot('reader', 'Reader', latestThreadId: 't-r'));
+    final (:opened, controller: _) = await mountList(tester, link);
+    // The list's latest chats are tagged, without making up missing ones.
+    expect(link.marks, [('t-r', 'reader', false)]);
+    link.marks.clear();
+    await tester.tap(find.text('Writer'));
+    await tester.pumpAndSettle();
+    expect(link.marks.first, ('new-thread-1', 'writer', true));
+    expect(opened, ['new-thread-1']);
+  });
+
+  testWidgets('a failed refresh after the first load is shown', (tester) async {
+    final link = FakeBotsLink()..bots.add(fakeBot('writer', 'Writer'));
+    final (opened: _, :controller) = await mountList(tester, link);
+    link.failures['djl/bots/list'] = const RemoteRpcException(
+      -32000,
+      'The computer is busy.',
+      null,
+    );
+    await controller.refresh();
+    await tester.pumpAndSettle();
+    expect(find.text('Writer'), findsOneWidget);
+    expect(find.byKey(const Key('bots.refreshError')), findsOneWidget);
+    expect(find.text('The computer is busy.'), findsOneWidget);
+    await controller.refresh();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('bots.refreshError')), findsNothing);
+  });
+
+  testWidgets('a bot chat started on the phone stays out of Chats', (
+    tester,
+  ) async {
+    final remote = BotsTransport(PairingRepository(TestCredentials()))
+      ..bots.add(fakeBot('fresh', 'Fresh'));
+    final desktop = await draftDesktop(remote)
+      ..supportsBots = true;
+    await showOverview(tester, desktop);
+    await tester.tap(botsTab());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fresh'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DesktopChatPage), findsOneWidget);
+    expect(desktop.thread?['id'], 'bot-new-thread');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('home.tab.chats')));
+    await tester.pumpAndSettle();
+    expect(find.text('Fresh chat'), findsNothing);
+    await chooseOverviewScope(tester, 'Code');
+    expect(find.text('Fresh chat'), findsNothing);
+    expect(desktopPhoneThreads(desktop.threadList.data), isEmpty);
+    await finishDraft(tester, desktop);
+  });
+
+  testWidgets("a bot's latest chat stays out of Chats before thread/list", (
+    tester,
+  ) async {
+    final remote = BotsTransport(PairingRepository(TestCredentials()))
+      ..bots.add(fakeBot('writer', 'Writer', latestThreadId: 'known'));
+    final desktop = await draftDesktop(remote)
+      ..supportsBots = true;
+    desktop.threadList.data.upsert({
+      'id': 'known',
+      'name': 'Known bot chat',
+      'cwd': '/bots/writer',
+      'djlScope': 'project',
+    });
+    await showOverview(tester, desktop);
+    await chooseOverviewScope(tester, 'Code');
+    expect(find.text('Known bot chat'), findsNothing);
+    await finishDraft(tester, desktop);
+  });
+
+  test('the drawer leaves bot chats to the Bots tab', () {
+    final data = ThreadLocalState()
+      ..upsert({'id': 'plain', 'name': 'Plain'})
+      ..upsert({'id': 'tagged', 'djlScope': 'bot', 'botId': 'b'})
+      ..upsert({'id': 'read', 'djlScope': 'project', 'botId': 'b'});
+    expect(desktopPhoneThreads(data).map((t) => t['id']), ['plain']);
+  });
+
+  testWidgets('losing djlBots on the Bots tab returns to Chats', (
+    tester,
+  ) async {
+    final remote = BotsTransport(PairingRepository(TestCredentials()));
+    final desktop = await draftDesktop(remote)
+      ..supportsBots = true;
+    await showOverview(tester, desktop);
+    await tester.tap(botsTab());
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('home.newChat')), findsNothing);
+    desktop.supportsBots = false;
+    // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+    desktop.notifyListeners();
+    await tester.pumpAndSettle();
+    expect(botsTab(), findsNothing);
+    expect(find.byKey(const Key('home.newChat')), findsOneWidget);
+    // Bots coming back does not reopen the tab on its own.
+    desktop.supportsBots = true;
+    // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+    desktop.notifyListeners();
+    await tester.pumpAndSettle();
+    expect(botsTab(), findsOneWidget);
+    expect(find.byKey(const Key('home.newChat')), findsOneWidget);
     await finishDraft(tester, desktop);
   });
 }

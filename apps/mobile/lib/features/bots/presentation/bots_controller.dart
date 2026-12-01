@@ -57,6 +57,12 @@ class BotsController extends ChangeNotifier {
     try {
       bots = await _repository.list();
       loaded = true;
+      for (final bot in bots) {
+        final threadId = bot.latestThreadId;
+        if (threadId != null) {
+          link.markBotThread(threadId, bot.id, create: false);
+        }
+      }
     } catch (failure) {
       error = message(failure);
     } finally {
@@ -68,6 +74,7 @@ class BotsController extends ChangeNotifier {
   /// Starts a new chat with [bot] and returns its thread id.
   Future<String> newChat(Bot bot) async {
     final threadId = await _repository.newChat(bot.id);
+    link.markBotThread(threadId, bot.id);
     unawaited(refresh());
     return threadId;
   }
