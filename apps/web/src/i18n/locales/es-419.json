@@ -5523,7 +5523,8 @@
           "starter3": "Traduce y conserva el formato"
         }
       },
-      "more": "Más"
+      "more": "Más",
+      "saveFailed": "No se pudo guardar el bot. Inténtalo de nuevo."
     }
   },
   "whatsNew": {

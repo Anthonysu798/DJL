@@ -144,10 +144,13 @@ export function ImportBotDialog(props: {
   const add = async () => {
     if (!review || busy) return;
     setBusy(true);
+    setError(null);
     try {
       const bot = await create(review.draft);
       reset();
       props.onImported(bot);
+    } catch {
+      setError(t("bots.saveFailed"));
     } finally {
       setBusy(false);
     }
@@ -196,10 +199,14 @@ export function ImportBotDialog(props: {
                 <TabsTrigger value="text">{t("bots.importDialog.fromText")}</TabsTrigger>
               </TabsList>
               <TabsContent value="file" className="pt-3">
-                <label className="flex flex-col gap-1.5 text-sm">
-                  <span>{t("bots.importDialog.chooseFile")}</span>
+                <label className="flex cursor-pointer items-center gap-3 text-sm">
+                  <span className="inline-flex h-8 items-center rounded-lg border px-3 font-medium hover:bg-accent">
+                    {t("bots.importDialog.chooseFile")}
+                  </span>
+                  <span className="min-w-0 truncate text-muted-foreground">{file?.name ?? ""}</span>
                   <input
                     type="file"
+                    className="sr-only"
                     accept=".md,.djlbot.md,text/markdown,text/plain"
                     onChange={async (event) => {
                       const picked = event.target.files?.[0];

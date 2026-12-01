@@ -45,6 +45,7 @@ export function NewBotDialog(props: {
     props.initialPreset ? draftFor(props.initialPreset) : null,
   );
   const [creating, setCreating] = useState(false);
+  const [failed, setFailed] = useState(false);
   const valid = draft ? Object.keys(validateBotDraft(draft)).length === 0 : false;
 
   const close = (open: boolean) => {
@@ -55,10 +56,13 @@ export function NewBotDialog(props: {
   const submit = async () => {
     if (!draft || !valid || creating) return;
     setCreating(true);
+    setFailed(false);
     try {
       const bot = await create(draft);
       setDraft(null);
       props.onCreated(bot);
+    } catch {
+      setFailed(true);
     } finally {
       setCreating(false);
     }
@@ -125,6 +129,11 @@ export function NewBotDialog(props: {
         </DialogPanel>
         {draft ? (
           <DialogFooter className="px-5 pb-5">
+            {failed ? (
+              <p role="alert" className="mr-auto self-center text-[13px] text-destructive">
+                {t("bots.saveFailed")}
+              </p>
+            ) : null}
             <Button variant="ghost" onClick={() => setDraft(null)}>
               {t("bots.dialog.back")}
             </Button>

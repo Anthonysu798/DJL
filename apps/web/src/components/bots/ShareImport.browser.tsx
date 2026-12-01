@@ -158,4 +158,21 @@ describe("ImportBotDialog", () => {
       }),
     );
   });
+  it("a failed add says so", async () => {
+    state.preview = { ok: true, package: importedPackage, ignoredKeys: [], source: "pasted text" };
+    api.bots.create.mockRejectedValueOnce(new Error("boom"));
+    await render(withQuery(<ImportBotDialog open onOpenChange={() => {}} onImported={() => {}} />));
+    await pasteAndContinue();
+    await page.getByRole("button", { name: "Add bot" }).click();
+    await expect
+      .element(page.getByText("Couldn't save the bot. Try again.", { exact: true }))
+      .toBeVisible();
+  });
+
+  it("the file tab offers a plain Choose file button", async () => {
+    await render(withQuery(<ImportBotDialog open onOpenChange={() => {}} onImported={() => {}} />));
+    await expect
+      .element(page.getByRole("button", { name: "Choose a .djlbot.md file", exact: true }))
+      .toBeVisible();
+  });
 });

@@ -5523,7 +5523,8 @@
           "starter3": "Traduis en gardant la mise en forme"
         }
       },
-      "more": "Plus"
+      "more": "Plus",
+      "saveFailed": "Impossible d’enregistrer le bot. Réessayez."
     }
   },
   "whatsNew": {

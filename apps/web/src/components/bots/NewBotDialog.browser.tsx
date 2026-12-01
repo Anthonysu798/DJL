@@ -103,4 +103,14 @@ describe("NewBotDialog", () => {
     await page.getByRole("button", { name: "Import a bot…" }).click();
     expect(onImport).toHaveBeenCalled();
   });
+  it("a failed create says so and keeps the form", async () => {
+    api.bots.create.mockRejectedValueOnce(new Error("boom"));
+    await renderDialog();
+    await page.getByRole("button", { name: /^Researcher/ }).click();
+    await page.getByRole("button", { name: "Create bot" }).click();
+    await expect
+      .element(page.getByText("Couldn't save the bot. Try again.", { exact: true }))
+      .toBeVisible();
+    await expect.element(page.getByRole("textbox", { name: "Name", exact: true })).toBeVisible();
+  });
 });

@@ -5523,7 +5523,8 @@
           "starter3": "Translate and keep the formatting"
         }
       },
-      "more": "More"
+      "more": "More",
+      "saveFailed": "Couldn't save the bot. Try again."
     }
   },
   "whatsNew": {

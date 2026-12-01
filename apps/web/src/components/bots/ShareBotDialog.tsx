@@ -72,8 +72,12 @@ export function ShareBotDialog(props: {
             disabled={blocked}
             onClick={async () => {
               if (!result) return;
-              await navigator.clipboard.writeText(result.text);
-              setCopied(true);
+              try {
+                await navigator.clipboard.writeText(result.text);
+                setCopied(true);
+              } catch {
+                // The clipboard refuses while the window is not focused; nothing to undo.
+              }
             }}
           >
             {copied ? t("bots.shareDialog.copied") : t("bots.shareDialog.copy")}

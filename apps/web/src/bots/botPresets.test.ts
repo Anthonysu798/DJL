@@ -76,4 +76,10 @@ describe("bot templates", () => {
       }
     }
   });
+  it("every preset's draft is a valid create input", () => {
+    for (const preset of BOT_PRESETS) {
+      const draft = presetDraft({ preset, language: "en", translate, modelSelection });
+      expect(() => Schema.decodeUnknownSync(BotCreateInput)(draft), preset.id).not.toThrow();
+    }
+  });
 });
