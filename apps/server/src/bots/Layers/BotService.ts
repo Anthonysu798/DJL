@@ -321,7 +321,7 @@ export const makeBotServiceLive = (
             for (const routine of yield* routinesOf(next)) {
               if (routine.runtimeMode === "approval-required") continue;
               yield* automations
-                .update({ id: routine.id, runtimeMode: "approval-required" })
+                .restrictRuntimeMode({ id: routine.id })
                 .pipe(Effect.mapError(io("Failed to make the bot's routines ask before acting")));
             }
           }

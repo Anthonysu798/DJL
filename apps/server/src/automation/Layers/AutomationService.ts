@@ -1966,6 +1966,17 @@ export const AutomationServiceLive = Layer.effect(
         return saved;
       });
 
+    const restrictRuntimeMode: AutomationServiceShape["restrictRuntimeMode"] = ({ id }) =>
+      Effect.gen(function* () {
+        const current = yield* requireDefinition(id);
+        if (current.runtimeMode === "approval-required") return current;
+        const saved = yield* automationRepository
+          .saveDefinition({ ...current, runtimeMode: "approval-required", updatedAt: isoNow() })
+          .pipe(Effect.mapError(toServiceError("Failed to update automation.")));
+        yield* publish({ type: "definition-upserted", definition: saved });
+        return saved;
+      });
+
     const interruptRunBestEffort = (run: AutomationRun, now: string) => {
       if (!run.threadId) {
         return Effect.void;
@@ -2395,6 +2406,7 @@ export const AutomationServiceLive = Layer.effect(
       create,
       update,
       delete: deleteAutomation,
+      restrictRuntimeMode,
       runNow,
       enableWebhook,
       disableWebhook,

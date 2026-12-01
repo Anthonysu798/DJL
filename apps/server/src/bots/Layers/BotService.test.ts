@@ -10,7 +10,7 @@ import {
   ServerId,
   ThreadId,
 } from "@djl/contracts";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Option } from "effect";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import { join } from "node:path";
@@ -56,6 +56,7 @@ beforeEach(() => {
 afterEach(() => {
   dispatched.length = 0;
   readModelThreads = [];
+  threadShells.clear();
   fetchCalls.length = 0;
   lookupAddresses = ["93.184.216.34"];
   fetchStream = null;
@@ -102,7 +103,11 @@ const projectShells = () => {
       : [],
   );
 };
+// Chats a heartbeat routine may continue; deleting one leaves the routine pointing at nothing.
+const threadShells = new Map<string, { id: ThreadId; projectId: ProjectId }>();
 const fakeSnapshotQuery = {
+  getThreadShellById: (threadId: string) =>
+    Effect.sync(() => Option.fromNullishOr(threadShells.get(threadId))),
   getShellSnapshot: () =>
     Effect.sync(() => ({
       snapshotSequence: 0,
@@ -489,6 +494,36 @@ describe("BotService", () => {
     );
     expect(afterAsk).toEqual(["approval-required"]);
     expect(afterAuto).toEqual(["approval-required"]);
+  });
+
+  it("a routine that no longer validates never blocks switching to ask", async () => {
+    const { bot, modes } = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        const automations = yield* AutomationService;
+        const bot = yield* service.create(valid);
+        const target = ThreadId.makeUnsafe("bot-chat");
+        threadShells.set(target, { id: target, projectId: bot.projectId });
+        const heartbeat = yield* automations.create(
+          routine(bot.projectId, {
+            mode: "heartbeat",
+            targetThreadId: target,
+            runtimeMode: "full-access",
+            acknowledgedRisks: ["local-checkout", "full-access"],
+          }),
+        );
+        // Its chat was deleted: a full update of this routine now fails validation.
+        threadShells.delete(target);
+        const updated = yield* service.update({ botId: bot.id, permission: "ask" });
+        const listed = yield* automations.list({ projectId: bot.projectId });
+        return {
+          bot: updated,
+          modes: listed.definitions.filter((d) => d.id === heartbeat.id).map((d) => d.runtimeMode),
+        };
+      }),
+    );
+    expect(bot.permission).toBe("ask");
+    expect(modes).toEqual(["approval-required"]);
   });
 
   it("two updates at once both persist", async () => {

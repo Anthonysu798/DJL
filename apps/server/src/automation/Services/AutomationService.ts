@@ -38,6 +38,14 @@ export interface AutomationServiceShape {
   ) => Effect.Effect<AutomationDefinition, AutomationServiceError>;
   readonly delete: (input: AutomationDeleteInput) => Effect.Effect<void, AutomationServiceError>;
   /**
+   * Makes the automation ask before acting (`approval-required`). Only lowers its access, so it
+   * skips the schedule and heartbeat checks a full update re-runs: a routine that no longer
+   * passes them can still be made safer. A no-op when it already asks.
+   */
+  readonly restrictRuntimeMode: (input: {
+    readonly id: AutomationId;
+  }) => Effect.Effect<AutomationDefinition, AutomationServiceError>;
+  /**
    * `externalInput` is text sent to the routine's link. It is appended to the prompt as data for
    * this run only; the stored automation is unchanged.
    */
