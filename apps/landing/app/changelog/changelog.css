@@ -1,221 +1,287 @@
-/* Changelog on the paper-white lp system: a Linear-style timeline. Each release
-   is a grid row with a sticky version rail on the left and the notes on the
-   right, separated by a single hairline per release. */
-
-.clg {
-  min-height: 100vh;
-}
+/* The changelog in the home page's system (home.css tokens, nav and footer). Each release is a row:
+   a sticky version column on the left (Campsite-style), the notes on the right, one hairline
+   between releases. Version pills under the title jump to a release (Cursor's version pill, Notion's
+   compact index). */
 
 .clg-hero {
-  max-width: 1080px;
-  margin-inline: auto;
-  padding: 72px 24px 48px;
+  padding-top: clamp(48px, 7vw, 96px);
+  padding-bottom: clamp(32px, 4vw, 48px);
 }
 
 .clg-hero h1 {
+  max-width: 18ch;
   margin: 0;
-  font-family: var(--lp-font-display);
-  font-size: clamp(2rem, 2.6vw + 1rem, 2.9rem);
-  font-weight: 600;
-  line-height: 1.12;
-  color: var(--lp-ink);
+  font-size: clamp(2.2rem, 4.2vw, 3.3rem);
+  font-weight: 500;
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
 }
 
-.clg-hero p {
-  margin: 14px 0 0;
-  max-width: 560px;
-  font-size: 16px;
-  line-height: 1.6;
-  color: var(--lp-body);
+:lang(zh-CN) .clg-hero h1 {
+  letter-spacing: 0;
+  line-height: 1.2;
 }
 
-.clg-source-note {
-  font-size: 13px !important;
-  color: var(--lp-mute) !important;
+.clg-lede {
+  max-width: 52ch;
+  margin: 18px 0 0;
+  color: var(--ink-2);
+  font-size: clamp(1.02rem, 1.3vw, 1.12rem);
+  line-height: 1.55;
 }
+
+.clg-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: clamp(28px, 3.5vw, 40px);
+}
+
+.clg-pill {
+  padding: 3px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  color: var(--ink-2);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color 0.2s var(--ease),
+    border-color 0.2s var(--ease),
+    color 0.2s var(--ease);
+}
+
+.clg-pill:hover {
+  border-color: var(--ink-3);
+  color: var(--ink);
+}
+
+.clg-pill[data-current] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+
+/* ---------- releases ---------- */
 
 .clg-list {
-  max-width: 1080px;
-  margin-inline: auto;
-  padding: 0 24px 120px;
+  padding-bottom: clamp(40px, 6vw, 72px);
 }
-
-/* ── one release = sticky version rail + notes ── */
 
 .clg-release {
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
-  gap: 48px;
-  padding-block: 56px;
-  border-top: 1px solid var(--lp-hairline);
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+  gap: clamp(24px, 5vw, 72px);
+  padding-block: clamp(40px, 5vw, 64px);
+  border-top: 1px solid var(--line);
+  scroll-margin-top: calc(var(--nav-h) + 8px);
 }
 
 .clg-meta {
   position: sticky;
-  top: 96px;
+  top: calc(var(--nav-h) + 24px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
   align-self: start;
 }
 
 .clg-version {
   margin: 0;
-  font-family: var(--lp-font-mono);
-  font-size: 26px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--lp-ink);
+  font-size: clamp(1.6rem, 2.4vw, 2rem);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
   font-variant-numeric: tabular-nums;
+}
+
+.clg-date {
+  color: var(--ink-3);
+  font-size: 0.9rem;
 }
 
 .clg-badges {
   display: flex;
-  flex-wrap: wrap;
   gap: 6px;
-  margin-top: 10px;
+  margin-top: 4px;
 }
 
 .clg-badge {
-  padding: 3px 10px;
-  border-radius: 9999px;
-  font-size: 11.5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 0.75rem;
   font-weight: 500;
 }
 
 .clg-badge[data-kind="current"] {
-  background: var(--lp-ink);
-  color: var(--lp-on-dark);
+  background: #e3f1e6;
+  color: var(--ok);
 }
 
-.clg-badge[data-kind="prerelease"] {
-  border: 1px solid var(--lp-hairline-strong);
-  color: var(--lp-charcoal);
+.clg-notes {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(28px, 3vw, 40px);
+  min-width: 0;
+  max-width: 760px;
 }
-
-.clg-date {
-  display: block;
-  margin-top: 10px;
-  font-size: 13px;
-  color: var(--lp-mute);
-}
-
-/* notes */
 
 .clg-intro {
-  margin: 0 0 16px;
-  max-width: 640px;
-  font-size: 15px;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 1.02rem;
   line-height: 1.65;
-  color: var(--lp-charcoal);
-}
-
-.clg-section {
-  margin-top: 20px;
-}
-
-.clg-section:first-child {
-  margin-top: 0;
 }
 
 .clg-section h3 {
-  margin: 0 0 10px;
-  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+  color: var(--ink);
+  font-size: 0.95rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--lp-mute);
+}
+
+.clg-section h3::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink-3);
+}
+
+.clg-section[data-kind="added"] h3::before {
+  background: var(--ok);
+}
+
+.clg-section[data-kind="notice"] h3::before {
+  background: var(--home-accent);
+}
+
+.clg-section[data-kind="notice"] .clg-count {
+  display: none;
+}
+
+.clg-count {
+  color: var(--ink-3);
+  font-size: 0.82rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
 }
 
 .clg-section ul {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   margin: 0;
-  padding: 0;
+  padding: 0 0 0 17px;
   list-style: none;
 }
 
 .clg-section li {
   position: relative;
-  max-width: 640px;
-  padding-left: 18px;
-  font-size: 14.5px;
+  color: var(--ink-2);
   line-height: 1.6;
-  color: var(--lp-charcoal);
 }
 
 .clg-section li::before {
   content: "";
   position: absolute;
-  left: 2px;
-  top: 0.62em;
-  width: 5px;
-  height: 5px;
-  border-radius: 9999px;
-  background: var(--lp-hairline-strong);
+  top: 0.72em;
+  left: -17px;
+  width: 7px;
+  height: 1px;
+  background: var(--line-2);
+}
+
+.clg-section strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* A bold headline sentence sits on its own line above its explanation. */
+.clg-feature {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.clg-feature > strong {
+  font-weight: 500;
+}
+
+.clg-section[data-kind="added"] ul {
+  gap: 16px;
+}
+
+.clg-section code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 0.86em;
+}
+
+/* "Before you update" reads as a notice, not a list item among many. */
+.clg-section[data-kind="notice"] ul {
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: #fbefe6;
+}
+
+.clg-section[data-kind="notice"] li::before {
+  display: none;
 }
 
 .clg-source {
-  display: inline-block;
-  margin-top: 24px;
-  font-size: 13.5px;
-  color: var(--lp-body);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  align-self: flex-start;
+  font-size: 0.95rem;
 }
 
-.clg-source:hover {
-  color: var(--lp-ink);
-}
-
-/* empty state */
+/* ---------- empty ---------- */
 
 .clg-empty {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
-  padding: 80px 24px;
-  border: 1px solid var(--lp-hairline);
-  border-radius: var(--lp-r-lg);
-  background: var(--lp-surface-soft);
-  text-align: center;
+  padding: 48px 0;
+  border-top: 1px solid var(--line);
 }
 
 .clg-empty-title {
   margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--lp-ink);
+  font-size: 1.2rem;
+  font-weight: 500;
 }
 
 .clg-empty-hint {
-  margin: 0 0 12px;
-  font-size: 14px;
-  color: var(--lp-body);
+  margin: 0 0 8px;
+  color: var(--ink-2);
 }
 
-/* ── responsive ── */
+/* ---------- small screens ---------- */
 
-@media (max-width: 768px) {
-  .clg-hero {
-    padding-top: 48px;
-  }
-
+@media (max-width: 820px) {
   .clg-release {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 20px;
-    padding-block: 40px;
   }
 
   .clg-meta {
     position: static;
-    display: flex;
+    flex-direction: row;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 12px;
+    gap: 6px 12px;
   }
 
-  .clg-badges,
-  .clg-date {
+  .clg-badges {
     margin-top: 0;
   }
 }

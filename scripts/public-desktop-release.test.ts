@@ -341,7 +341,8 @@ describe("public desktop release preparation", () => {
       "docs/release.md",
       "docs/skills/djl-desktop-release/SKILL.md",
       "docs/skills/djl-desktop-release/references/platform-setup.md",
-      "apps/landing/app/DesktopLaunchGate.tsx",
+      // The website's copy in both languages, including its download guidance.
+      "apps/landing/app/content.ts",
     ].map((path) => ({
       path,
       contents: readFileSync(resolve(REPOSITORY_ROOT, path), "utf8"),

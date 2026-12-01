@@ -1,134 +1,147 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ArrowUpRight } from "lucide-react";
 import { content, formatGb, localModelCatalog, type Locale } from "../content";
+import { Cta, Footer } from "../home/Closing";
+import { homeFontVariables } from "../home/fonts";
+import { useDownloadPair } from "../home/Hero";
+import { Nav } from "../home/Nav";
 import { GITHUB_REPOSITORY_URL } from "../lib/githubDesktopDownloads";
 import { localeHref } from "../localeHref";
-import { SubpageHeader } from "../SubpageHeader";
-import { useDownloadTarget } from "../useDownloadTarget";
+import "../home/home.css";
 import "./docs.css";
 
-// Order matters: the scroll-spy resolves the top-most visible section.
+// In page order: the sidebar highlights the last section the reader has scrolled to.
 const SECTION_IDS = ["use", "local-model", "runtimes", "models", "privacy"] as const;
 
+// The docs in the home page's system: its nav, type and footer. A sticky sidebar holds the page's
+// sections (with scroll-spy) and resources; the article is one readable column.
 export function DocsShell({ locale }: { locale: Locale }) {
   const t = content[locale];
   const g = t.guide;
   const [activeId, setActiveId] = useState<string>("use");
-  const download = useDownloadTarget({
-    mac: g.cta.download,
-    windows: t.landing.hero.downloadWindows,
-  });
+  const [download] = useDownloadPair({ mac: t.home.nav.download, windows: t.home.nav.download });
 
+  // The current section is the last one whose top has passed a quarter of the screen height. Checked
+  // once per frame while scrolling; state only changes when the section does.
   useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .toSorted((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        if (visible[0]) setActiveId(visible[0].target.id);
-      },
-      // Active = section crossing the upper third of the viewport.
-      { rootMargin: "-80px 0px -60% 0px" },
-    );
-    SECTION_IDS.forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) observer.observe(el);
-    });
-    return () => observer.disconnect();
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const line = Math.max(140, window.innerHeight * 0.25);
+      let current: string = SECTION_IDS[0];
+      for (const id of SECTION_IDS) {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top <= line) current = id;
+      }
+      setActiveId(current);
+    };
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+    schedule();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
   }, []);
 
-  const tocItems = [
-    { id: "use", label: g.sections.use },
-    { id: "local-model", label: g.sections.local },
-    { id: "runtimes", label: g.local.runtimeTitle },
-    { id: "models", label: g.local.table.title },
-    { id: "privacy", label: g.local.privacy.title },
+  const groups: { label: string; items: { id: string; label: string }[] }[] = [
+    {
+      label: g.sections.use,
+      items: [{ id: "use", label: g.use.title }],
+    },
+    {
+      label: g.sections.local,
+      items: [
+        { id: "local-model", label: g.local.title },
+        { id: "runtimes", label: g.local.runtimeTitle },
+        { id: "models", label: g.local.table.title },
+        { id: "privacy", label: g.local.privacy.title },
+      ],
+    },
   ];
 
-  return (
-    <main lang={t.htmlLang} className="landing-light docs">
-      <SubpageHeader t={t} locale={locale} current="docs" />
+  const steps = (items: readonly { k: string; v: string }[]) => (
+    <ol className="docs-steps">
+      {items.map((step) => (
+        <li key={step.k}>
+          <h3>{step.k}</h3>
+          <p>{step.v}</p>
+        </li>
+      ))}
+    </ol>
+  );
 
-      <div className="docs-shell">
-        {/* left: document map + resources */}
-        <aside className="docs-side" aria-label={t.landing.nav.docs}>
-          <span className="docs-side-label">{t.landing.nav.docs}</span>
-          <nav className="docs-side-group">
-            {tocItems.slice(0, 2).map((item) => (
-              <a key={item.id} href={`#${item.id}`} data-active={item.id === activeId || undefined}>
-                {item.label}
-              </a>
-            ))}
-            {tocItems.slice(3).map((item) => (
-              <a key={item.id} href={`#${item.id}`} data-active={item.id === activeId || undefined}>
-                {item.label}
-              </a>
-            ))}
-          </nav>
-          <span className="docs-side-label">{g.resources}</span>
-          <nav className="docs-side-group">
-            <a href={localeHref("/changelog", locale)}>{t.landing.footer.changelog}</a>
+  return (
+    <main lang={t.htmlLang} className={`home ${homeFontVariables}`}>
+      <Nav t={t} locale={locale} current="docs" />
+
+      <div className="h-wrap docs-layout">
+        <aside className="docs-side" aria-label={g.toc}>
+          {groups.map((group) => (
+            <div key={group.label} className="docs-side-group">
+              <span className="docs-side-label">{group.label}</span>
+              {group.items.map((item) => (
+                <a
+                  key={item.id}
+                  href={`#${item.id}`}
+                  aria-current={item.id === activeId ? "location" : undefined}
+                >
+                  {item.label}
+                </a>
+              ))}
+            </div>
+          ))}
+          <div className="docs-side-group">
+            <span className="docs-side-label">{g.resources}</span>
+            <a href={localeHref("/changelog", locale)}>{t.home.nav.changelog}</a>
             <a href={GITHUB_REPOSITORY_URL} target="_blank" rel="noreferrer">
               GitHub
+              <ArrowUpRight size={13} aria-hidden="true" />
             </a>
-            <a href={download.href}>{t.landing.nav.download}</a>
-          </nav>
+            <a href={download.href}>{t.home.nav.download}</a>
+          </div>
         </aside>
 
-        {/* center: the document */}
         <article className="docs-main">
-          <nav className="docs-crumb" aria-label="Breadcrumb">
-            <a href={localeHref("/", locale)}>{g.home}</a>
-            <span aria-hidden="true">/</span>
-            <span>{t.landing.nav.docs}</span>
-          </nav>
-          <h1>{g.title}</h1>
-          <p className="docs-lede">{g.lede}</p>
+          <header className="docs-head">
+            <h1>{g.title}</h1>
+            <p className="docs-lede">{g.lede}</p>
+            <nav className="docs-chips" aria-label={g.toc}>
+              {groups
+                .flatMap((group) => group.items)
+                .map((item) => (
+                  <a key={item.id} href={`#${item.id}`}>
+                    {item.label}
+                  </a>
+                ))}
+            </nav>
+          </header>
 
           <section id="use" className="docs-section">
             <h2>{g.use.title}</h2>
             <p className="docs-body">{g.use.body}</p>
-            <ol className="docs-steps">
-              {g.use.steps.map((step, index) => (
-                <li key={step.k}>
-                  <span className="docs-step-n" aria-hidden="true">
-                    {index + 1}
-                  </span>
-                  <div>
-                    <h3>{step.k}</h3>
-                    <p>{step.v}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-            <p className="docs-note">{g.use.note}</p>
+            {steps(g.use.steps)}
+            <p className="docs-callout">{g.use.note}</p>
           </section>
 
           <section id="local-model" className="docs-section">
             <h2>{g.local.title}</h2>
             <p className="docs-body">{g.local.body}</p>
-            <p className="docs-note">{g.local.desktopOnly}</p>
-            <ol className="docs-steps">
-              {g.local.steps.map((step, index) => (
-                <li key={step.k}>
-                  <span className="docs-step-n" aria-hidden="true">
-                    {index + 1}
-                  </span>
-                  <div>
-                    <h3>{step.k}</h3>
-                    <p>{step.v}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
+            {steps(g.local.steps)}
+            <p className="docs-hint">{g.local.desktopOnly}</p>
           </section>
 
           <section id="runtimes" className="docs-section">
             <h2>{g.local.runtimeTitle}</h2>
             <div className="docs-runtimes">
               {g.local.runtimes.map((runtime) => (
-                <div key={runtime.k} className="docs-runtime-card">
+                <div key={runtime.k} className="docs-card">
                   <h3>{runtime.k}</h3>
                   <p>{runtime.v}</p>
                 </div>
@@ -156,7 +169,7 @@ export function DocsShell({ locale }: { locale: Locale }) {
                       <td>{model.minMemoryGb} GB</td>
                       <td>{formatGb(model.downloadGb)}</td>
                       <td>
-                        <span className="docs-pill" data-agent={model.agent}>
+                        <span className="docs-pill" data-agent={model.agent || undefined}>
                           {model.agent ? g.local.table.yes : g.local.table.no}
                         </span>
                       </td>
@@ -165,17 +178,19 @@ export function DocsShell({ locale }: { locale: Locale }) {
                 </tbody>
               </table>
             </div>
-            <div className="docs-callout" data-kind="warning">
+            <div className="docs-card" data-kind="warning">
               <h3>{g.local.warning.title}</h3>
               <p>{g.local.warning.body}</p>
             </div>
-            <div className="docs-callout">
-              <h3>{g.local.context.title}</h3>
-              <p>{g.local.context.body}</p>
-            </div>
-            <div className="docs-callout">
-              <h3>{g.local.custom.title}</h3>
-              <p>{g.local.custom.body}</p>
+            <div className="docs-pair">
+              <div className="docs-card">
+                <h3>{g.local.context.title}</h3>
+                <p>{g.local.context.body}</p>
+              </div>
+              <div className="docs-card">
+                <h3>{g.local.custom.title}</h3>
+                <p>{g.local.custom.body}</p>
+              </div>
             </div>
           </section>
 
@@ -183,28 +198,11 @@ export function DocsShell({ locale }: { locale: Locale }) {
             <h2>{g.local.privacy.title}</h2>
             <p className="docs-body">{g.local.privacy.body}</p>
           </section>
-
-          <section className="docs-cta">
-            <h2>{g.cta.title}</h2>
-            <p className="docs-body">{g.cta.body}</p>
-            <a className="lp-btn" href={download.href}>
-              {download.label}
-            </a>
-          </section>
         </article>
-
-        {/* right: on this page */}
-        <aside className="docs-toc" aria-label={g.toc}>
-          <span className="docs-side-label">{g.toc}</span>
-          <nav>
-            {tocItems.map((item) => (
-              <a key={item.id} href={`#${item.id}`} data-active={item.id === activeId || undefined}>
-                {item.label}
-              </a>
-            ))}
-          </nav>
-        </aside>
       </div>
+
+      <Cta t={t} />
+      <Footer t={t} locale={locale} />
     </main>
   );
 }

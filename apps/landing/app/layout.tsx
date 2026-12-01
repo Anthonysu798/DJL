@@ -3,11 +3,10 @@ import { Inter } from "next/font/google";
 import { VisitReporter } from "./VisitReporter";
 import "./globals.css";
 
-// One family for everything, 64px display down to 12px eyebrow — no serif, no mono display face.
-// NotionInter is a proprietary tuning of Inter, so Inter is the direct substitute; the tightness comes
-// from the explicit negative tracking in globals.css, since Inter at default tracking reads looser.
+// The document's base face (body in globals.css), seen outside `main.home`: the 404 page and
+// /robot-lab. The marketing pages set their own faces (home/fonts.ts).
 //
-// Chinese stays on the system stack (see --cjk in globals.css). No family in next/font/google offers a
+// Chinese stays on the system stack (see body in globals.css). No family in next/font/google offers a
 // chinese-simplified subset, and self-hosting one costs megabytes for a script every target OS already
 // ships a good face for.
 const inter = Inter({
@@ -29,10 +28,8 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    // The font variables go on <html>, not <body>. globals.css declares --font-display and friends on
-    // :root, and custom properties only inherit downwards — declared on <body> they were invisible to
-    // :root, so every --font-* token resolved to the guaranteed-invalid value and the whole site fell
-    // back to ui-sans-serif no matter which faces were loaded.
+    // The font variable goes on <html>, not <body>: custom properties only inherit downwards, and
+    // anything that reads it at :root would otherwise get the guaranteed-invalid value.
     <html lang="en" className={inter.variable}>
       <head>
         {/* Always open at the top (hero) on reload. Runs before hydration so it

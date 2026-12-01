@@ -9,6 +9,7 @@ import {
   requestHeaders,
   type ReleaseFetch,
 } from "./githubDesktopDownloads";
+import { zhReleaseNotes } from "./releaseNotesZh";
 
 export const GITHUB_RELEASES_API_URL = `https://api.github.com/repos/${GITHUB_RELEASE_REPOSITORY}/releases?per_page=30`;
 
@@ -34,6 +35,8 @@ export interface ChangelogRelease extends ParsedReleaseNotes {
   readonly publishedAt: string | null;
   readonly htmlUrl: string | null;
   readonly prerelease: boolean;
+  /** The same notes in Chinese, or null for a release that has none. */
+  readonly zh: ParsedReleaseNotes | null;
 }
 
 interface GithubReleaseListItem {
@@ -62,6 +65,9 @@ function releaseNotesBeforeBoilerplate(body: string): string[] {
   );
   return cut === -1 ? lines : lines.slice(0, cut);
 }
+
+const CJK_END = /[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]$/u;
+const CJK_START = /^[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]/u;
 
 /**
  * Reduces a release body to an intro and headed bullet sections.
@@ -124,11 +130,13 @@ export function parseReleaseNotes(
     if (isTitleEcho) continue;
 
     // Release notes are hard-wrapped around 90 characters, so an unmarked line directly below an
-    // open entry continues it rather than starting a new one.
+    // open entry continues it rather than starting a new one. Chinese has no spaces between words,
+    // so a wrap between two Chinese characters joins without one.
     const list = target();
     const previous = list.at(-1);
     if (openEntry && previous !== undefined) {
-      list[list.length - 1] = `${previous} ${line}`;
+      const joiner = CJK_END.test(previous) && CJK_START.test(line) ? "" : " ";
+      list[list.length - 1] = `${previous}${joiner}${line}`;
     } else {
       list.push(line);
       openEntry = true;
@@ -141,6 +149,32 @@ export function parseReleaseNotes(
     // bare heading.
     sections: sections.filter((section) => section.items.length > 0),
   };
+}
+
+// `bun run ship` puts the Chinese notes under this heading, after the English ones (see
+// scripts/ship-release.ts). An h2 is where every parser of release bodies, including the desktop
+// app's What's New, already stops reading, so the English views never show it.
+const CHINESE_NOTES_HEADING = /^##\s+中文\s*$/u;
+
+/** The notes under the "## 中文" heading of a release body, or null when it has none. */
+export function parseChineseReleaseNotes(
+  body: string | null | undefined,
+  version = "",
+): ParsedReleaseNotes | null {
+  if (typeof body !== "string") return null;
+  const lines = body.replace(/\r\n/gu, "\n").split("\n");
+  const start = lines.findIndex((line) => CHINESE_NOTES_HEADING.test(line.trim()));
+  if (start === -1) return null;
+  const notes = parseReleaseNotes(lines.slice(start + 1).join("\n"), version);
+  return notes.intro.length > 0 || notes.sections.length > 0 ? notes : null;
+}
+
+// Releases published before bodies carried a Chinese section get theirs from releaseNotesZh.ts.
+function chineseNotesFor(body: string | null | undefined, version: string) {
+  const saved = zhReleaseNotes[version];
+  return (
+    parseChineseReleaseNotes(body, version) ?? (saved ? parseReleaseNotes(saved, version) : null)
+  );
 }
 
 function toChangelogRelease(release: GithubReleaseListItem): ChangelogRelease | null {
@@ -156,6 +190,7 @@ function toChangelogRelease(release: GithubReleaseListItem): ChangelogRelease | 
     htmlUrl: typeof release.html_url === "string" ? release.html_url : null,
     prerelease: release.prerelease === true,
     ...parseReleaseNotes(release.body, version),
+    zh: chineseNotesFor(release.body, version),
   };
 }
 
