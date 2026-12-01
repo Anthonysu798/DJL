@@ -2330,7 +2330,8 @@ function seedRecoveryStores(directory: string) {
   const rawDirectory = join(directory, "activity");
   mkdirSync(rawDirectory, { recursive: true });
   // Relative to now: fixed dates age past the 30-day retention and expire.
-  const capturedAt = Date.now() - 20 * 60_000;
+  // Mid 10-minute bucket, so the bucket has settled by the summary clock below at any wall time.
+  const capturedAt = Math.floor((Date.now() - 20 * 60_000) / 600_000) * 600_000 + 300_000;
   const evidence = {
     id: "synthetic-clear-source",
     capturedAt: new Date(capturedAt).toISOString(),
