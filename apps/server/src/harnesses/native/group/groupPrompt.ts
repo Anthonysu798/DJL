@@ -20,6 +20,12 @@ export type PromptMember = {
   visiting?: boolean;
 };
 
+/** What a member that is a DJL Bot brings into the group: its name, soul and memory. */
+export type PromptBot = { name: string; soul: string; memory: string };
+
+/** How much of a bot's memory a group member is briefed with. */
+export const BOT_MEMORY_PROMPT_LINES = 200;
+
 /** Why this wake may not change files. */
 export type ReadOnlyReason = "all" | "review" | "guest";
 export type PromptLogEntry = { seq: number; authorLabel: string; text: string };
@@ -102,6 +108,28 @@ function briefingLines(input: {
   return lines;
 }
 
+// The bot's own words, kept apart from the group's rules by headings.
+function botLines(bot: PromptBot): string[] {
+  const soul = bot.soul.trim();
+  const memory = bot.memory.split("\n").slice(0, BOT_MEMORY_PROMPT_LINES).join("\n").trim();
+  if (!soul && !memory) return [];
+  const lines = [
+    `## Who you are (from ${bot.name}'s soul)`,
+    `In this group you are also ${bot.name}. Keep this character and these habits, and follow the`,
+    "group's rules above when they differ.",
+  ];
+  if (soul) lines.push("", soul);
+  if (memory) {
+    lines.push(
+      "",
+      `## What ${bot.name} remembers (first ${BOT_MEMORY_PROMPT_LINES} lines of its memory)`,
+      memory,
+    );
+  }
+  lines.push("", `## End of ${bot.name}'s soul`);
+  return lines;
+}
+
 export function buildMemberPrompt(input: {
   groupName: string;
   self: PromptMember;
@@ -126,6 +154,8 @@ export function buildMemberPrompt(input: {
   setupChanged?: boolean;
   /** The member may answer with the pass token when it has nothing to add. */
   allowPass?: boolean;
+  /** This member is a DJL Bot; its soul and memory come with the briefing. */
+  bot?: PromptBot | null;
   /** This wake asks the member to check another member's file changes. */
   review?: { authorHandle: string; files: string[] } | null;
   /** This wake asks the member to plan a mission for these members. */
@@ -149,6 +179,10 @@ export function buildMemberPrompt(input: {
         ...briefingLines({ ...input, brief, skills: [] }),
       ].join("\n"),
     );
+  }
+  if ((input.briefing || input.setupChanged) && input.bot) {
+    const lines = botLines(input.bot);
+    if (lines.length > 0) sections.push(lines.join("\n"));
   }
   if (input.missed.length > 0) {
     const header =

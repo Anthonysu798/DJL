@@ -181,6 +181,8 @@ export function makeServerRuntimeServicesLayer() {
 
   const groupServiceLayer = GroupServiceLive.pipe(
     Layer.provideMerge(GroupRepositoryLive),
+    // Bot members bring their bot's provider, model, soul and memory.
+    Layer.provideMerge(BotRepositoryLive),
     Layer.provideMerge(OrchestrationLayerLive),
     Layer.provideMerge(ServerSettingsLive),
   );

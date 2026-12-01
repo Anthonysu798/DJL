@@ -12,6 +12,7 @@ export interface BotRepositoryShape {
     projectId: ProjectId,
   ) => Effect.Effect<Option.Option<Bot>, BotRepositoryError>;
   readonly upsert: (bot: Bot) => Effect.Effect<void, BotRepositoryError>;
+  /** Deletes the bot; group members that were this bot stay as plain provider members. */
   readonly remove: (botId: BotId) => Effect.Effect<void, BotRepositoryError>;
 }
 

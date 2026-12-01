@@ -26,7 +26,13 @@ import { parseGroupMentions } from "@djl/shared/groupChat";
 import type { ChildReply, ChildSession } from "./childSession";
 import { createWriteLock, decideRequest } from "./groupPolicy";
 import { addMissionStats, parseMissionPlan, withStepStatus } from "./groupMission";
-import { buildMemberPrompt, isPassReply, selectMissed, type PromptMember } from "./groupPrompt";
+import {
+  buildMemberPrompt,
+  isPassReply,
+  selectMissed,
+  type PromptBot,
+  type PromptMember,
+} from "./groupPrompt";
 
 // Localized spellings of @all that users type in Chinese group chats.
 const ALL_ALIASES = ["所有人", "全体成员", "全体"];
@@ -93,6 +99,8 @@ export interface GroupRuntime {
   loadMission(missionId: string): Promise<GroupMission | null>;
   saveMission(mission: GroupMission): Promise<void>;
   skills(): Promise<{ name: string; description: string; path: string }[]>;
+  /** A DJL Bot's name, soul and memory, for briefing a member that is that bot; null if gone. */
+  botProfile?(botId: string): Promise<PromptBot | null>;
 }
 
 export interface RoundHost {
@@ -364,6 +372,12 @@ export function startRound(
         })),
         GROUP_CATCH_UP_LIMIT,
       );
+      const setupChanged = !fresh && (saved.setupRevSeen ?? 0) < settings.setupRev;
+      // A bot's soul comes with each briefing; reading it fails soft, as the member still works.
+      const bot =
+        member.botId && (fresh || setupChanged) && runtime.botProfile
+          ? await runtime.botProfile(member.botId).catch(() => null)
+          : null;
       const prompt = buildMemberPrompt({
         groupName: settings.name,
         self: promptMembers().find((entry) => entry.id === member.id)!,
@@ -380,8 +394,9 @@ export function startRound(
         attachments: member.guestId ? [] : (wake.extras.attachments ?? []),
         pastedSkills: wake.extras.pastedSkills ?? [],
         brief: settings.brief,
-        setupChanged: !fresh && (saved.setupRevSeen ?? 0) < settings.setupRev,
+        setupChanged,
         allowPass: wake.allowPass,
+        bot,
         review: wake.review,
         planRequest: wake.missionPlan
           ? { handles: [...members.values()].map((entry) => entry.handle) }

@@ -81,8 +81,16 @@ export const BotSessionPolicyLive = Layer.effect(
           );
       });
 
-    const appIdsForSession = ({ threadId, cwd }: BotSessionIdentity) =>
+    const appIdsForSession = ({ threadId, cwd, botId }: BotSessionIdentity) =>
       Effect.gen(function* () {
+        // A named bot that is gone gets nothing rather than everything.
+        if (botId)
+          return yield* bots
+            .get(botId)
+            .pipe(
+              Effect.map(Option.match({ onNone: (): AppIds => [], onSome: (bot) => bot.appIds })),
+              noAppsOnError({ botId }),
+            );
         const fromThread = threadId ? yield* forThread(threadId) : ("not-bot" as const);
         if (fromThread !== "not-bot" && fromThread !== "failed") return fromThread;
         if (!cwd) return null;

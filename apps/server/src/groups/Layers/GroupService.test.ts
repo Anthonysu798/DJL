@@ -1,5 +1,11 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import type { GroupMemberId, OrchestrationCommand } from "@djl/contracts";
+import {
+  type Bot,
+  BotId,
+  type GroupMemberId,
+  type OrchestrationCommand,
+  ProjectId,
+} from "@djl/contracts";
 import { Effect, Fiber, Layer, Stream } from "effect";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -8,7 +14,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ServerConfig } from "../../config";
 import { OrchestrationEngineService } from "../../orchestration/Services/OrchestrationEngine";
+import { BotRepositoryLive } from "../../persistence/Layers/BotRepository.ts";
 import { GroupRepositoryLive } from "../../persistence/Layers/GroupRepository.ts";
+import { BotRepository } from "../../persistence/Services/BotRepository.ts";
 import { SqlitePersistenceMemory } from "../../persistence/Layers/Sqlite.ts";
 import { runMigrations } from "../../persistence/Migrations.ts";
 import { GroupService } from "../Services/GroupService";
@@ -40,6 +48,7 @@ const fakeEngine = {
 const makeLayer = () =>
   GroupServiceLive.pipe(
     Layer.provideMerge(GroupRepositoryLive),
+    Layer.provideMerge(BotRepositoryLive),
     Layer.provideMerge(Layer.succeed(OrchestrationEngineService, fakeEngine)),
     Layer.provideMerge(GroupDriverBridgeLive),
     Layer.provideMerge(ServerSettingsService.layerTest()),
@@ -48,11 +57,41 @@ const makeLayer = () =>
     Layer.provide(NodeServices.layer),
   );
 
-const run = <A>(effect: Effect.Effect<A, unknown, GroupService | GroupDriverBridge>) =>
+const run = <A>(
+  effect: Effect.Effect<A, unknown, GroupService | GroupDriverBridge | BotRepository>,
+) =>
   Effect.gen(function* () {
     yield* runMigrations();
     return yield* effect;
   }).pipe(Effect.provide(makeLayer()), Effect.scoped, Effect.runPromise);
+
+const makeBot = (id: string, name: string, overrides: Partial<Bot> = {}): Bot => {
+  const homePath = fs.mkdtempSync(path.join(os.tmpdir(), "djl-group-bot-"));
+  tempDirs.push(homePath);
+  return {
+    id: BotId.makeUnsafe(id),
+    projectId: ProjectId.makeUnsafe(`project-${id}`),
+    homePath,
+    name,
+    description: `${name} helps out.`,
+    avatar: { emoji: "🤖", color: "#2563EB", image: null },
+    modelSelection: { provider: "claudeAgent", model: "claude-opus-5-5" },
+    computerUse: false,
+    skills: [],
+    starters: [],
+    presetId: null,
+    importedFrom: null,
+    pinned: false,
+    hidden: false,
+    permission: "auto",
+    appIds: null,
+    voice: { autoRead: false, voiceName: null, rate: 1 },
+    serverId: null,
+    createdAt: "2026-12-01T10:00:00.000Z",
+    updatedAt: "2026-12-01T10:00:00.000Z",
+    ...overrides,
+  };
+};
 
 const threeMembers = {
   name: "Launch",
@@ -800,5 +839,91 @@ describe.skipIf(isWindows)("GroupService", () => {
     const turnStarts = dispatched.filter((command) => command.type === "thread.turn.start");
     expect(turnStarts).toHaveLength(1);
     expect(turnStarts[0]).toMatchObject({ message: { text: "Continue" } });
+  });
+  it("creating a group from two bots stores botId and bot handles", async () => {
+    const ada = makeBot("bot-ada", "Ada Lovelace");
+    const scout = makeBot("bot-scout", "Scout", {
+      description: "",
+      modelSelection: { provider: "codex", model: "gpt-5.5" },
+    });
+    fs.writeFileSync(path.join(ada.homePath, "SOUL.md"), "You are Ada.\n");
+    fs.writeFileSync(path.join(ada.homePath, "MEMORY.md"), "- likes tea\n");
+    const outcome = await run(
+      Effect.gen(function* () {
+        const bots = yield* BotRepository;
+        yield* bots.upsert(ada);
+        yield* bots.upsert(scout);
+        const service = yield* GroupService;
+        const group = yield* service.create({
+          name: "Bots",
+          members: [{ botId: ada.id }, { botId: scout.id, role: "checks facts" }],
+        });
+        const listed = yield* service.list();
+        const added = yield* service.addMember({ groupId: group.id, botId: ada.id });
+        const runtime = (yield* GroupDriverBridge).current()!.runtime;
+        const profile = yield* Effect.promise(() => runtime.botProfile!(ada.id));
+        const missing = yield* Effect.promise(() => runtime.botProfile!("bot-gone"));
+        return { group, listed, added, profile, missing };
+      }),
+    );
+    expect(outcome.group.members).toMatchObject([
+      {
+        botId: "bot-ada",
+        provider: "claudeAgent",
+        model: "claude-opus-5-5",
+        handle: "AdaLovelace",
+        role: "Ada Lovelace helps out.",
+      },
+      {
+        botId: "bot-scout",
+        provider: "codex",
+        model: "gpt-5.5",
+        handle: "Scout",
+        role: "checks facts",
+      },
+    ]);
+    expect(outcome.listed[0]!.members.map((member) => member.botId)).toEqual([
+      "bot-ada",
+      "bot-scout",
+    ]);
+    expect(outcome.added.members.at(-1)).toMatchObject({
+      botId: "bot-ada",
+      handle: "AdaLovelace2",
+    });
+    expect(outcome.profile).toEqual({
+      name: "Ada Lovelace",
+      soul: "You are Ada.",
+      memory: "- likes tea\n",
+    });
+    expect(outcome.missing).toBeNull();
+  });
+
+  it("a bot on a non-group provider is refused with the named message", async () => {
+    const cloud = makeBot("bot-cloud", "Cloudy", {
+      modelSelection: { provider: "djlCloud", model: "auto" },
+    });
+    const outcome = await run(
+      Effect.gen(function* () {
+        yield* (yield* BotRepository).upsert(cloud);
+        const service = yield* GroupService;
+        const refused = yield* service
+          .create({ name: "Bots", members: [{ botId: cloud.id }] })
+          .pipe(Effect.flip);
+        const missing = yield* service
+          .create({ name: "Bots", members: [{ botId: BotId.makeUnsafe("bot-gone") }] })
+          .pipe(Effect.flip);
+        const group = yield* service.create(threeMembers);
+        const refusedAdd = yield* service
+          .addMember({ groupId: group.id, botId: cloud.id })
+          .pipe(Effect.flip);
+        return { refused, missing, refusedAdd, groups: yield* service.list() };
+      }),
+    );
+    expect(outcome.refused.message).toBe("Cloudy uses an AI that can't join groups yet");
+    expect(outcome.refusedAdd.message).toBe("Cloudy uses an AI that can't join groups yet");
+    expect(outcome.missing.message).toMatch(/bot/i);
+    // A refused bot leaves nothing behind.
+    expect(outcome.groups).toHaveLength(1);
+    expect(dispatched.filter((command) => command.type === "project.create")).toHaveLength(1);
   });
 });

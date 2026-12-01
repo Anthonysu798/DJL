@@ -140,6 +140,31 @@ describe("buildMemberPrompt", () => {
     expect(prompt).toMatch(/You are the group's lead/);
   });
 
+  it("bot member prompt contains its soul, other members' prompts do not", () => {
+    const memory = Array.from({ length: 250 }, (_, i) => `- fact ${i + 1}`).join("\n");
+    const bot = { name: "Ada", soul: "You are Ada. You love proofs.", memory };
+    const briefed = buildMemberPrompt({ ...base, briefing: true, bot });
+    expect(briefed).toContain("## Who you are (from Ada's soul)");
+    expect(briefed).toContain("You are Ada. You love proofs.");
+    expect(briefed).toContain("- fact 1\n");
+    expect(briefed).toContain("- fact 200\n");
+    expect(briefed).not.toContain("- fact 201");
+    // The soul comes after the group's rules and before the new message.
+    expect(briefed.indexOf("How this chat works")).toBeLessThan(briefed.indexOf("You love proofs"));
+    expect(briefed.indexOf("You love proofs")).toBeLessThan(briefed.indexOf("Reply to this new"));
+    // A re-briefing after a setup change carries it again; an ordinary wake does not repeat it.
+    expect(buildMemberPrompt({ ...base, setupChanged: true, bot })).toContain("You love proofs");
+    expect(buildMemberPrompt({ ...base, bot })).not.toContain("You love proofs");
+    // Members that are not bots get no soul section.
+    const other = buildMemberPrompt({ ...base, self: codex, briefing: true });
+    expect(other).not.toContain("Who you are");
+    expect(other).not.toContain("You love proofs");
+    // An empty soul and memory add nothing.
+    expect(
+      buildMemberPrompt({ ...base, briefing: true, bot: { name: "Ada", soul: " ", memory: "" } }),
+    ).not.toContain("Who you are");
+  });
+
   it("offers the pass token only when allowed", () => {
     expect(buildMemberPrompt({ ...base, allowPass: true })).toContain("[PASS]");
     expect(buildMemberPrompt(base)).not.toContain("[PASS]");

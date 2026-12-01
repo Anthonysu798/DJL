@@ -1,4 +1,5 @@
 import {
+  BotId,
   GroupGuestId,
   GroupId,
   GroupMemberId,
@@ -20,6 +21,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { makeNativeAdapter } from "../adapter";
 import type { NativeDriverFactory } from "../types";
+import type { PluginGatewaySession } from "../../../plugins/PluginGateway";
 import { createGroupDriverFactory } from "./groupDriver";
 import { makeGuestAgentHub, type GuestAgentHub } from "../../../groups/guestAgentHub";
 import type { GroupLiveControls } from "../../../groups/Services/GroupService";
@@ -39,12 +41,23 @@ let replies: GroupReply[];
 let openGates: Map<string, Promise<void>>;
 let live: GroupLiveControls | null;
 let guestAgents: GuestAgentHub;
+// The plugin session each member's CLI was opened with.
+let pluginsSeen: Map<string, PluginGatewaySession | undefined>;
+// Extra dependencies for the group driver under test.
+let driverOptions: {
+  plugins?: PluginGatewaySession;
+  botPlugins?: (
+    botId: string,
+  ) => Promise<{ session: PluginGatewaySession; release: () => void } | null>;
+  botProfile?: GroupRuntime["botProfile"];
+};
 
 const handleFor = (provider: string) => (provider === "codex" ? "Codex" : "Claude");
 
-const fakeChildFactory: NativeDriverFactory = async (input, sink) => {
+const fakeChildFactory: NativeDriverFactory = async (input, sink, _workTools, plugins) => {
   childFactoryCalls += 1;
   const handle = handleFor(String(input.provider));
+  pluginsSeen.set(handle, plugins);
   await openGates.get(handle);
   return {
     id: `native-${handle}`,
@@ -116,6 +129,7 @@ function makeRuntime(): GroupRuntime {
     setMemberState: () => {},
     publishDraft: () => {},
     skills: async () => [],
+    ...(driverOptions.botProfile ? { botProfile: driverOptions.botProfile } : {}),
   };
 }
 
@@ -146,7 +160,7 @@ const imageAttachment: ChatAttachment = {
 
 function harness(provider: "group" | "codex" = "group") {
   const runtime = makeRuntime();
-  const factory =
+  const groupFactory: NativeDriverFactory | null =
     provider === "group"
       ? createGroupDriverFactory({
           bridge: () => ({
@@ -163,8 +177,12 @@ function harness(provider: "group" | "codex" = "group") {
           resolveAttachment: (attachment) =>
             attachment.type === "image" ? `/resolved/${attachment.id}.png` : null,
           readSkill: async () => "# skill",
+          ...(driverOptions.botPlugins ? { botPlugins: driverOptions.botPlugins } : {}),
         })
-      : fakeChildFactory;
+      : null;
+  const factory: NativeDriverFactory = groupFactory
+    ? (input, sink) => groupFactory(input, sink, undefined, driverOptions.plugins)
+    : fakeChildFactory;
   return Effect.gen(function* () {
     const adapter = yield* makeNativeAdapter(provider, factory);
     const events: ProviderRuntimeEvent[] = [];
@@ -266,6 +284,8 @@ beforeEach(() => {
   openGates = new Map();
   live = null;
   guestAgents = makeGuestAgentHub({ timer: false });
+  pluginsSeen = new Map();
+  driverOptions = {};
 });
 afterEach(() => rmSync(folder, { recursive: true, force: true }));
 
@@ -388,6 +408,68 @@ describe("group native driver", () => {
       await Effect.runPromise(adapter.stopSession(threadId));
     });
     expect(closed).toEqual(new Set(["Claude", "Codex"]));
+  });
+
+  describe("a member that is a DJL Bot", () => {
+    const session = (bearerToken: string): PluginGatewaySession => ({ bearerToken, servers: [] });
+    const asBot = () => {
+      group = {
+        ...group,
+        members: group.members.map((member) =>
+          member.handle === "Claude" ? { ...member, botId: BotId.makeUnsafe("bot-ada") } : member,
+        ),
+      };
+    };
+
+    it("gets only its own apps, and frees them when its CLI closes", async () => {
+      asBot();
+      const asked: string[] = [];
+      const released: string[] = [];
+      driverOptions = {
+        plugins: session("group-token"),
+        botPlugins: async (botId) => {
+          asked.push(botId);
+          return { session: session(`bot-token-${botId}`), release: () => released.push(botId) };
+        },
+      };
+      await scenario(async ({ adapter, events }) => {
+        await Effect.runPromise(adapter.sendTurn({ threadId, input: "@all hi" }));
+        await until(() => turnCompleted(events));
+        expect(released).toEqual([]);
+        await Effect.runPromise(adapter.stopSession(threadId));
+      });
+      expect(asked).toEqual(["bot-ada"]);
+      expect(pluginsSeen.get("Claude")?.bearerToken).toBe("bot-token-bot-ada");
+      // Members that are not bots keep the group's own access.
+      expect(pluginsSeen.get("Codex")?.bearerToken).toBe("group-token");
+      expect(released).toEqual(["bot-ada"]);
+    });
+
+    it("never falls back to the group's apps when its own cannot be registered", async () => {
+      asBot();
+      driverOptions = { plugins: session("group-token"), botPlugins: async () => null };
+      await scenario(async ({ adapter, events }) => {
+        await Effect.runPromise(adapter.sendTurn({ threadId, input: "@Claude hi" }));
+        await until(() => turnCompleted(events));
+      });
+      expect(pluginsSeen.has("Claude")).toBe(true);
+      expect(pluginsSeen.get("Claude")).toBeUndefined();
+    });
+
+    it("is briefed with its soul; other members are not", async () => {
+      asBot();
+      driverOptions = {
+        botProfile: async (botId) =>
+          botId === "bot-ada" ? { name: "Ada", soul: "You love proofs.", memory: "- tea" } : null,
+      };
+      await scenario(async ({ adapter, events }) => {
+        await Effect.runPromise(adapter.sendTurn({ threadId, input: "@all hi" }));
+        await until(() => turnCompleted(events));
+      });
+      expect(prompts.get("Claude")![0]).toContain("You love proofs.");
+      expect(prompts.get("Claude")![0]).toContain("- tea");
+      expect(prompts.get("Codex")![0]).not.toContain("You love proofs.");
+    });
   });
 
   describe("a visiting agent", () => {

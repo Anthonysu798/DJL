@@ -196,8 +196,15 @@ const makeBotRepository = Effect.gen(function* () {
   const upsert: BotRepositoryShape["upsert"] = (bot) =>
     upsertRow(toRow(bot)).pipe(Effect.mapError(toPersistenceSqlError("BotRepository.upsert")));
 
+  // Group members that were this bot stay in their groups as plain provider members.
   const remove: BotRepositoryShape["remove"] = (id) =>
-    deleteRow({ id }).pipe(Effect.mapError(toPersistenceSqlError("BotRepository.remove")));
+    sql
+      .withTransaction(
+        sql`UPDATE group_members SET bot_id = NULL WHERE bot_id = ${id}`.pipe(
+          Effect.andThen(deleteRow({ id })),
+        ),
+      )
+      .pipe(Effect.mapError(toPersistenceSqlError("BotRepository.remove")));
 
   return { list, get, getByProjectId, upsert, remove } satisfies BotRepositoryShape;
 });

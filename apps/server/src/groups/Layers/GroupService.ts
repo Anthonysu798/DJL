@@ -4,9 +4,12 @@
 // Layer: Service implementation
 
 import {
+  type Bot,
+  BotId,
   CommandId,
   DEFAULT_PROVIDER_INTERACTION_MODE,
   GROUP_DEFAULT_HOP_LIMIT,
+  GROUP_MEMBER_PROVIDERS,
   GROUP_MODEL_SELECTION,
   GroupId,
   GroupMemberId,
@@ -20,6 +23,7 @@ import {
   type GroupLive,
   type GroupMember,
   type GroupMemberActivity,
+  type GroupMemberProvider,
   type GroupMemberState,
   type GroupMission,
   type GroupReaction,
@@ -37,8 +41,10 @@ import { randomUUID } from "node:crypto";
 import { mkdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 
+import { readBotHome } from "../../bots/botHome";
 import { ServerConfig } from "../../config";
 import { OrchestrationEngineService } from "../../orchestration/Services/OrchestrationEngine";
+import { BotRepository } from "../../persistence/Services/BotRepository.ts";
 import { GroupRepository } from "../../persistence/Services/GroupRepository.ts";
 import type { GroupCue, GroupRuntime } from "../../harnesses/native/group/groupRound";
 import type { LentAgents } from "../../harnesses/native/group/lentAgent";
@@ -80,6 +86,31 @@ function gitInit(folder: string) {
   });
 }
 
+// GroupMember roles are at most this long.
+const ROLE_MAX = 200;
+
+const isGroupProvider = (provider: string): provider is GroupMemberProvider =>
+  (GROUP_MEMBER_PROVIDERS as readonly string[]).includes(provider);
+
+/**
+ * What a DJL Bot brings to a new group member: its provider and model, a handle from its name,
+ * and its label as the role. Fails when the bot's AI cannot take part in groups.
+ */
+export const resolveBotMember = (bot: Bot, existingHandles: readonly string[]) => {
+  const provider = bot.modelSelection.provider;
+  if (!isGroupProvider(provider))
+    return Effect.fail(
+      new GroupServiceError({ message: `${bot.name} uses an AI that can't join groups yet` }),
+    );
+  return Effect.succeed({
+    botId: bot.id,
+    provider,
+    model: bot.modelSelection.model.trim() || null,
+    handle: nextGroupHandle(bot.name, existingHandles),
+    role: bot.description.trim().slice(0, ROLE_MAX) || null,
+  });
+};
+
 const rowOf = (group: Group) => {
   const { members: _members, ...row } = group;
   return row;
@@ -87,6 +118,7 @@ const rowOf = (group: Group) => {
 
 const makeGroupService = Effect.gen(function* () {
   const repository = yield* GroupRepository;
+  const bots = yield* BotRepository;
   const engine = yield* OrchestrationEngineService;
   const config = yield* ServerConfig;
   const events = yield* PubSub.unbounded<GroupEvent>();
@@ -134,6 +166,20 @@ const makeGroupService = Effect.gen(function* () {
 
   const changed = (groupId: GroupId) =>
     load(groupId).pipe(Effect.tap((group) => publish({ type: "group.upserted", group })));
+
+  const loadBot = (botId: BotId) =>
+    bots.get(botId).pipe(
+      Effect.mapError(fail("Failed to read the bot")),
+      Effect.flatMap(
+        Option.match({
+          onNone: () =>
+            Effect.fail(
+              new GroupServiceError({ message: "That bot was deleted. Pick another one." }),
+            ),
+          onSome: Effect.succeed,
+        }),
+      ),
+    );
 
   const saveMember = (member: GroupMember) =>
     repository.upsertMember(member).pipe(Effect.mapError(fail("Failed to save the member")));
@@ -235,6 +281,14 @@ const makeGroupService = Effect.gen(function* () {
 
   const create: GroupServiceShape["create"] = (input) =>
     Effect.gen(function* () {
+      // Bots are checked first, so a bot that cannot join leaves nothing behind.
+      const botsById = new Map<string, Bot>();
+      for (const member of input.members) {
+        if (!("botId" in member) || botsById.has(member.botId)) continue;
+        const bot = yield* loadBot(member.botId);
+        yield* resolveBotMember(bot, []);
+        botsById.set(bot.id, bot);
+      }
       const groupId = GroupId.makeUnsafe(newId());
       const threadId = ThreadId.makeUnsafe(newId());
       const projectId = ProjectId.makeUnsafe(newId());
@@ -309,21 +363,31 @@ const makeGroupService = Effect.gen(function* () {
       let lead: GroupMemberId | null = null;
       let reviewer: GroupMemberId | null = null;
       for (const [position, member] of input.members.entries()) {
-        const handle = nextGroupHandle(PROVIDER_DISPLAY_NAMES[member.provider], handles);
-        handles.push(handle);
+        const resolved =
+          "botId" in member
+            ? yield* resolveBotMember(botsById.get(member.botId)!, handles)
+            : {
+                provider: member.provider,
+                handle: nextGroupHandle(PROVIDER_DISPLAY_NAMES[member.provider], handles),
+                model: null,
+                role: null,
+                botId: undefined,
+              };
+        handles.push(resolved.handle);
         const id = GroupMemberId.makeUnsafe(newId());
         if (member.lead && !lead) lead = id;
         if (member.reviewer && !reviewer) reviewer = id;
         yield* saveMember({
           id,
           groupId,
-          provider: member.provider,
-          handle,
-          role: member.role ?? null,
-          model: null,
+          provider: resolved.provider,
+          handle: resolved.handle,
+          role: member.role ?? resolved.role,
+          model: resolved.model,
           position,
           muted: false,
           contextUsage: null,
+          ...(resolved.botId ? { botId: resolved.botId } : {}),
         });
       }
       if (lead || reviewer) {
@@ -428,19 +492,23 @@ const makeGroupService = Effect.gen(function* () {
   const addMember: GroupServiceShape["addMember"] = (input) =>
     Effect.gen(function* () {
       const group = yield* load(input.groupId);
+      const handles = group.members.map((member) => member.handle);
+      const fromBot = input.botId
+        ? yield* resolveBotMember(yield* loadBot(input.botId), handles)
+        : null;
+      // The input schema allows exactly one of a provider or a bot.
+      const provider = fromBot?.provider ?? input.provider!;
       yield* saveMember({
         id: GroupMemberId.makeUnsafe(newId()),
         groupId: group.id,
-        provider: input.provider,
-        handle: nextGroupHandle(
-          PROVIDER_DISPLAY_NAMES[input.provider],
-          group.members.map((member) => member.handle),
-        ),
-        role: input.role ?? null,
-        model: null,
+        provider,
+        handle: fromBot?.handle ?? nextGroupHandle(PROVIDER_DISPLAY_NAMES[provider], handles),
+        role: input.role ?? fromBot?.role ?? null,
+        model: fromBot?.model ?? null,
         position: Math.max(-1, ...group.members.map((member) => member.position)) + 1,
         muted: false,
         contextUsage: null,
+        ...(fromBot ? { botId: fromBot.botId } : {}),
       });
       yield* bumpSetup(group.id);
       return yield* changed(group.id);
@@ -1070,6 +1138,13 @@ const makeGroupService = Effect.gen(function* () {
           description: skill.description ?? "",
           path: skill.path,
         }));
+    },
+    botProfile: async (botId) => {
+      const bot = await run(bots.get(BotId.makeUnsafe(botId)));
+      if (Option.isNone(bot)) return null;
+      // No memory snapshot here: only the bot's own chats and its Memory sheet record history.
+      const { soul, memory } = await readBotHome(bot.value.homePath);
+      return { name: bot.value.name, soul, memory };
     },
   };
   bridge.attach({

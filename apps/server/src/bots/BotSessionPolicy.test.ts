@@ -268,6 +268,30 @@ describe("BotSessionPolicy by thread", () => {
   });
 });
 
+describe("BotSessionPolicy for a named bot", () => {
+  it("a group member that is a bot gets its bot's list, whatever the thread and folder", async () => {
+    const result = await run(({ stateDir, policy, save, project, thread }) =>
+      Effect.gen(function* () {
+        const scout = makeBot(stateDir, "scout", ["linear"]);
+        const open = makeBot(stateDir, "open", null);
+        yield* save(scout);
+        yield* save(open);
+        // The group's own thread is an ordinary chat that would get every app.
+        yield* project("project-group", "group");
+        const threadId = yield* thread("thread-group", "project-group");
+        return [
+          yield* policy.appIdsForSession({ threadId, cwd: baseDir, botId: scout.id }),
+          yield* policy.appIdsForSession({ threadId, cwd: baseDir, botId: open.id }),
+          yield* policy.appIdsForSession({ threadId, cwd: baseDir }),
+          // A deleted bot gets nothing rather than everything.
+          yield* policy.appIdsForSession({ threadId, botId: BotId.makeUnsafe("ghost") }),
+        ];
+      }),
+    );
+    expect(result).toEqual([["linear"], null, null, []]);
+  });
+});
+
 describe("BotSessionPolicy when the database fails", () => {
   const failed = Effect.fail(
     new PersistenceSqlError({ operation: "test", detail: "database locked" }),
@@ -373,6 +397,17 @@ describe("BotSessionPolicy when the database fails", () => {
       policy.appIdsForSession({ cwd: scoutHome(stateDir) }),
     );
     expect(byCwd).toEqual([]);
+  });
+
+  it("an unreadable named bot gives no apps", async () => {
+    const result = await Promise.all(
+      [failed, died].map((bot) =>
+        runWith({ thread: failed, bot }, (policy) =>
+          policy.appIdsForSession({ cwd: baseDir, botId: BotId.makeUnsafe("scout") }),
+        ),
+      ),
+    );
+    expect(result).toEqual([[], []]);
   });
 
   it("never touches the database for a threadless chat outside the bots dir", async () => {

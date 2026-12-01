@@ -2,6 +2,8 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
   type BotCreateInput,
   BotId,
+  GroupId,
+  GroupMemberId,
   type OrchestrationCommand,
   ProjectId,
   ServerId,
@@ -18,10 +20,12 @@ import { execFileSync } from "node:child_process";
 import { ServerConfig } from "../../config";
 import { OrchestrationEngineService } from "../../orchestration/Services/OrchestrationEngine";
 import { BotRepositoryLive } from "../../persistence/Layers/BotRepository.ts";
+import { GroupRepositoryLive } from "../../persistence/Layers/GroupRepository.ts";
 import { ServerRepositoryLive } from "../../persistence/Layers/ServerRepository.ts";
 import { SqlitePersistenceMemory } from "../../persistence/Layers/Sqlite.ts";
 import { runMigrations } from "../../persistence/Migrations.ts";
 import { BotRepository } from "../../persistence/Services/BotRepository.ts";
+import { GroupRepository } from "../../persistence/Services/GroupRepository.ts";
 import { ServerRepository } from "../../persistence/Services/ServerRepository.ts";
 import { BotService } from "../Services/BotService";
 import { makeBotServiceLive } from "./BotService";
@@ -72,6 +76,7 @@ const fakeLookup = async (_host: string) => lookupAddresses;
 const makeLayer = () =>
   makeBotServiceLive({ fetch: fakeFetch, lookup: fakeLookup }).pipe(
     Layer.provideMerge(BotRepositoryLive),
+    Layer.provideMerge(GroupRepositoryLive),
     Layer.provideMerge(ServerRepositoryLive),
     Layer.provideMerge(Layer.succeed(OrchestrationEngineService, fakeEngine)),
     Layer.provideMerge(SqlitePersistenceMemory),
@@ -79,7 +84,13 @@ const makeLayer = () =>
     Layer.provide(NodeServices.layer),
   );
 
-const run = <A>(effect: Effect.Effect<A, unknown, BotService | BotRepository | ServerRepository>) =>
+const run = <A>(
+  effect: Effect.Effect<
+    A,
+    unknown,
+    BotService | BotRepository | ServerRepository | GroupRepository
+  >,
+) =>
   Effect.gen(function* () {
     yield* runMigrations();
     return yield* effect;
@@ -263,6 +274,56 @@ describe("BotService", () => {
     ]);
     expect(bots).toEqual([]);
     expect(fs.existsSync(join(bot.homePath, "SOUL.md"))).toBe(true);
+  });
+
+  it("deleting a bot clears bot_id and the member stays", async () => {
+    const members = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        const groups = yield* GroupRepository;
+        const bot = yield* service.create(valid);
+        const other = yield* service.create({ ...valid, name: "Other" });
+        const groupId = GroupId.makeUnsafe("g1");
+        yield* groups.upsertGroup({
+          id: groupId,
+          threadId: ThreadId.makeUnsafe("group-thread"),
+          projectId: ProjectId.makeUnsafe("group-project"),
+          name: "Team",
+          folder: baseDir,
+          folderIsAuto: true,
+          hopLimit: 6,
+          skipAllWarning: false,
+          pendingHandoffs: [],
+          brief: "",
+          setupRev: 0,
+          defaultRecipient: "last",
+          reviewerMemberId: null,
+          createdAt: 1,
+          updatedAt: 1,
+        });
+        const member = (id: string, botId: BotId, position: number) => ({
+          id: GroupMemberId.makeUnsafe(id),
+          groupId,
+          provider: "codex" as const,
+          handle: id,
+          role: null,
+          model: "gpt-5.5",
+          position,
+          muted: false,
+          contextUsage: null,
+          botId,
+        });
+        yield* groups.upsertMember(member("Scout", bot.id, 0));
+        yield* groups.upsertMember(member("Other", other.id, 1));
+        yield* service.delete({ botId: bot.id });
+        return (yield* groups.getById(groupId))!.members;
+      }),
+    );
+    expect(members).toHaveLength(2);
+    expect(members[0]).toMatchObject({ handle: "Scout", provider: "codex", model: "gpt-5.5" });
+    expect(members[0]).not.toHaveProperty("botId");
+    // Other bots keep their members.
+    expect(members[1]!.botId).toBeDefined();
   });
 
   it("unknown bot fails with not-found", async () => {
