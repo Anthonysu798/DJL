@@ -581,21 +581,13 @@
     "health": {
       "checkSettingsBeforeSending": "Vérifiez les paramètres du fournisseur avant d’envoyer un message.",
       "dismissProvider": "Ignorer l’état du fournisseur",
-      "dismissRateLimit": "Ignorer l’état de la limite de débit",
       "limited": "La disponibilité du fournisseur {{provider}} est limitée.",
       "providerNeedsAttention": "{{provider}} nécessite votre attention",
       "providerStatus": "État du fournisseur {{provider}}",
       "rateLimit": {
-        "agentLimited": "{{agent}} a atteint une limite d'utilisation.",
         "approaching": "Limite de vitesse d'approche{{utilization}}.{{reset}}",
-        "continueWith": "Continuer avec {{agent}}",
-        "lowLimit": "{{agent}} : il reste {{remaining}} sur la limite {{window}}.",
         "reached": "Limite de taux atteinte.{{reset}}",
         "resetsAt": " Réinitialise {{time}}.",
-        "resetsMinutes_one": " Réinitialise dans {{count}}m.",
-        "resetsMinutes_other": " Réinitialise dans {{count}}m.",
-        "resetsSeconds_one": " Réinitialise dans {{count}}s.",
-        "resetsSeconds_other": " Réinitialise dans {{count}}s.",
         "utilization": " ({{percent}}% utilisé)"
       },
       "unavailable": "Le fournisseur {{provider}} n’est pas disponible."

@@ -581,21 +581,13 @@
     "health": {
       "checkSettingsBeforeSending": "메시지를 보내기 전에 공급자 설정을 확인하세요.",
       "dismissProvider": "제공자 상태 닫기",
-      "dismissRateLimit": "속도 제한 상태 닫기",
       "limited": "{{provider}} 제공자의 가용성이 제한되었습니다.",
       "providerNeedsAttention": "{{provider}} 확인 필요",
       "providerStatus": "{{provider}} 제공자 상태",
       "rateLimit": {
-        "agentLimited": "{{agent}}이(가) 사용 한도에 도달했습니다.",
         "approaching": "비율 제한에 접근하고 있습니다{{utilization}}.{{reset}}",
-        "continueWith": "{{agent}}(으)로 계속하기",
-        "lowLimit": "{{agent}}의 {{window}} 한도가 {{remaining}} 남았습니다.",
         "reached": "속도 제한에 도달했습니다.{{reset}}",
         "resetsAt": " {{time}}에 재설정됩니다.",
-        "resetsMinutes_one": " {{count}}분 후에 재설정됩니다.",
-        "resetsMinutes_other": " {{count}}분 후에 재설정됩니다.",
-        "resetsSeconds_one": " {{count}}초 후에 재설정됩니다.",
-        "resetsSeconds_other": " {{count}}초 후에 재설정됩니다.",
         "utilization": " ({{percent}}% 사용됨)"
       },
       "unavailable": "{{provider}} 제공자를 사용할 수 없습니다."
