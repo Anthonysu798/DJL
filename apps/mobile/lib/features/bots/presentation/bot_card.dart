@@ -5,6 +5,7 @@ import '../../../l10n/l10n.dart';
 import '../data/bots_repository.dart';
 import 'bot_avatar.dart';
 import 'bot_motion.dart';
+import 'bot_sheet_parts.dart';
 
 /// What a bot is doing, in words; null when it is idle.
 String? botStatusLabel(BuildContext context, BotStatus status) {
@@ -280,10 +281,10 @@ class BotStatusChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: ShapeDecoration(
-        color: onCard
-            ? Colors.black.withValues(alpha: .26)
-            : colors.surfaceRaised,
-        shape: const StadiumBorder(),
+        color: onCard ? Colors.black.withValues(alpha: .26) : botFill(context),
+        shape: StadiumBorder(
+          side: onCard ? BorderSide.none : botOutline(context),
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

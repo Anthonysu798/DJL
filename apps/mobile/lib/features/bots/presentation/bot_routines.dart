@@ -169,9 +169,10 @@ class BotRoutineCard extends StatelessWidget {
         DjlSpace.md,
       ),
       decoration: ShapeDecoration(
-        color: colors.surfaceRaised,
+        color: botFill(context),
         shape: RoundedSuperellipseBorder(
           borderRadius: BorderRadius.circular(DjlRadius.md),
+          side: botOutline(context),
         ),
       ),
       child: Row(
@@ -257,8 +258,8 @@ class _StatusPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: ShapeDecoration(
-        color: colors.surfaceSunken,
-        shape: const StadiumBorder(),
+        color: botIsLight(context) ? colors.surface : colors.surfaceSunken,
+        shape: StadiumBorder(side: botOutline(context)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -699,9 +700,10 @@ class _BotRoutineFormState extends State<BotRoutineForm> {
                 BotSectionTitle(l10n.botsRoutineWhat(name)),
                 Container(
                   decoration: ShapeDecoration(
-                    color: colors.surfaceRaised,
+                    color: botFill(context),
                     shape: RoundedSuperellipseBorder(
                       borderRadius: BorderRadius.circular(DjlRadius.md),
+                      side: botOutline(context),
                     ),
                   ),
                   padding: const EdgeInsets.symmetric(
@@ -753,9 +755,9 @@ class _BotRoutineFormState extends State<BotRoutineForm> {
                       duration: DjlMotion.of(context),
                       padding: const EdgeInsets.all(DjlSpace.lg),
                       decoration: ShapeDecoration(
-                        color: _confirming
+                        color: _confirming && !botIsLight(context)
                             ? colors.surfaceSunken
-                            : colors.surfaceRaised,
+                            : botFill(context),
                         shape: RoundedSuperellipseBorder(
                           borderRadius: BorderRadius.circular(DjlRadius.md),
                           side: BorderSide(
@@ -858,7 +860,14 @@ class _DayChip extends StatelessWidget {
                 padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: selected ? colors.ink : colors.surfaceSunken,
+                  color: selected
+                      ? colors.ink
+                      : botIsLight(context)
+                      ? colors.surface
+                      : colors.surfaceSunken,
+                  border: selected
+                      ? null
+                      : Border.fromBorderSide(botOutline(context)),
                 ),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,

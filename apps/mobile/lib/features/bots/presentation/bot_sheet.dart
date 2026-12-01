@@ -822,8 +822,9 @@ class _QuickAction extends StatelessWidget {
                     height: 56,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: colors.surfaceRaised,
+                      color: botFill(context),
                       shape: BoxShape.circle,
+                      border: Border.fromBorderSide(botOutline(context)),
                     ),
                     child: AnimatedSwitcher(
                       duration: DjlMotion.of(context),
@@ -985,14 +986,18 @@ class _Look extends StatelessWidget {
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: choice == emoji
+                        color: botIsLight(context)
+                            ? colors.surface
+                            : choice == emoji
                             ? colors.surfaceSunken
                             : djlTileColor(context),
                         border: Border.all(
                           color: choice == emoji
                               ? colors.ink
+                              : botIsLight(context)
+                              ? colors.hairline
                               : colors.ink.withValues(alpha: 0),
-                          width: 1.5,
+                          width: choice == emoji ? 1.5 : 1,
                         ),
                       ),
                       child: BotEmoji(choice, size: 24),

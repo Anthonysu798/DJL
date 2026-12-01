@@ -4,6 +4,23 @@ import '../../../core/design/djl_icons.dart';
 import '../../../core/design/djl_tokens.dart';
 import '../../../core/presentation/djl_switch.dart';
 
+/// Bot screens are all white in the light theme: cards and controls sit on the
+/// white sheet as white shapes drawn with a hairline. In the dark theme they keep
+/// the app's raised fill.
+bool botIsLight(BuildContext context) =>
+    DjlColors.of(context).surface.computeLuminance() > .5;
+
+/// The fill of a card, input or quiet control on a bot screen.
+Color botFill(BuildContext context) {
+  final colors = DjlColors.of(context);
+  return botIsLight(context) ? colors.surface : colors.surfaceRaised;
+}
+
+/// The outline that tells a white card from the white sheet; none in dark.
+BorderSide botOutline(BuildContext context) => botIsLight(context)
+    ? BorderSide(color: DjlColors.of(context).hairline)
+    : BorderSide.none;
+
 /// The small heading above a group of rows.
 class BotSectionTitle extends StatelessWidget {
   const BotSectionTitle(this.label, {super.key, this.trailing});
@@ -49,9 +66,10 @@ class BotGroup extends StatelessWidget {
     final colors = DjlColors.of(context);
     return DecoratedBox(
       decoration: ShapeDecoration(
-        color: colors.surfaceRaised,
+        color: botFill(context),
         shape: RoundedSuperellipseBorder(
           borderRadius: BorderRadius.circular(DjlRadius.md),
+          side: botOutline(context),
         ),
       ),
       child: Material(
@@ -309,8 +327,10 @@ class BotSegmented<T> extends StatelessWidget {
       scrollDirection: Axis.horizontal,
       child: DecoratedBox(
         decoration: ShapeDecoration(
-          color: colors.surfaceSunken.withValues(alpha: .7),
-          shape: const StadiumBorder(),
+          color: botIsLight(context)
+              ? colors.surface
+              : colors.surfaceSunken.withValues(alpha: .7),
+          shape: StadiumBorder(side: botOutline(context)),
         ),
         child: Padding(
           padding: const EdgeInsets.all(3),
@@ -401,9 +421,14 @@ class BotValueChip extends StatelessWidget {
               duration: DjlMotion.of(context, DjlMotion.fast),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
               decoration: ShapeDecoration(
-                color: selected ? colors.ink : colors.surfaceSunken,
+                color: selected
+                    ? colors.ink
+                    : botIsLight(context)
+                    ? colors.surface
+                    : colors.surfaceSunken,
                 shape: RoundedSuperellipseBorder(
                   borderRadius: BorderRadius.circular(DjlRadius.sm),
+                  side: selected ? BorderSide.none : botOutline(context),
                 ),
               ),
               child: Text(

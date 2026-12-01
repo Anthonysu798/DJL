@@ -11,6 +11,7 @@ import 'bot_pickers.dart';
 import 'bot_sheet.dart';
 import 'bots_controller.dart';
 import '../../../l10n/l10n.dart';
+import 'bot_sheet_parts.dart';
 
 /// The bots on the paired computer: pinned first, then the team, with
 /// hidden bots folded away. Meant to sit inside a page that already provides
@@ -416,7 +417,7 @@ class _EmptyArt extends StatelessWidget {
           height: 64,
           alignment: Alignment.center,
           decoration: ShapeDecoration(
-            color: colors.surfaceRaised,
+            color: botFill(context),
             shape: RoundedSuperellipseBorder(
               borderRadius: BorderRadius.circular(20),
               side: BorderSide(color: colors.hairline),
