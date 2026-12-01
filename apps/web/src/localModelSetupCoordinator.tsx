@@ -15,6 +15,7 @@ import {
   localModelSetupContinuationStore,
 } from "./localModelSetupContinuationStore";
 import { ensureNativeApi } from "./nativeApi";
+import { useStore } from "./store";
 import { useWorkspaceStore } from "./workspaceStore";
 
 type AutoSelectThread = {
@@ -90,8 +91,8 @@ type CoordinateReadyJobsInput = {
   readonly state: LocalModelSetupCoordinatorState;
   readonly continuation: LocalModelSetupContinuation | null;
   readonly focusedThreadId: ThreadId | null;
-  /** Work needs tools, so a focused Work draft is never switched to Local. */
-  readonly focusedThreadIsWork?: boolean;
+  /** Work needs tools, so a Work thread is never switched to Local. */
+  readonly isWorkThread?: (threadId: string) => boolean;
   readonly activeThread: AutoSelectThread | null;
   readonly draft: ComposerThreadDraftState | undefined;
   readonly refreshProviderDiscovery: () => Promise<void>;
@@ -115,6 +116,8 @@ export function coordinateReadyLocalModelSetupJobs(
     if (matchesWaitingContinuation) {
       if (input.state.processingContinuationJobs.has(job.id)) continue;
       input.state.seenReadyJobs.add(job.id);
+      // The send path never starts setup for Work; this guards a continuation from elsewhere.
+      if (input.isWorkThread?.(continuation.threadId)) continue;
       input.state.processingContinuationJobs.add(job.id);
       tasks.push(
         (async () => {
@@ -145,7 +148,7 @@ export function coordinateReadyLocalModelSetupJobs(
         await input.refreshProviderDiscovery();
         if (
           input.focusedThreadId &&
-          !input.focusedThreadIsWork &&
+          !input.isWorkThread?.(input.focusedThreadId) &&
           isLocalModelAutoSelectEligible({ thread: input.activeThread, draft: input.draft })
         ) {
           input.setModelSelectionAndSticky(input.focusedThreadId, {
@@ -160,17 +163,20 @@ export function coordinateReadyLocalModelSetupJobs(
   return tasks;
 }
 
+// Whether a thread (saved or draft) lives in a Work/Studio project, read from the stores now.
+function isWorkThreadNow(threadId: string): boolean {
+  const { threads, projects } = useStore.getState();
+  const projectId =
+    useComposerDraftStore.getState().draftThreadsByThreadId[ThreadId.makeUnsafe(threadId)]
+      ?.projectId ?? threads.find((thread) => thread.id === threadId)?.projectId;
+  const project = projects.find((candidate) => candidate.id === projectId);
+  const { homeDir, chatWorkspaceRoot, studioWorkspaceRoot } = useWorkspaceStore.getState();
+  return isStudioContainerProject(project, { homeDir, chatWorkspaceRoot, studioWorkspaceRoot });
+}
+
 export function LocalModelSetupCoordinator() {
   const queryClient = useQueryClient();
-  const { focusedThreadId, activeThread, activeProject } = useFocusedChatContext();
-  const homeDir = useWorkspaceStore((state) => state.homeDir);
-  const chatWorkspaceRoot = useWorkspaceStore((state) => state.chatWorkspaceRoot);
-  const studioWorkspaceRoot = useWorkspaceStore((state) => state.studioWorkspaceRoot);
-  const focusedThreadIsWork = isStudioContainerProject(activeProject, {
-    homeDir,
-    chatWorkspaceRoot,
-    studioWorkspaceRoot,
-  });
+  const { focusedThreadId, activeThread } = useFocusedChatContext();
   const draft = useComposerDraftStore((state) =>
     focusedThreadId ? state.draftsByThreadId[focusedThreadId] : undefined,
   );
@@ -197,7 +203,7 @@ export function LocalModelSetupCoordinator() {
         state: coordinatorState.current,
         continuation: localModelSetupContinuationStore.getSnapshot(),
         focusedThreadId,
-        focusedThreadIsWork,
+        isWorkThread: isWorkThreadNow,
         activeThread,
         draft,
         refreshProviderDiscovery: async () => {
@@ -212,14 +218,7 @@ export function LocalModelSetupCoordinator() {
         void task.catch(() => undefined);
       }
     });
-  }, [
-    activeThread,
-    draft,
-    focusedThreadId,
-    focusedThreadIsWork,
-    queryClient,
-    setModelSelectionAndSticky,
-  ]);
+  }, [activeThread, draft, focusedThreadId, queryClient, setModelSelectionAndSticky]);
 
   return null;
 }

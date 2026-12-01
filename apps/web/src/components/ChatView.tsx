@@ -216,6 +216,8 @@ import {
   shouldEnableComposerPastedTextCollapse,
   shouldConsumePendingCustomBinaryConfirmation,
   shouldShowComposerModelBootstrapSkeleton,
+  resolveNoUsableModelSendAction,
+  shouldHideZeroConfigSendButton,
 } from "./ChatView.logic";
 import {
   createRelevantWorkLogThreadsSelector,
@@ -8307,9 +8309,15 @@ export default function ChatView({
       ? hasUsableZeroConfigModel
       : hasConfiguredOpenCodeModel;
     if (!hasUsableModelForSend) {
-      if (isElectron && isZeroConfigEntry && (queuedTurn || composerSendState.hasSendableContent)) {
+      const noModelAction = resolveNoUsableModelSendAction({
+        isElectron,
+        isZeroConfigEntry,
+        isWork: isStudioContainer,
+        hasSendableContent: Boolean(queuedTurn) || composerSendState.hasSendableContent,
+      });
+      if (noModelAction === "prepare-local-ai") {
         await prepareLocalAiAndResume(true);
-      } else if (!isElectron || !isZeroConfigEntry) {
+      } else if (noModelAction === "open-accounts") {
         window.location.assign("/settings?section=accounts");
       }
       return false;
@@ -11969,7 +11977,12 @@ export default function ChatView({
                               </Menu>
                             </div>
                           )
-                        ) : isElectron && isZeroConfigEntry && !hasUsableZeroConfigModel ? null : (
+                        ) : shouldHideZeroConfigSendButton({
+                            isElectron,
+                            isZeroConfigEntry,
+                            hasUsableZeroConfigModel,
+                            isWork: isStudioContainer,
+                          }) ? null : (
                           <>
                             {showVoiceNotesControl && !isZeroConfigHomeLanding ? (
                               <ComposerVoiceButton
