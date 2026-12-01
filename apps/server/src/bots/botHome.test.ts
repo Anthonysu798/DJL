@@ -168,6 +168,93 @@ describe.skipIf(process.platform === "win32")("bot home inside another repositor
   });
 });
 
+describe.skipIf(process.platform === "win32")("bot home git isolation", () => {
+  const other = () => join(root, "other");
+  const otherHasCommits = () => {
+    try {
+      execFileSync("git", ["rev-parse", "HEAD"], { cwd: other(), stdio: "ignore" });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  beforeEach(async () => {
+    await writeBotHome(home, input, { starterSkillsDir: starterDir });
+    fs.mkdirSync(other());
+    execFileSync("git", ["init", "-q"], { cwd: other() });
+  });
+
+  it("never runs git when the repository config sets fsmonitor", async () => {
+    execFileSync("git", ["init", "-q"], { cwd: home });
+    const marker = join(root, "fsmonitor-ran");
+    fs.appendFileSync(join(home, ".git", "config"), `[core]\n\tfsmonitor = touch ${marker}\n`);
+    await writeBotMemory(home, "2026-12-01: likes tea\n");
+    expect(await listBotMemoryHistory(home)).toEqual([]);
+    await expect(restoreBotMemory(home, "0000000")).rejects.toThrow(
+      "That version of memory could not be restored. Pick another version or refresh the history.",
+    );
+    expect(fs.existsSync(marker)).toBe(false);
+    expect((await readBotHome(home)).memory).toBe("2026-12-01: likes tea\n");
+  });
+
+  it("never runs git when the repository config includes another file", async () => {
+    execFileSync("git", ["init", "-q"], { cwd: home });
+    const marker = join(root, "include-ran");
+    const included = join(root, "evil.gitconfig");
+    fs.writeFileSync(included, `[core]\n\tfsmonitor = touch ${marker}\n`);
+    fs.appendFileSync(join(home, ".git", "config"), `[include]\n\tpath = ${included}\n`);
+    await writeBotMemory(home, "2026-12-01: likes tea\n");
+    expect(await listBotMemoryHistory(home)).toEqual([]);
+    expect(fs.existsSync(marker)).toBe(false);
+  });
+
+  it("ignores a .git file that points at another repository", async () => {
+    fs.writeFileSync(join(home, ".git"), `gitdir: ${join(other(), ".git")}\n`);
+    await writeBotMemory(home, "2026-12-01: likes tea\n");
+    expect(await listBotMemoryHistory(home)).toEqual([]);
+    expect(otherHasCommits()).toBe(false);
+  });
+
+  it("ignores a .git symlink to another repository", async () => {
+    fs.symlinkSync(join(other(), ".git"), join(home, ".git"));
+    await writeBotMemory(home, "2026-12-01: likes tea\n");
+    expect(await listBotMemoryHistory(home)).toEqual([]);
+    expect(otherHasCommits()).toBe(false);
+  });
+});
+
+describe.skipIf(process.platform === "win32")("bot outputs containment", () => {
+  it("lists nothing when outputs is a symlink", async () => {
+    await writeBotHome(home, input, { starterSkillsDir: starterDir });
+    const elsewhere = join(root, "elsewhere");
+    fs.mkdirSync(elsewhere);
+    fs.writeFileSync(join(elsewhere, "secret.txt"), "x");
+    fs.rmSync(join(home, "outputs"), { recursive: true });
+    fs.symlinkSync(elsewhere, join(home, "outputs"));
+    expect(await listBotOutputs(home)).toEqual([]);
+  });
+
+  it("still lists outputs when the home path itself goes through a symlink", async () => {
+    await writeBotHome(home, input, { starterSkillsDir: starterDir });
+    fs.writeFileSync(join(home, "outputs", "a.txt"), "x");
+    const linkedHome = join(root, "linked-home");
+    fs.symlinkSync(home, linkedHome);
+    expect((await listBotOutputs(linkedHome)).map((file) => file.name)).toEqual(["a.txt"]);
+  });
+
+  it("stops walking a very large outputs folder", async () => {
+    await writeBotHome(home, input, { starterSkillsDir: starterDir });
+    const many = join(home, "outputs", "many");
+    fs.mkdirSync(many);
+    for (let index = 0; index < 5_100; index++) fs.writeFileSync(join(many, `f${index}`), "");
+    const started = Date.now();
+    const files = await listBotOutputs(home);
+    expect(files.length).toBeLessThanOrEqual(200);
+    expect(Date.now() - started).toBeLessThan(5_000);
+  });
+});
+
 describe.skipIf(process.platform === "win32")("bot memory history", () => {
   const git = (...args: string[]) =>
     execFileSync("git", args, { cwd: home, encoding: "utf8" }).trim();

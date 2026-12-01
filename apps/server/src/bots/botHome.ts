@@ -6,9 +6,19 @@
 // Layer: Server bots
 
 import { execFile } from "node:child_process";
-import { existsSync } from "node:fs";
-import { mkdir, readdir, readFile, rename, stat, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { existsSync, writeFileSync } from "node:fs";
+import {
+  lstat,
+  mkdir,
+  readdir,
+  readFile,
+  realpath,
+  rename,
+  stat,
+  writeFile,
+} from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, sep } from "node:path";
 
 import {
   BOT_OUTPUTS_MAX,
@@ -150,9 +160,11 @@ export async function writeBotMemory(homePath: string, memory: string): Promise<
   await snapshotBotMemory(homePath);
 }
 
-// Memory history: the home is its own git repository (made when the bot is created). Every git
-// call here runs with a fixed identity and no hooks or signing, so it never depends on, or runs,
-// the person's own git setup.
+// Memory history: the home is its own git repository (made when the bot is created). The bot
+// can write anything in its home, .git/config included, so DJL's own git calls must never run
+// what that config names. Every call ignores system and global config, pins the repository to
+// <home>/.git, overrides the exec-capable keys, and is refused outright when the repository
+// config mentions a key these overrides cannot cover.
 const GIT_CONFIG = [
   "-c",
   "user.name=DJL",
@@ -162,9 +174,55 @@ const GIT_CONFIG = [
   "commit.gpgsign=false",
   "-c",
   "core.hooksPath=/dev/null",
+  "-c",
+  "core.fsmonitor=false",
+  "-c",
+  "core.untrackedCache=false",
+  "-c",
+  "diff.external=",
+  "-c",
+  "core.pager=cat",
+  "-c",
+  "core.sshCommand=",
+  "-c",
+  "protocol.allow=never",
+  "-c",
+  "status.showUntrackedFiles=normal",
 ];
+/** Repository config that mentions any of these is refused (case-insensitive). */
+const UNSAFE_CONFIG =
+  /include|filter|fsmonitor|sshcommand|pager|textconv|external|hookspath|alias|command/i;
 const MEMORY_FILE = "MEMORY.md";
 const COMMIT_REF = /^[0-9a-f]{7,40}$/;
+const RESTORE_FAILED =
+  "That version of memory could not be restored. Pick another version or refresh the history.";
+
+let emptyGlobalConfig: string | null = null;
+/** An empty file stands in for the person's global git config. */
+function emptyConfigPath(): string {
+  if (process.platform !== "win32") return "/dev/null";
+  if (emptyGlobalConfig === null) {
+    const path = join(tmpdir(), "djl-bot-empty.gitconfig");
+    writeFileSync(path, "");
+    emptyGlobalConfig = path;
+  }
+  return emptyGlobalConfig;
+}
+
+function gitEnv(homePath: string): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = {};
+  // Inherited GIT_* variables (GIT_CONFIG_PARAMETERS, GIT_DIR, ...) could add config or move the repo.
+  for (const [key, value] of Object.entries(process.env)) {
+    if (!key.toUpperCase().startsWith("GIT_")) env[key] = value;
+  }
+  return {
+    ...env,
+    GIT_CONFIG_NOSYSTEM: "1",
+    GIT_CONFIG_GLOBAL: emptyConfigPath(),
+    GIT_DIR: join(homePath, ".git"),
+    GIT_WORK_TREE: homePath,
+  };
+}
 
 function runGit(
   homePath: string,
@@ -174,20 +232,39 @@ function runGit(
     execFile(
       "git",
       [...GIT_CONFIG, ...args],
-      { cwd: homePath, timeout: 10_000, maxBuffer: 8 * 1024 * 1024 },
+      { cwd: homePath, env: gitEnv(homePath), timeout: 10_000, maxBuffer: 8 * 1024 * 1024 },
       (error, stdout) => resolve({ ok: !error, stdout: String(stdout) }),
     );
   });
 }
 
-/** Only the home's own repository counts; a git repository the home sits inside is never touched. */
-const hasOwnRepository = (homePath: string) => existsSync(join(homePath, ".git"));
+/**
+ * True only for the home's own repository: `.git` is a real folder (not a link or a gitfile that
+ * points elsewhere) and its config names nothing that could run a program.
+ */
+async function hasSafeRepository(homePath: string): Promise<boolean> {
+  try {
+    const gitDir = join(homePath, ".git");
+    const info = await lstat(gitDir);
+    if (!info.isDirectory() || info.isSymbolicLink()) return false;
+    const config = await readOrEmpty(join(gitDir, "config"));
+    return !UNSAFE_CONFIG.test(config);
+  } catch {
+    return false;
+  }
+}
 
 /** Commits MEMORY.md when it differs from HEAD. Never throws: history is a convenience. */
 export async function snapshotBotMemory(homePath: string): Promise<void> {
   try {
-    if (!hasOwnRepository(homePath) || !existsSync(join(homePath, MEMORY_FILE))) return;
-    const status = await runGit(homePath, ["status", "--porcelain", "--", MEMORY_FILE]);
+    if (!existsSync(join(homePath, MEMORY_FILE)) || !(await hasSafeRepository(homePath))) return;
+    const status = await runGit(homePath, [
+      "status",
+      "--porcelain",
+      "--untracked-files=normal",
+      "--",
+      MEMORY_FILE,
+    ]);
     if (!status.ok || status.stdout.trim() === "") return;
     const added = await runGit(homePath, ["add", "--", MEMORY_FILE]);
     if (!added.ok) return;
@@ -211,9 +288,11 @@ export async function listBotMemoryHistory(
   limit = 50,
 ): Promise<BotMemoryEntry[]> {
   try {
-    if (!hasOwnRepository(homePath)) return [];
+    if (!(await hasSafeRepository(homePath))) return [];
     const log = await runGit(homePath, [
       "log",
+      "--no-ext-diff",
+      "--no-textconv",
       `-n${limit}`,
       "--format=%H%x09%cI",
       "--numstat",
@@ -250,18 +329,39 @@ export async function listBotMemoryHistory(
 /** Writes a saved version of MEMORY.md back, saves it as the newest version and returns it. */
 export async function restoreBotMemory(homePath: string, ref: string): Promise<string> {
   // A commit hash only, so the ref can never be an option, a branch or a range.
-  if (!COMMIT_REF.test(ref) || !hasOwnRepository(homePath)) {
-    throw new Error("That version of memory could not be found");
+  if (!COMMIT_REF.test(ref) || !(await hasSafeRepository(homePath))) {
+    throw new Error(RESTORE_FAILED);
   }
-  const shown = await runGit(homePath, ["show", `${ref}:${MEMORY_FILE}`]);
-  if (!shown.ok) throw new Error("That version of memory could not be found");
+  const shown = await runGit(homePath, [
+    "show",
+    "--no-ext-diff",
+    "--no-textconv",
+    `${ref}:${MEMORY_FILE}`,
+  ]);
+  if (!shown.ok) throw new Error(RESTORE_FAILED);
   await writeBotMemory(homePath, shown.stdout);
   return shown.stdout;
 }
 
-/** Files under outputs/, newest first, without dotfiles or dot-folders, at most 200. */
+const OUTPUTS_WALK_MAX = 5_000;
+
+/**
+ * Files under outputs/, newest first, without dotfiles or dot-folders, at most 200. The folder
+ * must be a real folder inside the home; links are never followed, and the walk stops after
+ * 5,000 entries.
+ */
 export async function listBotOutputs(homePath: string): Promise<BotOutputFile[]> {
+  const root = join(homePath, "outputs");
+  try {
+    const info = await lstat(root);
+    if (!info.isDirectory() || info.isSymbolicLink()) return [];
+    const [realRoot, realHome] = await Promise.all([realpath(root), realpath(homePath)]);
+    if (!realRoot.startsWith(realHome + sep)) return [];
+  } catch {
+    return [];
+  }
   const files: BotOutputFile[] = [];
+  let visited = 0;
   const walk = async (folder: string, prefix: string): Promise<void> => {
     let entries;
     try {
@@ -270,6 +370,7 @@ export async function listBotOutputs(homePath: string): Promise<BotOutputFile[]>
       return;
     }
     for (const entry of entries) {
+      if (++visited > OUTPUTS_WALK_MAX) return;
       if (entry.name.startsWith(".")) continue;
       const relativePath = prefix ? `${prefix}/${entry.name}` : entry.name;
       const fullPath = join(folder, entry.name);
@@ -291,7 +392,7 @@ export async function listBotOutputs(homePath: string): Promise<BotOutputFile[]>
       }
     }
   };
-  await walk(join(homePath, "outputs"), "");
+  await walk(root, "");
   files.sort((a, b) => b.modifiedAt.localeCompare(a.modifiedAt));
   return files.slice(0, BOT_OUTPUTS_MAX);
 }

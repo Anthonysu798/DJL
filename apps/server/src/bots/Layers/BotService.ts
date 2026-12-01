@@ -328,7 +328,9 @@ export const makeBotServiceLive = (
           const bot = yield* load(botId);
           yield* Effect.tryPromise({
             try: () => restoreBotMemory(bot.homePath, ref),
-            catch: io("That version of memory could not be restored"),
+            catch: io(
+              "That version of memory could not be restored. Pick another version or refresh the history.",
+            ),
           });
           return yield* readHome({ botId });
         });
