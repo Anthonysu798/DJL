@@ -16,6 +16,7 @@ const api = vi.hoisted(() => ({
     create: vi.fn(),
   },
   provider: { listSkillsCatalog: vi.fn(async () => ({ skills: [] })) },
+  harnesses: { listAccounts: vi.fn(async () => ({ accounts: [] })) },
 }));
 vi.mock("~/nativeApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("~/nativeApi")>()),
@@ -91,5 +92,10 @@ describe("BotsHomeScreen", () => {
     await expect
       .element(page.getByRole("textbox", { name: "Name", exact: true }))
       .toHaveValue("Translator");
+  });
+  it("Import opens the import dialog", async () => {
+    await renderScreen();
+    await page.getByRole("button", { name: "Import", exact: true }).click();
+    await expect.element(page.getByRole("tab", { name: "Paste" })).toBeVisible();
   });
 });

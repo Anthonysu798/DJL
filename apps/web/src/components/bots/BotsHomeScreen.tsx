@@ -16,12 +16,13 @@ import { useStore } from "~/store";
 import { createSidebarThreadSummariesSelector } from "~/storeSelectors";
 
 import { BotAvatarTile } from "./BotAvatarTile";
+import { ImportBotDialog } from "./ImportBotDialog";
 import { NewBotDialog } from "./NewBotDialog";
 
 const CARD_CLASS_NAME =
   "flex items-start gap-3 rounded-2xl border border-[color:var(--color-border-light)] p-4 text-left transition-[border-color,background-color,transform] duration-150 ease-out hover:border-[color:var(--color-border)] hover:bg-[var(--color-background-button-secondary-hover)]";
 
-export function BotsHomeScreen(props: { readonly onImport?: () => void } = {}) {
+export function BotsHomeScreen() {
   const { t } = useTranslation("shell");
   const bots = useBots();
   const openBotChat = useOpenBotChat();
@@ -29,11 +30,13 @@ export function BotsHomeScreen(props: { readonly onImport?: () => void } = {}) {
   const threads = useStore(selectThreads);
   const ordered = useMemo(() => orderBotsByActivity(bots, threads), [bots, threads]);
   const [dialog, setDialog] = useState<{ preset: BotPreset | null; key: number } | null>(null);
+  const [importing, setImporting] = useState(false);
 
   const openDialog = (preset: BotPreset | null) =>
     setDialog((current) => ({ preset, key: (current?.key ?? 0) + 1 }));
   const created = (bot: Bot) => {
     setDialog(null);
+    setImporting(false);
     void openBotChat(bot);
   };
 
@@ -43,11 +46,9 @@ export function BotsHomeScreen(props: { readonly onImport?: () => void } = {}) {
         <header className="flex items-center justify-between gap-4">
           <h1 className="text-[22px] font-semibold tracking-[-0.02em]">{t("bots.title")}</h1>
           <div className="flex items-center gap-2">
-            {props.onImport ? (
-              <Button variant="outline" onClick={props.onImport}>
-                {t("bots.import")}
-              </Button>
-            ) : null}
+            <Button variant="outline" onClick={() => setImporting(true)}>
+              {t("bots.import")}
+            </Button>
             <Button onClick={() => openDialog(null)}>{t("bots.newBot")}</Button>
           </div>
         </header>
@@ -118,10 +119,11 @@ export function BotsHomeScreen(props: { readonly onImport?: () => void } = {}) {
           onCreated={created}
           onImport={() => {
             setDialog(null);
-            props.onImport?.();
+            setImporting(true);
           }}
         />
       ) : null}
+      <ImportBotDialog open={importing} onOpenChange={setImporting} onImported={created} />
     </div>
   );
 }

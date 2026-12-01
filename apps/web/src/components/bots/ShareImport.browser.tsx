@@ -1,0 +1,161 @@
+import { type Bot, type BotCreateInput, BotId, ProjectId } from "@djl/contracts";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { page } from "vitest/browser";
+import { cleanup, render } from "vitest-browser-react";
+
+import { ImportBotDialog } from "./ImportBotDialog";
+import { ShareBotDialog } from "./ShareBotDialog";
+import "../../index.css";
+
+const download = vi.hoisted(() => vi.fn());
+const state = vi.hoisted(() => ({
+  exportResult: {
+    fileName: "scout.djlbot.md",
+    text: "---\ndjl-bot: 1\n---\n",
+    secretFindings: [] as unknown[],
+  },
+  preview: null as unknown,
+}));
+const api = vi.hoisted(() => ({
+  bots: {
+    list: vi.fn(async () => ({ bots: [] })),
+    exportBot: vi.fn(async () => state.exportResult),
+    previewImport: vi.fn(async () => state.preview),
+    create: vi.fn(async (input: BotCreateInput) => ({ ...input, id: "bot-new" })),
+  },
+  provider: {
+    listSkillsCatalog: vi.fn(async () => ({
+      skills: [{ name: "djl-research", path: "/skills/djl-research/SKILL.md", enabled: true }],
+    })),
+  },
+  harnesses: {
+    listAccounts: vi.fn(async () => ({
+      accounts: [{ id: "claudeAgent", installed: true, enabled: true, status: "ready" }],
+    })),
+  },
+}));
+vi.mock("~/nativeApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("~/nativeApi")>()),
+  ensureNativeApi: () => api,
+  readNativeApi: () => api,
+}));
+vi.mock("~/lib/browserDownload", () => ({ downloadBlob: download }));
+vi.mock("~/routes/-automations.shared", () => ({
+  AutomationModelPicker: () => <span data-testid="model-picker" />,
+}));
+vi.mock("~/bots/useDefaultBotModelSelection", () => ({
+  useDefaultBotModelSelection: () => ({ provider: "claudeAgent", model: "claude-sonnet-5" }),
+}));
+
+const scout: Bot = {
+  id: BotId.makeUnsafe("scout"),
+  projectId: ProjectId.makeUnsafe("p-scout"),
+  homePath: "/tmp/bots/scout",
+  name: "Scout",
+  description: "Finds facts.",
+  avatar: { emoji: "🔭", color: "#2563EB", image: null },
+  modelSelection: { provider: "codex", model: "gpt-5.5" },
+  computerUse: false,
+  skills: [],
+  starters: [],
+  presetId: null,
+  importedFrom: null,
+  createdAt: "2026-11-30T10:00:00.000Z",
+  updatedAt: "2026-11-30T10:00:00.000Z",
+};
+
+const withQuery = (node: ReactNode) => (
+  <QueryClientProvider client={new QueryClient()}>{node}</QueryClientProvider>
+);
+
+const importedPackage = {
+  name: "Helper",
+  description: "Helps.",
+  avatar: { emoji: "🦊", color: "#D97706" },
+  soul: "## What I do\nHelp.",
+  modelSelection: { provider: "codex", model: "gpt-5.5" },
+  computerUse: true,
+  skillNames: ["djl-research", "mystery-skill"],
+  starters: ["Hi"],
+};
+
+afterEach(() => {
+  cleanup();
+  download.mockClear();
+  api.bots.create.mockClear();
+  state.exportResult = {
+    fileName: "scout.djlbot.md",
+    text: "---\ndjl-bot: 1\n---\n",
+    secretFindings: [],
+  };
+});
+
+describe("ShareBotDialog", () => {
+  it("share with a key-like line disables saving", async () => {
+    state.exportResult = { ...state.exportResult, secretFindings: [{ line: 3, kind: "api-key" }] };
+    await render(withQuery(<ShareBotDialog bot={scout} open onOpenChange={() => {}} />));
+    await expect
+      .element(page.getByText("Line 3 of the soul looks like a key. Remove it to share."))
+      .toBeVisible();
+    await expect.element(page.getByRole("button", { name: "Save file" })).toBeDisabled();
+  });
+
+  it("Save file downloads scout.djlbot.md", async () => {
+    await render(withQuery(<ShareBotDialog bot={scout} open onOpenChange={() => {}} />));
+    await page.getByRole("button", { name: "Save file" }).click();
+    expect(download).toHaveBeenCalledWith(expect.any(Blob), "scout.djlbot.md");
+  });
+});
+
+describe("ImportBotDialog", () => {
+  const pasteAndContinue = async () => {
+    await page.getByRole("tab", { name: "Paste" }).click();
+    await page.getByRole("textbox", { name: "Paste the text of a .djlbot.md file" }).fill("---");
+    await page.getByRole("button", { name: "Continue" }).click();
+  };
+
+  it("pasting a newer file explains it", async () => {
+    state.preview = { ok: false, reason: "newer-version", detail: "djl-bot: 2" };
+    await render(withQuery(<ImportBotDialog open onOpenChange={() => {}} onImported={() => {}} />));
+    await pasteAndContinue();
+    await expect
+      .element(page.getByText("This bot was made with a newer DJL. Update DJL, then try again."))
+      .toBeVisible();
+  });
+
+  it("pasted bot shows the review with safety banner and skipped skills", async () => {
+    state.preview = { ok: true, package: importedPackage, ignoredKeys: [], source: "pasted text" };
+    await render(withQuery(<ImportBotDialog open onOpenChange={() => {}} onImported={() => {}} />));
+    await pasteAndContinue();
+    await expect
+      .element(page.getByText("Someone else made this bot.", { exact: false }))
+      .toBeVisible();
+    await expect
+      .element(page.getByText("Not on this computer, skipped: mystery-skill"))
+      .toBeVisible();
+  });
+
+  it("imported bot starts with computer use off and falls back to a ready AI", async () => {
+    state.preview = { ok: true, package: importedPackage, ignoredKeys: [], source: "pasted text" };
+    const onImported = vi.fn();
+    await render(
+      withQuery(<ImportBotDialog open onOpenChange={() => {}} onImported={onImported} />),
+    );
+    await pasteAndContinue();
+    await page.getByRole("button", { name: "Add bot" }).click();
+    await vi.waitFor(() => expect(onImported).toHaveBeenCalled());
+    expect(api.bots.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: "Helper",
+        computerUse: false,
+        modelSelection: { provider: "claudeAgent", model: "claude-sonnet-5" },
+        skills: [{ name: "djl-research", path: "/skills/djl-research/SKILL.md" }],
+        avatar: { emoji: "🦊", color: "#D97706", image: null },
+        importedFrom: "pasted text",
+        presetId: null,
+      }),
+    );
+  });
+});
