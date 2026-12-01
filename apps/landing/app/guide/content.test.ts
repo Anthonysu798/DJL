@@ -66,10 +66,6 @@ describe("guide translation parity", () => {
     expect(keysOf(content.zh.guide)).toBe(keysOf(content.en.guide));
   });
 
-  it("gives en and zh the same home get-started shape", () => {
-    expect(keysOf(content.zh.start)).toBe(keysOf(content.en.start));
-  });
-
   it("translates every guide string rather than leaving English in the zh copy", () => {
     const { steps } = content.zh.guide.local;
     for (const step of steps) {

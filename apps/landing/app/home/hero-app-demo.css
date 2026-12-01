@@ -1,0 +1,1081 @@
+/* The hero's copy of the DJL desktop window in the app's light theme: a light shell (title bar,
+   icon rail, sidebar) around a white chat card with a rounded seam, as in apps/web/src/index.css.
+   Measured against the app's own new-chat screen and composer model panel (2026-11-29). */
+
+.had-win {
+  --a-fg: #262626;
+  --a-mute: #686868;
+  --a-line: rgb(0 0 0 / 0.07);
+  --a-shell: #f3f3f1;
+  --a-soft: rgb(38 38 38 / 0.045);
+  --a-warn: #c2560c;
+
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--a-shell);
+  color: var(--a-fg);
+  font-family:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+  box-shadow:
+    0 0 0 1px rgb(38 37 30 / 0.1),
+    0 24px 60px -18px rgb(38 37 30 / 0.32),
+    0 4px 12px -6px rgb(38 37 30 / 0.12);
+}
+
+.had-win button {
+  cursor: pointer;
+}
+
+.had-spacer {
+  flex: 1;
+}
+
+/* ---------- title bar ---------- */
+
+.had-bar {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr) auto;
+  align-items: center;
+  height: 40px;
+  padding: 0 12px;
+}
+
+.had-bar-left,
+.had-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: rgb(38 38 38 / 0.45);
+}
+
+.had-dots {
+  display: flex;
+  gap: 8px;
+  margin-right: 10px;
+}
+
+.had-dots i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ff5f57;
+  box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.12);
+}
+
+.had-dots i:nth-child(2) {
+  background: #febc2e;
+}
+
+.had-dots i:nth-child(3) {
+  background: #28c840;
+}
+
+.had-bar-right {
+  gap: 14px;
+  padding-right: 4px;
+}
+
+.had-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.had-tab {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  max-width: 190px;
+  height: 28px;
+  padding: 0 8px 0 10px;
+  border-radius: 8px;
+  color: var(--a-mute);
+  font-size: 12.5px;
+  text-decoration: none;
+  transition: background-color 150ms ease;
+}
+
+a.had-tab:hover {
+  background: var(--a-soft);
+  color: var(--a-fg);
+}
+
+.had-tab[data-active] {
+  background: #fff;
+  color: var(--a-fg);
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.06),
+    0 1px 2px rgb(0 0 0 / 0.05);
+}
+
+.had-tab-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.had-tab-x {
+  flex: none;
+  margin-left: 8px;
+  opacity: 0.45;
+}
+
+.had-tab-new {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  color: var(--a-mute);
+}
+
+.had-tab-new:hover {
+  background: var(--a-soft);
+  color: var(--a-fg);
+}
+
+/* ---------- body: rail, sidebar, chat card ---------- */
+
+.had {
+  display: grid;
+  grid-template-columns: 48px 212px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  aspect-ratio: 16 / 9.6;
+  min-height: 0;
+}
+
+.had-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 0 12px;
+  color: rgb(38 38 38 / 0.62);
+}
+
+.had-rail-btn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+}
+
+.had-rail-btn[data-active] {
+  background: #fff;
+  color: var(--a-fg);
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.06),
+    0 1px 2px rgb(0 0 0 / 0.05);
+}
+
+.had-rail-fill {
+  flex: 1;
+}
+
+.had-usage svg {
+  width: 20px;
+  height: 20px;
+  transform: rotate(-90deg);
+}
+
+.had-usage circle {
+  fill: none;
+  stroke: rgb(0 0 0 / 0.1);
+  stroke-width: 2.2;
+}
+
+.had-usage circle + circle {
+  stroke: #22a06b;
+  stroke-linecap: round;
+}
+
+.had-avatar {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #a855f7, #6366f1);
+  color: #fff;
+}
+
+.had-side {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-height: 0;
+  padding: 4px 8px 10px 4px;
+  overflow: hidden;
+}
+
+.had-side-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 34px;
+  padding: 0 8px 4px;
+  color: rgb(38 38 38 / 0.55);
+}
+
+.had-logo {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+.had-side-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
+  color: rgb(38 38 38 / 0.88);
+  font-size: 13px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.had-side-row svg {
+  flex: none;
+  color: rgb(38 38 38 / 0.6);
+}
+
+button.had-side-row:hover,
+a.had-side-row:hover {
+  background: var(--a-soft);
+  color: var(--a-fg);
+}
+
+.had-side-note {
+  margin-left: auto;
+  color: var(--a-mute);
+  font-size: 10.5px;
+}
+
+.had-side-label {
+  margin-top: 14px;
+  padding: 0 8px 4px;
+  color: var(--a-mute);
+  font-size: 11.5px;
+}
+
+.had-side-label--row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.had-project {
+  font-weight: 500;
+}
+
+.had-thread-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px 0 32px;
+  border-radius: 8px;
+  color: rgb(38 38 38 / 0.72);
+  font-size: 12.5px;
+}
+
+.had-thread-row[data-active] {
+  background: rgb(38 38 38 / 0.06);
+  color: var(--a-fg);
+}
+
+.had-thread-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The chat card: white, with the app's rounded seam against the sidebar. */
+.had-main {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  border-top-left-radius: 14px;
+  background: #fff;
+  box-shadow:
+    -1px 0 0 var(--a-line),
+    0 -1px 0 var(--a-line);
+}
+
+/* ---------- new chat screen ---------- */
+
+.had-home {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  min-height: 0;
+  padding: 24px clamp(16px, 4vw, 40px);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+/* A fixed lead-in instead of centring, so the screen does not jump when suggestions open. */
+.had-home::before {
+  content: "";
+  flex: 0 1 132px;
+}
+
+.had-home > .had-composer,
+.had-home > .had-composer-foot,
+.had-home > .had-suggestions {
+  width: 100%;
+  max-width: 600px;
+}
+
+.had-headline {
+  margin: 0 0 2px;
+  color: var(--a-fg);
+  font-size: 26px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.had-modes {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgb(38 38 38 / 0.06);
+  box-shadow: inset 0 0 0 1px rgb(38 38 38 / 0.05);
+}
+
+.had-modes button {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 16px;
+  border-radius: 999px;
+  color: var(--a-mute);
+  font-size: 13px;
+  font-weight: 500;
+  transition:
+    color 200ms ease,
+    transform 160ms ease;
+}
+
+.had-modes button[aria-checked="true"] {
+  color: var(--a-fg);
+}
+
+.had-modes button:active {
+  transform: scale(0.97);
+}
+
+.had-mode-thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  border-radius: 999px;
+  background: #fff;
+  box-shadow:
+    0 0 0 0.5px rgb(15 23 42 / 0.06),
+    0 1px 2px rgb(15 23 42 / 0.1),
+    0 6px 16px -6px rgb(15 23 42 / 0.22);
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.had-modes[data-mode="code"] .had-mode-thumb {
+  transform: translateX(100%);
+}
+
+.had-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 600px;
+}
+
+.had-chips button {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: rgb(38 38 38 / 0.045);
+  box-shadow: inset 0 0 0 1px rgb(38 38 38 / 0.05);
+  color: rgb(38 38 38 / 0.8);
+  font-size: 13px;
+  animation: had-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    transform 150ms ease;
+}
+
+.had-chips button:hover {
+  background: rgb(38 38 38 / 0.08);
+  color: var(--a-fg);
+}
+
+.had-chips button[aria-pressed="true"] {
+  background: var(--a-fg);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+  color: #fff;
+}
+
+.had-chips button:active {
+  transform: scale(0.97);
+}
+
+.had-suggestions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.had-suggestions li {
+  max-width: 100%;
+  animation: had-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.had-suggestions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgb(38 38 38 / 0.04);
+  color: rgb(38 38 38 / 0.85);
+  font-size: 13px;
+  text-align: left;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.had-suggestions button span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.had-suggestions button svg {
+  flex: none;
+  color: var(--a-mute);
+  transition: transform 200ms ease;
+}
+
+.had-suggestions button:hover,
+.had-suggestions button[data-hover] {
+  background: rgb(38 38 38 / 0.08);
+  color: var(--a-fg);
+}
+
+.had-suggestions button:hover svg,
+.had-suggestions button[data-hover] svg {
+  color: var(--a-fg);
+  transform: translate(2px, -2px);
+}
+
+/* ---------- composer ---------- */
+
+.had-composer {
+  position: relative;
+  padding: 12px 10px 8px 14px;
+  border: 1px solid rgb(0 0 0 / 0.09);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.04),
+    0 10px 28px -14px rgb(0 0 0 / 0.16);
+}
+
+.had-composer textarea {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--a-fg);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+  outline: none;
+  resize: none;
+}
+
+.had-composer textarea::placeholder {
+  color: rgb(104 104 104 / 0.85);
+}
+
+.had-composer[data-preview] textarea {
+  color: var(--a-mute);
+}
+
+.had-composer-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.had-ghost {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  color: var(--a-mute);
+}
+
+.had-ring {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+}
+
+.had-ring svg {
+  width: 15px;
+  height: 15px;
+}
+
+.had-ring circle {
+  fill: none;
+  stroke: rgb(0 0 0 / 0.25);
+  stroke-width: 1.5;
+}
+
+.had-pop-wrap {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+}
+
+.had-model {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 8px;
+  color: var(--a-mute);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.had-model:hover,
+.had-model[aria-expanded="true"] {
+  background: var(--a-soft);
+}
+
+.had-model-name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--a-fg);
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+
+.had-model-effort {
+  flex: none;
+}
+
+.had-model svg {
+  flex: none;
+  opacity: 0.6;
+}
+
+.had-send {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-left: 2px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.12);
+  color: #fff;
+  transition:
+    background-color 150ms ease,
+    transform 150ms ease;
+}
+
+.had-send[data-ready] {
+  background: var(--a-fg);
+}
+
+.had-send:active {
+  transform: scale(0.94);
+}
+
+.had-composer-foot {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 6px;
+}
+
+.had-foot-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--a-mute);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.had-access {
+  height: 24px;
+  padding: 0 4px;
+  border-radius: 6px;
+}
+
+.had-access:hover {
+  background: var(--a-soft);
+}
+
+.had-access[data-kind="full"] {
+  color: var(--a-warn);
+}
+
+/* popovers */
+.had-pop {
+  position: absolute;
+  z-index: 20;
+  animation: had-pop 150ms ease-out both;
+}
+
+.had-pop--model {
+  right: 0;
+  bottom: calc(100% + 8px);
+}
+
+.had-pop--model .mp {
+  max-height: var(--pop-max, 520px);
+}
+
+.had-pop--model .mp-list {
+  flex: 1 1 auto;
+  min-height: 64px;
+  max-height: none;
+}
+
+.had-pop--access {
+  bottom: calc(100% + 6px);
+  left: 0;
+  width: 300px;
+  max-width: calc(100vw - 48px);
+  padding: 6px;
+  border: 1px solid rgb(0 0 0 / 0.08);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow:
+    0 16px 40px -12px rgb(20 18 30 / 0.22),
+    0 2px 6px -2px rgb(20 18 30 / 0.1);
+}
+
+.had-menu-title {
+  margin: 0;
+  padding: 6px 8px 4px;
+  color: var(--a-mute);
+  font-size: 11.5px;
+}
+
+.had-menu-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 8px;
+  border-radius: 8px;
+  text-align: left;
+}
+
+.had-menu-item:hover {
+  background: var(--a-soft);
+}
+
+.had-mi-icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--a-mute);
+}
+
+.had-menu-item[data-kind="full"] .had-mi-icon {
+  color: var(--a-warn);
+}
+
+.had-mi-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.had-mi-label {
+  color: var(--a-fg);
+  font-size: 13px;
+}
+
+.had-mi-desc {
+  color: var(--a-mute);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.had-mi-check {
+  flex: none;
+  margin-top: 3px;
+}
+
+/* ---------- a chat ---------- */
+
+.had-thread {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+}
+
+.had-log {
+  min-height: 0;
+  padding: 24px clamp(16px, 4vw, 40px) 12px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.had-log-inner,
+.had-dock > * {
+  max-width: 620px;
+  margin-inline: auto;
+}
+
+.had-log-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.had-user {
+  align-self: flex-end;
+  max-width: 82%;
+  margin: 0;
+  padding: 9px 14px;
+  border-radius: 18px;
+  background: #f1f1f0;
+  color: var(--a-fg);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.had-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  color: var(--a-mute);
+  font-size: 13px;
+  list-style: none;
+}
+
+.had-worked .had-steps {
+  margin: 2px 0 8px;
+}
+
+.had-working {
+  color: var(--a-mute);
+  animation: had-pulse 1.4s ease-in-out infinite;
+}
+
+.had-worked-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 0 8px;
+  color: rgb(104 104 104 / 0.85);
+  font-size: 13px;
+}
+
+.had-worked-btn:hover {
+  color: var(--a-fg);
+}
+
+.had-worked-btn svg {
+  transition: transform 200ms ease;
+}
+
+.had-worked-btn svg[data-open] {
+  transform: rotate(180deg);
+}
+
+.had-worked hr {
+  height: 1px;
+  margin: 0;
+  border: 0;
+  background: var(--a-line);
+}
+
+.had-answer {
+  margin: 0;
+  color: var(--a-fg);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.had-note {
+  color: var(--a-mute);
+}
+
+.had-edits {
+  overflow: hidden;
+  border: 1px solid rgb(0 0 0 / 0.08);
+  border-radius: 10px;
+}
+
+.had-edits-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  background: rgb(0 0 0 / 0.022);
+  color: var(--a-mute);
+}
+
+.had-edits-title {
+  display: flex;
+  flex-direction: column;
+  color: var(--a-fg);
+  font-size: 13px;
+}
+
+.had-edits-undo {
+  margin-left: auto;
+  color: var(--a-mute);
+  font-size: 12px;
+}
+
+.had-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-top: 1px solid rgb(0 0 0 / 0.06);
+  font-size: 13px;
+}
+
+.had-file-path {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.had-file .had-diffstat {
+  margin-left: auto;
+}
+
+.had-diffstat {
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.had-diffstat ins {
+  color: #16a34a;
+  text-decoration: none;
+}
+
+.had-diffstat del {
+  color: #dc2626;
+  text-decoration: none;
+}
+
+.had-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 clamp(16px, 4vw, 40px) 14px;
+}
+
+.had-dock > * {
+  width: 100%;
+}
+
+.had-changes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: -9px;
+  padding: 7px 12px 15px;
+  border: 1px solid rgb(0 0 0 / 0.08);
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  background: #fafafa;
+  color: var(--a-fg);
+  font-size: 12.5px;
+}
+
+.had-changes svg {
+  color: var(--a-mute);
+}
+
+.had-review {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--a-fg);
+  color: #fff;
+  font-size: 12px;
+}
+
+/* ---------- motion ---------- */
+
+.had-in {
+  animation: had-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.had-spin {
+  flex: none;
+  animation: had-spin 0.9s linear infinite;
+}
+
+@keyframes had-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes had-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@keyframes had-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes had-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .had-in,
+  .had-chips button,
+  .had-suggestions li,
+  .had-pop,
+  .had-working {
+    animation: none;
+  }
+  .had-mode-thumb {
+    transition: none;
+  }
+}
+
+/* ---------- smaller windows ---------- */
+
+@media (max-width: 900px) {
+  .had {
+    grid-template-columns: 48px minmax(0, 1fr);
+  }
+  .had-side {
+    display: none;
+  }
+  .had-bar {
+    grid-template-columns: 150px minmax(0, 1fr) auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .had {
+    grid-template-columns: minmax(0, 1fr);
+    aspect-ratio: auto;
+    height: 560px;
+  }
+  .had-rail,
+  .had-bar-right,
+  .had-bar-left svg,
+  .had-tabs a.had-tab {
+    display: none;
+  }
+  .had-bar {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px;
+  }
+  .had-main {
+    border-top-left-radius: 0;
+    box-shadow: 0 -1px 0 var(--a-line);
+  }
+  .had-home::before {
+    flex-basis: 20px;
+  }
+  .had-headline {
+    font-size: 21px;
+  }
+  /* The model panel spans the composer, so it never leaves the window. */
+  .had-pop-wrap--model {
+    position: static;
+  }
+  .had-pop--model {
+    left: 0;
+  }
+  .had-pop--model .mp {
+    width: 100%;
+  }
+  .had-chips {
+    gap: 6px;
+  }
+  .had-chips button {
+    height: 30px;
+    padding: 0 12px;
+    font-size: 12.5px;
+  }
+  .had-ring,
+  .had-mic {
+    display: none;
+  }
+  /* Only the model name may shorten; the access menu keeps its icon and a spoken label. */
+  .had-access-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

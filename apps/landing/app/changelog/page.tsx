@@ -3,7 +3,7 @@ import { fetchChangelogReleases } from "../lib/githubReleases";
 import { ChangelogDoc } from "./ChangelogDoc";
 
 export const viewport: Viewport = {
-  themeColor: "#ffffff",
+  themeColor: "#f7f7f4",
 };
 
 export const metadata: Metadata = {

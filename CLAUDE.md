@@ -78,8 +78,11 @@ When the user says "ship it" (optionally "ship it minor|major|rc"):
 
 1. Write user-facing release notes to a scratch file from the commits since the last `v*` tag.
    Group as `### Added` / `### Fixed` / `### Changed`, skip internal churn, never invent changes.
-2. Run `bun run ship [minor|major|rc] --notes-file <path>` (default bump is patch). Add `--dry-run`
-   first to show the computed version.
+   Then write the same notes in Simplified Chinese to a second file, grouped as `### 新增` /
+   `### 修复` / `### 变更`, naming features the way the app's Chinese UI does
+   (`apps/web/src/i18n/locales/zh-Hans.json`). The Chinese changelog on slcor.com shows these.
+2. Run `bun run ship [minor|major|rc] --notes-file <path> --notes-zh-file <path>` (default bump is
+   patch). Add `--dry-run` first to show the computed version.
 3. The script fails closed: clean tree, on `main`, synced with `origin/main`, `main` protected, a
    successful full Desktop CI run for that exact commit, and an unused version newer than every live
    feed. Fix the cause of a refusal; never bypass it.
@@ -88,7 +91,8 @@ When the user says "ship it" (optionally "ship it minor|major|rc"):
    draft rather than a partial updater feed.
 
 The annotated tag message becomes the published release body, so the notes you write in step 1 are
-what users read. The landing page resolves the newest release automatically; it needs no edit.
+what users read: the English notes, then the Chinese under `## 中文`. The landing page resolves the
+newest release and shows the notes in the visitor's language automatically; it needs no edit.
 
 ### Hard rules — these are not suggestions
 
