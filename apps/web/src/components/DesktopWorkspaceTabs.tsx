@@ -1,11 +1,19 @@
-import type { ProviderKind } from "@djl/contracts";
+import { PROVIDER_DISPLAY_NAMES, type ProviderKind } from "@djl/contracts";
 import { useLocation } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CentralIcon } from "~/lib/central-icons";
 import { ProviderIcon } from "./ProviderIcon";
+import { StackedProviderIcon } from "./StackedProviderIcon";
 
-type WorkspaceTab = { path: string; href: string; title: string; provider: ProviderKind | null };
+type WorkspaceTab = {
+  path: string;
+  href: string;
+  title: string;
+  provider: ProviderKind | null;
+  /** The provider a chat switched from in place, stacked behind the current logo. */
+  previousProvider?: ProviderKind | null;
+};
 
 // Set when the next navigation should take over the current tab instead of opening another,
 // e.g. the new-chat Work / Code switch, which swaps one empty draft for another. It expires
@@ -36,6 +44,17 @@ export function nextWorkspaceTabs(
 function TabIcon({ tab }: { tab: WorkspaceTab }) {
   if (tab.path === "/settings") return <CentralIcon name="settings-gear-1" className="size-4" />;
   // Keyed by provider so the chat icon swaps to the provider logo with a short settle.
+  if (tab.provider && tab.previousProvider && tab.previousProvider !== tab.provider) {
+    return (
+      <span
+        key={`${tab.previousProvider}:${tab.provider}`}
+        className="djl-desktop-tab-icon"
+        title={`${PROVIDER_DISPLAY_NAMES[tab.previousProvider]} → ${PROVIDER_DISPLAY_NAMES[tab.provider]}`}
+      >
+        <StackedProviderIcon current={tab.provider} previous={tab.previousProvider} />
+      </span>
+    );
+  }
   return (
     <span key={tab.provider ?? "chat"} className="djl-desktop-tab-icon">
       <ProviderIcon
@@ -50,6 +69,7 @@ function TabIcon({ tab }: { tab: WorkspaceTab }) {
 export function DesktopWorkspaceTabs(props: {
   title: string;
   provider?: ProviderKind | null;
+  previousProvider?: ProviderKind | null;
   /** The route is an unsent draft chat: it gets no tab until its first message is sent. */
   isDraft?: boolean;
   onNewChat: () => void;
@@ -86,9 +106,17 @@ export function DesktopWorkspaceTabs(props: {
       href: location.href,
       title: props.title,
       provider: props.provider ?? null,
+      previousProvider: props.previousProvider ?? null,
     };
     setTabs((current) => nextWorkspaceTabs(current, next, replacePath));
-  }, [location.pathname, location.href, props.title, props.provider, props.isDraft]);
+  }, [
+    location.pathname,
+    location.href,
+    props.title,
+    props.provider,
+    props.previousProvider,
+    props.isDraft,
+  ]);
 
   useEffect(() => {
     activeTabRef.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -103,6 +131,7 @@ export function DesktopWorkspaceTabs(props: {
             href: location.href,
             title: props.title,
             provider: props.provider ?? null,
+            previousProvider: props.previousProvider ?? null,
           },
         ];
 

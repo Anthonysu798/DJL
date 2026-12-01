@@ -97,7 +97,6 @@
     },
     "commandMenu": {
       "browseFolders": "Parcourir les dossiers",
-      "continueTask": "Poursuivez cette tâche là où l’agent précédent s’est arrêté.",
       "continueWithContext": "Reprendre le contexte",
       "files": "Fichiers",
       "fork": {
@@ -123,9 +122,6 @@
         "subagents": "Sous-agents",
         "suggestedSkills": "Pour {{provider}}"
       },
-      "handoffReady": "Agent prêt",
-      "handoffReadyDescription": "La conversation, les notes et le brouillon sont conservés. Envoyez votre prochaine instruction pour continuer.",
-      "handoffWait": "Terminez le tour en cours avant le transfert",
       "loadingCommands": "Chargement des commandes...",
       "loadingSkills": "Chargement des compétences...",
       "mcpServerDescription": "Serveur MCP {{plugin}}",
@@ -582,7 +578,7 @@
     },
     "handoff": {
       "actionCreate": "Créer un fil de retrait",
-      "actionExisting": "Retirez le fil"
+      "actionExisting": "Continuer avec un autre agent"
     },
     "header": {
       "changeThread": "Changer le fil",
@@ -594,7 +590,7 @@
       "expandChat": "Étendre ce chat",
       "gitRepositoryRequired": "Dépôt Git requis",
       "handoff": "Transférer",
-      "handoffTo": "Transférer vers {{provider}}",
+      "handoffTo": "Continuer avec {{provider}}",
       "history": "Historique des discussions",
       "new": "Nouveau",
       "newChat": "Nouvelle discussion",
@@ -1920,6 +1916,15 @@
       "switched": "Passé à {{to}} : {{from}} a atteint sa limite d'utilisation.",
       "resets": "Elle se réinitialise à {{time}}.",
       "mainAccount": "compte principal"
+    },
+    "providerHandoff": {
+      "divider": "Passage de contexte",
+      "ariaLabel": "Passage de contexte de {{from}} à {{to}}",
+      "pending": "Votre prochain message transmet la conversation",
+      "keep": "Garder {{provider}}",
+      "busy": "Terminez le tour en cours avant de changer d'agent",
+      "tooLong": "Raccourcissez ce message pour laisser de la place à la conversation précédente",
+      "currentTab": "{{provider}} (cette discussion)"
     }
   },
   "common": {
@@ -5170,7 +5175,7 @@
         "copyPath": "Copier le chemin",
         "copyThreadId": "Copier le fil ID",
         "deleteCount": "Supprimer ({{count}})",
-        "handoffTo": "Déplacement vers {{provider}}",
+        "handoffTo": "Continuer avec {{provider}}",
         "markUnread": "Marquer non lu",
         "markUnreadCount": "Marquer non lu ({{count}})",
         "openPathInTerminal": "Ouvrir le sentier dans le terminal",

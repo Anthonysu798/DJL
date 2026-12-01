@@ -19,6 +19,7 @@ import type {
   ProviderForkThreadResult,
   ProviderRuntimeEvent,
   ProviderSession,
+  ProviderStartOptions,
   ServerRecord,
 } from "@djl/contracts";
 import {
@@ -5098,77 +5099,175 @@ describe("ProviderCommandReactor", () => {
     });
   });
 
-  it("rejects provider changes after a thread is already bound to a session provider", async () => {
-    const harness = await createHarness();
-    const now = new Date().toISOString();
-
-    await Effect.runPromise(
-      harness.engine.dispatch({
-        type: "thread.turn.start",
-        commandId: CommandId.makeUnsafe("cmd-turn-start-provider-switch-1"),
-        threadId: ThreadId.makeUnsafe("thread-1"),
-        message: {
-          messageId: asMessageId("user-message-provider-switch-1"),
-          role: "user",
-          text: "first",
-          attachments: [],
-        },
-        interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
-        runtimeMode: "approval-required",
-        createdAt: now,
-      }),
-    );
-
-    await waitFor(() => harness.startSession.mock.calls.length === 1);
-    await waitFor(() => harness.sendTurn.mock.calls.length === 1);
-
-    await Effect.runPromise(
-      harness.engine.dispatch({
-        type: "thread.turn.start",
-        commandId: CommandId.makeUnsafe("cmd-turn-start-provider-switch-2"),
-        threadId: ThreadId.makeUnsafe("thread-1"),
-        message: {
-          messageId: asMessageId("user-message-provider-switch-2"),
-          role: "user",
-          text: "second",
-          attachments: [],
-        },
-        modelSelection: {
-          provider: "claudeAgent",
-          model: "claude-opus-4-6",
-        },
-        interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
-        runtimeMode: "approval-required",
-        createdAt: now,
-      }),
-    );
-
-    await waitFor(async () => {
-      const readModel = await Effect.runPromise(harness.engine.getReadModel());
-      const thread = readModel.threads.find(
+  describe("in-thread provider switch", () => {
+    const claude: ModelSelection = { provider: "claudeAgent", model: "claude-opus-4-6" };
+    const codex: ModelSelection = { provider: "codex", model: "gpt-5-codex" };
+    const readThread = async (harness: Awaited<ReturnType<typeof createHarness>>) =>
+      (await Effect.runPromise(harness.engine.getReadModel())).threads.find(
         (entry) => entry.id === ThreadId.makeUnsafe("thread-1"),
       );
-      return (
-        thread?.activities.some((activity) => activity.kind === "provider.turn.start.failed") ??
-        false
+    const send = (
+      harness: Awaited<ReturnType<typeof createHarness>>,
+      id: string,
+      text: string,
+      options: {
+        readonly modelSelection?: ModelSelection;
+        readonly providerOptions?: ProviderStartOptions;
+      } = {},
+    ) =>
+      Effect.runPromise(
+        harness.engine.dispatch({
+          type: "thread.turn.start",
+          commandId: CommandId.makeUnsafe(`cmd-switch-${id}`),
+          threadId: ThreadId.makeUnsafe("thread-1"),
+          message: { messageId: asMessageId(`switch-${id}`), role: "user", text, attachments: [] },
+          ...(options.modelSelection ? { modelSelection: options.modelSelection } : {}),
+          ...(options.providerOptions ? { providerOptions: options.providerOptions } : {}),
+          interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
+          runtimeMode: "approval-required",
+          createdAt: new Date().toISOString(),
+        }),
       );
+    const sentInput = (harness: Awaited<ReturnType<typeof createHarness>>, index: number) =>
+      (harness.sendTurn.mock.calls[index]?.[0] as { input?: string } | undefined)?.input ?? "";
+
+    it("switches provider in place: stops old session, starts new without resume, sends handoff_context with archive, marks completed", async () => {
+      const harness = await createHarness();
+      await send(harness, "1", "FIRST CODEX QUESTION");
+      await waitFor(() => harness.sendTurn.mock.calls.length === 1);
+
+      await send(harness, "2", "What was my first message?", { modelSelection: claude });
+      await waitFor(() => harness.sendTurn.mock.calls.length === 2);
+
+      expect(harness.stopSession.mock.calls.length).toBe(1);
+      expect(harness.startSession.mock.calls.length).toBe(2);
+      const started = harness.startSession.mock.calls[1]?.[1] as {
+        provider?: string;
+        resumeCursor?: unknown;
+        modelSelection?: ModelSelection;
+      };
+      expect(started.provider).toBe("claudeAgent");
+      expect(started.modelSelection).toEqual(claude);
+      expect(started.resumeCursor).toBeUndefined();
+
+      const input = sentInput(harness, 1);
+      expect(input).toContain("<handoff_context>");
+      expect(input).toContain("FIRST CODEX QUESTION");
+      expect(input).toContain("What was my first message?");
+      expect(input).toContain("Codex (GPT-5 Codex)");
+      const archiveMatch = input.match(/Full saved context \(JSON\): ("[^\n]+")/);
+      expect(archiveMatch).not.toBeNull();
+      const archive = JSON.parse(fs.readFileSync(JSON.parse(archiveMatch![1]!), "utf8"));
+      expect(archive.messages.map((message: { text: string }) => message.text)).toEqual([
+        "FIRST CODEX QUESTION",
+      ]);
+
+      await waitFor(
+        async () => (await readThread(harness))?.handoff?.bootstrapStatus === "completed",
+      );
+      const thread = await readThread(harness);
+      expect(thread?.handoff).toMatchObject({ mode: "in-place", sourceProvider: "codex" });
+      expect(thread?.session?.providerName).toBe("claudeAgent");
+
+      // The next turn on Claude carries no handoff context.
+      await send(harness, "3", "Thanks");
+      await waitFor(() => harness.sendTurn.mock.calls.length === 3);
+      expect(sentInput(harness, 2)).not.toContain("<handoff_context>");
     });
 
-    expect(harness.startSession.mock.calls.length).toBe(1);
-    expect(harness.sendTurn.mock.calls.length).toBe(1);
-    expect(harness.stopSession.mock.calls.length).toBe(0);
+    it("switches back and forth, starting a fresh provider session each time", async () => {
+      const harness = await createHarness();
+      await send(harness, "1", "FIRST");
+      await waitFor(() => harness.sendTurn.mock.calls.length === 1);
+      await send(harness, "2", "SECOND ON CLAUDE", { modelSelection: claude });
+      await waitFor(() => harness.sendTurn.mock.calls.length === 2);
+      await waitFor(
+        async () => (await readThread(harness))?.handoff?.bootstrapStatus === "completed",
+      );
+      await send(harness, "3", "THIRD BACK ON CODEX", { modelSelection: codex });
+      await waitFor(() => harness.sendTurn.mock.calls.length === 3);
 
-    const readModel = await Effect.runPromise(harness.engine.getReadModel());
-    const thread = readModel.threads.find((entry) => entry.id === ThreadId.makeUnsafe("thread-1"));
-    expect(thread?.session?.threadId).toBe("thread-1");
-    expect(thread?.session?.providerName).toBe("codex");
-    expect(thread?.session?.runtimeMode).toBe("approval-required");
-    expect(
-      thread?.activities.find((activity) => activity.kind === "provider.turn.start.failed"),
-    ).toMatchObject({
-      payload: {
-        detail: expect.stringContaining("cannot switch to 'claudeAgent'"),
-      },
+      expect(harness.stopSession.mock.calls.length).toBe(2);
+      const starts = harness.startSession.mock.calls.map(
+        (call) => call[1] as { provider?: string; resumeCursor?: unknown },
+      );
+      expect(starts.map((start) => start.provider)).toEqual(["codex", "claudeAgent", "codex"]);
+      expect(starts[2]?.resumeCursor).toBeUndefined();
+      const input = sentInput(harness, 2);
+      expect(input).toContain("<handoff_context>");
+      expect(input).toContain("FIRST");
+      expect(input).toContain("SECOND ON CLAUDE");
+      expect(input).toContain("Claude");
+      const thread = await readThread(harness);
+      expect(thread?.handoff?.sourceProvider).toBe("claudeAgent");
+      expect(
+        thread?.activities.filter((activity) => activity.kind === "provider.handoff"),
+      ).toHaveLength(2);
+    });
+
+    it("sends one handoff context when the switch also changes account", async () => {
+      const harness = await createHarness();
+      await send(harness, "1", "FIRST", {
+        providerOptions: { codex: { cliAccountId: "personal" } },
+      });
+      await waitFor(() => harness.sendTurn.mock.calls.length === 1);
+      await send(harness, "2", "ON CLAUDE WORK", {
+        modelSelection: claude,
+        providerOptions: { claudeAgent: { cliAccountId: "work" } },
+      });
+      await waitFor(() => harness.sendTurn.mock.calls.length === 2);
+      const input = sentInput(harness, 1);
+      expect(input).toContain("<handoff_context>");
+      expect(input).not.toContain("<thread_context>");
+      await waitFor(
+        async () => (await readThread(harness))?.handoff?.bootstrapStatus === "completed",
+      );
+      await send(harness, "3", "AGAIN", {
+        providerOptions: { claudeAgent: { cliAccountId: "work" } },
+      });
+      await waitFor(() => harness.sendTurn.mock.calls.length === 3);
+      expect(sentInput(harness, 2)).not.toContain("_context>");
+    });
+
+    it("asks to shorten a message that leaves no room for the handoff context", async () => {
+      const harness = await createHarness();
+      await send(harness, "1", "FIRST");
+      await waitFor(() => harness.sendTurn.mock.calls.length === 1);
+      await send(harness, "2", "x".repeat(119_000), { modelSelection: claude });
+      await waitFor(async () =>
+        Boolean(
+          (await readThread(harness))?.activities.some(
+            (activity) => activity.kind === "provider.turn.start.failed",
+          ),
+        ),
+      );
+      expect(harness.sendTurn.mock.calls.length).toBe(1);
+      const failure = (await readThread(harness))?.activities.find(
+        (activity) => activity.kind === "provider.turn.start.failed",
+      );
+      expect(JSON.stringify(failure?.payload)).toContain("Shorten this message");
+      // The switch's metadata update stopped Codex but never started Claude; the rejected
+      // turn did not start it either.
+      expect(harness.stopSession.mock.calls.length).toBe(1);
+      expect(
+        harness.startSession.mock.calls.map((call) => (call[1] as { provider?: string }).provider),
+      ).toEqual(["codex"]);
+    });
+
+    it("leaves the session alone for metadata updates that keep the provider", async () => {
+      const harness = await createHarness();
+      await send(harness, "1", "FIRST");
+      await waitFor(() => harness.sendTurn.mock.calls.length === 1);
+      await Effect.runPromise(
+        harness.engine.dispatch({
+          type: "thread.meta.update",
+          commandId: CommandId.makeUnsafe("cmd-switch-meta-same"),
+          threadId: ThreadId.makeUnsafe("thread-1"),
+          modelSelection: { provider: "codex", model: "gpt-5.2" },
+        }),
+      );
+      await harness.drain();
+      expect(harness.stopSession.mock.calls.length).toBe(0);
     });
   });
 

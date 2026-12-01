@@ -30,6 +30,9 @@ import {
   ThreadTurnStartRequestedPayload,
   DispatchResult,
   OrchestrationSubscribeDomainEventsInput,
+  PROVIDER_HANDOFF_ACTIVITY_KIND,
+  ProviderHandoffActivityPayload,
+  ThreadHandoff,
 } from "./orchestration";
 import { STREAMING_UPLOAD_MAX_FILE_BYTES, STREAMING_UPLOAD_MAX_TOTAL_BYTES } from "./document";
 
@@ -1057,5 +1060,48 @@ it.effect("preserves user-input answer values through the RPC JSON codec", () =>
         skipped: null,
       },
     );
+  }),
+);
+
+it.effect("decodes legacy thread handoffs as new-thread handoffs", () =>
+  Effect.gen(function* () {
+    const decoded = yield* Schema.decodeUnknownEffect(ThreadHandoff)({
+      sourceThreadId: "thread-source",
+      sourceProvider: "codex",
+      importedAt: "2026-12-01T00:00:00.000Z",
+      bootstrapStatus: "completed",
+    });
+    assert.equal(decoded.mode, "new-thread");
+    assert.equal(decoded.sourceModelSelection, undefined);
+    assert.equal(decoded.switchId, undefined);
+  }),
+);
+
+it.effect("decodes in-place provider switches with the previous model", () =>
+  Effect.gen(function* () {
+    const decoded = yield* Schema.decodeUnknownEffect(ThreadHandoff)({
+      sourceThreadId: "thread-1",
+      sourceProvider: "codex",
+      sourceModelSelection: { provider: "codex", model: "gpt-5-codex" },
+      importedAt: "2026-12-01T00:00:00.000Z",
+      bootstrapStatus: "pending",
+      mode: "in-place",
+      switchId: "switch-1",
+    });
+    assert.equal(decoded.mode, "in-place");
+    assert.deepEqual(decoded.sourceModelSelection, { provider: "codex", model: "gpt-5-codex" });
+    assert.equal(decoded.switchId, "switch-1");
+  }),
+);
+
+it.effect("decodes provider handoff divider payloads", () =>
+  Effect.gen(function* () {
+    const decoded = yield* Schema.decodeUnknownEffect(ProviderHandoffActivityPayload)({
+      from: { provider: "codex", model: "gpt-5-codex" },
+      to: { provider: "claudeAgent", model: "claude-opus-4-6" },
+      messageId: "message-1",
+    });
+    assert.equal(decoded.to.provider, "claudeAgent");
+    assert.equal(PROVIDER_HANDOFF_ACTIVITY_KIND, "provider.handoff");
   }),
 );
