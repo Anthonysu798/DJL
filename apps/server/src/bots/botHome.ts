@@ -18,7 +18,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, sep } from "node:path";
+import { dirname, join, sep } from "node:path";
 
 import {
   BOT_OUTPUTS_MAX,
@@ -144,27 +144,39 @@ export async function writeBotHome(
   }
 }
 
-export async function readBotHome(homePath: string): Promise<{ soul: string; memory: string }> {
+export async function readBotHome(
+  homePath: string,
+  historyRepo?: string,
+): Promise<{ soul: string; memory: string }> {
   // The bot edits MEMORY.md itself during chats; opening its memory saves that version.
-  await snapshotBotMemory(homePath);
+  if (historyRepo) await snapshotBotMemory(homePath, historyRepo);
   const soul = await readOrEmpty(join(homePath, "SOUL.md"));
   const memory = await readOrEmpty(join(homePath, "MEMORY.md"));
   return { soul: soul.trimEnd(), memory };
 }
 
-export async function writeBotMemory(homePath: string, memory: string): Promise<void> {
+export async function writeBotMemory(
+  homePath: string,
+  memory: string,
+  historyRepo?: string,
+): Promise<void> {
   await mkdir(homePath, { recursive: true });
   // Save the bot's own latest edits before the owner's version replaces them.
-  await snapshotBotMemory(homePath);
+  if (historyRepo) await snapshotBotMemory(homePath, historyRepo);
   await writeAtomically(join(homePath, "MEMORY.md"), memory);
-  await snapshotBotMemory(homePath);
+  if (historyRepo) await snapshotBotMemory(homePath, historyRepo);
 }
 
-// Memory history: the home is its own git repository (made when the bot is created). The bot
-// can write anything in its home, .git/config included, so DJL's own git calls must never run
-// what that config names. Every call ignores system and global config, pins the repository to
-// <home>/.git, overrides the exec-capable keys, and is refused outright when the repository
-// config mentions a key these overrides cannot cover.
+// Memory history lives in a bare repository the server owns, outside the bot's home. The bot can
+// write anything in its home (its own .git included), so DJL never runs git there for memory:
+// it reads MEMORY.md itself and writes objects with plumbing commands into the private repo.
+// System and global config, system attributes and inherited GIT_* variables are all ignored.
+
+/** `<stateDir>/bot-memory/<botId>.git`: the bot's memory history, kept out of its home. */
+export function botMemoryRepoPath(stateDir: string, botId: BotId): string {
+  return join(stateDir, "bot-memory", `${botId}.git`);
+}
+
 const GIT_CONFIG = [
   "-c",
   "user.name=DJL",
@@ -175,24 +187,11 @@ const GIT_CONFIG = [
   "-c",
   "core.hooksPath=/dev/null",
   "-c",
-  "core.fsmonitor=false",
-  "-c",
-  "core.untrackedCache=false",
-  "-c",
-  "diff.external=",
-  "-c",
-  "core.pager=cat",
-  "-c",
-  "core.sshCommand=",
-  "-c",
-  "protocol.allow=never",
-  "-c",
-  "status.showUntrackedFiles=normal",
+  "init.defaultBranch=main",
 ];
-/** Repository config that mentions any of these is refused (case-insensitive). */
-const UNSAFE_CONFIG =
-  /include|filter|fsmonitor|sshcommand|pager|textconv|external|hookspath|alias|command/i;
 const MEMORY_FILE = "MEMORY.md";
+const MEMORY_REF = "refs/heads/main";
+const NO_COMMIT = "0".repeat(40);
 const COMMIT_REF = /^[0-9a-f]{7,40}$/;
 const RESTORE_FAILED =
   "That version of memory could not be restored. Pick another version or refresh the history.";
@@ -209,9 +208,9 @@ function emptyConfigPath(): string {
   return emptyGlobalConfig;
 }
 
-function gitEnv(homePath: string): NodeJS.ProcessEnv {
+function gitEnv(): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {};
-  // Inherited GIT_* variables (GIT_CONFIG_PARAMETERS, GIT_DIR, ...) could add config or move the repo.
+  // Inherited GIT_* variables (GIT_CONFIG_PARAMETERS, GIT_DIR, GIT_AUTHOR_*, ...) are dropped.
   for (const [key, value] of Object.entries(process.env)) {
     if (!key.toUpperCase().startsWith("GIT_")) env[key] = value;
   }
@@ -219,85 +218,99 @@ function gitEnv(homePath: string): NodeJS.ProcessEnv {
     ...env,
     GIT_CONFIG_NOSYSTEM: "1",
     GIT_CONFIG_GLOBAL: emptyConfigPath(),
-    GIT_DIR: join(homePath, ".git"),
-    GIT_WORK_TREE: homePath,
+    GIT_ATTR_NOSYSTEM: "1",
+    GIT_TERMINAL_PROMPT: "0",
   };
 }
 
+/** Runs git against the private repository only; cwd is never inside the bot home. */
 function runGit(
-  homePath: string,
+  repo: string,
   args: readonly string[],
+  input?: string,
 ): Promise<{ readonly ok: boolean; readonly stdout: string }> {
   return new Promise((resolve) => {
-    execFile(
+    const child = execFile(
       "git",
-      [...GIT_CONFIG, ...args],
-      { cwd: homePath, env: gitEnv(homePath), timeout: 10_000, maxBuffer: 8 * 1024 * 1024 },
+      [`--git-dir=${repo}`, ...GIT_CONFIG, ...args],
+      { cwd: dirname(repo), env: gitEnv(), timeout: 10_000, maxBuffer: 8 * 1024 * 1024 },
       (error, stdout) => resolve({ ok: !error, stdout: String(stdout) }),
     );
+    child.stdin?.on("error", () => {});
+    child.stdin?.end(input ?? "");
   });
 }
 
-/**
- * True only for the home's own repository: `.git` is a real folder (not a link or a gitfile that
- * points elsewhere) and its config names nothing that could run a program.
- */
-async function hasSafeRepository(homePath: string): Promise<boolean> {
+async function ensureRepo(repo: string): Promise<boolean> {
+  if (existsSync(join(repo, "HEAD"))) return true;
   try {
-    const gitDir = join(homePath, ".git");
-    const info = await lstat(gitDir);
-    if (!info.isDirectory() || info.isSymbolicLink()) return false;
-    const config = await readOrEmpty(join(gitDir, "config"));
-    return !UNSAFE_CONFIG.test(config);
+    await mkdir(dirname(repo), { recursive: true });
   } catch {
     return false;
   }
+  return (await runGit(repo, ["init", "--bare", "-q"])).ok;
 }
 
-/** Commits MEMORY.md when it differs from HEAD. Never throws: history is a convenience. */
-export async function snapshotBotMemory(homePath: string): Promise<void> {
+/** Saves MEMORY.md as a new version when it differs from the last one. Never throws (RF4). */
+export async function snapshotBotMemory(homePath: string, historyRepo: string): Promise<void> {
   try {
-    if (!existsSync(join(homePath, MEMORY_FILE)) || !(await hasSafeRepository(homePath))) return;
-    const status = await runGit(homePath, [
-      "status",
-      "--porcelain",
-      "--untracked-files=normal",
-      "--",
-      MEMORY_FILE,
-    ]);
-    if (!status.ok || status.stdout.trim() === "") return;
-    const added = await runGit(homePath, ["add", "--", MEMORY_FILE]);
-    if (!added.ok) return;
-    await runGit(homePath, [
-      "commit",
-      "--no-verify",
-      "-q",
+    let memory: string;
+    try {
+      memory = await readFile(join(homePath, MEMORY_FILE), "utf8");
+    } catch {
+      return;
+    }
+    if (!(await ensureRepo(historyRepo))) return;
+    const head = await runGit(historyRepo, ["rev-parse", "--verify", "-q", MEMORY_REF]);
+    const parent = head.ok ? head.stdout.trim() : null;
+    if (parent) {
+      const previous = await runGit(historyRepo, ["cat-file", "blob", `${parent}:${MEMORY_FILE}`]);
+      if (previous.ok && previous.stdout === memory) return;
+    }
+    const blob = await runGit(historyRepo, ["hash-object", "-w", "--stdin"], memory);
+    if (!blob.ok) return;
+    const tree = await runGit(
+      historyRepo,
+      ["mktree"],
+      `100644 blob ${blob.stdout.trim()}\t${MEMORY_FILE}\n`,
+    );
+    if (!tree.ok) return;
+    const commit = await runGit(historyRepo, [
+      "commit-tree",
+      tree.stdout.trim(),
+      ...(parent ? ["-p", parent] : []),
       "-m",
       `memory: ${new Date().toISOString()}`,
-      "--",
-      MEMORY_FILE,
+    ]);
+    if (!commit.ok) return;
+    // Compare-and-swap: a snapshot that raced another one simply does not land.
+    await runGit(historyRepo, [
+      "update-ref",
+      MEMORY_REF,
+      commit.stdout.trim(),
+      parent ?? NO_COMMIT,
     ]);
   } catch {
-    // RF4: a home without git, or a git that fails, still reads and saves memory.
+    // RF4: a missing or failing git still reads and saves memory.
   }
 }
 
-/** Saved versions of MEMORY.md, newest first. Empty when the home has no history. */
+/** Saved versions of MEMORY.md, newest first. Empty when there is no history yet. */
 export async function listBotMemoryHistory(
-  homePath: string,
+  historyRepo: string,
   limit = 50,
 ): Promise<BotMemoryEntry[]> {
   try {
-    if (!(await hasSafeRepository(homePath))) return [];
-    const log = await runGit(homePath, [
+    if (!existsSync(join(historyRepo, "HEAD"))) return [];
+    const log = await runGit(historyRepo, [
       "log",
       "--no-ext-diff",
       "--no-textconv",
       `-n${limit}`,
       "--format=%H%x09%cI",
       "--numstat",
+      MEMORY_REF,
       "--",
-      MEMORY_FILE,
     ]);
     if (!log.ok) return [];
     const entries: BotMemoryEntry[] = [];
@@ -327,19 +340,18 @@ export async function listBotMemoryHistory(
 }
 
 /** Writes a saved version of MEMORY.md back, saves it as the newest version and returns it. */
-export async function restoreBotMemory(homePath: string, ref: string): Promise<string> {
+export async function restoreBotMemory(
+  homePath: string,
+  historyRepo: string,
+  ref: string,
+): Promise<string> {
   // A commit hash only, so the ref can never be an option, a branch or a range.
-  if (!COMMIT_REF.test(ref) || !(await hasSafeRepository(homePath))) {
+  if (!COMMIT_REF.test(ref) || !existsSync(join(historyRepo, "HEAD"))) {
     throw new Error(RESTORE_FAILED);
   }
-  const shown = await runGit(homePath, [
-    "show",
-    "--no-ext-diff",
-    "--no-textconv",
-    `${ref}:${MEMORY_FILE}`,
-  ]);
+  const shown = await runGit(historyRepo, ["cat-file", "blob", `${ref}:${MEMORY_FILE}`]);
   if (!shown.ok) throw new Error(RESTORE_FAILED);
-  await writeBotMemory(homePath, shown.stdout);
+  await writeBotMemory(homePath, shown.stdout, historyRepo);
   return shown.stdout;
 }
 

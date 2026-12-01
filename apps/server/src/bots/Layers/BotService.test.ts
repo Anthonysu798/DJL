@@ -13,6 +13,8 @@ import * as os from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { execFileSync } from "node:child_process";
+
 import { ServerConfig } from "../../config";
 import { OrchestrationEngineService } from "../../orchestration/Services/OrchestrationEngine";
 import { BotRepositoryLive } from "../../persistence/Layers/BotRepository.ts";
@@ -489,7 +491,7 @@ describe("BotService", () => {
   });
 
   it.skipIf(process.platform === "win32")(
-    "memoryHistory and restoreMemory go through the home's git history",
+    "memoryHistory and restoreMemory use the bot's private history repository",
     async () => {
       const { history, restored, after } = await run(
         Effect.gen(function* () {
@@ -556,4 +558,30 @@ describe("BotService", () => {
     expect(exported.text).toContain("voice-rate: 1.25\n");
     expect(exported.text).not.toMatch(/Samantha|website|server-lab|autoRead|auto-read/);
   });
+
+  it.skipIf(process.platform === "win32")(
+    "deleting a bot leaves no stray repository writes in the home",
+    async () => {
+      const bot = await run(
+        Effect.gen(function* () {
+          const service = yield* BotService;
+          const bot = yield* service.create(valid);
+          yield* service.writeMemory({ botId: bot.id, memory: "first\n" });
+          yield* service.writeMemory({ botId: bot.id, memory: "second\n" });
+          const { entries } = yield* service.memoryHistory({ botId: bot.id });
+          yield* service.restoreMemory({ botId: bot.id, ref: entries[1]!.ref });
+          yield* service.delete({ botId: bot.id });
+          return bot;
+        }),
+      );
+      const homeGit = (...args: string[]) =>
+        execFileSync("git", args, { cwd: bot.homePath, encoding: "utf8", stdio: "pipe" }).trim();
+      expect(() => homeGit("rev-parse", "--verify", "HEAD")).toThrow();
+      expect(homeGit("count-objects")).toMatch(/^0 objects/);
+      expect(homeGit("ls-files")).toBe("");
+      // The private history stays after delete, as the home folder does.
+      const stateDir = join(bot.homePath, "..", "..");
+      expect(fs.existsSync(join(stateDir, "bot-memory", `${bot.id}.git`, "HEAD"))).toBe(true);
+    },
+  );
 });

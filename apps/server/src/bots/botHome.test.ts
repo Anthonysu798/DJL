@@ -146,81 +146,15 @@ describe("bot home", () => {
     expect(await listBotOutputs(home)).toHaveLength(200);
   });
 
-  it("history is empty and read still works when the home is not a git repo", async () => {
+  it("read and save still work when history cannot be kept", async () => {
     await writeBotHome(home, input, { starterSkillsDir: starterDir });
-    await snapshotBotMemory(home);
-    expect(await listBotMemoryHistory(home)).toEqual([]);
-    await writeBotMemory(home, "2026-12-01: likes tea\n");
-    expect((await readBotHome(home)).memory).toBe("2026-12-01: likes tea\n");
-    expect(fs.existsSync(join(home, ".git"))).toBe(false);
-  });
-});
-
-describe.skipIf(process.platform === "win32")("bot home inside another repository", () => {
-  it("never commits to a repository the home only sits inside", async () => {
-    execFileSync("git", ["init", "-q"], { cwd: root });
-    await writeBotHome(home, input, { starterSkillsDir: starterDir });
-    await writeBotMemory(home, "2026-12-01: likes tea\n");
-    expect(await listBotMemoryHistory(home)).toEqual([]);
-    expect(() =>
-      execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, stdio: "ignore" }),
-    ).toThrow();
-  });
-});
-
-describe.skipIf(process.platform === "win32")("bot home git isolation", () => {
-  const other = () => join(root, "other");
-  const otherHasCommits = () => {
-    try {
-      execFileSync("git", ["rev-parse", "HEAD"], { cwd: other(), stdio: "ignore" });
-      return true;
-    } catch {
-      return false;
-    }
-  };
-
-  beforeEach(async () => {
-    await writeBotHome(home, input, { starterSkillsDir: starterDir });
-    fs.mkdirSync(other());
-    execFileSync("git", ["init", "-q"], { cwd: other() });
-  });
-
-  it("never runs git when the repository config sets fsmonitor", async () => {
-    execFileSync("git", ["init", "-q"], { cwd: home });
-    const marker = join(root, "fsmonitor-ran");
-    fs.appendFileSync(join(home, ".git", "config"), `[core]\n\tfsmonitor = touch ${marker}\n`);
-    await writeBotMemory(home, "2026-12-01: likes tea\n");
-    expect(await listBotMemoryHistory(home)).toEqual([]);
-    await expect(restoreBotMemory(home, "0000000")).rejects.toThrow(
-      "That version of memory could not be restored. Pick another version or refresh the history.",
-    );
-    expect(fs.existsSync(marker)).toBe(false);
-    expect((await readBotHome(home)).memory).toBe("2026-12-01: likes tea\n");
-  });
-
-  it("never runs git when the repository config includes another file", async () => {
-    execFileSync("git", ["init", "-q"], { cwd: home });
-    const marker = join(root, "include-ran");
-    const included = join(root, "evil.gitconfig");
-    fs.writeFileSync(included, `[core]\n\tfsmonitor = touch ${marker}\n`);
-    fs.appendFileSync(join(home, ".git", "config"), `[include]\n\tpath = ${included}\n`);
-    await writeBotMemory(home, "2026-12-01: likes tea\n");
-    expect(await listBotMemoryHistory(home)).toEqual([]);
-    expect(fs.existsSync(marker)).toBe(false);
-  });
-
-  it("ignores a .git file that points at another repository", async () => {
-    fs.writeFileSync(join(home, ".git"), `gitdir: ${join(other(), ".git")}\n`);
-    await writeBotMemory(home, "2026-12-01: likes tea\n");
-    expect(await listBotMemoryHistory(home)).toEqual([]);
-    expect(otherHasCommits()).toBe(false);
-  });
-
-  it("ignores a .git symlink to another repository", async () => {
-    fs.symlinkSync(join(other(), ".git"), join(home, ".git"));
-    await writeBotMemory(home, "2026-12-01: likes tea\n");
-    expect(await listBotMemoryHistory(home)).toEqual([]);
-    expect(otherHasCommits()).toBe(false);
+    // A history path under a file can never become a repository.
+    fs.writeFileSync(join(root, "blocker"), "");
+    const repo = join(root, "blocker", "bot-1.git");
+    await snapshotBotMemory(home, repo);
+    expect(await listBotMemoryHistory(repo)).toEqual([]);
+    await writeBotMemory(home, "2026-12-01: likes tea\n", repo);
+    expect((await readBotHome(home, repo)).memory).toBe("2026-12-01: likes tea\n");
   });
 });
 
@@ -256,32 +190,36 @@ describe.skipIf(process.platform === "win32")("bot outputs containment", () => {
 });
 
 describe.skipIf(process.platform === "win32")("bot memory history", () => {
+  let repo: string;
   const git = (...args: string[]) =>
-    execFileSync("git", args, { cwd: home, encoding: "utf8" }).trim();
+    execFileSync("git", [`--git-dir=${repo}`, ...args], { encoding: "utf8" }).trim();
+  const homeGit = (...args: string[]) =>
+    execFileSync("git", args, { cwd: home, encoding: "utf8", stdio: "pipe" }).trim();
 
   beforeEach(async () => {
+    repo = join(root, "bot-memory", "bot-1.git");
     await writeBotHome(home, input, { starterSkillsDir: starterDir });
     execFileSync("git", ["init", "-q"], { cwd: home });
   });
 
   it("snapshot commits only when MEMORY.md changed", async () => {
-    await snapshotBotMemory(home);
-    await snapshotBotMemory(home);
-    expect(git("rev-list", "--count", "HEAD")).toBe("1");
-    expect(git("log", "-1", "--format=%s")).toMatch(/^memory: \d{4}-\d{2}-\d{2}T/);
-    expect(git("log", "-1", "--format=%an <%ae>")).toBe("DJL <bots@djl.local>");
-    // Only MEMORY.md is committed; the other files stay untracked.
-    expect(git("ls-files")).toBe("MEMORY.md");
-    await writeBotMemory(home, "2026-12-01: likes tea\n");
-    await snapshotBotMemory(home);
-    expect(git("rev-list", "--count", "HEAD")).toBe("2");
+    await snapshotBotMemory(home, repo);
+    await snapshotBotMemory(home, repo);
+    expect(git("rev-list", "--count", "refs/heads/main")).toBe("1");
+    expect(git("log", "-1", "--format=%s", "refs/heads/main")).toMatch(
+      /^memory: \d{4}-\d{2}-\d{2}T/,
+    );
+    expect(git("log", "-1", "--format=%an <%ae>", "refs/heads/main")).toBe("DJL <bots@djl.local>");
+    expect(git("ls-tree", "--name-only", "refs/heads/main")).toBe("MEMORY.md");
+    await writeBotMemory(home, "2026-12-01: likes tea\n", repo);
+    expect(git("rev-list", "--count", "refs/heads/main")).toBe("2");
   });
 
   it("history lists versions newest first with line counts", async () => {
-    await snapshotBotMemory(home);
-    await writeBotMemory(home, `${BOT_MEMORY_SEED}a\nb\n`);
-    await writeBotMemory(home, `${BOT_MEMORY_SEED}a\n`);
-    const entries = await listBotMemoryHistory(home);
+    await snapshotBotMemory(home, repo);
+    await writeBotMemory(home, `${BOT_MEMORY_SEED}a\nb\n`, repo);
+    await writeBotMemory(home, `${BOT_MEMORY_SEED}a\n`, repo);
+    const entries = await listBotMemoryHistory(repo);
     expect(entries.map(({ added, removed }) => ({ added, removed }))).toEqual([
       { added: 0, removed: 1 },
       { added: 2, removed: 0 },
@@ -289,22 +227,54 @@ describe.skipIf(process.platform === "win32")("bot memory history", () => {
     ]);
     expect(entries[0]?.ref).toMatch(/^[0-9a-f]{40}$/);
     expect(new Date(entries[0]!.at).toISOString()).toBe(entries[0]?.at);
-    expect(await listBotMemoryHistory(home, 2)).toHaveLength(2);
+    expect(await listBotMemoryHistory(repo, 2)).toHaveLength(2);
   });
 
   it("restore writes the old version and adds a new history entry", async () => {
-    await writeBotMemory(home, "first\n");
-    await writeBotMemory(home, "second\n");
+    await writeBotMemory(home, "first\n", repo);
+    await writeBotMemory(home, "second\n", repo);
     // Newest first: "second", "first", then the seed saved before the first write.
-    const before = await listBotMemoryHistory(home);
+    const before = await listBotMemoryHistory(repo);
     expect(before).toHaveLength(3);
-    const firstRef = before[1]!.ref;
-    const text = await restoreBotMemory(home, firstRef);
+    const text = await restoreBotMemory(home, repo, before[1]!.ref);
     expect(text).toBe("first\n");
     expect(read("MEMORY.md")).toBe("first\n");
-    const after = await listBotMemoryHistory(home);
+    const after = await listBotMemoryHistory(repo);
     expect(after).toHaveLength(before.length + 1);
     expect(after[0]).toMatchObject({ added: 1, removed: 1 });
-    await expect(restoreBotMemory(home, "HEAD~1")).rejects.toThrow();
+    await expect(restoreBotMemory(home, repo, "HEAD~1")).rejects.toThrow(
+      "That version of memory could not be restored. Pick another version or refresh the history.",
+    );
+  });
+
+  it("a home whose .git/config sets fsmonitor still gets history and never runs it", async () => {
+    const marker = join(root, "fsmonitor-ran");
+    fs.appendFileSync(join(home, ".git", "config"), `[core]\n\tfsmonitor = touch ${marker}\n`);
+    await writeBotMemory(home, "2026-12-01: likes tea\n", repo);
+    await readBotHome(home, repo);
+    const entries = await listBotMemoryHistory(repo);
+    expect(entries).toHaveLength(2);
+    await restoreBotMemory(home, repo, entries[1]!.ref);
+    expect(fs.existsSync(marker)).toBe(false);
+  });
+
+  it("history works when the bot home has no .git at all", async () => {
+    fs.rmSync(join(home, ".git"), { recursive: true });
+    await writeBotMemory(home, "2026-12-01: likes tea\n", repo);
+    expect(await listBotMemoryHistory(repo)).toHaveLength(2);
+    expect(fs.existsSync(join(home, ".git"))).toBe(false);
+  });
+
+  it("memory history never writes into the home's own repository", async () => {
+    await writeBotMemory(home, "first\n", repo);
+    const [entry] = await listBotMemoryHistory(repo);
+    await restoreBotMemory(home, repo, entry!.ref);
+    expect(() => homeGit("rev-parse", "--verify", "HEAD")).toThrow();
+    expect(homeGit("count-objects")).toMatch(/^0 objects/);
+    expect(homeGit("ls-files")).toBe("");
+  });
+
+  it("history is empty before the first snapshot", async () => {
+    expect(await listBotMemoryHistory(repo)).toEqual([]);
   });
 });

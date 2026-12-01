@@ -27,6 +27,7 @@ import { BotRepository } from "../../persistence/Services/BotRepository.ts";
 import { ServerRepository } from "../../persistence/Services/ServerRepository.ts";
 import {
   botHomePath,
+  botMemoryRepoPath,
   listBotMemoryHistory,
   listBotOutputs,
   readBotHome,
@@ -152,9 +153,12 @@ export const makeBotServiceLive = (
           });
         });
 
+      // Memory history is a server-owned repository outside the bot home (the bot cannot touch it).
+      const historyRepo = (bot: Bot) => botMemoryRepoPath(config.stateDir, bot.id);
+
       const readHomeFiles = (bot: Bot) =>
         Effect.tryPromise({
-          try: () => readBotHome(bot.homePath),
+          try: () => readBotHome(bot.homePath, historyRepo(bot)),
           catch: io("Failed to read the bot's folder"),
         });
 
@@ -309,7 +313,7 @@ export const makeBotServiceLive = (
         Effect.gen(function* () {
           const bot = yield* load(botId);
           yield* Effect.tryPromise({
-            try: () => writeBotMemory(bot.homePath, memory),
+            try: () => writeBotMemory(bot.homePath, memory, historyRepo(bot)),
             catch: io("Failed to save the bot's memory"),
           });
           return yield* readHome({ botId });
@@ -319,7 +323,7 @@ export const makeBotServiceLive = (
         Effect.gen(function* () {
           const bot = yield* load(botId);
           // Never fails: a home without history lists nothing.
-          const entries = yield* Effect.promise(() => listBotMemoryHistory(bot.homePath));
+          const entries = yield* Effect.promise(() => listBotMemoryHistory(historyRepo(bot)));
           return { entries };
         });
 
@@ -327,7 +331,7 @@ export const makeBotServiceLive = (
         Effect.gen(function* () {
           const bot = yield* load(botId);
           yield* Effect.tryPromise({
-            try: () => restoreBotMemory(bot.homePath, ref),
+            try: () => restoreBotMemory(bot.homePath, historyRepo(bot), ref),
             catch: io(
               "That version of memory could not be restored. Pick another version or refresh the history.",
             ),
