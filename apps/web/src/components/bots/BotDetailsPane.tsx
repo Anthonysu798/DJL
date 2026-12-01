@@ -375,7 +375,7 @@ function BotDetails(props: { readonly bot: Bot; readonly threadId: ThreadId }) {
                 onClick={() => useBotCallStore.getState().open(props.threadId)}
               >
                 <PhoneIcon aria-hidden="true" className="size-3.5" />
-                {t("bots.call")}
+                {t("bots.call.start")}
               </Button>
             ) : null}
           </div>

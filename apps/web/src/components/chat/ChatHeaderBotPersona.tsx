@@ -85,10 +85,10 @@ export function ChatHeaderBotActions(props: {
         </ChatHeaderButton>
       </WithTooltip>
       {props.canCall ? (
-        <WithTooltip label={t("bots.call")}>
+        <WithTooltip label={t("bots.call.start")}>
           <ChatHeaderIconButton
             type="button"
-            label={t("bots.call")}
+            label={t("bots.call.start")}
             onClick={() => useBotCallStore.getState().open(threadId)}
           >
             <PhoneIcon className="size-3.5" />

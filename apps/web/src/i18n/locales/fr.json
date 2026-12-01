@@ -5554,7 +5554,25 @@
         "hide": "Masquer",
         "show": "Afficher dans la liste"
       },
-      "call": "Appeler",
+      "call": {
+        "start": "Appeler",
+        "title": "Appel avec {{name}}",
+        "end": "Raccrocher",
+        "mute": "Couper le micro",
+        "unmute": "Réactiver le micro",
+        "listening": "À l’écoute…",
+        "muted": "Micro coupé",
+        "sending": "Envoi…",
+        "thinking": "{{name}} réfléchit…",
+        "speaking": "Parle…",
+        "paused": "En attente de votre réponse dans le chat",
+        "you": "Vous",
+        "errors": {
+          "transcription": "Impossible de comprendre ce que vous avez dit. Répétez.",
+          "send": "Impossible d’envoyer ceci dans le chat. Répétez.",
+          "microphone": "Le micro n’a pas démarré. Vérifiez l’accès au micro, puis appuyez sur Réactiver le micro."
+        }
+      },
       "home": {
         "title": "Votre équipe",
         "mine": "Les miens",

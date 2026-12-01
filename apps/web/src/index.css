@@ -797,6 +797,85 @@
   }
 }
 
+/* DJL Bot call (BotCallOverlay): a near-black room in either theme, lit only by the bot's color.
+   The halo follows the microphone level while listening; motion stays off under reduced motion. */
+.bot-call-surface {
+  color: #f4f4f5;
+  background:
+    radial-gradient(
+      ellipse 70% 55% at 50% 42%,
+      color-mix(in srgb, var(--bot-color) 14%, transparent),
+      transparent 70%
+    ),
+    #0b0b0c;
+}
+.bot-call-halo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 260px;
+  height: 260px;
+  margin: -130px 0 0 -130px;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--bot-color) 38%, transparent) 0%,
+    color-mix(in srgb, var(--bot-color) 10%, transparent) 45%,
+    transparent 70%
+  );
+  opacity: 0.7;
+}
+.bot-call-halo[data-phase="paused"],
+.bot-call-halo[data-muted="true"] {
+  opacity: 0.25;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes bot-call-speak {
+    0%,
+    100% {
+      transform: scale(1);
+      opacity: 0.7;
+    }
+    50% {
+      transform: scale(1.18);
+      opacity: 1;
+    }
+  }
+  @keyframes bot-call-think {
+    0%,
+    100% {
+      transform: scale(0.94);
+      opacity: 0.45;
+    }
+    50% {
+      transform: scale(1.04);
+      opacity: 0.8;
+    }
+  }
+  .bot-call-halo[data-phase="listening"] {
+    transform: scale(calc(1 + var(--call-level, 0) * 0.5));
+    transition:
+      transform 120ms ease-out,
+      opacity 200ms ease-out;
+  }
+  .bot-call-halo[data-phase="sending"],
+  .bot-call-halo[data-phase="waiting"] {
+    animation: bot-call-think 2.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  }
+  .bot-call-halo[data-phase="speaking"] {
+    animation: bot-call-speak 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  }
+  .bot-call-enter {
+    animation: bot-call-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes bot-call-enter {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
 /* Suppress all transitions during theme changes */
 .no-transitions,
 .no-transitions *,

@@ -5554,7 +5554,25 @@
         "hide": "Ocultar",
         "show": "Mostrar en la lista"
       },
-      "call": "Llamar",
+      "call": {
+        "start": "Llamar",
+        "title": "Llamada con {{name}}",
+        "end": "Terminar llamada",
+        "mute": "Silenciar",
+        "unmute": "Activar micrófono",
+        "listening": "Escuchando…",
+        "muted": "Micrófono apagado",
+        "sending": "Enviando…",
+        "thinking": "{{name}} está pensando…",
+        "speaking": "Hablando…",
+        "paused": "Esperando tu respuesta en el chat",
+        "you": "Tú",
+        "errors": {
+          "transcription": "No se entendió lo que dijiste. Dilo otra vez.",
+          "send": "No se pudo enviar al chat. Dilo otra vez.",
+          "microphone": "El micrófono no se inició. Revisa el acceso al micrófono y pulsa Activar micrófono."
+        }
+      },
       "home": {
         "title": "Tu equipo",
         "mine": "Míos",

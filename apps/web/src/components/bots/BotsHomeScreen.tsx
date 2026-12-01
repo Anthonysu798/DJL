@@ -87,7 +87,7 @@ function BotCard(props: {
         {props.canCall ? (
           <Button size="sm" variant="outline" className="flex-1 gap-1.5" onClick={props.onCall}>
             <PhoneIcon aria-hidden="true" className="size-3.5" />
-            {t("bots.call")}
+            {t("bots.call.start")}
           </Button>
         ) : null}
       </div>

@@ -5554,7 +5554,25 @@
         "hide": "隱藏",
         "show": "在清單中顯示"
       },
-      "call": "通話",
+      "call": {
+        "start": "通話",
+        "title": "與 {{name}} 通話",
+        "end": "結束通話",
+        "mute": "靜音",
+        "unmute": "取消靜音",
+        "listening": "正在聆聽…",
+        "muted": "麥克風已關閉",
+        "sending": "正在傳送…",
+        "thinking": "{{name}} 正在思考…",
+        "speaking": "正在說話…",
+        "paused": "正在等你在聊天中回答",
+        "you": "你",
+        "errors": {
+          "transcription": "沒聽清楚你說的話。請再說一次。",
+          "send": "無法傳送到聊天。請再說一次。",
+          "microphone": "麥克風未能啟動。請檢查麥克風權限，然後點按取消靜音。"
+        }
+      },
       "home": {
         "title": "你的團隊",
         "mine": "我的",

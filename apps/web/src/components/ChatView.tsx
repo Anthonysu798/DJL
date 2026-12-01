@@ -424,7 +424,11 @@ import {
   deriveLatestContextWindowSnapshot,
   derivePendingContextWindowSnapshot,
 } from "../lib/contextWindow";
-import { formatVoiceRecordingDuration, useVoiceRecorder } from "../lib/voiceRecorder";
+import {
+  formatVoiceRecordingDuration,
+  type VoiceRecordingPayload,
+  useVoiceRecorder,
+} from "../lib/voiceRecorder";
 import {
   composerFooterPlanForTier,
   resolveNextComposerFooterTier,
@@ -441,10 +445,11 @@ import {
 import { ComposerPromptEditor, type ComposerPromptEditorHandle } from "./ComposerPromptEditor";
 import { PullRequestThreadDialog } from "./PullRequestThreadDialog";
 import { ChatHeader } from "./chat/ChatHeader";
+import { BotCallOverlay } from "./bots/BotCallOverlay";
 import { ChatEmptyStateHero } from "./chat/ChatEmptyStateHero";
 import { useBotForProject } from "~/lib/botsReactQuery";
 import { useOpenBotChat } from "~/hooks/useOpenBotChat";
-import { isBotCallAvailable } from "~/bots/botCallStore";
+import { isBotCallAvailable, useBotCallStore } from "~/bots/botCallStore";
 import { openBotDetails, toggleBotDetails } from "~/bots/botDetailsStore";
 import { useBotAutoRead } from "~/bots/useBotAutoRead";
 import { useBotPresence } from "~/bots/useBotPresence";
@@ -1893,15 +1898,27 @@ export default function ChatView({
   const activeBot = useBotForProject(activeProject?.kind === "bot" ? activeProject.id : null);
   const isBotContainer = activeBot !== null;
   const activeBotPresence = useBotPresence(activeBot);
-  // Auto-read a bot's new final answers; any chat stops its reading when it closes.
+  const canOpenBotDetails = surfaceMode === "single";
+  // A voice call is open on this chat (only the single surface shows one).
+  const botCallOpen =
+    useBotCallStore((store) => store.openThreadId === threadId) &&
+    activeBot !== null &&
+    canOpenBotDetails;
+  const botCallTurn = useMemo(
+    () => ({
+      latestTurn: activeLatestTurn,
+      settled: latestTurnSettled,
+      messages: activeThread?.messages ?? EMPTY_MESSAGES,
+    }),
+    [activeLatestTurn, latestTurnSettled, activeThread?.messages],
+  );
+  // Auto-read a bot's new final answers; any chat stops its reading when it closes. A call
+  // speaks the answers itself, so auto-read stays quiet during one.
   useBotAutoRead({
     threadId,
-    voice: activeBot?.voice ?? null,
-    latestTurn: activeLatestTurn,
-    settled: latestTurnSettled,
-    messages: activeThread?.messages ?? EMPTY_MESSAGES,
+    voice: botCallOpen ? null : (activeBot?.voice ?? null),
+    ...botCallTurn,
   });
-  const canOpenBotDetails = surfaceMode === "single";
   const botDetailsOpen = useRightDockStore(
     (store) => resolveActivePane(selectRightDockState(threadId)(store))?.kind === "bot",
   );
@@ -9485,6 +9502,59 @@ export default function ChatView({
       onSubmitPlanFollowUpRef.current({ text, interactionMode: "default", dispatchMode: "queue" }),
     [],
   );
+  // A bot call sends what it heard as a captured turn: the composer's send path, without
+  // touching whatever draft is in the composer.
+  const sendBotCallText = useCallback(
+    (text: string) =>
+      onSendRef.current(undefined, "queue", {
+        id: randomUUID(),
+        kind: "chat",
+        createdAt: new Date().toISOString(),
+        previewText: text,
+        prompt: text,
+        images: [],
+        files: [],
+        assistantSelections: [],
+        terminalContexts: [],
+        fileComments: [],
+        pastedTexts: [],
+        skills: [],
+        mentions: [],
+        selectedProvider,
+        selectedModel,
+        selectedPromptEffort,
+        modelSelection: selectedModelSelection,
+        ...(providerOptionsForDispatch ? { providerOptionsForDispatch } : {}),
+        runtimeMode,
+        interactionMode,
+        envMode,
+      }),
+    [
+      envMode,
+      interactionMode,
+      providerOptionsForDispatch,
+      runtimeMode,
+      selectedModel,
+      selectedModelSelection,
+      selectedPromptEffort,
+      selectedProvider,
+    ],
+  );
+  // The composer's transcription (Codex), for a bot call.
+  const transcribeBotCallVoice = useCallback(
+    async (payload: VoiceRecordingPayload) => {
+      const api = readNativeApi();
+      if (!api || !activeProject) throw new Error("Voice transcription is unavailable.");
+      const result = await api.server.transcribeVoice({
+        provider: "codex",
+        cwd: activeProject.cwd,
+        ...(activeThread ? { threadId: activeThread.id } : {}),
+        ...payload,
+      });
+      return result.text;
+    },
+    [activeProject, activeThread],
+  );
   useStartupDraftBridge({
     threadId,
     surface: isStudioContainer ? "work" : "home",
@@ -12173,7 +12243,7 @@ export default function ChatView({
                       provider: activeBot.modelSelection.provider,
                       slug: activeBot.modelSelection.model,
                     }),
-                    canCall: isBotCallAvailable(providerStatuses),
+                    canCall: canOpenBotDetails && isBotCallAvailable(providerStatuses),
                     detailsOpen: botDetailsOpen,
                     // Only the single chat surface shows a right dock; elsewhere the bot's
                     // settings page holds the same controls.
@@ -12332,6 +12402,23 @@ export default function ChatView({
       <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
         {/* Chat column */}
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+          {botCallOpen && activeBot && isBotCallAvailable(providerStatuses) ? (
+            <BotCallOverlay
+              threadId={threadId}
+              name={activeBot.name}
+              avatar={activeBot.avatar}
+              voice={activeBot.voice}
+              paused={pendingApprovals.length > 0 || pendingUserInputs.length > 0}
+              turn={botCallTurn}
+              transcribe={transcribeBotCallVoice}
+              send={sendBotCallText}
+              onClose={() => {
+                // Only this chat's call: another chat may have opened one since.
+                const call = useBotCallStore.getState();
+                if (call.openThreadId === threadId) call.close();
+              }}
+            />
+          ) : null}
           <div
             aria-hidden={terminalWorkspaceTerminalTabActive}
             className={cn(

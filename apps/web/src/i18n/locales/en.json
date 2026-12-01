@@ -5554,7 +5554,25 @@
         "hide": "Hide",
         "show": "Show in list"
       },
-      "call": "Call",
+      "call": {
+        "start": "Call",
+        "title": "Call with {{name}}",
+        "end": "End call",
+        "mute": "Mute",
+        "unmute": "Unmute",
+        "listening": "Listening…",
+        "muted": "Microphone off",
+        "sending": "Sending…",
+        "thinking": "{{name}} is thinking…",
+        "speaking": "Speaking…",
+        "paused": "Waiting for your answer in the chat",
+        "you": "You",
+        "errors": {
+          "transcription": "Couldn't make out what you said. Say it again.",
+          "send": "Couldn't send that to the chat. Say it again.",
+          "microphone": "The microphone didn't start. Check microphone access, then press Unmute."
+        }
+      },
       "home": {
         "title": "Your team",
         "mine": "Mine",
