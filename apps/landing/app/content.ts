@@ -70,7 +70,7 @@ export const content = {
       },
       local: {
         title: "Run a model on your own computer",
-        body: "Install Ollama (or the LM Studio app) once. DJL checks what your computer can run, recommends a model and downloads it through Ollama, then you chat with it in a Local chat. No terminal needed.",
+        body: "DJL checks what your computer can run, recommends a model and installs it, along with Ollama if you don't have it yet. No terminal, no admin password.",
         desktopOnly: "Local model management is available in the DJL desktop app.",
         steps: [
           { k: "Open Settings → Local Models", v: "In the DJL desktop app." },
@@ -80,22 +80,22 @@ export const content = {
           },
           {
             k: "Install it with one button",
-            v: "DJL downloads the model through your Ollama and starts Ollama first if it isn't running. If Ollama isn't installed yet, DJL links to ollama.com/download.",
+            v: "DJL downloads the model, and installs and starts Ollama first if it isn't there yet.",
           },
           {
-            k: "Chat with it in Local",
-            v: "Pick it under Local in the model panel. A Local chat streams straight from your own Ollama or LM Studio, and the conversation never leaves this computer.",
+            k: "Use it from any agent",
+            v: "Pick it in the model panel. Installed Ollama models also work in Claude Code, Codex and OpenCode.",
           },
         ],
         runtimeTitle: "Two runtimes",
         runtimes: [
           {
             k: "Ollama",
-            v: "Install it from ollama.com. DJL finds it, starts it when a Local chat needs it, and downloads models through it.",
+            v: "DJL installs, starts, and connects Ollama for you. No terminal or admin password needed.",
           },
           {
             k: "LM Studio",
-            v: "Install the LM Studio app and load a model there. DJL chats with it while its local server runs.",
+            v: "Install LM Studio once, then DJL can start and manage its local server.",
           },
         ],
         table: {
@@ -110,8 +110,8 @@ export const content = {
           no: "Chat only",
         },
         warning: {
-          title: "A Local chat is for conversation",
-          body: "A Local chat is a plain conversation: local models answer questions and write text, but they don't edit files, run commands or read attachments there. For that kind of work, use an agent such as Claude Code or Codex.",
+          title: "“Chat only” means chat only",
+          body: "Qwen3 1.7B and Qwen3.5 2B answer questions well but are too small to use tools, so they cannot edit files or run commands. DJL marks them Chat only and asks before you use one in a chat. For real work, pick a model marked “Drives the agent”. Granite 4.1 3B is the smallest, and it runs in 8 GB.",
         },
         context: {
           title: "If the tools stop working",
@@ -308,7 +308,7 @@ export const content = {
           },
           {
             q: "Which agents can I use?",
-            a: "Claude Code, Codex, Gemini, OpenCode, Cursor, Grok, Kilo Code, Pi, Muse Code and GitHub Copilot, plus a Local chat with models you run in Ollama or LM Studio.",
+            a: "Claude Code, Codex, Gemini, OpenCode, Cursor, Grok, Kilo Code, Pi, Muse Code and GitHub Copilot, plus local models through Ollama and LM Studio.",
           },
           {
             q: "How does account switching work?",
@@ -796,7 +796,7 @@ export const content = {
       },
       local: {
         title: "在你自己的电脑上运行模型",
-        body: "先安装一次 Ollama（或 LM Studio 应用）。DJL 会判断你的电脑能运行什么，推荐一个模型并通过 Ollama 下载，然后你就可以在本地对话中使用它。无需终端。",
+        body: "DJL 会判断你的电脑能运行什么，推荐一个模型并替你安装；如果还没有 Ollama，也会一并装好。无需终端，也无需管理员密码。",
         desktopOnly: "本地模型管理只在 DJL 桌面应用中提供。",
         steps: [
           { k: "打开设置 → 本地模型", v: "在 DJL 桌面应用里。" },
@@ -804,24 +804,21 @@ export const content = {
             k: "看看哪些合适",
             v: "DJL 会列出这台电脑的处理器、显卡、内存和剩余磁盘空间，并标出最合适的模型。",
           },
+          { k: "一键安装", v: "DJL 会下载模型；如果还没有 Ollama，会先安装并启动它。" },
           {
-            k: "一键安装",
-            v: "DJL 会通过你的 Ollama 下载模型；如果 Ollama 没在运行，会先启动它。如果还没安装 Ollama，DJL 会给出 ollama.com/download 的链接。",
-          },
-          {
-            k: "在本地对话中使用",
-            v: "在模型面板的 Local 下选中它。本地对话直接从你自己的 Ollama 或 LM Studio 流式输出，对话内容不会离开这台电脑。",
+            k: "在任意智能体中使用",
+            v: "在模型面板里选中它。已安装的 Ollama 模型也能在 Claude Code、Codex 和 OpenCode 中使用。",
           },
         ],
         runtimeTitle: "两种运行时",
         runtimes: [
           {
             k: "Ollama",
-            v: "从 ollama.com 安装。DJL 会找到它，在本地对话需要时启动它，并通过它下载模型。",
+            v: "DJL 会为你安装、启动并连接 Ollama。无需终端或管理员密码。",
           },
           {
             k: "LM Studio",
-            v: "安装 LM Studio 应用并在其中加载模型。它的本地服务运行时，DJL 就能与它对话。",
+            v: "只需安装一次 LM Studio，之后 DJL 即可启动并管理它的本地服务。",
           },
         ],
         table: {
@@ -836,8 +833,8 @@ export const content = {
           no: "仅对话",
         },
         warning: {
-          title: "本地对话只用于对话",
-          body: "本地对话就是纯对话：本地模型可以回答问题、撰写文字，但在这里不会编辑文件、运行命令或读取附件。这类工作请交给 Claude Code 或 Codex 等智能体。",
+          title: "「仅对话」就是只能对话",
+          body: "Qwen3 1.7B 与 Qwen3.5 2B 回答问题不错，但太小，无法使用工具，所以不能编辑文件或运行命令。DJL 会把它们标为「仅对话」，并在你把它们用于对话前先确认。要做实际工作，请选择标记为「可驱动智能体」的模型。Granite 4.1 3B 是其中最小的一个，8 GB 内存即可运行。",
         },
         context: {
           title: "如果工具失效了",
@@ -1030,7 +1027,7 @@ export const content = {
           },
           {
             q: "可以用哪些智能体？",
-            a: "Claude Code、Codex、Gemini、OpenCode、Cursor、Grok、Kilo Code、Pi、Muse Code 和 GitHub Copilot，以及用你在 Ollama 或 LM Studio 中运行的模型进行的本地对话。",
+            a: "Claude Code、Codex、Gemini、OpenCode、Cursor、Grok、Kilo Code、Pi、Muse Code 和 GitHub Copilot，以及通过 Ollama 和 LM Studio 运行的本地模型。",
           },
           {
             q: "多账号自动切换是怎么工作的？",
