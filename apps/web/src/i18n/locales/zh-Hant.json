@@ -87,6 +87,8 @@
       "createdSummary": "建立自動化:{{name}} -{{cadence}}",
       "createFailed": "無法創建自動化",
       "createFailedFallback": "DJL 無法儲存自動化。",
+      "localStopCondition": "本機聊天無法使用停止條件",
+      "localStopConditionDescription": "只有寫作模型才能判斷「直到……」，而本機聊天的內容只留在這台電腦上。請移除停止條件後再試一次。",
       "needsDetail": "自動化需要更多細節",
       "needsDetailFallback": "加上它應該做什麼, 以及多久一次, 例如:“每個工作日早上9點,",
       "open": "打開",

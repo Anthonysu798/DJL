@@ -8200,6 +8200,15 @@ export default function ChatView({
         return true;
       }
       if (automationRequest.type !== "normal-chat") {
+        // Refused, not sent: the message stays in the composer so the user can edit it.
+        if (automationRequest.type === "local-stop-condition") {
+          toastManager.add({
+            type: "warning",
+            title: t("automation.localStopCondition"),
+            description: t("automation.localStopConditionDescription"),
+          });
+          return true;
+        }
         if (automationRequest.type === "needs-clarification") {
           // Conversational setup only runs for prompt-only sends while no turn is live:
           // clearing the composer would drop attachments/mentions Cancel can't restore,

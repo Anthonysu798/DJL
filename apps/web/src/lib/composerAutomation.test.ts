@@ -150,6 +150,23 @@ describe("composerAutomation", () => {
     expect(generateIntent).not.toHaveBeenCalled();
   });
 
+  it("refuses a stop condition in a Local chat, since only the writing model checks one", async () => {
+    const generateIntent = vi.fn(async () => {
+      throw new Error("a Local chat must not reach the writing model");
+    });
+
+    const decision = await resolveComposerAutomationRequest({
+      message: "/automation every 5 min keep monitoring until CI is green",
+      cwd: "/tmp/project",
+      nowIso: NOW_ISO,
+      generateIntent,
+      provider: "localChat",
+    });
+
+    expect(decision).toEqual({ type: "local-stop-condition" });
+    expect(generateIntent).not.toHaveBeenCalled();
+  });
+
   it("accepts polite say requests as bounded thread automations", async () => {
     const generateIntent = vi.fn(async () => {
       throw new Error("bounded fast loops should not need generation");

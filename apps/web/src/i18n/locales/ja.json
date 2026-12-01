@@ -87,6 +87,8 @@
       "createdSummary": "作成されたオートメーション: {{name}} - {{cadence}}",
       "createFailed": "オートメーションを作成できませんでした",
       "createFailedFallback": "DJL はオートメーションを保存できませんでした。",
+      "localStopCondition": "ローカルチャットでは停止条件を使えません",
+      "localStopConditionDescription": "「…まで」を判定できるのは文書作成モデルだけですが、ローカルチャットの内容はこのコンピューターから出ません。停止条件を外してもう一度お試しください。",
       "needsDetail": "自動化にはもう少し詳細が必要です",
       "needsDetailFallback": "たとえば、「毎週の平日の午前9時、PRをまとめる」など、何をすべきか、どのくらいの頻度を追加します。",
       "open": "開く",

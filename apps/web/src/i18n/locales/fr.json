@@ -87,6 +87,8 @@
       "createdSummary": "Automatisation créée : {{name}} - {{cadence}}",
       "createFailed": "Impossible de créer l'automatisation",
       "createFailedFallback": "DJL n'a pas pu enregistrer l'automatisation.",
+      "localStopCondition": "Les discussions locales ne peuvent pas utiliser de condition d’arrêt",
+      "localStopConditionDescription": "Seul le modèle de rédaction peut vérifier « jusqu’à … », et le texte d’une discussion locale reste sur cet ordinateur. Retirez la condition d’arrêt, puis réessayez.",
       "needsDetail": "L'automatisation a besoin de plus de détails",
       "needsDetailFallback": "Ajoutez ce qu'il doit faire et à quelle fréquence, par exemple: «Chaque jour de semaine à 9h, résumez mes PR.",
       "open": "Ouvrir",

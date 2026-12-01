@@ -87,6 +87,8 @@
       "createdSummary": "Automatización creada: {{name}} - {{cadence}}",
       "createFailed": "No se pudo crear la automatización",
       "createFailedFallback": "DJL no pudo guardar la automatización.",
+      "localStopCondition": "Los chats locales no pueden usar una condición de parada",
+      "localStopConditionDescription": "Solo el modelo de redacción puede comprobar “hasta …”, y el texto de un chat local se queda en este equipo. Quita la condición de parada e inténtalo de nuevo.",
       "needsDetail": "La automatización necesita un poco más de detalle",
       "needsDetailFallback": "Agregue lo que debe hacer y con qué frecuencia, por ejemplo: “Cada día de semana a las 9am, resumir mis relaciones públicas”.",
       "open": "Abierto",

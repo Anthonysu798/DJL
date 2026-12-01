@@ -87,6 +87,8 @@
       "createdSummary": "Created automation: {{name}} - {{cadence}}",
       "createFailed": "Could not create automation",
       "createFailedFallback": "DJL could not save the automation.",
+      "localStopCondition": "Local chats can’t use a stop condition",
+      "localStopConditionDescription": "Only the writing model can check “until …”, and a Local chat’s text stays on this computer. Remove the stop condition and try again.",
       "needsDetail": "Automation needs a bit more detail",
       "needsDetailFallback": "Add what it should do and how often, for example: ‘Every weekday at 9am, summarize my PRs.’",
       "open": "Open",

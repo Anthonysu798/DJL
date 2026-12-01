@@ -51,6 +51,9 @@ const DEFAULT_GENERATE_INTENT_TIMEOUT_MS = 1_500;
 
 export type ComposerAutomationRequestDecision =
   | { readonly type: "normal-chat" }
+  // A Local chat asked for a stop condition ("until ..."). Only the writing model can check one,
+  // and a Local chat's text never goes to it, so ChatView refuses with a notice.
+  | { readonly type: "local-stop-condition" }
   | {
       // The message reads as an automation request but is missing required fields
       // (a task and/or a schedule). ChatView turns this into a conversational
@@ -237,6 +240,9 @@ export async function resolveComposerAutomationRequest(input: {
   // understands on its own; anything else is an ordinary message.
   if (!automationResolution && keepLocal) {
     return { type: "normal-chat" };
+  }
+  if (keepLocal && automationResolution?.intent.completionPolicy.type === "ai-evaluated") {
+    return { type: "local-stop-condition" };
   }
   if (!automationResolution || generatedScheduleStillMissing) {
     return {
