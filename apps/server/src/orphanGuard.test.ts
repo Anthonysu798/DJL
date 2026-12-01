@@ -20,7 +20,8 @@ const child = spawn(
 const disarm = guardAgainstOrphan(Number(process.env.GUARD_PID ?? child.pid));
 if (process.env.DISARM === "1") disarm();
 await once(child.stdout, "data");
-console.log(child.pid);
+// Not console.log: with FORCE_COLOR set (as in CI) it wraps numbers in color codes.
+process.stdout.write(child.pid + "\\n");
 setInterval(() => {}, 1000);
 `;
 

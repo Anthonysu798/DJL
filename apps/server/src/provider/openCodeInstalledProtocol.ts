@@ -4,7 +4,8 @@ import { stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { delimiter, isAbsolute, join } from "node:path";
 import { prepareWindowsSafeProcess } from "@djl/shared/windowsProcess";
-import { guardAgainstOrphan } from "../orphanGuard";
+// The extension is required: CI runs this file directly with Node (check-installed-opencode.ts).
+import { guardAgainstOrphan } from "../orphanGuard.ts";
 
 export class OpenCodeProtocolError extends Error {
   readonly code: "incompatible" | "timeout" | "startup";
