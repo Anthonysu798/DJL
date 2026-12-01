@@ -5573,7 +5573,7 @@
         "thisComputer": "这台电脑",
         "off": "关闭",
         "runsOnServerHint": "{{name}} 在这台服务器上运行命令。它自己的文件仍留在这台电脑上。",
-        "runsOnOffHint": "{{name}} 不能查看你的屏幕，也不能使用你的应用。",
+        "runsOnOffHint": "{{name}} 不能查看你的屏幕。",
         "apps": "应用",
         "allApps": "我的所有应用",
         "noApps": "在插件中打开应用后，就能在这里选择。",
@@ -5585,7 +5585,9 @@
         "libraryEmpty": "{{name}} 生成的文件会显示在这里。",
         "libraryFailed": "无法列出文件。请重试。",
         "openFile": "打开 {{name}}",
-        "showInFolder": "在文件夹中显示 {{name}}"
+        "showInFolder": "在文件夹中显示 {{name}}",
+        "removedServer": "已删除的服务器",
+        "openFailed": "无法打开这个文件。它可能已被移动或删除。"
       }
     }
   },

@@ -1892,6 +1892,7 @@ export default function ChatView({
   const activeBot = useBotForProject(activeProject?.kind === "bot" ? activeProject.id : null);
   const isBotContainer = activeBot !== null;
   const activeBotPresence = useBotPresence(activeBot);
+  const canOpenBotDetails = surfaceMode === "single";
   const botDetailsOpen = useRightDockStore(
     (store) => resolveActivePane(selectRightDockState(threadId)(store))?.kind === "bot",
   );
@@ -12165,10 +12166,19 @@ export default function ChatView({
                     }),
                     canCall: isBotCallAvailable(providerStatuses),
                     detailsOpen: botDetailsOpen,
-                    onOpenDetails: () => openBotDetails(threadId),
+                    // Only the single chat surface shows a right dock; elsewhere the bot's
+                    // settings page holds the same controls.
+                    canOpenDetails: canOpenBotDetails,
+                    onOpenDetails: () =>
+                      canOpenBotDetails
+                        ? openBotDetails(threadId)
+                        : void navigate({ to: "/bots/$botId", params: { botId: activeBot.id } }),
                     onToggleDetails: () => toggleBotDetails(threadId),
                     onNewChat: () => void openBotChat(activeBot, { fresh: true }),
-                    onOpenAi: () => openBotDetails(threadId, "ai"),
+                    onOpenAi: () =>
+                      canOpenBotDetails
+                        ? openBotDetails(threadId, "ai")
+                        : void navigate({ to: "/bots/$botId", params: { botId: activeBot.id } }),
                   }
                 : null
             }

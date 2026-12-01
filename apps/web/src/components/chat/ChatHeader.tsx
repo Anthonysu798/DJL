@@ -85,6 +85,7 @@ interface ChatHeaderProps {
     modelLabel: string;
     canCall: boolean;
     detailsOpen: boolean;
+    canOpenDetails: boolean;
     onOpenDetails: () => void;
     onToggleDetails: () => void;
     onNewChat: () => void;
@@ -811,6 +812,7 @@ export const ChatHeader = memo(function ChatHeader({
             onNewChat={botPersona.onNewChat}
             onOpenAi={botPersona.onOpenAi}
             detailsOpen={botPersona.detailsOpen}
+            canOpenDetails={botPersona.canOpenDetails}
             onToggleDetails={botPersona.onToggleDetails}
           />
         ) : null}

@@ -7,10 +7,17 @@ import { cleanup, render } from "vitest-browser-react";
 import { BotDetailsPane } from "./BotDetailsPane";
 import "../../index.css";
 
-const state = vi.hoisted(() => ({ bots: [] as unknown[] }));
+const state = vi.hoisted(() => ({
+  bots: [] as unknown[],
+  // While set, bot list fetches wait on it: the refetch after a save has not landed yet.
+  listGate: null as Promise<void> | null,
+}));
 const api = vi.hoisted(() => ({
   bots: {
-    list: vi.fn(async () => ({ bots: state.bots })),
+    list: vi.fn(async () => {
+      if (state.listGate) await state.listGate;
+      return { bots: state.bots };
+    }),
     readHome: vi.fn(async () => ({
       botId: "scout",
       homePath: "/Users/me/bots/scout",
@@ -27,7 +34,14 @@ const api = vi.hoisted(() => ({
         },
       ],
     })),
-    update: vi.fn(async (input: { botId: string }) => ({ ...(state.bots[0] as object), ...input })),
+    // Saves like the server does: the patch lands on the stored bot, which the next list returns.
+    update: vi.fn(async (input: { botId: string }) => {
+      const { botId, ...patch } = input;
+      state.bots = state.bots.map((entry) =>
+        (entry as { id: string }).id === botId ? { ...(entry as object), ...patch } : entry,
+      );
+      return state.bots.find((entry) => (entry as { id: string }).id === botId);
+    }),
     create: vi.fn(),
     delete: vi.fn(),
     exportBot: vi.fn(async () => ({ fileName: "scout.djlbot.md", text: "", secretFindings: [] })),
@@ -108,7 +122,29 @@ const renderPane = () =>
     </QueryClientProvider>,
   );
 
+/** Holds bot list refetches until the returned function runs. */
+function holdListRefetches(): () => void {
+  let open!: () => void;
+  state.listGate = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+  return () => {
+    state.listGate = null;
+    open();
+  };
+}
+
+/** Sets a range input the way a drag does, then lets go. */
+function dragSlider(input: HTMLInputElement, value: number) {
+  const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+  input.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  setValue.call(input, String(value));
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  input.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+}
+
 afterEach(async () => {
+  state.listGate = null;
   // cleanup is async: a render that starts before it settles is torn down with the old one.
   await cleanup();
   for (const group of [api.bots, api.shell]) {
@@ -171,6 +207,10 @@ describe("BotDetailsPane", () => {
     await expect
       .element(page.getByRole("alert"))
       .toHaveTextContent("Couldn't save the bot. Try again.");
+    // The switch goes back to what was saved.
+    await expect
+      .element(page.getByRole("switch", { name: "Read replies aloud" }))
+      .not.toBeChecked();
   });
 
   it("the library lists outputs and shows one in its folder", async () => {
@@ -189,5 +229,73 @@ describe("BotDetailsPane", () => {
     state.bots = [];
     await renderPane();
     await expect.element(page.getByText("This bot was deleted.")).toBeVisible();
+  });
+
+  it("two quick app toggles keep both", async () => {
+    state.bots = [scout];
+    await renderPane();
+    await expect.element(page.getByRole("checkbox", { name: "Website" })).toBeChecked();
+    const release = holdListRefetches();
+    await page.getByRole("checkbox", { name: "Website" }).click();
+    await page.getByRole("checkbox", { name: "GitHub" }).click();
+    release();
+    await vi.waitFor(() => expect(api.bots.update).toHaveBeenCalledTimes(2));
+    expect(api.bots.update.mock.calls.map(([input]) => input)).toEqual([
+      { botId: "scout", appIds: ["github"] },
+      { botId: "scout", appIds: [] },
+    ]);
+    await expect.element(page.getByRole("checkbox", { name: "GitHub" })).not.toBeChecked();
+    await expect.element(page.getByRole("checkbox", { name: "Website" })).not.toBeChecked();
+  });
+
+  it("autoRead toggle then rate change keeps autoRead", async () => {
+    state.bots = [scout];
+    await renderPane();
+    const slider = page.getByRole("slider", { name: "Speed" });
+    await expect.element(slider).toBeVisible();
+    const release = holdListRefetches();
+    await page.getByRole("switch", { name: "Read replies aloud" }).click();
+    dragSlider(slider.element() as HTMLInputElement, 1.5);
+    // Letting go fires blur too; that must not send the same speed again.
+    (slider.element() as HTMLInputElement).dispatchEvent(new FocusEvent("blur"));
+    release();
+    await vi.waitFor(() => expect(api.bots.update).toHaveBeenCalledTimes(2));
+    expect(api.bots.update).toHaveBeenLastCalledWith({
+      botId: "scout",
+      voice: { autoRead: true, voiceName: null, rate: 1.5 },
+    });
+    await expect.element(page.getByRole("switch", { name: "Read replies aloud" })).toBeChecked();
+  });
+
+  it("double-click a switch ends on the toggled-back value", async () => {
+    state.bots = [scout];
+    await renderPane();
+    const ask = page.getByRole("switch", { name: "Ask before acting" });
+    await expect.element(ask).not.toBeChecked();
+    const release = holdListRefetches();
+    await ask.click();
+    await ask.click();
+    release();
+    await vi.waitFor(() => expect(api.bots.update).toHaveBeenCalledTimes(2));
+    expect(api.bots.update).toHaveBeenLastCalledWith({ botId: "scout", permission: "auto" });
+    await expect.element(ask).not.toBeChecked();
+  });
+
+  it("a file that can't be shown says so", async () => {
+    state.bots = [scout];
+    api.shell.showInFolder.mockRejectedValueOnce(new Error("ENOENT"));
+    await renderPane();
+    await page.getByRole("button", { name: "Show report.pdf in folder" }).click();
+    await expect
+      .element(page.getByRole("alert"))
+      .toHaveTextContent("Couldn't open this file. It may have been moved or deleted.");
+  });
+
+  it("a server that was removed reads Removed server", async () => {
+    state.bots = [{ ...scout, serverId: "server-gone" }];
+    await renderPane();
+    await expect
+      .element(page.getByRole("combobox", { name: "Runs on" }))
+      .toHaveTextContent("Removed server");
   });
 });

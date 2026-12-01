@@ -5573,7 +5573,7 @@
         "thisComputer": "This computer",
         "off": "Off",
         "runsOnServerHint": "{{name}} runs commands on this server. Its own files stay on this computer.",
-        "runsOnOffHint": "{{name}} can’t see your screen or use your apps.",
+        "runsOnOffHint": "{{name}} can't see your screen.",
         "apps": "Apps",
         "allApps": "All my apps",
         "noApps": "Turn on apps in Plugins to choose them here.",
@@ -5583,9 +5583,11 @@
         "routines": "Routines",
         "library": "Library",
         "libraryEmpty": "Files {{name}} makes show up here.",
-        "libraryFailed": "Couldn’t list the files. Try again.",
+        "libraryFailed": "Couldn't list the files. Try again.",
         "openFile": "Open {{name}}",
-        "showInFolder": "Show {{name}} in folder"
+        "showInFolder": "Show {{name}} in folder",
+        "removedServer": "Removed server",
+        "openFailed": "Couldn't open this file. It may have been moved or deleted."
       }
     }
   },

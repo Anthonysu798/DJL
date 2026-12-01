@@ -5573,7 +5573,7 @@
         "thisComputer": "このコンピューター",
         "off": "オフ",
         "runsOnServerHint": "{{name}} はこのサーバーでコマンドを実行します。自分のファイルはこのコンピューターに残ります。",
-        "runsOnOffHint": "{{name}} は画面を見たりアプリを使ったりできません。",
+        "runsOnOffHint": "{{name}} は画面を見られません。",
         "apps": "アプリ",
         "allApps": "すべてのアプリ",
         "noApps": "プラグインでアプリをオンにすると、ここで選べます。",
@@ -5585,7 +5585,9 @@
         "libraryEmpty": "{{name}} が作ったファイルがここに表示されます。",
         "libraryFailed": "ファイルを表示できませんでした。もう一度お試しください。",
         "openFile": "{{name}} を開く",
-        "showInFolder": "{{name}} をフォルダーで表示"
+        "showInFolder": "{{name}} をフォルダーで表示",
+        "removedServer": "削除されたサーバー",
+        "openFailed": "このファイルを開けませんでした。移動または削除された可能性があります。"
       }
     }
   },

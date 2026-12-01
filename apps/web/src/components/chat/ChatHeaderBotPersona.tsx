@@ -65,6 +65,8 @@ export function ChatHeaderBotActions(props: {
   readonly onOpenAi: () => void;
   /** The details pane is the dock's visible pane. */
   readonly detailsOpen: boolean;
+  /** This chat's surface shows the right dock (a split pane or a side chat does not). */
+  readonly canOpenDetails: boolean;
   readonly onToggleDetails: () => void;
 }) {
   const { t } = useTranslation("shell");
@@ -93,17 +95,19 @@ export function ChatHeaderBotActions(props: {
           </ChatHeaderIconButton>
         </WithTooltip>
       ) : null}
-      <WithTooltip label={t("bots.details.title")}>
-        <ChatHeaderIconButton
-          type="button"
-          label={t("bots.details.title")}
-          aria-pressed={props.detailsOpen}
-          {...(props.detailsOpen ? { "data-pressed": "" } : {})}
-          onClick={props.onToggleDetails}
-        >
-          <PanelRightIcon className="size-3.5" />
-        </ChatHeaderIconButton>
-      </WithTooltip>
+      {props.canOpenDetails ? (
+        <WithTooltip label={t("bots.details.title")}>
+          <ChatHeaderIconButton
+            type="button"
+            label={t("bots.details.title")}
+            aria-pressed={props.detailsOpen}
+            {...(props.detailsOpen ? { "data-pressed": "" } : {})}
+            onClick={props.onToggleDetails}
+          >
+            <PanelRightIcon className="size-3.5" />
+          </ChatHeaderIconButton>
+        </WithTooltip>
+      ) : null}
     </div>
   );
 }

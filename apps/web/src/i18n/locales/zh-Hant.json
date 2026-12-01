@@ -5573,7 +5573,7 @@
         "thisComputer": "這台電腦",
         "off": "關閉",
         "runsOnServerHint": "{{name}} 在這台伺服器上執行指令。它自己的檔案仍留在這台電腦上。",
-        "runsOnOffHint": "{{name}} 不能查看你的螢幕，也不能使用你的應用程式。",
+        "runsOnOffHint": "{{name}} 不能查看你的螢幕。",
         "apps": "應用程式",
         "allApps": "我的所有應用程式",
         "noApps": "在外掛程式中開啟應用程式後，就能在這裡選擇。",
@@ -5585,7 +5585,9 @@
         "libraryEmpty": "{{name}} 產生的檔案會顯示在這裡。",
         "libraryFailed": "無法列出檔案。請再試一次。",
         "openFile": "開啟 {{name}}",
-        "showInFolder": "在資料夾中顯示 {{name}}"
+        "showInFolder": "在資料夾中顯示 {{name}}",
+        "removedServer": "已刪除的伺服器",
+        "openFailed": "無法開啟這個檔案。它可能已被移動或刪除。"
       }
     }
   },

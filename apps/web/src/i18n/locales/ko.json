@@ -5573,7 +5573,7 @@
         "thisComputer": "이 컴퓨터",
         "off": "끔",
         "runsOnServerHint": "{{name}}이(가) 이 서버에서 명령을 실행합니다. 자기 파일은 이 컴퓨터에 남아요.",
-        "runsOnOffHint": "{{name}}은(는) 화면을 보거나 앱을 사용할 수 없어요.",
+        "runsOnOffHint": "{{name}}은(는) 화면을 볼 수 없어요.",
         "apps": "앱",
         "allApps": "내 모든 앱",
         "noApps": "플러그인에서 앱을 켜면 여기서 고를 수 있어요.",
@@ -5585,7 +5585,9 @@
         "libraryEmpty": "{{name}}이(가) 만든 파일이 여기에 표시돼요.",
         "libraryFailed": "파일을 불러오지 못했어요. 다시 시도하세요.",
         "openFile": "{{name}} 열기",
-        "showInFolder": "폴더에서 {{name}} 보기"
+        "showInFolder": "폴더에서 {{name}} 보기",
+        "removedServer": "삭제된 서버",
+        "openFailed": "이 파일을 열 수 없어요. 옮겨졌거나 삭제되었을 수 있어요."
       }
     }
   },

@@ -10,19 +10,35 @@ import { useRightDockStore } from "~/rightDockStore";
 
 export type BotDetailsSection = "ai";
 
+/** A request the pane has not taken by then was for a pane that never showed; drop it. */
+const FOCUS_REQUEST_TTL_MS = 1_500;
+
 interface BotDetailsFocusState {
-  /** A section the details pane should scroll to once it shows; cleared when it has. */
-  focus: BotDetailsSection | null;
-  clearFocus: () => void;
+  /** A section the pane for `threadId` should scroll to once it shows. */
+  focus: { threadId: ThreadId; section: BotDetailsSection } | null;
 }
 
-export const useBotDetailsStore = create<BotDetailsFocusState>((set) => ({
-  focus: null,
-  clearFocus: () => set({ focus: null }),
-}));
+export const useBotDetailsStore = create<BotDetailsFocusState>(() => ({ focus: null }));
 
+/** The pane for this chat takes its pending section, once. */
+export function consumeBotDetailsFocus(threadId: ThreadId): BotDetailsSection | null {
+  const { focus } = useBotDetailsStore.getState();
+  if (!focus || focus.threadId !== threadId) return null;
+  useBotDetailsStore.setState({ focus: null });
+  return focus.section;
+}
+
+/** Only for a chat whose surface shows the right dock. */
 export function openBotDetails(threadId: ThreadId, section?: BotDetailsSection): void {
-  if (section) useBotDetailsStore.setState({ focus: section });
+  if (section) {
+    const request = { threadId, section };
+    useBotDetailsStore.setState({ focus: request });
+    setTimeout(() => {
+      if (useBotDetailsStore.getState().focus === request) {
+        useBotDetailsStore.setState({ focus: null });
+      }
+    }, FOCUS_REQUEST_TTL_MS);
+  }
   useRightDockStore.getState().openPane(threadId, { kind: "bot" });
 }
 

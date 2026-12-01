@@ -12,7 +12,7 @@ import type {
   BotWriteMemoryInput,
   ProjectId,
 } from "@djl/contracts";
-import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { ensureNativeApi } from "~/nativeApi";
 
@@ -38,6 +38,15 @@ export function botHomeQueryOptions(botId: BotId) {
     queryFn: () => ensureNativeApi().bots.readHome({ botId }),
     staleTime: 5_000,
   });
+}
+
+/** The bot as the cache holds it now, with any edit still being saved. */
+export function readCachedBot(queryClient: QueryClient, botId: BotId): Bot | null {
+  return (
+    queryClient
+      .getQueryData<BotListResult>(botsQueryKeys.all)
+      ?.bots.find((bot) => bot.id === botId) ?? null
+  );
 }
 
 /** The files the bot made in its home's outputs folder. */
@@ -72,10 +81,28 @@ export function useBotMutations() {
         await refresh();
         return bot;
       },
+      // Optimistic: the cached bot takes the patch at once, so the next edit builds on it; a
+      // failed save puts the cache back, and the server's copy replaces it either way.
       update: async (input: BotUpdateInput) => {
-        const bot = await ensureNativeApi().bots.update(input);
-        await refresh();
-        return bot;
+        const { botId, soul: _soul, ...patch } = input;
+        void queryClient.cancelQueries({ queryKey: botsQueryKeys.all, exact: true });
+        const previous = queryClient.getQueryData<BotListResult>(botsQueryKeys.all);
+        if (previous) {
+          queryClient.setQueryData<BotListResult>(botsQueryKeys.all, {
+            // Only the fields the patch names are present on it, so none is set to undefined.
+            bots: previous.bots.map((bot) =>
+              bot.id === botId ? ({ ...bot, ...patch } as Bot) : bot,
+            ),
+          });
+        }
+        try {
+          return await ensureNativeApi().bots.update(input);
+        } catch (error) {
+          if (previous) queryClient.setQueryData(botsQueryKeys.all, previous);
+          throw error;
+        } finally {
+          await refresh();
+        }
       },
       remove: async (botId: BotId) => {
         const result = await ensureNativeApi().bots.delete({ botId });

@@ -16,13 +16,13 @@ import {
   type ThreadId,
 } from "@djl/contracts";
 import { isOpenableDocumentPath } from "@djl/shared/openableFiles";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type CSSProperties, type ReactNode, type Ref, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { isBotCallAvailable, useBotCallStore } from "~/bots/botCallStore";
-import { useBotDetailsStore } from "~/bots/botDetailsStore";
+import { consumeBotDetailsFocus, useBotDetailsStore } from "~/bots/botDetailsStore";
 import { botPresenceLabelKey } from "~/bots/botPresence";
 import { useBotPresence } from "~/bots/useBotPresence";
 import { FileEntryIcon } from "~/components/chat/FileEntryIcon";
@@ -44,6 +44,7 @@ import {
   botHomeQueryOptions,
   botOutputsQueryOptions,
   botsListQueryOptions,
+  readCachedBot,
   useBotMutations,
 } from "~/lib/botsReactQuery";
 import { ExternalLinkIcon, FolderOpenIcon, PhoneIcon } from "~/lib/icons";
@@ -162,12 +163,25 @@ function firstLines(text: string, count: number): string {
     .join(" · ");
 }
 
-function LibraryRow(props: { readonly file: BotOutputFile; readonly homePath: string }) {
+function LibraryRow(props: {
+  readonly file: BotOutputFile;
+  readonly homePath: string;
+  readonly onOpenFailed: () => void;
+}) {
   const { t } = useTranslation("shell");
   const locale = useSelectedLocale();
   const { file } = props;
   const fullPath = `${props.homePath}/outputs/${file.relativePath}`;
-  const shell = () => readNativeApi()?.shell;
+  // A file the bot has since moved or deleted rejects; say so rather than doing nothing.
+  const run = (
+    action: (shell: NonNullable<ReturnType<typeof readNativeApi>>["shell"]) => unknown,
+  ) => {
+    const shell = readNativeApi()?.shell;
+    if (!shell) return;
+    void Promise.resolve()
+      .then(() => action(shell))
+      .catch(props.onOpenFailed);
+  };
   return (
     <li className="group flex items-center gap-2.5 rounded-[10px] px-2 py-1.5 transition-colors hover:bg-[var(--color-background-button-secondary-hover)] motion-reduce:transition-none">
       <FileEntryIcon pathValue={file.name} kind="file" mimeType={null} />
@@ -187,7 +201,11 @@ function LibraryRow(props: { readonly file: BotOutputFile; readonly homePath: st
           variant="ghost"
           aria-label={t("bots.details.openFile", { name: file.name })}
           title={t("bots.details.openFile", { name: file.name })}
-          onClick={() => void shell()?.openPath?.(fullPath)}
+          onClick={() =>
+            run((shell) =>
+              shell.openPath ? shell.openPath(fullPath) : shell.showInFolder(fullPath),
+            )
+          }
         >
           <ExternalLinkIcon />
         </Button>
@@ -197,7 +215,7 @@ function LibraryRow(props: { readonly file: BotOutputFile; readonly homePath: st
         variant="ghost"
         aria-label={t("bots.details.showInFolder", { name: file.name })}
         title={t("bots.details.showInFolder", { name: file.name })}
-        onClick={() => void shell()?.showInFolder(fullPath)}
+        onClick={() => run((shell) => shell.showInFolder(fullPath))}
       >
         <FolderOpenIcon />
       </Button>
@@ -206,6 +224,7 @@ function LibraryRow(props: { readonly file: BotOutputFile; readonly homePath: st
 }
 
 function BotDetails(props: { readonly bot: Bot; readonly threadId: ThreadId }) {
+  const queryClient = useQueryClient();
   const { t } = useTranslation("shell");
   const { bot } = props;
   const navigate = useNavigate();
@@ -219,28 +238,40 @@ function BotDetails(props: { readonly bot: Bot; readonly threadId: ThreadId }) {
   const serversQuery = useQuery(serversQueryOptions());
   const pluginsQuery = useQuery(pluginsSnapshotQueryOptions());
   const [failed, setFailed] = useState<SectionKey | null>(null);
+  const [openFailed, setOpenFailed] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  // The speed shown while dragging; the saved value takes over again only when not dragging.
   const [rate, setRate] = useState(bot.voice.rate);
-  useEffect(() => setRate(bot.voice.rate), [bot.voice.rate]);
+  const draggingRateRef = useRef(false);
+  const lastSentRateRef = useRef(bot.voice.rate);
+  useEffect(() => {
+    if (draggingRateRef.current) return;
+    lastSentRateRef.current = bot.voice.rate;
+    setRate(bot.voice.rate);
+  }, [bot.voice.rate]);
 
   // The header's AI pill asks for the AI section; scroll to it once the pane shows.
   const aiRef = useRef<HTMLElement>(null);
   const focus = useBotDetailsStore((state) => state.focus);
   useEffect(() => {
-    if (focus !== "ai") return;
+    if (!focus || consumeBotDetailsFocus(props.threadId) !== "ai") return;
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     aiRef.current?.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
-    useBotDetailsStore.getState().clearFocus();
-  }, [focus]);
+  }, [focus, props.threadId]);
 
-  const save = async (section: SectionKey, patch: Omit<BotUpdateInput, "botId">) => {
-    try {
-      await update({ botId: bot.id, ...patch });
-      setFailed((current) => (current === section ? null : current));
-    } catch {
-      setFailed(section);
-    }
+  // Saves go out one at a time, in order. Each patch is built when its turn comes, from the
+  // cached bot (which already holds the edits before it), so quick edits never undo each other.
+  const saveChainRef = useRef<Promise<void>>(Promise.resolve());
+  const save = (section: SectionKey, build: (latest: Bot) => Omit<BotUpdateInput, "botId">) => {
+    saveChainRef.current = saveChainRef.current.then(async () => {
+      try {
+        await update({ botId: bot.id, ...build(readCachedBot(queryClient, bot.id) ?? bot) });
+        setFailed((current) => (current === section ? null : current));
+      } catch {
+        setFailed(section);
+      }
+    });
   };
   const errorFor = (section: SectionKey) => (failed === section ? t("bots.saveFailed") : null);
   const openSettings = () => void navigate({ to: "/bots/$botId", params: { botId: bot.id } });
@@ -256,13 +287,12 @@ function BotDetails(props: { readonly bot: Bot; readonly threadId: ThreadId }) {
         plugin.pluginId,
     }));
   const appChecked = (id: string) => bot.appIds === null || bot.appIds.includes(id);
-  const toggleApp = (id: string, checked: boolean) => {
-    const current = bot.appIds ?? apps.map((app) => app.id);
-    const next = checked
-      ? [...current.filter((entry) => entry !== id), id]
-      : current.filter((entry) => entry !== id);
-    void save("apps", { appIds: next });
-  };
+  const toggleApp = (id: string, checked: boolean) =>
+    save("apps", (latest) => {
+      const current = latest.appIds ?? apps.map((app) => app.id);
+      const without = current.filter((entry) => entry !== id);
+      return { appIds: checked ? [...without, id] : without };
+    });
 
   const runsOn = botRunsOnValue(bot);
   const runsOnLabel =
@@ -270,7 +300,10 @@ function BotDetails(props: { readonly bot: Bot; readonly threadId: ThreadId }) {
       ? t("bots.details.thisComputer")
       : runsOn === RUNS_ON_OFF
         ? t("bots.details.off")
-        : (servers.find((server) => server.id === runsOn)?.name ?? runsOn);
+        : serversQuery.isSuccess
+          ? (servers.find((server) => server.id === runsOn)?.name ??
+            t("bots.details.removedServer"))
+          : "";
   const runsOnHint =
     runsOn === RUNS_ON_THIS
       ? t("bots.form.computerHint", { name: bot.name })
@@ -279,7 +312,10 @@ function BotDetails(props: { readonly bot: Bot; readonly threadId: ThreadId }) {
         : t("bots.details.runsOnServerHint", { name: bot.name });
 
   const commitRate = () => {
-    if (rate !== bot.voice.rate) void save("voice", { voice: { ...bot.voice, rate } });
+    draggingRateRef.current = false;
+    if (rate === lastSentRateRef.current) return;
+    lastSentRateRef.current = rate;
+    save("voice", (latest) => ({ voice: { ...latest.voice, rate } }));
   };
 
   const soul = homeQuery.data ? firstLines(homeQuery.data.soul, 3) : "";
@@ -352,7 +388,7 @@ function BotDetails(props: { readonly bot: Bot; readonly threadId: ThreadId }) {
             value={bot.modelSelection}
             projectCwd={null}
             onChange={(modelSelection) =>
-              void save("ai", { modelSelection: modelSelection as Bot["modelSelection"] })
+              save("ai", () => ({ modelSelection: modelSelection as Bot["modelSelection"] }))
             }
           />
           {botHasThinkingControl(bot.modelSelection) ? (
@@ -360,7 +396,7 @@ function BotDetails(props: { readonly bot: Bot; readonly threadId: ThreadId }) {
               <span className={ROW_TITLE_CLASS_NAME}>{t("bots.form.thinking")}</span>
               <BotThinkingField
                 value={bot.modelSelection}
-                onChange={(modelSelection) => void save("ai", { modelSelection })}
+                onChange={(modelSelection) => save("ai", () => ({ modelSelection }))}
               />
             </div>
           ) : null}
@@ -372,7 +408,7 @@ function BotDetails(props: { readonly bot: Bot; readonly threadId: ThreadId }) {
             hint={t("bots.details.askBeforeActingHint", { name: bot.name })}
             checked={bot.permission === "ask"}
             onChange={(checked) =>
-              void save("permission", { permission: checked ? "ask" : "auto" })
+              save("permission", () => ({ permission: checked ? "ask" : "auto" }))
             }
           />
         </Section>
@@ -382,7 +418,7 @@ function BotDetails(props: { readonly bot: Bot; readonly threadId: ThreadId }) {
             value={runsOn}
             onValueChange={(next) => {
               if (typeof next === "string" && next !== runsOn)
-                void save("runsOn", botRunsOnPatch(next));
+                save("runsOn", () => botRunsOnPatch(next));
             }}
           >
             <SelectTrigger aria-label={t("bots.details.runsOn")} className="w-full rounded-[10px]">
@@ -406,7 +442,7 @@ function BotDetails(props: { readonly bot: Bot; readonly threadId: ThreadId }) {
             <label className="flex items-center gap-2.5 rounded-[10px] px-1 py-1.5">
               <Checkbox
                 checked={bot.appIds === null}
-                onCheckedChange={(checked) => void save("apps", { appIds: checked ? null : [] })}
+                onCheckedChange={(checked) => save("apps", () => ({ appIds: checked ? null : [] }))}
               />
               <span className={ROW_TITLE_CLASS_NAME}>{t("bots.details.allApps")}</span>
             </label>
@@ -429,7 +465,9 @@ function BotDetails(props: { readonly bot: Bot; readonly threadId: ThreadId }) {
           <SwitchRow
             title={t("bots.details.readAloud")}
             checked={bot.voice.autoRead}
-            onChange={(autoRead) => void save("voice", { voice: { ...bot.voice, autoRead } })}
+            onChange={(autoRead) =>
+              save("voice", (latest) => ({ voice: { ...latest.voice, autoRead } }))
+            }
           />
           {/* Task F1 adds the voice picker here. */}
           <div className="flex items-center gap-3">
@@ -441,6 +479,9 @@ function BotDetails(props: { readonly bot: Bot; readonly threadId: ThreadId }) {
               step={0.1}
               value={rate}
               aria-label={t("bots.details.speed")}
+              onPointerDown={() => {
+                draggingRateRef.current = true;
+              }}
               onChange={(event) => setRate(Number(event.target.value))}
               onPointerUp={commitRate}
               onKeyUp={commitRate}
@@ -456,7 +497,10 @@ function BotDetails(props: { readonly bot: Bot; readonly threadId: ThreadId }) {
         {/* Task D1 lists the bot's routines here. */}
         <Section label={t("bots.details.routines")} />
 
-        <Section label={t("bots.details.library")}>
+        <Section
+          label={t("bots.details.library")}
+          error={openFailed ? t("bots.details.openFailed") : null}
+        >
           {outputsQuery.isError ? (
             <p role="alert" className="text-[12px] leading-4 text-destructive">
               {t("bots.details.libraryFailed")}
@@ -464,7 +508,12 @@ function BotDetails(props: { readonly bot: Bot; readonly threadId: ThreadId }) {
           ) : outputs.length > 0 ? (
             <ul className="-mx-2 flex flex-col">
               {outputs.map((file) => (
-                <LibraryRow key={file.relativePath} file={file} homePath={bot.homePath} />
+                <LibraryRow
+                  key={file.relativePath}
+                  file={file}
+                  homePath={bot.homePath}
+                  onOpenFailed={() => setOpenFailed(true)}
+                />
               ))}
             </ul>
           ) : outputsQuery.isSuccess ? (

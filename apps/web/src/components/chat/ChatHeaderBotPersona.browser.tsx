@@ -49,6 +49,7 @@ describe("ChatHeaderBotActions", () => {
         onNewChat={onNewChat}
         onOpenAi={onOpenAi}
         detailsOpen={false}
+        canOpenDetails
         onToggleDetails={() => {}}
       />,
     );
@@ -70,6 +71,7 @@ describe("ChatHeaderBotActions", () => {
         onNewChat={() => {}}
         onOpenAi={() => {}}
         detailsOpen={false}
+        canOpenDetails
         onToggleDetails={() => {}}
       />,
     );
@@ -87,6 +89,7 @@ describe("ChatHeaderBotActions", () => {
         onNewChat={() => {}}
         onOpenAi={() => {}}
         detailsOpen
+        canOpenDetails
         onToggleDetails={onToggleDetails}
       />,
     );
@@ -94,5 +97,22 @@ describe("ChatHeaderBotActions", () => {
     await expect.element(details).toHaveAttribute("aria-pressed", "true");
     await details.click();
     expect(onToggleDetails).toHaveBeenCalled();
+  });
+
+  it("without a dock on screen there is no Details toggle", async () => {
+    await render(
+      <ChatHeaderBotActions
+        threadId={THREAD}
+        modelLabel="GPT-5.5"
+        canCall={false}
+        onNewChat={() => {}}
+        onOpenAi={() => {}}
+        detailsOpen={false}
+        canOpenDetails={false}
+        onToggleDetails={() => {}}
+      />,
+    );
+    await expect.element(page.getByRole("button", { name: /GPT-5\.5/ })).toBeVisible();
+    expect(page.getByRole("button", { name: "Details" }).elements()).toHaveLength(0);
   });
 });

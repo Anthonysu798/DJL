@@ -5573,7 +5573,7 @@
         "thisComputer": "Esta computadora",
         "off": "Desactivado",
         "runsOnServerHint": "{{name}} ejecuta comandos en este servidor. Sus propios archivos se quedan en esta computadora.",
-        "runsOnOffHint": "{{name}} no puede ver tu pantalla ni usar tus apps.",
+        "runsOnOffHint": "{{name}} no puede ver tu pantalla.",
         "apps": "Apps",
         "allApps": "Todas mis apps",
         "noApps": "Activa apps en Plugins para elegirlas aquí.",
@@ -5585,7 +5585,9 @@
         "libraryEmpty": "Aquí aparecen los archivos que crea {{name}}.",
         "libraryFailed": "No se pudieron mostrar los archivos. Inténtalo de nuevo.",
         "openFile": "Abrir {{name}}",
-        "showInFolder": "Mostrar {{name}} en la carpeta"
+        "showInFolder": "Mostrar {{name}} en la carpeta",
+        "removedServer": "Servidor eliminado",
+        "openFailed": "No se pudo abrir este archivo. Puede que se haya movido o eliminado."
       }
     }
   },
