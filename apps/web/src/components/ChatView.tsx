@@ -449,6 +449,7 @@ import { BotCallOverlay } from "./bots/BotCallOverlay";
 import { ChatEmptyStateHero } from "./chat/ChatEmptyStateHero";
 import { useBotForProject } from "~/lib/botsReactQuery";
 import { useOpenBotChat } from "~/hooks/useOpenBotChat";
+import { isBotCallSendAllowed } from "~/bots/botCall";
 import { isBotCallAvailable, useBotCallStore } from "~/bots/botCallStore";
 import { openBotDetails, toggleBotDetails } from "~/bots/botDetailsStore";
 import { useBotAutoRead } from "~/bots/useBotAutoRead";
@@ -9506,32 +9507,40 @@ export default function ChatView({
   // touching whatever draft is in the composer.
   const sendBotCallText = useCallback(
     (text: string) =>
-      onSendRef.current(undefined, "queue", {
-        id: randomUUID(),
-        kind: "chat",
-        createdAt: new Date().toISOString(),
-        previewText: text,
-        prompt: text,
-        images: [],
-        files: [],
-        assistantSelections: [],
-        terminalContexts: [],
-        fileComments: [],
-        pastedTexts: [],
-        skills: [],
-        mentions: [],
-        selectedProvider,
-        selectedModel,
-        selectedPromptEffort,
-        modelSelection: selectedModelSelection,
-        ...(providerOptionsForDispatch ? { providerOptionsForDispatch } : {}),
-        runtimeMode,
-        interactionMode,
-        envMode,
-      }),
+      // With a pending approval or question, onSend would answer it with the composer's draft.
+      !isBotCallSendAllowed({
+        pendingApprovals: pendingApprovals.length,
+        pendingUserInputs: pendingUserInputs.length,
+      })
+        ? Promise.resolve(false)
+        : onSendRef.current(undefined, "queue", {
+            id: randomUUID(),
+            kind: "chat",
+            createdAt: new Date().toISOString(),
+            previewText: text,
+            prompt: text,
+            images: [],
+            files: [],
+            assistantSelections: [],
+            terminalContexts: [],
+            fileComments: [],
+            pastedTexts: [],
+            skills: [],
+            mentions: [],
+            selectedProvider,
+            selectedModel,
+            selectedPromptEffort,
+            modelSelection: selectedModelSelection,
+            ...(providerOptionsForDispatch ? { providerOptionsForDispatch } : {}),
+            runtimeMode,
+            interactionMode,
+            envMode,
+          }),
     [
       envMode,
       interactionMode,
+      pendingApprovals.length,
+      pendingUserInputs.length,
       providerOptionsForDispatch,
       runtimeMode,
       selectedModel,

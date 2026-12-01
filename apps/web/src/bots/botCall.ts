@@ -7,7 +7,7 @@
 import { type AutoReadInput, type AutoReadTracker, nextAutoRead } from "./botAutoRead";
 
 export type BotCallPhase = "listening" | "sending" | "waiting" | "speaking" | "paused" | "ended";
-export type BotCallError = "transcription" | "send" | "microphone";
+export type BotCallError = "transcription" | "send" | "microphone" | "noise";
 
 export interface BotCallState {
   readonly phase: BotCallPhase;
@@ -19,7 +19,12 @@ export interface BotCallState {
   readonly error: BotCallError | null;
   /** After a failure the loop rests a moment before it listens again. */
   readonly cooling: boolean;
+  /** Transcriptions in a row that heard nothing; noise, not speech. */
+  readonly emptyStreak: number;
 }
+
+/** This many empty transcriptions in a row rest the loop, so a noisy room can't spin it. */
+export const CALL_EMPTY_TRANSCRIPTIONS_BEFORE_REST = 3;
 
 export type BotCallEvent =
   | { readonly type: "heardSilence" }
@@ -36,7 +41,15 @@ export type BotCallEvent =
   | { readonly type: "retry" };
 
 export function initialBotCallState(): BotCallState {
-  return { phase: "listening", muted: false, heard: "", spoken: "", error: null, cooling: false };
+  return {
+    phase: "listening",
+    muted: false,
+    heard: "",
+    spoken: "",
+    error: null,
+    cooling: false,
+    emptyStreak: 0,
+  };
 }
 
 export function botCallReducer(state: BotCallState, event: BotCallEvent): BotCallState {
@@ -62,7 +75,11 @@ export function botCallReducer(state: BotCallState, event: BotCallEvent): BotCal
     case "transcribed": {
       if (phase !== "sending") return state;
       const text = event.text.trim();
-      return text ? { ...state, heard: text } : { ...state, phase: "listening" };
+      if (text) return { ...state, heard: text, emptyStreak: 0 };
+      const emptyStreak = state.emptyStreak + 1;
+      return emptyStreak >= CALL_EMPTY_TRANSCRIPTIONS_BEFORE_REST
+        ? { ...state, phase: "listening", error: "noise", cooling: true, emptyStreak: 0 }
+        : { ...state, phase: "listening", emptyStreak };
     }
     case "sent":
       return phase === "sending" ? { ...state, phase: "waiting" } : state;
@@ -95,32 +112,52 @@ export function isBotCallRecording(state: BotCallState): boolean {
 export const CALL_SILENCE_LEVEL = 0.05;
 export const CALL_SILENCE_MS = 1_200;
 export const CALL_MAX_UTTERANCE_MS = 60_000;
+/** Loud time an utterance needs before it counts as speech; a cough or a door is shorter. */
+export const CALL_SPEECH_MIN_MS = 250;
+// One sample never counts for more than this, so a late sample can't stand for a long gap.
+const MAX_SAMPLE_MS = 200;
 
 export interface Utterance {
   readonly startedAt: number;
+  lastSampleAt: number;
+  loudMs: number;
   lastLoudAt: number | null;
 }
 
 export function createUtterance(now: number): Utterance {
-  return { startedAt: now, lastLoudAt: null };
+  return { startedAt: now, lastSampleAt: now, loudMs: 0, lastLoudAt: null };
 }
 
 /**
- * One level sample. `done` once the person spoke and then stayed quiet for 1.2 s (or talked for
- * 60 s); `restart` at 60 s with nothing heard, so silence never costs a transcription.
+ * One level sample. `done` once the person spoke (250 ms of loud samples) and then stayed quiet
+ * for 1.2 s, or talked for 60 s; `restart` at 60 s without speech, so silence and short noises
+ * never cost a transcription.
  */
 export function stepUtterance(
   utterance: Utterance,
   level: number,
   now: number,
 ): "listen" | "done" | "restart" {
-  if (level >= CALL_SILENCE_LEVEL) utterance.lastLoudAt = now;
-  const { lastLoudAt } = utterance;
-  if (lastLoudAt !== null && now - lastLoudAt >= CALL_SILENCE_MS) return "done";
-  if (now - utterance.startedAt >= CALL_MAX_UTTERANCE_MS) {
-    return lastLoudAt === null ? "restart" : "done";
+  const sampleMs = Math.min(MAX_SAMPLE_MS, Math.max(0, now - utterance.lastSampleAt));
+  utterance.lastSampleAt = now;
+  if (level >= CALL_SILENCE_LEVEL) {
+    utterance.loudMs += sampleMs;
+    utterance.lastLoudAt = now;
   }
+  const spoke = utterance.loudMs >= CALL_SPEECH_MIN_MS;
+  if (spoke && utterance.lastLoudAt !== null && now - utterance.lastLoudAt >= CALL_SILENCE_MS) {
+    return "done";
+  }
+  if (now - utterance.startedAt >= CALL_MAX_UTTERANCE_MS) return spoke ? "done" : "restart";
   return "listen";
+}
+
+/** A call never sends while the chat waits for an answer: the send would answer the question. */
+export function isBotCallSendAllowed(pending: {
+  readonly pendingApprovals: number;
+  readonly pendingUserInputs: number;
+}): boolean {
+  return pending.pendingApprovals === 0 && pending.pendingUserInputs === 0;
 }
 
 /**

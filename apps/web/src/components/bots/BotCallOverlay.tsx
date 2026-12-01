@@ -7,6 +7,7 @@
 import type { BotAvatar, BotVoice } from "@djl/contracts";
 import {
   type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
   useCallback,
   useEffect,
@@ -78,6 +79,8 @@ export function BotCallOverlay(props: BotCallOverlayProps) {
     return startPaused ? { ...initial, phase: "paused" as const } : initial;
   });
   const { phase } = state;
+  const stateRef = useRef(state);
+  stateRef.current = state;
   const { isRecording, waveformLevels, startRecording, stopRecording, cancelRecording } =
     useVoiceRecorder();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -139,19 +142,26 @@ export function BotCallOverlay(props: BotCallOverlayProps) {
   const finishUtterance = useCallback(async () => {
     const recorded = stopRecording();
     dispatch({ type: "heardSilence" });
+    let text: string;
     try {
       const payload = await recorded;
-      if (!mountedRef.current) return;
-      const text = payload ? (await latest.current.transcribe(payload)).trim() : "";
-      if (!mountedRef.current) return;
-      dispatch({ type: "transcribed", text });
-      if (!text) return;
-      const sent = await latest.current.send(text);
-      if (!mountedRef.current) return;
-      dispatch(sent ? { type: "sent" } : { type: "failed", error: "send" });
+      text = payload && mountedRef.current ? (await latest.current.transcribe(payload)).trim() : "";
     } catch {
       if (mountedRef.current) dispatch({ type: "failed", error: "transcription" });
+      return;
     }
+    // The call may have moved on (paused, ended, the bot started talking): then what was heard
+    // is stale, and sending it could answer the chat's pending question.
+    if (!mountedRef.current || stateRef.current.phase !== "sending") return;
+    dispatch({ type: "transcribed", text });
+    if (!text) return;
+    let sent: boolean;
+    try {
+      sent = await latest.current.send(text);
+    } catch {
+      sent = false;
+    }
+    if (mountedRef.current) dispatch(sent ? { type: "sent" } : { type: "failed", error: "send" });
   }, [stopRecording]);
 
   // Silence detection: 1.2 s of quiet after speech ends the utterance; 60 s is the cap.
@@ -218,6 +228,25 @@ export function BotCallOverlay(props: BotCallOverlayProps) {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [end, paused]);
 
+  const compact = phase === "paused";
+  // The full call covers the chat, so Tab cycles its own buttons; the paused bar lets the chat
+  // take focus for its card.
+  const trapTab = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (compact || event.key !== "Tab") return;
+    const buttons = [...event.currentTarget.querySelectorAll<HTMLElement>("button")];
+    const first = buttons[0];
+    const last = buttons.at(-1);
+    if (!first || !last) return;
+    const active = document.activeElement;
+    if (event.shiftKey && (active === first || active === event.currentTarget)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
+
   const status =
     phase === "listening"
       ? state.muted
@@ -243,7 +272,6 @@ export function BotCallOverlay(props: BotCallOverlayProps) {
   );
   const caption = showHeard ? state.heard : spokenCaption;
   const error = state.error ? t(`bots.call.errors.${state.error}`) : null;
-  const compact = phase === "paused";
   const style = {
     "--bot-color": avatar.color,
     "--call-level": Math.min(1, level * 2),
@@ -282,6 +310,7 @@ export function BotCallOverlay(props: BotCallOverlayProps) {
       aria-modal={compact ? "false" : "true"}
       aria-label={t("bots.call.title", { name })}
       tabIndex={-1}
+      onKeyDown={trapTab}
       data-phase={phase}
       style={style}
       className={cn(

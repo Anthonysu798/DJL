@@ -23,19 +23,48 @@ const synth = {
   getVoices: vi.fn(() => [{ name: "Daniel" }] as SpeechSynthesisVoice[]),
 };
 
-// A real (silent) stream, so the recorder runs and releasing the microphone can be observed.
+// The "microphone" is a real tone whose loudness the test sets, so the recorder, its levels and
+// silence detection all run for real, and releasing the microphone can be observed.
 let micTracks: MediaStreamTrack[] = [];
-beforeEach(() => {
+let micGain: GainNode | null = null;
+const talk = () => micGain!.gain.setValueAtTime(0.5, 0);
+const hush = () => micGain!.gain.setValueAtTime(0, 0);
+beforeEach(async () => {
   vi.stubGlobal("speechSynthesis", synth);
   vi.stubGlobal("SpeechSynthesisUtterance", FakeUtterance);
-  // Headless Chromium keeps an AudioContext suspended until a click; the app's Call is one.
-  vi.spyOn(AudioContext.prototype, "resume").mockResolvedValue(undefined);
+  // Audio only runs after a click on the page, like the Call click in the app.
+  await render(<button type="button">Start</button>);
+  await page.getByRole("button", { name: "Start" }).click();
+  await cleanup();
   vi.spyOn(navigator.mediaDevices, "getUserMedia").mockImplementation(async () => {
-    const stream = new AudioContext().createMediaStreamDestination().stream;
-    micTracks.push(...stream.getTracks());
-    return stream;
+    const context = new AudioContext();
+    await context.resume();
+    const tone = context.createOscillator();
+    micGain = context.createGain();
+    micGain.gain.value = 0;
+    const destination = context.createMediaStreamDestination();
+    tone.connect(micGain).connect(destination);
+    tone.start();
+    micTracks.push(...destination.stream.getTracks());
+    return destination.stream;
   });
 });
+
+function deferred<T>() {
+  let resolve: ((value: T) => void) | undefined;
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve: (value: T) => resolve?.(value) };
+}
+
+/** Says something and stops, so the call hears an utterance end. */
+async function sayAndStop() {
+  await expect.poll(() => micGain !== null && micTracks.at(-1)?.readyState === "live").toBe(true);
+  talk();
+  await new Promise((resolve) => setTimeout(resolve, 600));
+  hush();
+}
 
 afterEach(async () => {
   stopSpeaking();
@@ -45,6 +74,7 @@ afterEach(async () => {
   synth.speak.mockClear();
   synth.cancel.mockClear();
   micTracks = [];
+  micGain = null;
 });
 
 const avatar: BotAvatar = { emoji: "🔭", color: "#2563EB", image: null };
@@ -132,6 +162,57 @@ describe("BotCallOverlay", () => {
     await rerender(<BotCallOverlay {...base} paused={false} />);
     await expect.element(page.getByText("Listening…")).toBeInTheDocument();
     await expect.poll(() => micTracks.length).toBe(1);
+  });
+
+  it("a transcription that lands after the call paused is never sent", async () => {
+    const transcription = deferred<string>();
+    const transcribe = vi.fn(() => transcription.promise);
+    const base = props({ transcribe });
+    const { rerender } = await render(<BotCallOverlay {...base} />);
+    await sayAndStop();
+    await expect.poll(() => transcribe.mock.calls.length, { timeout: 5_000 }).toBe(1);
+    await rerender(<BotCallOverlay {...base} paused />);
+    await expect.element(page.getByText("Waiting for your answer in the chat")).toBeInTheDocument();
+    transcription.resolve("yes do it");
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(base.send).not.toHaveBeenCalled();
+  });
+
+  it("sends what it heard, and a failed send says so", async () => {
+    const send = vi.fn(async () => {
+      throw new Error("socket closed");
+    });
+    await render(<BotCallOverlay {...props({ send })} />);
+    await sayAndStop();
+    await expect.poll(() => send.mock.calls.length, { timeout: 5_000 }).toBe(1);
+    expect(send).toHaveBeenCalledWith("hello");
+    await expect
+      .element(page.getByRole("alert"))
+      .toHaveTextContent("Couldn't send that to the chat. Say it again.");
+  });
+
+  it("Tab stays inside the full call", async () => {
+    await render(
+      <>
+        <button type="button">Outside before</button>
+        <div style={{ position: "relative", height: 600 }}>
+          <BotCallOverlay {...props()} />
+        </div>
+        <button type="button">Outside after</button>
+      </>,
+    );
+    const dialog = page.getByRole("dialog", { name: "Call with Scout" });
+    await expect.poll(() => dialog.element().contains(document.activeElement)).toBe(true);
+    for (const key of [
+      "{Tab}",
+      "{Tab}",
+      "{Tab}",
+      "{Shift>}{Tab}{/Shift}",
+      "{Shift>}{Tab}{/Shift}",
+    ]) {
+      await userEvent.keyboard(key);
+      expect(dialog.element().contains(document.activeElement)).toBe(true);
+    }
   });
 
   it("Mute releases the microphone and Unmute takes it again", async () => {

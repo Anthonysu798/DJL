@@ -1,16 +1,20 @@
 import { describe, expect, it } from "vitest";
 
 import { createAutoReadTracker } from "./botAutoRead";
+import type { Utterance } from "./botCall";
 import {
   type BotCallEvent,
   type BotCallState,
   CALL_MAX_UTTERANCE_MS,
   CALL_SILENCE_LEVEL,
+  CALL_EMPTY_TRANSCRIPTIONS_BEFORE_REST,
   CALL_SILENCE_MS,
+  CALL_SPEECH_MIN_MS,
   botCallReducer,
   createUtterance,
   initialBotCallState,
   isBotCallRecording,
+  isBotCallSendAllowed,
   nextCallAnswer,
   stepUtterance,
 } from "./botCall";
@@ -99,6 +103,30 @@ describe("botCallReducer", () => {
     expect(botCallReducer(retried, { type: "heardSilence" }).error).toBeNull();
   });
 
+  it("rests after three empty transcriptions in a row", () => {
+    const empty: BotCallEvent[] = [{ type: "heardSilence" }, { type: "transcribed", text: "" }];
+    const twice = run([...empty, ...empty]);
+    expect(twice).toMatchObject({ phase: "listening", cooling: false, error: null });
+    const thrice = run(empty, twice);
+    expect(CALL_EMPTY_TRANSCRIPTIONS_BEFORE_REST).toBe(3);
+    expect(thrice).toMatchObject({ phase: "listening", cooling: true, error: "noise" });
+    expect(isBotCallRecording(thrice)).toBe(false);
+    // The count starts over after the rest, and after anything actually said.
+    const rested = botCallReducer(thrice, { type: "retry" });
+    expect(run([...empty, ...empty], rested).cooling).toBe(false);
+    const spokeBetween = run([
+      ...empty,
+      ...empty,
+      { type: "heardSilence" },
+      { type: "transcribed", text: "hi" },
+      { type: "sent" },
+      { type: "answer", text: "Hello" },
+      { type: "spoken" },
+      ...empty,
+    ]);
+    expect(spokeBetween.cooling).toBe(false);
+  });
+
   it("a microphone failure mutes, so it never retries on its own", () => {
     const state = botCallReducer(initialBotCallState(), { type: "micFailed" });
     expect(state).toMatchObject({ muted: true, error: "microphone" });
@@ -126,12 +154,34 @@ describe("botCallReducer", () => {
 describe("stepUtterance", () => {
   const loud = CALL_SILENCE_LEVEL * 2;
   const quiet = CALL_SILENCE_LEVEL / 2;
+  const POLL = 100;
+  /** Samples `level` every 100 ms from `from` up to `to`; returns the last step. */
+  const hold = (utterance: Utterance, level: number, from: number, to: number) => {
+    let step = "listen";
+    for (let now = from; now <= to; now += POLL) step = stepUtterance(utterance, level, now);
+    return step;
+  };
 
   it("ends after speech followed by 1.2 s of quiet", () => {
     const utterance = createUtterance(0);
-    expect(stepUtterance(utterance, loud, 100)).toBe("listen");
-    expect(stepUtterance(utterance, quiet, 100 + CALL_SILENCE_MS - 1)).toBe("listen");
-    expect(stepUtterance(utterance, quiet, 100 + CALL_SILENCE_MS)).toBe("done");
+    // Three loud polls (100, 200, 300 ms) make 300 ms of speech.
+    const lastLoud = 3 * POLL;
+    expect(CALL_SPEECH_MIN_MS).toBeLessThanOrEqual(lastLoud);
+    expect(hold(utterance, loud, POLL, lastLoud)).toBe("listen");
+    expect(stepUtterance(utterance, quiet, lastLoud + CALL_SILENCE_MS - 1)).toBe("listen");
+    expect(stepUtterance(utterance, quiet, lastLoud + CALL_SILENCE_MS)).toBe("done");
+  });
+
+  it("a short blip of noise is not speech", () => {
+    const utterance = createUtterance(0);
+    expect(hold(utterance, loud, POLL, 2 * POLL)).toBe("listen");
+    expect(hold(utterance, quiet, 3 * POLL, 10_000)).toBe("listen");
+  });
+
+  it("one sample after a long gap counts as one poll, not the whole gap", () => {
+    const utterance = createUtterance(0);
+    expect(stepUtterance(utterance, loud, 5_000)).toBe("listen");
+    expect(stepUtterance(utterance, quiet, 5_000 + CALL_SILENCE_MS)).toBe("listen");
   });
 
   it("never ends on quiet alone, and starts over at 60 s with nothing heard", () => {
@@ -142,8 +192,16 @@ describe("stepUtterance", () => {
 
   it("stops at 60 s of talking", () => {
     const utterance = createUtterance(0);
-    expect(stepUtterance(utterance, loud, CALL_MAX_UTTERANCE_MS - 1)).toBe("listen");
+    expect(hold(utterance, loud, POLL, CALL_MAX_UTTERANCE_MS - POLL)).toBe("listen");
     expect(stepUtterance(utterance, loud, CALL_MAX_UTTERANCE_MS)).toBe("done");
+  });
+});
+
+describe("isBotCallSendAllowed", () => {
+  it("never sends while the chat has a pending approval or question", () => {
+    expect(isBotCallSendAllowed({ pendingApprovals: 0, pendingUserInputs: 0 })).toBe(true);
+    expect(isBotCallSendAllowed({ pendingApprovals: 1, pendingUserInputs: 0 })).toBe(false);
+    expect(isBotCallSendAllowed({ pendingApprovals: 0, pendingUserInputs: 1 })).toBe(false);
   });
 });
 

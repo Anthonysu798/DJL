@@ -5570,7 +5570,8 @@
         "errors": {
           "transcription": "No se entendió lo que dijiste. Dilo otra vez.",
           "send": "No se pudo enviar al chat. Dilo otra vez.",
-          "microphone": "El micrófono no se inició. Revisa el acceso al micrófono y pulsa Activar micrófono."
+          "microphone": "El micrófono no se inició. Revisa el acceso al micrófono y pulsa Activar micrófono.",
+          "noise": "No te entendí. Vuelvo a escuchar en un momento."
         }
       },
       "home": {

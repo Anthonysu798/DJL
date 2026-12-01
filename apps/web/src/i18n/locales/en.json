@@ -5570,7 +5570,8 @@
         "errors": {
           "transcription": "Couldn't make out what you said. Say it again.",
           "send": "Couldn't send that to the chat. Say it again.",
-          "microphone": "The microphone didn't start. Check microphone access, then press Unmute."
+          "microphone": "The microphone didn't start. Check microphone access, then press Unmute.",
+          "noise": "Didn't catch that. Listening again shortly."
         }
       },
       "home": {

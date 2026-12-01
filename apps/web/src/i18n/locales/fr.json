@@ -5570,7 +5570,8 @@
         "errors": {
           "transcription": "Impossible de comprendre ce que vous avez dit. Répétez.",
           "send": "Impossible d’envoyer ceci dans le chat. Répétez.",
-          "microphone": "Le micro n’a pas démarré. Vérifiez l’accès au micro, puis appuyez sur Réactiver le micro."
+          "microphone": "Le micro n’a pas démarré. Vérifiez l’accès au micro, puis appuyez sur Réactiver le micro.",
+          "noise": "Je n’ai pas compris. J’écoute à nouveau dans un instant."
         }
       },
       "home": {
