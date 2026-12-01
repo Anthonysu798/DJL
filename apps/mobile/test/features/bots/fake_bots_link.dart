@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:djl_mobile/features/bots/data/bots_repository.dart';
 import 'package:djl_mobile/features/pairing/data/pairing_repository.dart'
@@ -12,7 +14,12 @@ class FakeBotsLink extends ChangeNotifier implements BotsLink {
   @override
   bool online;
   @override
+  String? computerId = 'mac-1';
+  @override
   final unreadThreads = <String>{};
+
+  /// While set, `djl/bots/list` waits on it.
+  Completer<void>? listGate;
 
   final bots = <RemoteJson>[];
   final requests = <(String, RemoteJson)>[];
@@ -35,7 +42,9 @@ class FakeBotsLink extends ChangeNotifier implements BotsLink {
     if (failure != null) throw failure;
     switch (method) {
       case 'djl/bots/list':
-        return {'bots': bots};
+        final snapshot = [...bots];
+        await listGate?.future;
+        return {'bots': snapshot};
       case 'djl/bots/newChat':
         final threadId = 'new-thread-${++_created}';
         for (final bot in bots) {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:djl_mobile/app/djl_theme.dart';
 import 'package:djl_mobile/features/bots/presentation/bots_controller.dart';
 import 'package:djl_mobile/features/bots/presentation/bots_page.dart';
@@ -377,5 +379,48 @@ void main() {
     expect(botsTab(), findsOneWidget);
     expect(find.byKey(const Key('home.newChat')), findsOneWidget);
     await finishDraft(tester, desktop);
+  });
+
+  test("switching to another computer drops the first one's bots", () async {
+    final link = FakeBotsLink()..bots.add(fakeBot('a', 'Scout'));
+    final controller = BotsController(link);
+    addTearDown(controller.dispose);
+    await pumpEventQueue();
+    expect(controller.bots.map((bot) => bot.name), ['Scout']);
+
+    link.bots
+      ..clear()
+      ..add(fakeBot('b', 'Echo'));
+    link.computerId = 'mac-2';
+    link.notifyListeners();
+    // While the second computer's list loads, the first one's bots are gone.
+    expect(controller.bots, isEmpty);
+    expect(controller.loaded, isFalse);
+    await pumpEventQueue();
+    expect(controller.bots.map((bot) => bot.name), ['Echo']);
+  });
+
+  test("a list still loading for the old computer never lands", () async {
+    final link = FakeBotsLink()..bots.add(fakeBot('a', 'Scout'));
+    final firstList = Completer<void>();
+    link.listGate = firstList;
+    final controller = BotsController(link);
+    addTearDown(controller.dispose);
+    await pumpEventQueue();
+
+    // The first computer's list is still in flight when the phone switches.
+    link.listGate = null;
+    link.bots
+      ..clear()
+      ..add(fakeBot('b', 'Echo'));
+    link.computerId = 'mac-2';
+    link.notifyListeners();
+    await pumpEventQueue();
+    expect(controller.bots.map((bot) => bot.name), ['Echo']);
+
+    firstList.complete();
+    await pumpEventQueue();
+    expect(controller.bots.map((bot) => bot.name), ['Echo']);
+    expect(controller.loading, isFalse);
   });
 }

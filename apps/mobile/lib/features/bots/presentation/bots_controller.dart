@@ -18,6 +18,9 @@ class BotsController extends ChangeNotifier {
   bool loading = false, loaded = false;
   String? error;
   bool _online = false, _disposed = false;
+  String? _computer;
+  // Bumped when the phone switches computers, so a list asked of the old one never lands.
+  int _generation = 0;
 
   /// The computer's DJL serves bots; the tab is hidden otherwise.
   bool get supported => link.supported;
@@ -35,9 +38,18 @@ class BotsController extends ChangeNotifier {
       : bot.status;
 
   void _linkChanged() {
-    final online = link.online;
-    if (online == _online) return;
+    final online = link.online, computer = link.computerId;
+    final switched = computer != _computer;
+    if (!switched && online == _online) return;
     _online = online;
+    if (switched) {
+      // Another computer has other bots: never show the last one's.
+      _computer = computer;
+      _generation++;
+      bots = const [];
+      loaded = loading = false;
+      error = null;
+    }
     if (online) {
       unawaited(refresh());
     } else {
@@ -51,11 +63,14 @@ class BotsController extends ChangeNotifier {
 
   Future<void> refresh() async {
     if (!_online || loading) return;
+    final generation = _generation;
     loading = true;
     error = null;
     _change();
     try {
-      bots = await _repository.list();
+      final listed = await _repository.list();
+      if (generation != _generation) return;
+      bots = listed;
       loaded = true;
       for (final bot in bots) {
         final threadId = bot.latestThreadId;
@@ -64,10 +79,12 @@ class BotsController extends ChangeNotifier {
         }
       }
     } catch (failure) {
-      error = message(failure);
+      if (generation == _generation) error = message(failure);
     } finally {
-      loading = false;
-      _change();
+      if (generation == _generation) {
+        loading = false;
+        _change();
+      }
     }
   }
 

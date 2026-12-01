@@ -60,6 +60,9 @@ abstract interface class BotsLink implements Listenable {
 
   /// Connected to a computer that serves bots.
   bool get online;
+
+  /// The paired computer the bots come from; another one has other bots.
+  String? get computerId;
   Future<RemoteJson> request(String method, RemoteJson params);
 
   /// Chats with a finished reply the phone has not opened yet.
@@ -78,6 +81,8 @@ class DesktopBotsLink implements BotsLink {
   bool get supported => desktop.supportsBots;
   @override
   bool get online => desktop.state == 'connected' && desktop.supportsBots;
+  @override
+  String? get computerId => desktop.active?.macDeviceId;
   @override
   Future<RemoteJson> request(String method, RemoteJson params) =>
       desktop.transport.request(method, params);
