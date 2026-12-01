@@ -249,4 +249,24 @@ describe("nextCallAnswer", () => {
     expect(nextCallAnswer(tracker, failed)).toBe("");
     expect(nextCallAnswer(tracker, failed)).toBeNull();
   });
+
+  it("waits for an answer that streams in after the turn ended, instead of giving up", () => {
+    const tracker = createAutoReadTracker();
+    nextCallAnswer(tracker, running);
+    const completedAt = "2026-12-01T10:00:00.000Z";
+    const streamingAnswer = {
+      latestTurn: { turnId: "t1", state: "running" as const, completedAt, assistantMessageId: "m1" },
+      settled: true,
+      messages: [
+        { id: "m1", role: "assistant" as const, text: "Hi", turnId: "t1", streaming: true },
+      ],
+    };
+    expect(nextCallAnswer(tracker, streamingAnswer)).toBeNull();
+    const answer = nextCallAnswer(tracker, {
+      latestTurn: { turnId: "t1", state: "completed", completedAt, assistantMessageId: "m1" },
+      settled: true,
+      messages: [{ id: "m1", role: "assistant", text: "Hi there", turnId: "t1", streaming: false }],
+    });
+    expect(answer).toBe("Hi there");
+  });
 });

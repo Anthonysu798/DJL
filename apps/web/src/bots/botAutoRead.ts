@@ -44,10 +44,13 @@ export function nextAutoRead(
     return null;
   }
   if (!settled || !tracker.liveTurnIds.has(turnId) || tracker.doneTurnIds.has(turnId)) return null;
-  if (latestTurn.state !== "completed") {
+  if (latestTurn.state === "interrupted" || latestTurn.state === "error") {
     tracker.doneTurnIds.add(turnId);
     return null;
   }
+  // "running" with a completedAt: the answer landed after the turn ended and is still
+  // streaming in. Wait for it.
+  if (latestTurn.state !== "completed") return null;
   const finished = messages.filter(
     (message) =>
       message.role === "assistant" &&

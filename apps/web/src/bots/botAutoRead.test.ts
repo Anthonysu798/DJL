@@ -43,6 +43,30 @@ describe("nextAutoRead", () => {
     expect(nextAutoRead(tracker, done)).toBeNull();
   });
 
+  it("reads a Claude answer that arrives after the turn already finished", () => {
+    // Recorded in the app: the turn completes before its answer, then the answer lands as
+    // streaming, which flips the turn back to "running" with completedAt still set.
+    const tracker = createAutoReadTracker();
+    const completedAt = "2026-12-01T10:00:05.000Z";
+    const reopened = { ...turn("running"), completedAt, assistantMessageId: "turn-1-answer" };
+    expect(nextAutoRead(tracker, input({ latestTurn: turn("running") }))).toBeNull();
+    expect(
+      nextAutoRead(tracker, input({ latestTurn: turn("completed"), settled: true })),
+    ).toBeNull();
+    expect(
+      nextAutoRead(
+        tracker,
+        input({ latestTurn: reopened, settled: true, messages: [answer("turn-1", true)] }),
+      ),
+    ).toBeNull();
+    expect(
+      nextAutoRead(
+        tracker,
+        input({ latestTurn: turn("completed"), settled: true, messages: [answer()] }),
+      ),
+    ).toEqual({ messageId: "turn-1-answer", text: "Answer for turn-1" });
+  });
+
   it("never reads history: a turn already complete on mount", () => {
     const tracker = createAutoReadTracker();
     expect(
