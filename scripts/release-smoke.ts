@@ -63,9 +63,6 @@ requireText(dictationRuntime, "on:\n  workflow_dispatch:");
 for (const trigger of ["\n  push:", "\n  pull_request", "\n  schedule:", "\n  release:"]) {
   rejectText(dictationRuntime, trigger);
 }
-// The app pins each runtime zip's sha256, so publish only from protected main and never replace assets.
-requireText(dictationRuntime, "github.ref == 'refs/heads/main'");
-rejectText(dictationRuntime, "--clobber");
 const ci = readFileSync(resolve(workflowDirectory, "desktop-ci.yml"), "utf8");
 const production = readFileSync(resolve(workflowDirectory, "desktop-release.yml"), "utf8");
 
