@@ -1546,7 +1546,10 @@
     "voice": {
       "answerQuestionsFirst": "音声メモを録音する前に、計画に関する質問に答えてください。",
       "cancel": "ボイスノートのキャンセル",
+      "microphoneBlocked": "DJL はマイクを使用できません。システムのプライバシー設定の「マイク」で DJL をオンにしてから、もう一度お試しください。",
+      "microphoneBlockedTitle": "マイクへのアクセスがオフです",
       "noAudio": "音声はキャプチャされませんでした。",
+      "openMicrophoneSettings": "設定を開く",
       "record": "録音ボイスノート",
       "refreshStatus": "ステータスの更新",
       "send": "音声メモの送信",

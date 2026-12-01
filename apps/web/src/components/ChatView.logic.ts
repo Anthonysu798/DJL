@@ -645,6 +645,14 @@ export function isVoiceAuthExpiredMessage(message: string): boolean {
   return normalized.includes("chatgpt login has expired") || normalized.includes("sign in again");
 }
 
+/** The OS or app refused microphone access (as opposed to a missing or busy device). */
+export function isVoicePermissionDeniedError(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    (error.name === "NotAllowedError" || error.name === "PermissionDeniedError")
+  );
+}
+
 export function describeVoiceRecordingStartError(error: unknown): string {
   if (!(error instanceof Error)) {
     return "The microphone could not be opened.";
@@ -653,7 +661,7 @@ export function describeVoiceRecordingStartError(error: unknown): string {
   const normalizedMessage = error.message.trim();
   const errorName = typeof error.name === "string" ? error.name : "";
 
-  if (errorName === "NotAllowedError" || errorName === "PermissionDeniedError") {
+  if (isVoicePermissionDeniedError(error)) {
     return "Microphone access was denied. Enable it in macOS Privacy & Security > Microphone for DJL, then try again.";
   }
   if (errorName === "NotFoundError" || errorName === "DevicesNotFoundError") {

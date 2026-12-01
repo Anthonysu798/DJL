@@ -1546,7 +1546,10 @@
     "voice": {
       "answerQuestionsFirst": "음성 메모를 녹음하기 전에 계획 질문에 답하세요.",
       "cancel": "음성 메모",
+      "microphoneBlocked": "DJL이 마이크를 사용할 수 없습니다. 시스템 개인정보 설정의 마이크에서 DJL을 켠 다음 다시 시도하세요.",
+      "microphoneBlockedTitle": "마이크 접근이 꺼져 있습니다",
       "noAudio": "오디오가 캡처되지 않았습니다.",
+      "openMicrophoneSettings": "설정 열기",
       "record": "음성 메모",
       "refreshStatus": "새로고침 상태",
       "send": "음성 메모",

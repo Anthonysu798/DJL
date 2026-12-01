@@ -19,6 +19,7 @@ import {
   deriveComposerSendState,
   deriveComposerVoiceState,
   describeVoiceRecordingStartError,
+  isVoicePermissionDeniedError,
   hasServerAcknowledgedLocalDispatch,
   isVoiceAuthExpiredMessage,
   normalizeComposerBrowserFindings,
@@ -663,6 +664,20 @@ describe("voice helpers", () => {
     error.name = "NotAllowedError";
 
     expect(describeVoiceRecordingStartError(error)).toContain("Microphone access was denied");
+  });
+
+  it("recognizes a blocked microphone so the toast can open system settings", () => {
+    const denied = new Error("Permission denied");
+    denied.name = "NotAllowedError";
+    const legacyDenied = new Error("Permission denied");
+    legacyDenied.name = "PermissionDeniedError";
+    const busy = new Error("Could not start audio source");
+    busy.name = "NotReadableError";
+
+    expect(isVoicePermissionDeniedError(denied)).toBe(true);
+    expect(isVoicePermissionDeniedError(legacyDenied)).toBe(true);
+    expect(isVoicePermissionDeniedError(busy)).toBe(false);
+    expect(isVoicePermissionDeniedError("NotAllowedError")).toBe(false);
   });
 
   it("derives voice-note availability from provider auth and runtime state", () => {
