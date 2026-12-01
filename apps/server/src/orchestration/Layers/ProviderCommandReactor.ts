@@ -64,6 +64,7 @@ import { collectTailTurnIds, resolveTailUserMessageEditTarget } from "@djl/share
 import { isTemporaryWorktreeBranch, WORKTREE_BRANCH_PREFIX } from "@djl/shared/git";
 import { providerSteersLiveTurn } from "@djl/shared/groupChat";
 import { claudeSelectionRequiresRestart } from "@djl/shared/model";
+import { parseGoalCommand } from "@djl/shared/composerSlashCommands";
 import { buildStalePendingRequestFailureDetail } from "@djl/shared/threadSummary";
 import { workspaceRootsEqual } from "@djl/shared/threadWorkspace";
 import { resolveThreadWorkspaceState } from "@djl/shared/threadEnvironment";
@@ -1351,6 +1352,45 @@ const make = Effect.gen(function* () {
             priorTranscriptBootstrapAvailableChars,
           )
         : null;
+    // The provider's own `/goal` goes to its CLI as typed: no context blocks, skills or servers
+    // wrapped around it, or the CLI would not read it as a command.
+    const goalCommand =
+      input.reviewTarget === undefined ? parseGoalCommand(input.messageText) : null;
+    const goalCapabilities =
+      goalCommand === null
+        ? undefined
+        : yield* providerService
+            .getCapabilities(selectedProvider as ProviderKind)
+            .pipe(Effect.catch(() => Effect.succeed(undefined)));
+    const nativeGoal =
+      goalCommand !== null && goalCapabilities?.nativeTurnCommands?.includes("goal")
+        ? goalCommand
+        : null;
+    const goalContext = handoffBootstrapText
+      ? { tag: "handoff_context", text: handoffBootstrapText }
+      : priorTranscriptBootstrapText
+        ? { tag: "thread_context", text: priorTranscriptBootstrapText }
+        : null;
+    if (nativeGoal) {
+      const rejectGoal = (issue: string) =>
+        new ProviderAdapterValidationError({
+          provider: selectedProvider as ProviderKind,
+          operation: "sendTurn",
+          issue,
+        });
+      if (thread.sidechatSourceThreadId !== null)
+        return yield* rejectGoal("/goal is not available in a sidechat.");
+      if (
+        (input.attachments?.length ?? 0) > 0 ||
+        (input.mentions?.length ?? 0) > 0 ||
+        (input.skills?.length ?? 0) > 0
+      )
+        return yield* rejectGoal("/goal takes text only. Remove attachments, mentions and skills.");
+      if (goalContext && goalCapabilities?.nativeTurnCommandContext !== true)
+        return yield* rejectGoal(
+          "Send a normal message first so the agent has the earlier conversation, then use /goal.",
+        );
+    }
     const providerInput = handoffBootstrapText
       ? wrapProviderContext({
           tag: "handoff_context",
@@ -1511,7 +1551,29 @@ const make = Effect.gen(function* () {
     );
     let pendingContextBootstrapAttempt: PendingContextBootstrapAttempt | undefined;
 
-    if (input.reviewTarget !== undefined) {
+    if (nativeGoal) {
+      // Always a new turn, even in steer mode: the adapter runs it beside a running turn when the
+      // CLI can take it then.
+      yield* capturePreTurnBaselines;
+      yield* providerService
+        .sendTurn({
+          threadId: input.threadId,
+          messageId: MessageId.makeUnsafe(input.messageId),
+          input: nativeGoal.args ? `/goal ${nativeGoal.args}` : "/goal",
+          nativeCommand: {
+            name: "goal",
+            ...(nativeGoal.args ? { args: nativeGoal.args } : {}),
+            ...(goalContext
+              ? { context: `<${goalContext.tag}>\n${goalContext.text}\n</${goalContext.tag}>` }
+              : {}),
+          },
+          ...(modelForTurn !== undefined ? { modelSelection: modelForTurn } : {}),
+          ...(input.interactionMode !== undefined
+            ? { interactionMode: input.interactionMode }
+            : {}),
+        })
+        .pipe(Effect.onError(() => cancelPendingStudioBaseline));
+    } else if (input.reviewTarget !== undefined) {
       yield* capturePreTurnBaselines;
       yield* providerService
         .startReview({

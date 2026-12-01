@@ -3914,6 +3914,48 @@ describe("ProviderRuntimeIngestion", () => {
     expect(thread.session?.lastError).toBe("runtime exploded");
   });
 
+  it("records the provider's goal reports as quiet activities, with or without a turn", async () => {
+    const harness = await createHarness();
+    const now = new Date().toISOString();
+    harness.emit({
+      type: "thread.goal.updated",
+      eventId: asEventId("evt-goal-active"),
+      provider: "codex",
+      createdAt: now,
+      threadId: asThreadId("thread-1"),
+      payload: { status: "active", objective: "Ship the release", tokenBudget: null },
+    });
+    harness.emit({
+      type: "thread.goal.updated",
+      eventId: asEventId("evt-goal-limited"),
+      provider: "codex",
+      createdAt: now,
+      threadId: asThreadId("thread-1"),
+      turnId: asTurnId("turn-goal"),
+      payload: { status: "usageLimited", objective: "Ship the release", tokensUsed: 1200 },
+    });
+    const thread = await waitForThread(harness.engine, (entry) =>
+      entry.activities.some(
+        (activity: ProviderRuntimeTestActivity) => activity.id === "evt-goal-limited",
+      ),
+    );
+    const goals = thread.activities.filter(
+      (activity: ProviderRuntimeTestActivity) => activity.kind === "provider.goal",
+    );
+    expect(
+      goals.map((activity: ProviderRuntimeTestActivity) => [activity.tone, activity.turnId]),
+    ).toEqual([
+      ["info", null],
+      ["error", "turn-goal"],
+    ]);
+    expect(goals[0]?.payload).toEqual({
+      provider: "codex",
+      status: "active",
+      objective: "Ship the release",
+      tokenBudget: null,
+    });
+  });
+
   it("keeps the session running when a runtime.warning arrives during an active turn", async () => {
     const harness = await createHarness();
     const now = new Date().toISOString();
