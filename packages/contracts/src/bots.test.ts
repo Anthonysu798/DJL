@@ -1,7 +1,11 @@
 import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
 import {
+  BOT_CATALOG_URL,
+  BOT_COMMUNITY_REPO,
   BOT_SOUL_MAX_CHARS,
+  BotCatalog,
+  BotCatalogEntry,
   BOT_VOICE_DEFAULT,
   BotCreateInput,
   BotImportPreviewResult,
@@ -113,5 +117,46 @@ describe("bot contracts", () => {
     expect(file.name).toBe(" notes.txt");
     expect(file.relativePath).toBe("drafts/ notes.txt");
     expect(() => Schema.decodeUnknownSync(BotOutputFile)({ ...file, name: "" })).toThrow();
+  });
+});
+
+describe("bot catalog", () => {
+  const entry = {
+    id: "scout",
+    name: "Scout",
+    description: "Finds facts.",
+    emoji: "🔭",
+    color: "#2563EB",
+    category: "Research",
+    author: "someone",
+    url: "https://github.com/Anthonysu798/djl-bots/blob/main/bots/scout.djlbot.md",
+  };
+  const decodeEntry = Schema.decodeUnknownSync(BotCatalogEntry);
+
+  it("points at the community repository", () => {
+    expect(BOT_COMMUNITY_REPO).toBe("Anthonysu798/djl-bots");
+    expect(BOT_CATALOG_URL).toBe(
+      "https://raw.githubusercontent.com/Anthonysu798/djl-bots/main/catalog.json",
+    );
+  });
+
+  it("accepts a complete entry", () => {
+    expect(decodeEntry(entry).name).toBe("Scout");
+  });
+
+  it("refuses an entry whose url is not https", () => {
+    expect(() => decodeEntry({ ...entry, url: "http://example.com/a.md" })).toThrow();
+    expect(() => decodeEntry({ ...entry, url: "javascript:alert(1)" })).toThrow();
+  });
+
+  it("refuses a bad color or a multi-line name", () => {
+    expect(() => decodeEntry({ ...entry, color: "red" })).toThrow();
+    expect(() => decodeEntry({ ...entry, name: "a\nb" })).toThrow();
+  });
+
+  it("a catalog is version 1", () => {
+    const decodeCatalog = Schema.decodeUnknownSync(BotCatalog);
+    expect(decodeCatalog({ version: 1, bots: [entry] }).bots).toHaveLength(1);
+    expect(() => decodeCatalog({ version: 2, bots: [] })).toThrow();
   });
 });

@@ -2358,6 +2358,8 @@ export const makeWsRpcLayer = () =>
           rpcEffect(botService.exportBot(input), "Failed to share bot"),
         [WS_METHODS.botsPreviewImport]: ({ source }) =>
           rpcEffect(botService.previewImport(source), "Failed to read bot file"),
+        [WS_METHODS.botsFetchCatalog]: () =>
+          rpcEffect(botService.fetchCatalog(), "The gallery isn't reachable right now"),
         [WS_METHODS.groupsList]: () =>
           rpcEffect(
             Effect.all({

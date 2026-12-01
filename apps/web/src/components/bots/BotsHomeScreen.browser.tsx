@@ -9,13 +9,33 @@ import { useBotCallStore } from "~/bots/botCallStore";
 import { BotsHomeScreen } from "./BotsHomeScreen";
 import "../../index.css";
 
-const state = vi.hoisted(() => ({ bots: [] as unknown[], voice: true }));
+const state = vi.hoisted(() => ({
+  bots: [] as unknown[],
+  voice: true,
+  catalog: { version: 1, bots: [] as unknown[] } as unknown,
+}));
 const openBotChat = vi.hoisted(() => vi.fn(async (_bot: unknown) => "t-latest" as string | null));
 
 const api = vi.hoisted(() => ({
   bots: {
     list: vi.fn(async () => ({ bots: state.bots })),
     create: vi.fn(),
+    fetchCatalog: vi.fn(async () => state.catalog),
+    previewImport: vi.fn(async (_source: unknown) => ({
+      ok: true,
+      package: {
+        name: "Gallery Scout",
+        description: "Finds facts.",
+        avatar: { emoji: "🔭", color: "#2563EB" },
+        soul: "## What I do\nResearch.",
+        modelSelection: null,
+        computerUse: true,
+        skillNames: [],
+        starters: [],
+      },
+      ignoredKeys: [],
+      source: "https://github.com/Anthonysu798/djl-bots/blob/main/bots/scout.djlbot.md",
+    })),
   },
   provider: { listSkillsCatalog: vi.fn(async () => ({ skills: [] })) },
   harnesses: { listAccounts: vi.fn(async () => ({ accounts: [] })) },
@@ -82,9 +102,24 @@ const renderScreen = () =>
     </QueryClientProvider>,
   );
 
-afterEach(() => {
-  cleanup();
+const catalogEntry = (id: string, overrides: Record<string, unknown> = {}) => ({
+  id,
+  name: `Gallery ${id}`,
+  description: `${id} from the gallery.`,
+  emoji: "🔭",
+  color: "#2563EB",
+  category: "Research",
+  author: "ana",
+  url: `https://github.com/Anthonysu798/djl-bots/blob/main/bots/${id}.djlbot.md`,
+  ...overrides,
+});
+
+afterEach(async () => {
+  await cleanup();
   state.bots = [];
+  state.catalog = { version: 1, bots: [] };
+  api.bots.fetchCatalog.mockClear();
+  api.bots.previewImport.mockClear();
   state.voice = true;
   openBotChat.mockClear();
   useBotCallStore.getState().close();
@@ -171,5 +206,59 @@ describe("BotsHomeScreen", () => {
     await renderScreen();
     await page.getByRole("button", { name: "Import", exact: true }).click();
     await expect.element(page.getByRole("tab", { name: "Paste" })).toBeVisible();
+  });
+
+  it("Gallery entry opens the import review with its url", async () => {
+    state.catalog = { version: 1, bots: [catalogEntry("scout")] };
+    await renderScreen();
+    await page.getByRole("tab", { name: "Gallery" }).click();
+    await expect.element(page.getByText("Gallery scout", { exact: true })).toBeVisible();
+    await expect.element(page.getByText("scout from the gallery.", { exact: true })).toBeVisible();
+    await expect.element(page.getByText("By ana", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Add Gallery scout" }).click();
+    await expect
+      .element(page.getByText("Someone else made this bot.", { exact: false }))
+      .toBeVisible();
+    expect(api.bots.previewImport).toHaveBeenCalledWith({
+      kind: "url",
+      url: "https://github.com/Anthonysu798/djl-bots/blob/main/bots/scout.djlbot.md",
+    });
+  });
+
+  it("Gallery category chips filter the entries", async () => {
+    state.catalog = {
+      version: 1,
+      bots: [catalogEntry("scout"), catalogEntry("quill", { category: "Writing" })],
+    };
+    await renderScreen();
+    await page.getByRole("tab", { name: "Gallery" }).click();
+    await expect.element(page.getByTestId("bot-gallery-entry").first()).toBeVisible();
+    expect(page.getByTestId("bot-gallery-entry").elements()).toHaveLength(2);
+    await page.getByRole("button", { name: "Writing", exact: true }).click();
+    await expect.poll(() => page.getByTestId("bot-gallery-entry").elements().length).toBe(1);
+    await expect.element(page.getByText("Gallery quill", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "All", exact: true }).click();
+    await expect.poll(() => page.getByTestId("bot-gallery-entry").elements().length).toBe(2);
+  });
+
+  it("Gallery shows entry text as plain text", async () => {
+    state.catalog = {
+      version: 1,
+      bots: [catalogEntry("x", { name: "<b>Bold</b>", description: "<img src=x onerror=1>" })],
+    };
+    await renderScreen();
+    await page.getByRole("tab", { name: "Gallery" }).click();
+    await expect.element(page.getByText("<b>Bold</b>", { exact: true })).toBeVisible();
+    await expect.element(page.getByText("<img src=x onerror=1>", { exact: true })).toBeVisible();
+  });
+
+  it("an unreachable gallery says so and shows the bundled templates", async () => {
+    api.bots.fetchCatalog.mockRejectedValueOnce(new Error("offline"));
+    await renderScreen();
+    await page.getByRole("tab", { name: "Gallery" }).click();
+    await expect
+      .element(page.getByText("The gallery isn't reachable right now.", { exact: true }))
+      .toBeVisible();
+    expect(page.getByTestId("bot-template").elements()).toHaveLength(9);
   });
 });

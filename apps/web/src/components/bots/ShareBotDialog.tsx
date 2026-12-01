@@ -1,6 +1,8 @@
 // FILE: ShareBotDialog.tsx
 // Purpose: Share a DJL Bot as one `.djlbot.md` file: what goes in, what never does, and Save
-//          file / Copy. Refuses while the soul has something that looks like a key.
+//          file / Copy. Refuses while the soul has something that looks like a key. Publish
+//          (D18) copies and saves the file, then opens the community repository's new-file page;
+//          nothing is posted until the person submits it on GitHub.
 // Layer: UI component
 
 import type { Bot } from "@djl/contracts";
@@ -8,6 +10,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { publishUrl } from "~/bots/botPublish";
 import { Button } from "~/components/ui/button";
 import {
   Dialog,
@@ -18,6 +21,7 @@ import {
   DialogTitle,
 } from "~/components/ui/dialog";
 import { downloadBlob } from "~/lib/browserDownload";
+import { openExternalLink } from "~/lib/linkChips";
 import { ensureNativeApi } from "~/nativeApi";
 
 export function ShareBotDialog(props: {
@@ -28,6 +32,8 @@ export function ShareBotDialog(props: {
   const { t } = useTranslation("shell");
   const { bot } = props;
   const [copied, setCopied] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [published, setPublished] = useState<{ fileName: string; copied: boolean } | null>(null);
   const exportQuery = useQuery({
     queryKey: ["bots", bot.id, "export"],
     queryFn: () => ensureNativeApi().bots.exportBot({ botId: bot.id }),
@@ -37,6 +43,26 @@ export function ShareBotDialog(props: {
   const result = exportQuery.data;
   const secret = result?.secretFindings[0] ?? null;
   const blocked = !result || secret !== null;
+
+  // A fresh export, so the secret check covers the soul as it is now; a finding stops here.
+  const publish = async () => {
+    setPublishing(true);
+    try {
+      const fresh = await exportQuery.refetch();
+      if (fresh.isError || !fresh.data || fresh.data.secretFindings.length > 0) return;
+      const { text, fileName } = fresh.data;
+      let copiedText = true;
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        copiedText = false;
+      }
+      downloadBlob(new Blob([text], { type: "text/markdown" }), fileName);
+      setPublished({ fileName, copied: copiedText });
+    } finally {
+      setPublishing(false);
+    }
+  };
 
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
@@ -69,8 +95,33 @@ export function ShareBotDialog(props: {
                   : t("bots.shareDialog.secretFound", { line: secret?.line ?? 1 })}
             </p>
           ) : null}
+          {published && !secret ? (
+            <div
+              role="status"
+              className="flex flex-col items-start gap-3 rounded-[12px] border border-[color:var(--color-border-light)] px-3.5 py-3"
+            >
+              <p className="text-[13px] leading-relaxed text-muted-foreground">
+                {published.copied ? t("bots.publish.explain") : t("bots.publish.explainSaved")}
+              </p>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => openExternalLink(publishUrl(published.fileName))}
+              >
+                {t("bots.publish.open")}
+              </Button>
+            </div>
+          ) : null}
         </DialogPanel>
         <DialogFooter>
+          <Button
+            variant="ghost"
+            className="sm:mr-auto"
+            disabled={blocked || publishing}
+            onClick={publish}
+          >
+            {t("bots.publish.button")}
+          </Button>
           <Button
             variant="outline"
             disabled={blocked}

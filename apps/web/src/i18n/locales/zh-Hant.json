@@ -5706,6 +5706,24 @@
         "readAloud": "朗讀",
         "stopReading": "停止朗讀",
         "codeOmitted": "程式碼已省略"
+      },
+      "gallery": {
+        "tab": "廣場",
+        "loading": "正在載入廣場…",
+        "unreachable": "暫時無法連線到廣場。",
+        "empty": "廣場裡還沒有機器人。",
+        "templatesInstead": "先看看內建範本吧。",
+        "all": "全部",
+        "categories": "分類",
+        "by": "作者：{{author}}",
+        "add": "新增",
+        "addNamed": "新增 {{name}}"
+      },
+      "publish": {
+        "button": "發布到廣場",
+        "explain": "機器人檔案已複製。GitHub 會開啟，你可以貼上檔案並提交到廣場。在你提交之前，不會發布任何內容。",
+        "explainSaved": "機器人檔案已儲存。GitHub 會開啟，你可以新增檔案並提交到廣場。在你提交之前，不會發布任何內容。",
+        "open": "開啟 GitHub"
       }
     }
   },

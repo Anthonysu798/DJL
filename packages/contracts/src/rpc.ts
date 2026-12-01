@@ -152,6 +152,7 @@ import {
   Bot,
   BotCreateInput,
   BotDeleteResult,
+  BotCatalog,
   BotExportResult,
   BotHome,
   BotImportPreviewResult,
@@ -1663,6 +1664,11 @@ export const WsBotsPreviewImportRpc = Rpc.make(WS_METHODS.botsPreviewImport, {
   success: BotImportPreviewResult,
   error: WsRpcError,
 });
+export const WsBotsFetchCatalogRpc = Rpc.make(WS_METHODS.botsFetchCatalog, {
+  payload: Schema.Struct({}),
+  success: BotCatalog,
+  error: WsRpcError,
+});
 export const WsGroupsListRpc = Rpc.make(WS_METHODS.groupsList, {
   payload: Schema.Struct({}),
   success: GroupListResult,
@@ -2257,6 +2263,7 @@ const WsBotsRpcGroup = RpcGroup.make(
   WsBotsListOutputsRpc,
   WsBotsExportRpc,
   WsBotsPreviewImportRpc,
+  WsBotsFetchCatalogRpc,
 );
 // Multi agents calls have their own group for the same reason.
 const WsGroupsRpcGroup = RpcGroup.make(

@@ -2,6 +2,7 @@
 // Purpose: Add someone else's DJL Bot from a `.djlbot.md` file, a link or pasted text. A review
 //          step shows the soul and what was skipped; computer use always starts off, the bot
 //          starts asking before acting, and the suggested AI is kept only when it works here.
+//          Opened from the gallery with `initialLink`, it goes straight to that link's review.
 // Layer: UI component
 
 import {
@@ -14,7 +15,7 @@ import {
   type ProviderKind,
 } from "@djl/contracts";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -63,22 +64,25 @@ export function ImportBotDialog(props: {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
   readonly onImported: (bot: Bot) => void;
+  /** A gallery entry's link: the dialog opens on it and reads it at once. */
+  readonly initialLink?: string;
 }) {
   const { t } = useTranslation("shell");
   const translate = (key: string, values?: Record<string, unknown>) =>
     String(t(key as never, values as never));
   const fallbackModel = useDefaultBotModelSelection();
   const { create } = useBotMutations();
-  const catalog = useQuery(skillsCatalogQueryOptions({ enabled: props.open })).data?.skills ?? [];
-  const accounts =
-    useQuery({
-      queryKey: ["harness-accounts"],
-      queryFn: () => ensureNativeApi().harnesses.listAccounts(),
-      enabled: props.open,
-    }).data?.accounts ?? [];
+  const catalogQuery = useQuery(skillsCatalogQueryOptions({ enabled: props.open }));
+  const catalog = catalogQuery.data?.skills ?? [];
+  const accountsQuery = useQuery({
+    queryKey: ["harness-accounts"],
+    queryFn: () => ensureNativeApi().harnesses.listAccounts(),
+    enabled: props.open,
+  });
+  const accounts = accountsQuery.data?.accounts ?? [];
 
-  const [tab, setTab] = useState<"file" | "link" | "text">("file");
-  const [link, setLink] = useState("");
+  const [tab, setTab] = useState<"file" | "link" | "text">(props.initialLink ? "link" : "file");
+  const [link, setLink] = useState(props.initialLink ?? "");
   const [text, setText] = useState("");
   const [file, setFile] = useState<{ name: string; text: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -173,6 +177,15 @@ export function ImportBotDialog(props: {
       setBusy(false);
     }
   };
+
+  // The review needs the skills and accounts to match against, so the link is read once they load.
+  const autoPreviewed = useRef(false);
+  const lookupsSettled = catalogQuery.isFetched && accountsQuery.isFetched;
+  useEffect(() => {
+    if (!props.open || !props.initialLink || !lookupsSettled || autoPreviewed.current) return;
+    autoPreviewed.current = true;
+    void preview();
+  });
 
   const valid = review ? Object.keys(validateBotDraft(review.draft)).length === 0 : false;
 

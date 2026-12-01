@@ -146,6 +146,7 @@ import {
   Bot,
   BotCreateInput,
   BotDeleteResult,
+  BotCatalog,
   BotExportResult,
   BotHome,
   BotImportPreviewResult,
@@ -1202,6 +1203,7 @@ export interface NativeApi {
     listOutputs: (input: BotRef) => Promise<BotOutputsResult>;
     exportBot: (input: BotRef) => Promise<BotExportResult>;
     previewImport: (input: BotImportSource) => Promise<BotImportPreviewResult>;
+    fetchCatalog: () => Promise<BotCatalog>;
   };
   groups: {
     list: () => Promise<GroupListResult>;

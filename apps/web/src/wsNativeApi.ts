@@ -1024,6 +1024,7 @@ export function createWsNativeApi(): NativeApi {
       listOutputs: (input) => transport.request(WS_METHODS.botsListOutputs, input),
       exportBot: (input) => transport.request(WS_METHODS.botsExport, input),
       previewImport: (source) => transport.request(WS_METHODS.botsPreviewImport, { source }),
+      fetchCatalog: () => transport.request(WS_METHODS.botsFetchCatalog, {}),
     },
     groups: {
       list: () => transport.request(WS_METHODS.groupsList, {}),

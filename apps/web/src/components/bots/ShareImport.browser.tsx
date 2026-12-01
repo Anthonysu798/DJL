@@ -30,6 +30,7 @@ const api = vi.hoisted(() => ({
       skills: [{ name: "djl-research", path: "/skills/djl-research/SKILL.md", enabled: true }],
     })),
   },
+  shell: { openExternal: vi.fn(async (_url: string) => {}) },
   harnesses: {
     listAccounts: vi.fn(async () => ({
       accounts: [{ id: "claudeAgent", installed: true, enabled: true, status: "ready" }],
@@ -89,7 +90,10 @@ const importedPackage = {
 
 afterEach(async () => {
   await cleanup();
+  vi.restoreAllMocks();
   download.mockClear();
+  api.shell.openExternal.mockClear();
+  api.bots.exportBot.mockClear();
   api.bots.create.mockClear();
   state.exportResult = {
     fileName: "scout.djlbot.md",
@@ -112,6 +116,56 @@ describe("ShareBotDialog", () => {
     await render(withQuery(<ShareBotDialog bot={scout} open onOpenChange={() => {}} />));
     await page.getByRole("button", { name: "Save file" }).click();
     expect(download).toHaveBeenCalledWith(expect.any(Blob), "scout.djlbot.md");
+  });
+});
+
+describe("Publish to the gallery", () => {
+  it("copies the file, saves it, explains, then opens GitHub's new-file page", async () => {
+    const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+    await render(withQuery(<ShareBotDialog bot={scout} open onOpenChange={() => {}} />));
+    await page.getByRole("button", { name: "Publish to the gallery" }).click();
+    await expect
+      .element(
+        page.getByText(
+          "Your bot file is copied. GitHub opens so you can paste it and propose it to the gallery. Nothing is posted until you submit it there.",
+        ),
+      )
+      .toBeVisible();
+    expect(api.bots.exportBot.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(writeText).toHaveBeenCalledWith("---\ndjl-bot: 1\n---\n");
+    expect(download).toHaveBeenCalledWith(expect.any(Blob), "scout.djlbot.md");
+    expect(api.shell.openExternal).not.toHaveBeenCalled();
+    await page.getByRole("button", { name: "Open GitHub" }).click();
+    await vi.waitFor(() =>
+      expect(api.shell.openExternal).toHaveBeenCalledWith(
+        "https://github.com/Anthonysu798/djl-bots/new/main/bots?filename=scout.djlbot.md",
+      ),
+    );
+  });
+
+  it("stops and shows the finding when the fresh export has a key", async () => {
+    const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+    await render(withQuery(<ShareBotDialog bot={scout} open onOpenChange={() => {}} />));
+    await expect
+      .element(page.getByRole("button", { name: "Publish to the gallery" }))
+      .toBeEnabled();
+    state.exportResult = { ...state.exportResult, secretFindings: [{ line: 2, kind: "api-key" }] };
+    await page.getByRole("button", { name: "Publish to the gallery" }).click();
+    await expect
+      .element(page.getByText("Line 2 of the soul looks like a key. Remove it to share."))
+      .toBeVisible();
+    expect(writeText).not.toHaveBeenCalled();
+    expect(download).not.toHaveBeenCalled();
+    expect(api.shell.openExternal).not.toHaveBeenCalled();
+    expect(page.getByRole("button", { name: "Open GitHub" }).elements()).toHaveLength(0);
+  });
+
+  it("is disabled while the soul has a key", async () => {
+    state.exportResult = { ...state.exportResult, secretFindings: [{ line: 3, kind: "api-key" }] };
+    await render(withQuery(<ShareBotDialog bot={scout} open onOpenChange={() => {}} />));
+    await expect
+      .element(page.getByRole("button", { name: "Publish to the gallery" }))
+      .toBeDisabled();
   });
 });
 

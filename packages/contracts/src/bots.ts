@@ -294,3 +294,39 @@ export const BotImportPreviewResult = Schema.Union([
   }),
 ]);
 export type BotImportPreviewResult = typeof BotImportPreviewResult.Type;
+
+/** The online bot gallery (spec D18): a catalog in the community repository, read by the server. */
+export const BOT_COMMUNITY_REPO = "Anthonysu798/djl-bots";
+export const BOT_CATALOG_URL =
+  "https://raw.githubusercontent.com/Anthonysu798/djl-bots/main/catalog.json";
+/** The most entries the gallery shows; the catalog file itself is capped at BOT_PACKAGE_MAX_BYTES. */
+export const BOT_CATALOG_MAX_ENTRIES = 500;
+const BOT_CATALOG_LABEL_MAX = 64;
+const BOT_CATALOG_URL_MAX = 2048;
+
+const BotCatalogLabel = TrimmedNonEmptyString.check(
+  Schema.isMaxLength(BOT_CATALOG_LABEL_MAX),
+  Schema.isPattern(SINGLE_LINE),
+);
+
+/** Someone else wrote every entry: plain single-line text, and an https link to a `.djlbot.md`. */
+export const BotCatalogEntry = Schema.Struct({
+  id: BotCatalogLabel,
+  name: BotName,
+  description: BotDescription,
+  emoji: BotEmoji,
+  color: BotColor,
+  category: BotCatalogLabel,
+  author: BotCatalogLabel,
+  url: Schema.String.check(
+    Schema.isMaxLength(BOT_CATALOG_URL_MAX),
+    Schema.isPattern(/^https:\/\/[^\s/?#]+[^\s]*$/),
+  ),
+});
+export type BotCatalogEntry = typeof BotCatalogEntry.Type;
+
+export const BotCatalog = Schema.Struct({
+  version: Schema.Literal(1),
+  bots: Schema.Array(BotCatalogEntry).check(Schema.isMaxLength(BOT_CATALOG_MAX_ENTRIES)),
+});
+export type BotCatalog = typeof BotCatalog.Type;

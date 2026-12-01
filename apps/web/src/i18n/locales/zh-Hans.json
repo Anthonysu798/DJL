@@ -5706,6 +5706,24 @@
         "readAloud": "朗读",
         "stopReading": "停止朗读",
         "codeOmitted": "代码已省略"
+      },
+      "gallery": {
+        "tab": "广场",
+        "loading": "正在加载广场…",
+        "unreachable": "暂时无法连接广场。",
+        "empty": "广场里还没有机器人。",
+        "templatesInstead": "先看看内置模板吧。",
+        "all": "全部",
+        "categories": "分类",
+        "by": "作者：{{author}}",
+        "add": "添加",
+        "addNamed": "添加 {{name}}"
+      },
+      "publish": {
+        "button": "发布到广场",
+        "explain": "机器人文件已复制。GitHub 会打开，你可以粘贴文件并提交到广场。在你提交之前，不会发布任何内容。",
+        "explainSaved": "机器人文件已保存。GitHub 会打开，你可以添加文件并提交到广场。在你提交之前，不会发布任何内容。",
+        "open": "打开 GitHub"
       }
     }
   },

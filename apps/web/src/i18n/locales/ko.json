@@ -5706,6 +5706,24 @@
         "readAloud": "소리 내어 읽기",
         "stopReading": "읽기 중지",
         "codeOmitted": "코드 생략"
+      },
+      "gallery": {
+        "tab": "갤러리",
+        "loading": "갤러리를 불러오는 중…",
+        "unreachable": "지금은 갤러리에 연결할 수 없습니다.",
+        "empty": "갤러리에 아직 봇이 없습니다.",
+        "templatesInstead": "대신 기본 템플릿을 확인해 보세요.",
+        "all": "전체",
+        "categories": "카테고리",
+        "by": "만든 사람: {{author}}",
+        "add": "추가",
+        "addNamed": "{{name}} 추가"
+      },
+      "publish": {
+        "button": "갤러리에 게시",
+        "explain": "봇 파일을 복사했습니다. GitHub가 열리면 붙여 넣고 갤러리에 제안하세요. 그곳에서 제출하기 전까지는 아무것도 게시되지 않습니다.",
+        "explainSaved": "봇 파일을 저장했습니다. GitHub가 열리면 파일을 추가하고 갤러리에 제안하세요. 그곳에서 제출하기 전까지는 아무것도 게시되지 않습니다.",
+        "open": "GitHub 열기"
       }
     }
   },

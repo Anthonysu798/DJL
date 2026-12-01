@@ -5,17 +5,21 @@
 
 import {
   type Bot,
+  BOT_CATALOG_MAX_ENTRIES,
+  BOT_CATALOG_URL,
   BOT_LIMITS,
   BOT_PACKAGE_MAX_BYTES,
   BOT_PERMISSION_DEFAULT,
   BOT_VOICE_DEFAULT,
+  type BotCatalog,
+  BotCatalogEntry,
   BotId,
   type BotImportPreviewResult,
   CommandId,
   type OrchestrationCommand,
   ProjectId,
 } from "@djl/contracts";
-import { Effect, Layer, Option } from "effect";
+import { Effect, Layer, Option, Schema } from "effect";
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { lookup as dnsLookup } from "node:dns/promises";
@@ -73,6 +77,34 @@ async function readBodyCapped(response: Response, maxBytes: number): Promise<str
     offset += chunk.byteLength;
   }
   return new TextDecoder().decode(bytes);
+}
+
+const decodeCatalogEntry = Schema.decodeUnknownOption(BotCatalogEntry);
+
+/**
+ * Reads the gallery catalog. One bad entry is dropped on its own so it cannot hide the rest;
+ * a file that is not a version 1 catalog gives null.
+ */
+function parseBotCatalog(text: string): BotCatalog | null {
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (typeof json !== "object" || json === null) return null;
+  const { version, bots } = json as { version?: unknown; bots?: unknown };
+  if (version !== 1 || !Array.isArray(bots)) return null;
+  const seen = new Set<string>();
+  const entries: BotCatalogEntry[] = [];
+  for (const raw of bots) {
+    if (entries.length >= BOT_CATALOG_MAX_ENTRIES) break;
+    const entry = decodeCatalogEntry(raw);
+    if (Option.isNone(entry) || seen.has(entry.value.id)) continue;
+    seen.add(entry.value.id);
+    entries.push(entry.value);
+  }
+  return { version: 1, bots: entries };
 }
 
 const newId = () => randomUUID().replaceAll("-", "");
@@ -449,6 +481,19 @@ export const makeBotServiceLive = (
           };
         });
 
+      const fetchCatalog: BotServiceShape["fetchCatalog"] = () =>
+        Effect.gen(function* () {
+          const unreachable = (message: string) =>
+            Effect.fail(new BotServiceError({ reason: "unreachable", message }));
+          const downloaded = yield* download(BOT_CATALOG_URL);
+          if (!("text" in downloaded)) {
+            return yield* unreachable("The gallery isn't reachable right now");
+          }
+          const catalog = parseBotCatalog(downloaded.text);
+          if (!catalog) return yield* unreachable("The gallery's catalog couldn't be read");
+          return catalog;
+        });
+
       return {
         list,
         create,
@@ -461,6 +506,7 @@ export const makeBotServiceLive = (
         listOutputs,
         exportBot,
         previewImport,
+        fetchCatalog,
       } satisfies BotServiceShape;
     }),
   );

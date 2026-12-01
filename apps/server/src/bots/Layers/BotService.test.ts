@@ -1,5 +1,6 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
+  BOT_CATALOG_URL,
   type BotCreateInput,
   BotId,
   GroupId,
@@ -37,6 +38,8 @@ const fetchCalls: Array<{ url: string; init: RequestInit }> = [];
 let fetchBody = "";
 let fetchStream: ReadableStream<Uint8Array> | null = null;
 let streamCancelled = false;
+let fetchStatus = 200;
+let fetchError: Error | null = null;
 
 beforeEach(() => {
   baseDir = fs.mkdtempSync(join(os.tmpdir(), "djl-bot-service-"));
@@ -48,6 +51,9 @@ afterEach(() => {
   fetchCalls.length = 0;
   lookupAddresses = ["93.184.216.34"];
   fetchStream = null;
+  fetchBody = "";
+  fetchStatus = 200;
+  fetchError = null;
   fs.rmSync(baseDir, { recursive: true, force: true });
 });
 
@@ -67,7 +73,8 @@ const fakeEngine = {
 
 const fakeFetch = async (url: string, init: RequestInit) => {
   fetchCalls.push({ url, init });
-  return new Response(fetchStream ?? fetchBody);
+  if (fetchError) throw fetchError;
+  return new Response(fetchStream ?? fetchBody, { status: fetchStatus });
 };
 
 let lookupAddresses: string[] = ["93.184.216.34"];
@@ -112,6 +119,18 @@ const claudeHigh = {
   model: "claude-opus-5-5",
   options: { effort: "high" as const },
 };
+
+const catalogEntry = (id: string, overrides: Record<string, unknown> = {}) => ({
+  id,
+  name: `Bot ${id}`,
+  description: "Helps.",
+  emoji: "🔭",
+  color: "#2563EB",
+  category: "Research",
+  author: "someone",
+  url: `https://github.com/Anthonysu798/djl-bots/blob/main/bots/${id}.djlbot.md`,
+  ...overrides,
+});
 
 describe("BotService", () => {
   it("create writes the home and a bot project", async () => {
@@ -657,4 +676,102 @@ describe("BotService", () => {
       expect(fs.existsSync(join(stateDir, "bot-memory", `${bot.id}.git`, "HEAD"))).toBe(true);
     },
   );
+
+  describe("fetchCatalog", () => {
+    const fetchCatalog = () =>
+      run(
+        Effect.gen(function* () {
+          const service = yield* BotService;
+          return yield* service.fetchCatalog();
+        }),
+      );
+    const catalogFailure = () =>
+      run(
+        Effect.gen(function* () {
+          const service = yield* BotService;
+          return yield* Effect.flip(service.fetchCatalog());
+        }),
+      );
+
+    it("reads the catalog constant through the guarded fetch", async () => {
+      fetchBody = JSON.stringify({ version: 1, bots: [catalogEntry("scout")] });
+      const catalog = await fetchCatalog();
+      expect(catalog).toEqual({ version: 1, bots: [catalogEntry("scout")] });
+      expect(fetchCalls).toHaveLength(1);
+      expect(fetchCalls[0]?.url).toBe(BOT_CATALOG_URL);
+      expect(fetchCalls[0]?.init.redirect).toBe("error");
+    });
+
+    it("catalog decode drops entries without https url", async () => {
+      fetchBody = JSON.stringify({
+        version: 1,
+        bots: [
+          catalogEntry("plain", { url: "http://example.com/a.djlbot.md" }),
+          catalogEntry("script", { url: "javascript:alert(1)" }),
+          catalogEntry("good"),
+        ],
+      });
+      const catalog = await fetchCatalog();
+      expect(catalog.bots.map((bot) => bot.id)).toEqual(["good"]);
+    });
+
+    it("drops invalid entries one by one and keeps the rest", async () => {
+      fetchBody = JSON.stringify({
+        version: 1,
+        bots: [
+          catalogEntry("a"),
+          catalogEntry("bad-color", { color: "red" }),
+          catalogEntry("two-lines", { name: "Line\nbreak" }),
+          catalogEntry("long", { description: "x".repeat(201) }),
+          "not an object",
+          null,
+          catalogEntry("missing", { author: undefined }),
+          catalogEntry("a", { name: "Duplicate id" }),
+          catalogEntry("b"),
+        ],
+      });
+      const catalog = await fetchCatalog();
+      expect(catalog.bots.map((bot) => `${bot.id}:${bot.name}`)).toEqual(["a:Bot a", "b:Bot b"]);
+    });
+
+    it("keeps at most 500 entries", async () => {
+      fetchBody = JSON.stringify({
+        version: 1,
+        bots: Array.from({ length: 600 }, (_, index) => ({
+          id: `b${index}`,
+          name: "B",
+          description: "",
+          emoji: "🤖",
+          color: "#000000",
+          category: "C",
+          author: "A",
+          url: "https://e.co/a",
+        })),
+      });
+      expect((await fetchCatalog()).bots).toHaveLength(500);
+    });
+
+    it("unreachable catalog yields the gallery-unreachable state", async () => {
+      fetchStatus = 404;
+      fetchBody = "404: Not Found";
+      expect(await catalogFailure()).toMatchObject({ reason: "unreachable" });
+      fetchStatus = 200;
+      fetchError = new TypeError("fetch failed");
+      expect(await catalogFailure()).toMatchObject({ reason: "unreachable" });
+    });
+
+    it("refuses an oversize catalog", async () => {
+      fetchBody = JSON.stringify({ version: 1, bots: [] }) + " ".repeat(262_145);
+      expect(await catalogFailure()).toMatchObject({ reason: "unreachable" });
+    });
+
+    it("refuses a catalog that is not JSON or not version 1", async () => {
+      fetchBody = "<html>";
+      expect(await catalogFailure()).toMatchObject({ reason: "unreachable" });
+      fetchBody = JSON.stringify({ version: 2, bots: [catalogEntry("a")] });
+      expect(await catalogFailure()).toMatchObject({ reason: "unreachable" });
+      fetchBody = JSON.stringify({ version: 1, bots: "nope" });
+      expect(await catalogFailure()).toMatchObject({ reason: "unreachable" });
+    });
+  });
 });

@@ -5706,6 +5706,24 @@
         "readAloud": "Read aloud",
         "stopReading": "Stop reading",
         "codeOmitted": "code omitted"
+      },
+      "gallery": {
+        "tab": "Gallery",
+        "loading": "Loading the gallery…",
+        "unreachable": "The gallery isn't reachable right now.",
+        "empty": "The gallery has no bots yet.",
+        "templatesInstead": "Here are the bundled templates instead.",
+        "all": "All",
+        "categories": "Categories",
+        "by": "By {{author}}",
+        "add": "Add",
+        "addNamed": "Add {{name}}"
+      },
+      "publish": {
+        "button": "Publish to the gallery",
+        "explain": "Your bot file is copied. GitHub opens so you can paste it and propose it to the gallery. Nothing is posted until you submit it there.",
+        "explainSaved": "Your bot file is saved. GitHub opens so you can add it and propose it to the gallery. Nothing is posted until you submit it there.",
+        "open": "Open GitHub"
       }
     }
   },

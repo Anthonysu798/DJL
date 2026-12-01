@@ -5706,6 +5706,24 @@
         "readAloud": "Leer en voz alta",
         "stopReading": "Dejar de leer",
         "codeOmitted": "código omitido"
+      },
+      "gallery": {
+        "tab": "Galería",
+        "loading": "Cargando la galería…",
+        "unreachable": "La galería no está disponible en este momento.",
+        "empty": "La galería todavía no tiene bots.",
+        "templatesInstead": "Mientras tanto, aquí están las plantillas incluidas.",
+        "all": "Todos",
+        "categories": "Categorías",
+        "by": "Por {{author}}",
+        "add": "Agregar",
+        "addNamed": "Agregar {{name}}"
+      },
+      "publish": {
+        "button": "Publicar en la galería",
+        "explain": "Se copió el archivo de tu bot. GitHub se abre para que lo pegues y lo propongas a la galería. No se publica nada hasta que lo envíes allí.",
+        "explainSaved": "Se guardó el archivo de tu bot. GitHub se abre para que lo agregues y lo propongas a la galería. No se publica nada hasta que lo envíes allí.",
+        "open": "Abrir GitHub"
       }
     }
   },

@@ -1,10 +1,12 @@
 // FILE: BotsHomeScreen.tsx
 // Purpose: The Bots page, "Your team" (spec D7): a card per bot with its living avatar, label,
-//          live status, Chat and Call; a Templates tab with the bundled templates; and the
-//          New bot and Import entry points. Built for people who are not technical.
+//          live status, Chat and Call; a Templates tab with the bundled templates; a Gallery tab
+//          with the online catalog (D18); and the New bot and Import entry points. Built for
+//          people who are not technical.
 // Layer: UI component
 
-import type { Bot } from "@djl/contracts";
+import type { Bot, BotCatalogEntry } from "@djl/contracts";
+import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -20,6 +22,7 @@ import { useProviderStatusesForLocalConfig } from "~/hooks/useProviderStatusesFo
 import { useBots } from "~/lib/botsReactQuery";
 import { PhoneIcon } from "~/lib/icons";
 import { cn } from "~/lib/utils";
+import { ensureNativeApi } from "~/nativeApi";
 import { useStore } from "~/store";
 import { createSidebarThreadSummariesSelector } from "~/storeSelectors";
 import type { SidebarThreadSummary } from "~/types";
@@ -95,6 +98,150 @@ function BotCard(props: {
   );
 }
 
+function TemplateGrid(props: { readonly onPick: (preset: BotPreset) => void }) {
+  const { t } = useTranslation("shell");
+  return (
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {BOT_PRESETS.map((preset) => (
+        <button
+          key={preset.id}
+          type="button"
+          data-testid="bot-template"
+          className={cn(
+            CARD_CLASS_NAME,
+            "flex items-start gap-3 p-4 text-left hover:bg-[var(--color-background-button-secondary-hover)]",
+          )}
+          onClick={() => props.onPick(preset)}
+        >
+          <BotAvatarTile
+            avatar={{ emoji: preset.emoji, color: preset.color, image: null }}
+            size="md"
+          />
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="text-[13px] font-medium">{t(`bots.presets.${preset.id}.name`)}</span>
+            <span className="text-[12px] leading-snug text-muted-foreground">
+              {t(`bots.presets.${preset.id}.description`)}
+            </span>
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// Catalog text comes from strangers: it is only ever rendered as React text, never as HTML.
+function GalleryCard(props: { readonly entry: BotCatalogEntry; readonly onAdd: () => void }) {
+  const { t } = useTranslation("shell");
+  const { entry } = props;
+  return (
+    <li data-testid="bot-gallery-entry" className={cn(CARD_CLASS_NAME, "flex flex-col gap-4 p-4")}>
+      <div className="flex min-w-0 items-start gap-3">
+        <BotAvatarTile avatar={{ emoji: entry.emoji, color: entry.color, image: null }} size="md" />
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <span className="truncate text-[13px] font-medium">{entry.name}</span>
+          {entry.description ? (
+            <span className="line-clamp-2 text-[12px] leading-snug text-muted-foreground">
+              {entry.description}
+            </span>
+          ) : null}
+        </span>
+      </div>
+      <div className="mt-auto flex items-center justify-between gap-3">
+        <span className="min-w-0 truncate text-[12px] text-muted-foreground/80">
+          {t("bots.gallery.by", { author: entry.author })}
+        </span>
+        <Button
+          size="sm"
+          variant="secondary"
+          aria-label={t("bots.gallery.addNamed", { name: entry.name })}
+          onClick={props.onAdd}
+        >
+          {t("bots.gallery.add")}
+        </Button>
+      </div>
+    </li>
+  );
+}
+
+function GalleryNotice(props: { readonly title: string; readonly body: string }) {
+  return (
+    <div
+      role="status"
+      className="flex flex-col gap-1 rounded-[14px] border border-dashed border-[color:var(--color-border)] px-5 py-4"
+    >
+      <p className="text-[13px] font-medium">{props.title}</p>
+      <p className="text-[12px] leading-snug text-muted-foreground">{props.body}</p>
+    </div>
+  );
+}
+
+function BotGallery(props: {
+  readonly onAdd: (entry: BotCatalogEntry) => void;
+  readonly onTemplate: (preset: BotPreset) => void;
+}) {
+  const { t } = useTranslation("shell");
+  const catalog = useQuery({
+    queryKey: ["bots", "catalog"],
+    queryFn: () => ensureNativeApi().bots.fetchCatalog(),
+    staleTime: 10 * 60_000,
+    retry: false,
+  });
+  const [category, setCategory] = useState<string | null>(null);
+  const entries = useMemo(() => catalog.data?.bots ?? [], [catalog.data]);
+  const categories = useMemo(() => [...new Set(entries.map((entry) => entry.category))], [entries]);
+  const shown = category ? entries.filter((entry) => entry.category === category) : entries;
+
+  if (catalog.isPending) {
+    return <p className="text-[13px] text-muted-foreground">{t("bots.gallery.loading")}</p>;
+  }
+  if (catalog.isError || entries.length === 0) {
+    return (
+      <div className="flex flex-col gap-4">
+        <GalleryNotice
+          title={catalog.isError ? t("bots.gallery.unreachable") : t("bots.gallery.empty")}
+          body={t("bots.gallery.templatesInstead")}
+        />
+        <TemplateGrid onPick={props.onTemplate} />
+      </div>
+    );
+  }
+  const chip = (value: string | null, label: string) => (
+    <button
+      key={value ?? ""}
+      type="button"
+      aria-pressed={category === value}
+      className={cn(
+        "h-7 shrink-0 rounded-full border px-3 text-[12px] transition-colors duration-150 ease-out motion-reduce:transition-none",
+        category === value
+          ? "border-transparent bg-foreground text-background"
+          : "border-[color:var(--color-border-light)] text-muted-foreground hover:border-[color:var(--color-border)] hover:text-foreground",
+      )}
+      onClick={() => setCategory(value)}
+    >
+      {label}
+    </button>
+  );
+  return (
+    <div className="flex flex-col gap-4">
+      {categories.length > 1 ? (
+        <div
+          role="group"
+          aria-label={t("bots.gallery.categories")}
+          className="flex flex-wrap items-center gap-2"
+        >
+          {chip(null, t("bots.gallery.all"))}
+          {categories.map((name) => chip(name, name))}
+        </div>
+      ) : null}
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {shown.map((entry) => (
+          <GalleryCard key={entry.id} entry={entry} onAdd={() => props.onAdd(entry)} />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function BotsHomeScreen() {
   const { t } = useTranslation("shell");
   const bots = useBots();
@@ -105,6 +252,8 @@ export function BotsHomeScreen() {
   const ordered = useMemo(() => orderBotsByActivity(bots, threads), [bots, threads]);
   const [dialog, setDialog] = useState<{ preset: BotPreset | null; key: number } | null>(null);
   const [importing, setImporting] = useState(false);
+  // A gallery entry's link; the import dialog remounts on it so it starts fresh.
+  const [importLink, setImportLink] = useState<string | null>(null);
   const [grouping, setGrouping] = useState(false);
 
   const openDialog = (preset: BotPreset | null) =>
@@ -112,6 +261,7 @@ export function BotsHomeScreen() {
   const created = (bot: Bot) => {
     setDialog(null);
     setImporting(false);
+    setImportLink(null);
     void openBotChat(bot);
   };
   const call = async (bot: Bot) => {
@@ -145,6 +295,9 @@ export function BotsHomeScreen() {
             <TabsTrigger value="templates" className="flex-none px-0">
               {t("bots.home.templates")}
             </TabsTrigger>
+            <TabsTrigger value="gallery" className="flex-none px-0">
+              {t("bots.gallery.tab")}
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="mine">
@@ -175,33 +328,17 @@ export function BotsHomeScreen() {
           </TabsContent>
 
           <TabsContent value="templates">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {BOT_PRESETS.map((preset) => (
-                <button
-                  key={preset.id}
-                  type="button"
-                  data-testid="bot-template"
-                  className={cn(
-                    CARD_CLASS_NAME,
-                    "flex items-start gap-3 p-4 text-left hover:bg-[var(--color-background-button-secondary-hover)]",
-                  )}
-                  onClick={() => openDialog(preset)}
-                >
-                  <BotAvatarTile
-                    avatar={{ emoji: preset.emoji, color: preset.color, image: null }}
-                    size="md"
-                  />
-                  <span className="flex min-w-0 flex-col gap-0.5">
-                    <span className="text-[13px] font-medium">
-                      {t(`bots.presets.${preset.id}.name`)}
-                    </span>
-                    <span className="text-[12px] leading-snug text-muted-foreground">
-                      {t(`bots.presets.${preset.id}.description`)}
-                    </span>
-                  </span>
-                </button>
-              ))}
-            </div>
+            <TemplateGrid onPick={openDialog} />
+          </TabsContent>
+
+          <TabsContent value="gallery">
+            <BotGallery
+              onTemplate={openDialog}
+              onAdd={(entry) => {
+                setImportLink(entry.url);
+                setImporting(true);
+              }}
+            />
           </TabsContent>
         </Tabs>
       </div>
@@ -218,7 +355,16 @@ export function BotsHomeScreen() {
           }}
         />
       ) : null}
-      <ImportBotDialog open={importing} onOpenChange={setImporting} onImported={created} />
+      <ImportBotDialog
+        key={importLink ?? "import"}
+        open={importing}
+        {...(importLink ? { initialLink: importLink } : {})}
+        onOpenChange={(open) => {
+          setImporting(open);
+          if (!open) setImportLink(null);
+        }}
+        onImported={created}
+      />
       {grouping ? <NewBotGroupDialog open onOpenChange={setGrouping} /> : null}
     </div>
   );
