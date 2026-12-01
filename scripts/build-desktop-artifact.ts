@@ -823,6 +823,18 @@ const buildDesktopArtifact = Effect.fn("buildDesktopArtifact")(function* (
         ...commandOutputOptions(options.verbose),
       })`node ${helperBuilder} --arch ${options.arch} --output ${helper}`,
     );
+    const dictationHelperBuilder = path.join(
+      repoRoot,
+      "apps/desktop/scripts/build-dictation-helper.mjs",
+    );
+    const dictationHelper = path.join(stageRoot, "dictation/djl-dictation-helper");
+    yield* fs.makeDirectory(path.dirname(dictationHelper), { recursive: true });
+    yield* runCommand(
+      ChildProcess.make({
+        cwd: repoRoot,
+        ...commandOutputOptions(options.verbose),
+      })`node ${dictationHelperBuilder} --arch ${options.arch} --output ${dictationHelper}`,
+    );
   }
 
   // electron-builder is filtering out stageResourcesDir directory in the AppImage for production
@@ -867,6 +879,10 @@ const buildDesktopArtifact = Effect.fn("buildDesktopArtifact")(function* (
       {
         from: path.join(stageRoot, "appsnap/djl-appsnap-helper"),
         to: "Helpers/djl-appsnap-helper",
+      },
+      {
+        from: path.join(stageRoot, "dictation/djl-dictation-helper"),
+        to: "Helpers/djl-dictation-helper",
       },
     ];
   }

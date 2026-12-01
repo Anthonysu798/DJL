@@ -148,7 +148,6 @@ import {
   shouldBroadcastDownloadProgress,
   shouldCheckForUpdatesOnForeground,
 } from "./updateState";
-import { registerDesktopVoiceTranscriptionHandler } from "./voiceTranscription";
 import {
   createInitialDesktopUpdateState,
   reduceDesktopUpdateStateOnCheckFailure,
@@ -2877,6 +2876,10 @@ function backendEnv(): NodeJS.ProcessEnv {
         resolveDjlHome({}, OS.homedir()),
         ...(isDevelopment ? [Path.join(ROOT_DIR, ".djl", "electron-dev")] : []),
       ].filter((candidate) => Path.resolve(candidate) !== Path.resolve(BASE_DIR));
+  // Apple on-device dictation (apps/desktop/native/dictation, built by build-dictation-helper.mjs).
+  const dictationHelperPath = app.isPackaged
+    ? Path.resolve(process.resourcesPath, "..", "Helpers", "djl-dictation-helper")
+    : Path.join(ROOT_DIR, "apps/desktop/.electron-runtime/dictation/djl-dictation-helper");
   return {
     ...(computerQaBuild ? computerQaBackendEnvironment(process.env) : process.env),
     // Point the backend's HTTP static route at the same swap-immune snapshot the
@@ -2907,6 +2910,9 @@ function backendEnv(): NodeJS.ProcessEnv {
     DJL_STARTER_SKILLS_DIR: app.isPackaged
       ? Path.join(process.resourcesPath, "starter-skills")
       : Path.join(ROOT_DIR, "packages", "starter-skills", "skills"),
+    ...(process.platform === "darwin" && FS.existsSync(dictationHelperPath)
+      ? { DJL_DICTATION_HELPER_PATH: dictationHelperPath }
+      : {}),
     // bootstrap() awaits syncShellEnvironment before spawning the backend.
     DJL_SHELL_ENV_SYNCED: "1",
     ...(useCuaComputerEngine ? { DJL_COMPUTER_ENGINE: "cua" } : {}),
@@ -4574,7 +4580,6 @@ function registerIpcHandlers(): void {
         ...(typeof input?.threadId === "string" ? { threadId: input.threadId } : {}),
       }),
   );
-  registerDesktopVoiceTranscriptionHandler();
   startBrowserPerformanceLogging();
   void ensureBrowserUsePipeServer().catch((error) => {
     console.warn(

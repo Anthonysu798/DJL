@@ -10,6 +10,7 @@ import {
   MAC_INHERITED_ENTITLEMENTS_PATH,
   MICROPHONE_USAGE_DESCRIPTION,
   NODE_PTY_ASAR_UNPACK_GLOBS,
+  SPEECH_RECOGNITION_USAGE_DESCRIPTION,
   validateDesktopNativeBuildHost,
   WINDOWS_INSTALLER_GUID,
 } from "./lib/desktop-platform-build-config.ts";
@@ -38,6 +39,10 @@ describe("createDesktopPlatformBuildConfig", () => {
     assert.equal(mac.entitlements, MAC_ENTITLEMENTS_PATH);
     assert.equal(mac.entitlementsInherit, MAC_INHERITED_ENTITLEMENTS_PATH);
     assert.equal(extendInfo.NSMicrophoneUsageDescription, MICROPHONE_USAGE_DESCRIPTION);
+    assert.equal(
+      extendInfo.NSSpeechRecognitionUsageDescription,
+      SPEECH_RECOGNITION_USAGE_DESCRIPTION,
+    );
     assert.equal(
       extendInfo.NSAccessibilityUsageDescription,
       COMPUTER_USE_ACCESSIBILITY_DESCRIPTION,
