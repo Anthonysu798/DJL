@@ -21,6 +21,17 @@ afterEach(async () => {
   await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
 });
 
+// A setup job reaches the snapshot before its saved copy lands on disk. Waiting for the saved
+// copy keeps the temporary folder from being deleted while that write is still in flight.
+async function waitForSavedSetupJob(stateDir: string, jobId: string, state: "ready" | "failed") {
+  await vi.waitFor(async () => {
+    const saved = JSON.parse(
+      await readFile(join(stateDir, "local-models", "setup-state.json"), "utf8"),
+    ) as { jobs?: ReadonlyArray<{ id: string; state: string }> };
+    expect(saved.jobs?.find(({ id }) => id === jobId)?.state).toBe(state);
+  });
+}
+
 function json(value: unknown, status = 200): Response {
   return new Response(JSON.stringify(value), {
     status,
@@ -198,6 +209,7 @@ describe("LocalModelManager", () => {
       const snapshot = await manager.getSnapshot();
       expect(snapshot.setupJobs.find(({ id }) => id === started.id)?.state).toBe("ready");
     });
+    await waitForSavedSetupJob(stateDir, started.id, "ready");
 
     // Local models run in Local chat only; DJL no longer generates OpenCode providers for them.
     await expect(
@@ -395,6 +407,7 @@ describe("LocalModelManager", () => {
         const snapshot = await manager.getSnapshot();
         expect(snapshot.setupJobs.find(({ id }) => id === started.id)?.state).toBe("ready");
       });
+      await waitForSavedSetupJob(stateDir, started.id, "ready");
       const snapshot = await manager.getSnapshot();
       return {
         job: snapshot.setupJobs.find(({ id }) => id === started.id)!,
@@ -481,6 +494,7 @@ describe("LocalModelManager", () => {
         const snapshot = await manager.getSnapshot();
         expect(snapshot.setupJobs.find(({ id }) => id === started.id)?.state).toBe("ready");
       });
+      await waitForSavedSetupJob(stateDir, started.id, "ready");
       const snapshot = await manager.getSnapshot();
       const job = snapshot.setupJobs.find(({ id }) => id === started.id);
       expect(job?.message).not.toContain("slower");
@@ -538,6 +552,7 @@ describe("LocalModelManager", () => {
         const snapshot = await manager.getSnapshot();
         expect(snapshot.setupJobs.find(({ id }) => id === started.id)?.state).toBe("ready");
       });
+      await waitForSavedSetupJob(stateDir, started.id, "ready");
       const snapshot = await manager.getSnapshot();
       expect(
         snapshot.installedModels.find(({ modelId }) => modelId === "qwen3.5:2b-q4_K_M")
@@ -966,6 +981,7 @@ describe("LocalModelManager", () => {
       },
       { timeout: 5_000 },
     );
+    await waitForSavedSetupJob(stateDir, started.id, "ready");
 
     expect(downloadBody).toEqual({
       model: "qwen/qwen3.5-2b",
@@ -992,6 +1008,7 @@ describe("LocalModelManager", () => {
       expect(job?.state).toBe("failed");
       expect(job?.message).toContain("free disk space");
     });
+    await waitForSavedSetupJob(stateDir, started.id, "failed");
   });
 
   it("rejects one-click setup when the selected model exceeds system memory", async () => {
@@ -1405,6 +1422,7 @@ describe("LocalModelManager", () => {
       const job = (await manager.getSnapshot()).setupJobs.find(({ id }) => id === started.id);
       expect(job?.state).toBe("failed");
     });
+    await waitForSavedSetupJob(stateDir, started.id, "failed");
   });
 
   it("keeps canary downgrade inside the selected coding category", async () => {
@@ -1466,6 +1484,7 @@ describe("LocalModelManager", () => {
       expect(job?.recommendationId).toBe("gpt-oss-20b");
       expect(job?.modelId).toBe("gpt-oss:20b");
     });
+    await waitForSavedSetupJob(stateDir, started.id, "ready");
 
     expect(runInferenceCanary.mock.calls.map(([input]) => input.modelId)).toEqual([
       "qwen3-coder:30b",
@@ -1565,6 +1584,7 @@ describe("LocalModelManager", () => {
       const job = (await manager.getSnapshot()).setupJobs.find(({ id }) => id === started.id);
       expect(job?.state).toBe("ready");
     });
+    await waitForSavedSetupJob(stateDir, started.id, "ready");
   });
 
   it("does not retry a failed category while another category uses the same runtime", async () => {
@@ -1623,6 +1643,7 @@ describe("LocalModelManager", () => {
       );
       expect(active?.state).toBe("failed");
     });
+    await waitForSavedSetupJob(stateDir, "active-coding", "failed");
   });
 
   it("coalesces concurrent retries of the same failed setup job", async () => {
@@ -1697,6 +1718,7 @@ describe("LocalModelManager", () => {
       const job = (await manager.getSnapshot()).setupJobs.find(({ id }) => id === "failed-general");
       expect(job?.state).toBe("ready");
     });
+    await waitForSavedSetupJob(stateDir, "failed-general", "ready");
     expect(runInferenceCanary).toHaveBeenCalledOnce();
   });
 
@@ -1753,6 +1775,7 @@ describe("LocalModelManager", () => {
         modelId: "gpt-oss:20b",
       });
     });
+    await waitForSavedSetupJob(stateDir, started.id, "ready");
     expect(canaryModels).toEqual(["qwen3-coder:30b", "gpt-oss:20b"]);
   });
 
@@ -1815,6 +1838,7 @@ describe("LocalModelManager", () => {
         modelId: "gpt-oss:20b",
       });
     });
+    await waitForSavedSetupJob(stateDir, started.id, "ready");
     expect(canaryModels).toEqual(["qwen3-coder:30b", "gpt-oss:20b"]);
   });
 
@@ -1847,6 +1871,7 @@ describe("LocalModelManager", () => {
       expect(job?.state).toBe("failed");
       expect(job?.message).toBe("Local AI setup could not be completed. Retry setup.");
     });
+    await waitForSavedSetupJob(stateDir, started.id, "failed");
     expect(fetchMock).toHaveBeenCalledWith(
       "http://127.0.0.1:11434/v1/chat/completions",
       expect.objectContaining({ method: "POST" }),
@@ -2489,6 +2514,7 @@ describe("user-installed runtimes only", () => {
       expect(job).toMatchObject({ state: "failed", reason: "runtime_not_installed" });
       expect(job?.message).toContain("ollama.com");
     });
+    await waitForSavedSetupJob(stateDir, started.id, "failed");
     expect(spawnRuntime).not.toHaveBeenCalled();
     expect(fetchMock.mock.calls.map(([url]) => String(url))).not.toContainEqual(
       expect.stringContaining("/api/pull"),
