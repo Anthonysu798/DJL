@@ -95,6 +95,14 @@ describe("bot contracts", () => {
     expect(() => BotCreateInput.makeUnsafe(valid as never)).not.toThrow();
   });
 
+  it("create takes optional appIds and serverId, so a copy keeps the original's access", () => {
+    const decoded = decode({ ...valid, appIds: ["website"], serverId: "server-lab" });
+    expect(decoded.appIds).toEqual(["website"]);
+    expect(decoded.serverId).toBe("server-lab");
+    expect(decode(valid).appIds).toBeUndefined();
+    expect(() => BotCreateInput.makeUnsafe(valid as never)).not.toThrow();
+  });
+
   it("rejects voice rate 3", () => {
     expect(() =>
       decode({ ...valid, voice: { autoRead: false, voiceName: null, rate: 3 } }),

@@ -189,6 +189,8 @@ export function makeServerRuntimeServicesLayer() {
 
   const botServiceLayer = BotServiceLive.pipe(
     Layer.provideMerge(BotRepositoryLive),
+    // Deleting a bot deletes its routines; "ask before acting" reaches them too.
+    Layer.provideMerge(automationServiceLayer),
     Layer.provideMerge(ServerRepositoryLive),
     Layer.provideMerge(OrchestrationLayerLive),
   );

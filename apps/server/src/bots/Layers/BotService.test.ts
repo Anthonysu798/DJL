@@ -18,8 +18,15 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { execFileSync } from "node:child_process";
 
+import { AutomationServiceLive } from "../../automation/Layers/AutomationService";
+import { AutomationService } from "../../automation/Services/AutomationService";
 import { ServerConfig } from "../../config";
+import { GitCore } from "../../git/Services/GitCore";
+import { TextGeneration } from "../../git/Services/TextGeneration";
 import { OrchestrationEngineService } from "../../orchestration/Services/OrchestrationEngine";
+import { ProjectionSnapshotQuery } from "../../orchestration/Services/ProjectionSnapshotQuery";
+import { AutomationRepositoryLive } from "../../persistence/Layers/AutomationRepository.ts";
+import { ProjectionTurnRepositoryLive } from "../../persistence/Layers/ProjectionTurns.ts";
 import { BotRepositoryLive } from "../../persistence/Layers/BotRepository.ts";
 import { GroupRepositoryLive } from "../../persistence/Layers/GroupRepository.ts";
 import { ServerRepositoryLive } from "../../persistence/Layers/ServerRepository.ts";
@@ -28,6 +35,7 @@ import { runMigrations } from "../../persistence/Migrations.ts";
 import { BotRepository } from "../../persistence/Services/BotRepository.ts";
 import { GroupRepository } from "../../persistence/Services/GroupRepository.ts";
 import { ServerRepository } from "../../persistence/Services/ServerRepository.ts";
+import { ServerSettingsService } from "../../serverSettings";
 import { BotService } from "../Services/BotService";
 import { makeBotServiceLive } from "./BotService";
 
@@ -71,6 +79,39 @@ const fakeEngine = {
   getReadModel: () => Effect.sync(() => ({ threads: readModelThreads, projects: [] })),
 } as unknown as typeof OrchestrationEngineService.Service;
 
+// The real routines service runs against the bot projects this file's engine has created.
+const projectShells = () => {
+  const deleted = new Set(
+    dispatched.flatMap((command) => (command.type === "project.delete" ? [command.projectId] : [])),
+  );
+  return dispatched.flatMap((command) =>
+    command.type === "project.create" && !deleted.has(command.projectId)
+      ? [
+          {
+            id: command.projectId,
+            kind: command.kind ?? "project",
+            title: command.title,
+            workspaceRoot: command.workspaceRoot,
+            defaultModelSelection: command.defaultModelSelection ?? null,
+            scripts: [],
+            isPinned: false,
+            createdAt: command.createdAt,
+            updatedAt: command.createdAt,
+          },
+        ]
+      : [],
+  );
+};
+const fakeSnapshotQuery = {
+  getShellSnapshot: () =>
+    Effect.sync(() => ({
+      snapshotSequence: 0,
+      projects: projectShells(),
+      threads: [],
+      updatedAt: new Date().toISOString(),
+    })),
+} as unknown as typeof ProjectionSnapshotQuery.Service;
+
 const fakeFetch = async (url: string, init: RequestInit) => {
   fetchCalls.push({ url, init });
   if (fetchError) throw fetchError;
@@ -85,6 +126,13 @@ const makeLayer = () =>
     Layer.provideMerge(BotRepositoryLive),
     Layer.provideMerge(GroupRepositoryLive),
     Layer.provideMerge(ServerRepositoryLive),
+    Layer.provideMerge(AutomationServiceLive),
+    Layer.provideMerge(AutomationRepositoryLive),
+    Layer.provideMerge(ProjectionTurnRepositoryLive),
+    Layer.provideMerge(Layer.succeed(ProjectionSnapshotQuery, fakeSnapshotQuery)),
+    Layer.provideMerge(Layer.succeed(TextGeneration, {} as typeof TextGeneration.Service)),
+    Layer.provideMerge(Layer.succeed(GitCore, {} as typeof GitCore.Service)),
+    Layer.provideMerge(ServerSettingsService.layerTest()),
     Layer.provideMerge(Layer.succeed(OrchestrationEngineService, fakeEngine)),
     Layer.provideMerge(SqlitePersistenceMemory),
     Layer.provide(ServerConfig.layerTest(process.cwd(), baseDir)),
@@ -95,7 +143,7 @@ const run = <A>(
   effect: Effect.Effect<
     A,
     unknown,
-    BotService | BotRepository | ServerRepository | GroupRepository
+    BotService | BotRepository | ServerRepository | GroupRepository | AutomationService
   >,
 ) =>
   Effect.gen(function* () {
@@ -343,6 +391,159 @@ describe("BotService", () => {
     expect(members[0]).not.toHaveProperty("botId");
     // Other bots keep their members.
     expect(members[1]!.botId).toBeDefined();
+  });
+
+  const routine = (projectId: ProjectId, overrides: Record<string, unknown> = {}) => ({
+    name: "Morning brief",
+    projectId,
+    prompt: "Summarize the news.",
+    schedule: { type: "manual" as const },
+    modelSelection: valid.modelSelection,
+    worktreeMode: "local" as const,
+    acknowledgedRisks: ["local-checkout" as const],
+    ...overrides,
+  });
+
+  it("deleting a bot archives its routines and their links then answer 404", async () => {
+    const { active, archived, token, other } = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        const automations = yield* AutomationService;
+        const bot = yield* service.create(valid);
+        const keep = yield* service.create({ ...valid, name: "Keep" });
+        const first = yield* automations.create(routine(bot.projectId));
+        yield* automations.create(routine(bot.projectId, { name: "Evening" }));
+        yield* automations.create(routine(keep.projectId));
+        const { token } = yield* automations.enableWebhook({
+          id: first.id,
+          acknowledgeOutsideInput: true,
+        });
+        yield* service.delete({ botId: bot.id });
+        return {
+          active: (yield* automations.list({ projectId: bot.projectId })).definitions,
+          archived: (yield* automations.list({ projectId: bot.projectId, includeArchived: true }))
+            .definitions,
+          token: yield* automations.resolveWebhookToken(token),
+          other: (yield* automations.list({ projectId: keep.projectId })).definitions.map(
+            (definition) => definition.id,
+          ),
+        };
+      }),
+    );
+    expect(active).toEqual([]);
+    expect(archived).toHaveLength(2);
+    expect(archived.every((definition) => definition.archivedAt !== null)).toBe(true);
+    // The route answers 404 for a token that resolves to nothing.
+    expect(token._tag).toBe("None");
+    expect(other).toHaveLength(1);
+  });
+
+  it("a bot's 21st routine is refused", async () => {
+    const { error, count } = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        const automations = yield* AutomationService;
+        const bot = yield* service.create(valid);
+        for (let index = 0; index < 20; index += 1) {
+          yield* automations.create(routine(bot.projectId, { name: `Routine ${index}` }));
+        }
+        const error = yield* Effect.flip(automations.create(routine(bot.projectId)));
+        const first = (yield* automations.list({ projectId: bot.projectId })).definitions[0]!;
+        yield* automations.delete({ id: first.id });
+        yield* automations.create(routine(bot.projectId));
+        return {
+          error,
+          count: (yield* automations.list({ projectId: bot.projectId })).definitions.length,
+        };
+      }),
+    );
+    expect(error.message).toBe("This bot has 20 routines. Delete one to add another.");
+    expect(count).toBe(20);
+  });
+
+  it("switching to ask before acting makes its routines ask too, and auto leaves them asking", async () => {
+    const { afterAsk, afterAuto } = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        const automations = yield* AutomationService;
+        const bot = yield* service.create(valid);
+        const full = yield* automations.create(
+          routine(bot.projectId, {
+            runtimeMode: "full-access",
+            acknowledgedRisks: ["local-checkout", "full-access"],
+          }),
+        );
+        const modes = () =>
+          automations
+            .list({ projectId: bot.projectId })
+            .pipe(
+              Effect.map((listed) =>
+                listed.definitions.filter((d) => d.id === full.id).map((d) => d.runtimeMode),
+              ),
+            );
+        yield* service.update({ botId: bot.id, permission: "ask" });
+        const afterAsk = yield* modes();
+        yield* service.update({ botId: bot.id, permission: "auto" });
+        return { afterAsk, afterAuto: yield* modes() };
+      }),
+    );
+    expect(afterAsk).toEqual(["approval-required"]);
+    expect(afterAuto).toEqual(["approval-required"]);
+  });
+
+  it("two updates at once both persist", async () => {
+    const stored = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        const bot = yield* service.create(valid);
+        yield* Effect.all(
+          [
+            service.update({ botId: bot.id, permission: "ask" }),
+            service.update({
+              botId: bot.id,
+              voice: { autoRead: true, voiceName: null, rate: 1.25 },
+            }),
+          ],
+          { concurrency: "unbounded" },
+        );
+        return (yield* service.list()).bots[0];
+      }),
+    );
+    expect(stored?.permission).toBe("ask");
+    expect(stored?.voice).toEqual({ autoRead: true, voiceName: null, rate: 1.25 });
+  });
+
+  it("create keeps the app access and server it is given", async () => {
+    const stored = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        yield* service.create({
+          ...valid,
+          appIds: ["website"],
+          serverId: ServerId.makeUnsafe("server-lab"),
+        });
+        return (yield* service.list()).bots[0];
+      }),
+    );
+    expect(stored?.appIds).toEqual(["website"]);
+    expect(stored?.serverId).toBe("server-lab");
+  });
+
+  it("an imported bot never takes app access or a server from its file", async () => {
+    const stored = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        yield* service.create({
+          ...valid,
+          importedFrom: "helper.djlbot.md",
+          appIds: ["website"],
+          serverId: ServerId.makeUnsafe("server-lab"),
+        });
+        return (yield* service.list()).bots[0];
+      }),
+    );
+    expect(stored?.appIds).toBeNull();
+    expect(stored?.serverId).toBeNull();
   });
 
   it("unknown bot fails with not-found", async () => {

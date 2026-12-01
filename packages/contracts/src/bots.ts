@@ -144,6 +144,10 @@ export const BotCreateInput = Schema.Struct({
     Schema.withDecodingDefault(() => BOT_PERMISSION_DEFAULT),
   ),
   voice: Schema.optional(BotVoice).pipe(Schema.withDecodingDefault(() => BOT_VOICE_DEFAULT)),
+  // A copy keeps its original's app access and server. Left out, a new bot may use all my apps
+  // on this computer. The server ignores both for an imported bot.
+  appIds: Schema.optional(BotAppIds),
+  serverId: Schema.optional(Schema.NullOr(ServerId)),
 });
 /** What callers send: `permission` and `voice` may be left out and decode to the defaults. */
 export type BotCreateInput = Schema.Codec.Encoded<typeof BotCreateInput>;

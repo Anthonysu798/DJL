@@ -18,13 +18,15 @@ import {
   CommandId,
   type OrchestrationCommand,
   ProjectId,
+  ServerId,
 } from "@djl/contracts";
-import { Effect, Layer, Option, Schema } from "effect";
+import { Effect, Layer, Option, Schema, Semaphore } from "effect";
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { lookup as dnsLookup } from "node:dns/promises";
 import { isIP } from "node:net";
 
+import { AutomationService } from "../../automation/Services/AutomationService";
 import { ServerConfig } from "../../config";
 import { OrchestrationEngineService } from "../../orchestration/Services/OrchestrationEngine";
 import { BotRepository } from "../../persistence/Services/BotRepository.ts";
@@ -135,7 +137,11 @@ export const makeBotServiceLive = (
       const repository = yield* BotRepository;
       const servers = yield* ServerRepository;
       const engine = yield* OrchestrationEngineService;
+      const automations = yield* AutomationService;
       const config = yield* ServerConfig;
+      // create, update and delete read a bot, do file and git work, then save the whole row:
+      // one at a time, so a racing change is never reverted.
+      const writeLock = yield* Semaphore.make(1);
       const fetchText = options.fetch ?? guardedFetch;
       const lookupHost = options.lookup ?? defaultLookup;
 
@@ -194,6 +200,12 @@ export const makeBotServiceLive = (
           catch: io("Failed to read the bot's folder"),
         });
 
+      const routinesOf = (bot: Bot) =>
+        automations.list({ projectId: bot.projectId }).pipe(
+          Effect.mapError(io("Failed to read the bot's routines")),
+          Effect.map((result) => result.definitions),
+        );
+
       const save = (bot: Bot) =>
         repository.upsert(bot).pipe(Effect.mapError(io("Failed to save the bot")));
 
@@ -236,9 +248,11 @@ export const makeBotServiceLive = (
             // Someone else wrote an imported bot: it asks before acting until its owner says
             // otherwise in Details. The file's permission is only a suggestion.
             permission: input.importedFrom ? "ask" : (input.permission ?? BOT_PERMISSION_DEFAULT),
-            appIds: null,
+            // A copy keeps its original's access; an import never takes access from its file.
+            appIds: input.importedFrom ? null : (input.appIds ?? null),
             voice: input.voice ?? BOT_VOICE_DEFAULT,
-            serverId: null,
+            serverId:
+              input.importedFrom || !input.serverId ? null : ServerId.makeUnsafe(input.serverId),
             createdAt: now,
             updatedAt: now,
           };
@@ -261,7 +275,7 @@ export const makeBotServiceLive = (
           );
           yield* save(bot);
           return bot;
-        });
+        }).pipe(writeLock.withPermits(1));
 
       const update: BotServiceShape["update"] = (input) =>
         Effect.gen(function* () {
@@ -301,13 +315,29 @@ export const makeBotServiceLive = (
               "Failed to update the bot's project",
             );
           }
+          // "Ask before acting" reaches the bot's routines too. Switching back to auto leaves
+          // them asking; raising a routine to full access takes its own acknowledgement.
+          if (input.permission === "ask") {
+            for (const routine of yield* routinesOf(next)) {
+              if (routine.runtimeMode === "approval-required") continue;
+              yield* automations
+                .update({ id: routine.id, runtimeMode: "approval-required" })
+                .pipe(Effect.mapError(io("Failed to make the bot's routines ask before acting")));
+            }
+          }
           yield* save(next);
           return next;
-        });
+        }).pipe(writeLock.withPermits(1));
 
       const remove: BotServiceShape["delete"] = ({ botId }) =>
         Effect.gen(function* () {
           const bot = yield* load(botId);
+          // Its routines go with it; deleting one also retires its link.
+          for (const routine of yield* routinesOf(bot)) {
+            yield* automations
+              .delete({ id: routine.id })
+              .pipe(Effect.mapError(io("Failed to delete the bot's routines")));
+          }
           const readModel = yield* engine.getReadModel();
           const threads = readModel.threads.filter(
             (thread) => thread.projectId === bot.projectId && thread.deletedAt === null,
@@ -334,7 +364,7 @@ export const makeBotServiceLive = (
           );
           yield* repository.remove(botId).pipe(Effect.mapError(io("Failed to delete the bot")));
           return { botId, homePath: bot.homePath };
-        });
+        }).pipe(writeLock.withPermits(1));
 
       const readHome: BotServiceShape["readHome"] = ({ botId }) =>
         Effect.gen(function* () {

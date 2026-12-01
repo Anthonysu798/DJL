@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import {
   AutomationId,
   AutomationRunId,
+  BOT_LIMITS,
   CommandId,
   DEFAULT_AUTOMATION_FAST_INTERVAL_MAX_ITERATIONS,
   DEFAULT_AUTOMATION_MINIMUM_INTERVAL_SECONDS,
@@ -1893,7 +1894,17 @@ export const AutomationServiceLive = Layer.effect(
     const create: AutomationServiceShape["create"] = (input) =>
       Effect.gen(function* () {
         const now = isoNow();
-        yield* requireProject(input.projectId);
+        const project = yield* requireProject(input.projectId);
+        if (project.kind === "bot") {
+          const existing = yield* automationRepository
+            .list({ projectId: input.projectId })
+            .pipe(Effect.mapError(toServiceError("Failed to list automations.")));
+          if (existing.definitions.length >= BOT_LIMITS.routines) {
+            return yield* new AutomationServiceError({
+              message: `This bot has ${BOT_LIMITS.routines} routines. Delete one to add another.`,
+            });
+          }
+        }
         yield* validateSchedulePolicy({
           schedule: input.schedule,
           enabled: input.enabled ?? true,
