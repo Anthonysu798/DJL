@@ -2126,7 +2126,11 @@
       "switchNote": "New chats use the account marked In use. Chats you already started keep the account they began with.",
       "usageUnavailable": "Usage isn't available right now",
       "autoSwitch": "Switch accounts automatically",
-      "autoSwitchHint": "When a chat's account hits its 5-hour or weekly limit, DJL continues on the signed-in account with the most usage left and notes it in the chat."
+      "autoSwitchHint": "When a chat's account hits its 5-hour or weekly limit, DJL continues on the signed-in account with the most usage left and notes it in the chat.",
+      "sameLogin": "Same login as {{name}}",
+      "sameLoginHint": "It is signed in as {{name}} again, so it shows the same usage. Sign out of {{site}} in your browser, then sign this account in again.",
+      "signInOtherAccountHint": "Your browser signs in with the {{site}} account it already has open. To add a different account, sign out of {{site}} there first or open the link in a private window.",
+      "idleUsage": "Signed in. Usage shows after this account's next chat."
     },
     "appearance": {
       "baseFontSize": {

@@ -4,7 +4,7 @@ import { Effect, Layer, ServiceMap, Option } from "effect";
 import type { ProviderAdapterShape } from "../../provider/Services/ProviderAdapter";
 import { ProviderAdapterRequestError, type ProviderAdapterError } from "../../provider/Errors";
 import { ServerSettingsService } from "../../serverSettings";
-import { applyChatAccount, nativeProfileOptions } from "./profile";
+import { applyChatAccount, chatAccountIdOf, nativeProfileOptions } from "./profile";
 import type { NativeDriverFactory, NativeProvider } from "./types";
 import { makeNativeAdapter } from "./adapter";
 import { createCodexDriver } from "./codex";
@@ -249,6 +249,8 @@ export const makeConfiguredNativeAdapter = (
       async (options) =>
         applyChatAccount(provider, options, await Effect.runPromise(settings.getSettings)),
       Option.getOrUndefined(config)?.attachmentsDir,
+      async (options) =>
+        chatAccountIdOf(provider, options, await Effect.runPromise(settings.getSettings)),
     );
     if (provider !== "codex") return adapter;
     return {

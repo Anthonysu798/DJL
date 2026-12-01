@@ -2126,7 +2126,11 @@
       "switchNote": "新對話使用標示為「使用中」的帳戶。已開始的對話會繼續使用原本的帳戶。",
       "usageUnavailable": "目前無法取得用量",
       "autoSwitch": "自動切換帳號",
-      "autoSwitchHint": "聊天所用帳號達到 5 小時或每週上限時，DJL 會改用剩餘用量最多的已登入帳號繼續，並在聊天中註明。"
+      "autoSwitchHint": "聊天所用帳號達到 5 小時或每週上限時，DJL 會改用剩餘用量最多的已登入帳號繼續，並在聊天中註明。",
+      "sameLogin": "與{{name}}是同一登入",
+      "sameLoginHint": "此帳戶再次以{{name}}登入，所以用量相同。請在瀏覽器中登出 {{site}}，然後重新登入此帳戶。",
+      "signInOtherAccountHint": "瀏覽器會使用已開啟的 {{site}} 帳戶登入。若要新增其他帳戶，請先在瀏覽器中登出 {{site}}，或在無痕視窗中開啟連結。",
+      "idleUsage": "已登入。此帳戶下次對話後會顯示用量。"
     },
     "appearance": {
       "baseFontSize": {

@@ -1,12 +1,12 @@
 import { DEFAULT_SERVER_SETTINGS, ThreadId, type ProviderSessionStartInput } from "@djl/contracts";
-import { Effect } from "effect";
+import { Effect, Stream } from "effect";
 import { describe, expect, it } from "vitest";
 import { buildHarnessInvocation } from "../accounts";
 import { ServerSettingsService } from "../../serverSettings";
 import { makeConfiguredNativeAdapter } from "./layer";
 import { nativeProfileOptions } from "./profile";
 import { codexPermissions } from "./codex";
-import type { NativeDriverFactory } from "./types";
+import type { NativeDriverFactory, NativeSink } from "./types";
 
 const profileA = { binaryPath: "/custom/account-a/codex", homePath: "/custom/account-a/home" };
 const profileB = { binaryPath: "/custom/account-b/codex", homePath: "/custom/account-b/home" };
@@ -156,6 +156,70 @@ describe("per-chat subscription accounts", () => {
               accounts: [
                 { id: "codex-work", provider: "codex", name: "Work", dir: "/accounts/work" },
               ],
+            },
+          }),
+        ),
+      ),
+    );
+  });
+
+  it("tags each live limit reading with the account the chat runs on", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const sinks: NativeSink[] = [];
+          const factory: NativeDriverFactory = async (_input, sink) => {
+            sinks.push(sink);
+            return {
+              id: `native-${sinks.length}`,
+              send: async () => new Promise<void>(() => {}),
+              close: () => {},
+              interrupt: async () => {},
+              models: async () => ({ models: [] }),
+            };
+          };
+          const adapter = yield* makeConfiguredNativeAdapter("codex", factory);
+          const tagged: Array<string | undefined> = [];
+          yield* Stream.runForEach(adapter.streamEvents, (event) =>
+            Effect.sync(() => {
+              if (event.type === "account.rate-limits.updated")
+                tagged.push(event.payload.cliAccountId);
+            }),
+          ).pipe(Effect.forkChild);
+          const chats = [
+            // A chat that picked an account, one that follows the app-wide pick (Work), and
+            // one that asked for the normal sign-in.
+            { id: "picked", options: { codex: { cliAccountId: "codex-home" } } },
+            { id: "app-wide", options: undefined },
+            { id: "normal", options: { codex: { cliAccountId: "default" } } },
+          ];
+          for (const [index, chat] of chats.entries()) {
+            const threadId = ThreadId.makeUnsafe(chat.id);
+            yield* adapter.startSession({
+              threadId,
+              cwd: "/tmp",
+              runtimeMode: "full-access",
+              ...(chat.options ? { providerOptions: chat.options } : {}),
+            });
+            yield* adapter.sendTurn({ threadId, input: "hello" });
+            sinks[index]!.emit({
+              type: "account.rate-limits.updated",
+              payload: { rateLimits: { rateLimits: { primary: { usedPercent: 10 } } } },
+            });
+          }
+          yield* Effect.promise(() => new Promise((resolve) => setTimeout(resolve, 0)));
+          expect(tagged).toEqual(["codex-home", "codex-work", "default"]);
+        }),
+      ).pipe(
+        Effect.provide(
+          ServerSettingsService.layerTest({
+            providers: { codex: { homePath: "/normal/codex" } },
+            cliAccounts: {
+              accounts: [
+                { id: "codex-work", provider: "codex", name: "Work", dir: "/accounts/work" },
+                { id: "codex-home", provider: "codex", name: "Home", dir: "/accounts/home" },
+              ],
+              active: { codex: "codex-work" },
             },
           }),
         ),

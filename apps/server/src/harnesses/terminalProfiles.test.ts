@@ -110,6 +110,10 @@ describe("workspace subscription profiles", () => {
   });
   it("uses native provider directories for Claude, Cursor and OpenCode", () => {
     expect(launch("claudeAgent").env.CLAUDE_CONFIG_DIR).toBe(launch("claudeAgent").directory);
+    // Claude names the account's Keychain item after this folder (as Synara pins it too).
+    expect(launch("claudeAgent").env.CLAUDE_SECURESTORAGE_CONFIG_DIR).toBe(
+      launch("claudeAgent").directory,
+    );
     expect(launch("cursor").env.CURSOR_CONFIG_DIR).toBe(launch("cursor").directory);
     expect(launch("opencode").env.XDG_DATA_HOME).toBe(`${launch("opencode").directory}/data`);
     expect(launch("claudeAgent", "account-a", "login").command.args).toEqual(["auth", "login"]);

@@ -354,4 +354,65 @@ describe("UsageRingButton", () => {
     await expect.element(work.getByText("In use")).toBeVisible();
     await expect.element(work.getByRole("progressbar", { name: "5h: 70% left" })).toBeVisible();
   });
+
+  it("shows an idle account as signed in, with when its usage comes back", async () => {
+    api.cloud.getStatus.mockResolvedValue(signedOut);
+    api.server.listProviderUsage.mockResolvedValue([
+      snapshot("claudeAgent", { limits: [{ window: "5h", usedPercent: 30 }] }),
+    ]);
+    api.server.getConfig.mockResolvedValue({ providers: [providerStatus("claudeAgent")] });
+    api.server.getSettings.mockResolvedValue({
+      cliAccounts: {
+        accounts: [{ id: "claude-work", provider: "claudeAgent", name: "Work", dir: "/x" }],
+        active: {},
+      },
+    });
+    api.cliAccounts.usage.mockResolvedValue({
+      usage: [
+        {
+          accountId: "claude-work",
+          provider: "claudeAgent",
+          snapshot: snapshot("claudeAgent", { status: "needs-auth" }),
+          signedIn: true,
+        },
+      ],
+    });
+    const { ring } = renderRing();
+    await ring.click();
+    const work = page.getByRole("region", { name: "Claude · Work", exact: true });
+    await expect.element(work.getByText("Signed in", { exact: true })).toBeVisible();
+    await expect.element(work.getByText(/after this account's next chat/)).toBeVisible();
+    expect(work.getByText("Not signed in").elements()).toHaveLength(0);
+  });
+
+  it("says when an extra account is signed in as the main login again", async () => {
+    api.cloud.getStatus.mockResolvedValue(signedOut);
+    api.server.listProviderUsage.mockResolvedValue([
+      snapshot("claudeAgent", { limits: [{ window: "5h", usedPercent: 30 }] }),
+    ]);
+    api.server.getConfig.mockResolvedValue({ providers: [providerStatus("claudeAgent")] });
+    api.server.getSettings.mockResolvedValue({
+      cliAccounts: {
+        accounts: [{ id: "claude-work", provider: "claudeAgent", name: "Work", dir: "/x" }],
+        active: {},
+      },
+    });
+    api.cliAccounts.usage.mockResolvedValue({
+      usage: [
+        {
+          accountId: "claude-work",
+          provider: "claudeAgent",
+          snapshot: snapshot("claudeAgent", { limits: [{ window: "5h", usedPercent: 30 }] }),
+          sameLoginAs: "default",
+        },
+      ],
+    });
+    const { ring } = renderRing();
+    await ring.click();
+    const work = page.getByRole("region", { name: "Claude · Work", exact: true });
+    await expect.element(work.getByText("Same login as Main account")).toBeVisible();
+    await expect.element(work.getByText(/Sign out of claude\.ai/)).toBeVisible();
+    const main = page.getByRole("region", { name: "Claude · Main account", exact: true });
+    expect(main.getByText(/Same login as/).elements()).toHaveLength(0);
+  });
 });
