@@ -1,4 +1,4 @@
-import { chmodSync, mkdtempSync, mkdirSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, mkdirSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -6,7 +6,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   ensureDesktopStageExecutableHelpers,
+  listDesktopStageUnusedPaths,
   omitDesktopSigningSecrets,
+  pruneDesktopStageUnusedPaths,
   resolveDesktopStageInstallArgs,
   verifyDesktopStageNativeDependencies,
 } from "./lib/desktop-stage-native-dependencies.ts";
@@ -42,7 +44,6 @@ function writeRequiredPackages(stageAppDir: string, target: Target) {
   const arches = target.arch === "universal" ? (["arm64", "x64"] as const) : [target.arch];
 
   for (const arch of arches) {
-    writePackage(stageAppDir, `@anthropic-ai/claude-agent-sdk-${os}-${arch}`, { os, cpu: arch });
     writePackage(stageAppDir, `@img/sharp-${os}-${arch}`, { os, cpu: arch });
     if (target.platform !== "win") {
       writePackage(stageAppDir, `@img/sharp-libvips-${os}-${arch}`, { os, cpu: arch });
@@ -166,7 +167,7 @@ describe("verifyDesktopStageNativeDependencies", () => {
         arch: "x64",
       }),
     ).toThrow(
-      /claude-agent-sdk-darwin-x64.*sharp-darwin-x64.*sharp-libvips-darwin-x64.*clipboard-darwin-x64.*canvas-darwin-x64.*msgpackr-extract-darwin-x64/s,
+      /sharp-darwin-x64.*sharp-libvips-darwin-x64.*clipboard-darwin-x64.*canvas-darwin-x64.*msgpackr-extract-darwin-x64/s,
     );
   });
 
@@ -215,5 +216,123 @@ describe("verifyDesktopStageNativeDependencies", () => {
         arch: "x64",
       }),
     ).toThrow(/node-pty.*build\/Release\/pty\.node.*x64.*arm64/is);
+  });
+});
+
+// A stage with what the staged install really leaves behind for a target.
+function writeUnusedRuntimeFiles(stageAppDir: string, onnxSlices: ReadonlyArray<string>) {
+  writePackage(stageAppDir, "@anthropic-ai/claude-agent-sdk", { os: "any", cpu: "any" });
+  writePackage(stageAppDir, "@anthropic-ai/claude-agent-sdk-darwin-arm64", {
+    os: "darwin",
+    cpu: "arm64",
+  });
+  writeFileSync(
+    join(stageAppDir, "node_modules/@anthropic-ai/claude-agent-sdk-darwin-arm64/claude"),
+    Buffer.alloc(1024),
+  );
+  writePackage(stageAppDir, "onnxruntime-web", { os: "any", cpu: "any" });
+  for (const slice of onnxSlices) {
+    const directory = join(stageAppDir, "node_modules/onnxruntime-node/bin/napi-v6", slice);
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(join(directory, "onnxruntime_binding.node"), Buffer.alloc(2048));
+  }
+}
+
+const relativeTo = (root: string, paths: ReadonlyArray<string>) =>
+  paths.map((path) => path.slice(root.length + 1)).toSorted();
+
+describe("listDesktopStageUnusedPaths", () => {
+  const allSlices = ["darwin/arm64", "darwin/x64", "linux/x64", "win32/x64"];
+
+  it("lists the bundled claude binary, onnxruntime-web and foreign ONNX slices for an arm64 Mac", () => {
+    const stageAppDir = mkdtempSync(join(tmpdir(), "djl-native-stage-"));
+    writeUnusedRuntimeFiles(stageAppDir, allSlices);
+
+    expect(
+      relativeTo(
+        stageAppDir,
+        listDesktopStageUnusedPaths({ stageAppDir, platform: "mac", arch: "arm64" }),
+      ),
+    ).toEqual([
+      "node_modules/@anthropic-ai/claude-agent-sdk-darwin-arm64",
+      "node_modules/onnxruntime-node/bin/napi-v6/darwin/x64",
+      "node_modules/onnxruntime-node/bin/napi-v6/linux/x64",
+      "node_modules/onnxruntime-node/bin/napi-v6/win32/x64",
+      "node_modules/onnxruntime-web",
+    ]);
+  });
+
+  it("keeps both darwin ONNX slices for a universal Mac", () => {
+    const stageAppDir = mkdtempSync(join(tmpdir(), "djl-native-stage-"));
+    writeUnusedRuntimeFiles(stageAppDir, allSlices);
+
+    const unused = relativeTo(
+      stageAppDir,
+      listDesktopStageUnusedPaths({ stageAppDir, platform: "mac", arch: "universal" }),
+    );
+
+    expect(unused).not.toContain("node_modules/onnxruntime-node/bin/napi-v6/darwin/arm64");
+    expect(unused).not.toContain("node_modules/onnxruntime-node/bin/napi-v6/darwin/x64");
+  });
+
+  it("keeps win32/x64 for Windows x64", () => {
+    const stageAppDir = mkdtempSync(join(tmpdir(), "djl-native-stage-"));
+    writeUnusedRuntimeFiles(stageAppDir, allSlices);
+
+    const unused = relativeTo(
+      stageAppDir,
+      listDesktopStageUnusedPaths({ stageAppDir, platform: "win", arch: "x64" }),
+    );
+
+    expect(unused).not.toContain("node_modules/onnxruntime-node/bin/napi-v6/win32/x64");
+    expect(unused).toContain("node_modules/onnxruntime-node/bin/napi-v6/darwin/arm64");
+  });
+
+  it("never lists the Claude Agent SDK itself", () => {
+    const stageAppDir = mkdtempSync(join(tmpdir(), "djl-native-stage-"));
+    writeUnusedRuntimeFiles(stageAppDir, allSlices);
+
+    expect(
+      relativeTo(
+        stageAppDir,
+        listDesktopStageUnusedPaths({ stageAppDir, platform: "mac", arch: "arm64" }),
+      ),
+    ).not.toContain("node_modules/@anthropic-ai/claude-agent-sdk");
+  });
+});
+
+describe("pruneDesktopStageUnusedPaths", () => {
+  it("removes the listed paths and reports their size", () => {
+    const stageAppDir = mkdtempSync(join(tmpdir(), "djl-native-stage-"));
+    writeUnusedRuntimeFiles(stageAppDir, ["darwin/arm64", "linux/x64"]);
+
+    const { removedBytes } = pruneDesktopStageUnusedPaths({
+      stageAppDir,
+      platform: "mac",
+      arch: "arm64",
+    });
+
+    expect(listDesktopStageUnusedPaths({ stageAppDir, platform: "mac", arch: "arm64" })).toEqual(
+      [],
+    );
+    expect(
+      existsSync(join(stageAppDir, "node_modules/onnxruntime-node/bin/napi-v6/darwin/arm64")),
+    ).toBe(true);
+    expect(existsSync(join(stageAppDir, "node_modules/@anthropic-ai/claude-agent-sdk"))).toBe(true);
+    // The claude stand-in (1024) and the Linux binding (2048), plus the two package manifests.
+    expect(removedBytes).toBeGreaterThanOrEqual(1024 + 2048);
+  });
+
+  it("makes verification reject a stage that still carries a pruned package", () => {
+    const stageAppDir = mkdtempSync(join(tmpdir(), "djl-native-stage-"));
+    writeRequiredPackages(stageAppDir, { platform: "mac", arch: "arm64" });
+    writePackage(stageAppDir, "@anthropic-ai/claude-agent-sdk-darwin-arm64", {
+      os: "darwin",
+      cpu: "arm64",
+    });
+
+    expect(() =>
+      verifyDesktopStageNativeDependencies({ stageAppDir, platform: "mac", arch: "arm64" }),
+    ).toThrow(/claude-agent-sdk-darwin-arm64 must not be packaged/);
   });
 });

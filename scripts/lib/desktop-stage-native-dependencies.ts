@@ -1,4 +1,12 @@
-import { chmodSync, existsSync, readFileSync, statSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  lstatSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+} from "node:fs";
 import { join } from "node:path";
 
 export type DesktopStagePlatform = "linux" | "mac" | "win";
@@ -87,12 +95,76 @@ export function verifyDesktopStageNativeDependencies(
     verifyMacNodePty(input.stageAppDir, arches, issues);
   }
   verifyOnnxRuntime(input.stageAppDir, os, arches, issues);
+  for (const path of listDesktopStageUnusedPaths(input)) {
+    issues.push(`${path} must not be packaged`);
+  }
 
   if (issues.length > 0) {
     throw new Error(
       `Staged native dependencies do not support ${os}/${input.arch}: ${issues.join("; ")}`,
     );
   }
+}
+
+/**
+ * What the staged install leaves behind that the target never loads: the Claude Agent SDK's own
+ * `claude` binary (DJL runs the user's installed Claude Code), the browser build of ONNX Runtime
+ * (the Node build of @huggingface/transformers loads only onnxruntime-node), and onnxruntime-node's
+ * binaries for other platforms and architectures. Lists only paths that exist.
+ */
+export function listDesktopStageUnusedPaths(
+  input: DesktopStageTarget & { readonly stageAppDir: string },
+): ReadonlyArray<string> {
+  const nodeModules = join(input.stageAppDir, "node_modules");
+  const os = resolveTargetOs(input.platform);
+  const arches: ReadonlyArray<string> =
+    input.arch === "universal" ? ["arm64", "x64"] : [input.arch];
+  const unused: string[] = [];
+
+  const anthropic = join(nodeModules, "@anthropic-ai");
+  for (const name of listDirectories(anthropic)) {
+    // The platform packages only; `claude-agent-sdk` itself is the library DJL uses.
+    if (name.startsWith("claude-agent-sdk-")) unused.push(join(anthropic, name));
+  }
+
+  const onnxWeb = join(nodeModules, "onnxruntime-web");
+  if (existsSync(onnxWeb)) unused.push(onnxWeb);
+
+  const onnxBin = join(nodeModules, "onnxruntime-node", "bin");
+  for (const napi of listDirectories(onnxBin)) {
+    for (const sliceOs of listDirectories(join(onnxBin, napi))) {
+      for (const sliceArch of listDirectories(join(onnxBin, napi, sliceOs))) {
+        if (sliceOs === os && arches.includes(sliceArch)) continue;
+        unused.push(join(onnxBin, napi, sliceOs, sliceArch));
+      }
+    }
+  }
+  return unused;
+}
+
+/** Deletes everything `listDesktopStageUnusedPaths` returns. */
+export function pruneDesktopStageUnusedPaths(
+  input: DesktopStageTarget & { readonly stageAppDir: string },
+): { readonly removedBytes: number } {
+  let removedBytes = 0;
+  for (const path of listDesktopStageUnusedPaths(input)) {
+    removedBytes += measureBytes(path);
+    rmSync(path, { recursive: true, force: true });
+  }
+  return { removedBytes };
+}
+
+function listDirectories(path: string): ReadonlyArray<string> {
+  if (!existsSync(path)) return [];
+  return readdirSync(path, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+}
+
+function measureBytes(path: string): number {
+  const stats = lstatSync(path);
+  if (!stats.isDirectory()) return stats.size;
+  return readdirSync(path).reduce((total, name) => total + measureBytes(join(path, name)), 0);
 }
 
 function resolveTargetOs(platform: DesktopStagePlatform): "darwin" | "linux" | "win32" {
@@ -113,7 +185,6 @@ function resolveRequiredVariantPackages(
         ? `${os}-${arch}-gnu`
         : `${os}-${arch}`;
   return [
-    `@anthropic-ai/claude-agent-sdk-${os}-${arch}`,
     `@img/sharp-${os}-${arch}`,
     ...(platform === "win" ? [] : [`@img/sharp-libvips-${os}-${arch}`]),
     `@mariozechner/clipboard-${clipboardSuffix}`,
