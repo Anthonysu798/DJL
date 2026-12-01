@@ -1409,12 +1409,16 @@ export const MessagesTimeline = memo(function MessagesTimeline({
             ? undefined
             : settledTurnCollapseTransitions[row.message.id];
           const isTailContentRow = row.id === tailContentRowId;
+          // A folded turn keeps only its pinned rows (a goal's status, an account switch, a site
+          // ready to publish) as leading entries; those stay in sight above the disclosure.
+          const showWork = (placement: "leading" | "inline") =>
+            !hasCollapsedWork || placement === "leading";
           const renderWorkDisplay = (
             display: typeof leadingWorkDisplay,
             placement: "leading" | "inline",
           ) => (
             <>
-              {!hasCollapsedWork && display.visibleRenderableToolEntries.length > 0 && (
+              {showWork(placement) && display.visibleRenderableToolEntries.length > 0 && (
                 <div className={placement === "leading" ? "mb-1.5" : "mt-1.5"}>
                   <div className="space-y-px">
                     {display.visibleRenderableToolEntries.map((workEntry) => (
@@ -1455,7 +1459,7 @@ export const MessagesTimeline = memo(function MessagesTimeline({
                     )}
                 </div>
               )}
-              {!hasCollapsedWork && display.statusEntries.length > 0 && (
+              {showWork(placement) && display.statusEntries.length > 0 && (
                 <div className={cn("space-y-0.5", placement === "leading" ? "mb-2" : "mt-2")}>
                   {display.statusEntries.map((workEntry) => (
                     <SimpleWorkEntryRow
@@ -3742,7 +3746,7 @@ function ProviderGoalNote(props: {
       ? t("providerGoal.stillActive")
       : t(PROVIDER_GOAL_LABEL_KEYS[goal.status] ?? "providerGoal.set");
   const usage =
-    goal.tokensUsed !== null && goal.timeUsedSeconds !== null && !progress
+    goal.tokensUsed && goal.timeUsedSeconds !== null && !progress
       ? t("providerGoal.usage", {
           tokens: new Intl.NumberFormat(i18n.language, { notation: "compact" }).format(
             goal.tokensUsed,

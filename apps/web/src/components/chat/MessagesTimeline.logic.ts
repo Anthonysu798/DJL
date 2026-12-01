@@ -935,6 +935,7 @@ function workLogEntryContentEqual(a: WorkLogEntry, b: WorkLogEntry): boolean {
     workLogSubagentsEqual(a.subagents, b.subagents) &&
     workLogAutomationsEqual(a.automation, b.automation) &&
     JSON.stringify(a.siteReady) === JSON.stringify(b.siteReady) &&
+    JSON.stringify(a.providerGoal) === JSON.stringify(b.providerGoal) &&
     workLogToolDetailsEqual(a.toolDetails, b.toolDetails)
   );
 }
