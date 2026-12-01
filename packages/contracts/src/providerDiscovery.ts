@@ -191,6 +191,8 @@ export type ProviderSkillsCatalogResult = typeof ProviderSkillsCatalogResult.Typ
 export const ProviderNativeCommandDescriptor = Schema.Struct({
   name: TrimmedNonEmptyString,
   description: Schema.optional(TrimmedNonEmptyString),
+  /** The CLI's own argument hint, e.g. `[<objective>|clear|pause|resume]`. */
+  argumentHint: Schema.optional(TrimmedNonEmptyString),
 });
 export type ProviderNativeCommandDescriptor = typeof ProviderNativeCommandDescriptor.Type;
 

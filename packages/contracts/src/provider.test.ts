@@ -89,6 +89,32 @@ describe("ProviderSessionStartInput", () => {
 });
 
 describe("ProviderSendTurnInput", () => {
+  it("accepts a forwarded /goal with pending context", () => {
+    const parsed = decodeProviderSendTurnInput({
+      threadId: "thread-1",
+      input: "/goal ship it",
+      nativeCommand: {
+        name: "goal",
+        args: "ship it",
+        context: "<handoff_context>x</handoff_context>",
+      },
+    });
+    expect(parsed.nativeCommand).toEqual({
+      name: "goal",
+      args: "ship it",
+      context: "<handoff_context>x</handoff_context>",
+    });
+    expect(
+      decodeProviderSendTurnInput({ threadId: "t", nativeCommand: { name: "goal" } }).nativeCommand,
+    ).toEqual({ name: "goal" });
+  });
+
+  it("rejects native commands other than /goal", () => {
+    expect(() =>
+      decodeProviderSendTurnInput({ threadId: "thread-1", nativeCommand: { name: "compact" } }),
+    ).toThrow();
+  });
+
   it("accepts codex modelSelection", () => {
     const parsed = decodeProviderSendTurnInput({
       threadId: "thread-1",
