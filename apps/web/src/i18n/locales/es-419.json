@@ -608,21 +608,13 @@
     "health": {
       "checkSettingsBeforeSending": "Revisa la configuración del proveedor antes de enviar un mensaje.",
       "dismissProvider": "Descartar estado del proveedor",
-      "dismissRateLimit": "Descartar estado del límite de velocidad",
       "limited": "El proveedor {{provider}} tiene disponibilidad limitada.",
       "providerNeedsAttention": "{{provider}} requiere atención",
       "providerStatus": "Estado del proveedor {{provider}}",
       "rateLimit": {
-        "agentLimited": "{{agent}} alcanzó un límite de uso.",
         "approaching": "Acercándose al límite de tasa{{utilization}}.{{reset}}",
-        "continueWith": "Continuar con {{agent}}",
-        "lowLimit": "A {{agent}} le queda {{remaining}} de su límite de {{window}}.",
         "reached": "Límite de tarifa alcanzado.{{reset}}",
         "resetsAt": " Se reinicia a las {{time}}.",
-        "resetsMinutes_one": " Se reinicia en {{count}}m.",
-        "resetsMinutes_other": " Se reinicia en {{count}}m.",
-        "resetsSeconds_one": " Se reinicia en {{count}}.",
-        "resetsSeconds_other": " Se reinicia en {{count}}.",
         "utilization": " ({{percent}}% usado)"
       },
       "unavailable": "El proveedor {{provider}} no está disponible."

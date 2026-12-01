@@ -608,21 +608,13 @@
     "health": {
       "checkSettingsBeforeSending": "发送消息前，请检查提供商设置。",
       "dismissProvider": "忽略提供商状态",
-      "dismissRateLimit": "忽略速率限制状态",
       "limited": "{{provider}} 提供商可用性受限。",
       "providerNeedsAttention": "{{provider}} 需要处理",
       "providerStatus": "{{provider}} 提供商状态",
       "rateLimit": {
-        "agentLimited": "{{agent}} 已达到使用上限。",
         "approaching": "接近速率限制{{utilization}}。{{reset}}",
-        "continueWith": "改用 {{agent}} 继续",
-        "lowLimit": "{{agent}} 的{{window}}额度仅剩 {{remaining}}。",
         "reached": "已达到速率限制。{{reset}}",
         "resetsAt": " 于 {{time}} 重置。",
-        "resetsMinutes_one": " {{count}} 分钟后重置。",
-        "resetsMinutes_other": " {{count}} 分钟后重置。",
-        "resetsSeconds_one": " 在 {{count}} 秒内重置。",
-        "resetsSeconds_other": " 在 {{count}} 秒内重置。",
         "utilization": " （已使用 {{percent}}%）"
       },
       "unavailable": "{{provider}} 提供商不可用。"

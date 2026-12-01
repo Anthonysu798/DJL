@@ -608,21 +608,13 @@
     "health": {
       "checkSettingsBeforeSending": "傳送訊息前，請檢查供應商設定。",
       "dismissProvider": "略過提供者狀態",
-      "dismissRateLimit": "略過速率限制狀態",
       "limited": "{{provider}} 提供者的可用性受限。",
       "providerNeedsAttention": "{{provider}} 需要處理",
       "providerStatus": "{{provider}} 提供者狀態",
       "rateLimit": {
-        "agentLimited": "{{agent}} 已達到使用上限。",
         "approaching": "接近速率限制{{utilization}}。 {{reset}}",
-        "continueWith": "改用 {{agent}} 繼續",
-        "lowLimit": "{{agent}} 的{{window}}額度僅剩 {{remaining}}。",
         "reached": "已達到速率限制。 {{reset}}",
         "resetsAt": " 於 {{time}} 重設。",
-        "resetsMinutes_one": " {{count}} 分鐘後重設。",
-        "resetsMinutes_other": " {{count}} 分鐘後重設。",
-        "resetsSeconds_one": " 在 {{count}} 秒內重設。",
-        "resetsSeconds_other": " 在 {{count}} 秒內重設。",
         "utilization": " （已使用 {{percent}}%）"
       },
       "unavailable": "{{provider}} 提供者無法使用。"

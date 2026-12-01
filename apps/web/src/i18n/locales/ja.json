@@ -608,21 +608,13 @@
     "health": {
       "checkSettingsBeforeSending": "メッセージを送信する前に、プロバイダー設定を確認してください。",
       "dismissProvider": "プロバイダーの状態を閉じる",
-      "dismissRateLimit": "レート制限の状態を閉じる",
       "limited": "{{provider}} プロバイダーの可用性が制限されています。",
       "providerNeedsAttention": "{{provider}} の確認が必要です",
       "providerStatus": "{{provider}} プロバイダーの状態",
       "rateLimit": {
-        "agentLimited": "{{agent}} が利用上限に達しました。",
         "approaching": "レート制限に近づいています{{utilization}}。{{reset}}",
-        "continueWith": "{{agent}} で続ける",
-        "lowLimit": "{{agent}} の{{window}}の上限は残り {{remaining}} です。",
         "reached": "レート制限に達しました。{{reset}}",
         "resetsAt": " {{time}}にリセットされます。",
-        "resetsMinutes_one": " {{count}} 分後にリセットされます。",
-        "resetsMinutes_other": " {{count}} 分後にリセットされます。",
-        "resetsSeconds_one": " {{count}}秒後にリセットされます。",
-        "resetsSeconds_other": " {{count}}秒後にリセットされます。",
         "utilization": " ({{percent}}% 使用)"
       },
       "unavailable": "{{provider}} プロバイダーを利用できません。"

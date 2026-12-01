@@ -608,21 +608,13 @@
     "health": {
       "checkSettingsBeforeSending": "Check provider settings before sending a message.",
       "dismissProvider": "Dismiss provider status",
-      "dismissRateLimit": "Dismiss rate limit status",
       "limited": "{{provider}} provider has limited availability.",
       "providerNeedsAttention": "{{provider}} needs attention",
       "providerStatus": "{{provider}} provider status",
       "rateLimit": {
-        "agentLimited": "{{agent}} hit a usage limit.",
         "approaching": "Approaching rate limit{{utilization}}.{{reset}}",
-        "continueWith": "Continue with {{agent}}",
-        "lowLimit": "{{agent}} has {{remaining}} left on its {{window}} limit.",
         "reached": "Rate limit reached.{{reset}}",
         "resetsAt": " Resets at {{time}}.",
-        "resetsMinutes_one": " Resets in {{count}}m.",
-        "resetsMinutes_other": " Resets in {{count}}m.",
-        "resetsSeconds_one": " Resets in {{count}}s.",
-        "resetsSeconds_other": " Resets in {{count}}s.",
         "utilization": " ({{percent}}% used)"
       },
       "unavailable": "{{provider}} provider is unavailable."
