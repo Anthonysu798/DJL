@@ -30,6 +30,8 @@ import 'device_visibility_switch.dart';
 
 import '../../../core/design/djl_icons.dart';
 import '../../groups/presentation/groups_controller.dart';
+import '../../bots/data/bots_repository.dart';
+import '../../bots/presentation/bots_controller.dart';
 import '../../../core/design/djl_tokens.dart';
 import '../../../l10n/l10n.dart';
 part 'pairing_entries.dart';
@@ -279,10 +281,12 @@ class PairingPage extends StatefulWidget {
 class _PairingPageState extends State<PairingPage> {
   String _payload = '', _code = '';
   late final _groups = GroupsController(DesktopGroupsLink(widget.controller));
+  late final _bots = BotsController(DesktopBotsLink(widget.controller));
 
   @override
   void dispose() {
     _groups.dispose();
+    _bots.dispose();
     super.dispose();
   }
 
@@ -868,6 +872,7 @@ class _PairingPageState extends State<PairingPage> {
           onChat: _chat,
           settings: widget.settings,
           groups: _groups,
+          bots: _bots,
           emptyPanel: _emptyPanel(desktop),
           feedback: _feedback(desktop, homeList: true),
           navigationNotice:

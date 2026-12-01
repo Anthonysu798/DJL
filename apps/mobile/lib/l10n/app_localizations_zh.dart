@@ -5400,6 +5400,42 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get multipostAutopilotTurnOn => '开启自动发布';
+
+  @override
+  String get botsTab => '机器人';
+
+  @override
+  String get botsPinned => '已置顶';
+
+  @override
+  String get botsYourTeam => '你的团队';
+
+  @override
+  String get botsHidden => '已隐藏的机器人';
+
+  @override
+  String get botsWorking => '正在处理…';
+
+  @override
+  String get botsNeedsAnswer => '需要你的回答';
+
+  @override
+  String get botsFailed => '出了点问题';
+
+  @override
+  String get botsDone => '已完成';
+
+  @override
+  String get botsEmptyTitle => '还没有机器人';
+
+  @override
+  String get botsEmptyBody => '在电脑上创建机器人。';
+
+  @override
+  String get botsConnectBody => '机器人保存在你的电脑上，连接后就会显示在这里。';
+
+  @override
+  String get botsLoadFailed => '无法加载你的机器人';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -10799,4 +10835,40 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get multipostAutopilotTurnOn => '開啟自動發布';
+
+  @override
+  String get botsTab => '機器人';
+
+  @override
+  String get botsPinned => '已置頂';
+
+  @override
+  String get botsYourTeam => '你的團隊';
+
+  @override
+  String get botsHidden => '已隱藏的機器人';
+
+  @override
+  String get botsWorking => '正在處理…';
+
+  @override
+  String get botsNeedsAnswer => '需要你的回答';
+
+  @override
+  String get botsFailed => '出了點問題';
+
+  @override
+  String get botsDone => '已完成';
+
+  @override
+  String get botsEmptyTitle => '還沒有機器人';
+
+  @override
+  String get botsEmptyBody => '在電腦上建立機器人。';
+
+  @override
+  String get botsConnectBody => '機器人儲存在你的電腦上，連線後就會顯示在這裡。';
+
+  @override
+  String get botsLoadFailed => '無法載入你的機器人';
 }

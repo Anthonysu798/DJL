@@ -1540,5 +1540,17 @@
   "multipostWhyClosed": "게시가 끝나기 전에 게시 창이 닫혔어요. 창을 열어 둔 채 다시 시도하세요.",
   "multipostWhyMedia": "사진이나 동영상을 추가하지 못했어요. 다시 시도하거나 다른 파일을 사용하세요.",
   "multipostWhyUnknown": "게시하는 중 문제가 발생했어요. 다시 시도하세요.",
-  "multipostAutopilotTurnOn": "자동 게시 켜기"
+  "multipostAutopilotTurnOn": "자동 게시 켜기",
+  "botsTab": "봇",
+  "botsPinned": "고정됨",
+  "botsYourTeam": "내 팀",
+  "botsHidden": "숨긴 봇",
+  "botsWorking": "작업하는 중…",
+  "botsNeedsAnswer": "답변이 필요합니다",
+  "botsFailed": "문제가 발생했습니다",
+  "botsDone": "완료",
+  "botsEmptyTitle": "아직 봇이 없습니다",
+  "botsEmptyBody": "봇은 컴퓨터에서 만드세요.",
+  "botsConnectBody": "봇은 컴퓨터에 저장돼요. 컴퓨터가 연결되면 여기에 표시돼요.",
+  "botsLoadFailed": "봇을 불러오지 못했어요"
 }

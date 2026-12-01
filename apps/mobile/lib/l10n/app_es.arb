@@ -1540,5 +1540,17 @@
   "multipostWhyClosed": "La ventana de publicación se cerró antes de terminar. Vuelve a intentarlo y déjala abierta.",
   "multipostWhyMedia": "No se pudo agregar la foto o el video. Vuelve a intentarlo o usa otro archivo.",
   "multipostWhyUnknown": "Algo salió mal al publicar. Vuelve a intentarlo.",
-  "multipostAutopilotTurnOn": "Activar piloto automático"
+  "multipostAutopilotTurnOn": "Activar piloto automático",
+  "botsTab": "Bots",
+  "botsPinned": "Fijados",
+  "botsYourTeam": "Tu equipo",
+  "botsHidden": "Bots ocultos",
+  "botsWorking": "Trabajando…",
+  "botsNeedsAnswer": "Necesita tu respuesta",
+  "botsFailed": "Algo salió mal",
+  "botsDone": "Listo",
+  "botsEmptyTitle": "Aún no tienes bots",
+  "botsEmptyBody": "Crea bots en tu computadora.",
+  "botsConnectBody": "Tus bots viven en tu computadora. Aparecen aquí cuando está conectada.",
+  "botsLoadFailed": "No se pudieron cargar tus bots"
 }

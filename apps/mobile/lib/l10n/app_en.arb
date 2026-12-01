@@ -3050,5 +3050,17 @@
   "multipostWhyClosed": "The posting window closed before the post was finished. Try again and leave it open.",
   "multipostWhyMedia": "The photo or video couldn't be added. Try again, or use a different file.",
   "multipostWhyUnknown": "Something went wrong while posting. Try again.",
-  "multipostAutopilotTurnOn": "Turn on Autopilot"
+  "multipostAutopilotTurnOn": "Turn on Autopilot",
+  "botsTab": "Bots",
+  "botsPinned": "Pinned",
+  "botsYourTeam": "Your team",
+  "botsHidden": "Hidden bots",
+  "botsWorking": "Working…",
+  "botsNeedsAnswer": "Needs your answer",
+  "botsFailed": "Something went wrong",
+  "botsDone": "Done",
+  "botsEmptyTitle": "No bots yet",
+  "botsEmptyBody": "Create bots on your computer.",
+  "botsConnectBody": "Your bots live on your computer. They appear here once it is connected.",
+  "botsLoadFailed": "Couldn't load your bots"
 }

@@ -13,6 +13,8 @@ import 'desktop_thread_menu.dart';
 import 'desktop_thread_time.dart';
 import '../../groups/presentation/groups_controller.dart';
 import '../../groups/presentation/groups_page.dart';
+import '../../bots/presentation/bots_controller.dart';
+import '../../bots/presentation/bots_page.dart';
 import '../../../app/desktop_deep_link.dart';
 import '../domain/desktop_attention.dart';
 import 'desktop_attention_list.dart';
@@ -42,6 +44,7 @@ class DesktopOverview extends StatefulWidget {
     this.navigationNotice,
     this.switchOverlay,
     this.groups,
+    this.bots,
     this.settings,
   });
   final DesktopController desktop;
@@ -62,6 +65,9 @@ class DesktopOverview extends StatefulWidget {
 
   /// Group chats on this Mac; adds the Groups tab when present.
   final GroupsController? groups;
+
+  /// Bots on this computer; adds the Bots tab when its DJL serves them.
+  final BotsController? bots;
 
   /// Builds the Settings tab; the tab is hidden when null. `showHome`
   /// returns to the chats.
@@ -1046,6 +1052,7 @@ class _DesktopOverviewState extends State<DesktopOverview> {
   List<_HomeTab> get _tabs => [
     _HomeTab.chats,
     if (widget.groups != null) _HomeTab.groups,
+    if (widget.bots?.supported == true) _HomeTab.bots,
     _HomeTab.attention,
     if (widget.settings != null) _HomeTab.settings,
   ];
@@ -1056,7 +1063,10 @@ class _DesktopOverviewState extends State<DesktopOverview> {
     final current = tabs.contains(_tab) ? _tab : _HomeTab.chats;
     return DjlTabBar(
       index: tabs.indexOf(current),
-      onSelected: (index) => setState(() => _tab = tabs[index]),
+      onSelected: (index) {
+        setState(() => _tab = tabs[index]);
+        if (_tab == _HomeTab.bots) unawaited(widget.bots!.refresh());
+      },
       tabs: [
         for (final tab in tabs)
           switch (tab) {
@@ -1071,6 +1081,12 @@ class _DesktopOverviewState extends State<DesktopOverview> {
               icon: DjlIcons.group,
               selectedIcon: DjlIcons.groupFill,
               label: l10n.chatUiGroups,
+            ),
+            _HomeTab.bots => DjlTab(
+              key: const Key('home.tab.bots'),
+              icon: DjlIcons.bot,
+              selectedIcon: DjlIcons.botFill,
+              label: l10n.botsTab,
             ),
             _HomeTab.attention => DjlTab(
               key: const Key('home.tab.attention'),
@@ -1141,7 +1157,7 @@ class _DesktopOverviewState extends State<DesktopOverview> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([desktop, widget.groups]),
+    listenable: Listenable.merge([desktop, widget.groups, widget.bots]),
     builder: (context, _) {
       final history =
           desktop.connected ||
@@ -1420,6 +1436,14 @@ class _DesktopOverviewState extends State<DesktopOverview> {
                                   child: GroupsList(controller: widget.groups!),
                                 ),
                               )
+                            else if (tab == _HomeTab.bots)
+                              Expanded(
+                                child: BotsList(
+                                  controller: widget.bots!,
+                                  onOpen: (threadId) =>
+                                      widget.onChat({'id': threadId}),
+                                ),
+                              )
                             else
                               Expanded(
                                 child: LayoutBuilder(
@@ -1452,7 +1476,7 @@ class _DesktopOverviewState extends State<DesktopOverview> {
   );
 }
 
-enum _HomeTab { chats, groups, attention, settings }
+enum _HomeTab { chats, groups, bots, attention, settings }
 
 /// iOS-style pull to refresh on every platform: the list stretches with a
 /// bounce, a small spinner appears in the gap, and the list settles back

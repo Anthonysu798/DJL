@@ -5619,4 +5619,40 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get multipostAutopilotTurnOn => '자동 게시 켜기';
+
+  @override
+  String get botsTab => '봇';
+
+  @override
+  String get botsPinned => '고정됨';
+
+  @override
+  String get botsYourTeam => '내 팀';
+
+  @override
+  String get botsHidden => '숨긴 봇';
+
+  @override
+  String get botsWorking => '작업하는 중…';
+
+  @override
+  String get botsNeedsAnswer => '답변이 필요합니다';
+
+  @override
+  String get botsFailed => '문제가 발생했습니다';
+
+  @override
+  String get botsDone => '완료';
+
+  @override
+  String get botsEmptyTitle => '아직 봇이 없습니다';
+
+  @override
+  String get botsEmptyBody => '봇은 컴퓨터에서 만드세요.';
+
+  @override
+  String get botsConnectBody => '봇은 컴퓨터에 저장돼요. 컴퓨터가 연결되면 여기에 표시돼요.';
+
+  @override
+  String get botsLoadFailed => '봇을 불러오지 못했어요';
 }

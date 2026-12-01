@@ -143,6 +143,12 @@ int _compareThreads(RemoteJson a, RemoteJson b) {
       : (a['id'] as String).compareTo(b['id'] as String);
 }
 
+/// A bot's chat, which the Bots tab lists instead of the chats. Only
+/// `thread/list` says `djlScope: "bot"`; a later `thread/read` says
+/// "project" again but leaves the bot id in place.
+bool isDesktopBotThread(RemoteJson thread) =>
+    thread['djlScope'] == 'bot' || thread['botId'] is String;
+
 // Receives the existing encrypted cache's archive/deletion-filtered metadata.
 List<DesktopOverviewGroup> projectDesktopOverview(
   List<RemoteJson> threads, {
@@ -153,6 +159,7 @@ List<DesktopOverviewGroup> projectDesktopOverview(
 }) {
   final search = query.trim().toLowerCase();
   final scoped = threads.where((thread) {
+    if (isDesktopBotThread(thread)) return false;
     final folder = desktopConversationFolder(
       thread,
       projectlessRoots: projectlessRoots,

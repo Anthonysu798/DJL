@@ -9992,6 +9992,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Turn on Autopilot'**
   String get multipostAutopilotTurnOn;
+
+  /// No description provided for @botsTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Bots'**
+  String get botsTab;
+
+  /// No description provided for @botsPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get botsPinned;
+
+  /// No description provided for @botsYourTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Your team'**
+  String get botsYourTeam;
+
+  /// No description provided for @botsHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden bots'**
+  String get botsHidden;
+
+  /// No description provided for @botsWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Working…'**
+  String get botsWorking;
+
+  /// No description provided for @botsNeedsAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs your answer'**
+  String get botsNeedsAnswer;
+
+  /// No description provided for @botsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong'**
+  String get botsFailed;
+
+  /// No description provided for @botsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get botsDone;
+
+  /// No description provided for @botsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No bots yet'**
+  String get botsEmptyTitle;
+
+  /// No description provided for @botsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Create bots on your computer.'**
+  String get botsEmptyBody;
+
+  /// No description provided for @botsConnectBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your bots live on your computer. They appear here once it is connected.'**
+  String get botsConnectBody;
+
+  /// No description provided for @botsLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your bots'**
+  String get botsLoadFailed;
 }
 
 class _AppLocalizationsDelegate

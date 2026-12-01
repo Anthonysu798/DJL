@@ -951,6 +951,9 @@ class DesktopController extends ChangeNotifier {
   /// one relay frame.
   bool supportsAttachments = false;
 
+  /// The computer lists its bots and starts their chats (`djl/bots/*`).
+  bool supportsBots = false;
+
   /// Threads that belong to group chats. The groups feature reads their events
   /// straight from the transport, so this controller leaves them alone.
   final groupThreads = <String>{};
@@ -1623,6 +1626,8 @@ class DesktopController extends ChangeNotifier {
         supportsAttachments =
             (initialized['capabilities'] as RemoteJson?)?['djlAttachments'] ==
             true;
+        supportsBots =
+            (initialized['capabilities'] as RemoteJson?)?['djlBots'] == true;
       } on RemoteRpcException catch (e) {
         if (generation != _connectGeneration) return;
         if (e.code != -32602 ||
@@ -1648,6 +1653,7 @@ class DesktopController extends ChangeNotifier {
         supportsComposerCatalog = false;
         supportsMultiPost = false;
         supportsAttachments = false;
+        supportsBots = false;
       }
       if (generation != _connectGeneration) return;
       await transport.send({'method': 'initialized', 'params': {}});

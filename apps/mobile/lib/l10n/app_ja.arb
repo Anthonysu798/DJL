@@ -1540,5 +1540,17 @@
   "multipostWhyClosed": "投稿が終わる前に投稿ウィンドウが閉じました。ウィンドウを開いたまま、もう一度お試しください。",
   "multipostWhyMedia": "写真または動画を追加できませんでした。もう一度試すか、別のファイルをお使いください。",
   "multipostWhyUnknown": "投稿中に問題が発生しました。もう一度お試しください。",
-  "multipostAutopilotTurnOn": "オートパイロットをオンにする"
+  "multipostAutopilotTurnOn": "オートパイロットをオンにする",
+  "botsTab": "ボット",
+  "botsPinned": "ピン留め",
+  "botsYourTeam": "あなたのチーム",
+  "botsHidden": "非表示のボット",
+  "botsWorking": "作業中…",
+  "botsNeedsAnswer": "回答が必要です",
+  "botsFailed": "問題が発生しました",
+  "botsDone": "完了",
+  "botsEmptyTitle": "まだボットがありません",
+  "botsEmptyBody": "ボットはパソコンで作成します。",
+  "botsConnectBody": "ボットはパソコンに保存されています。接続するとここに表示されます。",
+  "botsLoadFailed": "ボットを読み込めませんでした"
 }

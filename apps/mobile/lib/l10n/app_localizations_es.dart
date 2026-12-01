@@ -5925,4 +5925,41 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get multipostAutopilotTurnOn => 'Activar piloto automático';
+
+  @override
+  String get botsTab => 'Bots';
+
+  @override
+  String get botsPinned => 'Fijados';
+
+  @override
+  String get botsYourTeam => 'Tu equipo';
+
+  @override
+  String get botsHidden => 'Bots ocultos';
+
+  @override
+  String get botsWorking => 'Trabajando…';
+
+  @override
+  String get botsNeedsAnswer => 'Necesita tu respuesta';
+
+  @override
+  String get botsFailed => 'Algo salió mal';
+
+  @override
+  String get botsDone => 'Listo';
+
+  @override
+  String get botsEmptyTitle => 'Aún no tienes bots';
+
+  @override
+  String get botsEmptyBody => 'Crea bots en tu computadora.';
+
+  @override
+  String get botsConnectBody =>
+      'Tus bots viven en tu computadora. Aparecen aquí cuando está conectada.';
+
+  @override
+  String get botsLoadFailed => 'No se pudieron cargar tus bots';
 }

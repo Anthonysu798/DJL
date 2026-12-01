@@ -1540,5 +1540,17 @@
   "multipostWhyClosed": "La fenêtre de publication s’est fermée avant la fin. Réessayez en la laissant ouverte.",
   "multipostWhyMedia": "La photo ou la vidéo n’a pas pu être ajoutée. Réessayez ou utilisez un autre fichier.",
   "multipostWhyUnknown": "Un problème est survenu pendant la publication. Réessayez.",
-  "multipostAutopilotTurnOn": "Activer le pilote automatique"
+  "multipostAutopilotTurnOn": "Activer le pilote automatique",
+  "botsTab": "Bots",
+  "botsPinned": "Épinglés",
+  "botsYourTeam": "Votre équipe",
+  "botsHidden": "Bots masqués",
+  "botsWorking": "Au travail…",
+  "botsNeedsAnswer": "Attend votre réponse",
+  "botsFailed": "Un problème est survenu",
+  "botsDone": "Terminé",
+  "botsEmptyTitle": "Aucun bot pour l’instant",
+  "botsEmptyBody": "Créez des bots sur votre ordinateur.",
+  "botsConnectBody": "Vos bots se trouvent sur votre ordinateur. Ils apparaissent ici dès qu’il est connecté.",
+  "botsLoadFailed": "Impossible de charger vos bots"
 }

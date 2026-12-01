@@ -1645,5 +1645,17 @@
   "multipostWhyClosed": "帖子还没发完，发布窗口就关闭了。再试一次，并保持窗口打开。",
   "multipostWhyMedia": "照片或视频没能添加上。再试一次，或者换一个文件。",
   "multipostWhyUnknown": "发布时出了点问题。再试一次。",
-  "multipostAutopilotTurnOn": "开启自动发布"
+  "multipostAutopilotTurnOn": "开启自动发布",
+  "botsTab": "机器人",
+  "botsPinned": "已置顶",
+  "botsYourTeam": "你的团队",
+  "botsHidden": "已隐藏的机器人",
+  "botsWorking": "正在处理…",
+  "botsNeedsAnswer": "需要你的回答",
+  "botsFailed": "出了点问题",
+  "botsDone": "已完成",
+  "botsEmptyTitle": "还没有机器人",
+  "botsEmptyBody": "在电脑上创建机器人。",
+  "botsConnectBody": "机器人保存在你的电脑上，连接后就会显示在这里。",
+  "botsLoadFailed": "无法加载你的机器人"
 }

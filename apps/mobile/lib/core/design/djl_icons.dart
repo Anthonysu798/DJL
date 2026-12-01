@@ -73,6 +73,8 @@ abstract final class DjlIcons {
   static const IconData chatsFill = PhosphorIconsFill.chats;
   static const IconData group = PhosphorIconsLight.usersThree;
   static const IconData groupFill = PhosphorIconsFill.usersThree;
+  static const IconData bot = PhosphorIconsLight.robot;
+  static const IconData botFill = PhosphorIconsFill.robot;
   static const IconData mention = PhosphorIconsLight.at;
   static const IconData send = PhosphorIconsBold.arrowUp;
   static const IconData feedback = PhosphorIconsLight.chatCircleDots;

@@ -5550,4 +5550,40 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get multipostAutopilotTurnOn => 'オートパイロットをオンにする';
+
+  @override
+  String get botsTab => 'ボット';
+
+  @override
+  String get botsPinned => 'ピン留め';
+
+  @override
+  String get botsYourTeam => 'あなたのチーム';
+
+  @override
+  String get botsHidden => '非表示のボット';
+
+  @override
+  String get botsWorking => '作業中…';
+
+  @override
+  String get botsNeedsAnswer => '回答が必要です';
+
+  @override
+  String get botsFailed => '問題が発生しました';
+
+  @override
+  String get botsDone => '完了';
+
+  @override
+  String get botsEmptyTitle => 'まだボットがありません';
+
+  @override
+  String get botsEmptyBody => 'ボットはパソコンで作成します。';
+
+  @override
+  String get botsConnectBody => 'ボットはパソコンに保存されています。接続するとここに表示されます。';
+
+  @override
+  String get botsLoadFailed => 'ボットを読み込めませんでした';
 }

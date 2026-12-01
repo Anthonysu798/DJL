@@ -1645,5 +1645,17 @@
   "multipostWhyClosed": "貼文還沒發完，發布視窗就關閉了。再試一次，並保持視窗開啟。",
   "multipostWhyMedia": "相片或影片沒能加上。再試一次，或換一個檔案。",
   "multipostWhyUnknown": "發布時出了點問題。再試一次。",
-  "multipostAutopilotTurnOn": "開啟自動發布"
+  "multipostAutopilotTurnOn": "開啟自動發布",
+  "botsTab": "機器人",
+  "botsPinned": "已置頂",
+  "botsYourTeam": "你的團隊",
+  "botsHidden": "已隱藏的機器人",
+  "botsWorking": "正在處理…",
+  "botsNeedsAnswer": "需要你的回答",
+  "botsFailed": "出了點問題",
+  "botsDone": "已完成",
+  "botsEmptyTitle": "還沒有機器人",
+  "botsEmptyBody": "在電腦上建立機器人。",
+  "botsConnectBody": "機器人儲存在你的電腦上，連線後就會顯示在這裡。",
+  "botsLoadFailed": "無法載入你的機器人"
 }
