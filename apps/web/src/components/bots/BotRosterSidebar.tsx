@@ -37,6 +37,7 @@ import { BotMenu } from "./BotMenu";
 import { BotPresenceAvatar } from "./BotPresenceAvatar";
 import { ImportBotDialog } from "./ImportBotDialog";
 import { NewBotDialog } from "./NewBotDialog";
+import { NewBotGroupDialog } from "./NewBotGroupDialog";
 
 function hasUnreadReply(thread: SidebarThreadSummary): boolean {
   const completedAt = thread.latestTurn?.completedAt;
@@ -73,7 +74,7 @@ export function BotRosterSidebar(
   const selectThreads = useMemo(() => createSidebarThreadSummariesSelector(), []);
   const threads = useStore(selectThreads);
   const [query, setQuery] = useState("");
-  const [dialog, setDialog] = useState<"new" | "import" | null>(null);
+  const [dialog, setDialog] = useState<"new" | "import" | "group" | null>(null);
   const [menuBotId, setMenuBotId] = useState<string | null>(null);
   const [hiddenOpen, setHiddenOpen] = useState(false);
   // Opening a hidden bot (from its page, a link, or search) unfolds "Hidden bots" so its row shows.
@@ -233,6 +234,7 @@ export function BotRosterSidebar(
           />
           <MenuPopup align="end" side="bottom">
             <MenuItem onClick={() => setDialog("new")}>{t("bots.newBot")}</MenuItem>
+            <MenuItem onClick={() => setDialog("group")}>{t("bots.groups.newGroup")}</MenuItem>
             <MenuItem onClick={() => setDialog("import")}>{t("bots.dialog.importLink")}</MenuItem>
           </MenuPopup>
         </Menu>
@@ -299,6 +301,9 @@ export function BotRosterSidebar(
           onCreated={created}
           onImport={() => setDialog("import")}
         />
+      ) : null}
+      {dialog === "group" ? (
+        <NewBotGroupDialog open onOpenChange={(open) => (open ? undefined : setDialog(null))} />
       ) : null}
       <ImportBotDialog
         open={dialog === "import"}

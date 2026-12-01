@@ -55,7 +55,7 @@ export function GroupStage(props: {
               member.muted && !active && "opacity-40",
             )}
           >
-            <GroupAgentAvatar provider={member.provider} size="sm" />
+            <GroupAgentAvatar provider={member.provider} botId={member.botId} size="sm" />
             {active ? (
               <span
                 aria-hidden

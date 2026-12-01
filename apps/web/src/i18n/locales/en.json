@@ -5671,6 +5671,16 @@
           "done": "Done",
           "failed": "Couldn't change the link. Check that DJL is running and try again."
         }
+      },
+      "groups": {
+        "newGroup": "New group with bots",
+        "body": "Pick 2 to 6 bots. Each one brings its soul and memory to the chat.",
+        "pickTwo": "Pick at least 2 bots.",
+        "limit": "A group can have up to 6 bots.",
+        "cantJoin": "This bot's AI can't join groups yet.",
+        "name": "Group name",
+        "brief": "What's the group for?",
+        "briefPlaceholder": "Optional. Every bot in the group reads this."
       }
     }
   },

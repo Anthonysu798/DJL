@@ -5671,6 +5671,16 @@
           "done": "Listo",
           "failed": "No se pudo cambiar el enlace. Comprueba que DJL esté abierto e inténtalo de nuevo."
         }
+      },
+      "groups": {
+        "newGroup": "Nuevo grupo con bots",
+        "body": "Elige de 2 a 6 bots. Cada uno trae su alma y su memoria al chat.",
+        "pickTwo": "Elige al menos 2 bots.",
+        "limit": "Un grupo puede tener hasta 6 bots.",
+        "cantJoin": "La IA de este bot todavía no puede unirse a grupos.",
+        "name": "Nombre del grupo",
+        "brief": "¿Para qué es el grupo?",
+        "briefPlaceholder": "Opcional. Todos los bots del grupo lo leen."
       }
     }
   },

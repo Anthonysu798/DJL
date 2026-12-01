@@ -29,6 +29,7 @@ import { BotMenu } from "./BotMenu";
 import { BotPresenceAvatar } from "./BotPresenceAvatar";
 import { ImportBotDialog } from "./ImportBotDialog";
 import { NewBotDialog } from "./NewBotDialog";
+import { NewBotGroupDialog } from "./NewBotGroupDialog";
 
 const CARD_CLASS_NAME =
   "rounded-[14px] border border-[color:var(--color-border-light)] transition-[border-color,background-color] duration-150 ease-out hover:border-[color:var(--color-border)] motion-reduce:transition-none";
@@ -104,6 +105,7 @@ export function BotsHomeScreen() {
   const ordered = useMemo(() => orderBotsByActivity(bots, threads), [bots, threads]);
   const [dialog, setDialog] = useState<{ preset: BotPreset | null; key: number } | null>(null);
   const [importing, setImporting] = useState(false);
+  const [grouping, setGrouping] = useState(false);
 
   const openDialog = (preset: BotPreset | null) =>
     setDialog((current) => ({ preset, key: (current?.key ?? 0) + 1 }));
@@ -126,6 +128,11 @@ export function BotsHomeScreen() {
             <Button variant="outline" onClick={() => setImporting(true)}>
               {t("bots.import")}
             </Button>
+            {bots.length >= 2 ? (
+              <Button variant="outline" onClick={() => setGrouping(true)}>
+                {t("bots.groups.newGroup")}
+              </Button>
+            ) : null}
             <Button onClick={() => openDialog(null)}>{t("bots.newBot")}</Button>
           </div>
         </header>
@@ -212,6 +219,7 @@ export function BotsHomeScreen() {
         />
       ) : null}
       <ImportBotDialog open={importing} onOpenChange={setImporting} onImported={created} />
+      {grouping ? <NewBotGroupDialog open onOpenChange={setGrouping} /> : null}
     </div>
   );
 }

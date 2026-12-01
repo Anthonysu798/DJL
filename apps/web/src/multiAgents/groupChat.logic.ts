@@ -8,6 +8,7 @@ import {
   GROUP_ALL_WARNING_MIN_MEMBERS,
   GROUP_LARGE_WARNING_MEMBERS,
   parseGroupGuestMessageId,
+  type BotId,
   type Group,
   type GroupMemberId,
   type GroupMemberProvider,
@@ -29,6 +30,8 @@ export type GroupMemberRow = {
   memberId: GroupMemberId;
   handle: string;
   provider: GroupMemberProvider;
+  /** Set when the member is a DJL Bot, so its avatar can be drawn. */
+  botId?: BotId;
   role: string | null;
   text: string;
   status: "ok" | "empty" | "failed";
@@ -126,6 +129,7 @@ export function deriveGroupChatRows(
       memberId: member.id,
       handle: member.handle,
       provider: member.provider,
+      ...(member.botId ? { botId: member.botId } : {}),
       role: member.role,
       text: message.text,
       status: reply?.status ?? "ok",

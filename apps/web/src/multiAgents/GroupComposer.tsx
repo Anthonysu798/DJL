@@ -84,7 +84,7 @@ import {
   referencedSkills,
 } from "./groupComposer.logic";
 
-type ReplyTarget = Pick<GroupMemberRow, "handle" | "provider" | "text">;
+type ReplyTarget = Pick<GroupMemberRow, "handle" | "provider" | "botId" | "text">;
 
 export type GroupComposerHandle = {
   setText: (text: string) => void;
@@ -447,7 +447,7 @@ export function GroupComposer(props: {
                 data-testid="group-composer-reply"
                 className="mb-2 flex animate-in items-center gap-2 rounded-xl bg-[var(--glass-control-fill)] py-1.5 pr-1.5 pl-2.5 text-xs duration-200 fade-in slide-in-from-bottom-1 motion-reduce:animate-none"
               >
-                <GroupAgentAvatar provider={reply.provider} size="xs" />
+                <GroupAgentAvatar provider={reply.provider} botId={reply.botId} size="xs" />
                 <span className="shrink-0 font-medium text-foreground">
                   {t("multiAgents.reply.replyingTo", { name: reply.handle })}
                 </span>
@@ -664,6 +664,7 @@ export function GroupComposer(props: {
                     <GroupAgentAvatar
                       key={member.id}
                       provider={member.provider}
+                      botId={member.botId}
                       size="xs"
                       className="ring-2 ring-[var(--color-background-surface)]"
                     />

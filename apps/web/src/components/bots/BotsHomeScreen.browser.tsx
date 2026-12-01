@@ -155,6 +155,18 @@ describe("BotsHomeScreen", () => {
       .toHaveValue("Translator");
   });
 
+  it("New group with bots shows from two bots and opens the picker", async () => {
+    state.bots = [makeBot("a", "Scout")];
+    await renderScreen();
+    await expect.element(page.getByText("Scout", { exact: true })).toBeVisible();
+    expect(page.getByRole("button", { name: "New group with bots" }).elements()).toHaveLength(0);
+    await cleanup();
+    state.bots = [makeBot("a", "Scout"), makeBot("b", "Quill")];
+    await renderScreen();
+    await page.getByRole("button", { name: "New group with bots" }).click();
+    await expect.element(page.getByRole("checkbox", { name: "Quill" })).toBeVisible();
+  });
+
   it("Import opens the import dialog", async () => {
     await renderScreen();
     await page.getByRole("button", { name: "Import", exact: true }).click();

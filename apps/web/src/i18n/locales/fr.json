@@ -5671,6 +5671,16 @@
           "done": "Terminé",
           "failed": "Impossible de modifier le lien. Vérifiez que DJL est ouvert, puis réessayez."
         }
+      },
+      "groups": {
+        "newGroup": "Nouveau groupe de bots",
+        "body": "Choisissez de 2 à 6 bots. Chacun apporte son âme et sa mémoire à la discussion.",
+        "pickTwo": "Choisissez au moins 2 bots.",
+        "limit": "Un groupe peut compter jusqu'à 6 bots.",
+        "cantJoin": "L'IA de ce bot ne peut pas encore rejoindre de groupe.",
+        "name": "Nom du groupe",
+        "brief": "À quoi sert le groupe ?",
+        "briefPlaceholder": "Facultatif. Chaque bot du groupe le lit."
       }
     }
   },

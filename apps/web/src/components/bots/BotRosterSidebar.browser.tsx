@@ -257,4 +257,13 @@ describe("BotRosterSidebar", () => {
       .element(page.getByRole("button", { name: "More for Scout", exact: true }))
       .toBeInTheDocument();
   });
+
+  it("the + menu starts a new group with bots", async () => {
+    state.bots = [makeBot("scout", "Scout"), makeBot("quill", "Quill")];
+    await renderRoster();
+    await page.getByRole("button", { name: "Add a bot", exact: true }).click();
+    await page.getByRole("menuitem", { name: "New group with bots", exact: true }).click();
+    await expect.element(page.getByRole("dialog", { name: "New group with bots" })).toBeVisible();
+    await expect.element(page.getByRole("checkbox", { name: "Quill" })).toBeVisible();
+  });
 });
