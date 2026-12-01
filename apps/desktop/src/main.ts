@@ -139,6 +139,11 @@ import { collectMacUpdateDiagnostics } from "./macUpdateDiagnostics";
 import { hasLiveMainWindow, openInitialBackendWindow } from "./initialBackendWindowOpen";
 import { createWindowRevealGate, RENDERER_READY_CHANNEL } from "./windowReveal";
 import {
+  createStartupTimeline,
+  parseRendererStartupMark,
+  STARTUP_MARK_CHANNEL,
+} from "./startupTimeline";
+import {
   reportInstallOnce,
   resolveInstallRecordPath,
   resolveStatsUrl,
@@ -290,6 +295,40 @@ import {
 // snapshotting and the runtime watcher both use this same generation as their
 // baseline, so a replacement during startup cannot silently become "normal."
 const startupBundleIdentity = captureStartupBundleIdentity();
+
+const startupTimeline = createStartupTimeline(process.getCreationTime() ?? performance.timeOrigin);
+// Everything imported above has been evaluated by the time this line runs.
+startupTimeline.mark("main-loaded");
+const STARTUP_TRACE_FILE = process.env.DJL_STARTUP_TRACE_FILE?.trim() || null;
+const STARTUP_FINAL_STAGE = "splash-removed";
+
+// Call only after `app` is ready: it reads state declared further down this module.
+function markStartup(name: string, atEpochMs?: number): void {
+  if (!startupTimeline.mark(name, atEpochMs)) return;
+  const marks = startupTimeline.marks();
+  if (name === STARTUP_FINAL_STAGE) {
+    writeDesktopLogHeader(
+      `startup timeline ${marks.map((mark) => `${mark.name}=${mark.ms}ms`).join(" ")}`,
+    );
+  }
+  if (!STARTUP_TRACE_FILE) return;
+  try {
+    FS.writeFileSync(
+      STARTUP_TRACE_FILE,
+      JSON.stringify({
+        originEpochMs: startupTimeline.originEpochMs,
+        marks,
+        backendPid: backendProcess?.pid ?? null,
+        processes: app.getAppMetrics().map(({ pid, type, name: label }) => ({
+          pid,
+          type: label ?? type,
+        })),
+      }),
+    );
+  } catch {
+    // A measurement aid must never affect startup.
+  }
+}
 
 const shellEnvironmentAbort = new AbortController();
 const shellEnvironmentReady = syncShellEnvironment(process.env, {
@@ -864,7 +903,7 @@ async function reserveBackendEndpoint(reason: string): Promise<void> {
 }
 
 async function waitForBackendWindowReady(baseUrl: string): Promise<"listening" | "http"> {
-  return await waitForBackendStartupReady({
+  const source = await waitForBackendStartupReady({
     listeningPromise: backendListeningDetector?.promise ?? null,
     waitForHttpReady: () =>
       waitForBackendHttpReady(baseUrl, {
@@ -886,6 +925,9 @@ async function waitForBackendWindowReady(baseUrl: string): Promise<"listening" |
       }),
     cancelHttpWait: cancelBackendReadinessWait,
   });
+  // "listening" is the HTTP socket; "http" also waited for the server's startup work.
+  markStartup(source === "listening" ? "backend-listening" : "backend-ready");
+  return source;
 }
 
 function ensureInitialBackendWindowOpen(baseUrl: string): void {
@@ -895,6 +937,7 @@ function ensureInitialBackendWindowOpen(baseUrl: string): void {
     hasExistingWindow: () => hasLiveMainWindow(mainWindow),
     createWindow: () => {
       mainWindow = createWindow();
+      markStartup("window-created");
     },
     getReadinessInFlight: () => backendInitialWindowOpenInFlight,
     setReadinessInFlight: (promise) => {
@@ -2998,6 +3041,7 @@ function startBackend(): void {
   const listeningDetector = new ServerListeningDetector();
   backendListeningDetector = listeningDetector;
   backendProcess = child;
+  markStartup("backend-spawned");
   let backendSessionClosed = false;
   const closeBackendSession = (details: string) => {
     if (backendSessionClosed) return;
@@ -4231,6 +4275,14 @@ function registerIpcHandlers(): void {
     await acknowledgeDjlStorageSnapshot(storageSnapshotPath);
   });
 
+  ipcMain.removeAllListeners(STARTUP_MARK_CHANNEL);
+  ipcMain.on(STARTUP_MARK_CHANNEL, (event: IpcMainEvent, name: unknown, atEpochMs: unknown) => {
+    if (event.sender !== mainWindow?.webContents || event.senderFrame !== event.sender.mainFrame)
+      return;
+    const mark = parseRendererStartupMark(name, atEpochMs);
+    if (mark) markStartup(mark.name, mark.atEpochMs);
+  });
+
   ipcMain.removeAllListeners(DESKTOP_STARTUP_SCOPE_CHANNEL);
   ipcMain.on(DESKTOP_STARTUP_SCOPE_CHANNEL, (event: IpcMainEvent) => {
     event.returnValue = Crypto.createHash("sha256").update(BASE_DIR).digest("hex").slice(0, 24);
@@ -4879,6 +4931,7 @@ function createWindow(): BrowserWindow {
     // restore bounds when the user toggles the window back out of maximized.
     window.maximize();
     window.show();
+    markStartup("window-shown");
     emitDesktopWindowState(window);
   });
   const onRendererReady = (event: Electron.IpcMainEvent) => {
@@ -5017,6 +5070,7 @@ async function bootstrap(): Promise<void> {
   // The renderer can paint while login-shell startup runs. Provider processes
   // still inherit the complete shell environment, including PATH and SSH agents.
   await shellEnvironmentReady;
+  markStartup("shell-env-ready");
   if (isQuitting) return;
   try {
     computerUseEndpoint = await getComputerUseManager().start();
@@ -5028,6 +5082,7 @@ async function bootstrap(): Promise<void> {
   multiPostEndpoint = await startMultiPostHost(multiPostRuntime);
   multiPostTray = new MultiPostTray(resolveIconPath("png"), () => focusMainWindow());
   if (mainWindow) multiPostTray.attach(mainWindow, () => isQuitting);
+  markStartup("native-hosts-ready");
   startRemoteGateway();
   loadAgentLinks();
   startBackend();
@@ -5068,6 +5123,7 @@ if (hasSingleInstanceLock) {
   app
     .whenReady()
     .then(async () => {
+      markStartup("electron-ready");
       writeDesktopLogHeader("app ready");
       configureAppIdentity();
       applyLegacyMacDockIcon();

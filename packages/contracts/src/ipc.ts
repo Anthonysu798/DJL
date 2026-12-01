@@ -666,6 +666,8 @@ export interface DesktopBridge {
     onState: (listener: (state: DesktopAppSnapState) => void) => () => void;
   };
   notifyReady?: () => void;
+  /** Reports a startup stage for the desktop startup timeline. */
+  markStartup?: (name: string) => void;
   getWsUrl: () => string | null;
   /** Opaque backend-profile identity for small local startup drafts and snapshots. */
   getStartupScope?: () => string;
