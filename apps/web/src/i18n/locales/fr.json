@@ -458,6 +458,10 @@
           "action": "Renvoyez votre message. Si cela se reproduit, essayez un autre modèle d'IA.",
           "title": "Cette réponse s'est arrêtée"
         },
+        "git": {
+          "action": "Git a signalé un problème avec ce projet. Les détails ci-dessous montrent son message.",
+          "title": "Git n'a pas pu terminer"
+        },
         "permission": {
           "action": "Vérifiez que DJL peut ouvrir ce dossier, puis renvoyez votre message.",
           "title": "DJL n'a pas pu ouvrir un fichier nécessaire"
@@ -469,6 +473,10 @@
         "workspaceMissing": {
           "action": "Choisissez un dossier qui existe encore, puis renvoyez votre message.",
           "title": "Ce dossier est introuvable"
+        },
+        "worktree": {
+          "action": "Git n'a pas pu créer d'arbre de travail à partir de la branche choisie. Vérifiez que la branche existe et contient un commit, ou passez à Sur cet appareil.",
+          "title": "Impossible de créer l'arbre de travail"
         }
       },
       "renameThreadFailed": "Impossible de renommer le thread",

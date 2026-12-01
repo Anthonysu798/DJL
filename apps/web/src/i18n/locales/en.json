@@ -458,6 +458,10 @@
           "action": "Send your message again. If it keeps happening, try another AI model.",
           "title": "This reply stopped"
         },
+        "git": {
+          "action": "Git reported a problem with this project. The details below show what it said.",
+          "title": "Git couldn't finish that"
+        },
         "permission": {
           "action": "Make sure DJL can open this folder, then send your message again.",
           "title": "DJL couldn't open a file it needed"
@@ -469,6 +473,10 @@
         "workspaceMissing": {
           "action": "Choose a folder that still exists, then send your message again.",
           "title": "This folder can't be found"
+        },
+        "worktree": {
+          "action": "Git couldn't start a worktree from the chosen branch. Check that the branch exists and has a commit, or switch to Local.",
+          "title": "Couldn't create the worktree"
         }
       },
       "renameThreadFailed": "Failed to rename thread",

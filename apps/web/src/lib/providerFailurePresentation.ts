@@ -4,6 +4,8 @@
 
 export type ProviderFailureKind =
   | "workspaceMissing"
+  | "worktree"
+  | "git"
   | "authentication"
   | "commandMissing"
   | "permission"
@@ -11,9 +13,23 @@ export type ProviderFailureKind =
   | "rateLimit"
   | "generic";
 
+// File paths and links are not the failure's words: a folder named `lan-connection-x` must not
+// read as a network error. Matches URLs, POSIX absolute paths and Windows drive paths.
+const PATH_OR_URL_PATTERN =
+  /\b[a-z][a-z0-9+.-]*:\/\/\S+|(?:\b[a-z]:)?(?:[\\/][^\s"'`()[\]{}<>]+)+/g;
+
 export function classifyProviderFailure(detail: string | null | undefined): ProviderFailureKind {
-  const normalized = detail?.toLowerCase() ?? "";
-  if (normalized.includes("working folder is unavailable")) return "workspaceMissing";
+  const lowered = detail?.toLowerCase() ?? "";
+  if (lowered.includes("working folder is unavailable")) return "workspaceMissing";
+  // Git failures reach the chat as "Git command failed in GitCore.<operation>: ..." or git's own
+  // "fatal:" text. They are about the project, never the network or the AI provider.
+  if (/\bgit command failed in gitcore\.createworktree\b|\bgit worktree add\b/.test(lowered)) {
+    return "worktree";
+  }
+  if (/\bgit command failed\b|(?:^|\s)fatal: |\bnot a git repository\b/.test(lowered)) {
+    return "git";
+  }
+  const normalized = lowered.replace(PATH_OR_URL_PATTERN, " ");
   if (
     /\b(unauthori[sz]ed|authentication|credentials?|api[ _-]?key|sign[ -]?in|login)\b/.test(
       normalized,
@@ -39,7 +55,8 @@ export function classifyProviderFailure(detail: string | null | undefined): Prov
     return "rateLimit";
   }
   if (
-    /\b(econnrefused|econnreset|socket|connection|network|timed? out|unreachable|disconnected)\b/.test(
+    // Hyphens count as part of a word here, so names like `lan-tailscale-connection` don't match.
+    /(?<![\w-])(econnrefused|econnreset|socket|connection|network|timed? out|unreachable|disconnected)(?![\w-])/.test(
       normalized,
     )
   ) {
