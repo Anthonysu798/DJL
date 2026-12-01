@@ -28,6 +28,7 @@ import {
   serializeBotPackage,
   toRawGitHubUrl,
 } from "../botPackage";
+import { guardedFetch, isNonPublicAddress } from "../botNetwork";
 import { BotService, BotServiceError, type BotServiceShape } from "../Services/BotService";
 
 type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
@@ -35,34 +36,6 @@ type LookupLike = (host: string) => Promise<readonly string[]>;
 
 const defaultLookup: LookupLike = async (host) =>
   (await dnsLookup(host, { all: true })).map((entry) => entry.address);
-
-/** Loopback, private, link-local, carrier-grade NAT, unique-local and unspecified addresses. */
-export function isNonPublicAddress(address: string): boolean {
-  const ip = address.toLowerCase().replace(/^\[|\]$/g, "");
-  const mapped = ip.startsWith("::ffff:") ? ip.slice(7) : ip;
-  if (isIP(mapped) === 4) {
-    const [a = 0, b = 0] = mapped.split(".").map(Number);
-    return (
-      a === 0 ||
-      a === 10 ||
-      a === 127 ||
-      (a === 100 && b >= 64 && b <= 127) ||
-      (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168)
-    );
-  }
-  return (
-    ip === "::" ||
-    ip === "::1" ||
-    ip.startsWith("fc") ||
-    ip.startsWith("fd") ||
-    ip.startsWith("fe8") ||
-    ip.startsWith("fe9") ||
-    ip.startsWith("fea") ||
-    ip.startsWith("feb")
-  );
-}
 
 async function readBodyCapped(response: Response, maxBytes: number): Promise<string | null> {
   if (!response.body) return "";
@@ -107,7 +80,7 @@ export const makeBotServiceLive = (
       const repository = yield* BotRepository;
       const engine = yield* OrchestrationEngineService;
       const config = yield* ServerConfig;
-      const fetchText = options.fetch ?? ((url, init) => fetch(url, init));
+      const fetchText = options.fetch ?? guardedFetch;
       const lookupHost = options.lookup ?? defaultLookup;
 
       const dispatch = (command: OrchestrationCommand, message: string) =>
