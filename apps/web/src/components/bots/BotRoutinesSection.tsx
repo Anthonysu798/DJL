@@ -1,6 +1,7 @@
 // FILE: BotRoutinesSection.tsx
 // Purpose: The Routines list in a bot's details pane (spec D13): each routine with its
-//          schedule, next run, a pause switch, Run now and Delete; plus "New routine".
+//          schedule, next run, a pause switch, Run now, Run from a link (D14) and Delete; plus
+//          "New routine".
 // Layer: UI component
 // Depends on: useBotRoutines (automation.list / create / update / delete / runNow).
 
@@ -23,10 +24,11 @@ import { Button } from "~/components/ui/button";
 import { Switch } from "~/components/ui/switch";
 import { useSelectedLocale } from "~/i18n/intl";
 import { formatCadence, formatDateTime } from "~/lib/automationForm";
-import { PlayIcon, PlusIcon, Trash2 } from "~/lib/icons";
+import { LinkIcon, PlayIcon, PlusIcon, Trash2 } from "~/lib/icons";
 import { cn } from "~/lib/utils";
 
 import { NewRoutineDialog } from "./NewRoutineDialog";
+import { RoutineLinkDialog } from "./RoutineLinkDialog";
 
 const HINT_CLASS_NAME = "text-[12px] leading-[17px] text-muted-foreground";
 
@@ -34,6 +36,7 @@ function RoutineRow(props: {
   readonly routine: AutomationDefinition;
   readonly onToggle: (enabled: boolean) => void;
   readonly onRunNow: () => void;
+  readonly onLink: () => void;
   readonly onDelete: () => void;
 }) {
   const { t } = useTranslation("shell");
@@ -85,6 +88,15 @@ function RoutineRow(props: {
         <Button
           size="icon-xs"
           variant="ghost"
+          aria-label={t("bots.routines.link.openLabel", { name })}
+          title={t("bots.routines.link.title")}
+          onClick={props.onLink}
+        >
+          <LinkIcon />
+        </Button>
+        <Button
+          size="icon-xs"
+          variant="ghost"
           aria-label={t("bots.routines.deleteLabel", { name })}
           title={t("bots.routines.delete")}
           onClick={props.onDelete}
@@ -111,6 +123,7 @@ export function BotRoutinesSection(props: { readonly bot: Bot }) {
     useBotRoutines(bot);
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<AutomationDefinition | null>(null);
+  const [linking, setLinking] = useState<AutomationDefinition | null>(null);
 
   return (
     <div className="flex flex-col gap-2">
@@ -122,6 +135,7 @@ export function BotRoutinesSection(props: { readonly bot: Bot }) {
               routine={routine}
               onToggle={(enabled) => updateMutation.mutate({ id: routine.id, enabled })}
               onRunNow={() => runNowMutation.mutate(routine)}
+              onLink={() => setLinking(routine)}
               onDelete={() => setDeleting(routine)}
             />
           ))}
@@ -148,6 +162,13 @@ export function BotRoutinesSection(props: { readonly bot: Bot }) {
           await create((threadId) =>
             buildBotRoutineInput(bot, threadId, instruction, when, localTimezone(), consent),
           );
+        }}
+      />
+
+      <RoutineLinkDialog
+        routine={linking}
+        onOpenChange={(open) => {
+          if (!open) setLinking(null);
         }}
       />
 

@@ -181,6 +181,11 @@ import {
   AutomationRunNowResult,
   AutomationStreamEvent,
   AutomationUpdateInput,
+  AutomationWebhookDisableInput,
+  AutomationWebhookEnableInput,
+  AutomationWebhookEnableResult,
+  AutomationWebhookStatus,
+  AutomationWebhookStatusInput,
 } from "./automation";
 import { OpenInEditorInput } from "./editor";
 import { FilesystemBrowseInput, FilesystemBrowseResult } from "./filesystem";
@@ -1845,6 +1850,24 @@ export const WsAutomationArchiveRunRpc = Rpc.make(WS_METHODS.automationArchiveRu
   error: WsRpcError,
 });
 
+export const WsAutomationWebhookEnableRpc = Rpc.make(WS_METHODS.automationWebhookEnable, {
+  payload: AutomationWebhookEnableInput,
+  success: AutomationWebhookEnableResult,
+  error: WsRpcError,
+});
+
+export const WsAutomationWebhookDisableRpc = Rpc.make(WS_METHODS.automationWebhookDisable, {
+  payload: AutomationWebhookDisableInput,
+  success: Schema.Void,
+  error: WsRpcError,
+});
+
+export const WsAutomationWebhookStatusRpc = Rpc.make(WS_METHODS.automationWebhookStatus, {
+  payload: AutomationWebhookStatusInput,
+  success: AutomationWebhookStatus,
+  error: WsRpcError,
+});
+
 export const WsSubscribeAutomationEventsRpc = Rpc.make(WS_METHODS.subscribeAutomationEvents, {
   payload: Schema.Struct({}),
   success: AutomationStreamEvent,
@@ -2333,6 +2356,9 @@ const WsWorkspaceRpcGroup = RpcGroup.make(
   WsAutomationCancelRunRpc,
   WsAutomationMarkRunReadRpc,
   WsAutomationArchiveRunRpc,
+  WsAutomationWebhookEnableRpc,
+  WsAutomationWebhookDisableRpc,
+  WsAutomationWebhookStatusRpc,
   WsSubscribeAutomationEventsRpc,
 );
 export const WsRpcGroup: RpcGroup.RpcGroup<

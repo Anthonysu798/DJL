@@ -5653,7 +5653,24 @@
         "tidy": "Ordenar la memoria cada noche",
         "tidyHint": "A las 3:00, {{name}} une duplicados y quita líneas obsoletas. Nunca agrega datos nuevos.",
         "tidyName": "Ordenar memoria",
-        "tidyFailed": "No se pudo cambiar el orden nocturno. Inténtalo de nuevo."
+        "tidyFailed": "No se pudo cambiar el orden nocturno. Inténtalo de nuevo.",
+        "link": {
+          "title": "Ejecutar desde un enlace",
+          "openLabel": "Ejecutar {{name}} desde un enlace",
+          "body": "Envía una solicitud POST a un enlace secreto para iniciar esta rutina ahora. El cuerpo de la solicitud llega a la rutina como texto, hasta 16 KB.",
+          "warning": "Cualquiera que tenga este enlace puede iniciar esta rutina y enviarle texto. El texto se trata como datos, pero la rutina se ejecuta igual con sus permisos.",
+          "fullAccess": "Esta rutina se ejecuta con acceso total, así que una llamada al enlace puede hacer cambios sin preguntar.",
+          "localOnly": "En la app de escritorio, el enlace solo funciona en esta computadora (127.0.0.1).",
+          "turnOn": "Activar enlace",
+          "urlLabel": "Enlace",
+          "copied": "Copiado",
+          "onceHint": "Cópialo ahora. Por seguridad, este enlace no se puede volver a mostrar.",
+          "onHint": "Esta rutina tiene un enlace. Por seguridad, no se puede volver a mostrar. Si lo perdiste, crea uno nuevo; el enlace anterior dejará de funcionar.",
+          "makeNew": "Crear un enlace nuevo",
+          "turnOff": "Desactivar",
+          "done": "Listo",
+          "failed": "No se pudo cambiar el enlace. Comprueba que DJL esté abierto e inténtalo de nuevo."
+        }
       }
     }
   },

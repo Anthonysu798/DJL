@@ -430,6 +430,10 @@ describe("wsNativeApi", () => {
       runId: AutomationRunId.makeUnsafe("automation-run-1"),
       archived: true,
     });
+    const automationId = AutomationId.makeUnsafe("automation-1");
+    await api.automation.webhookEnable({ id: automationId, acknowledgeOutsideInput: true });
+    await api.automation.webhookStatus({ id: automationId });
+    await api.automation.webhookDisable({ id: automationId });
 
     const event = {
       type: "definition-deleted",
@@ -455,6 +459,16 @@ describe("wsNativeApi", () => {
     expect(requestMock).toHaveBeenCalledWith(WS_METHODS.automationArchiveRun, {
       runId: "automation-run-1",
       archived: true,
+    });
+    expect(requestMock).toHaveBeenCalledWith(WS_METHODS.automationWebhookEnable, {
+      id: "automation-1",
+      acknowledgeOutsideInput: true,
+    });
+    expect(requestMock).toHaveBeenCalledWith(WS_METHODS.automationWebhookStatus, {
+      id: "automation-1",
+    });
+    expect(requestMock).toHaveBeenCalledWith(WS_METHODS.automationWebhookDisable, {
+      id: "automation-1",
     });
     expect(onAutomationEvent).toHaveBeenCalledTimes(1);
     expect(onAutomationEvent).toHaveBeenCalledWith(event);

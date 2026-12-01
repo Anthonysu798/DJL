@@ -33,6 +33,9 @@ import {
   AutomationRunNowInput,
   AutomationStreamEvent,
   AutomationUpdateInput,
+  AutomationWebhookDisableInput,
+  AutomationWebhookEnableInput,
+  AutomationWebhookStatusInput,
 } from "./automation";
 import {
   EmptyServersInput,
@@ -481,6 +484,9 @@ export const WS_METHODS = {
   automationCancelRun: "automation.cancelRun",
   automationMarkRunRead: "automation.markRunRead",
   automationArchiveRun: "automation.archiveRun",
+  automationWebhookEnable: "automation.webhook.enable",
+  automationWebhookDisable: "automation.webhook.disable",
+  automationWebhookStatus: "automation.webhook.status",
   subscribeAutomationEvents: "automation.subscribe",
 } as const;
 
@@ -786,6 +792,9 @@ const WebSocketRequestBody = Schema.Union([
   tagRequestBody(WS_METHODS.automationCancelRun, AutomationCancelRunInput),
   tagRequestBody(WS_METHODS.automationMarkRunRead, AutomationMarkRunReadInput),
   tagRequestBody(WS_METHODS.automationArchiveRun, AutomationArchiveRunInput),
+  tagRequestBody(WS_METHODS.automationWebhookEnable, AutomationWebhookEnableInput),
+  tagRequestBody(WS_METHODS.automationWebhookDisable, AutomationWebhookDisableInput),
+  tagRequestBody(WS_METHODS.automationWebhookStatus, AutomationWebhookStatusInput),
   tagRequestBody(WS_METHODS.subscribeAutomationEvents, Schema.Struct({})),
 ]);
 

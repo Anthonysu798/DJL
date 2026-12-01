@@ -5,6 +5,7 @@ import {
   AutomationCreateInput,
   AutomationDefinition,
   AutomationDeleteInput,
+  AutomationId,
   AutomationListInput,
   AutomationListResult,
   AutomationMarkRunReadInput,
@@ -13,10 +14,15 @@ import {
   AutomationRunNowResult,
   AutomationStreamEvent,
   AutomationUpdateInput,
+  AutomationWebhookDisableInput,
+  AutomationWebhookEnableInput,
+  AutomationWebhookEnableResult,
+  AutomationWebhookStatus,
+  AutomationWebhookStatusInput,
   ThreadId,
 } from "@djl/contracts";
 import { ServiceMap } from "effect";
-import type { Effect, Stream } from "effect";
+import type { Effect, Option, Stream } from "effect";
 
 import type { AutomationServiceError } from "../Errors.ts";
 
@@ -31,9 +37,27 @@ export interface AutomationServiceShape {
     input: AutomationUpdateInput,
   ) => Effect.Effect<AutomationDefinition, AutomationServiceError>;
   readonly delete: (input: AutomationDeleteInput) => Effect.Effect<void, AutomationServiceError>;
+  /**
+   * `externalInput` is text sent to the routine's link. It is appended to the prompt as data for
+   * this run only; the stored automation is unchanged.
+   */
   readonly runNow: (
-    input: AutomationRunNowInput,
+    input: AutomationRunNowInput & { readonly externalInput?: string },
   ) => Effect.Effect<AutomationRunNowResult, AutomationServiceError>;
+  /** Makes a new secret link (retiring any earlier one) and returns its token, once. */
+  readonly enableWebhook: (
+    input: AutomationWebhookEnableInput,
+  ) => Effect.Effect<AutomationWebhookEnableResult, AutomationServiceError>;
+  readonly disableWebhook: (
+    input: AutomationWebhookDisableInput,
+  ) => Effect.Effect<void, AutomationServiceError>;
+  readonly webhookStatus: (
+    input: AutomationWebhookStatusInput,
+  ) => Effect.Effect<AutomationWebhookStatus, AutomationServiceError>;
+  /** The live automation a link token belongs to, if any. */
+  readonly resolveWebhookToken: (
+    token: string,
+  ) => Effect.Effect<Option.Option<AutomationId>, AutomationServiceError>;
   readonly cancelRun: (
     input: AutomationCancelRunInput,
   ) => Effect.Effect<AutomationCancelRunResult, AutomationServiceError>;

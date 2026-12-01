@@ -332,6 +332,36 @@ export const AutomationRunNowInput = Schema.Struct({
 });
 export type AutomationRunNowInput = typeof AutomationRunNowInput.Type;
 
+// Webhook trigger (spec D14): a secret link that runs the automation now with the text it is sent.
+// The person must acknowledge that outside text will drive the routine before a link is made.
+export const AutomationWebhookEnableInput = Schema.Struct({
+  id: AutomationId,
+  acknowledgeOutsideInput: Schema.Literal(true),
+});
+export type AutomationWebhookEnableInput = typeof AutomationWebhookEnableInput.Type;
+
+/** Returned once. `url` is the server path; the token is never shown again. */
+export const AutomationWebhookEnableResult = Schema.Struct({
+  url: TrimmedNonEmptyString,
+  token: TrimmedNonEmptyString,
+});
+export type AutomationWebhookEnableResult = typeof AutomationWebhookEnableResult.Type;
+
+export const AutomationWebhookDisableInput = Schema.Struct({
+  id: AutomationId,
+});
+export type AutomationWebhookDisableInput = typeof AutomationWebhookDisableInput.Type;
+
+export const AutomationWebhookStatusInput = Schema.Struct({
+  id: AutomationId,
+});
+export type AutomationWebhookStatusInput = typeof AutomationWebhookStatusInput.Type;
+
+export const AutomationWebhookStatus = Schema.Struct({
+  enabled: Schema.Boolean,
+});
+export type AutomationWebhookStatus = typeof AutomationWebhookStatus.Type;
+
 export const AutomationCancelRunInput = Schema.Struct({
   runId: AutomationRunId,
 });

@@ -42,6 +42,13 @@ import {
   normalizeAutomationCompletionReason,
 } from "../runResult.ts";
 import {
+  WEBHOOK_ROUTE_PREFIX,
+  hashWebhookToken,
+  newWebhookToken,
+  webhookHashesMatch,
+  wrapExternalInput,
+} from "../automationWebhooks.ts";
+import {
   computeAutomationScheduleSpacingSeconds,
   computeNextAutomationRunAt,
   computeNextAutomationRunAtAfter,
@@ -2120,7 +2127,59 @@ export const AutomationServiceLive = Layer.effect(
         yield* automationRepository
           .incrementDefinitionIterationCount({ id: runnableDefinition.id, now })
           .pipe(Effect.mapError(toServiceError("Failed to update automation iteration count.")));
-        return yield* dispatchRun(runnableDefinition, run, now);
+        const externalInput = input.externalInput;
+        return yield* dispatchRun(
+          externalInput === undefined
+            ? runnableDefinition
+            : {
+                ...runnableDefinition,
+                prompt: wrapExternalInput(runnableDefinition.prompt, externalInput),
+              },
+          run,
+          now,
+        );
+      });
+
+    const enableWebhook: AutomationServiceShape["enableWebhook"] = (input) =>
+      Effect.gen(function* () {
+        yield* requireDefinition(input.id);
+        const token = newWebhookToken();
+        yield* automationRepository
+          .setWebhook({
+            automationId: input.id,
+            tokenHash: hashWebhookToken(token),
+            createdAt: isoNow(),
+          })
+          .pipe(Effect.mapError(toServiceError("Failed to turn on the routine's link.")));
+        return { url: `${WEBHOOK_ROUTE_PREFIX}${token}`, token };
+      });
+
+    const disableWebhook: AutomationServiceShape["disableWebhook"] = (input) =>
+      automationRepository
+        .deleteWebhook({ automationId: input.id })
+        .pipe(Effect.mapError(toServiceError("Failed to turn off the routine's link.")));
+
+    const webhookStatus: AutomationServiceShape["webhookStatus"] = (input) =>
+      automationRepository.hasWebhook({ automationId: input.id }).pipe(
+        Effect.map((enabled) => ({ enabled })),
+        Effect.mapError(toServiceError("Failed to load the routine's link.")),
+      );
+
+    const resolveWebhookToken: AutomationServiceShape["resolveWebhookToken"] = (token) =>
+      Effect.gen(function* () {
+        const tokenHash = hashWebhookToken(token);
+        const webhook = yield* automationRepository
+          .findWebhookByTokenHash({ tokenHash })
+          .pipe(Effect.mapError(toServiceError("Failed to look up the routine's link.")));
+        if (Option.isNone(webhook) || !webhookHashesMatch(webhook.value.tokenHash, tokenHash)) {
+          return Option.none();
+        }
+        const definition = yield* automationRepository
+          .getDefinitionById({ id: webhook.value.automationId })
+          .pipe(Effect.mapError(toServiceError("Failed to load automation.")));
+        return Option.isSome(definition) && !definition.value.archivedAt
+          ? Option.some(definition.value.id)
+          : Option.none();
       });
 
     const cancelRun: AutomationServiceShape["cancelRun"] = (input) =>
@@ -2326,6 +2385,10 @@ export const AutomationServiceLive = Layer.effect(
       update,
       delete: deleteAutomation,
       runNow,
+      enableWebhook,
+      disableWebhook,
+      webhookStatus,
+      resolveWebhookToken,
       cancelRun,
       markRunRead,
       archiveRun,

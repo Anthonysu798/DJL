@@ -19,6 +19,7 @@ import {
 } from "@djl/contracts";
 import { Duration, Effect, Layer, Option, Stream } from "effect";
 import { TestClock } from "effect/testing";
+import * as SqlClient from "effect/unstable/sql/SqlClient";
 
 import {
   GitCore,
@@ -38,6 +39,7 @@ import { AutomationRepository } from "../../persistence/Services/AutomationRepos
 import { ProjectionTurnRepository } from "../../persistence/Services/ProjectionTurns.ts";
 import { ServerSettingsService } from "../../serverSettings.ts";
 import { AutomationService, type AutomationServiceShape } from "../Services/AutomationService.ts";
+import { hashWebhookToken, wrapExternalInput } from "../automationWebhooks.ts";
 import { AutomationServiceLive } from "./AutomationService.ts";
 
 const now = "2026-06-16T10:00:00.000Z";
@@ -3705,6 +3707,118 @@ layer("AutomationService", (it) => {
       assert.strictEqual(first.run.status, "running");
       assert.strictEqual(second.run.status, "running");
       assert.notStrictEqual(first.run.id, second.run.id);
+    }),
+  );
+
+  it.effect("turning on a link returns its token once and stores only the hash", () =>
+    Effect.gen(function* () {
+      resetHarness();
+      const service = yield* AutomationService;
+      const sql = yield* SqlClient.SqlClient;
+      const created = yield* service.create(createInput("local"));
+
+      assert.deepStrictEqual(yield* service.webhookStatus({ id: created.id }), { enabled: false });
+      const enabled = yield* service.enableWebhook({
+        id: created.id,
+        acknowledgeOutsideInput: true,
+      });
+
+      assert.strictEqual(enabled.url, `/hooks/automation/${enabled.token}`);
+      assert.deepStrictEqual(yield* service.webhookStatus({ id: created.id }), { enabled: true });
+      const rows = yield* sql<{ readonly tokenHash: string }>`
+        SELECT token_hash AS "tokenHash" FROM automation_webhooks
+        WHERE automation_id = ${created.id}
+      `;
+      assert.deepStrictEqual(rows, [{ tokenHash: hashWebhookToken(enabled.token) }]);
+      assert.deepStrictEqual(
+        yield* service.resolveWebhookToken(enabled.token),
+        Option.some(created.id),
+      );
+      assert.deepStrictEqual(yield* service.resolveWebhookToken("not-a-token"), Option.none());
+    }),
+  );
+
+  it.effect("making a new link retires the old one", () =>
+    Effect.gen(function* () {
+      resetHarness();
+      const service = yield* AutomationService;
+      const created = yield* service.create(createInput("local"));
+      const first = yield* service.enableWebhook({ id: created.id, acknowledgeOutsideInput: true });
+      const second = yield* service.enableWebhook({
+        id: created.id,
+        acknowledgeOutsideInput: true,
+      });
+
+      assert.notStrictEqual(first.token, second.token);
+      assert.deepStrictEqual(yield* service.resolveWebhookToken(first.token), Option.none());
+      assert.deepStrictEqual(
+        yield* service.resolveWebhookToken(second.token),
+        Option.some(created.id),
+      );
+    }),
+  );
+
+  it.effect("disable removes the hook", () =>
+    Effect.gen(function* () {
+      resetHarness();
+      const service = yield* AutomationService;
+      const created = yield* service.create(createInput("local"));
+      const { token } = yield* service.enableWebhook({
+        id: created.id,
+        acknowledgeOutsideInput: true,
+      });
+
+      yield* service.disableWebhook({ id: created.id });
+
+      assert.deepStrictEqual(yield* service.webhookStatus({ id: created.id }), { enabled: false });
+      assert.deepStrictEqual(yield* service.resolveWebhookToken(token), Option.none());
+    }),
+  );
+
+  it.effect("deleting an automation deletes its webhook row", () =>
+    Effect.gen(function* () {
+      resetHarness();
+      const service = yield* AutomationService;
+      const sql = yield* SqlClient.SqlClient;
+      const created = yield* service.create(createInput("local"));
+      const { token } = yield* service.enableWebhook({
+        id: created.id,
+        acknowledgeOutsideInput: true,
+      });
+
+      yield* service.delete({ id: created.id });
+
+      const rows = yield* sql`
+        SELECT 1 FROM automation_webhooks WHERE automation_id = ${created.id}
+      `;
+      assert.strictEqual(rows.length, 0);
+      assert.deepStrictEqual(yield* service.resolveWebhookToken(token), Option.none());
+      const enableAfterDelete = yield* Effect.exit(
+        service.enableWebhook({ id: created.id, acknowledgeOutsideInput: true }),
+      );
+      assert.strictEqual(enableAfterDelete._tag, "Failure");
+    }),
+  );
+
+  it.effect("runs with outside input wrapped as data, for that run only", () =>
+    Effect.gen(function* () {
+      resetHarness();
+      const service = yield* AutomationService;
+      const created = yield* service.create(createInput("local"));
+
+      yield* service.runNow({ automationId: created.id, externalInput: "build failed" });
+
+      const turnStart = dispatchedCommands.find((command) => command.type === "thread.turn.start");
+      if (turnStart?.type !== "thread.turn.start") {
+        return assert.fail("Expected a thread.turn.start command.");
+      }
+      assert.strictEqual(
+        turnStart.message.text,
+        wrapExternalInput("Check stale dependencies.", "build failed"),
+      );
+      const listed = yield* service.list({ projectId });
+      const stored = listed.definitions.find((definition) => definition.id === created.id);
+      assert.strictEqual(stored?.prompt, "Check stale dependencies.");
     }),
   );
 });

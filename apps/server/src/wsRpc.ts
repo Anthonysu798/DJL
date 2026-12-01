@@ -2442,6 +2442,15 @@ export const makeWsRpcLayer = () =>
           rpcEffect(automationService.markRunRead(input), "Failed to update automation run"),
         [WS_METHODS.automationArchiveRun]: (input) =>
           rpcEffect(automationService.archiveRun(input), "Failed to update automation run"),
+        [WS_METHODS.automationWebhookEnable]: (input) =>
+          rpcEffect(automationService.enableWebhook(input), "Failed to turn on the routine's link"),
+        [WS_METHODS.automationWebhookDisable]: (input) =>
+          rpcEffect(
+            automationService.disableWebhook(input),
+            "Failed to turn off the routine's link",
+          ),
+        [WS_METHODS.automationWebhookStatus]: (input) =>
+          rpcEffect(automationService.webhookStatus(input), "Failed to load the routine's link"),
         [WS_METHODS.subscribeAutomationEvents]: () =>
           Stream.merge(
             Stream.fromEffect(

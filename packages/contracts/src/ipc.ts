@@ -91,6 +91,11 @@ import type {
   AutomationRunNowResult,
   AutomationStreamEvent,
   AutomationUpdateInput,
+  AutomationWebhookDisableInput,
+  AutomationWebhookEnableInput,
+  AutomationWebhookEnableResult,
+  AutomationWebhookStatus,
+  AutomationWebhookStatusInput,
 } from "./automation";
 import type { AppLocale, AppLocalePreference } from "./locale";
 import type {
@@ -1229,6 +1234,9 @@ export interface NativeApi {
     cancelRun: (input: AutomationCancelRunInput) => Promise<AutomationCancelRunResult>;
     markRunRead: (input: AutomationMarkRunReadInput) => Promise<AutomationRunActionResult>;
     archiveRun: (input: AutomationArchiveRunInput) => Promise<AutomationRunActionResult>;
+    webhookEnable: (input: AutomationWebhookEnableInput) => Promise<AutomationWebhookEnableResult>;
+    webhookDisable: (input: AutomationWebhookDisableInput) => Promise<void>;
+    webhookStatus: (input: AutomationWebhookStatusInput) => Promise<AutomationWebhookStatus>;
     onEvent: (callback: (event: AutomationStreamEvent) => void) => () => void;
   };
   browser: {

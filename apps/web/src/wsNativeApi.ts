@@ -1061,6 +1061,9 @@ export function createWsNativeApi(): NativeApi {
       cancelRun: (input) => transport.request(WS_METHODS.automationCancelRun, input),
       markRunRead: (input) => transport.request(WS_METHODS.automationMarkRunRead, input),
       archiveRun: (input) => transport.request(WS_METHODS.automationArchiveRun, input),
+      webhookEnable: (input) => transport.request(WS_METHODS.automationWebhookEnable, input),
+      webhookDisable: (input) => transport.request(WS_METHODS.automationWebhookDisable, input),
+      webhookStatus: (input) => transport.request(WS_METHODS.automationWebhookStatus, input),
       onEvent: (callback) => {
         automationEventListeners.add(callback);
         return () => {

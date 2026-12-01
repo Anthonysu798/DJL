@@ -12,7 +12,7 @@ type Definition = AutomationCreateInput & {
   nextRunAt: string | null;
   createdAt: string;
 };
-const state = vi.hoisted(() => ({ definitions: [] as Definition[] }));
+const state = vi.hoisted(() => ({ definitions: [] as Definition[], hooks: new Set<string>() }));
 const api = vi.hoisted(() => ({
   automation: {
     list: vi.fn(async () => ({ definitions: state.definitions, runs: [] })),
@@ -38,6 +38,17 @@ const api = vi.hoisted(() => ({
       state.definitions = state.definitions.filter((entry) => entry.id !== input.id);
     }),
     runNow: vi.fn(async () => ({ run: { threadId: null } })),
+    webhookStatus: vi.fn(async (input: { id: string }) => ({
+      enabled: state.hooks.has(input.id),
+    })),
+    webhookEnable: vi.fn(async (input: { id: string }) => {
+      const token = `token-${state.hooks.size + 1}`;
+      state.hooks.add(input.id);
+      return { url: `/hooks/automation/${token}`, token };
+    }),
+    webhookDisable: vi.fn(async (input: { id: string }) => {
+      state.hooks.delete(input.id);
+    }),
   },
   orchestration: { dispatchCommand: vi.fn(async () => ({ sequence: 1 })) },
 }));
@@ -91,10 +102,15 @@ const renderSection = (bot: Bot = scout) =>
   );
 
 const FULL_ACCESS = "Scheduled full-access runs can make changes without per-step approval.";
+const LINK_WARNING =
+  "Anyone with this link can start this routine and send it text. The text is treated as data, but the routine still runs with its permissions.";
+const LINK_FULL_ACCESS =
+  "This routine runs with full access, so a call to the link can make changes without asking.";
 
 afterEach(async () => {
   await cleanup();
   state.definitions = [];
+  state.hooks.clear();
   for (const group of [api.automation, api.orchestration]) {
     for (const fn of Object.values(group)) fn.mockClear();
   }
@@ -177,5 +193,50 @@ describe("BotRoutinesSection", () => {
       runtimeMode: "full-access",
       acknowledgedRisks: ["full-access"],
     });
+  });
+
+  it("Run from a link: warning, confirm, the link once, then only a new one", async () => {
+    state.definitions = [existing(1)];
+    await renderSection();
+    await page.getByRole("button", { name: "Run Routine 1 from a link" }).click();
+
+    // Nothing is made until the person reads the warning and confirms.
+    await expect.element(page.getByText(LINK_WARNING)).toBeVisible();
+    expect(page.getByText(LINK_FULL_ACCESS).elements()).toHaveLength(0);
+    expect(api.automation.webhookEnable).not.toHaveBeenCalled();
+    await page.getByRole("button", { name: "Turn on link" }).click();
+    await vi.waitFor(() =>
+      expect(api.automation.webhookEnable).toHaveBeenCalledWith({
+        id: "old-1",
+        acknowledgeOutsideInput: true,
+      }),
+    );
+
+    const link = page.getByRole("textbox", { name: "Link", exact: true });
+    await expect.element(link).toHaveValue(`${window.location.origin}/hooks/automation/token-1`);
+    await expect.element(page.getByRole("button", { name: "Copy" })).toBeVisible();
+
+    // Closed and reopened, the link can't be shown again; only a new one can be made.
+    await page.getByRole("button", { name: "Done" }).click();
+    await page.getByRole("button", { name: "Run Routine 1 from a link" }).click();
+    await expect.element(page.getByRole("button", { name: "Make a new link" })).toBeVisible();
+    expect(page.getByRole("textbox", { name: "Link", exact: true }).elements()).toHaveLength(0);
+    await page.getByRole("button", { name: "Make a new link" }).click();
+    await expect
+      .element(page.getByRole("textbox", { name: "Link", exact: true }))
+      .toHaveValue(`${window.location.origin}/hooks/automation/token-2`);
+
+    await page.getByRole("button", { name: "Turn off" }).click();
+    await vi.waitFor(() =>
+      expect(api.automation.webhookDisable).toHaveBeenCalledWith({ id: "old-1" }),
+    );
+    await expect.element(page.getByRole("button", { name: "Turn on link" })).toBeVisible();
+  });
+
+  it("a full-access routine's link warning says so", async () => {
+    state.definitions = [{ ...existing(1), runtimeMode: "full-access" }];
+    await renderSection();
+    await page.getByRole("button", { name: "Run Routine 1 from a link" }).click();
+    await expect.element(page.getByText(LINK_FULL_ACCESS)).toBeVisible();
   });
 });

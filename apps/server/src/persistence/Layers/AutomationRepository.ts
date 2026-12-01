@@ -1,5 +1,6 @@
 import {
   AutomationCompletionPolicy,
+  AutomationId,
   AutomationDefinition,
   AutomationPermissionSnapshot,
   AutomationRun,
@@ -1121,10 +1122,18 @@ const makeAutomationRepository = Effect.gen(function* () {
       Effect.mapError(toPersistenceSqlError("AutomationRepository.setDefinitionNextRunAt:update")),
     );
 
+  // A deleted automation's link stops working with it.
   const archiveDefinition: AutomationRepositoryShape["archiveDefinition"] = (input) =>
-    archiveDefinitionRow(input).pipe(
-      Effect.mapError(toPersistenceSqlError("AutomationRepository.archiveDefinition:query")),
-    );
+    sql
+      .withTransaction(
+        archiveDefinitionRow(input).pipe(
+          Effect.andThen(sql`DELETE FROM automation_webhooks WHERE automation_id = ${input.id}`),
+        ),
+      )
+      .pipe(
+        Effect.asVoid,
+        Effect.mapError(toPersistenceSqlError("AutomationRepository.archiveDefinition:query")),
+      );
 
   const list: AutomationRepositoryShape["list"] = (input = {}) => {
     const normalized = {
@@ -1440,6 +1449,48 @@ const makeAutomationRepository = Effect.gen(function* () {
       Effect.map((rows) => rows.length > 0),
     );
 
+  const setWebhook: AutomationRepositoryShape["setWebhook"] = (input) =>
+    sql`
+      INSERT INTO automation_webhooks (automation_id, token_hash, created_at)
+      VALUES (${input.automationId}, ${input.tokenHash}, ${input.createdAt})
+      ON CONFLICT (automation_id) DO UPDATE SET
+        token_hash = excluded.token_hash,
+        created_at = excluded.created_at
+    `.pipe(
+      Effect.asVoid,
+      Effect.mapError(toPersistenceSqlError("AutomationRepository.setWebhook:query")),
+    );
+
+  const deleteWebhook: AutomationRepositoryShape["deleteWebhook"] = (input) =>
+    sql`DELETE FROM automation_webhooks WHERE automation_id = ${input.automationId}`.pipe(
+      Effect.asVoid,
+      Effect.mapError(toPersistenceSqlError("AutomationRepository.deleteWebhook:query")),
+    );
+
+  const hasWebhook: AutomationRepositoryShape["hasWebhook"] = (input) =>
+    sql`SELECT 1 FROM automation_webhooks WHERE automation_id = ${input.automationId}`.pipe(
+      Effect.map((rows) => rows.length > 0),
+      Effect.mapError(toPersistenceSqlError("AutomationRepository.hasWebhook:query")),
+    );
+
+  const findWebhookByTokenHash: AutomationRepositoryShape["findWebhookByTokenHash"] = (input) =>
+    sql<{ readonly automationId: string; readonly tokenHash: string }>`
+      SELECT automation_id AS "automationId", token_hash AS "tokenHash"
+      FROM automation_webhooks
+      WHERE token_hash = ${input.tokenHash}
+    `.pipe(
+      Effect.map((rows) => {
+        const row = rows[0];
+        return row
+          ? Option.some({
+              automationId: AutomationId.makeUnsafe(row.automationId),
+              tokenHash: row.tokenHash,
+            })
+          : Option.none();
+      }),
+      Effect.mapError(toPersistenceSqlError("AutomationRepository.findWebhookByTokenHash:query")),
+    );
+
   return {
     createDefinition,
     saveDefinition,
@@ -1474,6 +1525,10 @@ const makeAutomationRepository = Effect.gen(function* () {
     incrementDefinitionIterationCount,
     restartDefinitionLoop,
     tryAcquireSchedulerLease,
+    setWebhook,
+    deleteWebhook,
+    hasWebhook,
+    findWebhookByTokenHash,
   } satisfies AutomationRepositoryShape;
 });
 

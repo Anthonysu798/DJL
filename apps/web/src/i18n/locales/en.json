@@ -5653,7 +5653,24 @@
         "tidy": "Tidy memory every night",
         "tidyHint": "At 3:00 {{name}} merges duplicates and drops stale lines. It never adds new facts.",
         "tidyName": "Tidy memory",
-        "tidyFailed": "Couldn't change the nightly tidy-up. Try again."
+        "tidyFailed": "Couldn't change the nightly tidy-up. Try again.",
+        "link": {
+          "title": "Run from a link",
+          "openLabel": "Run {{name}} from a link",
+          "body": "Send a POST request to a secret link to start this routine now. The request body reaches the routine as text, up to 16 KB.",
+          "warning": "Anyone with this link can start this routine and send it text. The text is treated as data, but the routine still runs with its permissions.",
+          "fullAccess": "This routine runs with full access, so a call to the link can make changes without asking.",
+          "localOnly": "In the desktop app, the link works only on this computer (127.0.0.1).",
+          "turnOn": "Turn on link",
+          "urlLabel": "Link",
+          "copied": "Copied",
+          "onceHint": "Copy it now. For safety, this link can't be shown again.",
+          "onHint": "This routine has a link. For safety, it can't be shown again. If you lost it, make a new one; the old link then stops working.",
+          "makeNew": "Make a new link",
+          "turnOff": "Turn off",
+          "done": "Done",
+          "failed": "Couldn't change the link. Check that DJL is running and try again."
+        }
       }
     }
   },

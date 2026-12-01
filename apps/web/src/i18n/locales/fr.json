@@ -5653,7 +5653,24 @@
         "tidy": "Ranger la mémoire chaque nuit",
         "tidyHint": "À 3:00, {{name}} fusionne les doublons et retire les lignes périmées. Il n'ajoute jamais de nouveaux faits.",
         "tidyName": "Ranger la mémoire",
-        "tidyFailed": "Impossible de modifier le rangement nocturne. Réessayez."
+        "tidyFailed": "Impossible de modifier le rangement nocturne. Réessayez.",
+        "link": {
+          "title": "Lancer depuis un lien",
+          "openLabel": "Lancer {{name}} depuis un lien",
+          "body": "Envoyez une requête POST à un lien secret pour lancer cette routine maintenant. Le corps de la requête parvient à la routine sous forme de texte, jusqu'à 16 Ko.",
+          "warning": "Toute personne qui a ce lien peut lancer cette routine et lui envoyer du texte. Le texte est traité comme des données, mais la routine s'exécute quand même avec ses autorisations.",
+          "fullAccess": "Cette routine s'exécute avec un accès complet : un appel au lien peut donc faire des modifications sans demander.",
+          "localOnly": "Dans l'app de bureau, le lien ne fonctionne que sur cet ordinateur (127.0.0.1).",
+          "turnOn": "Activer le lien",
+          "urlLabel": "Lien",
+          "copied": "Copié",
+          "onceHint": "Copiez-le maintenant. Par sécurité, ce lien ne pourra plus être affiché.",
+          "onHint": "Cette routine a un lien. Par sécurité, il ne peut plus être affiché. Si vous l'avez perdu, créez-en un nouveau ; l'ancien lien cessera alors de fonctionner.",
+          "makeNew": "Créer un nouveau lien",
+          "turnOff": "Désactiver",
+          "done": "Terminé",
+          "failed": "Impossible de modifier le lien. Vérifiez que DJL est ouvert, puis réessayez."
+        }
       }
     }
   },

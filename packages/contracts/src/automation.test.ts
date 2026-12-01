@@ -10,6 +10,7 @@ import {
   AutomationSchedule,
   AutomationRunStatus,
   AutomationStreamEvent,
+  AutomationWebhookEnableInput,
   DEFAULT_AUTOMATION_RUNTIME_MODE,
   DEFAULT_AUTOMATION_STOP_CONFIDENCE_THRESHOLD,
 } from "./automation";
@@ -289,5 +290,24 @@ it.effect("accepts automation stream run updates", () =>
     });
 
     assert.strictEqual(parsed.type, "run-upserted");
+  }),
+);
+
+it.effect("turning on a routine's link needs the outside-input acknowledgement", () =>
+  Effect.gen(function* () {
+    const parsed = yield* decode(AutomationWebhookEnableInput, {
+      id: "automation-1",
+      acknowledgeOutsideInput: true,
+    });
+    assert.strictEqual(parsed.acknowledgeOutsideInput, true);
+
+    const missing = yield* Effect.exit(
+      decode(AutomationWebhookEnableInput, { id: "automation-1" }),
+    );
+    assert.strictEqual(missing._tag, "Failure");
+    const declined = yield* Effect.exit(
+      decode(AutomationWebhookEnableInput, { id: "automation-1", acknowledgeOutsideInput: false }),
+    );
+    assert.strictEqual(declined._tag, "Failure");
   }),
 );
