@@ -123,6 +123,7 @@ import {
 import { collectMacUpdateDiagnostics } from "./macUpdateDiagnostics";
 import { hasLiveMainWindow, openInitialBackendWindow } from "./initialBackendWindowOpen";
 import { createWindowRevealGate, RENDERER_READY_CHANNEL } from "./windowReveal";
+import { createMicrophoneAccessCache } from "./microphoneAccess";
 import {
   createStartupTimeline,
   parseRendererStartupMark,
@@ -324,8 +325,11 @@ function markStartup(name: string, atEpochMs?: number): void {
 }
 
 const shellEnvironmentAbort = new AbortController();
+let shellEnvironmentSettled = false;
 const shellEnvironmentReady = syncShellEnvironment(process.env, {
   signal: shellEnvironmentAbort.signal,
+}).finally(() => {
+  shellEnvironmentSettled = true;
 });
 
 const PICK_FOLDER_CHANNEL = "desktop:pick-folder";
@@ -4862,11 +4866,13 @@ function configureMediaPermissions(): void {
     return;
   }
 
+  const microphoneAccess = createMicrophoneAccessCache(
+    () => systemPreferences.getMediaAccessStatus("microphone") === "granted",
+  );
+
   defaultSession.setPermissionCheckHandler((_webContents, permission) => {
     if (permission === "media") {
-      return process.platform === "darwin"
-        ? systemPreferences.getMediaAccessStatus("microphone") === "granted"
-        : false;
+      return process.platform === "darwin" ? microphoneAccess.isGranted() : false;
     }
     return false;
   });
@@ -4886,12 +4892,19 @@ function configureMediaPermissions(): void {
 
     if (process.platform === "darwin") {
       const status = systemPreferences.getMediaAccessStatus("microphone");
+      microphoneAccess.set(status === "granted");
       if (status === "granted") {
         callback(true);
         return;
       }
 
-      void systemPreferences.askForMediaAccess("microphone").then(callback, () => callback(false));
+      void systemPreferences.askForMediaAccess("microphone").then(
+        (granted) => {
+          microphoneAccess.set(granted);
+          callback(granted);
+        },
+        () => callback(false),
+      );
       return;
     }
 
@@ -4949,7 +4962,11 @@ async function bootstrap(): Promise<void> {
   initializeRemoteReachability();
   registerIpcHandlers();
   writeDesktopLogHeader("bootstrap ipc handlers registered");
-  ensureInitialBackendWindowOpen(backendHttpUrl);
+  // The backend takes longest to become ready and building the window blocks this process, so
+  // start the backend first when its shell environment is already known: always on Windows and
+  // Linux, and on macOS when the login shell is quick. Otherwise open the window now.
+  const startBackendFirst = shellEnvironmentSettled;
+  if (!startBackendFirst) ensureInitialBackendWindowOpen(backendHttpUrl);
 
   // The renderer can paint while login-shell startup runs. Provider processes
   // still inherit the complete shell environment, including PATH and SSH agents.
@@ -4971,6 +4988,7 @@ async function bootstrap(): Promise<void> {
   loadAgentLinks();
   startBackend();
   writeDesktopLogHeader("bootstrap backend start requested");
+  if (startBackendFirst) ensureInitialBackendWindowOpen(backendHttpUrl);
 }
 
 app.on("before-quit", (event) => {
