@@ -1538,7 +1538,10 @@
     "voice": {
       "answerQuestionsFirst": "Répondez aux questions du plan avant d'enregistrer une note vocale.",
       "cancel": "Annuler la note vocale",
+      "microphoneBlocked": "DJL n'est pas autorisé à utiliser le micro. Activez DJL dans les réglages de confidentialité du système, section Micro, puis réessayez.",
+      "microphoneBlockedTitle": "L'accès au micro est désactivé",
       "noAudio": "Aucun son n'a été capturé.",
+      "openMicrophoneSettings": "Ouvrir les réglages",
       "record": "Enregistrement de la note vocale",
       "refreshStatus": "Actualisation du statut",
       "send": "Envoyer une note vocale",
