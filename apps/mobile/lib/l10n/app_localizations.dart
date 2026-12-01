@@ -10209,29 +10209,11 @@ abstract class AppLocalizations {
   /// **'AI'**
   String get botsAi;
 
-  /// No description provided for @botsChangeAi.
-  ///
-  /// In en, this message translates to:
-  /// **'Change AI'**
-  String get botsChangeAi;
-
   /// No description provided for @botsNoModel.
   ///
   /// In en, this message translates to:
   /// **'Not set'**
   String get botsNoModel;
-
-  /// No description provided for @botsThinking.
-  ///
-  /// In en, this message translates to:
-  /// **'Thinking'**
-  String get botsThinking;
-
-  /// No description provided for @botsThinkingHint.
-  ///
-  /// In en, this message translates to:
-  /// **'More thinking is slower but better for hard problems.'**
-  String get botsThinkingHint;
 
   /// No description provided for @botsBehavior.
   ///

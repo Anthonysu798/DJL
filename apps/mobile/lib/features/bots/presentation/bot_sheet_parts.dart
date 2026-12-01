@@ -251,7 +251,12 @@ class BotLinkRow extends StatelessWidget {
                   child: _Label(title: title, value: value),
                 )
               else
-                Flexible(
+                // As wide as its words (to 40% of the screen): the value gets
+                // the rest of the row.
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.sizeOf(context).width * .4,
+                  ),
                   child: _Label(title: title, value: value),
                 ),
               if (trailing != null) ...[
@@ -300,91 +305,6 @@ class _RowIcon extends StatelessWidget {
       child: Icon(icon, size: 20, color: DjlColors.of(context).ink),
     ),
   );
-}
-
-/// A row of pills for a small choice, the chosen one filled with ink. It
-/// scrolls sideways when the choices do not fit.
-class BotSegmented<T> extends StatelessWidget {
-  const BotSegmented({
-    super.key,
-    required this.options,
-    required this.selected,
-    required this.label,
-    required this.onSelected,
-    this.keyPrefix,
-  });
-  final List<T> options;
-  final T? selected;
-  final String Function(T) label;
-  final ValueChanged<T>? onSelected;
-  final String? keyPrefix;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = DjlColors.of(context);
-    final duration = DjlMotion.of(context, DjlMotion.fast);
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: DecoratedBox(
-        decoration: ShapeDecoration(
-          color: botIsLight(context)
-              ? colors.surface
-              : colors.surfaceSunken.withValues(alpha: .7),
-          shape: StadiumBorder(side: botOutline(context)),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(3),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final option in options)
-                Semantics(
-                  button: true,
-                  selected: option == selected,
-                  child: GestureDetector(
-                    key: keyPrefix == null
-                        ? null
-                        : Key('$keyPrefix.${label(option)}'),
-                    behavior: HitTestBehavior.opaque,
-                    onTap: onSelected == null || option == selected
-                        ? null
-                        : () {
-                            DjlHaptics.selection();
-                            onSelected!(option);
-                          },
-                    child: AnimatedContainer(
-                      duration: duration,
-                      curve: DjlMotion.curve,
-                      constraints: const BoxConstraints(minHeight: 36),
-                      alignment: Alignment.center,
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      decoration: ShapeDecoration(
-                        color: option == selected
-                            ? colors.ink
-                            : colors.ink.withValues(alpha: 0),
-                        shape: const StadiumBorder(),
-                      ),
-                      child: Text(
-                        label(option),
-                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: option == selected
-                              ? colors.onInk
-                              : onSelected == null
-                              ? colors.inkFaint
-                              : colors.inkMuted,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 /// A tappable chip that shows a value (a time, a date), like iOS's.

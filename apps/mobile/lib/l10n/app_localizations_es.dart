@@ -6048,17 +6048,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get botsAi => 'IA';
 
   @override
-  String get botsChangeAi => 'Cambiar IA';
-
-  @override
   String get botsNoModel => 'Sin elegir';
-
-  @override
-  String get botsThinking => 'Razonamiento';
-
-  @override
-  String get botsThinkingHint =>
-      'Razonar más es más lento, pero mejor para problemas difíciles.';
 
   @override
   String get botsBehavior => 'Comportamiento';

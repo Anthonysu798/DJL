@@ -10,6 +10,7 @@ import '../data/bots_repository.dart';
 import 'bot_avatar.dart';
 import 'bot_sheet_parts.dart';
 import 'bots_controller.dart';
+import '../../desktop/presentation/desktop_runtime_labels.dart';
 
 /// A sheet with a grabber, a centred title and a round close button over a
 /// list of rows.
@@ -74,67 +75,61 @@ class _PickerRow extends StatelessWidget {
     required this.onTap,
     this.leading,
     this.subtitle,
-    this.selected = false,
   });
   final Widget? leading;
   final String title;
   final String? subtitle;
-  final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = DjlColors.of(context);
-    return Semantics(
-      selected: selected,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(DjlRadius.md),
-        onTap: () {
-          DjlHaptics.selection();
-          onTap();
-        },
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 52),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: DjlSpace.md,
-              vertical: DjlSpace.sm,
-            ),
-            child: Row(
-              children: [
-                if (leading != null) ...[
-                  leading!,
-                  const SizedBox(width: DjlSpace.md),
-                ],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
+    return InkWell(
+      borderRadius: BorderRadius.circular(DjlRadius.md),
+      onTap: () {
+        DjlHaptics.selection();
+        onTap();
+      },
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 52),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: DjlSpace.md,
+            vertical: DjlSpace.sm,
+          ),
+          child: Row(
+            children: [
+              if (leading != null) ...[
+                leading!,
+                const SizedBox(width: DjlSpace.md),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    if (subtitle != null && subtitle!.isNotEmpty)
                       Text(
-                        title,
+                        subtitle!,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          fontWeight: FontWeight.w500,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.inkMuted,
                         ),
                       ),
-                      if (subtitle != null && subtitle!.isNotEmpty)
-                        Text(
-                          subtitle!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colors.inkMuted,
-                          ),
-                        ),
-                    ],
-                  ),
+                  ],
                 ),
-                if (selected) Icon(DjlIcons.check, size: 20, color: colors.ink),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -170,66 +165,8 @@ Future<Bot?> showBotPicker(BuildContext context, BotsController controller) {
   );
 }
 
-/// The model's name as the picker shows it.
-String botModelName(RemoteJson model) =>
-    (model['displayName'] as String?) ?? (model['model'] as String? ?? '');
-
-/// Picks one of the computer's models, grouped by provider.
-Future<RemoteJson?> showBotModelPicker(
-  BuildContext context, {
-  required List<RemoteJson> models,
-  required BotModel? selected,
-}) {
-  final groups = <String, List<RemoteJson>>{};
-  for (final model in models) {
-    final provider =
-        (model['providerDisplayName'] as String?) ??
-        (model['djlProvider'] as String? ?? '');
-    (groups[provider] ??= []).add(model);
-  }
-  return showDjlSheet<RemoteJson>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: DjlColors.of(context).surface,
-    builder: (sheet) {
-      final colors = DjlColors.of(sheet);
-      return _PickerSheet(
-        title: sheet.l10n.botsChangeAi,
-        children: [
-          for (final MapEntry(key: provider, value: rows)
-              in groups.entries) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                DjlSpace.md,
-                DjlSpace.md,
-                DjlSpace.md,
-                DjlSpace.xs,
-              ),
-              child: Text(
-                provider,
-                style: Theme.of(sheet).textTheme.bodySmall?.copyWith(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: colors.inkMuted,
-                ),
-              ),
-            ),
-            for (final model in rows)
-              _PickerRow(
-                key: Key('bots.model.${model['id']}'),
-                title: botModelName(model),
-                selected:
-                    selected?.provider == model['djlProvider'] &&
-                    selected?.model == model['model'],
-                onTap: () => Navigator.pop(sheet, model),
-              ),
-          ],
-        ],
-      );
-    },
-  );
-}
+/// The model's name as the composer's model panel shows it.
+String botModelName(RemoteJson model) => desktopModelTitle(model);
 
 /// A full-screen editor for a bot's personality or memory. Returns the new
 /// text on Save, null when closed without saving.

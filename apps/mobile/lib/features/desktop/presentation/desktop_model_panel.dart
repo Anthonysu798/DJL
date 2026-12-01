@@ -9,7 +9,7 @@ import '../../../l10n/l10n.dart';
 import '../../pairing/data/pairing_repository.dart';
 import '../domain/desktop_effort_ladder.dart';
 import '../domain/desktop_model_order.dart';
-import 'desktop_controller.dart';
+import 'desktop_model_panel_source.dart';
 import 'desktop_effort_slider.dart';
 import 'desktop_runtime_labels.dart';
 
@@ -51,7 +51,7 @@ class DesktopModelPanel extends StatefulWidget {
     required this.controller,
     required this.isCurrent,
   });
-  final DesktopController controller;
+  final DesktopModelPanelSource controller;
   final bool Function() isCurrent;
 
   static const double width = 312, radius = 22;
@@ -427,7 +427,7 @@ class _DesktopModelPanelState extends State<DesktopModelPanel> {
     ),
   );
 
-  Widget _searchRow(DesktopController desktop, DjlColors colors) {
+  Widget _searchRow(DesktopModelPanelSource desktop, DjlColors colors) {
     final hasText = _search.text.isNotEmpty;
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 46),
@@ -566,7 +566,7 @@ class _DesktopModelPanelState extends State<DesktopModelPanel> {
   }
 
   Widget _list(
-    DesktopController desktop,
+    DesktopModelPanelSource desktop,
     List<RemoteJson> models,
     List<(String, List<RemoteJson>)> sections,
     bool searching,

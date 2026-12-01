@@ -5520,16 +5520,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get botsAi => 'AI 模型';
 
   @override
-  String get botsChangeAi => '更换 AI';
-
-  @override
   String get botsNoModel => '未设置';
-
-  @override
-  String get botsThinking => '思考程度';
-
-  @override
-  String get botsThinkingHint => '思考越多越慢，但更适合难题。';
 
   @override
   String get botsBehavior => '行为';
@@ -11267,16 +11258,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get botsAi => 'AI 模型';
 
   @override
-  String get botsChangeAi => '更換 AI';
-
-  @override
   String get botsNoModel => '未設定';
-
-  @override
-  String get botsThinking => '思考程度';
-
-  @override
-  String get botsThinkingHint => '思考越多越慢，但更適合難題。';
 
   @override
   String get botsBehavior => '行為';

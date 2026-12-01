@@ -5670,16 +5670,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get botsAi => 'AI モデル';
 
   @override
-  String get botsChangeAi => 'AI を変更';
-
-  @override
   String get botsNoModel => '未設定';
-
-  @override
-  String get botsThinking => '思考レベル';
-
-  @override
-  String get botsThinkingHint => '思考を増やすと遅くなりますが、難しい問題に強くなります。';
 
   @override
   String get botsBehavior => '動作';

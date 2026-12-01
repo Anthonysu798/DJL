@@ -25,6 +25,16 @@ class FakeBotsLink extends ChangeNotifier implements BotsLink {
     fakeModel('codex', 'Codex', 'gpt-5.5', 'GPT-5.5', ['medium', 'xhigh']),
   ];
 
+  @override
+  bool loadingModels = false;
+
+  /// How many times the AI picker asked for the catalog again.
+  int modelRefreshes = 0;
+  @override
+  Future<void> refreshModels() async {
+    modelRefreshes++;
+  }
+
   /// `djl/bots/get` answers, by bot id; made from [bots] when missing.
   final details = <String, RemoteJson>{};
   int _routines = 0;

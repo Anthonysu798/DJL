@@ -9,6 +9,7 @@ import 'desktop_runtime_labels.dart';
 import '../../../core/design/djl_icons.dart';
 import '../../../core/design/djl_tokens.dart';
 import '../../../l10n/l10n.dart';
+import 'desktop_model_panel_source.dart';
 
 class DesktopRuntimeControl extends StatelessWidget {
   const DesktopRuntimeControl({
@@ -56,7 +57,7 @@ class DesktopRuntimeControl extends StatelessWidget {
             alignment: DesktopComposerMenuAlignment.trailing,
             coverAnchor: true,
             builder: (_) => DesktopModelPanel(
-              controller: desktop,
+              controller: DesktopChatModelSource(desktop),
               // Not tied to the chip: focusing the search field collapses
               // the composer and unmounts it, but the chat is unchanged.
               isCurrent: () => owner() && page?.isActive == true,

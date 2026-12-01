@@ -14,6 +14,8 @@ import '../desktop_new_chat_draft_test.dart'
 import '../desktop_overview_test.dart' show showOverview;
 import 'bots_page_test.dart' show BotsTransport, botsTab, mountList;
 import 'fake_bots_link.dart';
+import 'package:djl_mobile/features/desktop/presentation/desktop_model_panel.dart';
+import 'package:djl_mobile/features/desktop/presentation/desktop_effort_slider.dart';
 
 /// Opens [botId]'s sheet from its card's ⋯ button.
 Future<void> openSheet(WidgetTester tester, String botId) async {
@@ -135,8 +137,8 @@ void main() {
       }
       expect(find.text('You are calm.\nYou answer briefly.'), findsOneWidget);
       expect(find.text('Likes tea.'), findsOneWidget);
-      expect(find.text('Opus'), findsOneWidget);
-      expect(find.byKey(const Key('bots.sheet.effort.High')), findsOneWidget);
+      // The AI row names the model and its thinking level.
+      expect(find.text('Opus · Low'), findsOneWidget);
       expect(find.text('1.0×'), findsOneWidget);
       expect(
         find.text(
@@ -238,41 +240,55 @@ void main() {
       expect(find.text('${rate.toStringAsFixed(1)}×'), findsOneWidget);
     });
 
-    testWidgets('the AI picker and thinking pills', (tester) async {
+    testWidgets('the AI row opens the composer model panel', (tester) async {
       final link = await mountSheet(tester);
       await tester.tap(find.byKey(const Key('bots.sheet.model')));
       await tester.pumpAndSettle();
-      // Grouped by provider.
-      expect(find.text('Claude'), findsOneWidget);
-      expect(find.text('Codex'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('bots.model.codex::gpt-5.5')));
-      await tester.pumpAndSettle();
-      expect(find.text('GPT-5.5'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('bots.sheet.effort.Extra High')));
+      // The same panel as the chat: provider tabs, list and effort slider.
+      expect(find.byType(DesktopModelPanel), findsOneWidget);
+      expect(find.byKey(const Key('runtime.effort.slider')), findsOneWidget);
+      // Sliding saves the bot's thinking level in place.
+      tester
+          .widget<DesktopEffortSlider>(
+            find.byKey(const Key('runtime.effort.slider')),
+          )
+          .onCommit('high');
       await tester.pumpAndSettle();
       expect(updates(link), [
         {
           'model': {
-            'provider': 'codex',
-            'model': 'gpt-5.5',
-            'effort': 'medium',
+            'provider': 'claude',
+            'model': 'claude-opus',
+            'effort': 'high',
           },
         },
-        {
-          'model': {'provider': 'codex', 'model': 'gpt-5.5', 'effort': 'xhigh'},
-        },
       ]);
-      // A model without thinking levels hides the pills.
-      await tester.tap(find.byKey(const Key('bots.sheet.model')));
+      // Picking a model closes the panel and saves it, keeping a level the
+      // new model has, else its default.
+      await tester.tap(find.byKey(const ValueKey('runtime.provider.Codex')));
       await tester.pumpAndSettle();
       await tester.tap(
-        find.byKey(const Key('bots.model.claude::claude-haiku')),
+        find.byKey(const ValueKey('runtime.model.codex::gpt-5.5')),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Thinking'), findsNothing);
+      expect(find.byType(DesktopModelPanel), findsNothing);
+      expect(updates(link).last, {
+        'model': {'provider': 'codex', 'model': 'gpt-5.5', 'effort': 'medium'},
+      });
+      expect(find.text('GPT-5.5 · Medium'), findsOneWidget);
+      // A model without thinking levels shows only its name.
+      await tester.tap(find.byKey(const Key('bots.sheet.model')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('runtime.provider.Claude')));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('runtime.model.claude::claude-haiku')),
+      );
+      await tester.pumpAndSettle();
       expect(updates(link).last, {
         'model': {'provider': 'claude', 'model': 'claude-haiku'},
       });
+      expect(find.text('Haiku'), findsOneWidget);
     });
 
     testWidgets('personality and memory open the editor', (tester) async {

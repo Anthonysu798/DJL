@@ -3122,10 +3122,7 @@
     }
   },
   "botsAi": "AI",
-  "botsChangeAi": "Change AI",
   "botsNoModel": "Not set",
-  "botsThinking": "Thinking",
-  "botsThinkingHint": "More thinking is slower but better for hard problems.",
   "botsBehavior": "Behavior",
   "botsAskBeforeActing": "Ask before acting",
   "botsAskBeforeActingHint": "{name} asks you before it changes files or runs commands. Applies to new chats and to its routines.",

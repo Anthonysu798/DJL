@@ -84,6 +84,12 @@ abstract interface class BotsLink implements Listenable {
   /// The computer's model catalog (`model/list`), for the bot's AI picker.
   List<RemoteJson> get models;
 
+  /// The model catalog is being fetched again.
+  bool get loadingModels;
+
+  /// Fetches the computer's model catalog again.
+  Future<void> refreshModels();
+
   /// Connected to a computer that serves bots.
   bool get online;
 
@@ -109,6 +115,10 @@ class DesktopBotsLink implements BotsLink {
   bool get settingsSupported => desktop.supportsBotSettings;
   @override
   List<RemoteJson> get models => desktop.models;
+  @override
+  bool get loadingModels => desktop.isLoadingModels;
+  @override
+  Future<void> refreshModels() => desktop.refreshModels();
   @override
   bool get online => desktop.state == 'connected' && desktop.supportsBots;
   @override

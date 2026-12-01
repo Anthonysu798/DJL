@@ -17,6 +17,9 @@ import 'bot_routines.dart';
 import 'bot_settings_controller.dart';
 import 'bot_sheet_parts.dart';
 import 'bots_controller.dart';
+import '../../desktop/presentation/desktop_composer_options_menu.dart';
+import '../../desktop/presentation/desktop_model_panel.dart';
+import 'bot_model_source.dart';
 
 /// What the person asked the bot sheet to do when it closed.
 enum BotSheetAction { chat, newChat }
@@ -165,15 +168,28 @@ class _BotSheetState extends State<BotSheet>
     }
   }
 
-  Future<void> _pickModel(BotDetails details) async {
-    final picked = await showBotModelPicker(
-      context,
-      models: settings.models,
-      selected: details.model,
+  /// The composer's model panel, anchored to the AI row: picking a model
+  /// saves it to the bot; the effort slider saves as it moves.
+  Future<void> _pickModel(BuildContext anchor, BotDetails details) async {
+    final id = await showDesktopComposerPopover<String>(
+      context: anchor,
+      alignment: DesktopComposerMenuAlignment.trailing,
+      allowBelow: true,
+      builder: (_) => DesktopModelPanel(
+        controller: BotModelSource(settings),
+        isCurrent: () => mounted,
+      ),
     );
-    if (picked == null || !mounted) return;
+    if (id == null || !mounted) return;
+    final picked = settings.models.where((m) => m['id'] == id).firstOrNull;
+    final now = settings.details?.model;
+    if (picked == null ||
+        (picked['djlProvider'] == now?.provider &&
+            picked['model'] == now?.model)) {
+      return;
+    }
     final efforts = modelReasoningEfforts(picked);
-    final current = details.model?.effort;
+    final current = now?.effort;
     final fallback = picked['defaultReasoningEffort'];
     final effort = efforts.contains(current)
         ? current
@@ -590,57 +606,24 @@ class _BotSheetState extends State<BotSheet>
       const SizedBox(height: DjlSpace.xxl),
       BotGroup(
         children: [
-          BotLinkRow(
-            key: const Key('bots.sheet.model'),
-            icon: DjlIcons.model,
-            title: l10n.botsAi,
-            trailing: catalog != null
-                ? botModelName(catalog)
-                : details.model?.model ?? l10n.botsNoModel,
-            onTap: settings.models.isEmpty ? null : () => _pickModel(details),
-          ),
-          if (efforts.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                DjlSpace.lg,
-                DjlSpace.md,
-                DjlSpace.lg,
-                DjlSpace.md,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.botsThinking,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(height: DjlSpace.sm),
-                  BotSegmented<String>(
-                    keyPrefix: 'bots.sheet.effort',
-                    options: efforts,
-                    selected: details.model?.effort,
-                    label: desktopEffortLabel,
-                    onSelected: (effort) => settings.setModel(
-                      BotModel(
-                        provider: details.model!.provider,
-                        model: details.model!.model,
-                        effort: effort,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: DjlSpace.sm),
-                  Text(
-                    l10n.botsThinkingHint,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.inkMuted,
-                    ),
-                  ),
-                ],
-              ),
+          Builder(
+            builder: (anchor) => BotLinkRow(
+              key: const Key('bots.sheet.model'),
+              icon: DjlIcons.model,
+              title: l10n.botsAi,
+              trailing: [
+                if (catalog != null)
+                  botModelName(catalog)
+                else
+                  details.model?.model ?? l10n.botsNoModel,
+                if (efforts.isNotEmpty && details.model?.effort != null)
+                  desktopEffortLabel(details.model!.effort!),
+              ].join(' · '),
+              onTap: settings.models.isEmpty
+                  ? null
+                  : () => _pickModel(anchor, details),
             ),
+          ),
         ],
       ),
       BotSectionTitle(l10n.botsBehavior),

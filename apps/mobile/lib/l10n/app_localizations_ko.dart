@@ -5739,16 +5739,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get botsAi => 'AI 모델';
 
   @override
-  String get botsChangeAi => 'AI 변경';
-
-  @override
   String get botsNoModel => '설정 안 됨';
-
-  @override
-  String get botsThinking => '생각 수준';
-
-  @override
-  String get botsThinkingHint => '생각을 많이 할수록 느리지만 어려운 문제에 더 좋습니다.';
 
   @override
   String get botsBehavior => '동작';
