@@ -2237,11 +2237,13 @@ export default function ChatView({
       enabled: selectedProvider === "codex" || isModelPickerOpen || isAgentMentionPickerOpen,
     }),
   );
-  const openCodeModelDiscoveryEnabled =
-    selectedProvider === "opencode" ||
+  // Asking OpenCode starts an `opencode serve`. Only a chosen OpenCode (a draft, sticky or thread
+  // selection, or a chat bound to it) counts; the settings default alone must not start it at launch.
+  const isOpenCodeChosen =
     boundProvider === "opencode" ||
-    isModelPickerOpen ||
-    isAgentMentionPickerOpen;
+    (selectedProvider === "opencode" && (selectedProviderByThreadId !== null || isServerThread));
+  const openCodeModelDiscoveryEnabled =
+    isOpenCodeChosen || isModelPickerOpen || isAgentMentionPickerOpen;
   const kiloModelDiscoveryEnabled =
     selectedProvider === "kilo" ||
     boundProvider === "kilo" ||
@@ -4118,11 +4120,11 @@ export default function ChatView({
         .flatMap((status) => (status ? [status] : [])),
     [confirmedCustomBinaryPathsByProvider, serverConfigQuery.data?.providers, settings],
   );
-  // Asking OpenCode starts an `opencode serve`, so the automatic default reads only the cached
-  // catalog unless OpenCode is selected or the picker is open.
+  // The automatic default reads only the cached catalog unless OpenCode is chosen or the picker
+  // is open.
   const openCodeModelProvidersQuery = useQuery({
     ...openCodeModelProvidersQueryOptions(),
-    enabled: selectedProvider === "opencode" || isModelPickerOpen,
+    enabled: isOpenCodeChosen || isModelPickerOpen,
   });
   // Work needs tools, so its zero-config default never lands on Local chat.
   const zeroConfigExcludedProviders = isStudioContainer ? WORK_EXCLUDED_PROVIDERS : undefined;
