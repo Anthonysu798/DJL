@@ -1783,7 +1783,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pairingFindCodeHint =>
-      'Find your code in DJL Desktop under Settings → Remote.';
+      'Find your code in DJL Desktop under Settings → Remote. You can also paste the full pairing code copied from there.';
 
   @override
   String get pairingCodeLabel => 'Pairing code';

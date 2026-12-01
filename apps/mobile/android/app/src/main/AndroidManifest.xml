@@ -9,7 +9,8 @@
         android:label="DJL" android:allowBackup="false"
         android:localeConfig="@xml/locales_config"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:usesCleartextTraffic="true">
         <!-- Initialize Firebase explicitly after notification opt-in. -->
         <provider android:name="com.google.firebase.provider.FirebaseInitProvider" android:authorities="${applicationId}.firebaseinitprovider" tools:node="remove"/>
         <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false"/>

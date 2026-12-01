@@ -3102,7 +3102,7 @@ abstract class AppLocalizations {
   /// No description provided for @pairingFindCodeHint.
   ///
   /// In en, this message translates to:
-  /// **'Find your code in DJL Desktop under Settings → Remote.'**
+  /// **'Find your code in DJL Desktop under Settings → Remote. You can also paste the full pairing code copied from there.'**
   String get pairingFindCodeHint;
 
   /// No description provided for @pairingCodeLabel.

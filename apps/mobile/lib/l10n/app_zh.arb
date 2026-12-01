@@ -497,7 +497,7 @@
   "pairingRelayUnsupportedMethod": "该中继不支持这种配对方式。",
   "pairingRelayRequired": "请填写中继地址。",
   "pairingEnterOneTimeCode": "输入一次性配对码",
-  "pairingFindCodeHint": "在电脑版 DJL 的“设置 → 远程”中可以找到配对码。",
+  "pairingFindCodeHint": "在电脑版 DJL 的“设置 → 远程”中可以找到配对码，也可以粘贴从那里复制的完整配对码。",
   "pairingCodeLabel": "配对码",
   "pairingRelayConfigured": "中继已设置",
   "pairingRelaySettings": "中继设置",

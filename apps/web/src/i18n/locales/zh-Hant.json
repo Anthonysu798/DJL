@@ -3022,6 +3022,44 @@
         },
         "limits": "筆電闔上螢幕後仍會睡眠，而且手機無法喚醒已睡眠的電腦。",
         "saveFailed": "無法儲存此設定。"
+      },
+      "mode": {
+        "title": "手機連線方式",
+        "description": "選擇 DJL 中繼可在任何地方連線這台電腦；選擇區域網路則直接連線，不經過 DJL 伺服器。",
+        "relay": {
+          "label": "DJL 中繼",
+          "hint": "透過 DJL 中繼伺服器，在任何地方都能連線。聊天內容全程端對端加密。"
+        },
+        "lan": {
+          "label": "區域網路",
+          "hint": "手機需連上同一個 Wi-Fi，或透過 Tailscale 連線。無需帳號。"
+        }
+      },
+      "lan": {
+        "addressLabel": "這台電腦的位址",
+        "addressHint": "手機必須能透過 Tailscale 或 Wi-Fi 連到這個位址。切換連線方式或位址後，需要在手機上重新掃描。",
+        "tailscale": "Tailscale",
+        "rescan": "重新尋找位址",
+        "noAddress": "找不到網路位址。請連上 Wi-Fi 或開啟 Tailscale，然後重新尋找。",
+        "wifiOnly": "這個 Wi-Fi 位址只能在目前的網路下使用。選擇 Tailscale 位址即可在任何地方使用 DJL。",
+        "pasteHint": "也可以複製配對碼，貼到 DJL 手機 App 中。",
+        "copyCode": "複製配對碼",
+        "securityNote": "手機直接連線這台電腦，中間沒有中繼。聊天內容全程端對端加密。"
+      },
+      "tailscale": {
+        "title": "用 Tailscale 在任何地方使用 DJL",
+        "description": "Wi-Fi 位址只能在家裡使用。Tailscale 會給這台電腦一個手機在任何地方都能連到的位址，個人使用免費。",
+        "computerStep": "在這台電腦上",
+        "computerMissing": "尚未安裝 Tailscale。",
+        "computerInstalled": "已安裝。請開啟 Tailscale 並登入。",
+        "install": "安裝 Tailscale",
+        "open": "開啟 Tailscale",
+        "phoneStep": "在手機上",
+        "phoneHint": "從 App Store 或 Google Play 安裝 Tailscale，然後登入同一個帳號。",
+        "phoneChina": "中國大陸的 App Store 沒有上架 Tailscale。",
+        "autoStep": "剩下的交給 DJL",
+        "autoHint": "這台電腦一連上 Tailscale，DJL 就會切換到 Tailscale 位址並產生新的 QR 碼。用手機上的 DJL 掃描新的 QR 碼即可。",
+        "waiting": "正在等待這台電腦連上 Tailscale…"
       }
     },
     "route": {

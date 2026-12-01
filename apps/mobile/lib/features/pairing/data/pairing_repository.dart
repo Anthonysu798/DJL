@@ -42,6 +42,38 @@ String normalizePairingCode(String value) {
   return code;
 }
 
+/// Whether [host] is on the user's own network: a private or link-local IPv4
+/// address, Tailscale's 100.64.0.0/10, an mDNS `.local` or Tailscale `.ts.net`
+/// name, or a unique-local / link-local IPv6 address. A desktop in LAN mode
+/// serves its relay there over plain ws://; the pinned identity keeps it
+/// end-to-end encrypted.
+bool isPrivateOrTailnetHost(String host) {
+  final name = host.toLowerCase().replaceFirst(RegExp(r'\.$'), '');
+  if (name.endsWith('.local') || name.endsWith('.ts.net')) return true;
+  // Dotted decimal only: no leading zeros, which some resolvers read as octal.
+  final v4 = RegExp(
+    r'^(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})$',
+  ).firstMatch(name);
+  if (v4 != null) {
+    final octets = [for (var i = 1; i <= 4; i++) int.parse(v4.group(i)!)];
+    if (octets.any((octet) => octet > 255)) return false;
+    final [a, b, _, _] = octets;
+    return a == 10 ||
+        (a == 172 && b >= 16 && b <= 31) ||
+        (a == 192 && b == 168) ||
+        (a == 100 && b >= 64 && b <= 127) ||
+        (a == 169 && b == 254);
+  }
+  if (!name.contains(':')) return false;
+  try {
+    final bytes = Uri.parseIPv6Address(name.split('%').first);
+    return (bytes[0] & 0xfe) == 0xfc ||
+        (bytes[0] == 0xfe && (bytes[1] & 0xc0) == 0x80);
+  } on FormatException {
+    return false;
+  }
+}
+
 Uri validateRelay(String value, {bool allowLocal = false}) {
   final uri = Uri.parse(value);
   final local = {
@@ -50,7 +82,9 @@ Uri validateRelay(String value, {bool allowLocal = false}) {
     '10.0.2.2',
     '::1',
   }.contains(uri.host);
-  if ((uri.scheme != 'wss' && !(allowLocal && local && uri.scheme == 'ws')) ||
+  final plainAllowed =
+      (allowLocal && local) || isPrivateOrTailnetHost(uri.host);
+  if ((uri.scheme != 'wss' && !(plainAllowed && uri.scheme == 'ws')) ||
       uri.host.isEmpty ||
       uri.userInfo.isNotEmpty ||
       uri.hasQuery ||

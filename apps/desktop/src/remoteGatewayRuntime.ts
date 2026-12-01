@@ -1,7 +1,7 @@
 // FILE: remoteGatewayRuntime.ts
 // Purpose: Validate relay configuration and reduce sanitized gateway child messages.
 
-import type { DesktopRemoteGatewayState } from "@djl/contracts";
+import type { DesktopRemoteGatewayState, DesktopRemoteMode } from "@djl/contracts";
 
 export interface RemoteGatewayPackageMetadata {
   readonly djlRemoteRelayUrl?: unknown;
@@ -44,24 +44,39 @@ export function resolveRemoteRelayUrl(
   }
 }
 
+/** The ws:// URL a LAN-mode phone connects to; it appends its session id. */
+export function remoteLanEndpoint(address: string | null, port: number): string | null {
+  if (!address) return null;
+  return `ws://${address.includes(":") ? `[${address}]` : address}:${port}`;
+}
+
 export function createInitialRemoteGatewayState(input: {
   enabled: boolean;
   relayUrl: string | null;
+  mode?: DesktopRemoteMode;
+  lanAddress?: string | null;
+  lanPort?: number;
 }): DesktopRemoteGatewayState {
+  const mode = input.mode ?? "relay";
+  const lanAddress = mode === "lan" ? (input.lanAddress ?? null) : null;
+  const configured = mode === "lan" ? lanAddress !== null : input.relayUrl !== null;
   const base = {
     enabled: input.enabled,
-    configured: input.relayUrl !== null,
+    configured,
     pairingPayloadJson: null,
     pairingCode: null,
     pairingExpiresAt: null,
     computerName: null,
     phoneFingerprint: null,
     phoneDeviceKind: null,
+    mode,
+    lanAddress,
+    lanEndpoint: remoteLanEndpoint(lanAddress, input.lanPort ?? 0),
   } as const;
   if (!input.enabled) return { ...base, status: "disabled", message: null };
   return {
     ...base,
-    status: input.relayUrl ? "starting" : "unavailable",
+    status: configured ? "starting" : "unavailable",
     message: null,
   };
 }
