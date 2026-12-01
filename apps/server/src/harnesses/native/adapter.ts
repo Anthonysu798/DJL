@@ -69,6 +69,8 @@ interface SessionState {
   session: ProviderSession;
   modelBackend: string;
   profileOptions: ProviderStartOptions;
+  /** The subscription account this session runs on, for tagging its limit readings. */
+  accountId: string | undefined;
   driver?: NativeDriver;
   stopped: boolean;
   completed: boolean;
@@ -93,6 +95,9 @@ export const makeNativeAdapter = (
   ) => options,
   /** Where chat attachments are saved; without it a turn cannot carry any. */
   attachmentsDir?: string,
+  // Names the subscription account a resolved profile runs on (see chatAccountIdOf).
+  accountIdOf: (options: ProviderStartOptions) => Promise<string | undefined> = async () =>
+    undefined,
 ) =>
   Effect.gen(function* () {
     const queue = yield* Queue.unbounded<ProviderRuntimeEvent>();
@@ -303,10 +308,12 @@ export const makeNativeAdapter = (
             ...(approvalPolicy !== undefined ? { approvalPolicy } : {}),
             ...(sandboxMode !== undefined ? { sandboxMode } : {}),
           };
+          const accountId = await accountIdOf(providerOptions);
           const now = new Date().toISOString();
           const state: SessionState = {
             modelBackend,
             profileOptions: providerOptions,
+            accountId,
             session: {
               provider,
               threadId: input.threadId,
@@ -327,6 +334,14 @@ export const makeNativeAdapter = (
               if (state.stopped || !state.session.activeTurnId || state.completed) return;
               if (event.type === "turn.completed") {
                 complete(state, "interrupted");
+                return;
+              }
+              // Limits belong to one account; the web must not show them on another one's card.
+              if (event.type === "account.rate-limits.updated" && accountId) {
+                emit(state, {
+                  ...event,
+                  payload: { ...(event.payload as object), cliAccountId: accountId },
+                });
                 return;
               }
               emit(state, event);

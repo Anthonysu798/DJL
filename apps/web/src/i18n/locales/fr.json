@@ -2126,7 +2126,11 @@
       "switchNote": "Les nouvelles discussions utilisent le compte marqué Utilisé. Celles déjà commencées gardent leur compte.",
       "usageUnavailable": "Utilisation indisponible pour le moment",
       "autoSwitch": "Changer de compte automatiquement",
-      "autoSwitchHint": "Quand le compte d'une discussion atteint sa limite de 5 heures ou hebdomadaire, DJL continue sur le compte connecté qui a le plus d'utilisation restante et l'indique dans la discussion."
+      "autoSwitchHint": "Quand le compte d'une discussion atteint sa limite de 5 heures ou hebdomadaire, DJL continue sur le compte connecté qui a le plus d'utilisation restante et l'indique dans la discussion.",
+      "sameLogin": "Même connexion que {{name}}",
+      "sameLoginHint": "Ce compte est de nouveau connecté en tant que {{name}}, d'où la même utilisation. Déconnectez-vous de {{site}} dans votre navigateur, puis reconnectez ce compte.",
+      "signInOtherAccountHint": "Votre navigateur se connecte avec le compte {{site}} déjà ouvert. Pour ajouter un autre compte, déconnectez-vous d'abord de {{site}} ou ouvrez le lien dans une fenêtre privée.",
+      "idleUsage": "Connecté. L'utilisation s'affichera après la prochaine discussion de ce compte."
     },
     "appearance": {
       "baseFontSize": {

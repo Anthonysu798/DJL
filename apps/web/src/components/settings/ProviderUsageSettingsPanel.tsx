@@ -38,7 +38,7 @@ import {
   serverQueryKeys,
   serverSettingsQueryOptions,
 } from "~/lib/serverReactQuery";
-import { isCliSignedIn } from "~/lib/usageRing";
+import { isCliSignedIn, liveRateLimitsForAccount } from "~/lib/usageRing";
 import { cn } from "~/lib/utils";
 import {
   SETTINGS_PANEL_SECTION_CLASS_NAME,
@@ -47,7 +47,7 @@ import {
 import { ensureNativeApi } from "~/nativeApi";
 import { useStore } from "~/store";
 import { createAllThreadsSelector } from "~/storeSelectors";
-import { AccountUsage } from "./CliAccountUsage";
+import { AccountUsage, SameLoginNote, sameLoginName } from "./CliAccountUsage";
 import { CLOUD_ACCOUNT_QUERY_KEY, DjlCloudAccountCard } from "./DjlCloudAccountCard";
 
 export const PILL_CLASS_NAME =
@@ -216,10 +216,13 @@ function AiAccountUsageCard({
   account,
   usage,
   inUse,
+  sameLoginName,
 }: {
   account: CliAccountSetting;
   usage: CliAccountUsage | undefined;
   inUse: boolean;
+  /** The account this one is really signed in as, if any. */
+  sameLoginName: string | null;
 }) {
   const { t } = useTranslation("settings");
   return (
@@ -236,6 +239,7 @@ function AiAccountUsageCard({
           </div>
           {inUse ? <span className={IN_USE_PILL_CLASS_NAME}>{t("aiAccounts.inUse")}</span> : null}
         </div>
+        {sameLoginName ? <SameLoginNote provider={account.provider} name={sameLoginName} /> : null}
         <AccountUsage usage={usage} />
       </div>
     </SettingsCard>
@@ -359,7 +363,17 @@ export function ProviderUsageSettingsPanel() {
                 <Fragment key={snapshot.provider}>
                   <ProviderUsageCard
                     snapshot={snapshot}
-                    threadRateLimits={threadRateLimits}
+                    // With extra accounts, readings from their chats are not the main login's.
+                    threadRateLimits={
+                      extras.length > 0
+                        ? liveRateLimitsForAccount(
+                            threadRateLimits,
+                            snapshot.provider,
+                            DEFAULT_CLI_ACCOUNT_ID,
+                            activeAccountId(provider) === DEFAULT_CLI_ACCOUNT_ID,
+                          )
+                        : threadRateLimits
+                    }
                     codexHomePath={codexHomePath}
                     cliSignedIn={isCliSignedIn(snapshot.provider, providerStatuses)}
                     {...(extras.length > 0
@@ -369,16 +383,20 @@ export function ProviderUsageSettingsPanel() {
                         }
                       : {})}
                   />
-                  {extras.map((account) => (
-                    <AiAccountUsageCard
-                      key={account.id}
-                      account={account}
-                      usage={aiUsageQuery.data?.usage.find(
-                        (row) => row.provider === account.provider && row.accountId === account.id,
-                      )}
-                      inUse={activeAccountId(account.provider) === account.id}
-                    />
-                  ))}
+                  {extras.map((account) => {
+                    const usage = aiUsageQuery.data?.usage.find(
+                      (row) => row.provider === account.provider && row.accountId === account.id,
+                    );
+                    return (
+                      <AiAccountUsageCard
+                        key={account.id}
+                        account={account}
+                        usage={usage}
+                        inUse={activeAccountId(account.provider) === account.id}
+                        sameLoginName={sameLoginName(usage, extras, t("aiAccounts.mainAccount"))}
+                      />
+                    );
+                  })}
                 </Fragment>
               );
             })}

@@ -25,6 +25,8 @@ describe("readClaudeLogin", () => {
       expiresAt: now - 3_600_000,
       refreshTokenExpiresAt: now + 20 * 86_400_000,
       subscriptionType: "max",
+      accountUuid: "user-2",
+      organizationUuid: "org-2",
     });
     await writeFile(
       join(dir, ".claude.json"),
@@ -35,7 +37,17 @@ describe("readClaudeLogin", () => {
       email: "two@example.com",
       subscriptionType: "max",
       accessExpiresAtMs: now - 3_600_000,
+      account: "user-2|org-2",
     });
+  });
+
+  it("names the account from the login itself, never from a stale .claude.json", async () => {
+    await store({ accessToken: "a", refreshToken: "r", accountUuid: "user-3" });
+    await writeFile(
+      join(dir, ".claude.json"),
+      JSON.stringify({ oauthAccount: { accountUuid: "someone-else", organizationUuid: "x" } }),
+    );
+    expect((await read()).account).toBe("user-3|");
   });
 
   it("is signed out once Claude wiped the tokens", async () => {

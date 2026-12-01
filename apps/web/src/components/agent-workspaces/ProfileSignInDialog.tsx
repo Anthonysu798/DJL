@@ -7,6 +7,7 @@ import "@xterm/xterm/css/xterm.css";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { DEFAULT_CLI_ACCOUNT_ID } from "@djl/contracts";
 import type { AgentAccountProfile } from "~/agentWorkspaceStore";
 import { ensureNativeApi } from "~/nativeApi";
 import {
@@ -28,6 +29,7 @@ import {
   StepperTitle,
   type StepState,
 } from "../ui/stepper";
+import { signInSite } from "../settings/CliAccountUsage";
 import { ConnectionMark } from "../settings/HarnessSignInDialog";
 import type { SignInPhase } from "../settings/harnessSignIn.logic";
 import { CheckIcon, CopyIcon, ExternalLinkIcon } from "~/lib/icons";
@@ -73,6 +75,9 @@ export function ProfileSignInDialog({
   const [attempt, setAttempt] = useState(0);
   // The main account is `default` to the server, whichever id the caller lists it under.
   const profileId = terminalProfileId(profile.id);
+  // A second account's sign-in reuses the browser's session, which signs in the first one again.
+  const otherAccountSite =
+    profileId === DEFAULT_CLI_ACCOUNT_ID ? undefined : signInSite(profile.provider);
   const account = useQuery({
     queryKey: [...PROFILE_ACCOUNT_QUERY_KEY, profile.provider, profile.id],
     queryFn: () =>
@@ -286,6 +291,11 @@ export function ProfileSignInDialog({
                       { provider: providerLabel },
                     )}
                   </StepperDescription>
+                  {otherAccountSite ? (
+                    <StepperDescription className="mt-1.5">
+                      {ts("aiAccounts.signInOtherAccountHint", { site: otherAccountSite })}
+                    </StepperDescription>
+                  ) : null}
                   {loginUrl ? (
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       <Button

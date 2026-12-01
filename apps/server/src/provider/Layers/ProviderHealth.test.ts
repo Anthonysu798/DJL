@@ -14,6 +14,7 @@ vi.mock("../../harnesses/claudeLogin", () => ({
     email: null,
     subscriptionType: null,
     accessExpiresAtMs: null,
+    account: null,
   }),
 }));
 
@@ -1183,6 +1184,7 @@ it.layer(NodeServices.layer)("ProviderHealth", (it) => {
             email: "me@example.com",
             subscriptionType: "max",
             accessExpiresAtMs: Date.now() - 60_000,
+            account: null,
           }),
         });
         assert.strictEqual(status.status, "ready");

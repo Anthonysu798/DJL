@@ -26,6 +26,12 @@ export interface ClaudeLogin {
   readonly subscriptionType: string | null;
   /** When the access token runs out; Claude renews it with the refresh token. */
   readonly accessExpiresAtMs: number | null;
+  /**
+   * Who the stored login belongs to, as `accountUuid|organizationUuid`, read from the login
+   * itself (`.claude.json` can still name an account from before a new sign-in). Null when the
+   * login does not say.
+   */
+  readonly account: string | null;
 }
 
 export interface ClaudeLoginInput {
@@ -95,7 +101,13 @@ export async function readClaudeLogin(input: ClaudeLoginInput = {}): Promise<Cla
     return !!text(oauth.accessToken) && accessExpiresAt !== undefined && accessExpiresAt > nowMs;
   });
   if (!live)
-    return { signedIn: false, email: null, subscriptionType: null, accessExpiresAtMs: null };
+    return {
+      signedIn: false,
+      email: null,
+      subscriptionType: null,
+      accessExpiresAtMs: null,
+      account: null,
+    };
   const profile = record(
     await readJsonFile(path.join(configDir ?? homeDir, ".claude.json")),
   )?.oauthAccount;
@@ -104,5 +116,8 @@ export async function readClaudeLogin(input: ClaudeLoginInput = {}): Promise<Cla
     email: emailOf(record(profile)?.emailAddress),
     subscriptionType: text(live.subscriptionType) ?? null,
     accessExpiresAtMs: time(live.expiresAt) ?? null,
+    account: text(live.accountUuid)
+      ? `${text(live.accountUuid)}|${text(live.organizationUuid) ?? ""}`
+      : null,
   };
 }

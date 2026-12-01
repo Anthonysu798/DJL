@@ -1,9 +1,10 @@
 // FILE: providerUsage/types.ts
 // Purpose: Shared contract for the server-side live provider-usage fetchers. Each provider
 // implements ProviderUsageFetcher; the registry maps ProviderKind -> fetcher. Fetchers must
-// never throw — they resolve to a snapshot whose `status` describes the outcome. Fetchers
-// never redeem a CLI's refresh token themselves (they rotate, so doing so signs the CLI out);
-// they ask the CLI to refresh its own credentials through `refreshCliCredentials` instead.
+// never throw — they resolve to a snapshot whose `status` describes the outcome. Refresh tokens
+// rotate, so redeeming one without saving the result signs the CLI out: Claude's is left to the
+// CLI (`refreshCliCredentials`); Codex has no such command, so its fetcher renews a file login
+// and writes the new tokens back to the same auth.json (see providers/codex.ts).
 
 import type { ProviderKind, ServerProviderUsageSnapshot } from "@djl/contracts";
 

@@ -2126,7 +2126,11 @@
       "switchNote": "Los chats nuevos usan la cuenta marcada En uso. Los chats que ya empezaste conservan su cuenta.",
       "usageUnavailable": "El uso no está disponible ahora",
       "autoSwitch": "Cambiar de cuenta automáticamente",
-      "autoSwitchHint": "Cuando la cuenta de un chat alcanza su límite de 5 horas o semanal, DJL continúa con la cuenta conectada que tenga más uso disponible y lo indica en el chat."
+      "autoSwitchHint": "Cuando la cuenta de un chat alcanza su límite de 5 horas o semanal, DJL continúa con la cuenta conectada que tenga más uso disponible y lo indica en el chat.",
+      "sameLogin": "Mismo inicio de sesión que {{name}}",
+      "sameLoginHint": "Volvió a iniciar sesión como {{name}}, por eso muestra el mismo uso. Cierra sesión en {{site}} en tu navegador y vuelve a iniciar sesión en esta cuenta.",
+      "signInOtherAccountHint": "Tu navegador inicia sesión con la cuenta de {{site}} que ya tiene abierta. Para agregar otra cuenta, cierra sesión en {{site}} primero o abre el enlace en una ventana privada.",
+      "idleUsage": "Sesión iniciada. El uso aparecerá después del próximo chat de esta cuenta."
     },
     "appearance": {
       "baseFontSize": {
