@@ -993,7 +993,11 @@ describe("LocalModelManager", () => {
     const stateDir = await temporaryRoot();
     const manager = new LocalModelManager({
       stateDir,
-      fetch: vi.fn(async () => {
+      // The user's Ollama is running, so setup reaches the disk check whatever this host has.
+      fetch: vi.fn(async (input: string | URL | Request) => {
+        const url = String(input);
+        if (url.endsWith("/api/version")) return json({ version: "0.32.0" });
+        if (url.endsWith("/api/tags")) return json({ models: [] });
         throw new Error("not running");
       }),
       totalMemoryBytes: 8 * 1024 ** 3,
