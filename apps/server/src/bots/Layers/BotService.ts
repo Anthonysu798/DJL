@@ -14,6 +14,8 @@ import {
 } from "@djl/contracts";
 import { Effect, Layer, Option } from "effect";
 import { randomUUID } from "node:crypto";
+import { lookup as dnsLookup } from "node:dns/promises";
+import { isIP } from "node:net";
 
 import { ServerConfig } from "../../config";
 import { OrchestrationEngineService } from "../../orchestration/Services/OrchestrationEngine";
@@ -29,6 +31,62 @@ import {
 import { BotService, BotServiceError, type BotServiceShape } from "../Services/BotService";
 
 type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
+type LookupLike = (host: string) => Promise<readonly string[]>;
+
+const defaultLookup: LookupLike = async (host) =>
+  (await dnsLookup(host, { all: true })).map((entry) => entry.address);
+
+/** Loopback, private, link-local, carrier-grade NAT, unique-local and unspecified addresses. */
+export function isNonPublicAddress(address: string): boolean {
+  const ip = address.toLowerCase().replace(/^\[|\]$/g, "");
+  const mapped = ip.startsWith("::ffff:") ? ip.slice(7) : ip;
+  if (isIP(mapped) === 4) {
+    const [a = 0, b = 0] = mapped.split(".").map(Number);
+    return (
+      a === 0 ||
+      a === 10 ||
+      a === 127 ||
+      (a === 100 && b >= 64 && b <= 127) ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168)
+    );
+  }
+  return (
+    ip === "::" ||
+    ip === "::1" ||
+    ip.startsWith("fc") ||
+    ip.startsWith("fd") ||
+    ip.startsWith("fe8") ||
+    ip.startsWith("fe9") ||
+    ip.startsWith("fea") ||
+    ip.startsWith("feb")
+  );
+}
+
+async function readBodyCapped(response: Response, maxBytes: number): Promise<string | null> {
+  if (!response.body) return "";
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
 
 const newId = () => randomUUID().replaceAll("-", "");
 const io = (message: string) => (cause: unknown) =>
@@ -40,7 +98,9 @@ const fetchFailed = (detail: string): BotImportPreviewResult => ({
   detail,
 });
 
-export const makeBotServiceLive = (options: { readonly fetch?: FetchLike } = {}) =>
+export const makeBotServiceLive = (
+  options: { readonly fetch?: FetchLike; readonly lookup?: LookupLike } = {},
+) =>
   Layer.effect(
     BotService,
     Effect.gen(function* () {
@@ -48,6 +108,7 @@ export const makeBotServiceLive = (options: { readonly fetch?: FetchLike } = {})
       const engine = yield* OrchestrationEngineService;
       const config = yield* ServerConfig;
       const fetchText = options.fetch ?? ((url, init) => fetch(url, init));
+      const lookupHost = options.lookup ?? defaultLookup;
 
       const dispatch = (command: OrchestrationCommand, message: string) =>
         engine.dispatch(command).pipe(
@@ -246,23 +307,34 @@ export const makeBotServiceLive = (options: { readonly fetch?: FetchLike } = {})
             return fetchFailed("Not a link");
           }
           if (url.protocol !== "https:") return fetchFailed("Only https links can be opened");
+          const host = url.hostname.replace(/^\[|\]$/g, "");
+          let addresses: readonly string[];
+          try {
+            addresses = isIP(host) ? [host] : await lookupHost(host);
+          } catch {
+            return fetchFailed("The link's address could not be found");
+          }
+          if (addresses.length === 0 || addresses.some(isNonPublicAddress)) {
+            return fetchFailed("Links to this computer or the local network can't be opened");
+          }
           try {
             const response = await fetchText(url.toString(), {
               redirect: "error",
               signal: AbortSignal.timeout(10_000),
             });
-            if (!response.ok) return fetchFailed(`The link answered ${response.status}`);
-            const declared = Number(response.headers.get("content-length") ?? "0");
-            if (declared > BOT_PACKAGE_MAX_BYTES) {
-              return { ok: false, reason: "too-large", detail: `${declared} bytes` };
+            if (!response.ok) return fetchFailed("The link didn't return a file");
+            const declared = Number(response.headers.get("content-length"));
+            if (Number.isFinite(declared) && declared > BOT_PACKAGE_MAX_BYTES) {
+              await response.body?.cancel();
+              return { ok: false, reason: "too-large", detail: "The file is over 256 KB" };
             }
-            const text = await response.text();
-            if (new TextEncoder().encode(text).length > BOT_PACKAGE_MAX_BYTES) {
-              return { ok: false, reason: "too-large", detail: `${text.length} characters` };
+            const text = await readBodyCapped(response, BOT_PACKAGE_MAX_BYTES);
+            if (text === null) {
+              return { ok: false, reason: "too-large", detail: "The file is over 256 KB" };
             }
             return { text };
-          } catch (error) {
-            return fetchFailed(String(error));
+          } catch {
+            return fetchFailed("The link couldn't be opened");
           }
         });
 

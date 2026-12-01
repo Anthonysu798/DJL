@@ -25,6 +25,8 @@ let readModelThreads: Array<{ id: ThreadId; projectId: ProjectId; deletedAt: str
 let baseDir: string;
 const fetchCalls: Array<{ url: string; init: RequestInit }> = [];
 let fetchBody = "";
+let fetchStream: ReadableStream<Uint8Array> | null = null;
+let streamCancelled = false;
 
 beforeEach(() => {
   baseDir = fs.mkdtempSync(join(os.tmpdir(), "djl-bot-service-"));
@@ -34,6 +36,8 @@ afterEach(() => {
   dispatched.length = 0;
   readModelThreads = [];
   fetchCalls.length = 0;
+  lookupAddresses = ["93.184.216.34"];
+  fetchStream = null;
   fs.rmSync(baseDir, { recursive: true, force: true });
 });
 
@@ -48,11 +52,14 @@ const fakeEngine = {
 
 const fakeFetch = async (url: string, init: RequestInit) => {
   fetchCalls.push({ url, init });
-  return new Response(fetchBody);
+  return new Response(fetchStream ?? fetchBody);
 };
 
+let lookupAddresses: string[] = ["93.184.216.34"];
+const fakeLookup = async (_host: string) => lookupAddresses;
+
 const makeLayer = () =>
-  makeBotServiceLive({ fetch: fakeFetch }).pipe(
+  makeBotServiceLive({ fetch: fakeFetch, lookup: fakeLookup }).pipe(
     Layer.provideMerge(BotRepositoryLive),
     Layer.provideMerge(Layer.succeed(OrchestrationEngineService, fakeEngine)),
     Layer.provideMerge(SqlitePersistenceMemory),
@@ -265,5 +272,53 @@ describe("BotService", () => {
       }),
     );
     expect(result).toMatchObject({ ok: false, reason: "newer-version" });
+  });
+  it("previewImport refuses links that lead to this computer or the local network", async () => {
+    const results = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        const literal = yield* service.previewImport({
+          kind: "url",
+          url: "https://127.0.0.1/a.md",
+        });
+        lookupAddresses = ["192.168.1.10"];
+        const lan = yield* service.previewImport({ kind: "url", url: "https://router.home/a.md" });
+        lookupAddresses = ["fd00::1"];
+        const ula = yield* service.previewImport({ kind: "url", url: "https://box.local/a.md" });
+        return [literal, lan, ula];
+      }),
+    );
+    for (const result of results)
+      expect(result).toMatchObject({ ok: false, reason: "fetch-failed" });
+    expect(fetchCalls).toHaveLength(0);
+  });
+
+  it("previewImport stops reading an endless body at the cap", async () => {
+    streamCancelled = false;
+    const chunk = new Uint8Array(64 * 1024).fill(97);
+    fetchStream = new ReadableStream<Uint8Array>({
+      pull: (controller) => controller.enqueue(chunk),
+      cancel: () => {
+        streamCancelled = true;
+      },
+    });
+    const result = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        return yield* service.previewImport({ kind: "url", url: "https://example.com/a.md" });
+      }),
+    );
+    expect(result).toMatchObject({ ok: false, reason: "too-large" });
+    expect(streamCancelled).toBe(true);
+  });
+
+  it("previewImport does not echo server errors", async () => {
+    const result = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        return yield* service.previewImport({ kind: "url", url: "http://x" });
+      }),
+    );
+    expect(result.ok === false && result.detail).not.toContain("http://x");
   });
 });
