@@ -23,3 +23,14 @@ export function permissionModesForProvider(provider: ProviderKind): readonly Run
     return ["approval-required", "auto-approval", "full-access"];
   return ["approval-required", "full-access"];
 }
+
+/**
+ * The permission mode a chat keeps when it moves to another provider. Full access and Claude's
+ * bypass are the same level under different names; any other mode the target does not offer
+ * falls back to asking, so a switch never raises permissions.
+ */
+export function runtimeModeForProviderSwitch(to: ProviderKind, mode: RuntimeMode): RuntimeMode {
+  if (to === "claudeAgent" && mode === "full-access") return "bypass-permissions";
+  if (to !== "claudeAgent" && mode === "bypass-permissions") return "full-access";
+  return permissionModesForProvider(to).includes(mode) ? mode : "approval-required";
+}

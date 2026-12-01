@@ -723,13 +723,32 @@ export const OrchestrationMessage = Schema.Struct({
 });
 export type OrchestrationMessage = typeof OrchestrationMessage.Type;
 
+// "new-thread": the legacy handoff that copied the transcript into a new thread.
+// "in-place": the thread itself moved to another provider; it records the latest switch.
+export const ThreadHandoffMode = Schema.Literals(["new-thread", "in-place"]);
+export type ThreadHandoffMode = typeof ThreadHandoffMode.Type;
+
 export const ThreadHandoff = Schema.Struct({
   sourceThreadId: ThreadId,
   sourceProvider: ProviderKind,
   importedAt: IsoDateTime,
   bootstrapStatus: ThreadHandoffBootstrapStatus,
+  mode: ThreadHandoffMode.pipe(Schema.withDecodingDefault(() => "new-thread" as const)),
+  // The model the thread ran on before an in-place switch.
+  sourceModelSelection: Schema.optional(ModelSelection),
+  // Keys the switch's context archive so every switch gets its own snapshot.
+  switchId: Schema.optional(TrimmedNonEmptyString),
 });
 export type ThreadHandoff = typeof ThreadHandoff.Type;
+
+/** Timeline divider recorded where a thread moved to another provider. */
+export const PROVIDER_HANDOFF_ACTIVITY_KIND = "provider.handoff";
+export const ProviderHandoffActivityPayload = Schema.Struct({
+  from: ModelSelection,
+  to: ModelSelection,
+  messageId: MessageId,
+});
+export type ProviderHandoffActivityPayload = typeof ProviderHandoffActivityPayload.Type;
 
 export const OrchestrationProposedPlanId = TrimmedNonEmptyString;
 export type OrchestrationProposedPlanId = typeof OrchestrationProposedPlanId.Type;
