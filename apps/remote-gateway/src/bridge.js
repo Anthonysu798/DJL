@@ -885,6 +885,8 @@ function startBridge({
 
   // Keep the local Codex runtime alive across transient relay disconnects.
   let socket = null;
+  // The phone-facing socket whose frame is being handled right now.
+  let inboundPhoneSocket = null;
   let lanServer = null;
   let isShuttingDown = false;
   let reconnectAttempt = 0;
@@ -942,6 +944,10 @@ function startBridge({
       sendRelayRegistrationUpdate(nextDeviceState);
     },
     onSecureSessionReady(session) {
+      // The socket whose message completed the handshake proved it is the paired phone.
+      if (inboundPhoneSocket) {
+        inboundPhoneSocket.djlAuthenticated = true;
+      }
       presenceHeartbeat.start();
       activePhoneSummary = buildActivePhoneSummary(session, deviceState);
       const lastPublishedBridgeStatus = bridgeStatusPublisher.latest();
@@ -1223,7 +1229,8 @@ function startBridge({
     nextSocket.on("message", (data) => {
       markRelayActivity();
       const message = typeof data === "string" ? data : data.toString("utf8");
-      if (
+      inboundPhoneSocket = nextSocket;
+      try {
         secureTransport.handleIncomingWireMessage(message, {
           sendControlMessage(controlMessage) {
             if (nextSocket.readyState === WebSocket.OPEN) {
@@ -1233,9 +1240,9 @@ function startBridge({
           onApplicationMessage(plaintextMessage) {
             handleApplicationMessage(plaintextMessage);
           },
-        })
-      ) {
-        return;
+        });
+      } finally {
+        inboundPhoneSocket = null;
       }
     });
 
@@ -1254,9 +1261,10 @@ function startBridge({
     markRelayActivity();
     secureTransport.bindLiveSendWireMessage(sendRelayWireMessage);
     wirePhoneFacingSocket(phoneSocket);
-    // A socket that never completes the secure handshake does not get to hold the slot.
+    // A socket that never completes the secure handshake does not get to hold the slot. Checked
+    // per socket: the transport's session outlives the phone socket that opened it.
     const handshakeTimer = setTimeout(() => {
-      if (socket === phoneSocket && !secureTransport.isSecureChannelReady()) {
+      if (socket === phoneSocket && phoneSocket.djlAuthenticated !== true) {
         phoneSocket.terminate();
       }
     }, LAN_HANDSHAKE_DEADLINE_MS);
@@ -1279,6 +1287,8 @@ function startBridge({
 
   function startLanServer() {
     lanServer = createLanServer({
+      // Only the address the QR code advertises, not every interface on this computer.
+      host: config.lanAddress,
       port: config.lanPort,
       getSessionId: () => sessionId,
       getDeviceState: () => deviceState,

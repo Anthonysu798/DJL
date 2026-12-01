@@ -10,7 +10,7 @@ const advertised=process.env.LAN_TEST_HOST||'127.0.0.1';
 const sessionId='lan-session';
 let deviceState={macDeviceId:'lan-mac',macIdentityPrivateKey:b64(jwk.d),macIdentityPublicKey:b64(jwk.x),trustedPhones:{}};
 let transport;
-const server=createLanServer({host:advertised==='127.0.0.1'?'127.0.0.1':'0.0.0.0',port:0,getSessionId:()=>sessionId,getDeviceState:()=>deviceState,getDisplayName:()=>'LAN Mac',onPhoneSocket(ws){
+const server=createLanServer({host:advertised,port:0,getSessionId:()=>sessionId,getDeviceState:()=>deviceState,getDisplayName:()=>'LAN Mac',onPhoneSocket(ws){
   transport.bindLiveSendWireMessage(text=>{ws.send(text);return true;});
   ws.on('message',data=>transport.handleIncomingWireMessage(String(data),{sendControlMessage:message=>ws.send(JSON.stringify(message)),onApplicationMessage:text=>{const rpc=JSON.parse(text);if(rpc.id)transport.queueOutboundApplicationMessage(JSON.stringify({id:rpc.id,result:{requestId:rpc.id,method:rpc.method,params:rpc.params}}),{sendWireMessage:wire=>{ws.send(wire);return true;}});}}));
 }});
