@@ -7,6 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useComposerDraftStore } from "./composerDraftStore";
 import { isElectron } from "./env";
 import { useFocusedChatContext } from "./focusedChatContext";
+import { isStudioContainerProject } from "./lib/studioProjects";
 import { providerDiscoveryQueryKeys } from "./lib/providerDiscoveryReactQuery";
 import { writeLocalModelsBrowserCache } from "./lib/localModelsBrowserCache";
 import {
@@ -14,6 +15,7 @@ import {
   localModelSetupContinuationStore,
 } from "./localModelSetupContinuationStore";
 import { ensureNativeApi } from "./nativeApi";
+import { useWorkspaceStore } from "./workspaceStore";
 
 type AutoSelectThread = {
   readonly messages: ReadonlyArray<unknown>;
@@ -88,6 +90,8 @@ type CoordinateReadyJobsInput = {
   readonly state: LocalModelSetupCoordinatorState;
   readonly continuation: LocalModelSetupContinuation | null;
   readonly focusedThreadId: ThreadId | null;
+  /** Work needs tools, so a focused Work draft is never switched to Local. */
+  readonly focusedThreadIsWork?: boolean;
   readonly activeThread: AutoSelectThread | null;
   readonly draft: ComposerThreadDraftState | undefined;
   readonly refreshProviderDiscovery: () => Promise<void>;
@@ -141,6 +145,7 @@ export function coordinateReadyLocalModelSetupJobs(
         await input.refreshProviderDiscovery();
         if (
           input.focusedThreadId &&
+          !input.focusedThreadIsWork &&
           isLocalModelAutoSelectEligible({ thread: input.activeThread, draft: input.draft })
         ) {
           input.setModelSelectionAndSticky(input.focusedThreadId, {
@@ -157,7 +162,15 @@ export function coordinateReadyLocalModelSetupJobs(
 
 export function LocalModelSetupCoordinator() {
   const queryClient = useQueryClient();
-  const { focusedThreadId, activeThread } = useFocusedChatContext();
+  const { focusedThreadId, activeThread, activeProject } = useFocusedChatContext();
+  const homeDir = useWorkspaceStore((state) => state.homeDir);
+  const chatWorkspaceRoot = useWorkspaceStore((state) => state.chatWorkspaceRoot);
+  const studioWorkspaceRoot = useWorkspaceStore((state) => state.studioWorkspaceRoot);
+  const focusedThreadIsWork = isStudioContainerProject(activeProject, {
+    homeDir,
+    chatWorkspaceRoot,
+    studioWorkspaceRoot,
+  });
   const draft = useComposerDraftStore((state) =>
     focusedThreadId ? state.draftsByThreadId[focusedThreadId] : undefined,
   );
@@ -184,6 +197,7 @@ export function LocalModelSetupCoordinator() {
         state: coordinatorState.current,
         continuation: localModelSetupContinuationStore.getSnapshot(),
         focusedThreadId,
+        focusedThreadIsWork,
         activeThread,
         draft,
         refreshProviderDiscovery: async () => {
@@ -198,7 +212,14 @@ export function LocalModelSetupCoordinator() {
         void task.catch(() => undefined);
       }
     });
-  }, [activeThread, draft, focusedThreadId, queryClient, setModelSelectionAndSticky]);
+  }, [
+    activeThread,
+    draft,
+    focusedThreadId,
+    focusedThreadIsWork,
+    queryClient,
+    setModelSelectionAndSticky,
+  ]);
 
   return null;
 }

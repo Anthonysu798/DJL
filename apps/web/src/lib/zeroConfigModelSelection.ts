@@ -38,6 +38,8 @@ export interface ZeroConfigModelSelectionInput {
   /** A fresh snapshot or readLocalModelsBrowserCache()?.data. */
   readonly localModels?: ZeroConfigLocalModelsState | null | undefined;
   readonly currentSelection?: ZeroConfigCurrentSelection | null | undefined;
+  /** Providers this surface must never pick, e.g. Local in Work, which needs tools. */
+  readonly excludedProviders?: ReadonlyArray<ProviderKind> | undefined;
 }
 
 export type ZeroConfigNoModelReason =
@@ -121,7 +123,9 @@ function buildCandidates(input: ZeroConfigModelSelectionInput): Candidate[] {
   const candidates: Candidate[] = [];
   const seen = new Set<string>();
 
+  const excluded = new Set(input.excludedProviders ?? []);
   for (const [providerRank, provider] of PROVIDER_PRIORITY.entries()) {
+    if (excluded.has(provider)) continue;
     const options = input.modelOptionsByProvider[provider] ?? [];
     for (const [catalogRank, option] of options.entries()) {
       const modelSlug = option.slug.trim();
@@ -147,7 +151,9 @@ function buildCandidates(input: ZeroConfigModelSelectionInput): Candidate[] {
     }
   }
 
-  const installedModels = input.localModels?.installedModels ?? [];
+  const installedModels = excluded.has("localChat")
+    ? []
+    : (input.localModels?.installedModels ?? []);
   for (const [installedRank, model] of installedModels.entries()) {
     const modelId = model.modelId.trim();
     if (modelId.length === 0) continue;

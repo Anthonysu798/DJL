@@ -174,6 +174,22 @@ describe("selectZeroConfigModel", () => {
     ).toMatchObject({ provider: "codex", source: "remote" });
   });
 
+  it("never picks Local for a Work draft, even when Local is the only ready model", () => {
+    expect(
+      selectZeroConfigModel(
+        input({
+          providerStatuses: [providerStatus("localChat")],
+          localModels: RUNNING_LOCAL_MODEL,
+          modelOptionsByProvider: {
+            localChat: [{ slug: "ollama/qwen3-coder:30b", processingLocality: "local" }],
+          },
+          currentSelection: { provider: "localChat", modelSlug: "ollama/qwen3-coder:30b" },
+          excludedProviders: ["localChat"],
+        }),
+      ),
+    ).toEqual({ kind: "no-model", reason: "catalog-empty" });
+  });
+
   it("can select an installed local model before Local's model list arrives", () => {
     expect(
       selectZeroConfigModel(

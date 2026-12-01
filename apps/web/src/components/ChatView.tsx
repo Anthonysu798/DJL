@@ -816,6 +816,7 @@ function canHandleComposerPickerShortcut(
 const EMPTY_AVAILABLE_EDITORS: EditorId[] = [];
 const EMPTY_PROVIDER_STATUSES: ServerProviderStatus[] = [];
 const EMPTY_PROVIDER_AGENTS: readonly ProviderAgentDescriptor[] = [];
+const WORK_EXCLUDED_PROVIDERS: readonly ProviderKind[] = ["localChat"];
 const EMPTY_PENDING_USER_INPUT_ANSWERS: Record<string, PendingUserInputDraftAnswer> = {};
 const MAX_DISMISSED_PROVIDER_HEALTH_BANNERS = 50;
 
@@ -4092,12 +4093,15 @@ export default function ChatView({
     ...openCodeModelProvidersQueryOptions(),
     enabled: isZeroConfigEntry,
   });
+  // Work needs tools, so its zero-config default never lands on Local chat.
+  const zeroConfigExcludedProviders = isStudioContainer ? WORK_EXCLUDED_PROVIDERS : undefined;
   const zeroConfigRemoteSelection = useMemo(
     () =>
       selectZeroConfigModel({
         modelOptionsByProvider,
         providerStatuses,
         openCodeProviders: openCodeModelProvidersQuery.data?.providers,
+        excludedProviders: zeroConfigExcludedProviders,
         localModels: null,
         currentSelection: {
           provider: selectedProvider,
@@ -4110,6 +4114,7 @@ export default function ChatView({
       providerStatuses,
       selectedModel,
       selectedProvider,
+      zeroConfigExcludedProviders,
     ],
   );
   const zeroConfigDiscoverySettled =
@@ -4120,6 +4125,7 @@ export default function ChatView({
   const shouldInspectLocalAi =
     isElectron &&
     isZeroConfigEntry &&
+    !isStudioContainer &&
     zeroConfigDiscoverySettled &&
     zeroConfigRemoteSelection.kind === "no-model";
   const cachedLocalModelsSnapshot = useMemo(() => readLocalModelsBrowserCache(), []);
@@ -4151,6 +4157,7 @@ export default function ChatView({
         modelOptionsByProvider,
         providerStatuses,
         openCodeProviders: openCodeModelProvidersQuery.data?.providers,
+        excludedProviders: zeroConfigExcludedProviders,
         localModels: freshLocalModelsSnapshot ?? null,
         currentSelection: {
           provider: selectedProvider,
@@ -4164,6 +4171,7 @@ export default function ChatView({
       providerStatuses,
       selectedModel,
       selectedProvider,
+      zeroConfigExcludedProviders,
     ],
   );
   const hasUsableZeroConfigModel = zeroConfigModelSelection.kind === "selected";
@@ -4290,9 +4298,11 @@ export default function ChatView({
   const localAiEstimatedDownloadBytes = recommendedLocalAiSource
     ? recommendedLocalAiSource.estimatedDownloadBytes
     : null;
+  // Local AI setup ends in a Local chat, which Work cannot use.
   const showZeroConfigLocalAiCard =
     isElectron &&
     isZeroConfigEntry &&
+    !isStudioContainer &&
     zeroConfigDiscoverySettled &&
     zeroConfigRemoteSelection.kind === "no-model" &&
     !hasUsableZeroConfigModel;

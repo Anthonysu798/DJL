@@ -210,6 +210,30 @@ describe("local model setup coordinator", () => {
     });
   });
 
+  it("leaves a focused Work draft on its own provider when a model becomes ready", async () => {
+    const state = createLocalModelSetupCoordinatorState();
+    state.initialized = true;
+    const refreshProviderDiscovery = vi.fn(async () => undefined);
+    const setModelSelectionAndSticky = vi.fn();
+
+    const tasks = coordinateReadyLocalModelSetupJobs({
+      jobs: [readyJob],
+      state,
+      continuation: null,
+      focusedThreadId: ThreadId.makeUnsafe("thread-focused"),
+      focusedThreadIsWork: true,
+      activeThread: { messages: [], latestTurn: null, session: null },
+      draft: emptyDraft(),
+      refreshProviderDiscovery,
+      setModelSelectionAndSticky,
+      markContinuationReady: vi.fn(() => true),
+    });
+    await Promise.all(tasks);
+
+    expect(refreshProviderDiscovery).toHaveBeenCalledOnce();
+    expect(setModelSelectionAndSticky).not.toHaveBeenCalled();
+  });
+
   it("ignores matching failed and cancelled jobs", async () => {
     const state = createLocalModelSetupCoordinatorState();
     const refreshProviderDiscovery = vi.fn(async () => undefined);
