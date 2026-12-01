@@ -3094,7 +3094,10 @@
         "terminalCloseConfirmation": {
           "description": "关闭终端标签页并清除其历史记录前询问。"
         },
-        "toggleAriaLabel": "切换{{setting}}"
+        "toggleAriaLabel": "切换{{setting}}",
+        "nextMessageSuggestions": {
+          "description": "回复完成后，在空白输入框中显示预测的下一条消息。按 Tab 键可将其插入为草稿，发送前可编辑。"
+        }
       },
       "changedSettings": {
         "chatsSection": "聊天分区",
@@ -3449,6 +3452,10 @@
           "git-writing-model": {
             "keywords": "提交消息 PR 标题 分支",
             "title": "Git 写作模型"
+          },
+          "next-message-suggestions": {
+            "keywords": "建议 下一条 消息 预测 tab 输入框",
+            "title": "显示建议"
           },
           "terminal-close-confirmation": {
             "keywords": "询问 终端 标签 历史",

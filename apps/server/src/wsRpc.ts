@@ -1,4 +1,5 @@
 import { resolveDjlComputerIntent } from "./computer/djlComputerIntent";
+import { resolveTextGenerationInputForSelection } from "./git/textGenerationSelection";
 import * as RpcMiddleware from "effect/unstable/rpc/RpcMiddleware";
 import { COMPUTER_WS_METHODS, type ComputerEvent } from "@djl/contracts";
 import { ComputerService } from "./computer/Services/ComputerService";
@@ -1801,6 +1802,37 @@ export const makeWsRpcLayer = () =>
               });
             }),
             "Failed to generate thread recap",
+          ),
+        [WS_METHODS.serverGenerateNextMessageSuggestion]: (input) =>
+          rpcEffect(
+            Effect.gen(function* () {
+              // Same rule as AI thread titles: the chat's own model when its provider can
+              // write text, otherwise the configured writing model.
+              const settings = yield* serverSettings.getSettings;
+              const selection =
+                resolveTextGenerationInputForSelection(
+                  input.threadModelSelection,
+                  input.providerOptions,
+                ) ??
+                resolveTextGenerationInputForSelection(
+                  settings.textGenerationModelSelection,
+                  input.providerOptions,
+                );
+              if (!selection) {
+                return { suggestion: "" };
+              }
+              return yield* textGeneration.generateNextMessageSuggestion({
+                cwd: input.cwd,
+                conversation: input.conversation,
+                model: selection.modelSelection.model,
+                modelSelection: selection.modelSelection,
+                ...(selection.codexHomePath ? { codexHomePath: selection.codexHomePath } : {}),
+                ...(selection.providerOptions
+                  ? { providerOptions: selection.providerOptions }
+                  : {}),
+              });
+            }),
+            "Failed to generate a next-message suggestion",
           ),
         [WS_METHODS.serverGenerateAutomationIntent]: (input) =>
           rpcEffect(

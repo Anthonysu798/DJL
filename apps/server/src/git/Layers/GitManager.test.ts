@@ -203,6 +203,7 @@ function createTextGeneration(overrides: Partial<FakeGitTextGeneration> = {}): T
   };
 
   return {
+    generateNextMessageSuggestion: () => Effect.succeed({ suggestion: "" }),
     generateCommitMessage: (input) =>
       implementation.generateCommitMessage(input).pipe(
         Effect.mapError(

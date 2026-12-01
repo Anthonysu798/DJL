@@ -3094,7 +3094,10 @@
         "terminalCloseConfirmation": {
           "description": "Pregunta antes de cerrar una pestaña de terminal y borrar su historial."
         },
-        "toggleAriaLabel": "Cambiar {{setting}}"
+        "toggleAriaLabel": "Cambiar {{setting}}",
+        "nextMessageSuggestions": {
+          "description": "Cuando termina una respuesta, muestra en el campo vacío una predicción del siguiente mensaje. Presiona Tab para insertarla como borrador que puedes editar antes de enviar."
+        }
       },
       "changedSettings": {
         "chatsSection": "Sección Chats",
@@ -3449,6 +3452,10 @@
           "git-writing-model": {
             "keywords": "mensajes commit títulos PR ramas",
             "title": "Modelo de redacción de Git"
+          },
+          "next-message-suggestions": {
+            "keywords": "sugerencia siguiente mensaje predicción tab",
+            "title": "Mostrar sugerencias"
           },
           "terminal-close-confirmation": {
             "keywords": "preguntar pestaña terminal historial",

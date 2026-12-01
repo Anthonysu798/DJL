@@ -3094,7 +3094,10 @@
         "terminalCloseConfirmation": {
           "description": "Demande confirmation avant de fermer un onglet de terminal et d’effacer son historique."
         },
-        "toggleAriaLabel": "Activer ou désactiver {{setting}}"
+        "toggleAriaLabel": "Activer ou désactiver {{setting}}",
+        "nextMessageSuggestions": {
+          "description": "Une fois une réponse terminée, affiche dans le champ vide une proposition de message suivant. Appuyez sur Tab pour l’insérer comme brouillon modifiable avant l’envoi."
+        }
       },
       "changedSettings": {
         "chatsSection": "Section Discussions",
@@ -3449,6 +3452,10 @@
           "git-writing-model": {
             "keywords": "messages commit titres PR branches",
             "title": "Modèle de rédaction Git"
+          },
+          "next-message-suggestions": {
+            "keywords": "suggestion message suivant prédiction tab",
+            "title": "Afficher des suggestions"
           },
           "terminal-close-confirmation": {
             "keywords": "demander onglet terminal historique",

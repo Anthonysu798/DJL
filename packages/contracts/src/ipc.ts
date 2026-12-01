@@ -235,6 +235,8 @@ import type {
   ServerDiagnosticsResult,
   ServerGenerateAutomationIntentInput,
   ServerGenerateAutomationIntentResult,
+  ServerGenerateNextMessageSuggestionInput,
+  ServerGenerateNextMessageSuggestionResult,
   ServerGenerateThreadRecapInput,
   ServerGenerateThreadRecapResult,
   ServerGetEnvironmentResult,
@@ -1010,6 +1012,9 @@ export interface NativeApi {
     generateThreadRecap: (
       input: ServerGenerateThreadRecapInput,
     ) => Promise<ServerGenerateThreadRecapResult>;
+    generateNextMessageSuggestion: (
+      input: ServerGenerateNextMessageSuggestionInput,
+    ) => Promise<ServerGenerateNextMessageSuggestionResult>;
     generateAutomationIntent: (
       input: ServerGenerateAutomationIntentInput,
     ) => Promise<ServerGenerateAutomationIntentResult>;

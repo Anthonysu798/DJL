@@ -294,6 +294,8 @@ import {
   ServerDiagnosticsResult,
   ServerGenerateAutomationIntentInput,
   ServerGenerateAutomationIntentResult,
+  ServerGenerateNextMessageSuggestionInput,
+  ServerGenerateNextMessageSuggestionResult,
   ServerGenerateThreadRecapInput,
   ServerGenerateThreadRecapResult,
   ServerGetEnvironmentResult,
@@ -1195,6 +1197,15 @@ export const WsServerGenerateThreadRecapRpc = Rpc.make(WS_METHODS.serverGenerate
   error: WsRpcError,
 });
 
+export const WsServerGenerateNextMessageSuggestionRpc = Rpc.make(
+  WS_METHODS.serverGenerateNextMessageSuggestion,
+  {
+    payload: ServerGenerateNextMessageSuggestionInput,
+    success: ServerGenerateNextMessageSuggestionResult,
+    error: WsRpcError,
+  },
+);
+
 export const WsServerGenerateAutomationIntentRpc = Rpc.make(
   WS_METHODS.serverGenerateAutomationIntent,
   {
@@ -2084,6 +2095,7 @@ const WsCoreRpcGroup = RpcGroup.make(
   WsServerGetDiagnosticsRpc,
   WsServerTranscribeVoiceRpc,
   WsServerGenerateThreadRecapRpc,
+  WsServerGenerateNextMessageSuggestionRpc,
   WsServerGenerateAutomationIntentRpc,
   WsServerUpsertKeybindingRpc,
   WsSubscribeServerLifecycleRpc,
