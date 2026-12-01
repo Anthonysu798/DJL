@@ -1,0 +1,155 @@
+// FILE: botRoutines.ts
+// Purpose: Pure helpers for bot routines (spec D13, D15): the "when" a person picks, the
+//          automation schedule it becomes, the heartbeat automation a routine is, the nightly
+//          memory tidy-up, and the 20-routine limit.
+// Layer: Web bots logic
+
+import {
+  type AutomationCreateInput,
+  type AutomationDefinition,
+  type AutomationSchedule,
+  type Bot,
+  BOT_LIMITS,
+  type ThreadId,
+} from "@djl/contracts";
+
+import { botPermissionToRuntimeMode } from "./botLogic";
+
+/** What the "When" picker holds. `time` is "HH:MM"; `day` is 0 (Sunday) to 6; `at` is ISO. */
+export type RoutineWhen =
+  | { readonly kind: "daily"; readonly time: string }
+  | { readonly kind: "weekdays"; readonly time: string }
+  | { readonly kind: "weekly"; readonly day: number; readonly time: string }
+  | { readonly kind: "every"; readonly hours: number }
+  | { readonly kind: "once"; readonly at: string };
+
+const ROUTINE_NAME_MAX = 60;
+
+/** The tidy-up's stored name (spec D15). The pane shows it in the person's language. */
+export const TIDY_MEMORY_NAME = "Tidy memory";
+
+/**
+ * The fixed tidy-up prompt (spec D15). It is also how the tidy-up is found again: the name can
+ * be edited on the Automations page, but this exact prompt marks the routine the switch made.
+ */
+export const TIDY_MEMORY_PROMPT = [
+  "Tidy your memory file, MEMORY.md.",
+  "Merge lines that say the same thing into one, and drop duplicates.",
+  "Drop lines that are stale: out of date, replaced by a newer line, or no longer true.",
+  "Keep every dated fact, with its date.",
+  "Never add new facts, and change no other file.",
+  "When you are done, reply with one short line saying what you changed.",
+].join("\n");
+
+export function routineSchedule(when: RoutineWhen, timezone: string): AutomationSchedule {
+  switch (when.kind) {
+    case "daily":
+      return { type: "daily", timeOfDay: when.time, timezone };
+    case "weekdays":
+      return { type: "weekdays", timeOfDay: when.time, timezone };
+    case "weekly":
+      return { type: "weekly", dayOfWeek: when.day, timeOfDay: when.time, timezone };
+    case "every":
+      return { type: "interval", everySeconds: when.hours * 3600 };
+    case "once":
+      return { type: "once", runAt: when.at };
+  }
+}
+
+/** The routine's name: its instruction on one line, cut to the first 60 characters. */
+export function routineName(instruction: string): string {
+  return instruction.replace(/\s+/g, " ").trim().slice(0, ROUTINE_NAME_MAX).trim();
+}
+
+function botAutomationInput(
+  bot: Bot,
+  threadId: ThreadId,
+  name: string,
+  prompt: string,
+  schedule: AutomationSchedule,
+): AutomationCreateInput {
+  const runtimeMode = botPermissionToRuntimeMode(bot.permission);
+  return {
+    projectId: bot.projectId,
+    sourceThreadId: null,
+    name,
+    prompt,
+    schedule,
+    enabled: true,
+    modelSelection: bot.modelSelection,
+    runtimeMode,
+    interactionMode: "default",
+    // A heartbeat continues its target chat where that chat already works (the bot's home);
+    // the worktree mode is not used for it, and "auto" needs no local-checkout acknowledgement.
+    worktreeMode: "auto",
+    mode: "heartbeat",
+    targetThreadId: threadId,
+    maxIterations: null,
+    // A routine that fails once keeps its schedule; the failure shows in the chat.
+    stopOnError: false,
+    completionPolicy: { type: "none" },
+    // The bot's "auto" permission is the person's choice to let it act on its own.
+    acknowledgedRisks: runtimeMode === "full-access" ? ["full-access"] : [],
+  };
+}
+
+/** A routine is a heartbeat automation in the bot's project that posts into its chat (D13). */
+export function buildBotRoutineInput(
+  bot: Bot,
+  threadId: ThreadId,
+  instruction: string,
+  when: RoutineWhen,
+  timezone: string,
+): AutomationCreateInput {
+  return botAutomationInput(
+    bot,
+    threadId,
+    routineName(instruction),
+    instruction.trim(),
+    routineSchedule(when, timezone),
+  );
+}
+
+/** The nightly memory tidy-up (D15): daily at 03:00 with the fixed prompt. */
+export function tidyRoutineInput(
+  bot: Bot,
+  threadId: ThreadId,
+  timezone: string,
+): AutomationCreateInput {
+  return botAutomationInput(
+    bot,
+    threadId,
+    TIDY_MEMORY_NAME,
+    TIDY_MEMORY_PROMPT,
+    routineSchedule({ kind: "daily", time: "03:00" }, timezone),
+  );
+}
+
+/** The bot's routines: every automation in its project. */
+export function botRoutinesOf(
+  definitions: readonly AutomationDefinition[],
+  bot: Pick<Bot, "projectId">,
+): AutomationDefinition[] {
+  return definitions.filter((definition) => definition.projectId === bot.projectId);
+}
+
+export function isTidyRoutine(definition: Pick<AutomationDefinition, "prompt">): boolean {
+  return definition.prompt === TIDY_MEMORY_PROMPT;
+}
+
+export function findTidyRoutine(
+  definitions: readonly AutomationDefinition[],
+  bot: Pick<Bot, "projectId">,
+): AutomationDefinition | null {
+  return botRoutinesOf(definitions, bot).find(isTidyRoutine) ?? null;
+}
+
+/** True when the bot already has as many routines as it may (20). */
+export function isAtRoutineLimit(count: number): boolean {
+  return count >= BOT_LIMITS.routines;
+}
+
+/** The IANA time zone routines run in: this computer's. */
+export function localTimezone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+}

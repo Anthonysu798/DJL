@@ -1,0 +1,163 @@
+import { type AutomationCreateInput, type Bot, BotId, ProjectId } from "@djl/contracts";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { page } from "vitest/browser";
+import { cleanup, render } from "vitest-browser-react";
+
+import { BotRoutinesSection } from "./BotRoutinesSection";
+import "../../index.css";
+
+type Definition = AutomationCreateInput & {
+  id: string;
+  nextRunAt: string | null;
+  createdAt: string;
+};
+const state = vi.hoisted(() => ({ definitions: [] as Definition[] }));
+const api = vi.hoisted(() => ({
+  automation: {
+    list: vi.fn(async () => ({ definitions: state.definitions, runs: [] })),
+    onEvent: vi.fn(() => () => {}),
+    // Stores the definition like the server does; the list refetch after a create returns it.
+    create: vi.fn(async (input: AutomationCreateInput) => {
+      const definition: Definition = {
+        ...input,
+        id: `auto-${state.definitions.length + 1}`,
+        nextRunAt: "2026-12-02T00:00:00.000Z",
+        createdAt: new Date().toISOString(),
+      };
+      state.definitions = [...state.definitions, definition];
+      return definition;
+    }),
+    update: vi.fn(async (input: { id: string; enabled?: boolean }) => {
+      state.definitions = state.definitions.map((entry) =>
+        entry.id === input.id ? { ...entry, ...input } : entry,
+      );
+      return state.definitions.find((entry) => entry.id === input.id);
+    }),
+    delete: vi.fn(async (input: { id: string }) => {
+      state.definitions = state.definitions.filter((entry) => entry.id !== input.id);
+    }),
+    runNow: vi.fn(async () => ({ run: { threadId: null } })),
+  },
+  orchestration: { dispatchCommand: vi.fn(async () => ({ sequence: 1 })) },
+}));
+vi.mock("~/nativeApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("~/nativeApi")>()),
+  ensureNativeApi: () => api,
+  readNativeApi: () => api,
+}));
+
+const scout: Bot = {
+  id: BotId.makeUnsafe("scout"),
+  projectId: ProjectId.makeUnsafe("p-scout"),
+  homePath: "/Users/me/bots/scout",
+  name: "Scout",
+  description: "",
+  avatar: { emoji: "🔭", color: "#2563EB", image: null },
+  modelSelection: { provider: "codex", model: "gpt-5.5" },
+  computerUse: false,
+  skills: [],
+  starters: [],
+  presetId: null,
+  importedFrom: null,
+  pinned: false,
+  hidden: false,
+  permission: "ask",
+  appIds: null,
+  voice: { autoRead: false, voiceName: null, rate: 1 },
+  serverId: null,
+  createdAt: "2026-11-30T10:00:00.000Z",
+  updatedAt: "2026-11-30T10:00:00.000Z",
+};
+
+const existing = (index: number): Definition => ({
+  id: `old-${index}`,
+  projectId: scout.projectId,
+  name: `Routine ${index}`,
+  prompt: `Routine ${index}`,
+  schedule: { type: "daily", timeOfDay: "09:00", timezone: "UTC" },
+  enabled: true,
+  modelSelection: scout.modelSelection,
+  mode: "heartbeat",
+  nextRunAt: "2026-12-02T09:00:00.000Z",
+  createdAt: `2026-11-30T10:00:${String(index).padStart(2, "0")}.000Z`,
+});
+
+const renderSection = () =>
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <BotRoutinesSection bot={scout} />
+    </QueryClientProvider>,
+  );
+
+afterEach(async () => {
+  await cleanup();
+  state.definitions = [];
+  for (const group of [api.automation, api.orchestration]) {
+    for (const fn of Object.values(group)) fn.mockClear();
+  }
+});
+
+describe("BotRoutinesSection", () => {
+  it("New routine creates an automation and it appears with a pause switch", async () => {
+    await renderSection();
+    await page.getByRole("button", { name: "New routine" }).click();
+    await page.getByRole("textbox", { name: "What should Scout do?" }).fill("Check the news");
+    await page.getByRole("button", { name: "Add routine" }).click();
+
+    // With no chat yet, the bot gets a real chat in its home for the routine to post into.
+    await vi.waitFor(() => expect(api.automation.create).toHaveBeenCalledTimes(1));
+    const command = (api.orchestration.dispatchCommand.mock.calls[0] as unknown[])[0] as {
+      type: string;
+      threadId: string;
+      projectId: string;
+      envMode: string;
+    };
+    expect(command).toMatchObject({
+      type: "thread.create",
+      projectId: "p-scout",
+      envMode: "local",
+    });
+    const input = (api.automation.create.mock.calls[0] as unknown[])[0] as AutomationCreateInput;
+    expect(input).toMatchObject({
+      projectId: "p-scout",
+      mode: "heartbeat",
+      targetThreadId: command.threadId,
+      name: "Check the news",
+      runtimeMode: "approval-required",
+      schedule: { type: "daily", timeOfDay: "09:00" },
+    });
+
+    const toggle = page.getByRole("switch", { name: "Check the news runs on schedule" });
+    await expect.element(toggle).toBeChecked();
+    await toggle.click();
+    await vi.waitFor(() =>
+      expect(api.automation.update).toHaveBeenCalledWith({ id: "auto-1", enabled: false }),
+    );
+  });
+
+  it("refuses a 21st routine with a clear message", async () => {
+    state.definitions = Array.from({ length: 20 }, (_, index) => existing(index));
+    await renderSection();
+    await expect.element(page.getByText("Routine 19", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "New routine" }).click();
+    await expect
+      .element(page.getByText("This bot has 20 routines. Delete one to add another."))
+      .toBeVisible();
+    await expect.element(page.getByRole("button", { name: "Add routine" })).toBeDisabled();
+  });
+
+  it("Run now and Delete (after a confirm) act on the routine", async () => {
+    state.definitions = [existing(1)];
+    await renderSection();
+    await page.getByRole("button", { name: "Run Routine 1 now" }).click();
+    await vi.waitFor(() =>
+      expect(api.automation.runNow).toHaveBeenCalledWith({ automationId: "old-1" }),
+    );
+    await page.getByRole("button", { name: "Delete Routine 1" }).click();
+    expect(api.automation.delete).not.toHaveBeenCalled();
+    await page.getByRole("button", { name: "Delete", exact: true }).click();
+    await vi.waitFor(() => expect(api.automation.delete).toHaveBeenCalledWith({ id: "old-1" }));
+    await expect.element(page.getByText("Routine 1", { exact: true })).not.toBeInTheDocument();
+  });
+});

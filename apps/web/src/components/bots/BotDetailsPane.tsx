@@ -57,6 +57,7 @@ import { AutomationModelPicker } from "~/routes/-automations.shared";
 
 import { BotMemorySheet } from "./BotMemorySheet";
 import { BotPresenceAvatar } from "./BotPresenceAvatar";
+import { BotRoutinesSection } from "./BotRoutinesSection";
 import { DeleteBotDialog, useDuplicateBot } from "./BotMenu";
 import { BotThinkingField, botHasThinkingControl } from "./BotThinkingField";
 import { ShareBotDialog } from "./ShareBotDialog";
@@ -499,8 +500,9 @@ function BotDetails(props: { readonly bot: Bot; readonly threadId: ThreadId }) {
           </div>
         </Section>
 
-        {/* Task D1 lists the bot's routines here. */}
-        <Section label={t("bots.details.routines")} />
+        <Section label={t("bots.details.routines")}>
+          <BotRoutinesSection bot={bot} />
+        </Section>
 
         <Section
           label={t("bots.details.library")}

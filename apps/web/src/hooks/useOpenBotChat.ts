@@ -1,17 +1,19 @@
 // FILE: useOpenBotChat.ts
 // Purpose: Open a DJL Bot: its latest chat, or a new chat in the bot's project when it has
 //          none (or when the caller asks for a fresh one). Resolves to the chat it opened.
+//          Shares the latest-chat pick with ensureBotThread; a chat the person opens starts as a
+//          draft (no empty server chat until they send), unlike a routine's target.
 // Layer: Web hook
 
 import type { Bot, ThreadId } from "@djl/contracts";
 import { useNavigate } from "@tanstack/react-router";
-import { useCallback, useMemo } from "react";
+import { useCallback } from "react";
 
-import { botPermissionToRuntimeMode, pickLatestBotThread } from "~/bots/botLogic";
+import { botPermissionToRuntimeMode } from "~/bots/botLogic";
+import { latestBotThread } from "~/bots/ensureBotThread";
 import { useComposerDraftStore } from "~/composerDraftStore";
 import { ensureNativeApi } from "~/nativeApi";
 import { useStore } from "~/store";
-import { createSidebarThreadSummariesSelector } from "~/storeSelectors";
 
 import { useHandleNewThread } from "./useHandleNewThread";
 
@@ -21,12 +23,10 @@ export function useOpenBotChat(): (
 ) => Promise<ThreadId | null> {
   const navigate = useNavigate();
   const { handleNewThread } = useHandleNewThread();
-  const selectThreads = useMemo(() => createSidebarThreadSummariesSelector(), []);
-  const threads = useStore(selectThreads);
 
   return useCallback(
     async (bot, options) => {
-      const latest = options?.fresh ? null : pickLatestBotThread(threads, bot.projectId);
+      const latest = options?.fresh ? null : latestBotThread(bot);
       if (latest) {
         await navigate({ to: "/$threadId", params: { threadId: latest } });
         return latest;
@@ -54,6 +54,6 @@ export function useOpenBotChat(): (
       }
       return threadId;
     },
-    [handleNewThread, navigate, threads],
+    [handleNewThread, navigate],
   );
 }

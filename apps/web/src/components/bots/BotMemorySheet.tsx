@@ -1,10 +1,11 @@
 // FILE: BotMemorySheet.tsx
 // Purpose: A DJL Bot's memory in a side sheet (spec D4, D15): its MEMORY.md to read and edit,
-//          and the saved versions as a quiet timeline, each one restorable after a confirm.
+//          the nightly tidy-up switch, and the saved versions as a quiet timeline, each one
+//          restorable after a confirm.
 // Layer: UI component
-// Depends on: bots.readHome / writeMemory / memoryHistory / restoreMemory.
+// Depends on: bots.readHome / writeMemory / memoryHistory / restoreMemory, automations.
 
-import type { Bot, BotMemoryEntry } from "@djl/contracts";
+import { type Bot, BOT_LIMITS, type BotMemoryEntry } from "@djl/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type CSSProperties, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -18,6 +19,8 @@ import {
   AlertDialogPopup,
   AlertDialogTitle,
 } from "~/components/ui/alert-dialog";
+import { isAtRoutineLimit, localTimezone, tidyRoutineInput } from "~/bots/botRoutines";
+import { useBotRoutines } from "~/bots/useBotRoutines";
 import { Button } from "~/components/ui/button";
 import {
   Sheet,
@@ -27,6 +30,7 @@ import {
   SheetPopup,
   SheetTitle,
 } from "~/components/ui/sheet";
+import { Switch } from "~/components/ui/switch";
 import { Textarea } from "~/components/ui/textarea";
 import { formatLocaleDateTime, useSelectedLocale } from "~/i18n/intl";
 import {
@@ -86,6 +90,68 @@ function HistoryEntry(props: {
         {t("bots.memory.restore")}
       </Button>
     </li>
+  );
+}
+
+/**
+ * "Tidy memory every night" (D15): on creates the tidy-up routine (or resumes a paused one),
+ * off deletes it. The routine is found again by its fixed prompt.
+ */
+function TidySwitch(props: { readonly bot: Bot }) {
+  const { t } = useTranslation("shell");
+  const { bot } = props;
+  const { routines, tidy, create, updateMutation, deleteMutation } = useBotRoutines(bot);
+  const [pending, setPending] = useState<boolean | null>(null);
+  const [problem, setProblem] = useState<"limit" | "failed" | null>(null);
+  const checked = pending ?? tidy?.enabled ?? false;
+
+  const change = async (next: boolean) => {
+    setProblem(null);
+    if (next && !tidy && isAtRoutineLimit(routines.length)) {
+      setProblem("limit");
+      return;
+    }
+    setPending(next);
+    try {
+      if (!next) {
+        if (tidy) await deleteMutation.mutateAsync(tidy);
+      } else if (tidy) {
+        await updateMutation.mutateAsync({ id: tidy.id, enabled: true });
+      } else {
+        await create((threadId) => tidyRoutineInput(bot, threadId, localTimezone()));
+      }
+    } catch {
+      setProblem("failed");
+    } finally {
+      setPending(null);
+    }
+  };
+
+  return (
+    <section className="flex flex-col gap-2">
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <span className="text-[13px] leading-5 text-foreground">{t("bots.routines.tidy")}</span>
+          <span className={cn(NOTE_CLASS_NAME, "text-muted-foreground")}>
+            {t("bots.routines.tidyHint", { name: bot.name })}
+          </span>
+        </div>
+        <Switch
+          aria-label={t("bots.routines.tidy")}
+          checked={checked}
+          disabled={pending !== null}
+          onCheckedChange={(next) => void change(next)}
+          className="mt-0.5 data-checked:bg-[var(--bot-color)]"
+        />
+      </div>
+      {problem ? (
+        <p role="alert" className={cn(NOTE_CLASS_NAME, "text-destructive")}>
+          {problem === "limit"
+            ? t("bots.routines.limit", { count: BOT_LIMITS.routines })
+            : t("bots.routines.tidyFailed")}
+        </p>
+      ) : null}
+    </section>
   );
 }
 
@@ -234,7 +300,7 @@ function MemorySheetBody(props: { readonly bot: Bot }) {
           ) : null}
         </section>
 
-        {/* Task D1 adds the "Tidy memory every night" switch here. */}
+        <TidySwitch bot={bot} />
 
         <section className="flex flex-col gap-1.5">
           <h3 className={LABEL_CLASS_NAME}>{t("bots.memory.history")}</h3>

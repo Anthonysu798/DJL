@@ -97,6 +97,11 @@ vi.mock("~/hooks/useOpenBotChat", () => ({ useOpenBotChat: () => vi.fn() }));
 vi.mock("~/routes/-automations.shared", () => ({
   AutomationModelPicker: () => <span data-testid="model-picker" />,
 }));
+// Routines and the tidy-up switch have their own tests (BotRoutinesSection, BotMemorySheet).
+vi.mock("./BotRoutinesSection", () => ({ BotRoutinesSection: () => null }));
+vi.mock("~/bots/useBotRoutines", () => ({
+  useBotRoutines: () => ({ routines: [], tidy: null }),
+}));
 vi.mock("@tanstack/react-router", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@tanstack/react-router")>()),
   useNavigate: () => vi.fn(),

@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
 
+import { TIDY_MEMORY_PROMPT } from "~/bots/botRoutines";
+
 import { BotMemorySheet } from "./BotMemorySheet";
 import "../../index.css";
 
@@ -18,6 +20,7 @@ const state = vi.hoisted(() => ({
   snapshotOnRead: null as Entry | null,
   // While set, restores wait on it.
   restoreGate: null as Promise<void> | null,
+  definitions: [] as Array<Record<string, unknown> & { id: string }>,
 }));
 const api = vi.hoisted(() => ({
   bots: {
@@ -55,6 +58,23 @@ const api = vi.hoisted(() => ({
       return { botId: "scout", homePath: "/Users/me/bots/scout", soul: "", memory: state.memory };
     }),
   },
+  automation: {
+    list: vi.fn(async () => ({ definitions: state.definitions, runs: [] })),
+    onEvent: vi.fn(() => () => {}),
+    create: vi.fn(async (input: Record<string, unknown>) => {
+      const definition = {
+        ...input,
+        id: `auto-${state.definitions.length + 1}`,
+        createdAt: "2026-12-01T00:00:00.000Z",
+      };
+      state.definitions = [...state.definitions, definition];
+      return definition;
+    }),
+    delete: vi.fn(async (input: { id: string }) => {
+      state.definitions = state.definitions.filter((entry) => entry.id !== input.id);
+    }),
+  },
+  orchestration: { dispatchCommand: vi.fn(async () => ({ sequence: 1 })) },
 }));
 vi.mock("~/nativeApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("~/nativeApi")>()),
@@ -108,6 +128,7 @@ afterEach(async () => {
   state.entries = [];
   state.snapshotOnRead = null;
   state.restoreGate = null;
+  state.definitions = [];
   vi.clearAllMocks();
 });
 
@@ -257,5 +278,24 @@ describe("BotMemorySheet", () => {
     };
     await renderSheet();
     await expect.element(page.getByText("+4 −2")).toBeVisible();
+  });
+
+  it("Tidy memory every night creates the nightly tidy-up; turning it off deletes it", async () => {
+    await renderSheet();
+    const tidy = page.getByRole("switch", { name: "Tidy memory every night" });
+    await expect.element(tidy).not.toBeChecked();
+    await tidy.click();
+    await vi.waitFor(() => expect(api.automation.create).toHaveBeenCalledTimes(1));
+    expect(api.automation.create.mock.calls[0]![0]).toMatchObject({
+      projectId: "p-scout",
+      name: "Tidy memory",
+      prompt: TIDY_MEMORY_PROMPT,
+      mode: "heartbeat",
+      schedule: { type: "daily", timeOfDay: "03:00" },
+    });
+    await expect.element(tidy).toBeChecked();
+    await tidy.click();
+    await vi.waitFor(() => expect(api.automation.delete).toHaveBeenCalledWith({ id: "auto-1" }));
+    await expect.element(tidy).not.toBeChecked();
   });
 });
