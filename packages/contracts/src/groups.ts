@@ -402,8 +402,17 @@ const NewGroupMemberSettings = {
  * the role unless one is given.
  */
 const NewGroupMember = Schema.Union([
-  Schema.Struct({ provider: GroupMemberProvider, ...NewGroupMemberSettings }),
-  Schema.Struct({ botId: BotId, ...NewGroupMemberSettings }),
+  // The other key is refused, so a member with both is an error rather than a silent provider.
+  Schema.Struct({
+    provider: GroupMemberProvider,
+    botId: Schema.optional(Schema.Never),
+    ...NewGroupMemberSettings,
+  }),
+  Schema.Struct({
+    botId: BotId,
+    provider: Schema.optional(Schema.Never),
+    ...NewGroupMemberSettings,
+  }),
 ]);
 
 export const GroupCreateInput = Schema.Struct({

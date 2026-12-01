@@ -284,7 +284,7 @@ const makeGroupService = Effect.gen(function* () {
       // Bots are checked first, so a bot that cannot join leaves nothing behind.
       const botsById = new Map<string, Bot>();
       for (const member of input.members) {
-        if (!("botId" in member) || botsById.has(member.botId)) continue;
+        if (member.botId === undefined || botsById.has(member.botId)) continue;
         const bot = yield* loadBot(member.botId);
         yield* resolveBotMember(bot, []);
         botsById.set(bot.id, bot);
@@ -364,7 +364,7 @@ const makeGroupService = Effect.gen(function* () {
       let reviewer: GroupMemberId | null = null;
       for (const [position, member] of input.members.entries()) {
         const resolved =
-          "botId" in member
+          member.botId !== undefined
             ? yield* resolveBotMember(botsById.get(member.botId)!, handles)
             : {
                 provider: member.provider,
@@ -512,6 +512,17 @@ const makeGroupService = Effect.gen(function* () {
       });
       yield* bumpSetup(group.id);
       return yield* changed(group.id);
+    });
+
+  const removingBot: GroupServiceShape["removingBot"] = (botId, remove) =>
+    Effect.gen(function* () {
+      const affected = (yield* list())
+        .filter((group) => group.members.some((member) => member.botId === botId))
+        .map((group) => group.id);
+      const result = yield* remove;
+      // The bot is gone either way; a group that cannot be re-sent shows it until it next changes.
+      for (const groupId of affected) yield* changed(groupId).pipe(Effect.ignore);
+      return result;
     });
 
   const updateMember: GroupServiceShape["updateMember"] = (input) =>
@@ -1144,7 +1155,7 @@ const makeGroupService = Effect.gen(function* () {
       if (Option.isNone(bot)) return null;
       // No memory snapshot here: only the bot's own chats and its Memory sheet record history.
       const { soul, memory } = await readBotHome(bot.value.homePath);
-      return { name: bot.value.name, soul, memory };
+      return { name: bot.value.name, soul, memory, permission: bot.value.permission };
     },
   };
   bridge.attach({
@@ -1166,6 +1177,7 @@ const makeGroupService = Effect.gen(function* () {
     update,
     delete: remove,
     addMember,
+    removingBot,
     updateMember,
     removeMember,
     stopMember,

@@ -1,4 +1,5 @@
 import {
+  BotId,
   GroupId,
   GroupMemberId,
   ProjectId,
@@ -477,6 +478,64 @@ describe("group rounds", () => {
     });
     await startRound(host, group, "@all look", { attachments: ["/attachments/t1/a.png"] }).done;
     expect(decisions.slice(0, 2)).toEqual(["accept", "decline"]);
+  });
+
+  it("a bot that asks before acting only proposes changes; an auto bot is unchanged", async () => {
+    group = {
+      ...group,
+      members: group.members.map((entry) =>
+        entry.handle === "Claude"
+          ? { ...entry, botId: BotId.makeUnsafe("bot-ask") }
+          : entry.handle === "Codex"
+            ? { ...entry, botId: BotId.makeUnsafe("bot-auto") }
+            : entry,
+      ),
+    };
+    runtime.botProfile = async (botId) => ({
+      name: botId === "bot-ask" ? "Asker" : "Doer",
+      soul: "",
+      memory: "",
+      permission: botId === "bot-ask" ? "ask" : "auto",
+    });
+    const decisions = new Map<string, string[]>();
+    const asked = new Map<string, string>();
+    host.openChild = async (entry) => ({
+      nativeSessionId: `native-${entry.handle}`,
+      contextUsage: () => null,
+      lastActivityAt: () => Date.now(),
+      async ask(prompt, onRequest) {
+        asked.set(entry.handle, prompt);
+        const read = await onRequest("file_read_approval", {
+          tool: "Read",
+          input: { file_path: "/tmp/g1/notes.md" },
+        });
+        const change = await onRequest("file_change_approval", { tool: "Edit" });
+        decisions.set(entry.handle, [String(read), String(change)]);
+        return { status: "ok", text: "done", work: { files: [], commands: [] } };
+      },
+      async stop() {},
+      close() {},
+    });
+    await startRound(host, group, "@Claude go").done;
+    await startRound(host, group, "@Codex go").done;
+    expect(decisions.get("Claude")).toEqual(["accept", "decline"]);
+    expect(decisions.get("Codex")).toEqual(["accept", "accept"]);
+    expect(asked.get("Claude")).toContain("Asker asks before acting");
+    expect(asked.get("Codex")).not.toContain("asks before acting");
+  });
+
+  it("a bot whose settings cannot be read only proposes changes", async () => {
+    group = {
+      ...group,
+      members: group.members.map((entry) =>
+        entry.handle === "Claude" ? { ...entry, botId: BotId.makeUnsafe("bot-x") } : entry,
+      ),
+    };
+    runtime.botProfile = async () => {
+      throw new Error("disk gone");
+    };
+    await startRound(host, group, "@Claude go").done;
+    expect(flags.get("Claude")).toEqual([true]);
   });
 
   it("publishes a member's draft while it writes, and nothing once it is stopped", async () => {

@@ -60,6 +60,13 @@ describe("group contracts", () => {
     expect(() =>
       Schema.decodeUnknownSync(GroupCreateInput)({ name: "Team", members: [{ role: "x" }] }),
     ).toThrow();
+    // A member is a provider or a bot, never both: the bot must not be dropped silently.
+    expect(() =>
+      Schema.decodeUnknownSync(GroupCreateInput)({
+        name: "Team",
+        members: [{ provider: "codex", botId: "b1" }],
+      }),
+    ).toThrow();
     expect(Schema.decodeUnknownSync(GroupAddMemberInput)({ groupId: "g1", botId: "b1" })).toEqual({
       groupId: "g1",
       botId: "b1",

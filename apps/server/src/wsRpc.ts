@@ -2339,7 +2339,11 @@ export const makeWsRpcLayer = () =>
         [WS_METHODS.botsUpdate]: (input) =>
           rpcEffect(botService.update(input), "Failed to update bot"),
         [WS_METHODS.botsDelete]: (input) =>
-          rpcEffect(botService.delete(input), "Failed to delete bot"),
+          rpcEffect(
+            // Groups the bot was in are re-sent, so open clients drop its look.
+            groupService.removingBot(input.botId, botService.delete(input)),
+            "Failed to delete bot",
+          ),
         [WS_METHODS.botsReadHome]: (input) =>
           rpcEffect(botService.readHome(input), "Failed to read bot"),
         [WS_METHODS.botsWriteMemory]: (input) =>

@@ -373,11 +373,14 @@ export function startRound(
         GROUP_CATCH_UP_LIMIT,
       );
       const setupChanged = !fresh && (saved.setupRevSeen ?? 0) < settings.setupRev;
-      // A bot's soul comes with each briefing; reading it fails soft, as the member still works.
-      const bot =
-        member.botId && (fresh || setupChanged) && runtime.botProfile
-          ? await runtime.botProfile(member.botId).catch(() => null)
+      // A bot's settings are read on every wake: whether it asks before acting can change. When
+      // they cannot be read it only proposes; a deleted bot (null) is a plain member.
+      const profile =
+        member.botId && runtime.botProfile
+          ? await runtime.botProfile(member.botId).catch(() => "unreadable" as const)
           : null;
+      const bot = profile === "unreadable" ? null : profile;
+      const askFirst = profile === "unreadable" || bot?.permission === "ask";
       const prompt = buildMemberPrompt({
         groupName: settings.name,
         self: promptMembers().find((entry) => entry.id === member.id)!,
@@ -414,7 +417,8 @@ export function startRound(
           decideRequest({
             provider: member.provider,
             memberId: member.id,
-            proposeOnly: wake.proposeOnly,
+            // A bot that asks before acting never has a change approved for it here.
+            proposeOnly: wake.proposeOnly || askFirst,
             lock,
             // A member may also read the exact files attached to the message it answers.
             roots: [...roots, ...(wake.extras.attachments ?? [])],

@@ -894,8 +894,40 @@ describe.skipIf(isWindows)("GroupService", () => {
       name: "Ada Lovelace",
       soul: "You are Ada.",
       memory: "- likes tea\n",
+      permission: "auto",
     });
     expect(outcome.missing).toBeNull();
+  });
+
+  it("removing a bot re-sends each group it was in, without its bot", async () => {
+    const ada = makeBot("bot-ada", "Ada");
+    const outcome = await run(
+      Effect.gen(function* () {
+        const bots = yield* BotRepository;
+        yield* bots.upsert(ada);
+        const service = yield* GroupService;
+        const withBot = yield* service.create({ name: "Bots", members: [{ botId: ada.id }] });
+        yield* service.create(threeMembers);
+        const events = yield* Stream.runCollect(
+          Stream.take(service.streamEvents, 1).pipe(Stream.timeout("2 seconds")),
+        ).pipe(Effect.forkChild);
+        yield* Effect.sleep("10 millis");
+        const removed = yield* service.removingBot(
+          ada.id,
+          bots.remove(ada.id).pipe(Effect.as("gone")),
+        );
+        return { withBot, removed, events: [...(yield* Fiber.join(events))] };
+      }),
+    );
+    expect(outcome.removed).toBe("gone");
+    expect(outcome.events).toHaveLength(1);
+    expect(outcome.events[0]).toMatchObject({
+      type: "group.upserted",
+      group: { id: outcome.withBot.id },
+    });
+    const event = outcome.events[0]!;
+    const member = event.type === "group.upserted" ? event.group.members[0] : undefined;
+    expect(member).not.toHaveProperty("botId");
   });
 
   it("a bot on a non-group provider is refused with the named message", async () => {
