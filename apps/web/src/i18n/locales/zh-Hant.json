@@ -5354,6 +5354,173 @@
         "data": "資料",
         "tools": "工具"
       }
+    },
+    "bots": {
+      "title": "機器人",
+      "newBot": "新增機器人",
+      "import": "匯入",
+      "myBots": "我的機器人",
+      "allBots": "所有機器人",
+      "templates": "從範本開始",
+      "emptyTitle": "還沒有機器人",
+      "emptyBody": "機器人是擁有自己名字、靈魂和技能的 AI 助手。一分鐘就能做一個。",
+      "chat": "聊天",
+      "newChat": "新聊天",
+      "settings": "設定",
+      "share": {
+        "title": "分享 {{name}}",
+        "included": "包含",
+        "includedList": "名字、表情、靈魂、技能名稱、建議的 AI 模型和「試著問」問題",
+        "left": "不包含",
+        "leftList": "記憶、聊天、檔案、照片、帳號和金鑰",
+        "secretFound": "靈魂第 {{line}} 行看起來像金鑰。刪除後才能分享。",
+        "save": "儲存檔案",
+        "copy": "複製文字",
+        "copied": "已複製"
+      },
+      "duplicate": "製作副本",
+      "delete": "刪除",
+      "copyName": "{{name}} 副本",
+      "notFound": "這個機器人已被刪除。",
+      "backToBots": "返回機器人",
+      "blank": {
+        "name": "空白機器人",
+        "description": "從零開始。",
+        "defaultName": "我的機器人"
+      },
+      "form": {
+        "picture": "頭像",
+        "uploadPhoto": "上傳照片",
+        "removePhoto": "移除照片",
+        "name": "名字",
+        "namePlaceholder": "幫它取個名字",
+        "nameRequired": "請填寫名字",
+        "nameTooLong": "名字不能超過 64 個字元",
+        "description": "它做什麼",
+        "descriptionPlaceholder": "一句話，例如「幫你查找並核實事實」",
+        "soul": "靈魂",
+        "soulHint": "{{name}} 是誰、怎麼說話、絕不能做什麼。",
+        "soulTooLong": "靈魂太長了，請控制在 20,000 個字元以內。",
+        "ai": "AI 模型",
+        "thinking": "思考程度",
+        "thinkingHint": "思考越多越慢，但更適合難題。",
+        "computer": "電腦操作",
+        "computerHint": "允許 {{name}} 查看你的螢幕，並使用這台電腦上的應用程式和網站。",
+        "skills": "技能",
+        "skillsHint": "需要時 {{name}} 會讀取這些技能。在聊天中仍可用 $ 使用任何技能。",
+        "skillsEmpty": "這台電腦上沒有找到技能。",
+        "starters": "試著問",
+        "starterPlaceholder": "別人可以問 {{name}} 的問題"
+      },
+      "dialog": {
+        "newTitle": "新增機器人",
+        "pickTemplate": "選一個起點",
+        "review": "調整成你想要的樣子",
+        "create": "建立機器人",
+        "back": "返回",
+        "importLink": "匯入機器人…"
+      },
+      "chatPersona": {
+        "fallback": "有什麼都可以問 {{name}}。"
+      },
+      "settingsPage": {
+        "profile": "資料",
+        "memory": "記憶",
+        "memoryHint": "{{name}} 了解到關於你的事。它會自己補充。",
+        "appliesToNewChats": "變更會在新聊天中生效。",
+        "save": "儲存變更",
+        "discard": "捨棄",
+        "saved": "已儲存",
+        "deleteTitle": "刪除 {{name}}？",
+        "deleteBody": "它的聊天會被刪除。它的資料夾會保留在 {{path}}，包括靈魂和記憶。",
+        "deleteConfirm": "刪除機器人"
+      },
+      "importDialog": {
+        "title": "匯入機器人",
+        "fromFile": "檔案",
+        "fromLink": "連結",
+        "fromText": "貼上",
+        "chooseFile": "選擇一個 .djlbot.md 檔案",
+        "linkPlaceholder": "https://…",
+        "textPlaceholder": "貼上 .djlbot.md 檔案的內容",
+        "continue": "繼續",
+        "untrusted": "這個機器人是別人做的。加入前請先讀一下它的靈魂。電腦操作預設關閉。",
+        "missingSkills": "這台電腦上沒有，已略過：{{names}}",
+        "ignored": "未匯入：{{keys}}",
+        "add": "加入機器人",
+        "errors": {
+          "notABot": "這不是 DJL 機器人檔案。",
+          "newerVersion": "這個機器人是用較新版本的 DJL 製作的。請更新 DJL 後再試。",
+          "invalid": "這個機器人檔案已損壞：{{detail}}",
+          "fetchFailed": "無法開啟這個連結。請確認它以 https:// 開頭並且是公開的。",
+          "tooLarge": "這個檔案太大，不像是機器人檔案。"
+        }
+      },
+      "presets": {
+        "assistant": {
+          "name": "助理",
+          "description": "日常幫忙：安排計畫、寫郵件、回答問題。",
+          "starter1": "幫我安排這一週",
+          "starter2": "幫這封郵件寫一個禮貌的回覆",
+          "starter3": "用簡單的話解釋一下"
+        },
+        "researcher": {
+          "name": "研究員",
+          "description": "查找並核實事實，並附上來源。",
+          "starter1": "這週 AI 有什麼新變化？",
+          "starter2": "比較這三款產品",
+          "starter3": "幫這個說法找來源"
+        },
+        "writer": {
+          "name": "寫手",
+          "description": "起草並潤飾貼文、文章和文件。",
+          "starter1": "為我的產品寫一篇部落格",
+          "starter2": "把這段改得更短更清楚",
+          "starter3": "把我的筆記整理成 Word 文件"
+        },
+        "developer": {
+          "name": "開發者",
+          "description": "寫程式、修程式，並說明改了什麼。",
+          "starter1": "修正這個錯誤",
+          "starter2": "審查我最近的修改",
+          "starter3": "做一個簡單的到達頁"
+        },
+        "analyst": {
+          "name": "資料分析師",
+          "description": "把試算表變成答案和儀表板。",
+          "starter1": "總結這份試算表",
+          "starter2": "按月畫出銷售圖表",
+          "starter3": "用這個 CSV 做一個儀表板"
+        },
+        "presenter": {
+          "name": "簡報助手",
+          "description": "根據你的筆記製作投影片。",
+          "starter1": "根據這些筆記做 8 頁投影片",
+          "starter2": "把這份報告變成提案簡報",
+          "starter3": "幫我的投影片加講者備忘稿"
+        },
+        "social": {
+          "name": "社群媒體",
+          "description": "為你的帳號規劃和起草貼文。",
+          "starter1": "規劃一週的貼文",
+          "starter2": "寫一則發表貼文",
+          "starter3": "把這段改寫成小紅書風格"
+        },
+        "computer": {
+          "name": "電腦助手",
+          "description": "在這台電腦的應用程式和網站上幫你辦事。",
+          "starter1": "幫我填好這個表單",
+          "starter2": "找下個月去東京最便宜的機票",
+          "starter3": "整理我的下載資料夾"
+        },
+        "translator": {
+          "name": "翻譯",
+          "description": "在中文、英文等語言之間自然地翻譯。",
+          "starter1": "把這段翻譯成英文",
+          "starter2": "讓這段中文讀起來更自然",
+          "starter3": "翻譯並保留格式"
+        }
+      }
     }
   },
   "whatsNew": {

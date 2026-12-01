@@ -5354,6 +5354,173 @@
         "data": "Données",
         "tools": "Outils"
       }
+    },
+    "bots": {
+      "title": "Bots",
+      "newBot": "Nouveau bot",
+      "import": "Importer",
+      "myBots": "Mes bots",
+      "allBots": "Tous les bots",
+      "templates": "Partir d’un modèle",
+      "emptyTitle": "Aucun bot pour l’instant",
+      "emptyBody": "Un bot est un assistant IA avec son propre nom, son âme et ses compétences. Créez-en un en une minute.",
+      "chat": "Discuter",
+      "newChat": "Nouvelle conversation",
+      "settings": "Réglages",
+      "share": {
+        "title": "Partager {{name}}",
+        "included": "Inclus",
+        "includedList": "Nom, emoji, âme, noms des compétences, IA suggérée et questions « Essayez de demander »",
+        "left": "Non inclus",
+        "leftList": "Mémoire, conversations, fichiers, photo, comptes et clés",
+        "secretFound": "La ligne {{line}} de l’âme ressemble à une clé. Retirez-la pour partager.",
+        "save": "Enregistrer le fichier",
+        "copy": "Copier",
+        "copied": "Copié"
+      },
+      "duplicate": "Dupliquer",
+      "delete": "Supprimer",
+      "copyName": "Copie de {{name}}",
+      "notFound": "Ce bot a été supprimé.",
+      "backToBots": "Retour aux bots",
+      "blank": {
+        "name": "Bot vierge",
+        "description": "Partir de zéro.",
+        "defaultName": "Mon bot"
+      },
+      "form": {
+        "picture": "Image",
+        "uploadPhoto": "Importer une photo",
+        "removePhoto": "Retirer la photo",
+        "name": "Nom",
+        "namePlaceholder": "Donnez-lui un nom",
+        "nameRequired": "Ajoutez un nom",
+        "nameTooLong": "64 caractères maximum",
+        "description": "Ce qu’il fait",
+        "descriptionPlaceholder": "Une ligne, par exemple « Trouve et vérifie les faits pour vous »",
+        "soul": "Âme",
+        "soulHint": "Qui est {{name}}, comment il parle et ce qu’il ne doit jamais faire.",
+        "soulTooLong": "L’âme est trop longue. Restez sous 20 000 caractères.",
+        "ai": "IA",
+        "thinking": "Réflexion",
+        "thinkingHint": "Plus de réflexion est plus lent, mais meilleur pour les problèmes difficiles.",
+        "computer": "Utilisation de l’ordinateur",
+        "computerHint": "Permet à {{name}} de voir votre écran et d’utiliser les apps et sites web de cet ordinateur.",
+        "skills": "Compétences",
+        "skillsHint": "{{name}} les lit quand une tâche en a besoin. Dans le chat, vous pouvez toujours utiliser n’importe quelle compétence avec $.",
+        "skillsEmpty": "Aucune compétence trouvée sur cet ordinateur.",
+        "starters": "Essayez de demander",
+        "starterPlaceholder": "Une question à poser à {{name}}"
+      },
+      "dialog": {
+        "newTitle": "Nouveau bot",
+        "pickTemplate": "Choisissez un point de départ",
+        "review": "Personnalisez-le",
+        "create": "Créer le bot",
+        "back": "Retour",
+        "importLink": "Importer un bot…"
+      },
+      "chatPersona": {
+        "fallback": "Demandez ce que vous voulez à {{name}}."
+      },
+      "settingsPage": {
+        "profile": "Profil",
+        "memory": "Mémoire",
+        "memoryHint": "Ce que {{name}} a appris sur vous. Il la complète lui-même.",
+        "appliesToNewChats": "Les modifications s’appliquent aux nouvelles conversations.",
+        "save": "Enregistrer",
+        "discard": "Annuler",
+        "saved": "Enregistré",
+        "deleteTitle": "Supprimer {{name}} ?",
+        "deleteBody": "Ses conversations sont supprimées. Son dossier reste dans {{path}}, avec son âme et sa mémoire.",
+        "deleteConfirm": "Supprimer le bot"
+      },
+      "importDialog": {
+        "title": "Importer un bot",
+        "fromFile": "Fichier",
+        "fromLink": "Lien",
+        "fromText": "Coller",
+        "chooseFile": "Choisir un fichier .djlbot.md",
+        "linkPlaceholder": "https://…",
+        "textPlaceholder": "Collez le texte d’un fichier .djlbot.md",
+        "continue": "Continuer",
+        "untrusted": "Quelqu’un d’autre a créé ce bot. Lisez son âme avant de l’ajouter. L’utilisation de l’ordinateur est désactivée au départ.",
+        "missingSkills": "Absentes de cet ordinateur, ignorées : {{names}}",
+        "ignored": "Non repris : {{keys}}",
+        "add": "Ajouter le bot",
+        "errors": {
+          "notABot": "Ce n’est pas un fichier de bot DJL.",
+          "newerVersion": "Ce bot a été créé avec une version plus récente de DJL. Mettez DJL à jour, puis réessayez.",
+          "invalid": "Ce fichier de bot est endommagé : {{detail}}",
+          "fetchFailed": "Impossible d’ouvrir ce lien. Vérifiez qu’il commence par https:// et qu’il est public.",
+          "tooLarge": "Ce fichier est trop volumineux pour être un bot."
+        }
+      },
+      "presets": {
+        "assistant": {
+          "name": "Assistant personnel",
+          "description": "De l’aide au quotidien pour les plans, les e-mails et les questions.",
+          "starter1": "Planifie ma semaine",
+          "starter2": "Rédige une réponse polie à cet e-mail",
+          "starter3": "Explique ceci simplement"
+        },
+        "researcher": {
+          "name": "Chercheur",
+          "description": "Trouve et vérifie les faits, avec les sources.",
+          "starter1": "Qu’est-ce qui a changé dans l’IA cette semaine ?",
+          "starter2": "Compare ces trois produits",
+          "starter3": "Trouve des sources pour cette affirmation"
+        },
+        "writer": {
+          "name": "Rédacteur",
+          "description": "Rédige et peaufine publications, articles et documents.",
+          "starter1": "Écris un article de blog sur mon produit",
+          "starter2": "Rends ceci plus court et plus clair",
+          "starter3": "Transforme mes notes en document Word"
+        },
+        "developer": {
+          "name": "Développeur",
+          "description": "Écrit et corrige du code, et explique ce qu’il a changé.",
+          "starter1": "Corrige cette erreur",
+          "starter2": "Relis ma dernière modification",
+          "starter3": "Crée une petite page d’accueil"
+        },
+        "analyst": {
+          "name": "Analyste de données",
+          "description": "Transforme les tableurs en réponses et tableaux de bord.",
+          "starter1": "Résume ce tableur",
+          "starter2": "Fais un graphique des ventes par mois",
+          "starter3": "Crée un tableau de bord à partir de ce CSV"
+        },
+        "presenter": {
+          "name": "Présentateur",
+          "description": "Crée des diaporamas à partir de vos notes.",
+          "starter1": "Fais 8 diapositives avec ces notes",
+          "starter2": "Transforme ce rapport en pitch",
+          "starter3": "Ajoute des notes d’orateur à mes diapositives"
+        },
+        "social": {
+          "name": "Réseaux sociaux",
+          "description": "Planifie et rédige les publications de vos comptes.",
+          "starter1": "Planifie une semaine de publications",
+          "starter2": "Écris une publication de lancement",
+          "starter3": "Réécris ceci pour Xiaohongshu"
+        },
+        "computer": {
+          "name": "Aide ordinateur",
+          "description": "Effectue des tâches dans les apps et sites web de cet ordinateur.",
+          "starter1": "Remplis ce formulaire pour moi",
+          "starter2": "Trouve le vol le moins cher pour Tokyo le mois prochain",
+          "starter3": "Range mon dossier Téléchargements"
+        },
+        "translator": {
+          "name": "Traducteur",
+          "description": "Traduit naturellement entre le chinois, l’anglais et d’autres langues.",
+          "starter1": "Traduis ceci en anglais",
+          "starter2": "Rends ceci naturel en chinois",
+          "starter3": "Traduis en gardant la mise en forme"
+        }
+      }
     }
   },
   "whatsNew": {

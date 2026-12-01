@@ -5354,6 +5354,173 @@
         "data": "Data",
         "tools": "Tools"
       }
+    },
+    "bots": {
+      "title": "Bots",
+      "newBot": "New bot",
+      "import": "Import",
+      "myBots": "My bots",
+      "allBots": "All bots",
+      "templates": "Start from a template",
+      "emptyTitle": "No bots yet",
+      "emptyBody": "A bot is an AI helper with its own name, soul and skills. Make one in a minute.",
+      "chat": "Chat",
+      "newChat": "New chat",
+      "settings": "Settings",
+      "share": {
+        "title": "Share {{name}}",
+        "included": "Included",
+        "includedList": "Name, emoji, soul, skill names, suggested AI and Try asking questions",
+        "left": "Not included",
+        "leftList": "Memory, chats, files, photo, accounts and keys",
+        "secretFound": "Line {{line}} of the soul looks like a key. Remove it to share.",
+        "save": "Save file",
+        "copy": "Copy",
+        "copied": "Copied"
+      },
+      "duplicate": "Duplicate",
+      "delete": "Delete",
+      "copyName": "{{name}} copy",
+      "notFound": "This bot was deleted.",
+      "backToBots": "Back to bots",
+      "blank": {
+        "name": "Blank bot",
+        "description": "Start from scratch.",
+        "defaultName": "My bot"
+      },
+      "form": {
+        "picture": "Picture",
+        "uploadPhoto": "Upload photo",
+        "removePhoto": "Remove photo",
+        "name": "Name",
+        "namePlaceholder": "Give it a name",
+        "nameRequired": "Add a name",
+        "nameTooLong": "Use 64 characters or fewer",
+        "description": "What it does",
+        "descriptionPlaceholder": "One line, like “Finds and checks facts for you”",
+        "soul": "Soul",
+        "soulHint": "Who {{name}} is, how it talks, and what it must never do.",
+        "soulTooLong": "The soul is too long. Keep it under 20,000 characters.",
+        "ai": "AI",
+        "thinking": "Thinking",
+        "thinkingHint": "More thinking is slower but better for hard problems.",
+        "computer": "Computer use",
+        "computerHint": "Lets {{name}} see your screen and use apps and websites on this computer.",
+        "skills": "Skills",
+        "skillsHint": "{{name}} reads these when a task needs them. You can still use any skill with $ in chat.",
+        "skillsEmpty": "No skills found on this computer.",
+        "starters": "Try asking",
+        "starterPlaceholder": "Something people can ask {{name}}"
+      },
+      "dialog": {
+        "newTitle": "New bot",
+        "pickTemplate": "Pick a starting point",
+        "review": "Make it yours",
+        "create": "Create bot",
+        "back": "Back",
+        "importLink": "Import a bot…"
+      },
+      "chatPersona": {
+        "fallback": "Ask {{name}} anything."
+      },
+      "settingsPage": {
+        "profile": "Profile",
+        "memory": "Memory",
+        "memoryHint": "What {{name}} has learned about you. It adds to this itself.",
+        "appliesToNewChats": "Changes apply to new chats.",
+        "save": "Save changes",
+        "discard": "Discard",
+        "saved": "Saved",
+        "deleteTitle": "Delete {{name}}?",
+        "deleteBody": "Its chats are deleted. Its folder stays at {{path}}, with its soul and memory.",
+        "deleteConfirm": "Delete bot"
+      },
+      "importDialog": {
+        "title": "Import a bot",
+        "fromFile": "File",
+        "fromLink": "Link",
+        "fromText": "Paste",
+        "chooseFile": "Choose a .djlbot.md file",
+        "linkPlaceholder": "https://…",
+        "textPlaceholder": "Paste the text of a .djlbot.md file",
+        "continue": "Continue",
+        "untrusted": "Someone else made this bot. Read its soul before you add it. Computer use starts off.",
+        "missingSkills": "Not on this computer, skipped: {{names}}",
+        "ignored": "Left out: {{keys}}",
+        "add": "Add bot",
+        "errors": {
+          "notABot": "This isn't a DJL bot file.",
+          "newerVersion": "This bot was made with a newer DJL. Update DJL, then try again.",
+          "invalid": "This bot file is damaged: {{detail}}",
+          "fetchFailed": "Couldn't open that link. Check that it starts with https:// and is public.",
+          "tooLarge": "That file is too big to be a bot."
+        }
+      },
+      "presets": {
+        "assistant": {
+          "name": "Assistant",
+          "description": "Everyday help with plans, emails and questions.",
+          "starter1": "Plan my week",
+          "starter2": "Draft a polite reply to this email",
+          "starter3": "Explain this in simple words"
+        },
+        "researcher": {
+          "name": "Researcher",
+          "description": "Finds and checks facts, with sources.",
+          "starter1": "What changed in AI this week?",
+          "starter2": "Compare these three products",
+          "starter3": "Find sources for this claim"
+        },
+        "writer": {
+          "name": "Writer",
+          "description": "Drafts and polishes posts, articles and documents.",
+          "starter1": "Write a blog post about my product",
+          "starter2": "Make this shorter and clearer",
+          "starter3": "Turn my notes into a Word document"
+        },
+        "developer": {
+          "name": "Developer",
+          "description": "Builds and fixes code, and explains what it changed.",
+          "starter1": "Fix this error",
+          "starter2": "Review my last change",
+          "starter3": "Build a small landing page"
+        },
+        "analyst": {
+          "name": "Data analyst",
+          "description": "Turns spreadsheets into answers and dashboards.",
+          "starter1": "Summarize this spreadsheet",
+          "starter2": "Chart sales by month",
+          "starter3": "Build a dashboard from this CSV"
+        },
+        "presenter": {
+          "name": "Presenter",
+          "description": "Makes slide decks from your notes.",
+          "starter1": "Make 8 slides from these notes",
+          "starter2": "Turn this report into a pitch deck",
+          "starter3": "Add speaker notes to my slides"
+        },
+        "social": {
+          "name": "Social media",
+          "description": "Plans and drafts posts for your accounts.",
+          "starter1": "Plan a week of posts",
+          "starter2": "Write a launch post",
+          "starter3": "Rewrite this for Xiaohongshu"
+        },
+        "computer": {
+          "name": "Computer helper",
+          "description": "Does tasks in apps and websites on this computer.",
+          "starter1": "Fill in this form for me",
+          "starter2": "Find the cheapest flight to Tokyo next month",
+          "starter3": "Tidy my Downloads folder"
+        },
+        "translator": {
+          "name": "Translator",
+          "description": "Translates between Chinese, English and more, naturally.",
+          "starter1": "Translate this into English",
+          "starter2": "Make this sound natural in Chinese",
+          "starter3": "Translate and keep the formatting"
+        }
+      }
     }
   },
   "whatsNew": {

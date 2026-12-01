@@ -1,0 +1,76 @@
+import { BOT_SOUL_MAX_CHARS, BotCreateInput } from "@djl/contracts";
+import { Schema } from "effect";
+import { readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+import englishCatalog from "../i18n/locales/en.json";
+import { BLANK_BOT_SOUL, BOT_PRESETS, presetDraft, presetSoul } from "./botPresets";
+
+const starterSkillIds = new Set(
+  readdirSync(
+    fileURLToPath(new URL("../../../../packages/starter-skills/skills", import.meta.url)),
+  ),
+);
+
+const modelSelection = { provider: "codex" as const, model: "gpt-5.5" };
+
+const translate = (key: string) => {
+  const value = key
+    .split(".")
+    .reduce<unknown>((node, part) => (node as Record<string, unknown>)?.[part], englishCatalog);
+  return typeof value === "string" ? value : key;
+};
+
+describe("bot templates", () => {
+  it("every preset skill is a bundled starter skill", () => {
+    for (const preset of BOT_PRESETS) {
+      for (const skill of preset.skills) expect(starterSkillIds, `${preset.id}`).toContain(skill);
+    }
+  });
+
+  it("ids are unique, colors are hex and souls fit the limit", () => {
+    expect(new Set(BOT_PRESETS.map((preset) => preset.id)).size).toBe(BOT_PRESETS.length);
+    expect(BOT_PRESETS).toHaveLength(9);
+    for (const preset of BOT_PRESETS) {
+      expect(preset.color).toMatch(/^#[0-9A-F]{6}$/);
+      expect(preset.emoji.length).toBeGreaterThan(0);
+      for (const soul of [preset.soul.en, preset.soul["zh-Hans"]]) {
+        expect(soul.length).toBeGreaterThan(0);
+        expect(soul.length).toBeLessThanOrEqual(BOT_SOUL_MAX_CHARS);
+      }
+    }
+  });
+
+  it("only the computer helper turns computer use on", () => {
+    expect(BOT_PRESETS.filter((preset) => preset.computerUse).map((preset) => preset.id)).toEqual([
+      "computer",
+    ]);
+  });
+
+  it("presetSoul picks Simplified Chinese for zh locales", () => {
+    expect(presetSoul(BLANK_BOT_SOUL, "zh-Hant")).toBe(BLANK_BOT_SOUL["zh-Hans"]);
+    expect(presetSoul(BLANK_BOT_SOUL, "zh-Hans")).toBe(BLANK_BOT_SOUL["zh-Hans"]);
+    expect(presetSoul(BLANK_BOT_SOUL, "ja")).toBe(BLANK_BOT_SOUL.en);
+  });
+
+  it("presetDraft builds a valid create input", () => {
+    const researcher = BOT_PRESETS.find((preset) => preset.id === "researcher")!;
+    const draft = presetDraft({ preset: researcher, language: "en", translate, modelSelection });
+    expect(Schema.decodeUnknownSync(BotCreateInput)(draft).name).toBe("Researcher");
+    expect(draft.skills[0]?.path).toBe("djl-starter://djl-research");
+    expect(draft.starters).toHaveLength(3);
+    expect(draft.presetId).toBe("researcher");
+    const blank = presetDraft({ preset: null, language: "en", translate, modelSelection });
+    expect(blank).toMatchObject({ name: "My bot", description: "", starters: [], presetId: null });
+  });
+
+  it("every preset has English strings", () => {
+    const presets = englishCatalog.shell.bots.presets as Record<string, Record<string, string>>;
+    for (const preset of BOT_PRESETS) {
+      for (const key of ["name", "description", "starter1", "starter2", "starter3"]) {
+        expect(presets[preset.id]?.[key], `${preset.id}.${key}`).toBeTruthy();
+      }
+    }
+  });
+});

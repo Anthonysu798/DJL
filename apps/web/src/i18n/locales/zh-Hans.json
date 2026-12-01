@@ -5354,6 +5354,173 @@
         "data": "数据",
         "tools": "工具"
       }
+    },
+    "bots": {
+      "title": "机器人",
+      "newBot": "新建机器人",
+      "import": "导入",
+      "myBots": "我的机器人",
+      "allBots": "全部机器人",
+      "templates": "从模板开始",
+      "emptyTitle": "还没有机器人",
+      "emptyBody": "机器人是有自己名字、灵魂和技能的 AI 助手。一分钟就能做一个。",
+      "chat": "聊天",
+      "newChat": "新聊天",
+      "settings": "设置",
+      "share": {
+        "title": "分享 {{name}}",
+        "included": "包含",
+        "includedList": "名字、表情、灵魂、技能名称、建议的 AI 模型和“试着问”问题",
+        "left": "不包含",
+        "leftList": "记忆、聊天、文件、照片、账号和密钥",
+        "secretFound": "灵魂第 {{line}} 行看起来像密钥。删除后才能分享。",
+        "save": "保存文件",
+        "copy": "复制文本",
+        "copied": "已复制"
+      },
+      "duplicate": "复制一份",
+      "delete": "删除",
+      "copyName": "{{name}} 副本",
+      "notFound": "这个机器人已被删除。",
+      "backToBots": "返回机器人",
+      "blank": {
+        "name": "空白机器人",
+        "description": "从零开始。",
+        "defaultName": "我的机器人"
+      },
+      "form": {
+        "picture": "头像",
+        "uploadPhoto": "上传照片",
+        "removePhoto": "移除照片",
+        "name": "名字",
+        "namePlaceholder": "给它起个名字",
+        "nameRequired": "请填写名字",
+        "nameTooLong": "名字不能超过 64 个字符",
+        "description": "它做什么",
+        "descriptionPlaceholder": "一句话，例如“帮你查找并核实事实”",
+        "soul": "灵魂",
+        "soulHint": "{{name}} 是谁、怎么说话、绝不能做什么。",
+        "soulTooLong": "灵魂太长了，请控制在 20,000 个字符以内。",
+        "ai": "AI 模型",
+        "thinking": "思考程度",
+        "thinkingHint": "思考越多越慢，但更适合难题。",
+        "computer": "电脑操作",
+        "computerHint": "允许 {{name}} 查看你的屏幕，并使用这台电脑上的应用和网站。",
+        "skills": "技能",
+        "skillsHint": "需要时 {{name}} 会读取这些技能。在聊天里仍可用 $ 使用任何技能。",
+        "skillsEmpty": "这台电脑上没有找到技能。",
+        "starters": "试着问",
+        "starterPlaceholder": "别人可以问 {{name}} 的问题"
+      },
+      "dialog": {
+        "newTitle": "新建机器人",
+        "pickTemplate": "选一个起点",
+        "review": "调整成你想要的样子",
+        "create": "创建机器人",
+        "back": "返回",
+        "importLink": "导入机器人…"
+      },
+      "chatPersona": {
+        "fallback": "有什么都可以问 {{name}}。"
+      },
+      "settingsPage": {
+        "profile": "资料",
+        "memory": "记忆",
+        "memoryHint": "{{name}} 了解到的关于你的事。它会自己补充。",
+        "appliesToNewChats": "更改会在新聊天中生效。",
+        "save": "保存更改",
+        "discard": "放弃",
+        "saved": "已保存",
+        "deleteTitle": "删除 {{name}}？",
+        "deleteBody": "它的聊天会被删除。它的文件夹会保留在 {{path}}，包括灵魂和记忆。",
+        "deleteConfirm": "删除机器人"
+      },
+      "importDialog": {
+        "title": "导入机器人",
+        "fromFile": "文件",
+        "fromLink": "链接",
+        "fromText": "粘贴",
+        "chooseFile": "选择一个 .djlbot.md 文件",
+        "linkPlaceholder": "https://…",
+        "textPlaceholder": "粘贴 .djlbot.md 文件的内容",
+        "continue": "继续",
+        "untrusted": "这个机器人是别人做的。添加前请先读一下它的灵魂。电脑操作默认关闭。",
+        "missingSkills": "这台电脑上没有，已跳过：{{names}}",
+        "ignored": "未导入：{{keys}}",
+        "add": "添加机器人",
+        "errors": {
+          "notABot": "这不是 DJL 机器人文件。",
+          "newerVersion": "这个机器人是用更新版本的 DJL 制作的。请更新 DJL 后再试。",
+          "invalid": "这个机器人文件已损坏：{{detail}}",
+          "fetchFailed": "无法打开这个链接。请确认它以 https:// 开头并且是公开的。",
+          "tooLarge": "这个文件太大，不像是机器人文件。"
+        }
+      },
+      "presets": {
+        "assistant": {
+          "name": "助理",
+          "description": "日常帮忙：安排计划、写邮件、回答问题。",
+          "starter1": "帮我安排这一周",
+          "starter2": "给这封邮件写一个礼貌的回复",
+          "starter3": "用简单的话解释一下"
+        },
+        "researcher": {
+          "name": "研究员",
+          "description": "查找并核实事实，并给出来源。",
+          "starter1": "这周 AI 有什么新变化？",
+          "starter2": "比较这三款产品",
+          "starter3": "为这个说法找来源"
+        },
+        "writer": {
+          "name": "写手",
+          "description": "起草并润色帖子、文章和文档。",
+          "starter1": "为我的产品写一篇博客",
+          "starter2": "把这段改得更短更清楚",
+          "starter3": "把我的笔记整理成 Word 文档"
+        },
+        "developer": {
+          "name": "开发者",
+          "description": "写代码、修代码，并讲清楚改了什么。",
+          "starter1": "修复这个错误",
+          "starter2": "审查我最近的改动",
+          "starter3": "做一个简单的落地页"
+        },
+        "analyst": {
+          "name": "数据分析师",
+          "description": "把表格变成答案和看板。",
+          "starter1": "总结这个表格",
+          "starter2": "按月画出销售图表",
+          "starter3": "用这个 CSV 做一个看板"
+        },
+        "presenter": {
+          "name": "演示文稿助手",
+          "description": "根据你的笔记制作幻灯片。",
+          "starter1": "根据这些笔记做 8 页幻灯片",
+          "starter2": "把这份报告变成路演稿",
+          "starter3": "给我的幻灯片加演讲备注"
+        },
+        "social": {
+          "name": "社交媒体",
+          "description": "为你的账号规划和起草帖子。",
+          "starter1": "规划一周的帖子",
+          "starter2": "写一条发布帖",
+          "starter3": "把这段改写成小红书风格"
+        },
+        "computer": {
+          "name": "电脑助手",
+          "description": "在这台电脑的应用和网站上帮你办事。",
+          "starter1": "帮我填好这个表单",
+          "starter2": "找下个月去东京最便宜的机票",
+          "starter3": "整理我的下载文件夹"
+        },
+        "translator": {
+          "name": "翻译",
+          "description": "在中文、英文等语言之间自然地翻译。",
+          "starter1": "把这段翻译成英文",
+          "starter2": "让这段中文读起来更自然",
+          "starter3": "翻译并保留格式"
+        }
+      }
     }
   },
   "whatsNew": {
