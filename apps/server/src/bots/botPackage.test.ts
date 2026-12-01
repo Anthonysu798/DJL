@@ -1,0 +1,107 @@
+import type { BotPackageData } from "@djl/contracts";
+import { describe, expect, it } from "vitest";
+
+import {
+  botPackageFileName,
+  findSecretLikeStrings,
+  parseBotPackage,
+  serializeBotPackage,
+  toRawGitHubUrl,
+} from "./botPackage";
+
+const pkg: BotPackageData = {
+  name: "Scout",
+  description: "查找并核实事实，并给出来源。",
+  avatar: { emoji: "🔭", color: "#2563EB" },
+  soul: '## What I do\nResearch: "facts" only.\n\n---\n\n## Never\n- Guess.',
+  modelSelection: {
+    provider: "claudeAgent",
+    model: "claude-opus-5-5",
+    options: { effort: "high" },
+  },
+  computerUse: false,
+  skillNames: ["djl-research"],
+  starters: ["What changed in AI this week?"],
+};
+
+describe("bot package", () => {
+  it("round-trips a full package", () => {
+    expect(parseBotPackage(serializeBotPackage(pkg))).toEqual({
+      ok: true,
+      package: pkg,
+      ignoredKeys: [],
+    });
+  });
+
+  it("serialized text starts with frontmatter", () => {
+    expect(serializeBotPackage(pkg).startsWith("---\ndjl-bot: 1\nname: ")).toBe(true);
+  });
+
+  it("file names", () => {
+    expect(botPackageFileName("Scout / Finder!")).toBe("scout-finder.djlbot.md");
+    expect(botPackageFileName("侦察兵")).toBe("侦察兵.djlbot.md");
+    expect(botPackageFileName("🤖")).toBe("bot.djlbot.md");
+  });
+
+  it("rejects files that are not DJL bots", () => {
+    expect(parseBotPackage("# Hello\n")).toMatchObject({ ok: false, reason: "not-a-bot-file" });
+    expect(parseBotPackage("---\nbotmrr: 2\nname: Scout\n---\nbody\n")).toMatchObject({
+      ok: false,
+      reason: "not-a-bot-file",
+    });
+    expect(parseBotPackage("---\ndjl-bot: 2\nname: Scout\n---\nbody\n")).toMatchObject({
+      ok: false,
+      reason: "newer-version",
+    });
+  });
+
+  it("parses Windows line endings", () => {
+    const text = serializeBotPackage(pkg).replaceAll("\n", "\r\n");
+    const result = parseBotPackage(text);
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.package.soul).toBe(pkg.soul);
+  });
+
+  it("lists unknown keys", () => {
+    const text = serializeBotPackage(pkg).replace(
+      "djl-bot: 1\n",
+      "djl-bot: 1\nhomepage: https://x.dev\nvoice: calm\n",
+    );
+    const result = parseBotPackage(text);
+    expect(result.ok && result.ignoredKeys).toEqual(["homepage", "voice"]);
+  });
+
+  it("bad model becomes null", () => {
+    const text = "---\ndjl-bot: 1\nname: Scout\nmodel:\n  provider: nope\n---\nsoul\n";
+    const result = parseBotPackage(text);
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.package.modelSelection).toBeNull();
+      expect(result.package.avatar).toEqual({ emoji: "🤖", color: "#6366F1" });
+    }
+  });
+
+  it("rejects an oversized soul", () => {
+    const text = `---\ndjl-bot: 1\nname: Scout\n---\n${"a".repeat(20_001)}\n`;
+    const result = parseBotPackage(text);
+    expect(result).toMatchObject({ ok: false, reason: "invalid" });
+    if (!result.ok) expect(result.detail).toContain("soul");
+  });
+
+  it("finds secrets with line numbers", () => {
+    expect(findSecretLikeStrings("line one\nkey sk-ant-api03-AAAAAAAAAAAAAAAAAAAAAAAA")).toEqual([
+      { line: 2, kind: "api-key" },
+    ]);
+    expect(findSecretLikeStrings("-----BEGIN OPENSSH PRIVATE KEY-----")).toEqual([
+      { line: 1, kind: "private-key" },
+    ]);
+    expect(findSecretLikeStrings("Just a friendly soul.\nNo keys here.")).toEqual([]);
+  });
+
+  it("converts GitHub blob links", () => {
+    expect(toRawGitHubUrl("https://github.com/acme/bots/blob/main/scout.djlbot.md")).toBe(
+      "https://raw.githubusercontent.com/acme/bots/main/scout.djlbot.md",
+    );
+    expect(toRawGitHubUrl("https://example.com/a.md")).toBe("https://example.com/a.md");
+  });
+});
