@@ -202,11 +202,45 @@ type ProviderStatuses = ReadonlyArray<ServerProviderStatus>;
 const DISABLED_PROVIDER_STATUS_MESSAGE = "Provider is disabled in DJL settings.";
 
 const DJL_CLOUD_PROVIDER = "djlCloud" as const;
+const LOCAL_CHAT_PROVIDER = "localChat" as const;
 const PROVIDERS = [
   OPENCODE_PROVIDER,
   ...NATIVE_HARNESS_IDS,
   DJL_CLOUD_PROVIDER,
+  LOCAL_CHAT_PROVIDER,
 ] as const satisfies ReadonlyArray<ProviderKind>;
+
+// ── Local chat health check ──────────────────────────────────────────
+// No binary: Local chat is ready when the user's Ollama or LM Studio answers on this computer.
+
+const LOCAL_CHAT_PROBE_TIMEOUT_MS = 1_500;
+
+export const checkLocalChatProviderStatus = (
+  deps: { readonly ollamaBaseUrl?: string; readonly lmStudioBaseUrl?: string } = {},
+): Effect.Effect<ServerProviderStatus> =>
+  Effect.promise(async () => {
+    const answers = (url: string) =>
+      fetch(url, { signal: AbortSignal.timeout(LOCAL_CHAT_PROBE_TIMEOUT_MS) }).then(
+        (response) => response.ok,
+        () => false,
+      );
+    const [ollama, lmStudio] = await Promise.all([
+      answers(`${deps.ollamaBaseUrl ?? "http://127.0.0.1:11434"}/api/version`),
+      answers(`${deps.lmStudioBaseUrl ?? "http://127.0.0.1:1234"}/v1/models`),
+    ]);
+    const running = [ollama ? "Ollama" : null, lmStudio ? "LM Studio" : null].filter(Boolean);
+    return {
+      provider: LOCAL_CHAT_PROVIDER,
+      status: running.length > 0 ? ("ready" as const) : ("warning" as const),
+      available: running.length > 0,
+      authStatus: "unknown" as const,
+      checkedAt: new Date().toISOString(),
+      message:
+        running.length > 0
+          ? `Chatting with local models through ${running.join(" and ")}.`
+          : "Install Ollama from ollama.com (or LM Studio from lmstudio.ai) and open it to chat with local models.",
+    } satisfies ServerProviderStatus;
+  });
 
 // ── DJL Cloud health check ───────────────────────────────────────────
 // No binary: the provider is available whenever a cloud session is stored.
@@ -2437,6 +2471,11 @@ export const ProviderHealthLive = Layer.effect(
                 settings,
                 DJL_CLOUD_PROVIDER,
                 checkDjlCloudProviderStatus(serverConfig.secretsDir),
+              ).pipe(Effect.map((status) => [status])),
+              checkProviderWhenEnabled(
+                settings,
+                LOCAL_CHAT_PROVIDER,
+                checkLocalChatProviderStatus(),
               ).pipe(Effect.map((status) => [status])),
               checkProviderWhenEnabled(
                 settings,

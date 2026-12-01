@@ -32,6 +32,7 @@ import {
   NativeDoubaoAdapter,
   NativeDeepSeekAdapter,
   NativeDjlCloudAdapter,
+  NativeLocalChatAdapter,
 } from "../../harnesses/native/layer";
 import { OpenCodeAdapter } from "../Services/OpenCodeAdapter.ts";
 
@@ -61,6 +62,7 @@ const makeProviderAdapterRegistry = (options?: ProviderAdapterRegistryLiveOption
             yield* NativeDoubaoAdapter,
             yield* NativeDeepSeekAdapter,
             yield* NativeDjlCloudAdapter,
+            yield* NativeLocalChatAdapter,
             yield* NativeGroupAdapter,
           ];
     const byProvider = new Map(adapters.map((adapter) => [adapter.provider, adapter]));

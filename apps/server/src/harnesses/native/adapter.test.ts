@@ -7,6 +7,7 @@ import { ApprovalRequestId, ThreadId, type ProviderRuntimeEvent } from "@djl/con
 import { describe, expect, it } from "vitest";
 import { makeNativeAdapter } from "./adapter";
 import { codexPermissions } from "./codex";
+import { isLocalHarness, isNativeProvider } from "./types";
 import type { NativeDriverFactory, NativeProvider, NativeSink, NativeTurn } from "./types";
 
 const threadId = ThreadId.makeUnsafe("native-test");
@@ -122,6 +123,27 @@ describe("fresh native adapter lifecycle", () => {
         }),
       ),
     );
+  });
+  it("starts Local chat without a project folder", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const adapter = yield* makeNativeAdapter("localChat", resumeFactory);
+          const session = yield* adapter.startSession({
+            threadId,
+            runtimeMode: "approval-required",
+            modelSelection: { provider: "localChat", model: "ollama/qwen3:0.6b" },
+          });
+          expect(session.provider).toBe("localChat");
+          yield* adapter.stopSession(threadId);
+        }),
+      ),
+    );
+  });
+
+  it("treats Local chat as a native provider that opens no files", () => {
+    expect(isNativeProvider("localChat")).toBe(true);
+    expect(isLocalHarness("localChat")).toBe(false);
   });
   it("preserves explicit restrictive Codex policies through serialized cursor recovery", async () => {
     await Effect.runPromise(
@@ -367,6 +389,12 @@ describe("fresh native adapter lifecycle", () => {
       ).rejects.toThrow("'screen.png' is no longer available");
       await expect(scenario("deepseek", [image])).rejects.toThrow("cannot read images");
       await expect(scenario("djlCloud", [file])).rejects.toThrow("cannot open attached files");
+      await expect(scenario("localChat", [file])).rejects.toThrow(
+        "Local models cannot open attached files or images",
+      );
+      await expect(scenario("localChat", [image])).rejects.toThrow(
+        "Local models cannot open attached files or images",
+      );
     });
   });
 

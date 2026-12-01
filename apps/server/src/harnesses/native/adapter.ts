@@ -258,8 +258,8 @@ export const makeNativeAdapter = (
       },
       startSession: (input) =>
         attempt("startSession", async () => {
-          // Hosted chat never reads the local workspace; local runtimes still require it.
-          if (provider !== "djlCloud") {
+          // Hosted and Local chat never read the workspace; agent runtimes still require it.
+          if (provider !== "djlCloud" && provider !== "localChat") {
             if (!input.cwd || !isAbsolute(input.cwd))
               throw new Error("Native sessions require an explicit absolute project directory");
             const directory = await stat(input.cwd).catch(() => null);

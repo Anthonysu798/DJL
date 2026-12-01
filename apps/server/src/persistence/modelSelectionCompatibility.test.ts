@@ -16,6 +16,15 @@ it("preserves explicit DJL Cloud selections rather than inferring a local CLI", 
   }
 });
 
+it("preserves Local chat selections rather than inferring Codex", () => {
+  for (const model of ["ollama/qwen3:1.7b", "lmstudio/gemma-3-1b"]) {
+    assert.deepEqual(normalizePersistedModelSelection({ provider: "localChat", model }), {
+      provider: "localChat",
+      model,
+    });
+  }
+});
+
 it("preserves canonical Pi model selections", () => {
   assert.deepEqual(normalizePersistedModelSelection({ provider: "pi", model: "openai/gpt-5.5" }), {
     provider: "pi",

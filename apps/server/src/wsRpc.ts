@@ -1,5 +1,5 @@
 import { resolveDjlComputerIntent } from "./computer/djlComputerIntent";
-import { resolveTextGenerationInputForSelection } from "./git/textGenerationSelection";
+import { resolveChatTextGenerationInput } from "./git/textGenerationSelection";
 import * as RpcMiddleware from "effect/unstable/rpc/RpcMiddleware";
 import { COMPUTER_WS_METHODS, type ComputerEvent } from "@djl/contracts";
 import { ComputerService } from "./computer/Services/ComputerService";
@@ -1807,17 +1807,13 @@ export const makeWsRpcLayer = () =>
           rpcEffect(
             Effect.gen(function* () {
               // Same rule as AI thread titles: the chat's own model when its provider can
-              // write text, otherwise the configured writing model.
+              // write text, otherwise the configured writing model; none for Local chat.
               const settings = yield* serverSettings.getSettings;
-              const selection =
-                resolveTextGenerationInputForSelection(
-                  input.threadModelSelection,
-                  input.providerOptions,
-                ) ??
-                resolveTextGenerationInputForSelection(
-                  settings.textGenerationModelSelection,
-                  input.providerOptions,
-                );
+              const selection = resolveChatTextGenerationInput(
+                input.threadModelSelection,
+                settings.textGenerationModelSelection,
+                input.providerOptions,
+              );
               if (!selection) {
                 return { suggestion: "" };
               }

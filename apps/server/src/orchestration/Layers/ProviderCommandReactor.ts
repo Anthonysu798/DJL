@@ -95,7 +95,10 @@ import {
   type BranchNameGenerationInput,
   type ThreadTitleGenerationInput,
 } from "../../git/Services/TextGeneration.ts";
-import { resolveTextGenerationInputForSelection } from "../../git/textGenerationSelection.ts";
+import {
+  resolveChatTextGenerationInput,
+  resolveTextGenerationInputForSelection,
+} from "../../git/textGenerationSelection.ts";
 import { ProviderService } from "../../provider/Services/ProviderService.ts";
 import { ServerSettingsService } from "../../serverSettings.ts";
 import type { WorkPreparationJobRecord } from "../../persistence/Services/WorkPreparationRepository.ts";
@@ -557,9 +560,11 @@ const make = Effect.gen(function* () {
       return threadTextGenerationInput;
     }
 
-    // Non-generating chat providers still get AI titles via the configured git-writing model.
+    // Non-generating chat providers still get AI titles via the configured git-writing model,
+    // except Local chat, whose text stays on this computer.
     const settings = yield* serverSettings.getSettings;
-    return resolveTextGenerationInputForSelection(
+    return resolveChatTextGenerationInput(
+      modelSelection,
       settings.textGenerationModelSelection,
       providerOptions,
     );
@@ -1316,7 +1321,11 @@ const make = Effect.gen(function* () {
       });
     }
     const shouldBootstrapPriorTranscriptContext =
-      (((selectedProvider === "kilo" || selectedProvider === "opencode") &&
+      // Local chat keeps its history in the session, which ends after a failed turn or an
+      // interrupt; like OpenCode and Kilo, a new session is handed the earlier transcript.
+      (((selectedProvider === "kilo" ||
+        selectedProvider === "opencode" ||
+        selectedProvider === "localChat") &&
         activeSessionBeforeEnsure === undefined) ||
         hasPendingPriorTranscriptBootstrap) &&
       !shouldBootstrapHandoff &&

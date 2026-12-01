@@ -15,6 +15,7 @@ import {
   NativeDoubaoAdapter,
   NativeDeepSeekAdapter,
   NativeDjlCloudAdapter,
+  NativeLocalChatAdapter,
 } from "../../harnesses/native/layer";
 import type { ProviderKind } from "@djl/contracts";
 import { it, assert, vi } from "@effect/vitest";
@@ -215,6 +216,7 @@ const layer = it.layer(
         Layer.succeed(NativeDoubaoAdapter, { ...fakeGrokAdapter, provider: "doubao" }),
         Layer.succeed(NativeDeepSeekAdapter, { ...fakeGrokAdapter, provider: "deepseek" }),
         Layer.succeed(NativeDjlCloudAdapter, { ...fakeGrokAdapter, provider: "djlCloud" }),
+        Layer.succeed(NativeLocalChatAdapter, { ...fakeGrokAdapter, provider: "localChat" }),
         Layer.succeed(GeminiAdapter, fakeGeminiAdapter),
         Layer.succeed(GrokAdapter, fakeGrokAdapter),
         Layer.succeed(DroidAdapter, fakeDroidAdapter),
@@ -252,6 +254,7 @@ layer("ProviderAdapterRegistryLive", (it) => {
         "doubao",
         "deepseek",
         "djlCloud",
+        "localChat",
         "group",
       ]);
       assert.equal(yield* registry.getByProvider("gemini"), fakeNativeGeminiAdapter);

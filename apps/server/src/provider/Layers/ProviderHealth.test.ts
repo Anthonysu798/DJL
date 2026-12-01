@@ -5,7 +5,9 @@ import { describe, it, assert } from "@effect/vitest";
 import { Effect, FileSystem, Layer, Path, Sink, Stream } from "effect";
 import * as PlatformError from "effect/PlatformError";
 import { ChildProcessSpawner } from "effect/unstable/process";
-import { vi } from "vitest";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { afterEach, vi } from "vitest";
 
 // These tests drive the CLI probes; the stored login on this machine must not decide them.
 vi.mock("../../harnesses/claudeLogin", () => ({
@@ -32,6 +34,7 @@ import {
   checkCodexProviderStatus,
   checkCursorProviderStatus,
   checkGrokProviderStatus,
+  checkLocalChatProviderStatus,
   checkPiProviderStatus,
   hasCustomModelProvider,
   makeDisabledProviderStatus,
@@ -304,6 +307,7 @@ it.layer(NodeServices.layer)("ProviderHealth", (it) => {
           "pi",
           "muse",
           "djlCloud",
+          "localChat",
         ]),
       );
       assert.strictEqual(opencode?.available, false);
@@ -459,6 +463,7 @@ it.layer(NodeServices.layer)("ProviderHealth", (it) => {
             "pi",
             "muse",
             "djlCloud",
+            "localChat",
           ]),
         );
         for (const status of statuses) {
@@ -2253,5 +2258,67 @@ describe("fresh installed OpenCode readiness", () => {
         );
       }).pipe(Effect.provide(layer)),
     );
+  });
+});
+
+describe("Local chat readiness", () => {
+  const servers: Server[] = [];
+  afterEach(async () => {
+    await Promise.all(
+      servers
+        .splice(0)
+        .map((server) => new Promise<void>((resolve) => server.close(() => resolve()))),
+    );
+  });
+  const answering = async (path: string) => {
+    const server = createServer((req, res) => {
+      res.writeHead(req.url === path ? 200 : 404, { "content-type": "application/json" });
+      res.end(req.url === path ? '{"version":"0.12.0","data":[]}' : "{}");
+    });
+    servers.push(server);
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  };
+  const silent = async () => {
+    const server = createServer();
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    return url;
+  };
+
+  it("is ready when Ollama answers", async () => {
+    const status = await Effect.runPromise(
+      checkLocalChatProviderStatus({
+        ollamaBaseUrl: await answering("/api/version"),
+        lmStudioBaseUrl: await silent(),
+      }),
+    );
+    assert.strictEqual(status.provider, "localChat");
+    assert.strictEqual(status.status, "ready");
+    assert.strictEqual(status.available, true);
+  });
+
+  it("is ready when only LM Studio answers", async () => {
+    const status = await Effect.runPromise(
+      checkLocalChatProviderStatus({
+        ollamaBaseUrl: await silent(),
+        lmStudioBaseUrl: await answering("/v1/models"),
+      }),
+    );
+    assert.strictEqual(status.status, "ready");
+    assert.strictEqual(status.available, true);
+  });
+
+  it("asks to install Ollama when nothing answers", async () => {
+    const status = await Effect.runPromise(
+      checkLocalChatProviderStatus({
+        ollamaBaseUrl: await silent(),
+        lmStudioBaseUrl: await silent(),
+      }),
+    );
+    assert.strictEqual(status.status, "warning");
+    assert.strictEqual(status.available, false);
+    assert.include(status.message ?? "", "ollama.com");
   });
 });

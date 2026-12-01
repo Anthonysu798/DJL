@@ -47,6 +47,7 @@ import { createCodeBuddyDriver } from "./codebuddy";
 import { createMuseDriver } from "./muse";
 import { createClaudeCompatibleDriverFactory } from "./claudeCompatible";
 import { createDjlCloudDriverFactory } from "./djlCloud";
+import { createLocalChatDriverFactory } from "./localChat";
 import { ServerConfig } from "../../config";
 import { VoiceTranscriptionError } from "../../voiceTranscription";
 
@@ -95,6 +96,10 @@ export class NativeDjlCloudAdapter extends ServiceMap.Service<
   NativeDjlCloudAdapter,
   ProviderAdapterShape<ProviderAdapterError>
 >()("djl/native/DjlCloudAdapter") {}
+export class NativeLocalChatAdapter extends ServiceMap.Service<
+  NativeLocalChatAdapter,
+  ProviderAdapterShape<ProviderAdapterError>
+>()("djl/native/LocalChatAdapter") {}
 export class NativeGroupAdapter extends ServiceMap.Service<
   NativeGroupAdapter,
   ProviderAdapterShape<ProviderAdapterError>
@@ -117,7 +122,8 @@ export class NativeDeepSeekAdapter extends ServiceMap.Service<
 >()("djl/native/DeepSeekAdapter") {}
 
 /** Harnesses that are handed the user's connected plugins. */
-// Pi reaches them through a DJL extension and DJL Cloud through its own tool loop.
+// Pi reaches them through a DJL extension and DJL Cloud through its own tool loop. Local chat has
+// no tools, so it is left out.
 const PLUGIN_PROVIDERS: ReadonlyArray<NativeProvider> = [
   "codex",
   "claudeAgent",
@@ -349,6 +355,25 @@ const NativeCodexAdapterLive = Layer.effect(
   }),
 );
 
+/** Local chat streams from the user's Ollama or LM Studio; a stopped Ollama starts on a turn. */
+const NativeLocalChatAdapterLive = Layer.effect(
+  NativeLocalChatAdapter,
+  Effect.gen(function* () {
+    const localModels = yield* Effect.serviceOption(LocalModelsService);
+    return yield* makeConfiguredNativeAdapter(
+      "localChat",
+      createLocalChatDriverFactory(
+        Option.isSome(localModels)
+          ? {
+              ensureOllama: (modelSlug) =>
+                Effect.runPromise(localModels.value.ensureRuntimeForModel(modelSlug)),
+            }
+          : {},
+      ),
+    );
+  }),
+);
+
 const MAX_PASTED_SKILL_CHARS = 24_000;
 
 const NativeGroupAdapterLive = Layer.effect(
@@ -445,4 +470,5 @@ export const NativeHarnessesLive = Layer.mergeAll(
       );
     }),
   ),
+  NativeLocalChatAdapterLive,
 );

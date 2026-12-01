@@ -224,6 +224,15 @@ describe("shouldScheduleThreadRecapGeneration", () => {
     ).toBe(false);
   });
 
+  it("never schedules a recap for a Local chat, whose text stays on this computer", () => {
+    expect(shouldScheduleThreadRecapGeneration({ ...schedulableInput, provider: "codex" })).toBe(
+      true,
+    );
+    expect(
+      shouldScheduleThreadRecapGeneration({ ...schedulableInput, provider: "localChat" }),
+    ).toBe(false);
+  });
+
   it("does not schedule while assistant output is still streaming or unsettled", () => {
     expect(
       shouldScheduleThreadRecapGeneration({

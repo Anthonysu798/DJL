@@ -67,7 +67,11 @@ export async function modelImages(
 }
 
 /** Providers whose models take text only; an image there would be silently unseen. */
-const TEXT_ONLY_PROVIDERS: ReadonlySet<NativeProvider> = new Set(["deepseek", "djlCloud"]);
+const TEXT_ONLY_PROVIDERS: ReadonlySet<NativeProvider> = new Set([
+  "deepseek",
+  "djlCloud",
+  "localChat",
+]);
 
 function savedPath(attachmentsDir: string, attachment: ChatImageAttachment | ChatFileAttachment) {
   // By id first: the saved extension comes from the file's content, not always from its name.
@@ -94,6 +98,10 @@ export function nativeTurn(
   if (provider === "djlCloud")
     throw new Error(
       "DJL Cloud models cannot open attached files or images in this chat. Switch to Claude or Codex, or remove the attachment.",
+    );
+  if (provider === "localChat")
+    throw new Error(
+      "Local models cannot open attached files or images in this chat. Remove the attachment, or switch to Claude or Codex.",
     );
   const images = attachments.filter((attachment) => attachment.type === "image");
   if (images.length > 0 && TEXT_ONLY_PROVIDERS.has(provider))

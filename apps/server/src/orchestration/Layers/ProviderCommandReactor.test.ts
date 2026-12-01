@@ -3312,6 +3312,98 @@ describe("ProviderCommandReactor", () => {
     });
   });
 
+  it("titles a Local chat from its first message without any text-generation call", async () => {
+    const harness = await createHarness({
+      threadModelSelection: { provider: "localChat", model: "ollama/qwen3:0.6b" },
+    });
+    const now = new Date().toISOString();
+    harness.generateThreadTitle.mockImplementation(() => Effect.succeed({ title: "Remote" }));
+    await Effect.runPromise(
+      harness.engine.dispatch({
+        type: "thread.meta.update",
+        commandId: CommandId.makeUnsafe("cmd-thread-title-local-chat"),
+        threadId: ThreadId.makeUnsafe("thread-1"),
+        title: "New thread",
+      }),
+    );
+
+    await Effect.runPromise(
+      harness.engine.dispatch({
+        type: "thread.turn.start",
+        commandId: CommandId.makeUnsafe("cmd-turn-start-local-chat-title"),
+        threadId: ThreadId.makeUnsafe("thread-1"),
+        message: {
+          messageId: asMessageId("user-message-local-chat-title-1"),
+          role: "user",
+          text: "  Pack for a weekend hike  ",
+          attachments: [],
+        },
+        modelSelection: { provider: "localChat", model: "ollama/qwen3:0.6b" },
+        interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
+        runtimeMode: "approval-required",
+        createdAt: now,
+      }),
+    );
+
+    await waitFor(async () => {
+      const readModel = await Effect.runPromise(harness.engine.getReadModel());
+      return (
+        readModel.threads.find((entry) => entry.id === ThreadId.makeUnsafe("thread-1"))?.title ===
+        "Pack for a weekend hike"
+      );
+    });
+    await harness.drain();
+    expect(harness.generateThreadTitle).not.toHaveBeenCalled();
+    expect(harness.generateBranchName).not.toHaveBeenCalled();
+  });
+
+  it("replays the earlier Local chat conversation into a new session", async () => {
+    const harness = await createHarness({
+      threadModelSelection: { provider: "localChat", model: "ollama/qwen3:0.6b" },
+    });
+    const now = new Date().toISOString();
+    const send = (id: string, text: string) =>
+      Effect.runPromise(
+        harness.engine.dispatch({
+          type: "thread.turn.start",
+          commandId: CommandId.makeUnsafe(`cmd-local-chat-${id}`),
+          threadId: ThreadId.makeUnsafe("thread-1"),
+          message: {
+            messageId: asMessageId(`local-chat-${id}`),
+            role: "user",
+            text,
+            attachments: [],
+          },
+          runtimeMode: "approval-required",
+          interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
+          createdAt: now,
+        }),
+      );
+    const inputAt = (index: number) =>
+      (harness.sendTurn.mock.calls[index]?.[0] as { input?: string } | undefined)?.input ?? "";
+
+    await send("1", "Name three rivers in Spain");
+    await waitFor(() => harness.sendTurn.mock.calls.length === 1);
+    expect(inputAt(0)).not.toContain("<thread_context>");
+
+    // The live session still holds the conversation: nothing is replayed.
+    await send("2", "Which is longest?");
+    await waitFor(() => harness.sendTurn.mock.calls.length === 2);
+    expect(inputAt(1)).not.toContain("<thread_context>");
+
+    // A failed turn or an interrupt ends the session; the next one starts with no history.
+    await Effect.runPromise(
+      harness.stopSession({ threadId: ThreadId.makeUnsafe("thread-1") }) as Effect.Effect<void>,
+    );
+    await send("3", "And the shortest?");
+    await waitFor(() => harness.sendTurn.mock.calls.length === 3);
+    expect(harness.startSession.mock.calls.length).toBe(2);
+    expect(inputAt(2)).toContain("<thread_context>");
+    expect(inputAt(2)).toContain("Name three rivers in Spain");
+    expect(inputAt(2)).toContain("Which is longest?");
+    expect(inputAt(2)).toContain("And the shortest?");
+  });
+
   it("uses a local fallback title when configured text generation fails", async () => {
     const harness = await createHarness({
       threadModelSelection: {

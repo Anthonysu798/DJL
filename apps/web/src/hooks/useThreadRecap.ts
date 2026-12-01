@@ -91,6 +91,7 @@ export function useThreadRecap(input: UseThreadRecapInput): UseThreadRecapResult
   const sourceCurrentState = source?.currentState ?? "";
   const sourceLatestMessageId = source?.latestMessageId ?? null;
   const threadId = thread?.id ?? null;
+  const provider = thread?.modelSelection.provider;
   const sourcePayloadRef = useRef({
     newMaterial: sourceNewMaterial,
     currentState: sourceCurrentState,
@@ -122,6 +123,7 @@ export function useThreadRecap(input: UseThreadRecapInput): UseThreadRecapResult
           ? inFlightSignatureByThreadIdRef.current[threadId]
           : undefined,
         latestTurnSettled: input.latestTurnSettled,
+        provider,
         sourceHasNewMaterial,
         sourceSignature,
         threadId,
@@ -240,6 +242,7 @@ export function useThreadRecap(input: UseThreadRecapInput): UseThreadRecapResult
     input.latestTurnSettled,
     input.providerOptions,
     input.refreshIdleMs,
+    provider,
     sourceHasNewMaterial,
     sourceSignature,
     threadId,

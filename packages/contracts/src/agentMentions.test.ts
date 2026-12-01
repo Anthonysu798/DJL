@@ -7,6 +7,11 @@ import {
 } from "./agentMentions";
 
 describe("agentMentions", () => {
+  it("offers Local chat no @-mention agents", () => {
+    expect(getAgentMentionAliases("localChat")).toEqual([]);
+    expect(getAgentMentionAutocompleteAliases("localChat")).toEqual([]);
+  });
+
   it("shows one preferred alias per Codex model in autocomplete", () => {
     expect(getAgentMentionAutocompleteAliases("codex")).toEqual([
       {
