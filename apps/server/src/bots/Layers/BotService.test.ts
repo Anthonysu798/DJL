@@ -4,6 +4,7 @@ import {
   BotId,
   type OrchestrationCommand,
   ProjectId,
+  ServerId,
   ThreadId,
 } from "@djl/contracts";
 import { Effect, Layer } from "effect";
@@ -156,6 +157,62 @@ describe("BotService", () => {
     expect(updates).toHaveLength(1);
     expect(updates[0]).toMatchObject({ defaultModelSelection: claudeHigh });
     expect(updated.modelSelection).toEqual(claudeHigh);
+  });
+
+  it("create stores permission and voice", async () => {
+    const { bot, stored } = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        const bot = yield* service.create({
+          ...valid,
+          permission: "ask",
+          voice: { autoRead: true, voiceName: "Samantha", rate: 1.5 },
+        });
+        return { bot, stored: (yield* service.list()).bots[0] };
+      }),
+    );
+    expect(stored).toEqual(bot);
+    expect(stored?.permission).toBe("ask");
+    expect(stored?.voice).toEqual({ autoRead: true, voiceName: "Samantha", rate: 1.5 });
+  });
+
+  it("update stores pinned, hidden, permission, appIds, voice and serverId", async () => {
+    const changes = {
+      pinned: true,
+      hidden: true,
+      permission: "ask" as const,
+      appIds: ["website"],
+      voice: { autoRead: true, voiceName: null, rate: 0.75 },
+      serverId: ServerId.makeUnsafe("server-lab"),
+    };
+    const { updated, stored } = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        const bot = yield* service.create(valid);
+        const updated = yield* service.update({ botId: bot.id, ...changes });
+        return { updated, stored: (yield* service.list()).bots[0] };
+      }),
+    );
+    expect(updated).toMatchObject(changes);
+    expect(stored).toEqual(updated);
+  });
+
+  it("update can clear appIds and serverId back to null", async () => {
+    const stored = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        const bot = yield* service.create(valid);
+        yield* service.update({
+          botId: bot.id,
+          appIds: ["website"],
+          serverId: ServerId.makeUnsafe("server-lab"),
+        });
+        yield* service.update({ botId: bot.id, appIds: null, serverId: null });
+        return (yield* service.list()).bots[0];
+      }),
+    );
+    expect(stored?.appIds).toBeNull();
+    expect(stored?.serverId).toBeNull();
   });
 
   it("delete removes every chat, then the project, and keeps the folder", async () => {

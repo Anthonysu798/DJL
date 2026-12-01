@@ -6,6 +6,7 @@
 import {
   type Bot,
   BOT_PACKAGE_MAX_BYTES,
+  BOT_PERMISSION_DEFAULT,
   BOT_VOICE_DEFAULT,
   BotId,
   type BotImportPreviewResult,
@@ -156,10 +157,9 @@ export const makeBotServiceLive = (
             starters: input.starters,
             presetId: input.presetId ?? null,
             importedFrom: input.importedFrom ?? null,
-            // Stored from migration 068 (Task A2); until then the repository reads defaults.
             pinned: false,
             hidden: false,
-            permission: input.permission ?? "auto",
+            permission: input.permission ?? BOT_PERMISSION_DEFAULT,
             appIds: null,
             voice: input.voice ?? BOT_VOICE_DEFAULT,
             serverId: null,
@@ -199,6 +199,12 @@ export const makeBotServiceLive = (
             computerUse: input.computerUse ?? current.computerUse,
             skills: input.skills ?? current.skills,
             starters: input.starters ?? current.starters,
+            pinned: input.pinned ?? current.pinned,
+            hidden: input.hidden ?? current.hidden,
+            permission: input.permission ?? current.permission,
+            appIds: input.appIds === undefined ? current.appIds : input.appIds,
+            voice: input.voice ?? current.voice,
+            serverId: input.serverId === undefined ? current.serverId : input.serverId,
             updatedAt: new Date().toISOString(),
           };
           const soul = input.soul ?? (yield* readHomeFiles(current)).soul;

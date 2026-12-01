@@ -72,6 +72,8 @@ const BotStarters = Schema.Array(BotStarter).check(Schema.isMaxLength(BOT_STARTE
 export const BotPermission = Schema.Literals(["ask", "auto"]);
 export type BotPermission = typeof BotPermission.Type;
 
+export const BOT_PERMISSION_DEFAULT = "auto" as const;
+
 const BotVoiceRate = Schema.Number.check(
   Schema.isGreaterThanOrEqualTo(0.5),
   Schema.isLessThanOrEqualTo(2),
@@ -136,7 +138,7 @@ export const BotCreateInput = Schema.Struct({
   soul: BotSoul,
   presetId: Schema.optional(Schema.NullOr(Schema.String)),
   importedFrom: Schema.optional(Schema.NullOr(Schema.String)),
-  permission: BotPermission.pipe(Schema.withDecodingDefault(() => "auto" as const)),
+  permission: BotPermission.pipe(Schema.withDecodingDefault(() => BOT_PERMISSION_DEFAULT)),
   voice: BotVoice.pipe(Schema.withDecodingDefault(() => BOT_VOICE_DEFAULT)),
 });
 /** What callers send: `permission` and `voice` may be left out and decode to the defaults. */

@@ -1,6 +1,7 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { type Bot, BotId, ProjectId } from "@djl/contracts";
+import { type Bot, BotId, ProjectId, ServerId } from "@djl/contracts";
 import { Effect, Layer, Option } from "effect";
+import * as SqlClient from "effect/unstable/sql/SqlClient";
 import { describe, expect, it } from "vitest";
 
 import { ServerConfig } from "../../config";
@@ -16,11 +17,15 @@ const makeLayer = () =>
     Layer.provide(NodeServices.layer),
   );
 
-const run = <A>(effect: Effect.Effect<A, unknown, BotRepository>) =>
+const run = <A>(effect: Effect.Effect<A, unknown, BotRepository | SqlClient.SqlClient>) =>
   Effect.gen(function* () {
     yield* runMigrations();
     return yield* effect;
   }).pipe(Effect.provide(makeLayer()), Effect.scoped, Effect.runPromise);
+
+/** Runs without migrating first, so a test can stop at an older schema. */
+const runBare = <A>(effect: Effect.Effect<A, unknown, BotRepository | SqlClient.SqlClient>) =>
+  effect.pipe(Effect.provide(makeLayer()), Effect.scoped, Effect.runPromise);
 
 const scout: Bot = {
   id: BotId.makeUnsafe("bot-scout"),
@@ -103,5 +108,101 @@ describe("BotRepository", () => {
       }),
     );
     expect(Option.isNone(found)).toBe(true);
+  });
+
+  it("a Phase 1 row reads back with v2 defaults", async () => {
+    const found = await runBare(
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        yield* runMigrations({ toMigrationInclusive: 67 });
+        yield* sql`
+          INSERT INTO bots (
+            bot_id, project_id, home_path, name, description, avatar_json, model_selection_json,
+            computer_use, skills_json, starters_json, preset_id, imported_from, created_at,
+            updated_at
+          )
+          VALUES (
+            ${scout.id}, ${scout.projectId}, ${scout.homePath}, ${scout.name},
+            ${scout.description}, ${JSON.stringify(scout.avatar)},
+            ${JSON.stringify(scout.modelSelection)}, 0, ${JSON.stringify(scout.skills)},
+            ${JSON.stringify(scout.starters)}, ${scout.presetId}, ${scout.importedFrom},
+            ${scout.createdAt}, ${scout.updatedAt}
+          )
+        `;
+        yield* runMigrations();
+        const repo = yield* BotRepository;
+        return yield* repo.get(scout.id);
+      }),
+    );
+    expect(Option.getOrThrow(found)).toEqual(scout);
+  });
+
+  it("round-trips pinned, hidden, permission, appIds, voice, serverId", async () => {
+    const tuned: Bot = {
+      ...scout,
+      pinned: true,
+      hidden: true,
+      permission: "ask",
+      appIds: ["website", "multipost"],
+      voice: { autoRead: true, voiceName: "Samantha", rate: 1.25 },
+      serverId: ServerId.makeUnsafe("server-lab"),
+    };
+    const found = await run(
+      Effect.gen(function* () {
+        const repo = yield* BotRepository;
+        yield* repo.upsert(scout);
+        yield* repo.upsert(tuned);
+        return yield* repo.get(scout.id);
+      }),
+    );
+    expect(Option.getOrThrow(found)).toEqual(tuned);
+  });
+
+  it("round-trips an empty app list as no apps, not all apps", async () => {
+    const found = await run(
+      Effect.gen(function* () {
+        const repo = yield* BotRepository;
+        yield* repo.upsert({ ...scout, appIds: [] });
+        return yield* repo.get(scout.id);
+      }),
+    );
+    expect(Option.getOrThrow(found).appIds).toEqual([]);
+  });
+
+  it("malformed voice_json reads as default", async () => {
+    const found = await run(
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        const repo = yield* BotRepository;
+        yield* repo.upsert({ ...scout, voice: { autoRead: true, voiceName: "Alex", rate: 2 } });
+        yield* sql`UPDATE bots SET voice_json = '{"autoRead":' WHERE bot_id = ${scout.id}`;
+        const broken = yield* repo.get(scout.id);
+        yield* sql`
+          UPDATE bots SET voice_json = '{"autoRead":true,"voiceName":null,"rate":9}'
+          WHERE bot_id = ${scout.id}
+        `;
+        const outOfRange = yield* repo.get(scout.id);
+        return { broken, outOfRange };
+      }),
+    );
+    expect(Option.getOrThrow(found.broken).voice).toEqual(scout.voice);
+    expect(Option.getOrThrow(found.outOfRange).voice).toEqual(scout.voice);
+  });
+
+  it("malformed app_ids_json reads as all apps", async () => {
+    const found = await run(
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        const repo = yield* BotRepository;
+        yield* repo.upsert({ ...scout, appIds: ["website"] });
+        yield* sql`UPDATE bots SET app_ids_json = 'not json' WHERE bot_id = ${scout.id}`;
+        const broken = yield* repo.get(scout.id);
+        yield* sql`UPDATE bots SET app_ids_json = '[1, 2]' WHERE bot_id = ${scout.id}`;
+        const wrongShape = yield* repo.get(scout.id);
+        return { broken, wrongShape };
+      }),
+    );
+    expect(Option.getOrThrow(found.broken).appIds).toBeNull();
+    expect(Option.getOrThrow(found.wrongShape).appIds).toBeNull();
   });
 });
