@@ -190,11 +190,6 @@ export function HarnessToolsPanel({ disabled = false }: { disabled?: boolean }) 
                   {t("tools.latest")}: {tool?.latestVersion ?? t("tools.unknown")}
                 </span>
               </div>
-              {id === "opencode" ? (
-                <p className="mt-2 max-w-lg text-xs text-muted-foreground">
-                  {t("tools.bundledNote")}
-                </p>
-              ) : null}
               {result ? (
                 <p
                   role={result.ok ? "status" : "alert"}

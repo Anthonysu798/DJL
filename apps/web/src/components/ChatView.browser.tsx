@@ -58,6 +58,7 @@ import {
   MODEL_GUIDE_VERSION,
 } from "../onboarding/firstRunTour";
 import { resetHomeChatProjectPrewarmStateForTests } from "../lib/chatProjects";
+import { resetProviderCatalogBrowserCacheForTests } from "../lib/providerCatalogBrowserCache";
 import { resetStudioProjectPrewarmStateForTests } from "../lib/studioProjects";
 import { getRouter } from "../router";
 import { useSplitViewStore } from "../splitViewStore";
@@ -3096,6 +3097,81 @@ describe("ChatView timeline estimator parity (full app)", () => {
       dispatchComposerPickerShortcut(composerEditor, "m");
 
       await waitForComposerPickerSurfaceOpen();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it("asks OpenCode for models on the new-chat screen only once the picker opens", async () => {
+    const draftThreadId = "thread-new-chat-codex-draft" as ThreadId;
+    const store = useComposerDraftStore.getState();
+    store.registerDraftThread(draftThreadId, {
+      projectId: PROJECT_ID,
+      createdAt: NOW_ISO,
+      runtimeMode: "full-access",
+      interactionMode: "default",
+      branch: null,
+      worktreePath: null,
+      envMode: "local",
+    });
+    store.setModelSelection(draftThreadId, { provider: "codex", model: "gpt-5.3-codex" });
+    // A fresh launch: no OpenCode catalog cached by an earlier test.
+    resetProviderCatalogBrowserCacheForTests();
+    const isOpenCodeDiscovery = (request: WsRequestEnvelope["body"]) =>
+      request._tag === WS_METHODS.openCodeListModelProviders ||
+      ((request._tag === WS_METHODS.providerListModels ||
+        request._tag === WS_METHODS.providerListAgents) &&
+        "provider" in request &&
+        request.provider === "opencode");
+    const mounted = await mountChatView({
+      viewport: DEFAULT_VIEWPORT,
+      snapshot: createSnapshotForTargetUser({
+        targetMessageId: "msg-user-opencode-launch" as MessageId,
+        targetText: "opencode launch",
+      }),
+      initialEntry: `/${draftThreadId}`,
+      configureFixture: (next) => {
+        next.serverConfig = {
+          ...next.serverConfig,
+          providers: [
+            {
+              provider: "codex",
+              status: "ready",
+              available: true,
+              authStatus: "authenticated",
+              checkedAt: NOW_ISO,
+            },
+            ...next.serverConfig.providers,
+          ],
+        };
+      },
+    });
+
+    try {
+      const composerEditor = await waitForComposerEditor();
+      await waitForServerConfigToApply();
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      expect(wsRequests.filter(isOpenCodeDiscovery)).toEqual([]);
+
+      composerEditor.focus();
+      dispatchComposerPickerShortcut(composerEditor, "m");
+      await vi.waitFor(
+        () => {
+          expect(document.querySelector('[data-slot="composer-model-panel"]')).not.toBeNull();
+          expect(
+            wsRequests.some(
+              (request) =>
+                request._tag === WS_METHODS.providerListModels &&
+                "provider" in request &&
+                request.provider === "opencode",
+            ),
+          ).toBe(true);
+          expect(
+            wsRequests.some((request) => request._tag === WS_METHODS.openCodeListModelProviders),
+          ).toBe(true);
+        },
+        { timeout: 10_000, interval: 16 },
+      );
     } finally {
       await mounted.cleanup();
     }

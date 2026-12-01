@@ -31,7 +31,7 @@ export interface ZeroConfigModelSelectionInput {
     Record<ProviderKind, ReadonlyArray<ZeroConfigModelOption>>
   >;
   readonly providerStatuses: ReadonlyArray<ServerProviderStatus>;
-  /** Authenticated upstream providers exposed by OpenCode discovery. */
+  /** Authenticated upstream providers from OpenCode's catalog, cached unless OpenCode is in use. */
   readonly openCodeProviders?:
     | ReadonlyArray<Pick<OpenCodeModelProviderConnection, "id" | "connected">>
     | undefined;

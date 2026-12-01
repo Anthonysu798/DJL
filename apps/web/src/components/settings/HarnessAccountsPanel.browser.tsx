@@ -465,6 +465,19 @@ describe("HarnessAccountsPanel install and sign in", () => {
   });
 });
 
+it("offers no copy of saved DJL logins to OpenCode", async () => {
+  api.harnesses.listAccounts.mockResolvedValueOnce({
+    accounts: [{ id: "opencode", installed: true, enabled: true, status: "required" }],
+  });
+  await mount();
+  await openMoreOptions();
+  await expect
+    .element(page.getByText("OpenCode uses the same login as your installed OpenCode CLI."))
+    .toBeVisible();
+  await expect.element(page.getByText(/Copy saved DJL logins/)).not.toBeInTheDocument();
+  await expect.element(page.getByText(/saved logins available to copy/)).not.toBeInTheDocument();
+});
+
 it("saves and removes a coding-plan key without showing it again", async () => {
   api.harnesses.listClaudeCompatibleKeys.mockResolvedValueOnce({
     keys: [

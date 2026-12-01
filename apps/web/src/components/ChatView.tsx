@@ -2238,7 +2238,6 @@ export default function ChatView({
     }),
   );
   const openCodeModelDiscoveryEnabled =
-    !hasThreadStarted ||
     selectedProvider === "opencode" ||
     boundProvider === "opencode" ||
     isModelPickerOpen ||
@@ -4119,9 +4118,11 @@ export default function ChatView({
         .flatMap((status) => (status ? [status] : [])),
     [confirmedCustomBinaryPathsByProvider, serverConfigQuery.data?.providers, settings],
   );
+  // Asking OpenCode starts an `opencode serve`, so the automatic default reads only the cached
+  // catalog unless OpenCode is selected or the picker is open.
   const openCodeModelProvidersQuery = useQuery({
     ...openCodeModelProvidersQueryOptions(),
-    enabled: isZeroConfigEntry,
+    enabled: selectedProvider === "opencode" || isModelPickerOpen,
   });
   // Work needs tools, so its zero-config default never lands on Local chat.
   const zeroConfigExcludedProviders = isStudioContainer ? WORK_EXCLUDED_PROVIDERS : undefined;
