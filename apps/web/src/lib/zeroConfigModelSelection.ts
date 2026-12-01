@@ -70,6 +70,7 @@ const PROVIDER_PRIORITY = [
   "kilo",
   "pi",
   "djlCloud",
+  "localChat",
 ] as const satisfies ReadonlyArray<ProviderKind>;
 
 type LocalIdentity = {
@@ -130,6 +131,8 @@ function buildCandidates(input: ZeroConfigModelSelectionInput): Candidate[] {
       seen.add(key);
 
       const localIdentity = localIdentityForOption(option);
+      // Local models run only in Local chat, never inside another provider's agent.
+      if (localIdentity && provider !== "localChat") continue;
       const slugProvider = normalized(modelSlug.split("/", 1)[0] ?? "");
       candidates.push({
         provider,
@@ -149,13 +152,13 @@ function buildCandidates(input: ZeroConfigModelSelectionInput): Candidate[] {
     const modelId = model.modelId.trim();
     if (modelId.length === 0) continue;
     const modelSlug = `${model.runtime}/${modelId}`;
-    const key = candidateKey("opencode", modelSlug);
+    const key = candidateKey("localChat", modelSlug);
     if (seen.has(key)) continue;
     seen.add(key);
     candidates.push({
-      provider: "opencode",
+      provider: "localChat",
       modelSlug,
-      providerRank: PROVIDER_PRIORITY.indexOf("opencode"),
+      providerRank: PROVIDER_PRIORITY.indexOf("localChat"),
       catalogRank: Number.MAX_SAFE_INTEGER - installedModels.length + installedRank,
       locality: "local",
       upstreamProviderId: model.runtime,
@@ -268,8 +271,8 @@ function noModelReason(
 
 /**
  * Selects a zero-configuration model without treating catalog presence as availability.
- * Priority is: healthy current selection, connected remote model, then installed/running local
- * model. Ties use the fixed provider order above and the upstream catalog order.
+ * Priority is: healthy current selection, connected remote model, then an installed and running
+ * local model in Local chat. Ties use the fixed provider order above and the upstream catalog order.
  */
 export function selectZeroConfigModel(
   input: ZeroConfigModelSelectionInput,

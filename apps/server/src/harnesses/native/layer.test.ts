@@ -27,7 +27,6 @@ const localModels = {
 const layer = NativeHarnessesLive.pipe(
   Layer.provide(
     ServerSettingsService.layerTest({
-      localModels: { harnesses: { claudeAgent: true, codex: true } },
       // Missing CLIs, so model discovery fails fast and only DJL's own extra entries can remain.
       providers: {
         claudeAgent: { binaryPath: "/nonexistent/djl-test-claude" },

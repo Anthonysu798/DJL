@@ -81,7 +81,6 @@ function serverSettings(overrides: Partial<ServerSettings["providers"]> = {}): S
       ...overrides,
     },
     skills: { disabled: [] },
-    localModels: { harnesses: { claudeAgent: true, codex: true, opencode: true } },
     cliAccounts: { accounts: [], active: {}, autoSwitch: true },
   };
 }

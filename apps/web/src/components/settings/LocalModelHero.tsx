@@ -1,14 +1,14 @@
 // FILE: LocalModelHero.tsx
 // Purpose: The one-path local AI setup for non-technical users: what this computer is, the model
-//          that suits it for the chosen task, one install button with plain progress, and every
-//          other model labelled by whether it fits this computer.
+//          that suits it for the chosen task, one install button with plain progress (or a link to
+//          install Ollama first), and every other model labelled by whether it fits this computer.
 // Layer: Settings UI (local models)
 // Exports: card view models, LocalModelSetupCard, LocalModelCatalog
 
 import {
-  CODING_HARNESS_MIN_CONTEXT_TOKENS,
   type LocalModelRecommendation,
   type LocalModelRecommendationSource,
+  type LocalModelRuntime,
   type LocalModelRuntimeStatus,
   type LocalModelSetupJob,
   type LocalModelSetupJobState,
@@ -19,10 +19,11 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 
 import {
-  CircleAlertIcon,
   CircleCheckIcon,
+  ExternalLinkIcon,
   Loader2Icon,
   LockIcon,
+  RefreshCwIcon,
   TriangleAlertIcon,
 } from "~/lib/icons";
 import { LOCAL_MODEL_USE_CASES } from "~/lib/localModelUseCaseStore";
@@ -43,7 +44,7 @@ const GIB = 1024 ** 3;
 const TERMINAL_SETUP_STATES = new Set(["ready", "failed", "cancelled"]);
 
 export type LocalModelCardAction =
-  | "setup"
+  | "needs_runtime"
   | "start"
   | "install"
   | "active"
@@ -100,9 +101,6 @@ export function buildLocalModelCardViewModels(
     );
   });
   const activeSetup = snapshot.setupJobs.find(isActiveSetup);
-  const activeRuntimeInstall = snapshot.runtimeInstallJobs.some(
-    (job) => job.runtime === "ollama" && !["completed", "failed"].includes(job.state),
-  );
 
   return recommendations.flatMap((recommendation) => {
     const source = recommendation.sources.find(({ runtime }) => runtime === "ollama");
@@ -117,9 +115,7 @@ export function buildLocalModelCardViewModels(
         (model) => model.runtime === candidate.runtime && model.modelId === candidate.modelId,
       ),
     );
-    const estimatedBytes =
-      source.estimatedDownloadBytes +
-      (runtime.state === "not_installed" ? runtime.estimatedDownloadBytes : 0);
+    const estimatedBytes = source.estimatedDownloadBytes;
     const requiredDiskBytes = estimatedBytes + Math.max(2 * GIB, Math.ceil(estimatedBytes * 0.1));
 
     let action: LocalModelCardAction;
@@ -137,12 +133,13 @@ export function buildLocalModelCardViewModels(
     ) {
       // Enough memory in total, but not free right now: setup would refuse it.
       action = "blocked_free_memory";
-    } else if (activeSetup || activeRuntimeInstall) {
+    } else if (activeSetup) {
       action = "blocked_busy";
     } else if (snapshot.freeDiskBytes !== null && snapshot.freeDiskBytes < requiredDiskBytes) {
       action = "blocked_disk";
     } else if (runtime.state === "not_installed") {
-      action = "setup";
+      // DJL no longer installs Ollama: the person installs it, then checks again.
+      action = "needs_runtime";
     } else if (runtime.state === "stopped") {
       action = "start";
     } else if (runtime.state === "running") {
@@ -185,7 +182,6 @@ const SETUP_STEPS = ["prepare", "download", "test", "ready"] as const;
 export function setupStepIndex(state: LocalModelSetupJobState): number {
   switch (state) {
     case "detecting":
-    case "installing_runtime":
     case "starting_runtime":
       return 0;
     case "downloading_model":
@@ -247,53 +243,22 @@ function formatBytes(bytes: number, t: TFunction): string {
   return `${rounded.replace(/\.0$/, "")} ${units[unitIndex]}`;
 }
 
-export type CodingToolsSupport = "works" | "tooShort";
-
-/**
- * Whether Claude Code and Codex can run on this model. Chat-only models say so in their
- * description already, so they get no note.
- */
-export function codingToolsSupport(
-  recommendation: LocalModelRecommendation,
-): CodingToolsSupport | null {
-  const window = recommendation.contextWindowTokens;
-  if (!recommendation.supportsToolCalls || !window) return null;
-  return window >= CODING_HARNESS_MIN_CONTEXT_TOKENS ? "works" : "tooShort";
-}
-
-function CodingToolsNote({
-  recommendation,
-}: {
-  readonly recommendation: LocalModelRecommendation;
-}) {
-  const { t } = useTranslation("settings");
-  const support = codingToolsSupport(recommendation);
-  if (!support) return null;
-  const Icon = support === "works" ? CircleCheckIcon : CircleAlertIcon;
-  return (
-    <p
-      className={cn(
-        "mt-1 flex items-start gap-1.5 text-[11px]",
-        support === "works" ? "text-muted-foreground" : "text-amber-700 dark:text-amber-400",
-      )}
-      data-coding-tools={support}
-    >
-      <Icon aria-hidden="true" className="mt-px size-3 shrink-0" />
-      {t(`localModels.codingTools.${support}`, {
-        window: `${Math.round((recommendation.contextWindowTokens ?? 0) / 1024)}k`,
-      })}
-    </p>
-  );
-}
-
 function recommendationDescription(recommendation: LocalModelRecommendation, t: TFunction) {
   return t(`localModels.recommendations.${recommendation.id}.description`, {
     defaultValue: recommendation.description,
   });
 }
 
+// Where people download the runtimes DJL works with. DJL no longer installs either itself.
+export const LOCAL_MODEL_RUNTIME_DOWNLOAD_URLS: Record<LocalModelRuntime, string> = {
+  ollama: "https://ollama.com/download",
+  lmstudio: "https://lmstudio.ai",
+};
+
 type LocalModelActionCallbacks = {
   readonly actionPending: boolean;
+  readonly onOpenRuntimeDownload: (runtime: LocalModelRuntime) => void;
+  readonly onRecheck: () => void;
   readonly onStartSetup: (recommendationId: string, useCase?: LocalModelUseCase) => void;
   readonly onRetrySetup: (jobId: string) => void;
   readonly onCancelSetup: (jobId: string) => void;
@@ -413,8 +378,8 @@ function SetupProgress({
 /** One line under the button saying what will happen or what is in the way. */
 function setupHint(card: LocalModelCardViewModel, t: TFunction): string | null {
   switch (card.action) {
-    case "setup":
-      return t("localModels.setup.installsOllama");
+    case "needs_runtime":
+      return t("localModels.setup.needsOllama");
     case "start":
       return t("localModels.setup.startsOllama");
     case "blocked_free_memory":
@@ -529,7 +494,6 @@ export function LocalModelSetupCard({
             })}
           </p>
         ) : null}
-        <CodingToolsNote recommendation={card.recommendation} />
 
         {installing ? (
           <SetupProgress
@@ -578,6 +542,24 @@ export function LocalModelSetupCard({
   );
 }
 
+function InstallRuntimeButton({
+  runtime,
+  onOpenRuntimeDownload,
+}: {
+  readonly runtime: LocalModelRuntime;
+  readonly onOpenRuntimeDownload: (runtime: LocalModelRuntime) => void;
+}) {
+  const { t } = useTranslation("settings");
+  return (
+    <Button size="sm" onClick={() => onOpenRuntimeDownload(runtime)}>
+      {t("localModels.installRuntimeLink", {
+        runtime: runtime === "ollama" ? "Ollama" : "LM Studio",
+      })}
+      <ExternalLinkIcon className="size-3.5" />
+    </Button>
+  );
+}
+
 function SetupPrimaryButton({
   card,
   useCase,
@@ -586,12 +568,24 @@ function SetupPrimaryButton({
   onRetrySetup,
   onRuntimeAttention,
   onStartChat,
+  onOpenRuntimeDownload,
+  onRecheck,
 }: LocalModelActionCallbacks & {
   readonly card: LocalModelCardViewModel;
   readonly useCase: LocalModelUseCase;
 }) {
   const { t } = useTranslation("settings");
   switch (card.action) {
+    case "needs_runtime":
+      return (
+        <>
+          <InstallRuntimeButton runtime="ollama" onOpenRuntimeDownload={onOpenRuntimeDownload} />
+          <Button size="sm" variant="outline" disabled={actionPending} onClick={onRecheck}>
+            <RefreshCwIcon className={cn("size-3.5", actionPending && "animate-spin")} />
+            {t("localModels.checkAgain")}
+          </Button>
+        </>
+      );
     case "installed":
       // An installed model is only useful in chat, so say so and go there.
       return (
@@ -601,13 +595,23 @@ function SetupPrimaryButton({
       );
     case "retry":
       return (
-        <Button
-          size="sm"
-          disabled={actionPending}
-          onClick={() => card.setupJob && onRetrySetup(card.setupJob.id)}
-        >
-          {t("localModels.setup.tryAgain")}
-        </Button>
+        <>
+          {/* Setup stopped because the runtime is missing: installing it is the fix. */}
+          {card.setupJob?.reason === "runtime_not_installed" ? (
+            <InstallRuntimeButton
+              runtime={card.setupJob.runtime}
+              onOpenRuntimeDownload={onOpenRuntimeDownload}
+            />
+          ) : null}
+          <Button
+            size="sm"
+            variant={card.setupJob?.reason === "runtime_not_installed" ? "outline" : "default"}
+            disabled={actionPending}
+            onClick={() => card.setupJob && onRetrySetup(card.setupJob.id)}
+          >
+            {t("localModels.setup.tryAgain")}
+          </Button>
+        </>
       );
     case "runtime_attention":
       return (
@@ -698,7 +702,6 @@ export function LocalModelCatalog({ snapshot, useCase, ...actions }: LocalModelC
                     memory: formatBytes(card.recommendation.minimumMemoryBytes, t),
                   })}
                 </p>
-                <CodingToolsNote recommendation={card.recommendation} />
               </div>
               <CatalogRowAction card={card} {...actions} />
             </div>
@@ -746,7 +749,6 @@ function CatalogRowAction({
           {t("localModels.setup.tryAgain")}
         </Button>
       );
-    case "setup":
     case "start":
     case "install":
     case "blocked_busy":
@@ -763,7 +765,8 @@ function CatalogRowAction({
         </Button>
       );
     default:
-      // Installed, or blocked for a reason the label already states.
+      // Installed, waiting for Ollama (the setup card links to it), or blocked for a reason the
+      // label already states.
       return null;
   }
 }

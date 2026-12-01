@@ -16,7 +16,6 @@ import type {
   LocalModelRemoveInput,
   LocalModelLegacyRuntime,
   LocalModelRuntime,
-  LocalModelRuntimeInstallationKind,
   LocalModelRuntimeStatus,
   LocalModelSetupInput,
   LocalModelSetupJob,
@@ -252,19 +251,14 @@ function legacyRuntimeRunningDetail(runtime: LocalModelRuntime): string {
 
 function runtimeMetadata(runtime: LocalModelRuntime) {
   return runtime === "ollama"
-    ? {
-        name: "Ollama",
-        endpoint: OLLAMA_ENDPOINT,
-        installerUrl: "https://ollama.com/download",
-        estimatedDownloadBytes: 300 * 1024 ** 2,
-      }
-    : {
-        name: "LM Studio",
-        endpoint: LM_STUDIO_ENDPOINT,
-        installerUrl: "https://lmstudio.ai/download",
-        estimatedDownloadBytes: 500 * 1024 ** 2,
-      };
+    ? { name: "Ollama", endpoint: OLLAMA_ENDPOINT }
+    : { name: "LM Studio", endpoint: LM_STUDIO_ENDPOINT };
 }
+
+const RUNTIME_INSTALLER_URLS: Record<LocalModelRuntime, string> = {
+  ollama: "https://ollama.com/download",
+  lmstudio: "https://lmstudio.ai/download",
+};
 
 export class LocalModelManager {
   readonly #fetch: LocalModelFetch;
@@ -427,8 +421,6 @@ export class LocalModelManager {
       runtimes: probes.map(({ status }) => status),
       recommendations: [...LOCAL_MODEL_RECOMMENDATIONS],
       installedModels,
-      // DJL no longer installs runtimes; kept empty until the field leaves the contract.
-      runtimeInstallJobs: [],
       installJobs: [...this.#jobs.values()].toSorted((left, right) =>
         right.startedAt.localeCompare(left.startedAt),
       ),
@@ -831,7 +823,8 @@ export class LocalModelManager {
         if (!runtimeStatus) throw new Error("Local AI setup is no longer available.");
         if (runtimeStatus.state === "not_installed") {
           // DJL no longer installs runtimes: the user installs their own, then retries.
-          const { name, installerUrl } = runtimeMetadata(initial.runtime);
+          const { name } = runtimeMetadata(initial.runtime);
+          const installerUrl = RUNTIME_INSTALLER_URLS[initial.runtime];
           this.#updateSetupJob(jobId, {
             state: "failed",
             reason: "runtime_not_installed",
@@ -1367,7 +1360,6 @@ export class LocalModelManager {
           ...metadata,
           state: "running",
           version: typeof versionJson?.version === "string" ? versionJson.version : null,
-          installationKind: await this.#runtimeInstallationKind("ollama"),
           detail: null,
           capabilities: runtimeCapabilities("ollama", "running"),
         },
@@ -1383,7 +1375,6 @@ export class LocalModelManager {
           ...metadata,
           state,
           version: null,
-          installationKind: command ? "external" : null,
           detail: installed ? "Ollama is installed but its local server is stopped." : null,
           capabilities: runtimeCapabilities("ollama", state),
         },
@@ -1407,7 +1398,6 @@ export class LocalModelManager {
             ...metadata,
             state: "error",
             version: null,
-            installationKind: await this.#runtimeInstallationKind("lmstudio"),
             detail:
               "LM Studio API authentication is enabled. Disable it for this localhost-only integration.",
             capabilities: runtimeCapabilities("lmstudio", "error"),
@@ -1425,7 +1415,6 @@ export class LocalModelManager {
               ...metadata,
               state: "update_required",
               version: null,
-              installationKind: await this.#runtimeInstallationKind("lmstudio"),
               detail: "Update LM Studio to 0.4.0 or newer to install models from DJL.",
               capabilities: runtimeCapabilities("lmstudio", "update_required"),
             },
@@ -1436,7 +1425,6 @@ export class LocalModelManager {
       if (!response.ok) throw new Error(`LM Studio returned HTTP ${response.status}.`);
       const json = record(await responseJson(response));
       const rawModels = Array.isArray(json?.models) ? json.models : [];
-      const installationKind = await this.#runtimeInstallationKind("lmstudio");
       const runtimeModels: LmStudioRuntimeModel[] = [];
       const models = rawModels.flatMap((value): LocalInstalledModel[] => {
         const model = record(value);
@@ -1500,7 +1488,6 @@ export class LocalModelManager {
           ...metadata,
           state: "running",
           version: null,
-          installationKind,
           detail: null,
           capabilities: runtimeCapabilities("lmstudio", "running"),
         },
@@ -1517,7 +1504,6 @@ export class LocalModelManager {
           ...metadata,
           state,
           version: null,
-          installationKind: command ? "external" : null,
           detail: installed ? "LM Studio is installed but its local server is stopped." : null,
           capabilities: runtimeCapabilities("lmstudio", state),
         },
@@ -1537,7 +1523,6 @@ export class LocalModelManager {
         ...runtimeMetadata(runtime),
         state,
         version: null,
-        installationKind: command ? "external" : null,
         detail: legacyRuntimeRunningDetail(runtime),
         capabilities: runtimeCapabilities(runtime, state),
       },
@@ -2063,13 +2048,6 @@ export class LocalModelManager {
     return secondToolCall && record(secondToolCall.function)?.name === "djl_capability_probe"
       ? { tier: "agentic", result: "passed", failureReason: null }
       : { tier: "assisted", result: "passed", failureReason: null };
-  }
-
-  async #runtimeInstallationKind(
-    runtime: LocalModelRuntime,
-  ): Promise<LocalModelRuntimeInstallationKind> {
-    const command = await this.#resolveRuntimeCommand(runtime);
-    return command ? "external" : "service_only";
   }
 
   async #emitLatestSnapshot(): Promise<void> {

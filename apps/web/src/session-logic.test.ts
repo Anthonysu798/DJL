@@ -3524,6 +3524,7 @@ describe("PROVIDER_OPTIONS", () => {
       { value: "claudeAgent", label: "Claude Code", available: true },
       { value: "cursor", label: "Cursor", available: true },
       { value: "djlCloud", label: "DJL Cloud", available: true },
+      { value: "localChat", label: "Local", available: true },
     ]);
   });
 

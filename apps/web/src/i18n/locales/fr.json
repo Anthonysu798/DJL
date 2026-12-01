@@ -2560,11 +2560,8 @@
       "agenticTools": "Outils agentiques",
       "assistedTools": "Outils assistés",
       "chatOnly": "Discussion uniquement",
+      "checkAgain": "Vérifier à nouveau",
       "checking": "Vérification des environnements locaux…",
-      "codingTools": {
-        "tooShort": "Ne contient que {{window}} jetons, trop peu pour Claude Code et Codex",
-        "works": "Fonctionne avec Claude Code et Codex"
-      },
       "connectedOn": "Connexion sécurisée sur {{endpoint}}",
       "contextLoaded": "Contexte chargé : {{loaded}}K / maximum du modèle : {{maximum}}K",
       "contextTooSmallForTools": "Discussion uniquement avec le contexte actuel de {{loaded}}K. Rechargez le modèle avec au moins {{required}}K pour utiliser les outils.",
@@ -2586,11 +2583,20 @@
       "installHint": "Utilisez une balise Ollama, un ID LM Studio ou l’URL exacte d’un modèle Hugging Face.",
       "installingOllama": "Installation d’Ollama…",
       "installingOllamaProgress": "Installation d’Ollama {{progress}} %",
-      "installingRuntime": "Installation de {{runtime}}…",
-      "installingRuntimeProgress": "Installation de {{runtime}} {{progress}} %",
       "installModel": "Installer le modèle",
       "installOllama": "Installer et démarrer Ollama",
-      "installRuntime": "Installer et démarrer {{runtime}}",
+      "installRuntimeLink": "Installer {{runtime}}",
+      "legacy": {
+        "confirm": "Supprimer l’ancienne copie d’Ollama de DJL et les modèles qu’elle a téléchargés ? Cela libère {{size}}. Votre propre Ollama et ses modèles ne sont pas touchés.",
+        "description": "Les anciennes versions de DJL installaient leur propre Ollama et y téléchargeaient des modèles. Ils occupent {{size}}. Votre propre Ollama ne voit pas ces modèles, et DJL ne les utilise plus.",
+        "remove": "Supprimer",
+        "removeAriaLabel": "Supprimer l’ancienne copie d’Ollama de DJL",
+        "removed": "Ancienne copie d’Ollama de DJL supprimée",
+        "removing": "Suppression…",
+        "running": "Elle fonctionne encore en arrière-plan. La supprimer l’arrête d’abord.",
+        "sectionTitle": "Restes d’anciennes versions",
+        "title": "L’ancienne copie d’Ollama de DJL"
+      },
       "list": {
         "install": "Installer",
         "meta": "Téléchargement de {{size}} · nécessite {{memory}} de mémoire",
@@ -2629,7 +2635,6 @@
       "removeConfirmation": "Supprimer {{model}} d’Ollama ?",
       "removing": "Suppression…",
       "rerunCapabilityCheck": "Tester les outils",
-      "retryInstall": "Réessayer l’installation",
       "runtimeAriaLabel": "Environnement du modèle local",
       "runtimeDetails": {
         "error": "{{runtime}} requiert votre attention. Consultez les détails ci-dessous.",
@@ -2666,7 +2671,7 @@
         "freeMemory": "Il n’y a pas assez de mémoire libre pour le moment. Fermez quelques apps, puis revenez sur cette page.",
         "install": "Installer {{model}}",
         "installedLabel": "Installé",
-        "installsOllama": "DJL installe aussi Ollama, l’app gratuite qui exécute les modèles sur votre ordinateur. Aucun mot de passe requis.",
+        "needsOllama": "Installez Ollama, l’app gratuite qui exécute les modèles sur votre ordinateur, puis vérifiez à nouveau. DJL télécharge le modèle par son intermédiaire.",
         "ollamaAttention": "Ollama, l’app qui exécute les modèles locaux, nécessite votre attention. Ouvrez Avancé ci-dessous pour corriger.",
         "privacy": "Fonctionne sans internet, et ce que vous tapez ne quitte jamais cet ordinateur.",
         "progressLabel": "Installation de {{model}}",
@@ -2708,17 +2713,10 @@
         "downloadStarted": "Téléchargement du modèle lancé",
         "openLinkFailed": "Impossible d’ouvrir le lien",
         "removed": "Modèle local supprimé",
-        "runtimeReady": "{{runtime}} est installé et actif",
         "runtimeRejected": "L’environnement local a refusé la demande."
       },
       "tokensPerSecond": "environ {{count}} jetons/s",
-      "updateRuntime": "Mettre à jour",
-      "useWith": {
-        "description": "Les modèles Ollama téléchargés apparaissent dans le sélecteur de modèles sous chaque outil activé. Ils s’exécutent sur cet ordinateur.",
-        "saveFailed": "Impossible d’enregistrer ce réglage. Réessayez.",
-        "title": "Utiliser les modèles locaux avec",
-        "toggle": "Utiliser les modèles locaux avec {{harness}}"
-      }
+      "updateRuntime": "Mettre à jour"
     },
     "localModelsStatusUnavailableDetail": "Aucun détail de diagnostic n’a été fourni par le moteur local.",
     "navigation": {

@@ -532,6 +532,17 @@ export const DjlCloudIcon: Icon = (props) => (
   </svg>
 );
 
+// A laptop: Local chat runs on this computer.
+export const LocalChatIcon: Icon = (props) => (
+  <svg {...props} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path
+      fill="currentColor"
+      fillRule="evenodd"
+      d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9H4V6Zm2 0v7h12V6H6ZM1 17h22v1a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2v-1Z"
+    />
+  </svg>
+);
+
 export const GroupChatIcon: Icon = (props) => (
   <svg {...props} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
     <path

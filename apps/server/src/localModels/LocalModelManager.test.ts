@@ -2421,7 +2421,6 @@ describe("user-installed runtimes only", () => {
     const ollama = snapshot.runtimes.find(({ runtime }) => runtime === "ollama");
 
     expect(ollama?.state).toBe("not_installed");
-    expect(ollama?.installationKind).not.toBe("managed");
     expect(snapshot.installedModels).toHaveLength(0);
     expect(snapshot.legacyRuntime?.running).toBe(true);
   });
@@ -2479,11 +2478,6 @@ describe("user-installed runtimes only", () => {
     expect(spawnRuntime).not.toHaveBeenCalled();
     expect(fetchMock.mock.calls.map(([url]) => String(url))).not.toContainEqual(
       expect.stringContaining("/api/pull"),
-    );
-    const snapshot = await manager.getSnapshot();
-    expect(snapshot.runtimeInstallJobs).toEqual([]);
-    expect(snapshot.runtimes.find(({ runtime }) => runtime === "ollama")?.installerUrl).toBe(
-      "https://ollama.com/download",
     );
   });
 });

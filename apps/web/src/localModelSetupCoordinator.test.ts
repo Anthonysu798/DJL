@@ -122,7 +122,7 @@ describe("local model setup coordinator", () => {
 
     expect(refreshProviderDiscovery).toHaveBeenCalledOnce();
     expect(setModelSelectionAndSticky).toHaveBeenCalledWith(ThreadId.makeUnsafe("thread-target"), {
-      provider: "opencode",
+      provider: "localChat",
       model: "ollama/gpt-oss:20b",
     });
     expect(markContinuationReady).toHaveBeenCalledWith(readyJob.id, "ollama/gpt-oss:20b");
@@ -184,6 +184,30 @@ describe("local model setup coordinator", () => {
 
     expect(refreshProviderDiscovery).toHaveBeenCalledOnce();
     expect(setModelSelectionAndSticky).not.toHaveBeenCalled();
+  });
+
+  it("selects a newly ready model in Local chat for an empty focused draft", async () => {
+    const state = createLocalModelSetupCoordinatorState();
+    state.initialized = true;
+    const setModelSelectionAndSticky = vi.fn();
+
+    const tasks = coordinateReadyLocalModelSetupJobs({
+      jobs: [readyJob],
+      state,
+      continuation: null,
+      focusedThreadId: ThreadId.makeUnsafe("thread-focused"),
+      activeThread: { messages: [], latestTurn: null, session: null },
+      draft: emptyDraft(),
+      refreshProviderDiscovery: vi.fn(async () => undefined),
+      setModelSelectionAndSticky,
+      markContinuationReady: vi.fn(() => true),
+    });
+    await Promise.all(tasks);
+
+    expect(setModelSelectionAndSticky).toHaveBeenCalledWith(ThreadId.makeUnsafe("thread-focused"), {
+      provider: "localChat",
+      model: `${readyJob.runtime}/${readyJob.modelId}`,
+    });
   });
 
   it("ignores matching failed and cancelled jobs", async () => {

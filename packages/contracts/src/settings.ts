@@ -167,17 +167,6 @@ export const SkillsServerSettings = Schema.Struct({
 });
 export type SkillsServerSettings = typeof SkillsServerSettings.Type;
 
-// Which harnesses list downloaded local (Ollama) models in their model picker.
-const LocalModelHarnessToggle = Schema.Boolean.pipe(Schema.withDecodingDefault(() => true));
-export const LocalModelsServerSettings = Schema.Struct({
-  harnesses: Schema.Struct({
-    claudeAgent: LocalModelHarnessToggle,
-    codex: LocalModelHarnessToggle,
-    opencode: LocalModelHarnessToggle,
-  }).pipe(Schema.withDecodingDefault(() => ({}))),
-});
-export type LocalModelsServerSettings = typeof LocalModelsServerSettings.Type;
-export type LocalModelHarness = keyof LocalModelsServerSettings["harnesses"];
 // Extra Claude Code / Codex subscription accounts. Each lives in its own CLI config folder
 // (`dir`), so its login stays separate; `active` names the account new chats use for each
 // provider, and an absent entry means the CLI's normal login.
@@ -237,7 +226,6 @@ export const ServerSettings = Schema.Struct({
     localChat: LocalChatServerProviderSettings.pipe(Schema.withDecodingDefault(() => ({}))),
   }).pipe(Schema.withDecodingDefault(() => ({}))),
   skills: SkillsServerSettings.pipe(Schema.withDecodingDefault(() => ({}))),
-  localModels: LocalModelsServerSettings.pipe(Schema.withDecodingDefault(() => ({}))),
   cliAccounts: CliAccountsServerSettings.pipe(Schema.withDecodingDefault(() => ({}))),
 });
 export type ServerSettings = typeof ServerSettings.Type;
@@ -342,17 +330,6 @@ export const ServerSettingsPatch = Schema.Struct({
   skills: Schema.optionalKey(
     Schema.Struct({
       disabled: Schema.optionalKey(Schema.Array(Schema.String.check(Schema.isMaxLength(256)))),
-    }),
-  ),
-  localModels: Schema.optionalKey(
-    Schema.Struct({
-      harnesses: Schema.optionalKey(
-        Schema.Struct({
-          claudeAgent: Schema.optionalKey(Schema.Boolean),
-          codex: Schema.optionalKey(Schema.Boolean),
-          opencode: Schema.optionalKey(Schema.Boolean),
-        }),
-      ),
     }),
   ),
   cliAccounts: Schema.optionalKey(

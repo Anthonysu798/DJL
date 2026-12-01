@@ -186,7 +186,8 @@ export function mergeDynamicModelOptions(input: {
       ...(typeof dynamicModel.supportsPdf === "boolean"
         ? { supportsPdf: dynamicModel.supportsPdf }
         : {}),
-      ...(typeof dynamicModel.supportsToolCalls === "boolean"
+      // Local chat never uses tools, so its models are not singled out as "chat only".
+      ...(typeof dynamicModel.supportsToolCalls === "boolean" && input.provider !== "localChat"
         ? { supportsToolCalls: dynamicModel.supportsToolCalls }
         : {}),
     });

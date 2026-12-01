@@ -2560,11 +2560,8 @@
       "agenticTools": "エージェントツール",
       "assistedTools": "アシストツール",
       "chatOnly": "チャットのみ",
+      "checkAgain": "もう一度確認",
       "checking": "ローカルモデルランタイムを確認中…",
-      "codingTools": {
-        "tooShort": "{{window}} トークンまでしか扱えず、Claude Code と Codex には足りません",
-        "works": "Claude Code と Codex で使えます"
-      },
       "connectedOn": "{{endpoint}} に安全に接続",
       "contextLoaded": "読み込み済みコンテキスト：{{loaded}}K / モデル上限：{{maximum}}K",
       "contextTooSmallForTools": "現在の {{loaded}}K コンテキストではチャット専用です。ツールを使うには、少なくとも {{required}}K でモデルを再読み込みしてください。",
@@ -2586,11 +2583,20 @@
       "installHint": "Ollama タグ、LM Studio カタログ ID、または正確な Hugging Face URL を使用します。",
       "installingOllama": "Ollama をインストール中…",
       "installingOllamaProgress": "Ollama をインストール中 {{progress}}%",
-      "installingRuntime": "{{runtime}} をインストール中…",
-      "installingRuntimeProgress": "{{runtime}} をインストール中 {{progress}}%",
       "installModel": "モデルをインストール",
       "installOllama": "Ollama をインストールして起動",
-      "installRuntime": "{{runtime}} をインストールして起動",
+      "installRuntimeLink": "{{runtime}} をインストール",
+      "legacy": {
+        "confirm": "DJL の古い Ollama と、それがダウンロードしたモデルを削除しますか？{{size}} が空きます。あなた自身の Ollama とそのモデルには影響しません。",
+        "description": "以前のバージョンの DJL は独自の Ollama をインストールし、そこにモデルをダウンロードしていました。{{size}} を使用しています。あなた自身の Ollama からはこれらのモデルは見えず、DJL ももう使っていません。",
+        "remove": "削除",
+        "removeAriaLabel": "DJL の古い Ollama を削除",
+        "removed": "DJL の古い Ollama を削除しました",
+        "removing": "削除中…",
+        "running": "まだバックグラウンドで実行中です。削除すると先に停止します。",
+        "sectionTitle": "以前のバージョンの残り",
+        "title": "DJL の古い Ollama"
+      },
       "list": {
         "install": "インストール",
         "meta": "ダウンロード {{size}}・必要メモリ {{memory}}",
@@ -2629,7 +2635,6 @@
       "removeConfirmation": "{{model}} を Ollama から削除しますか？",
       "removing": "削除中…",
       "rerunCapabilityCheck": "ツールを確認",
-      "retryInstall": "インストールを再試行",
       "runtimeAriaLabel": "ローカルモデルランタイム",
       "runtimeDetails": {
         "error": "{{runtime}} に対応が必要です。以下の詳細を確認してください。",
@@ -2666,7 +2671,7 @@
         "freeMemory": "現在、空きメモリが不足しています。いくつかのアプリを閉じてから、このページに戻ってください。",
         "install": "{{model}} をインストール",
         "installedLabel": "インストール済み",
-        "installsOllama": "DJL は、モデルをこのコンピュータで動かす無料アプリ Ollama もインストールします。パスワードは不要です。",
+        "needsOllama": "モデルをこのコンピュータで動かす無料アプリ Ollama をインストールしてから、もう一度確認してください。DJL はそれを使ってモデルをダウンロードします。",
         "ollamaAttention": "ローカルモデルを動かすアプリ Ollama に対応が必要です。下の「詳細設定」を開いて修正してください。",
         "privacy": "インターネットなしで動作し、入力した内容がこのコンピュータの外に出ることはありません。",
         "progressLabel": "{{model}} をインストール中",
@@ -2708,17 +2713,10 @@
         "downloadStarted": "モデルのダウンロードを開始しました",
         "openLinkFailed": "リンクを開けませんでした",
         "removed": "ローカルモデルを削除しました",
-        "runtimeReady": "{{runtime}} をインストールして起動しました",
         "runtimeRejected": "ローカルランタイムが要求を拒否しました。"
       },
       "tokensPerSecond": "毎秒約 {{count}} トークン",
-      "updateRuntime": "更新",
-      "useWith": {
-        "description": "ダウンロードした Ollama モデルが、オンにしたツールごとにモデル選択に表示されます。モデルはこのコンピューター上で動作します。",
-        "saveFailed": "この設定を保存できませんでした。もう一度お試しください。",
-        "title": "ローカルモデルを使うツール",
-        "toggle": "{{harness}} でローカルモデルを使う"
-      }
+      "updateRuntime": "更新"
     },
     "localModelsStatusUnavailableDetail": "ローカルランタイムから診断の詳細が提供されませんでした。",
     "navigation": {

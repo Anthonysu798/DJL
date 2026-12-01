@@ -2021,7 +2021,8 @@ function toLegacyProvider(providerName: string | null): ProviderKind {
     providerName === "kilo" ||
     providerName === "opencode" ||
     providerName === "pi" ||
-    providerName === "djlCloud"
+    providerName === "djlCloud" ||
+    providerName === "localChat"
   ) {
     return providerName;
   }

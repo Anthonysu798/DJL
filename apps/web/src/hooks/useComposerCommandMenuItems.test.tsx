@@ -5,9 +5,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useComposerCommandMenuItems } from "./useComposerCommandMenuItems";
 import { groupCommandItems } from "../components/chat/ComposerCommandMenu";
 
-function discover(query: string, kind: "mention" | "skill" = "mention") {
+function discover(
+  query: string,
+  kind: "mention" | "skill" = "mention",
+  providers: ProviderKind[] = ["codex", "claudeAgent", "cursor", "grok"],
+) {
   const captured: { items: ReturnType<typeof useComposerCommandMenuItems> } = { items: [] };
-  const providers: ProviderKind[] = ["codex", "claudeAgent", "cursor", "grok"];
   function Probe() {
     captured.items = useComposerCommandMenuItems({
       composerTrigger: { kind, query, rangeStart: 0, rangeEnd: query.length + 1 },
@@ -49,6 +52,15 @@ function discover(query: string, kind: "mention" | "skill" = "mention") {
 }
 
 describe("Agent mode mention picker", () => {
+  it("never offers Local chat as an @-mention", () => {
+    const offered = (query: string) =>
+      discover(query, "mention", ["codex", "localChat"]).flatMap((item) =>
+        item.type === "handoff-model" ? [item.provider] : [],
+      );
+    expect(offered("")).toEqual(["codex"]);
+    expect(offered("localChat")).toEqual([]);
+  });
+
   it("offers all providers while the current provider is Codex", () => {
     expect(
       discover("").flatMap((item) => (item.type === "handoff-model" ? [item.provider] : [])),

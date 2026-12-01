@@ -1,8 +1,10 @@
 import type {
   LocalModelInstallInput,
   LocalInstalledModel,
+  LocalModelLegacyRuntime,
   LocalModelRuntime,
   LocalModelRuntimeStatus,
+  LocalModelsSnapshot,
   LocalModelUseCase,
 } from "@djl/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -40,8 +42,12 @@ import { DisclosureRegion } from "../ui/DisclosureRegion";
 import { Input } from "../ui/input";
 import { Select, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { toastManager } from "../ui/toast";
-import { installProgressPercent, LocalModelCatalog, LocalModelSetupCard } from "./LocalModelHero";
-import { LocalModelHarnessToggles } from "./LocalModelHarnessToggles";
+import {
+  installProgressPercent,
+  LOCAL_MODEL_RUNTIME_DOWNLOAD_URLS,
+  LocalModelCatalog,
+  LocalModelSetupCard,
+} from "./LocalModelHero";
 import { SettingsListRow, SettingsSection, SettingsSelectPopup } from "./SettingsPanelPrimitives";
 
 const LOCAL_MODELS_QUERY_KEY = ["local-models", "snapshot"] as const;
@@ -129,7 +135,6 @@ function RuntimeStatusBadge({ status }: { status: LocalModelRuntimeStatus }) {
 
 type LocalModelAction =
   | { readonly type: "refresh" }
-  | { readonly type: "install-runtime"; readonly runtime: LocalModelRuntime }
   | { readonly type: "start"; readonly runtime: LocalModelRuntime }
   | { readonly type: "install"; readonly input: LocalModelInstallInput }
   | { readonly type: "cancel"; readonly jobId: string }
@@ -146,7 +151,8 @@ type LocalModelAction =
       readonly runtime: LocalModelRuntime;
       readonly modelId: string;
     }
-  | { readonly type: "remove"; readonly runtime: LocalModelRuntime; readonly modelId: string };
+  | { readonly type: "remove"; readonly runtime: LocalModelRuntime; readonly modelId: string }
+  | { readonly type: "remove-legacy" };
 
 export function installedModelRemovalAction(
   model: LocalInstalledModel,
@@ -154,6 +160,52 @@ export function installedModelRemovalAction(
   return model.runtime === "ollama"
     ? { type: "remove", runtime: "ollama", modelId: model.modelId }
     : null;
+}
+
+/** DJL's own Ollama from older versions: what it is, its size, and a Remove button. */
+function LegacyRuntimeCard({
+  legacyRuntime,
+  pending,
+  removing,
+  onRemove,
+}: {
+  readonly legacyRuntime: LocalModelLegacyRuntime;
+  readonly pending: boolean;
+  readonly removing: boolean;
+  readonly onRemove: () => void;
+}) {
+  const { t } = useTranslation("settings");
+  return (
+    <SettingsSection title={t("localModels.legacy.sectionTitle")}>
+      <SettingsListRow
+        title={t("localModels.legacy.title")}
+        description={
+          <div className="space-y-0.5">
+            <div>
+              {t("localModels.legacy.description", { size: formatBytes(legacyRuntime.bytes, t) })}
+            </div>
+            {legacyRuntime.running ? <div>{t("localModels.legacy.running")}</div> : null}
+          </div>
+        }
+        actions={
+          <Button
+            size="xs"
+            variant="destructive-outline"
+            aria-label={t("localModels.legacy.removeAriaLabel")}
+            disabled={pending}
+            onClick={onRemove}
+          >
+            {removing ? (
+              <Loader2Icon className="size-3.5 animate-spin" />
+            ) : (
+              <Trash2 className="size-3.5" />
+            )}
+            {removing ? t("localModels.legacy.removing") : t("localModels.legacy.remove")}
+          </Button>
+        }
+      />
+    </SettingsSection>
+  );
 }
 
 export function LocalModelsSettingsPanel() {
@@ -184,9 +236,6 @@ export function LocalModelsSettingsPanel() {
       switch (action.type) {
         case "refresh":
           return api.refresh();
-        case "install-runtime":
-          // DJL no longer installs runtimes; until this button becomes an install link, re-check.
-          return api.refresh();
         case "start":
           return api.startRuntime({ runtime: action.runtime });
         case "install":
@@ -212,19 +261,22 @@ export function LocalModelsSettingsPanel() {
           return action.runtime === "ollama"
             ? api.removeModel({ runtime: "ollama", modelId: action.modelId })
             : api.removeModel({ runtime: "lmstudio", modelId: action.modelId });
+        case "remove-legacy":
+          return api.removeLegacyRuntime();
       }
     },
-    onSuccess: async (_, action) => {
+    onSuccess: async (result, action) => {
+      if (action.type === "remove-legacy") {
+        // Removal answers with the fresh snapshot, so the card goes away without a refetch.
+        const snapshot = result as LocalModelsSnapshot;
+        writeLocalModelsBrowserCache(snapshot);
+        queryClient.setQueryData(LOCAL_MODELS_QUERY_KEY, snapshot);
+      }
       await queryClient.invalidateQueries({ queryKey: LOCAL_MODELS_QUERY_KEY });
       if (action.type === "install") {
         toastManager.add({ type: "success", title: t("localModels.toasts.downloadStarted") });
-      } else if (action.type === "install-runtime") {
-        toastManager.add({
-          type: "success",
-          title: t("localModels.toasts.runtimeReady", {
-            runtime: runtimeDisplayName(action.runtime),
-          }),
-        });
+      } else if (action.type === "remove-legacy") {
+        toastManager.add({ type: "success", title: t("localModels.legacy.removed") });
       } else if (action.type === "remove") {
         toastManager.add({ type: "success", title: t("localModels.toasts.removed") });
       }
@@ -252,6 +304,8 @@ export function LocalModelsSettingsPanel() {
     actionMutation.isPending && actionMutation.variables?.type === "remove"
       ? actionMutation.variables
       : null;
+  const pendingLegacyRemoval =
+    actionMutation.isPending && actionMutation.variables?.type === "remove-legacy";
   const runtimesById = useMemo(
     () => new Map(snapshot?.runtimes.map((runtime) => [runtime.runtime, runtime]) ?? []),
     [snapshot?.runtimes],
@@ -286,6 +340,10 @@ export function LocalModelsSettingsPanel() {
     onRetrySetup: (jobId: string) => actionMutation.mutate({ type: "retry-setup", jobId }),
     onCancelSetup: (jobId: string) => actionMutation.mutate({ type: "cancel-setup", jobId }),
     onRuntimeAttention: () => setAdvancedOpen(true),
+    onOpenRuntimeDownload: (runtime: LocalModelRuntime) =>
+      void openExternal(LOCAL_MODEL_RUNTIME_DOWNLOAD_URLS[runtime]),
+    // Only looks again: installing a runtime happens outside DJL now.
+    onRecheck: () => actionMutation.mutate({ type: "refresh" }),
     // Leaves settings for the chat view. The router is built on this history (see main.tsx), so
     // pushing it navigates without needing a router context this panel does not always have.
     onStartChat: () => appHistory.push("/"),
@@ -363,6 +421,22 @@ export function LocalModelsSettingsPanel() {
         }}
         {...localModelActions}
       />
+
+      {snapshot.legacyRuntime?.present ? (
+        <LegacyRuntimeCard
+          legacyRuntime={snapshot.legacyRuntime}
+          pending={actionMutation.isPending}
+          removing={pendingLegacyRemoval}
+          onRemove={async () => {
+            const confirmed = await ensureNativeApi().dialogs.confirm(
+              t("localModels.legacy.confirm", {
+                size: formatBytes(snapshot.legacyRuntime?.bytes ?? 0, t),
+              }),
+            );
+            if (confirmed) actionMutation.mutate({ type: "remove-legacy" });
+          }}
+        />
+      ) : null}
 
       {snapshot.installJobs.length > 0 ? (
         <SettingsSection title={t("localModels.downloadsTitle")}>
@@ -542,10 +616,6 @@ export function LocalModelsSettingsPanel() {
         </SettingsSection>
       ) : null}
 
-      {snapshot.installedModels.some((model) => model.runtime === "ollama") ? (
-        <LocalModelHarnessToggles />
-      ) : null}
-
       <LocalModelCatalog snapshot={snapshot} useCase={useCase} {...localModelActions} />
 
       <Button
@@ -562,104 +632,53 @@ export function LocalModelsSettingsPanel() {
       <DisclosureRegion open={advancedOpen}>
         <div className="space-y-6 pt-1">
           <SettingsSection title={t("localModels.runtimesTitle")}>
-            {snapshot.runtimes.map((status) => {
-              const runtimeInstall = snapshot.runtimeInstallJobs.find(
-                ({ runtime }) => runtime === status.runtime,
-              );
-              const runtimeInstallActive =
-                runtimeInstall &&
-                runtimeInstall.state !== "completed" &&
-                runtimeInstall.state !== "failed";
-              const runtimeProgress = runtimeInstall
-                ? installProgressPercent(runtimeInstall.downloadedBytes, runtimeInstall.totalBytes)
-                : null;
-              return (
-                <SettingsListRow
-                  key={status.runtime}
-                  title={
-                    <span className="flex items-center gap-2">
-                      {status.name}
-                      <RuntimeStatusBadge status={status} />
-                    </span>
-                  }
-                  description={
-                    <div>
-                      <span>
-                        {runtimeInstall?.state === "failed"
-                          ? runtimeInstall.message
-                          : runtimeInstall && runtimeInstallActive
-                            ? runtimeInstall.message
-                            : runtimeStatusDescription(status, t)}
-                      </span>
-                      {runtimeInstall && runtimeInstallActive ? (
-                        <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-muted">
-                          <span
-                            className={cn(
-                              "block h-full rounded-full bg-primary transition-[width]",
-                              runtimeProgress === null && "w-1/3 animate-pulse",
-                            )}
-                            style={
-                              runtimeProgress === null
-                                ? undefined
-                                : { width: `${runtimeProgress}%` }
-                            }
-                          />
-                        </span>
-                      ) : null}
-                    </div>
-                  }
-                  actions={
-                    <>
-                      {status.state === "not_installed" ? (
-                        <Button
-                          size="sm"
-                          disabled={Boolean(runtimeInstallActive) || actionMutation.isPending}
-                          onClick={() =>
-                            actionMutation.mutate({
-                              type: "install-runtime",
-                              runtime: status.runtime,
-                            })
-                          }
-                        >
-                          {runtimeInstallActive ? (
-                            <Loader2Icon className="size-3.5 animate-spin" />
-                          ) : null}
-                          {runtimeInstallActive
-                            ? runtimeProgress === null
-                              ? t("localModels.installingRuntime", { runtime: status.name })
-                              : t("localModels.installingRuntimeProgress", {
-                                  runtime: status.name,
-                                  progress: runtimeProgress,
-                                })
-                            : runtimeInstall?.state === "failed"
-                              ? t("localModels.retryInstall")
-                              : t("localModels.installRuntime", { runtime: status.name })}
-                        </Button>
-                      ) : status.capabilities.canStart ? (
-                        <Button
-                          size="sm"
-                          disabled={actionMutation.isPending}
-                          onClick={() =>
-                            actionMutation.mutate({ type: "start", runtime: status.runtime })
-                          }
-                        >
-                          {t("localModels.startServer")}
-                        </Button>
-                      ) : status.state === "update_required" ? (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => void openExternal(status.installerUrl)}
-                        >
-                          {t("localModels.updateRuntime")}
-                          <ExternalLinkIcon className="size-3.5" />
-                        </Button>
-                      ) : null}
-                    </>
-                  }
-                />
-              );
-            })}
+            {snapshot.runtimes.map((status) => (
+              <SettingsListRow
+                key={status.runtime}
+                title={
+                  <span className="flex items-center gap-2">
+                    {status.name}
+                    <RuntimeStatusBadge status={status} />
+                  </span>
+                }
+                description={runtimeStatusDescription(status, t)}
+                actions={
+                  status.state === "not_installed" ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        void openExternal(LOCAL_MODEL_RUNTIME_DOWNLOAD_URLS[status.runtime])
+                      }
+                    >
+                      {t("localModels.installRuntimeLink", { runtime: status.name })}
+                      <ExternalLinkIcon className="size-3.5" />
+                    </Button>
+                  ) : status.capabilities.canStart ? (
+                    <Button
+                      size="sm"
+                      disabled={actionMutation.isPending}
+                      onClick={() =>
+                        actionMutation.mutate({ type: "start", runtime: status.runtime })
+                      }
+                    >
+                      {t("localModels.startServer")}
+                    </Button>
+                  ) : status.state === "update_required" ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        void openExternal(LOCAL_MODEL_RUNTIME_DOWNLOAD_URLS[status.runtime])
+                      }
+                    >
+                      {t("localModels.updateRuntime")}
+                      <ExternalLinkIcon className="size-3.5" />
+                    </Button>
+                  ) : null
+                }
+              />
+            ))}
             <SettingsListRow
               title={t("localModels.runtimeStatusTitle")}
               description={t("localModels.runtimeStatusDescription")}

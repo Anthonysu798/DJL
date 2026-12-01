@@ -252,7 +252,6 @@ it.effect("accepts local model snapshot pushes", () =>
           runtimes: [],
           recommendations: [],
           installedModels: [],
-          runtimeInstallJobs: [],
           installJobs: [],
           setupJobs: [],
         },

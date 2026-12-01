@@ -35,5 +35,13 @@ describe("Local chat provider contracts", () => {
     const settings = Schema.decodeUnknownSync(Schema.fromJsonString(ServerSettings))(legacy);
     expect(settings.providers.localChat).toEqual({ enabled: true });
     expect(settings.providers.djlCloud.enabled).toBe(true);
+    // The old "use local models in Claude Code / Codex / OpenCode" toggles are gone.
+    expect(Object.keys(settings)).not.toContain("localModels");
+  });
+
+  it("no longer accepts the retired local-model harness toggles in a patch", () => {
+    const decode = (input: unknown) =>
+      Schema.decodeUnknownSync(ServerSettingsPatch)(input, { onExcessProperty: "error" });
+    expect(() => decode({ localModels: { harnesses: { codex: false } } })).toThrow();
   });
 });

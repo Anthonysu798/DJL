@@ -2560,11 +2560,8 @@
       "agenticTools": "Herramientas autónomas",
       "assistedTools": "Herramientas asistidas",
       "chatOnly": "Solo chat",
+      "checkAgain": "Comprobar de nuevo",
       "checking": "Comprobando entornos de modelos locales…",
-      "codingTools": {
-        "tooShort": "Solo admite {{window}} tokens, muy pocos para Claude Code y Codex",
-        "works": "Funciona con Claude Code y Codex"
-      },
       "connectedOn": "Conectado de forma segura en {{endpoint}}",
       "contextLoaded": "Contexto cargado: {{loaded}}K / máximo del modelo: {{maximum}}K",
       "contextTooSmallForTools": "Solo chat con el contexto actual de {{loaded}}K. Vuelve a cargar el modelo con al menos {{required}}K para usar herramientas.",
@@ -2586,11 +2583,20 @@
       "installHint": "Usa una etiqueta de Ollama, un ID de LM Studio o la URL exacta de Hugging Face.",
       "installingOllama": "Instalando Ollama…",
       "installingOllamaProgress": "Instalando Ollama {{progress}}%",
-      "installingRuntime": "Instalando {{runtime}}…",
-      "installingRuntimeProgress": "Instalando {{runtime}} {{progress}}%",
       "installModel": "Instalar modelo",
       "installOllama": "Instalar e iniciar Ollama",
-      "installRuntime": "Instalar e iniciar {{runtime}}",
+      "installRuntimeLink": "Instalar {{runtime}}",
+      "legacy": {
+        "confirm": "¿Eliminar la copia antigua de Ollama de DJL y los modelos que descargó? Esto libera {{size}}. Tu propio Ollama y sus modelos no se tocan.",
+        "description": "Las versiones anteriores de DJL instalaban su propio Ollama y descargaban modelos en él. Ocupan {{size}}. Tu propio Ollama no puede ver estos modelos y DJL ya no los usa.",
+        "remove": "Eliminar",
+        "removeAriaLabel": "Eliminar la copia antigua de Ollama de DJL",
+        "removed": "Se eliminó la copia antigua de Ollama de DJL",
+        "removing": "Eliminando…",
+        "running": "Sigue ejecutándose en segundo plano. Al eliminarla, primero se detiene.",
+        "sectionTitle": "Restos de versiones anteriores",
+        "title": "La copia antigua de Ollama de DJL"
+      },
       "list": {
         "install": "Instalar",
         "meta": "Descarga de {{size}} · necesita {{memory}} de memoria",
@@ -2629,7 +2635,6 @@
       "removeConfirmation": "¿Eliminar {{model}} de Ollama?",
       "removing": "Eliminando…",
       "rerunCapabilityCheck": "Probar herramientas",
-      "retryInstall": "Reintentar instalación",
       "runtimeAriaLabel": "Entorno del modelo local",
       "runtimeDetails": {
         "error": "{{runtime}} requiere atención. Consulta los detalles a continuación.",
@@ -2666,7 +2671,7 @@
         "freeMemory": "Ahora no hay suficiente memoria libre. Cierra algunas apps y vuelve a esta página.",
         "install": "Instalar {{model}}",
         "installedLabel": "Instalado",
-        "installsOllama": "DJL también instala Ollama, la app gratuita que ejecuta modelos en tu computadora. No necesitas contraseña.",
+        "needsOllama": "Instala Ollama, la app gratuita que ejecuta modelos en tu computadora, y luego comprueba de nuevo. DJL descarga el modelo a través de ella.",
         "ollamaAttention": "Ollama, la app que ejecuta los modelos locales, necesita atención. Abre Avanzado abajo para solucionarlo.",
         "privacy": "Funciona sin internet y lo que escribes nunca sale de esta computadora.",
         "progressLabel": "Instalando {{model}}",
@@ -2708,17 +2713,10 @@
         "downloadStarted": "Descarga del modelo iniciada",
         "openLinkFailed": "No se pudo abrir el enlace",
         "removed": "Modelo local eliminado",
-        "runtimeReady": "{{runtime}} está instalado y en ejecución",
         "runtimeRejected": "El entorno local rechazó la solicitud."
       },
       "tokensPerSecond": "unos {{count}} tokens/s",
-      "updateRuntime": "Actualizar",
-      "useWith": {
-        "description": "Los modelos de Ollama descargados aparecen en el selector de modelos dentro de cada herramienta que actives. Se ejecutan en esta computadora.",
-        "saveFailed": "No se pudo guardar este ajuste. Vuelve a intentarlo.",
-        "title": "Usar modelos locales con",
-        "toggle": "Usar modelos locales con {{harness}}"
-      }
+      "updateRuntime": "Actualizar"
     },
     "localModelsStatusUnavailableDetail": "El entorno local no proporcionó detalles de diagnóstico.",
     "navigation": {

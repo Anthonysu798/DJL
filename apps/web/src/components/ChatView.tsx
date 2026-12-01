@@ -2234,6 +2234,9 @@ export default function ChatView({
     lockedProvider === "pi" ||
     isModelPickerOpen ||
     isAgentMentionPickerOpen;
+  // Local is never an @-mention target, so only the picker or a Local chat needs its models.
+  const localChatModelDiscoveryEnabled =
+    selectedProvider === "localChat" || lockedProvider === "localChat" || isModelPickerOpen;
   const djlCloudModelDiscoveryEnabled =
     selectedProvider === "djlCloud" ||
     lockedProvider === "djlCloud" ||
@@ -2354,6 +2357,12 @@ export default function ChatView({
       provider: "djlCloud",
       cwd: providerModelDiscoveryCwd,
       enabled: djlCloudModelDiscoveryEnabled,
+    }),
+  );
+  const localChatDynamicModelsQuery = useQuery(
+    providerModelsQueryOptions({
+      provider: "localChat",
+      enabled: localChatModelDiscoveryEnabled,
     }),
   );
   const claudeDynamicAgentsQuery = useQuery(
@@ -2536,7 +2545,7 @@ export default function ChatView({
       pi: piDynamicModelsQuery.data,
       muse: museDynamicModelsQuery.data,
       djlCloud: djlCloudDynamicModelsQuery.data,
-      localChat: undefined,
+      localChat: localChatDynamicModelsQuery.data,
       group: undefined,
     };
 
@@ -2557,11 +2566,12 @@ export default function ChatView({
       "pi",
       "muse",
       "djlCloud",
+      "localChat",
     ] as const) {
       const dynamicModels = dynamicSources[provider]?.models;
       if (dynamicModels && dynamicModels.length > 0) {
         result[provider] =
-          provider === "opencode" || provider === "djlCloud"
+          provider === "opencode" || provider === "djlCloud" || provider === "localChat"
             ? mergeDynamicModelOptions({ provider, staticOptions: [], dynamicModels })
             : mergeDynamicModelOptions({
                 provider,
@@ -2592,6 +2602,7 @@ export default function ChatView({
     piDynamicModelsQuery.data,
     museDynamicModelsQuery.data,
     djlCloudDynamicModelsQuery.data,
+    localChatDynamicModelsQuery.data,
   ]);
   const { modelOptions: composerModelOptions, selectedModel } = useEffectiveComposerModelState({
     threadId,
@@ -2621,7 +2632,7 @@ export default function ChatView({
       pi: piDynamicModelsQuery.data?.models ?? [],
       muse: museDynamicModelsQuery.data?.models ?? [],
       djlCloud: djlCloudDynamicModelsQuery.data?.models ?? [],
-      localChat: [],
+      localChat: localChatDynamicModelsQuery.data?.models ?? [],
       group: [],
     }),
     [
@@ -2641,6 +2652,7 @@ export default function ChatView({
       piDynamicModelsQuery.data?.models,
       museDynamicModelsQuery.data?.models,
       djlCloudDynamicModelsQuery.data?.models,
+      localChatDynamicModelsQuery.data?.models,
     ],
   );
   const providerModelsQueryByProvider = {
@@ -2662,7 +2674,7 @@ export default function ChatView({
     pi: piDynamicModelsQuery,
     muse: museDynamicModelsQuery,
     djlCloud: djlCloudDynamicModelsQuery,
-    localChat: undefined,
+    localChat: localChatDynamicModelsQuery,
     // Group threads open in the Multi agents view, never here; this disabled query is inert.
     group: djlCloudDynamicModelsQuery,
   } as const;
@@ -2769,9 +2781,15 @@ export default function ChatView({
     providerModelsLoading,
     requiresDiscoveredModels: selectedProviderRequiresRuntimeModels,
   });
+  // Work runs tools and Local chat has none, so Work's pickers leave Local out.
+  const composerHiddenProviders = useMemo<ReadonlyArray<ProviderKind>>(
+    () =>
+      isStudioContainer ? [...settings.hiddenProviders, "localChat"] : settings.hiddenProviders,
+    [isStudioContainer, settings.hiddenProviders],
+  );
   const hiddenProviderSet = useMemo(
-    () => new Set<ProviderKind>(settings.hiddenProviders),
-    [settings.hiddenProviders],
+    () => new Set<ProviderKind>(composerHiddenProviders),
+    [composerHiddenProviders],
   );
   const agentModelOptions = useMemo(
     () =>
@@ -4269,12 +4287,8 @@ export default function ChatView({
           : ""
       }`
     : undefined;
-  const localAiRuntime = localModelsSnapshotQuery.data?.runtimes.find(
-    ({ runtime }) => runtime === "ollama",
-  );
   const localAiEstimatedDownloadBytes = recommendedLocalAiSource
-    ? recommendedLocalAiSource.estimatedDownloadBytes +
-      (localAiRuntime?.state === "not_installed" ? localAiRuntime.estimatedDownloadBytes : 0)
+    ? recommendedLocalAiSource.estimatedDownloadBytes
     : null;
   const showZeroConfigLocalAiCard =
     isElectron &&
@@ -9501,7 +9515,7 @@ export default function ChatView({
         threadId,
         selectedProvider,
         selectedModel,
-        availableOpenCodeModelSlugs: modelOptionsByProvider.opencode.map(({ slug }) => slug),
+        availableLocalChatModelSlugs: modelOptionsByProvider.localChat.map(({ slug }) => slug),
         draftFingerprint: localAiDraftFingerprint,
         hasSendableContent: composerSendState.hasSendableContent,
         busy: isSendBusy || isConnecting || isVoiceTranscribing,
@@ -9542,7 +9556,7 @@ export default function ChatView({
     isVoiceTranscribing,
     localAiDraftFingerprint,
     localAiContinuationForThread,
-    modelOptionsByProvider.opencode,
+    modelOptionsByProvider.localChat,
     selectedModel,
     selectedProvider,
     t,
@@ -9943,7 +9957,7 @@ export default function ChatView({
         opencode: openCodeModelDiscoveryPending,
         pi: piModelDiscoveryPending,
       }}
-      hiddenProviders={settings.hiddenProviders}
+      hiddenProviders={composerHiddenProviders}
       providerOrder={settings.providerOrder}
       threadId={threadId}
       runtimeModel={selectedRuntimeModel}

@@ -31,4 +31,16 @@ describe("resolveChatTextGenerationInput", () => {
       ),
     ).toBeNull();
   });
+
+  it.each([
+    { provider: "codex", model: "ollama/qwen3:0.6b" },
+    { provider: "claudeAgent", model: "ollama/qwen3:0.6b" },
+    { provider: "opencode", model: "ollama/qwen3:0.6b" },
+    { provider: "opencode", model: "lmstudio/qwen/qwen3-4b" },
+  ] as const)(
+    "never sends an old local-model chat under $provider ($model) to a writing model",
+    (threadSelection) => {
+      expect(resolveChatTextGenerationInput(threadSelection, configured, undefined)).toBeNull();
+    },
+  );
 });

@@ -426,6 +426,7 @@ describe("normalizeStoredAppSettings", () => {
         "muse",
         "doubao",
         "deepseek",
+        "localChat",
       ],
       hiddenProviders: ["claudeAgent"],
     });

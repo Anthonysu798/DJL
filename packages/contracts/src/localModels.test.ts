@@ -116,9 +116,6 @@ describe("local model contracts", () => {
             state: "running",
             version: "0.12.0",
             endpoint: "http://127.0.0.1:11434",
-            installerUrl: "https://ollama.com/download",
-            installationKind: "external",
-            estimatedDownloadBytes: 250_000_000,
             detail: null,
             capabilities: {
               canStart: true,
@@ -146,7 +143,6 @@ describe("local model contracts", () => {
           },
         ],
         installedModels: [],
-        runtimeInstallJobs: [],
         installJobs: [],
         setupJobs: [],
       }),
@@ -189,7 +185,6 @@ describe("local model contracts", () => {
       runtimes: [],
       recommendations: [],
       installedModels: [],
-      runtimeInstallJobs: [],
       installJobs: [],
       setupJobs: [],
     };
@@ -230,7 +225,6 @@ describe("local model contracts", () => {
         runtimes: [],
         recommendations: [],
         installedModels: [],
-        runtimeInstallJobs: [],
         installJobs: [],
         setupJobs: [
           {
@@ -278,6 +272,71 @@ describe("local model contracts", () => {
     ).rejects.toThrow();
   });
 
+  it("drops the retired runtime-installer fields and the installing-runtime step", async () => {
+    // A snapshot cached by an older build still decodes; the installer fields are simply gone.
+    const snapshot = await Effect.runPromise(
+      decodeSnapshot({
+        totalMemoryBytes: 1,
+        hardware: {
+          totalMemoryBytes: 1,
+          cpuModel: null,
+          cpuCores: 1,
+          acceleration: "cpu_only",
+          gpuName: null,
+          vramBytes: null,
+          usableModelBytes: 1,
+        },
+        freeDiskBytes: null,
+        recommendedModelId: null,
+        runtimes: [
+          {
+            runtime: "ollama",
+            name: "Ollama",
+            state: "not_installed",
+            version: null,
+            endpoint: "http://127.0.0.1:11434",
+            installerUrl: "https://ollama.com/download",
+            installationKind: "managed",
+            estimatedDownloadBytes: 300,
+            detail: null,
+            capabilities: {
+              canStart: false,
+              canInstallModels: false,
+              canCancelInstall: false,
+              canDeleteModels: false,
+            },
+          },
+        ],
+        recommendations: [],
+        installedModels: [],
+        runtimeInstallJobs: [],
+        installJobs: [],
+        setupJobs: [],
+      }),
+    );
+    expect(Object.keys(snapshot)).not.toContain("runtimeInstallJobs");
+    expect(Object.keys(snapshot.runtimes[0]!)).not.toContain("installerUrl");
+    expect(Object.keys(snapshot.runtimes[0]!)).not.toContain("installationKind");
+    expect(Object.keys(snapshot.runtimes[0]!)).not.toContain("estimatedDownloadBytes");
+
+    await expect(
+      Effect.runPromise(
+        decodeSetupJob({
+          id: "setup-1",
+          runtime: "ollama",
+          recommendationId: "qwen3.5-2b",
+          modelId: "qwen3.5:2b-q4_K_M",
+          state: "installing_runtime",
+          downloadedBytes: 0,
+          totalBytes: null,
+          message: null,
+          startedAt: "2026-12-01T12:00:00.000Z",
+          finishedAt: null,
+        }),
+      ),
+    ).rejects.toThrow();
+  });
+
   it("rejects invalid champion maps and use cases", async () => {
     const invalidSnapshot = {
       totalMemoryBytes: 8,
@@ -292,7 +351,6 @@ describe("local model contracts", () => {
       runtimes: [],
       recommendations: [],
       installedModels: [],
-      runtimeInstallJobs: [],
       installJobs: [],
       setupJobs: [],
     };
@@ -385,7 +443,6 @@ describe("local model contracts", () => {
           runtimes: [],
           recommendations: [],
           installedModels: [],
-          runtimeInstallJobs: [],
           installJobs: [],
           setupJobs: [],
         }),
@@ -439,17 +496,6 @@ describe("local model contracts", () => {
           runtimes: [],
           recommendations: [],
           installedModels: [],
-          runtimeInstallJobs: [
-            {
-              runtime: "ollama",
-              state: "downloading",
-              downloadedBytes: 512,
-              totalBytes: 1_024,
-              message: "Downloading Ollama…",
-              startedAt: "2026-07-14T11:59:00.000Z",
-              finishedAt: null,
-            },
-          ],
           installJobs: [
             {
               id: "job-1",
@@ -483,7 +529,6 @@ describe("local model contracts", () => {
     );
 
     expect(event.snapshot.installJobs[0]?.downloadedBytes).toBe(1_024);
-    expect(event.snapshot.runtimeInstallJobs[0]?.runtime).toBe("ollama");
     expect(event.snapshot.setupJobs[0]?.state).toBe("downloading_model");
   });
 

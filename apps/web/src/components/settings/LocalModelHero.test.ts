@@ -8,7 +8,6 @@ import { describe, expect, it } from "vitest";
 import { hardwareProfileFixture } from "../../test/localModelsFixture";
 import {
   buildLocalModelCardViewModels,
-  codingToolsSupport,
   localModelFit,
   setupCardModel,
   setupStepIndex,
@@ -70,9 +69,6 @@ function ollamaStatus(
     state,
     version: state === "not_installed" ? null : "0.12.0",
     endpoint: "http://127.0.0.1:11434",
-    installerUrl: "https://ollama.com/download",
-    installationKind: state === "not_installed" ? null : "external",
-    estimatedDownloadBytes: 300 * 1024 ** 2,
     detail: state === "error" ? "Ollama could not start." : null,
     capabilities: {
       canStart: state === "stopped",
@@ -95,7 +91,6 @@ function snapshot(
     runtimes: [ollamaStatus(runtimeState)],
     recommendations,
     installedModels: [],
-    runtimeInstallJobs: [],
     installJobs: [],
     setupJobs: [],
     ...overrides,
@@ -114,9 +109,9 @@ describe("buildLocalModelCardViewModels", () => {
       "qwen3-coder-30b",
     ]);
     expect(cards.map(({ action }) => action)).toEqual([
-      "setup",
-      "setup",
-      "setup",
+      "needs_runtime",
+      "needs_runtime",
+      "needs_runtime",
       "blocked_memory",
       "blocked_memory",
     ]);
@@ -142,7 +137,7 @@ describe("buildLocalModelCardViewModels", () => {
     expect(cards[0]?.recommendation.id).toBe(bestFit);
     expect(
       cards
-        .filter(({ action }) => action === "setup")
+        .filter(({ action }) => action === "needs_runtime")
         .map(({ recommendation }) => recommendation.id),
     ).toEqual(enabled);
   });
@@ -153,15 +148,17 @@ describe("buildLocalModelCardViewModels", () => {
     );
     const action = (id: string) =>
       cards.find(({ recommendation }) => recommendation.id === id)?.action;
-    expect(action("qwen3.5-2b")).toBe("setup");
-    expect(action("qwen3-1.7b")).toBe("setup");
+    expect(action("qwen3.5-2b")).toBe("needs_runtime");
+    expect(action("qwen3-1.7b")).toBe("needs_runtime");
     expect(action("granite-4.1-3b")).toBe("blocked_free_memory");
     // Too large in total still says so.
     expect(action("gpt-oss-20b")).toBe("blocked_memory");
   });
 
   it("maps Ollama runtime state to the one-click action", () => {
-    expect(buildLocalModelCardViewModels(snapshot({}, "not_installed"))[0]?.action).toBe("setup");
+    expect(buildLocalModelCardViewModels(snapshot({}, "not_installed"))[0]?.action).toBe(
+      "needs_runtime",
+    );
     expect(buildLocalModelCardViewModels(snapshot({}, "stopped"))[0]?.action).toBe("start");
     expect(buildLocalModelCardViewModels(snapshot({}, "running"))[0]?.action).toBe("install");
     expect(buildLocalModelCardViewModels(snapshot({}, "update_required"))[0]?.action).toBe(
@@ -279,9 +276,7 @@ describe("buildLocalModelCardViewModels", () => {
   });
 
   it("maps setup states onto four plain steps", () => {
-    expect(
-      (["detecting", "installing_runtime", "starting_runtime"] as const).map(setupStepIndex),
-    ).toEqual([0, 0, 0]);
+    expect((["detecting", "starting_runtime"] as const).map(setupStepIndex)).toEqual([0, 0]);
     expect(setupStepIndex("downloading_model")).toBe(1);
     expect((["verifying", "synchronizing"] as const).map(setupStepIndex)).toEqual([2, 2]);
     expect(setupStepIndex("ready")).toBe(3);
@@ -303,19 +298,5 @@ describe("buildLocalModelCardViewModels", () => {
       "qwen3-coder-30b": "tooBig",
     });
     expect(fits({ freeDiskBytes: 1024 })["qwen3.5-2b"]).toBe("lowDisk");
-  });
-});
-
-describe("codingToolsSupport", () => {
-  const base = recommendations[1]!;
-  it("needs tool calls and a 64k window for Claude Code and Codex", () => {
-    expect(codingToolsSupport({ ...base, contextWindowTokens: 131_072 })).toBe("works");
-    expect(codingToolsSupport({ ...base, contextWindowTokens: 65_536 })).toBe("works");
-    expect(codingToolsSupport({ ...base, contextWindowTokens: 32_768 })).toBe("tooShort");
-    expect(
-      codingToolsSupport({ ...base, supportsToolCalls: false, contextWindowTokens: 262_144 }),
-    ).toBeNull();
-    // Older servers do not send a window yet.
-    expect(codingToolsSupport(base)).toBeNull();
   });
 });

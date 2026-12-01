@@ -118,7 +118,7 @@ export function coordinateReadyLocalModelSetupJobs(
             await input.refreshProviderDiscovery();
             const readyModelSlug = `${job.runtime}/${job.modelId}`;
             input.setModelSelectionAndSticky(ThreadId.makeUnsafe(continuation.threadId), {
-              provider: "opencode",
+              provider: "localChat",
               model: readyModelSlug,
             });
             input.markContinuationReady(job.id, readyModelSlug);
@@ -144,7 +144,7 @@ export function coordinateReadyLocalModelSetupJobs(
           isLocalModelAutoSelectEligible({ thread: input.activeThread, draft: input.draft })
         ) {
           input.setModelSelectionAndSticky(input.focusedThreadId, {
-            provider: "opencode",
+            provider: "localChat",
             model: `${job.runtime}/${job.modelId}`,
           });
         }
@@ -176,7 +176,7 @@ export function LocalModelSetupCoordinator() {
       if (modelCatalogFingerprint.current !== nextCatalogFingerprint) {
         modelCatalogFingerprint.current = nextCatalogFingerprint;
         void queryClient.invalidateQueries({
-          queryKey: ["provider-discovery", "models", "opencode"],
+          queryKey: ["provider-discovery", "models", "localChat"],
         });
       }
       const tasks = coordinateReadyLocalModelSetupJobs({

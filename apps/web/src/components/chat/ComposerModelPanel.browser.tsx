@@ -14,6 +14,8 @@ import { cleanup, render } from "vitest-browser-react";
 
 import { ComposerModelPanel } from "./ComposerModelPanel";
 
+vi.mock("~/env", () => ({ isElectron: true }));
+
 const NOW = new Date().toISOString();
 const ready = (provider: ProviderKind) => ({
   provider,
@@ -35,7 +37,12 @@ afterEach(async () => {
   localStorage.clear();
 });
 
-async function mount() {
+async function mount(
+  providers: ReadonlyArray<ReturnType<typeof ready> | Record<string, unknown>> = [
+    ready("codex"),
+    ready("claudeAgent"),
+  ],
+) {
   const onProviderModelChange = vi.fn();
   const onClose = vi.fn();
   const root = createRootRoute({
@@ -45,7 +52,7 @@ async function mount() {
           provider="codex"
           model={"gpt-a" as ModelSlug}
           lockedProvider={null}
-          providers={[ready("codex"), ready("claudeAgent")]}
+          providers={providers as never}
           modelOptionsByProvider={
             new Proxy(modelOptionsByProvider, {
               get: (target, key) => (target as Record<string, unknown>)[key as string] ?? [],
@@ -86,4 +93,24 @@ it("keeps starred models in Favourites and searches across providers", async () 
   expect(page.getByRole("option", { name: /GPT A/ }).elements()).toHaveLength(0);
   await page.getByRole("searchbox").fill("claude");
   await expect.element(page.getByRole("option", { name: /Claude X/ })).toBeVisible();
+});
+
+it("offers local AI setup on the Local tab, not on OpenCode", async () => {
+  await mount([
+    ready("codex"),
+    ready("opencode"),
+    {
+      provider: "localChat",
+      status: "warning",
+      available: false,
+      authStatus: "unknown",
+      checkedAt: NOW,
+    },
+  ]);
+  await page.getByRole("tab", { name: "OpenCode" }).click();
+  await expect
+    .element(page.getByRole("button", { name: "Set up local AI…" }))
+    .not.toBeInTheDocument();
+  await page.getByRole("tab", { name: "Local" }).click();
+  await expect.element(page.getByRole("button", { name: "Set up local AI…" })).toBeVisible();
 });

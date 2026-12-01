@@ -330,7 +330,6 @@ describe("wsNativeApi", () => {
           localChat: { enabled: true },
         },
         skills: { disabled: [] },
-        localModels: { harnesses: { claudeAgent: true, codex: true, opencode: true } },
         cliAccounts: { accounts: [], active: {}, autoSwitch: true },
       },
     } as const;
@@ -741,7 +740,6 @@ describe("wsNativeApi", () => {
       runtimes: [],
       recommendations: [],
       installedModels: [],
-      runtimeInstallJobs: [],
       installJobs: [],
       setupJobs: [],
     } as const;

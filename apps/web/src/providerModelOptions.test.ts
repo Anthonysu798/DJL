@@ -96,6 +96,26 @@ describe("formatProviderModelOptionName", () => {
 });
 
 describe("mergeDynamicModelOptions", () => {
+  it("does not mark Local models chat only, since Local chat never uses tools", () => {
+    const [option] = mergeDynamicModelOptions({
+      provider: "localChat",
+      staticOptions: [],
+      dynamicModels: [
+        {
+          slug: "ollama/qwen3:0.6b",
+          name: "qwen3:0.6b",
+          processingLocality: "local",
+          supportsToolCalls: false,
+        },
+      ],
+    });
+    expect(option).toEqual({
+      slug: "ollama/qwen3:0.6b",
+      name: "qwen3:0.6b",
+      processingLocality: "local",
+    });
+  });
+
   it("preserves runtime descriptions without inventing them for custom models", () => {
     const options = mergeDynamicModelOptions({
       provider: "droid",

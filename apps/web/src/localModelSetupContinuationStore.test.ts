@@ -121,9 +121,9 @@ describe("local model setup continuation store", () => {
     const readyInput = {
       continuation,
       threadId: "thread-1",
-      selectedProvider: "opencode",
+      selectedProvider: "localChat",
       selectedModel: "ollama/model-a",
-      availableOpenCodeModelSlugs: ["ollama/model-a"],
+      availableLocalChatModelSlugs: ["ollama/model-a"],
       draftFingerprint: "draft-a",
       hasSendableContent: true,
       busy: false,
@@ -135,6 +135,10 @@ describe("local model setup continuation store", () => {
       false,
     );
     expect(canAutoResumeLocalModelSetup({ ...readyInput, busy: true })).toBe(false);
+    // The model now lives in Local chat; the same slug under OpenCode is not the ready model.
+    expect(canAutoResumeLocalModelSetup({ ...readyInput, selectedProvider: "opencode" })).toBe(
+      false,
+    );
     expect(canAutoResumeLocalModelSetup({ ...readyInput, hasSendableContent: false })).toBe(false);
     expect(canAutoResumeLocalModelSetup({ ...readyInput, draftFingerprint: "changed-draft" })).toBe(
       false,
