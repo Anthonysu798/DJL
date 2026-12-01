@@ -2,6 +2,7 @@ import type { ProviderKind, ServerProviderStatus } from "@djl/contracts";
 import { describe, expect, it } from "vitest";
 
 import {
+  isOpenCodeTheOnlyReadyRemoteProvider,
   selectZeroConfigModel,
   type ZeroConfigLocalModelsState,
   type ZeroConfigModelSelectionInput,
@@ -280,5 +281,34 @@ describe("selectZeroConfigModel", () => {
 
   it("returns an explicit reason when no catalog or installed model exists", () => {
     expect(selectZeroConfigModel(input())).toEqual({ kind: "no-model", reason: "catalog-empty" });
+  });
+});
+
+describe("isOpenCodeTheOnlyReadyRemoteProvider", () => {
+  it("is true when no other provider the automatic default can pick is ready", () => {
+    expect(isOpenCodeTheOnlyReadyRemoteProvider([providerStatus("opencode")])).toBe(true);
+    expect(
+      isOpenCodeTheOnlyReadyRemoteProvider([
+        providerStatus("opencode"),
+        providerStatus("localChat"),
+        providerStatus("codex", { authStatus: "unauthenticated" }),
+        providerStatus("claudeAgent", { available: false }),
+        // The automatic default never picks Kimi, so it cannot stand in for OpenCode.
+        providerStatus("kimi"),
+      ]),
+    ).toBe(true);
+  });
+
+  it("is false when another remote provider is ready or OpenCode is not", () => {
+    expect(
+      isOpenCodeTheOnlyReadyRemoteProvider([providerStatus("opencode"), providerStatus("codex")]),
+    ).toBe(false);
+    expect(
+      isOpenCodeTheOnlyReadyRemoteProvider([
+        providerStatus("opencode", { available: false }),
+        providerStatus("localChat"),
+      ]),
+    ).toBe(false);
+    expect(isOpenCodeTheOnlyReadyRemoteProvider([])).toBe(false);
   });
 });

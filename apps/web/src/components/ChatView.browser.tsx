@@ -3258,6 +3258,77 @@ describe("ChatView timeline estimator parity (full app)", () => {
     }
   });
 
+  it("asks OpenCode at a fresh install's first new chat when it is the only ready provider", async () => {
+    const draftThreadId = "thread-new-chat-opencode-only-draft" as ThreadId;
+    useComposerDraftStore.getState().registerDraftThread(draftThreadId, {
+      projectId: PROJECT_ID,
+      createdAt: NOW_ISO,
+      runtimeMode: "full-access",
+      interactionMode: "default",
+      branch: null,
+      worktreePath: null,
+      envMode: "local",
+    });
+    resetProviderCatalogBrowserCacheForTests();
+    const mounted = await mountChatView({
+      viewport: DEFAULT_VIEWPORT,
+      snapshot: createSnapshotForTargetUser({
+        targetMessageId: "msg-user-opencode-only-provider" as MessageId,
+        targetText: "opencode only provider",
+      }),
+      initialEntry: `/${draftThreadId}`,
+      configureFixture: (next) => {
+        next.snapshot = {
+          ...next.snapshot,
+          projects: next.snapshot.projects.map((project) => ({
+            ...project,
+            defaultModelSelection: null,
+          })),
+        };
+      },
+    });
+
+    try {
+      await waitForComposerEditor();
+      await waitForServerConfigToApply();
+      await vi.waitFor(
+        () => {
+          expect(
+            wsRequests.some(
+              (request) =>
+                request._tag === WS_METHODS.providerListModels &&
+                "provider" in request &&
+                request.provider === "opencode",
+            ),
+          ).toBe(true);
+          expect(
+            wsRequests.some((request) => request._tag === WS_METHODS.openCodeListModelProviders),
+          ).toBe(true);
+        },
+        { timeout: 10_000, interval: 16 },
+      );
+      // Sending uses OpenCode instead of sending the person to local AI setup.
+      useComposerDraftStore.getState().setPrompt(draftThreadId, "hello from a fresh install");
+      const sendButton = await waitForSendButton();
+      await vi.waitFor(() => expect(sendButton.disabled).toBe(false));
+      sendButton.click();
+      await vi.waitFor(
+        () => {
+          const turn = wsRequests
+            .map(readDispatchedCommand)
+            .find((command) => command?.type === "thread.turn.start");
+          expect(turn?.modelSelection).toMatchObject({
+            provider: "opencode",
+            model: "openai/gpt-5",
+          });
+        },
+        { timeout: 10_000, interval: 16 },
+      );
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it("cycles the active provider model without opening the picker", async () => {
     const mounted = await mountChatView({
       viewport: DEFAULT_VIEWPORT,

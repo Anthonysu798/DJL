@@ -190,6 +190,22 @@ function providerIsReady(
   return isProviderUsable(statuses.find((status) => status.provider === provider));
 }
 
+/**
+ * True when OpenCode is ready and no other remote provider the automatic default can pick is, so
+ * the default needs OpenCode's catalog. Local does not count as remote.
+ */
+export function isOpenCodeTheOnlyReadyRemoteProvider(
+  statuses: ReadonlyArray<ServerProviderStatus>,
+): boolean {
+  return (
+    providerIsReady("opencode", statuses) &&
+    !PROVIDER_PRIORITY.some(
+      (provider) =>
+        provider !== "opencode" && provider !== "localChat" && providerIsReady(provider, statuses),
+    )
+  );
+}
+
 function remoteCandidateIsReady(
   candidate: Candidate,
   input: ZeroConfigModelSelectionInput,
