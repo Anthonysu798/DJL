@@ -197,6 +197,9 @@ export function duplicateDraft(bot: Bot, soul: string, copyName: string): BotCre
     starters: bot.starters,
     presetId: bot.presetId,
     importedFrom: null,
+    // The copy keeps how its owner set the bot up; left out, these would decode to the defaults.
+    permission: bot.permission,
+    voice: bot.voice,
   };
 }
 

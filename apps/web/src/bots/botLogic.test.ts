@@ -128,6 +128,20 @@ describe("bot logic", () => {
     expect(validateBotDraft({ name: "Scout", soul: "ok" })).toEqual({});
   });
 
+  it("duplicate keeps permission ask and voice", () => {
+    const voice = { autoRead: true, voiceName: "Samantha", rate: 1.5 };
+    const original = {
+      ...bot("scout", projectA, "2026-11-01T00:00:00.000Z"),
+      importedFrom: "helper.djlbot.md",
+      permission: "ask" as const,
+      voice,
+    };
+    const draft = duplicateDraft(original, "My soul", "Scout copy");
+    expect(draft.permission).toBe("ask");
+    expect(draft.voice).toEqual(voice);
+    expect(Schema.decodeUnknownSync(BotCreateInput)(draft).permission).toBe("ask");
+  });
+
   it("duplicateDraft renames and keeps skills and AI", () => {
     const original = bot("scout", projectA, "2026-11-01T00:00:00.000Z");
     const draft = duplicateDraft(original, "My soul", "Scout copy");
@@ -142,6 +156,8 @@ describe("bot logic", () => {
       starters: original.starters,
       presetId: "researcher",
       importedFrom: null,
+      permission: original.permission,
+      voice: original.voice,
     });
   });
   it("botSkillChoices adds DJL's bundled skills without duplicating catalog entries", () => {
