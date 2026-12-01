@@ -97,7 +97,6 @@
     },
     "commandMenu": {
       "browseFolders": "Browse folders",
-      "continueTask": "Continue this task from where the previous agent left off.",
       "continueWithContext": "Continue with context",
       "files": "Files",
       "fork": {
@@ -123,9 +122,6 @@
         "subagents": "Subagents",
         "suggestedSkills": "For {{provider}}"
       },
-      "handoffReady": "Agent ready",
-      "handoffReadyDescription": "Your conversation, notes, and draft are carried over. Send your next instruction to continue.",
-      "handoffWait": "Finish the current turn before handing off",
       "loadingCommands": "Loading commands...",
       "loadingSkills": "Loading skills...",
       "mcpServerDescription": "{{plugin}} MCP server",
@@ -555,7 +551,7 @@
     },
     "handoff": {
       "actionCreate": "Create handoff thread",
-      "actionExisting": "Hand off thread"
+      "actionExisting": "Continue with another agent"
     },
     "header": {
       "changeThread": "Change thread",
@@ -567,7 +563,7 @@
       "expandChat": "Expand this chat",
       "gitRepositoryRequired": "Git repository required",
       "handoff": "Hand off",
-      "handoffTo": "Handoff to {{provider}}",
+      "handoffTo": "Continue with {{provider}}",
       "history": "Chat history",
       "new": "New",
       "newChat": "New chat",
@@ -1897,6 +1893,15 @@
       "switched": "Switched to {{to}}: {{from}} reached its usage limit.",
       "resets": "It resets at {{time}}.",
       "mainAccount": "main account"
+    },
+    "providerHandoff": {
+      "divider": "Context handoff",
+      "ariaLabel": "Context handoff from {{from}} to {{to}}",
+      "pending": "Your next message hands off the conversation",
+      "keep": "Keep {{provider}}",
+      "busy": "Finish the current turn before switching to another agent",
+      "tooLong": "Shorten this message so the next agent has room for the earlier conversation",
+      "currentTab": "{{provider}} (this chat)"
     }
   },
   "common": {
@@ -5021,7 +5026,7 @@
         "copyPath": "Copy Path",
         "copyThreadId": "Copy Thread ID",
         "deleteCount": "Delete ({{count}})",
-        "handoffTo": "Handoff to {{provider}}",
+        "handoffTo": "Continue with {{provider}}",
         "markUnread": "Mark unread",
         "markUnreadCount": "Mark unread ({{count}})",
         "openPathInTerminal": "Open Path in Terminal",

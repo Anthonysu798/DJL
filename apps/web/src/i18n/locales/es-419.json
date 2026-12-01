@@ -97,7 +97,6 @@
     },
     "commandMenu": {
       "browseFolders": "Explorar carpetas",
-      "continueTask": "Continúa esta tarea desde donde la dejó el agente anterior.",
       "continueWithContext": "Continuar con el contexto",
       "files": "Archivos",
       "fork": {
@@ -123,9 +122,6 @@
         "subagents": "Subagentes",
         "suggestedSkills": "Para {{provider}}"
       },
-      "handoffReady": "Agente listo",
-      "handoffReadyDescription": "Se conservaron la conversación, las notas y el borrador. Envía tu siguiente instrucción para continuar.",
-      "handoffWait": "Termina el turno actual antes de transferir",
       "loadingCommands": "Cargando comandos...",
       "loadingSkills": "Cargando habilidades...",
       "mcpServerDescription": "Servidor MCP de {{plugin}}",
@@ -555,7 +551,7 @@
     },
     "handoff": {
       "actionCreate": "Crear hilo de mano",
-      "actionExisting": "Mano fuera del hilo"
+      "actionExisting": "Continuar con otro agente"
     },
     "header": {
       "changeThread": "Cambiar hilo",
@@ -567,7 +563,7 @@
       "expandChat": "Ampliar este chat",
       "gitRepositoryRequired": "Repositorio Git requerido",
       "handoff": "Transferir",
-      "handoffTo": "Transferir a {{provider}}",
+      "handoffTo": "Continuar con {{provider}}",
       "history": "Historial de chats",
       "new": "Nuevo",
       "newChat": "Nuevo chat",
@@ -1897,6 +1893,15 @@
       "switched": "Se cambió a {{to}}: {{from}} alcanzó su límite de uso.",
       "resets": "Se restablece a las {{time}}.",
       "mainAccount": "cuenta principal"
+    },
+    "providerHandoff": {
+      "divider": "Traspaso de contexto",
+      "ariaLabel": "Traspaso de contexto de {{from}} a {{to}}",
+      "pending": "Tu próximo mensaje traspasa la conversación",
+      "keep": "Mantener {{provider}}",
+      "busy": "Termina el turno actual antes de cambiar de agente",
+      "tooLong": "Acorta este mensaje para que el siguiente agente tenga espacio para la conversación anterior",
+      "currentTab": "{{provider}} (este chat)"
     }
   },
   "common": {
@@ -5021,7 +5026,7 @@
         "copyPath": "Copiar ruta",
         "copyThreadId": "Copiar ID del hilo",
         "deleteCount": "Eliminar ({{count}})",
-        "handoffTo": "Transferencia a {{provider}}",
+        "handoffTo": "Continuar con {{provider}}",
         "markUnread": "Marcar como no leído",
         "markUnreadCount": "Marcar como no leído ({{count}})",
         "openPathInTerminal": "Abrir ruta en la terminal",

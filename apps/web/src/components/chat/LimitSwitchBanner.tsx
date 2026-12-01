@@ -8,7 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useThreadHandoff } from "~/hooks/useThreadHandoff";
+import { useStageProviderSwitch } from "~/hooks/useStageProviderSwitch";
 import {
   isRateLimitError,
   limitSwitchNoticeKey,
@@ -44,7 +44,7 @@ export function LimitSwitchBanner(props: {
   const usage = useQuery(serverAllProviderUsageQueryOptions());
   const config = useQuery(serverConfigQueryOptions());
   const liveRateLimits = useStore(useMemo(() => createAccountRateLimitsSelector(), []));
-  const { createThreadHandoff, isCreatingHandoff } = useThreadHandoff();
+  const { stageProviderSwitch } = useStageProviderSwitch();
   const [, setDismissCount] = useState(0);
   const providerStatuses = config.data?.providers ?? EMPTY_PROVIDER_STATUSES;
   const locale = i18n.resolvedLanguage ?? i18n.language;
@@ -104,26 +104,16 @@ export function LimitSwitchBanner(props: {
         target
           ? {
               label: t("health.rateLimit.continueWith", { agent: target.name }),
-              disabled: props.handoffDisabled || isCreatingHandoff,
+              disabled: props.handoffDisabled,
               onClick: () => {
-                void createThreadHandoff(thread, target.provider, {
-                  prompt: t("commandMenu.continueTask"),
-                })
-                  .then(() => {
-                    toastManager.add({
-                      type: "success",
-                      title: t("commandMenu.handoffReady"),
-                      description: t("commandMenu.handoffReadyDescription"),
-                    });
-                  })
-                  .catch((error: unknown) => {
-                    toastManager.add({
-                      type: "error",
-                      title: t("errors.createHandoff"),
-                      description:
-                        error instanceof Error ? error.message : t("errors.createHandoffFallback"),
-                    });
+                void stageProviderSwitch(thread, target.provider).catch((error: unknown) => {
+                  toastManager.add({
+                    type: "error",
+                    title: t("errors.createHandoff"),
+                    description:
+                      error instanceof Error ? error.message : t("errors.createHandoffFallback"),
                   });
+                });
               },
             }
           : null

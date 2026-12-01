@@ -80,6 +80,8 @@ import { AutomationCreatedCard } from "./AutomationCreatedCard";
 import { SiteReadyCard } from "../sites/SiteReadyCard";
 import { buildExpandedImagePreview, ExpandedImagePreview } from "./ExpandedImagePreview";
 import { ProposedPlanCard } from "./ProposedPlanCard";
+import { ProviderHandoffDivider } from "./ProviderHandoff";
+import type { ProviderModelOption } from "../../providerModelOptions";
 import { ToolCallDetailsContent, ToolCallDetailsDialog } from "./ToolCallDetailsDialog";
 import { DiffStatLabel } from "./DiffStatLabel";
 import { fileDiffStatsByPath, resolveFileDiffStatByChangedPath } from "~/lib/diffRendering";
@@ -397,6 +399,10 @@ function WorktreeSetupCard({ steps }: { steps: ReadonlyArray<WorktreeSetupStep> 
 
 interface MessagesTimelineProps {
   marketingCards?: ReactNode;
+  /** Discovered model names, so provider switch dividers read like the model picker. */
+  modelOptionsByProvider?:
+    | Partial<Record<ProviderKind, ReadonlyArray<ProviderModelOption>>>
+    | undefined;
   hasMessages: boolean;
   isWorking: boolean;
   /** The provider running the live turn; its logo leads the Thinking status. */
@@ -470,6 +476,7 @@ interface MessagesTimelineProps {
 
 export const MessagesTimeline = memo(function MessagesTimeline({
   marketingCards,
+  modelOptionsByProvider,
   hasMessages,
   isWorking,
   workingProvider = null,
@@ -1832,6 +1839,13 @@ export const MessagesTimeline = memo(function MessagesTimeline({
             </>
           );
         })()}
+
+      {row.kind === "provider-handoff" && (
+        <ProviderHandoffDivider
+          handoff={row.handoff}
+          modelOptionsByProvider={modelOptionsByProvider}
+        />
+      )}
 
       {row.kind === "proposed-plan" && (
         <div className="min-w-0 py-0.5">

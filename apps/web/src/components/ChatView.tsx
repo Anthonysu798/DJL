@@ -8,7 +8,7 @@ import { DesktopHeaderPortal } from "./DesktopHeaderPortal";
 import { useStartupDraftBridge } from "../startup/useStartupDraftBridge";
 import { getStartupSession } from "../startup/session";
 import type { TerminalCliKind } from "@djl/shared/terminalThreads";
-import { effectiveRuntimeMode } from "@djl/contracts";
+import { effectiveRuntimeMode, runtimeModeForProviderSwitch } from "@djl/contracts";
 import { HOME_TOPIC_SKILLS, type StarterSkillId, withStarterSkills } from "@djl/starter-skills";
 import {
   type AutomationDefinition,
@@ -37,6 +37,7 @@ import {
   type ProviderUserInputAnswers,
   type PinnedMessage,
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
+  PROVIDER_SEND_TURN_MAX_INPUT_CHARS,
   type ResolvedKeybindingsConfig,
   type ServerProviderStatus,
   ThreadId,
@@ -129,7 +130,6 @@ import {
 import { getLocalFolderBrowseRootPath, isLocalFolderMentionQuery } from "~/lib/localFolderMentions";
 import {
   findProviderStatus,
-  isProviderUsable,
   normalizeCustomBinaryPath,
   normalizeProviderStatusForLocalConfig,
   resolveProviderSendAvailabilityWithRefresh,
@@ -245,6 +245,7 @@ import {
   derivePendingApprovals,
   derivePendingUserInputs,
   derivePhase,
+  deriveProviderHandoffMarkers,
   deriveTimelineEntries,
   deriveActiveWorkStartedAt,
   deriveActiveTaskListState,
@@ -291,7 +292,8 @@ import {
 import { useTheme } from "../hooks/useTheme";
 import { useThreadWorkspaceHandoff } from "../hooks/useThreadWorkspaceHandoff";
 import { useComposerCommandMenuItems } from "../hooks/useComposerCommandMenuItems";
-import { useThreadHandoff } from "../hooks/useThreadHandoff";
+import { useStageProviderSwitch } from "../hooks/useStageProviderSwitch";
+import { ProviderSwitchPendingNotice } from "./chat/ProviderHandoff";
 import { useTurnDiffSummaries } from "../hooks/useTurnDiffSummaries";
 import BranchToolbar, { RuntimeUsageControls } from "./BranchToolbar";
 import { DjlLogo } from "./DjlLogo";
@@ -588,8 +590,8 @@ import { useFeatureFlags } from "../featureFlags";
 import { mergeCursorModelVariantsWithBaseControls } from "../cursorModelVariants";
 import { useHandleNewThread } from "../hooks/useHandleNewThread";
 import {
-  canCreateThreadHandoff,
-  resolveAvailableHandoffTargetProviders,
+  canSwitchThreadProvider,
+  resolveProviderSwitchTargets,
   resolveThreadHandoffBadgeLabel,
 } from "../lib/threadHandoff";
 import {
@@ -1182,7 +1184,7 @@ export default function ChatView({
   // Skills the picked topic attaches; they stay when a suggestion fills the prompt.
   const [homeSkills, setHomeSkills] = useState<readonly StarterSkillId[]>([]);
   const homeSkillsForSendRef = useRef<readonly StarterSkillId[]>([]);
-  const { createThreadHandoff, isCreatingHandoff } = useThreadHandoff();
+  const { stageProviderSwitch, cancelProviderSwitch } = useStageProviderSwitch();
   const rawSearch = useDiffRouteSearch();
   const activeSplitView = useSplitViewStore(selectSplitView(rawSearch.splitViewId ?? null));
   const removeThreadFromSplitViews = useSplitViewStore((store) => store.removeThreadFromSplitViews);
@@ -2160,12 +2162,24 @@ export default function ChatView({
       activeThread.messages.length > 0 ||
       activeThread.session !== null),
   );
-  const lockedProvider: ProviderKind | null = hasThreadStarted
-    ? (sessionProvider ?? threadProvider ?? selectedProviderByThreadId ?? null)
+  // The provider a started chat runs on. Its model selection owns it: after an in-place switch
+  // the session can still name the provider the chat left.
+  const boundProvider: ProviderKind | null = hasThreadStarted
+    ? (activeThread?.modelSelection.provider ??
+      sessionProvider ??
+      threadProvider ??
+      selectedProviderByThreadId ??
+      null)
     : null;
+  // Group chats and subagents never switch provider; every other started chat can stage one.
+  const lockedProvider: ProviderKind | null =
+    boundProvider !== null && (boundProvider === "group" || Boolean(activeThread?.parentThreadId))
+      ? boundProvider
+      : null;
   const selectedProvider: ProviderKind =
     lockedProvider ??
     selectedProviderByThreadId ??
+    boundProvider ??
     (isStudioContainer && !isServerThread ? settings.defaultProvider : threadProvider) ??
     settings.defaultProvider;
   const previousSelectedProviderRef = useRef<{
@@ -2245,22 +2259,22 @@ export default function ChatView({
   const openCodeModelDiscoveryEnabled =
     !hasThreadStarted ||
     selectedProvider === "opencode" ||
-    lockedProvider === "opencode" ||
+    boundProvider === "opencode" ||
     isModelPickerOpen ||
     isAgentMentionPickerOpen;
   const kiloModelDiscoveryEnabled =
     selectedProvider === "kilo" ||
-    lockedProvider === "kilo" ||
+    boundProvider === "kilo" ||
     isModelPickerOpen ||
     isAgentMentionPickerOpen;
   const piModelDiscoveryEnabled =
     selectedProvider === "pi" ||
-    lockedProvider === "pi" ||
+    boundProvider === "pi" ||
     isModelPickerOpen ||
     isAgentMentionPickerOpen;
   const djlCloudModelDiscoveryEnabled =
     selectedProvider === "djlCloud" ||
-    lockedProvider === "djlCloud" ||
+    boundProvider === "djlCloud" ||
     isModelPickerOpen ||
     isAgentMentionPickerOpen;
   const cursorDynamicModelsQuery = useQuery(
@@ -2337,7 +2351,7 @@ export default function ChatView({
   );
   const droidModelDiscoveryEnabled =
     selectedProvider === "droid" ||
-    lockedProvider === "droid" ||
+    boundProvider === "droid" ||
     isModelPickerOpen ||
     isAgentMentionPickerOpen;
   const droidDynamicModelsQuery = useQuery(
@@ -2410,7 +2424,7 @@ export default function ChatView({
     [cursorDynamicModelsQuery.data?.models, showExpandedCursorModelVariants],
   );
   const cursorModelDiscoveryEnabled =
-    selectedProvider === "cursor" || lockedProvider === "cursor" || isModelPickerOpen;
+    selectedProvider === "cursor" || boundProvider === "cursor" || isModelPickerOpen;
   const hasResolvedCursorModelDiscovery =
     (cursorDynamicModelsQuery.data?.source === "cursor.cli" ||
       cursorDynamicModelsQuery.data?.source === "cursor.acp") &&
@@ -3128,11 +3142,10 @@ export default function ChatView({
       phase,
     ],
   );
-  const isSendBusy =
-    isCreatingHandoff || (localDispatch !== null && !serverAcknowledgedLocalDispatch);
+  const isSendBusy = localDispatch !== null && !serverAcknowledgedLocalDispatch;
   const hasConfiguredOpenCodeModel =
     selectedProvider !== "opencode" || modelOptionsByProvider.opencode.length > 0;
-  const isLegacyReadOnlyThread = lockedProvider !== null && !isProviderKind(lockedProvider);
+  const isLegacyReadOnlyThread = boundProvider !== null && !isProviderKind(boundProvider);
   const activeWorktreeSetup = localDispatch?.worktreeSetup ?? null;
   const isPreparingWorktree = activeWorktreeSetup !== null;
   const hasLiveTurn = phase === "running";
@@ -3165,11 +3178,18 @@ export default function ChatView({
     showPlanFollowUpPrompt,
   });
   const composerFooterHasWideActions = showPlanFollowUpPrompt || activePendingProgress !== null;
+  // The composer holds another provider than the chat runs on: the next message switches.
+  const isProviderSwitchPending =
+    hasThreadStarted &&
+    isServerThread &&
+    boundProvider !== null &&
+    lockedProvider === null &&
+    selectedProvider !== boundProvider;
   const handoffDisabled = !(
     activeThread &&
     activeProject &&
     isServerThread &&
-    canCreateThreadHandoff({
+    canSwitchThreadProvider({
       thread: activeThread,
       isBusy: isWorking,
       hasPendingApprovals: pendingApprovals.length > 0,
@@ -3396,8 +3416,14 @@ export default function ChatView({
         timelineMessages,
         activeThread?.proposedPlans ?? [],
         agentActivityTimelineState.timelineWorkEntries,
+        deriveProviderHandoffMarkers(activeThread?.activities ?? []),
       ),
-    [activeThread?.proposedPlans, agentActivityTimelineState.timelineWorkEntries, timelineMessages],
+    [
+      activeThread?.activities,
+      activeThread?.proposedPlans,
+      agentActivityTimelineState.timelineWorkEntries,
+      timelineMessages,
+    ],
   );
   const enteringUserMessageIds = useMemo<ReadonlySet<MessageId>>(
     () => new Set(optimisticUserMessages.map((message) => message.id)),
@@ -4406,11 +4432,14 @@ export default function ChatView({
   const handoffTargetProviders = useMemo(
     () =>
       activeThread
-        ? resolveAvailableHandoffTargetProviders(activeThread.modelSelection.provider).filter(
-            (provider) => isProviderUsable(findProviderStatus(providerStatuses, provider)),
-          )
+        ? resolveProviderSwitchTargets({
+            currentProvider: activeThread.modelSelection.provider,
+            providerOrder: settings.providerOrder,
+            hiddenProviders: settings.hiddenProviders,
+            statuses: providerStatuses,
+          })
         : [],
-    [activeThread, providerStatuses],
+    [activeThread, providerStatuses, settings.hiddenProviders, settings.providerOrder],
   );
   const handoffActionLabel = activeThread ? t("handoff.actionExisting") : t("handoff.actionCreate");
   const activeProviderStatus = useMemo(
@@ -5690,8 +5719,17 @@ export default function ChatView({
       if (!api) {
         return;
       }
+      // A turn on another provider performs an in-place switch on the server, which also maps
+      // the permission mode; updating either here first would skip the handoff context.
+      const switchesProvider =
+        input.modelSelection !== undefined &&
+        input.modelSelection.provider !== serverThread.modelSelection.provider &&
+        (serverThread.messages.length > 0 ||
+          serverThread.latestTurn !== null ||
+          serverThread.session !== null);
 
       if (
+        !switchesProvider &&
         input.modelSelection !== undefined &&
         (input.modelSelection.model !== serverThread.modelSelection.model ||
           input.modelSelection.provider !== serverThread.modelSelection.provider ||
@@ -5706,7 +5744,7 @@ export default function ChatView({
         });
       }
 
-      if (input.runtimeMode !== serverThread.runtimeMode) {
+      if (!switchesProvider && input.runtimeMode !== serverThread.runtimeMode) {
         await api.orchestration.dispatchCommand({
           type: "thread.runtime-mode.set",
           commandId: newCommandId(),
@@ -6717,11 +6755,13 @@ export default function ChatView({
         provider,
         model: resolvedModel,
       };
-      if (
-        provider !== selectedProvider &&
-        (composerDraft.runtimeMode ?? activeThread.runtimeMode) === "bypass-permissions"
-      ) {
-        setComposerDraftRuntimeMode(activeThread.id, "approval-required");
+      if (provider !== selectedProvider) {
+        // Keep the chat's permission level under the new provider's name for it.
+        const currentRuntimeMode = composerDraft.runtimeMode ?? activeThread.runtimeMode;
+        const nextRuntimeMode = runtimeModeForProviderSwitch(provider, currentRuntimeMode);
+        if (nextRuntimeMode !== currentRuntimeMode) {
+          setComposerDraftRuntimeMode(activeThread.id, nextRuntimeMode);
+        }
       }
       setComposerDraftModelSelectionAndSticky(activeThread.id, nextModelSelection);
       if (provider === "cursor" && !showExpandedCursorModelVariants) {
@@ -7399,6 +7439,7 @@ export default function ChatView({
     [activeThread, hasLiveTurn, isConnecting, isRevertingCheckpoint, isSendBusy, setThreadError, t],
   );
 
+  // "Continue with X" stages an in-place switch; the next message performs it.
   const onCreateHandoffThread = useCallback(
     async (targetProvider: ProviderKind) => {
       if (!activeThread || handoffDisabled) {
@@ -7406,7 +7447,8 @@ export default function ChatView({
       }
 
       try {
-        await createThreadHandoff(activeThread, targetProvider);
+        await stageProviderSwitch(activeThread, targetProvider);
+        scheduleComposerFocus();
       } catch (error) {
         toastManager.add({
           type: "error",
@@ -7415,7 +7457,7 @@ export default function ChatView({
         });
       }
     },
-    [activeThread, createThreadHandoff, handoffDisabled, t],
+    [activeThread, handoffDisabled, scheduleComposerFocus, stageProviderSwitch, t],
   );
 
   const clearComposerInput = useCallback(
@@ -8150,6 +8192,23 @@ export default function ChatView({
       return false;
     }
     if (!activeProject) return false;
+    // This message hands the conversation to another provider: it cannot wait in the queue
+    // behind a running turn, and it needs room for the earlier conversation.
+    if (
+      isServerThread &&
+      boundProvider !== null &&
+      lockedProvider === null &&
+      selectedModelSelectionForSend.provider !== boundProvider
+    ) {
+      if (hasLiveTurn || pendingApprovals.length > 0 || pendingUserInputs.length > 0) {
+        toastManager.add({ type: "info", title: t("providerHandoff.busy") });
+        return false;
+      }
+      if (trimmedPromptForSend.length > PROVIDER_SEND_TURN_MAX_INPUT_CHARS - 2_000) {
+        toastManager.add({ type: "warning", title: t("providerHandoff.tooLong") });
+        return false;
+      }
+    }
     if (queuedChatTurn === null && !isLivePlanFollowUpSubmission) {
       const conversation = pendingAutomationConversation;
       // While gathering missing details, fold the reply into the cleaned request so it
@@ -9933,6 +9992,7 @@ export default function ChatView({
       provider={selectedProvider}
       model={selectedModelForPickerWithCustomFallback}
       lockedProvider={lockedProvider}
+      threadProvider={boundProvider}
       providers={providerStatuses}
       modelOptionsByProvider={modelOptionsByProvider}
       loadingModelProviders={{
@@ -10634,41 +10694,8 @@ export default function ChatView({
         });
         return;
       }
-      if (item.type === "handoff-model") {
-        if (!activeThread) return;
-        if (!lockedProvider || item.provider === lockedProvider) {
-          onProviderModelSelect(item.provider, item.model);
-          applyComposerTriggerReplacement({ snapshot, trigger, base: "" });
-          return;
-        }
-        if (handoffDisabled) {
-          toastManager.add({ type: "info", title: t("commandMenu.handoffWait") });
-          return;
-        }
-        const nextPrompt =
-          snapshot.value.slice(0, trigger.rangeStart) + snapshot.value.slice(trigger.rangeEnd);
-        void createThreadHandoff(activeThread, item.provider, {
-          modelSelection: { provider: item.provider, model: item.model },
-          prompt: nextPrompt.trim().length > 0 ? nextPrompt : t("commandMenu.continueTask"),
-        })
-          .then(() => {
-            toastManager.add({
-              type: "success",
-              title: t("commandMenu.handoffReady"),
-              description: t("commandMenu.handoffReadyDescription"),
-            });
-          })
-          .catch((error: unknown) => {
-            toastManager.add({
-              type: "error",
-              title: t("errors.createHandoff"),
-              description:
-                error instanceof Error ? error.message : t("errors.createHandoffFallback"),
-            });
-          });
-        return;
-      }
-      if (item.type === "model") {
+      // Picking another agent's model stages an in-place switch, same as the model picker.
+      if (item.type === "model" || item.type === "handoff-model") {
         onProviderModelSelect(item.provider, item.model);
         applyComposerTriggerReplacement({ snapshot, trigger, base: "" });
         return;
@@ -10684,11 +10711,6 @@ export default function ChatView({
       }
     },
     [
-      activeThread,
-      lockedProvider,
-      handoffDisabled,
-      createThreadHandoff,
-      t,
       applyComposerTriggerReplacement,
       scheduleComposerFocus,
       handleForkTargetSelection,
@@ -11546,6 +11568,22 @@ export default function ChatView({
                 cwd={threadWorkspaceCwd ?? undefined}
                 attachedToPrevious={showComposerLiveChangesHeader || showComposerActiveTaskListCard}
               />
+              {isProviderSwitchPending && activeThread ? (
+                <ProviderSwitchPendingNotice
+                  from={activeThread.modelSelection}
+                  to={selectedModelSelection}
+                  modelOptionsByProvider={modelOptionsByProvider}
+                  onKeep={() => {
+                    cancelProviderSwitch(activeThread);
+                    scheduleComposerFocus();
+                  }}
+                  attachedToPrevious={
+                    showComposerLiveChangesHeader ||
+                    showComposerActiveTaskListCard ||
+                    queuedComposerTurns.length > 0
+                  }
+                />
+              ) : null}
               {/* Pending approvals and AskUserQuestion prompts both render as a detached
                   card floating just above the composer (padding gives the measured gap),
                   instead of a banner fused into the composer surface. An approval takes
@@ -12419,7 +12457,8 @@ export default function ChatView({
                       agentActivityDetail={openAgentActivityDetail}
                       hasMessages={timelineEntries.length > 0}
                       isWorking={isWorking}
-                      workingProvider={activeThread.session?.provider ?? selectedProvider}
+                      workingProvider={boundProvider ?? selectedProvider}
+                      modelOptionsByProvider={modelOptionsByProvider}
                       worktreeSetup={activeWorktreeSetup}
                       activeTurnInProgress={activeTurnInProgress}
                       activeTurnStartedAt={activeWorkStartedAt}

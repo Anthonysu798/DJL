@@ -15,8 +15,8 @@ const api = vi.hoisted(() => ({
   server: { listProviderUsage: vi.fn(), getConfig: vi.fn() },
 }));
 vi.mock("~/nativeApi", () => ({ ensureNativeApi: () => api, readNativeApi: () => api }));
-const handoff = vi.hoisted(() => ({ createThreadHandoff: vi.fn(), isCreatingHandoff: false }));
-vi.mock("~/hooks/useThreadHandoff", () => ({ useThreadHandoff: () => handoff }));
+const handoff = vi.hoisted(() => ({ stageProviderSwitch: vi.fn() }));
+vi.mock("~/hooks/useStageProviderSwitch", () => ({ useStageProviderSwitch: () => handoff }));
 
 function snapshot(provider: string, usedPercent: number) {
   return {
@@ -70,15 +70,14 @@ describe("LimitSwitchBanner", () => {
       snapshot("cursor", 70),
     ]);
     api.server.getConfig.mockResolvedValue({ providers: [] });
-    handoff.createThreadHandoff.mockResolvedValue("thread-2");
+    handoff.stageProviderSwitch.mockResolvedValue(undefined);
     await renderBanner();
 
     await expect.element(page.getByText(/Codex has 5% left on its 5h limit\./)).toBeVisible();
     await page.getByRole("button", { name: "Continue with Claude" }).click();
-    expect(handoff.createThreadHandoff).toHaveBeenCalledWith(
+    expect(handoff.stageProviderSwitch).toHaveBeenCalledWith(
       expect.objectContaining({ id: "thread-1" }),
       "claudeAgent",
-      { prompt: "Continue this task from where the previous agent left off." },
     );
   });
 

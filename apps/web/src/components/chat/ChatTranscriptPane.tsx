@@ -59,6 +59,7 @@ interface ChatTranscriptPaneProps {
   isWorking: boolean;
   /** Provider running the live turn; shown beside the Thinking status. */
   workingProvider?: ProviderKind | null;
+  modelOptionsByProvider?: ComponentProps<typeof MessagesTimeline>["modelOptionsByProvider"];
   followLiveOutput: boolean;
   listRef: RefObject<LegendListRef | null>;
   timelineControllerRef?: RefObject<MessagesTimelineController | null>;
@@ -122,6 +123,7 @@ export const ChatTranscriptPane = memo(function ChatTranscriptPane({
   isRevertingCheckpoint,
   isWorking,
   workingProvider = null,
+  modelOptionsByProvider,
   followLiveOutput,
   listRef,
   timelineControllerRef,
@@ -226,6 +228,7 @@ export const ChatTranscriptPane = memo(function ChatTranscriptPane({
             hasMessages={hasMessages}
             isWorking={isWorking}
             workingProvider={workingProvider}
+            modelOptionsByProvider={modelOptionsByProvider}
             worktreeSetup={worktreeSetup}
             activeTurnId={activeTurnId ?? null}
             activeTurnInProgress={activeTurnInProgress}

@@ -35,16 +35,17 @@ afterEach(async () => {
   localStorage.clear();
 });
 
-async function mount() {
+async function mount(options: { threadProvider?: ProviderKind; provider?: ProviderKind } = {}) {
   const onProviderModelChange = vi.fn();
   const onClose = vi.fn();
   const root = createRootRoute({
     component: () => (
       <div className="dark w-[22rem] bg-background text-foreground">
         <ComposerModelPanel
-          provider="codex"
-          model={"gpt-a" as ModelSlug}
+          provider={options.provider ?? "codex"}
+          model={(options.provider === "claudeAgent" ? "claude-x" : "gpt-a") as ModelSlug}
           lockedProvider={null}
+          threadProvider={options.threadProvider ?? null}
           providers={[ready("codex"), ready("claudeAgent")]}
           modelOptionsByProvider={
             new Proxy(modelOptionsByProvider, {
@@ -86,4 +87,24 @@ it("keeps starred models in Favourites and searches across providers", async () 
   expect(page.getByRole("option", { name: /GPT A/ }).elements()).toHaveLength(0);
   await page.getByRole("searchbox").fill("claude");
   await expect.element(page.getByRole("option", { name: /Claude X/ })).toBeVisible();
+});
+
+it("offers every provider in a started chat and marks the one it runs on", async () => {
+  const { onProviderModelChange } = await mount({ threadProvider: "codex" });
+  const current = page.getByRole("tab", { name: "Codex (this chat)" });
+  await expect.element(current).toBeVisible();
+  expect(current.element().dataset.currentProvider).toBe("true");
+  await expect.element(page.getByRole("button", { name: "Add an AI provider" })).toBeVisible();
+  // Another provider's models stay pickable: picking one stages the switch.
+  await page.getByRole("tab", { name: "Claude Code" }).click();
+  await page.getByRole("option", { name: /Claude X/ }).click();
+  await expect.poll(() => onProviderModelChange.mock.calls[0]).toEqual(["claudeAgent", "claude-x"]);
+});
+
+it("keeps the chat's provider tab even while another provider is staged", async () => {
+  await mount({ threadProvider: "codex", provider: "claudeAgent" });
+  await expect.element(page.getByRole("tab", { name: "Codex (this chat)" })).toBeVisible();
+  await expect
+    .element(page.getByRole("tab", { name: "Claude Code" }))
+    .toHaveAttribute("aria-selected", "true");
 });

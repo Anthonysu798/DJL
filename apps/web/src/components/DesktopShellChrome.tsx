@@ -20,6 +20,8 @@ export function DesktopShellChrome(props: {
   title: string;
   /** The active chat's provider once a message was sent; its logo replaces the chat icon. */
   titleProvider?: ProviderKind | null;
+  /** The provider the active chat switched from in place; stacked behind its logo. */
+  titlePreviousProvider?: ProviderKind | null;
   items: DesktopRailItem[];
   onNewChat: () => void;
   newChatLabel: string;
@@ -43,6 +45,7 @@ export function DesktopShellChrome(props: {
         <DesktopWorkspaceTabs
           title={props.title}
           provider={props.titleProvider ?? null}
+          previousProvider={props.titlePreviousProvider ?? null}
           onNewChat={props.onNewChat}
           newChatLabel={props.newChatLabel}
         />

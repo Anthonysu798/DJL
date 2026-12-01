@@ -97,7 +97,6 @@
     },
     "commandMenu": {
       "browseFolders": "フォルダーを参照",
-      "continueTask": "前のエージェントが中断したところから、このタスクを続けてください。",
       "continueWithContext": "コンテキストを引き継ぐ",
       "files": "ファイル",
       "fork": {
@@ -123,9 +122,6 @@
         "subagents": "サブエージェント",
         "suggestedSkills": "{{provider}} 向け"
       },
-      "handoffReady": "エージェントの準備ができました",
-      "handoffReadyDescription": "会話、メモ、下書きを引き継ぎました。次の指示を送信して続けてください。",
-      "handoffWait": "現在の応答が完了してから引き継いでください",
       "loadingCommands": "コマンドの読み込み",
       "loadingSkills": "ローディングスキル...",
       "mcpServerDescription": "{{plugin}} MCP サーバー",
@@ -555,7 +551,7 @@
     },
     "handoff": {
       "actionCreate": "handoff スレッドを作成する",
-      "actionExisting": "糸を離れて"
+      "actionExisting": "別のエージェントで続ける"
     },
     "header": {
       "changeThread": "スレッドを変更する",
@@ -567,7 +563,7 @@
       "expandChat": "このチャットを展開する",
       "gitRepositoryRequired": "Git リポジトリが必要",
       "handoff": "引き継ぐ",
-      "handoffTo": "{{provider}} に引き継ぐ",
+      "handoffTo": "{{provider}} で続ける",
       "history": "チャット履歴",
       "new": "新規",
       "newChat": "新しいチャット",
@@ -1897,6 +1893,15 @@
       "switched": "{{to}} に切り替えました：{{from}} が使用上限に達しました。",
       "resets": "{{time}} にリセットされます。",
       "mainAccount": "メインアカウント"
+    },
+    "providerHandoff": {
+      "divider": "コンテキストの引き継ぎ",
+      "ariaLabel": "{{from}} から {{to}} へのコンテキストの引き継ぎ",
+      "pending": "次のメッセージで会話を引き継ぎます",
+      "keep": "{{provider}} のままにする",
+      "busy": "現在の応答が完了してから別のエージェントに切り替えてください",
+      "tooLong": "これまでの会話を引き継げるよう、このメッセージを短くしてください",
+      "currentTab": "{{provider}}（このチャット）"
     }
   },
   "common": {
@@ -5021,7 +5026,7 @@
         "copyPath": "パスのコピー",
         "copyThreadId": "スレッドIDをコピー",
         "deleteCount": "削除 ({{count}})",
-        "handoffTo": "{{provider}} へのハンドオフ",
+        "handoffTo": "{{provider}} で続ける",
         "markUnread": "未読としてマークする",
         "markUnreadCount": "未読としてマークする ({{count}})",
         "openPathInTerminal": "ターミナルでパスを開く",
