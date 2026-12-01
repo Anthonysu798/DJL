@@ -1546,7 +1546,10 @@
     "voice": {
       "answerQuestionsFirst": "Answer plan questions before recording a voice note.",
       "cancel": "Cancel voice note",
+      "microphoneBlocked": "DJL isn't allowed to use the microphone. Turn DJL on in your system's privacy settings for the microphone, then try again.",
+      "microphoneBlockedTitle": "Microphone access is off",
       "noAudio": "No audio was captured.",
+      "openMicrophoneSettings": "Open Settings",
       "record": "Record voice note",
       "refreshStatus": "Refresh status",
       "send": "Send voice note",

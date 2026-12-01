@@ -553,6 +553,7 @@ import {
   ACTIVE_TURN_LAYOUT_SETTLE_DELAY_MS,
   appendVoiceTranscriptToPrompt,
   describeVoiceRecordingStartError,
+  isVoicePermissionDeniedError,
   isVoiceAuthExpiredMessage,
   sanitizeVoiceErrorMessage,
   shouldStartActiveTurnLayoutGrace,
@@ -7032,6 +7033,26 @@ export default function ChatView({
       await startVoiceRecording();
       voiceRecordingStartedAtRef.current = performance.now();
     } catch (error) {
+      const openMicrophoneSettings = window.desktopBridge?.openMicrophoneSettings;
+      if (isVoicePermissionDeniedError(error)) {
+        // The action keeps the toast expanded, so the fix is visible, not just the title.
+        toastManager.add({
+          type: "error",
+          title: t("voice.microphoneBlockedTitle"),
+          description: t("voice.microphoneBlocked"),
+          ...(openMicrophoneSettings
+            ? {
+                actionProps: {
+                  children: t("voice.openMicrophoneSettings"),
+                  onClick: () => {
+                    void openMicrophoneSettings();
+                  },
+                },
+              }
+            : {}),
+        });
+        return;
+      }
       toastManager.add({
         type: "error",
         title: t("voice.startFailed"),
@@ -11857,13 +11878,7 @@ export default function ChatView({
                           isTranscribing={isVoiceTranscribing}
                           durationLabel={voiceRecordingDurationLabel}
                           waveformLevels={voiceWaveformLevels}
-                          onCancel={() => {
-                            if (isVoiceRecording) {
-                              void submitComposerVoiceRecording();
-                              return;
-                            }
-                            cancelComposerVoiceRecording();
-                          }}
+                          onCancel={cancelComposerVoiceRecording}
                           onSubmit={() => {
                             void submitComposerVoiceRecording();
                           }}

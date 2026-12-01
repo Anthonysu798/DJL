@@ -1546,7 +1546,10 @@
     "voice": {
       "answerQuestionsFirst": "Responda las preguntas del plan antes de grabar una nota de voz.",
       "cancel": "Cancelar nota de voz",
+      "microphoneBlocked": "DJL no tiene permiso para usar el micrófono. Actívalo para DJL en la configuración de privacidad del sistema, en Micrófono, y vuelve a intentarlo.",
+      "microphoneBlockedTitle": "El acceso al micrófono está desactivado",
       "noAudio": "No se capturó ningún audio.",
+      "openMicrophoneSettings": "Abrir configuración",
       "record": "Nota de voz grabada",
       "refreshStatus": "Actualizar estado",
       "send": "Enviar nota de voz",

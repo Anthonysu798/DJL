@@ -295,6 +295,12 @@ const CONFIRM_CHANNEL = "desktop:confirm";
 const SET_THEME_CHANNEL = "desktop:set-theme";
 const CONTEXT_MENU_CHANNEL = "desktop:context-menu";
 const OPEN_EXTERNAL_CHANNEL = "desktop:open-external";
+const OPEN_MICROPHONE_SETTINGS_CHANNEL = "desktop:open-microphone-settings";
+// Fixed OS pages only; the renderer never chooses the URL.
+const MICROPHONE_SETTINGS_URLS: Partial<Record<NodeJS.Platform, string>> = {
+  darwin: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone",
+  win32: "ms-settings:privacy-microphone",
+};
 const PRINT_PDF_CHANNEL = "desktop:print-pdf";
 const OPEN_PATH_CHANNEL = "desktop:open-path";
 const SHOW_IN_FOLDER_CHANNEL = "desktop:show-in-folder";
@@ -4320,6 +4326,20 @@ function registerIpcHandlers(): void {
       });
     },
   );
+
+  ipcMain.removeHandler(OPEN_MICROPHONE_SETTINGS_CHANNEL);
+  ipcMain.handle(OPEN_MICROPHONE_SETTINGS_CHANNEL, async () => {
+    const settingsUrl = MICROPHONE_SETTINGS_URLS[process.platform];
+    if (!settingsUrl) {
+      return false;
+    }
+    try {
+      await shell.openExternal(settingsUrl);
+      return true;
+    } catch {
+      return false;
+    }
+  });
 
   ipcMain.removeHandler(OPEN_EXTERNAL_CHANNEL);
   ipcMain.handle(OPEN_EXTERNAL_CHANNEL, async (_event, rawUrl: unknown) => {
