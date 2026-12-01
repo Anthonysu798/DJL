@@ -174,8 +174,13 @@ async function launch({ idle }) {
     const forceKill = setTimeout(() => terminateSmokeProcessTree(child, "SIGKILL"), 10_000);
     await exited;
     clearTimeout(forceKill);
-    // Kill anything the app left running in its group, such as an `opencode serve`.
-    terminateSmokeProcessTree(child, "SIGKILL");
+    // Kill anything the app left running in its group, such as an `opencode serve`. Best effort:
+    // the group can already be gone or refuse the signal (EPERM), and neither should end the run.
+    try {
+      terminateSmokeProcessTree(child, "SIGKILL");
+    } catch {
+      // Nothing left that this user can stop.
+    }
   }
 }
 
