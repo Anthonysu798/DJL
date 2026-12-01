@@ -1,6 +1,7 @@
 // FILE: electron-bots.test.js
 // Purpose: Verifies the phone's DJL Bots methods: the roster with each bot's latest chat and status,
-//          bot chats tagged in the chat list, a new chat in the bot's home, and that guests get none.
+//          bot chats tagged in the chat list, a new chat in the bot's home, a bot's settings,
+//          memory, routines and nightly tidy-up, and that guests get none of it.
 // Layer: Unit test
 // Exports: node:test suite
 // Depends on: node:test, node:assert/strict, ../src/electron-app-server-adapter
@@ -98,10 +99,20 @@ const PROJECTS = [
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-function createBotsBackend({ bots = BOTS, guestScope = null, botsFail = false } = {}) {
+function createBotsBackend({
+  bots = BOTS,
+  guestScope = null,
+  botsFail = false,
+  automations = [],
+  extraThreads = [],
+} = {}) {
   const requests = [];
   // A thread.create lands in the snapshot, as it does on the desktop.
-  const threads = [...THREADS];
+  const threads = [...THREADS, ...extraThreads];
+  // bots.update and automation.* change these, as the desktop's tables would.
+  const botRows = bots.map((entry) => ({ ...entry }));
+  const definitions = automations.map((entry) => ({ ...entry }));
+  let created = 0;
   const backend = {
     onStarted() {},
     onError() {},
@@ -110,8 +121,55 @@ function createBotsBackend({ bots = BOTS, guestScope = null, botsFail = false } 
       requests.push({ tag, payload });
       if (tag === "bots.list") {
         if (botsFail) throw new Error("bots table is locked");
-        return { bots };
+        return { bots: botRows };
       }
+      if (tag === "bots.update") {
+        const index = botRows.findIndex((entry) => entry.id === payload.botId);
+        const { botId: _botId, soul: _soul, ...fields } = payload;
+        botRows[index] = { ...botRows[index], ...fields };
+        return botRows[index];
+      }
+      if (tag === "bots.readHome" || tag === "bots.writeMemory") {
+        const entry = botRows.find((candidate) => candidate.id === payload.botId);
+        return {
+          botId: entry.id,
+          homePath: entry.homePath,
+          soul: `Soul of ${entry.id}`,
+          memory: payload.memory ?? `Memory of ${entry.id}`,
+        };
+      }
+      if (tag === "automation.list") {
+        return {
+          definitions: definitions.filter(
+            (entry) => !payload.projectId || entry.projectId === payload.projectId,
+          ),
+          runs: [],
+        };
+      }
+      if (tag === "automation.create") {
+        created += 1;
+        const definition = {
+          id: `auto-new-${created}`,
+          ...payload,
+          nextRunAt: "2026-12-02T03:00:00.000Z",
+          createdAt: `2026-12-01T12:00:0${created}.000Z`,
+        };
+        definitions.push(definition);
+        return definition;
+      }
+      if (tag === "automation.update") {
+        const index = definitions.findIndex((entry) => entry.id === payload.id);
+        definitions[index] = { ...definitions[index], ...payload };
+        return definitions[index];
+      }
+      if (tag === "automation.delete") {
+        definitions.splice(
+          definitions.findIndex((entry) => entry.id === payload.id),
+          1,
+        );
+        return undefined;
+      }
+      if (tag === "automation.runNow") return { run: { id: "run-1" } };
       // A phone-picked model resolves against these, like the desktop's own catalog.
       if (tag === "server.getConfig") {
         return {
@@ -165,6 +223,7 @@ test("initialize advertises bot support", async () => {
   const fake = createBotsBackend();
   const response = await fake.call("initialize", {});
   assert.equal(response.result.capabilities.djlBots, true);
+  assert.equal(response.result.capabilities.djlBotSettings, true);
 });
 
 function row(id, latestThreadId, status, extra = {}) {
@@ -300,14 +359,533 @@ test("guests cannot call djl/bots/*", async () => {
         name: "Bo",
       },
     });
-    for (const method of ["djl/bots/list", "djl/bots/newChat"]) {
-      const response = await fake.call(method, { botId: "idle" });
+    for (const method of [
+      "djl/bots/list",
+      "djl/bots/newChat",
+      "djl/bots/get",
+      "djl/bots/update",
+      "djl/bots/memory/write",
+      "djl/bots/routines/create",
+      "djl/bots/routines/update",
+      "djl/bots/routines/runNow",
+      "djl/bots/routines/delete",
+      "djl/bots/tidy",
+    ]) {
+      const response = await fake.call(method, {
+        botId: "idle",
+        routineId: "auto-idle",
+        name: "Taken",
+        memory: "x",
+        enabled: true,
+        instruction: "Hi",
+        when: { kind: "daily", time: "09:00" },
+        timezone: "UTC",
+        confirmFullAccess: true,
+      });
       assert.match(response.error.message, /not available to guests/, `${role} ${method}`);
     }
     assert.equal(fake.backendCalls("bots.list").length, 0);
     assert.equal(fake.backendCalls("orchestration.dispatchCommand").length, 0);
-    // Their phone shows no Bots tab.
+    for (const tag of [
+      "bots.update",
+      "bots.readHome",
+      "bots.writeMemory",
+      "automation.list",
+      "automation.create",
+      "automation.update",
+      "automation.delete",
+      "automation.runNow",
+    ])
+      assert.equal(fake.backendCalls(tag).length, 0, `${role} ${tag}`);
+    // Their phone shows no Bots tab and no bot settings.
     const initialize = await fake.call("initialize", {});
     assert.notEqual(initialize.result.capabilities.djlBots, true, role);
+    assert.notEqual(initialize.result.capabilities.djlBotSettings, true, role);
   }
+});
+
+// The web's TIDY_MEMORY_PROMPT (apps/web/src/bots/botRoutines.ts), word for word.
+const TIDY_PROMPT = [
+  "[djl:tidy-memory]",
+  "Tidy your memory file, MEMORY.md.",
+  "Merge lines that say the same thing into one, and drop duplicates.",
+  "Drop lines that are stale: out of date, replaced by a newer line, or no longer true.",
+  "Keep every dated fact, with its date.",
+  "Never add new facts, and change no other file.",
+  "When you are done, reply with one short line saying what you changed.",
+].join("\n");
+
+function automation(id, projectId, overrides = {}) {
+  return {
+    id,
+    projectId,
+    name: `Routine ${id}`,
+    prompt: `Do ${id}`,
+    schedule: { type: "daily", timeOfDay: "09:00", timezone: "Asia/Shanghai" },
+    enabled: true,
+    nextRunAt: "2026-12-02T01:00:00.000Z",
+    createdAt: "2026-12-01T08:00:00.000Z",
+    ...overrides,
+  };
+}
+
+test("get returns a bot's settings, soul, memory, tidy and routines", async () => {
+  const thinking = bot("idle", {
+    permission: "ask",
+    computerUse: true,
+    starters: ["Plan my day"],
+    voice: { autoRead: true, voiceName: "Samantha", rate: 1.3 },
+    modelSelection: {
+      provider: "claudeAgent",
+      model: "claude-opus-4-5",
+      options: { effort: "high" },
+    },
+  });
+  const fake = createBotsBackend({
+    bots: [thinking, bot("fresh")],
+    automations: [
+      automation("later", "project-idle", { createdAt: "2026-12-01T09:00:00.000Z" }),
+      automation("tidy", "project-idle", { prompt: TIDY_PROMPT, name: "Tidy memory" }),
+      automation("first", "project-idle", {
+        createdAt: "2026-12-01T07:00:00.000Z",
+        enabled: false,
+      }),
+      automation("other", "project-plain"),
+    ],
+  });
+  const response = await fake.call("djl/bots/get", { botId: "idle" });
+  assert.deepEqual(response.result, {
+    bot: {
+      ...row("idle", "idle-new", "idle"),
+      permission: "ask",
+      computerUse: true,
+      voice: { autoRead: true, rate: 1.3 },
+      model: { provider: "claudeAgent", model: "claude-opus-4-5", effort: "high" },
+      starters: ["Plan my day"],
+    },
+    soul: "Soul of idle",
+    memory: "Memory of idle",
+    tidy: true,
+    // Oldest first, the tidy-up left out (it has its own switch).
+    routines: [
+      {
+        id: "first",
+        name: "Routine first",
+        prompt: "Do first",
+        schedule: { type: "daily", timeOfDay: "09:00", timezone: "Asia/Shanghai" },
+        enabled: false,
+        nextRunAt: "2026-12-02T01:00:00.000Z",
+      },
+      {
+        id: "later",
+        name: "Routine later",
+        prompt: "Do later",
+        schedule: { type: "daily", timeOfDay: "09:00", timezone: "Asia/Shanghai" },
+        enabled: true,
+        nextRunAt: "2026-12-02T01:00:00.000Z",
+      },
+    ],
+  });
+  assert.doesNotMatch(JSON.stringify(response.result), /data:image/);
+
+  // No effort set, no tidy-up, no routines.
+  const fresh = await fake.call("djl/bots/get", { botId: "fresh" });
+  assert.deepEqual(fresh.result.bot.model, {
+    provider: "claudeAgent",
+    model: "claude-opus-4-5",
+    effort: null,
+  });
+  assert.equal(fresh.result.bot.latestThreadId, null);
+  assert.equal(fresh.result.tidy, false);
+  assert.deepEqual(fresh.result.routines, []);
+
+  const missing = await fake.call("djl/bots/get", { botId: "gone" });
+  assert.match(missing.error.message, /bot was not found/);
+});
+
+test("get recognizes the first build's tidy-up and a paused one is off", async () => {
+  const legacy = TIDY_PROMPT.slice("[djl:tidy-memory]".length + 1);
+  const fake = createBotsBackend({
+    automations: [automation("tidy", "project-idle", { prompt: legacy })],
+  });
+  const on = await fake.call("djl/bots/get", { botId: "idle" });
+  assert.equal(on.result.tidy, true);
+  assert.deepEqual(on.result.routines, []);
+
+  const paused = createBotsBackend({
+    automations: [automation("tidy", "project-idle", { prompt: TIDY_PROMPT, enabled: false })],
+  });
+  assert.equal((await paused.call("djl/bots/get", { botId: "idle" })).result.tidy, false);
+});
+
+test("update maps the phone's fields onto bots.update", async () => {
+  const fake = createBotsBackend();
+  const emoji = await fake.call("djl/bots/update", { botId: "idle", emoji: "🦊" });
+  // The color stays and an uploaded photo goes, so the new emoji shows.
+  assert.deepEqual(fake.backendCalls("bots.update")[0], {
+    botId: "idle",
+    avatar: { emoji: "🦊", color: "#112233", image: null },
+  });
+  assert.equal(emoji.result.bot.emoji, "🦊");
+  assert.equal(emoji.result.bot.latestThreadId, "idle-new");
+  assert.equal(emoji.result.bot.permission, "auto");
+
+  await fake.call("djl/bots/update", { botId: "idle", color: "#AABBCC" });
+  assert.deepEqual(fake.backendCalls("bots.update")[1].avatar, {
+    emoji: "🦊",
+    color: "#AABBCC",
+    image: null,
+  });
+
+  // Voice settings merge into the current voice, the rate kept to 0.5–2.
+  await fake.call("djl/bots/update", { botId: "idle", autoRead: true });
+  assert.deepEqual(fake.backendCalls("bots.update")[2].voice, {
+    autoRead: true,
+    voiceName: null,
+    rate: 1,
+  });
+  await fake.call("djl/bots/update", { botId: "idle", rate: 3 });
+  assert.deepEqual(fake.backendCalls("bots.update")[3].voice, {
+    autoRead: true,
+    voiceName: null,
+    rate: 2,
+  });
+  const slow = await fake.call("djl/bots/update", { botId: "idle", rate: 0.1 });
+  assert.equal(fake.backendCalls("bots.update")[4].voice.rate, 0.5);
+  assert.deepEqual(slow.result.bot.voice, { autoRead: true, rate: 0.5 });
+
+  // The model's effort goes under its provider's own key.
+  const model = await fake.call("djl/bots/update", {
+    botId: "idle",
+    model: { provider: "codex", model: "gpt-5.5", effort: "high" },
+  });
+  assert.deepEqual(fake.backendCalls("bots.update")[5].modelSelection, {
+    provider: "codex",
+    model: "gpt-5.5",
+    options: { reasoningEffort: "high" },
+  });
+  assert.deepEqual(model.result.bot.model, { provider: "codex", model: "gpt-5.5", effort: "high" });
+  await fake.call("djl/bots/update", {
+    botId: "idle",
+    model: { provider: "claudeAgent", model: "claude-opus-4-5" },
+  });
+  assert.deepEqual(fake.backendCalls("bots.update")[6].modelSelection, {
+    provider: "claudeAgent",
+    model: "claude-opus-4-5",
+  });
+
+  // The rest pass through as they are.
+  await fake.call("djl/bots/update", {
+    botId: "idle",
+    name: "  Scout  ",
+    description: "Finds things",
+    pinned: true,
+    hidden: false,
+    permission: "ask",
+    computerUse: true,
+    soul: "Be kind.",
+  });
+  assert.deepEqual(fake.backendCalls("bots.update")[7], {
+    botId: "idle",
+    name: "Scout",
+    description: "Finds things",
+    pinned: true,
+    hidden: false,
+    permission: "ask",
+    computerUse: true,
+    soul: "Be kind.",
+  });
+});
+
+test("update refuses bad input before it reaches the computer", async () => {
+  const fake = createBotsBackend();
+  for (const params of [
+    { name: "   " },
+    { name: "Two\nlines" },
+    { name: "x".repeat(65) },
+    { description: 5 },
+    { emoji: "" },
+    { color: "red" },
+    { pinned: "yes" },
+    { permission: "maybe" },
+    { computerUse: 1 },
+    { autoRead: "on" },
+    { rate: "fast" },
+    { model: { provider: "codex" } },
+    { model: "gpt-5.5" },
+    { soul: 7 },
+  ]) {
+    const response = await fake.call("djl/bots/update", { botId: "idle", ...params });
+    assert.ok(response.error?.message, JSON.stringify(params));
+  }
+  assert.equal(fake.backendCalls("bots.update").length, 0);
+  const missing = await fake.call("djl/bots/update", { botId: "gone", name: "Scout" });
+  assert.match(missing.error.message, /bot was not found/);
+});
+
+test("memory/write saves the bot's memory", async () => {
+  const fake = createBotsBackend();
+  const response = await fake.call("djl/bots/memory/write", {
+    botId: "idle",
+    memory: "- Likes tea",
+  });
+  assert.equal(response.result.ok, true);
+  assert.deepEqual(fake.backendCalls("bots.writeMemory"), [
+    { botId: "idle", memory: "- Likes tea" },
+  ]);
+  const bad = await fake.call("djl/bots/memory/write", { botId: "idle", memory: null });
+  assert.ok(bad.error.message);
+  assert.equal(fake.backendCalls("bots.writeMemory").length, 1);
+});
+
+test("routines/create builds the web's routine into the bot's latest home chat", async () => {
+  const asking = bot("idle", { permission: "ask" });
+  // A newer chat in a worktree does not count: a routine continues a chat in the bot's home.
+  const worktree = thread("idle-worktree", "project-idle", {
+    updatedAt: "2026-12-01T11:30:00.000Z",
+    worktreePath: "/worktrees/idle",
+  });
+  const fake = createBotsBackend({ bots: [asking], extraThreads: [worktree] });
+  const response = await fake.call("djl/bots/routines/create", {
+    botId: "idle",
+    instruction:
+      "  Check the news\n  and   send me the top three stories every morning, please, thanks  ",
+    when: { kind: "daily", time: "09:30" },
+    timezone: "Asia/Shanghai",
+    confirmFullAccess: false,
+  });
+  // buildBotRoutineInput(bot, threadId, instruction, when, timezone, consent)
+  assert.deepEqual(fake.backendCalls("automation.create"), [
+    {
+      projectId: "project-idle",
+      sourceThreadId: null,
+      name: "Check the news and send me the top three stories every morni",
+      prompt: "Check the news\n  and   send me the top three stories every morning, please, thanks",
+      schedule: { type: "daily", timeOfDay: "09:30", timezone: "Asia/Shanghai" },
+      enabled: true,
+      modelSelection: MODEL,
+      runtimeMode: "approval-required",
+      interactionMode: "default",
+      worktreeMode: "auto",
+      mode: "heartbeat",
+      targetThreadId: "idle-new",
+      maxIterations: null,
+      stopOnError: false,
+      completionPolicy: { type: "none" },
+      acknowledgedRisks: [],
+    },
+  ]);
+  assert.deepEqual(response.result.routine, {
+    id: "auto-new-1",
+    name: "Check the news and send me the top three stories every morni",
+    prompt: "Check the news\n  and   send me the top three stories every morning, please, thanks",
+    schedule: { type: "daily", timeOfDay: "09:30", timezone: "Asia/Shanghai" },
+    enabled: true,
+    nextRunAt: "2026-12-02T03:00:00.000Z",
+  });
+  assert.equal(fake.backendCalls("orchestration.dispatchCommand").length, 0);
+});
+
+test("routines/create turns every kind of when into the web's schedule", async () => {
+  const fake = createBotsBackend({ bots: [bot("idle", { permission: "ask" })] });
+  const cases = [
+    [
+      { kind: "weekdays", time: "08:00" },
+      { type: "weekdays", timeOfDay: "08:00", timezone: "UTC" },
+    ],
+    [
+      { kind: "weekly", day: 0, time: "18:15" },
+      { type: "weekly", dayOfWeek: 0, timeOfDay: "18:15", timezone: "UTC" },
+    ],
+    [
+      { kind: "every", hours: 6 },
+      { type: "interval", everySeconds: 21600 },
+    ],
+    [
+      { kind: "once", at: "2026-12-02T17:30:00.000Z" },
+      { type: "once", runAt: "2026-12-02T17:30:00.000Z" },
+    ],
+  ];
+  for (const [when, schedule] of cases) {
+    const response = await fake.call("djl/bots/routines/create", {
+      botId: "idle",
+      instruction: "Ping",
+      when,
+      timezone: "UTC",
+    });
+    assert.deepEqual(response.result.routine.schedule, schedule, when.kind);
+  }
+});
+
+test("routines/create uses this computer's time zone when the phone sends none", async () => {
+  const fake = createBotsBackend({ bots: [bot("idle", { permission: "ask" })] });
+  await fake.call("djl/bots/routines/create", {
+    botId: "idle",
+    instruction: "Ping",
+    when: { kind: "daily", time: "07:00" },
+  });
+  const [input] = fake.backendCalls("automation.create");
+  assert.equal(input.schedule.timezone, Intl.DateTimeFormat().resolvedOptions().timeZone);
+});
+
+test("routines/create refuses a bad routine", async () => {
+  const fake = createBotsBackend({ bots: [bot("idle", { permission: "ask" })] });
+  for (const params of [
+    { instruction: "   ", when: { kind: "daily", time: "09:00" } },
+    { instruction: "Ping", when: { kind: "daily", time: "9am" } },
+    { instruction: "Ping", when: { kind: "daily", time: "24:00" } },
+    { instruction: "Ping", when: { kind: "weekly", day: 7, time: "09:00" } },
+    { instruction: "Ping", when: { kind: "every", hours: 0 } },
+    { instruction: "Ping", when: { kind: "every", hours: 169 } },
+    { instruction: "Ping", when: { kind: "every", hours: 1.5 } },
+    { instruction: "Ping", when: { kind: "once", at: "soon" } },
+    { instruction: "Ping", when: { kind: "once", at: "2026-12-01T11:00:00.000Z" } },
+    { instruction: "Ping", when: { kind: "monthly" } },
+    { instruction: "Ping" },
+  ]) {
+    const response = await fake.call("djl/bots/routines/create", { botId: "idle", ...params });
+    assert.ok(response.error?.message, JSON.stringify(params));
+  }
+  assert.equal(fake.backendCalls("automation.create").length, 0);
+});
+
+test("a routine of a bot that acts on its own needs the full-access confirmation", async () => {
+  const fake = createBotsBackend();
+  const params = { botId: "idle", instruction: "Ping", when: { kind: "every", hours: 2 } };
+  const refused = await fake.call("djl/bots/routines/create", params);
+  assert.equal(refused.error.message, "confirm-full-access");
+  assert.equal(fake.backendCalls("automation.create").length, 0);
+
+  await fake.call("djl/bots/routines/create", { ...params, confirmFullAccess: true });
+  const [input] = fake.backendCalls("automation.create");
+  assert.equal(input.runtimeMode, "full-access");
+  assert.deepEqual(input.acknowledgedRisks, ["full-access"]);
+});
+
+test("the first routine of a bot without chats makes it a chat", async () => {
+  const fake = createBotsBackend({ bots: [bot("fresh", { permission: "ask" })] });
+  const response = await fake.call("djl/bots/routines/create", {
+    botId: "fresh",
+    instruction: "Ping",
+    when: { kind: "daily", time: "09:00" },
+  });
+  const [command] = fake.backendCalls("orchestration.dispatchCommand");
+  assert.equal(command.type, "thread.create");
+  assert.equal(command.projectId, "project-fresh");
+  assert.equal(command.runtimeMode, "approval-required");
+  assert.equal(command.envMode, "local");
+  assert.equal(fake.backendCalls("automation.create")[0].targetThreadId, command.threadId);
+  assert.equal(response.result.routine.id, "auto-new-1");
+});
+
+test("a bot has at most 20 routines, its tidy-up included", async () => {
+  const automations = Array.from({ length: 19 }, (_, index) =>
+    automation(`r${index}`, "project-idle"),
+  );
+  automations.push(automation("tidy", "project-idle", { prompt: TIDY_PROMPT }));
+  const fake = createBotsBackend({ automations });
+  const response = await fake.call("djl/bots/routines/create", {
+    botId: "idle",
+    instruction: "Ping",
+    when: { kind: "daily", time: "09:00" },
+    confirmFullAccess: true,
+  });
+  assert.match(response.error.message, /20 routines/);
+  assert.equal(fake.backendCalls("automation.create").length, 0);
+});
+
+test("routine update, run now and delete only touch a bot's routines", async () => {
+  const fake = createBotsBackend({
+    automations: [automation("mine", "project-idle"), automation("theirs", "project-plain")],
+  });
+  const paused = await fake.call("djl/bots/routines/update", { routineId: "mine", enabled: false });
+  assert.deepEqual(fake.backendCalls("automation.update"), [{ id: "mine", enabled: false }]);
+  assert.equal(paused.result.routine.enabled, false);
+  assert.equal(paused.result.routine.id, "mine");
+  const ran = await fake.call("djl/bots/routines/runNow", { routineId: "mine" });
+  assert.equal(ran.result.ok, true);
+  assert.deepEqual(fake.backendCalls("automation.runNow"), [{ automationId: "mine" }]);
+  const deleted = await fake.call("djl/bots/routines/delete", { routineId: "mine" });
+  assert.equal(deleted.result.ok, true);
+  assert.deepEqual(fake.backendCalls("automation.delete"), [{ id: "mine" }]);
+
+  for (const method of [
+    "djl/bots/routines/update",
+    "djl/bots/routines/runNow",
+    "djl/bots/routines/delete",
+  ]) {
+    for (const routineId of ["theirs", "gone"]) {
+      const response = await fake.call(method, { routineId, enabled: true });
+      assert.match(response.error.message, /routine was not found/, `${method} ${routineId}`);
+    }
+  }
+  const bad = await fake.call("djl/bots/routines/update", { routineId: "mine", enabled: "no" });
+  assert.ok(bad.error.message);
+  assert.equal(fake.backendCalls("automation.update").length, 1);
+  assert.equal(fake.backendCalls("automation.runNow").length, 1);
+  assert.equal(fake.backendCalls("automation.delete").length, 1);
+});
+
+test("tidy turns the nightly memory tidy-up on and off", async () => {
+  const fake = createBotsBackend();
+  const refused = await fake.call("djl/bots/tidy", {
+    botId: "idle",
+    enabled: true,
+    timezone: "UTC",
+  });
+  assert.equal(refused.error.message, "confirm-full-access");
+
+  const on = await fake.call("djl/bots/tidy", {
+    botId: "idle",
+    enabled: true,
+    timezone: "Europe/Paris",
+    confirmFullAccess: true,
+  });
+  assert.equal(on.result.tidy, true);
+  // tidyRoutineInput(bot, threadId, timezone, consent)
+  assert.deepEqual(fake.backendCalls("automation.create"), [
+    {
+      projectId: "project-idle",
+      sourceThreadId: null,
+      name: "Tidy memory",
+      prompt: TIDY_PROMPT,
+      schedule: { type: "daily", timeOfDay: "03:00", timezone: "Europe/Paris" },
+      enabled: true,
+      modelSelection: MODEL,
+      runtimeMode: "full-access",
+      interactionMode: "default",
+      worktreeMode: "auto",
+      mode: "heartbeat",
+      targetThreadId: "idle-new",
+      maxIterations: null,
+      stopOnError: false,
+      completionPolicy: { type: "none" },
+      acknowledgedRisks: ["full-access"],
+    },
+  ]);
+  const read = await fake.call("djl/bots/get", { botId: "idle" });
+  assert.equal(read.result.tidy, true);
+  assert.deepEqual(read.result.routines, []);
+
+  // On again does not make a second one.
+  await fake.call("djl/bots/tidy", { botId: "idle", enabled: true, confirmFullAccess: true });
+  assert.equal(fake.backendCalls("automation.create").length, 1);
+
+  const off = await fake.call("djl/bots/tidy", { botId: "idle", enabled: false });
+  assert.equal(off.result.tidy, false);
+  assert.deepEqual(fake.backendCalls("automation.delete"), [{ id: "auto-new-1" }]);
+  assert.equal((await fake.call("djl/bots/get", { botId: "idle" })).result.tidy, false);
+
+  const bad = await fake.call("djl/bots/tidy", { botId: "idle", enabled: "yes" });
+  assert.ok(bad.error.message);
+});
+
+test("tidy resumes a paused tidy-up instead of making another", async () => {
+  const fake = createBotsBackend({
+    automations: [automation("tidy", "project-idle", { prompt: TIDY_PROMPT, enabled: false })],
+  });
+  const on = await fake.call("djl/bots/tidy", { botId: "idle", enabled: true });
+  assert.equal(on.result.tidy, true);
+  assert.deepEqual(fake.backendCalls("automation.update"), [{ id: "tidy", enabled: true }]);
+  assert.equal(fake.backendCalls("automation.create").length, 0);
 });

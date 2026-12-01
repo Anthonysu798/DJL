@@ -88,6 +88,9 @@ const MUTATION_METHODS = new Set([
   "djl/groups/send",
   "djl/groups/stop",
   "djl/bots/newChat",
+  // These may make a bot its first chat for the routine to post into.
+  "djl/bots/routines/create",
+  "djl/bots/tidy",
 ]);
 
 const { GUEST_DENIED_MESSAGE, guestAdapterRequest, redactGuestThread } = require("./guest-scope");
@@ -148,6 +151,7 @@ function createElectronAppServerTransport({
     readThreads: async () => readableThreads(await readSnapshot()),
     dispatchCommand: (command, mutation) => dispatchCommand(command, mutation),
     now,
+    effortKeyFor,
   });
   const multipost = createElectronMultiPost({
     endpoint: typeof endpoint === "string" && endpoint.trim() ? endpoint.trim() : null,
@@ -697,6 +701,8 @@ function createElectronAppServerTransport({
             djlAttachments: true,
             // A guest's phone has no Bots tab: djl/bots/* is not available to guests.
             djlBots: !guestScope,
+            // The bot sheet's settings, memory and routines (djl/bots/get, update, ...).
+            djlBotSettings: !guestScope,
           },
           serverInfo: { name: "DJL Electron" },
         };

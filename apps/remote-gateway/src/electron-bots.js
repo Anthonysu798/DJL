@@ -1,21 +1,73 @@
 // FILE: electron-bots.js
 // Purpose: Gives the paired phone its DJL Bots: maps djl/bots/* requests onto the backend (the
-//          roster with each bot's latest chat and status, and a new chat in a bot's home), and
-//          tells the chat list which projects belong to bots.
+//          roster with each bot's latest chat and status, a new chat in a bot's home, a bot's
+//          settings, memory, routines and nightly memory tidy-up), and tells the chat list which
+//          projects belong to bots.
 // Layer: CLI helper
 // Exports: createElectronBots
 // Depends on: nothing
 
 const BOTS_LIST = "bots.list";
+const BOTS_UPDATE = "bots.update";
+const BOTS_READ_HOME = "bots.readHome";
+const BOTS_WRITE_MEMORY = "bots.writeMemory";
+const AUTOMATION_LIST = "automation.list";
+const AUTOMATION_CREATE = "automation.create";
+const AUTOMATION_UPDATE = "automation.update";
+const AUTOMATION_DELETE = "automation.delete";
+const AUTOMATION_RUN_NOW = "automation.runNow";
+const BOT_NOT_FOUND = "This bot was not found. Refresh the list and try again.";
+const ROUTINE_NOT_FOUND = "This routine was not found. Refresh and try again.";
 // botPermissionToRuntimeMode in apps/web/src/bots/botLogic.ts.
 const RUNTIME_MODE_BY_PERMISSION = { ask: "approval-required", auto: "full-access" };
 // GENERIC_CHAT_THREAD_TITLE in packages/shared: the server replaces it after the first turn.
 const NEW_CHAT_TITLE = "New thread";
+// The limits in packages/contracts/src/bots.ts (BOT_LIMITS.routines and the field schemas).
+const ROUTINE_LIMIT = 20;
+const NAME_MAX = 64;
+const DESCRIPTION_MAX = 200;
+const EMOJI_MAX = 16;
+const SOUL_MAX = 20_000;
+const MEMORY_MAX = 50_000;
+// oxlint-disable-next-line no-control-regex -- Names and descriptions stay on one line.
+const SINGLE_LINE = /^[^\u0000-\u001F\u007F\u2028\u2029]*$/;
+const COLOR = /^#[0-9A-Fa-f]{6}$/;
+// The web's routine form (NewRoutineDialog.tsx, automationForm.ts).
+const TIME_OF_DAY = /^([01]\d|2[0-3]):[0-5]\d$/;
+const EVERY_HOURS_MAX = 168;
+const ROUTINE_NAME_MAX = 60;
+// The nightly memory tidy-up, word for word as apps/web/src/bots/botRoutines.ts makes it: the
+// marker leads the prompt so the switch finds its routine again.
+const TIDY_MEMORY_NAME = "Tidy memory";
+const TIDY_MEMORY_MARKER = "[djl:tidy-memory]";
+const TIDY_MEMORY_PROMPT = [
+  TIDY_MEMORY_MARKER,
+  "Tidy your memory file, MEMORY.md.",
+  "Merge lines that say the same thing into one, and drop duplicates.",
+  "Drop lines that are stale: out of date, replaced by a newer line, or no longer true.",
+  "Keep every dated fact, with its date.",
+  "Never add new facts, and change no other file.",
+  "When you are done, reply with one short line saying what you changed.",
+].join("\n");
+// The prompt as the first build shipped it (no marker), still recognized.
+const LEGACY_TIDY_MEMORY_PROMPT = TIDY_MEMORY_PROMPT.slice(TIDY_MEMORY_MARKER.length + 1);
 
 // `readThreads` returns the snapshot's unarchived threads; `dispatchCommand` is the adapter's own
-// orchestration helper, so a new bot chat is created like any other chat.
-function createElectronBots({ request, readThreads, dispatchCommand, now }) {
+// orchestration helper, so a new bot chat is created like any other chat. `effortKeyFor` names
+// the model option a provider keeps its thinking effort under.
+function createElectronBots({ request, readThreads, dispatchCommand, now, effortKeyFor }) {
   const listBots = async () => (await request(BOTS_LIST, {})).bots || [];
+
+  async function findBot(botId) {
+    const id = typeof botId === "string" ? botId.trim() : "";
+    const bot = (await listBots()).find((entry) => entry.id === id);
+    if (!bot) throw new Error(BOT_NOT_FOUND);
+    return bot;
+  }
+
+  async function latestThreadOf(bot) {
+    return latestThreadByProject(await readThreads()).get(bot.projectId) || null;
+  }
 
   // Asked on every chat list rather than kept, so a bot made or deleted since is right. A failed
   // read only loses the tags: the chat list itself must still load.
@@ -44,22 +96,7 @@ function createElectronBots({ request, readThreads, dispatchCommand, now }) {
     const latest = latestThreadByProject(threads);
     const rows = bots.map((bot) => {
       const thread = latest.get(bot.projectId) || null;
-      return {
-        bot,
-        activity: thread ? activityOf(thread) : null,
-        row: {
-          id: bot.id,
-          name: bot.name,
-          description: bot.description,
-          emoji: bot.avatar?.emoji,
-          color: bot.avatar?.color,
-          projectId: bot.projectId,
-          latestThreadId: thread?.id ?? null,
-          status: botStatus(thread),
-          pinned: bot.pinned === true,
-          hidden: bot.hidden === true,
-        },
-      };
+      return { bot, activity: thread ? activityOf(thread) : null, row: rowOf(bot, thread) };
     });
     rows.sort(
       (a, b) =>
@@ -73,9 +110,10 @@ function createElectronBots({ request, readThreads, dispatchCommand, now }) {
   // The same chat the desktop makes for a bot (ensureBotThread.ts): local, in the bot's home,
   // on the bot's AI, with the access its permission gives.
   async function newChat(params, mutation) {
-    const botId = typeof params.botId === "string" ? params.botId.trim() : "";
-    const bot = (await listBots()).find((entry) => entry.id === botId);
-    if (!bot) throw new Error("This bot was not found. Refresh the list and try again.");
+    return { threadId: await createBotThread(await findBot(params.botId), mutation) };
+  }
+
+  async function createBotThread(bot, mutation) {
     const threadId = mutation.entityId("djl-thread", "thread");
     await dispatchCommand(
       {
@@ -95,7 +133,276 @@ function createElectronBots({ request, readThreads, dispatchCommand, now }) {
       },
       mutation,
     );
-    return { threadId };
+    return threadId;
+  }
+
+  // The list row plus everything the phone's bot sheet shows and changes.
+  function settingsRow(bot, thread) {
+    const selection = bot.modelSelection;
+    const effortKey = selection ? effortKeyFor(selection.provider) : undefined;
+    return {
+      ...rowOf(bot, thread),
+      permission: bot.permission === "ask" ? "ask" : "auto",
+      computerUse: bot.computerUse === true,
+      voice: { autoRead: bot.voice?.autoRead === true, rate: bot.voice?.rate ?? 1 },
+      model: selection
+        ? {
+            provider: selection.provider,
+            model: selection.model,
+            effort: (effortKey && selection.options?.[effortKey]) || null,
+          }
+        : null,
+      starters: bot.starters || [],
+    };
+  }
+
+  // A bot's routines are every automation in its project, oldest first (useBotRoutines.ts).
+  async function projectAutomations(projectId) {
+    const definitions = (await request(AUTOMATION_LIST, { projectId })).definitions || [];
+    return definitions
+      .filter((definition) => definition.projectId === projectId)
+      .toSorted((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+  }
+
+  async function get(params) {
+    const bot = await findBot(params.botId);
+    const [thread, home, automations] = await Promise.all([
+      latestThreadOf(bot),
+      request(BOTS_READ_HOME, { botId: bot.id }),
+      projectAutomations(bot.projectId),
+    ]);
+    // On only while it runs, like the desktop's switch: a paused tidy-up reads as off.
+    const tidy = automations.find(isTidyRoutine);
+    return {
+      bot: settingsRow(bot, thread),
+      soul: home.soul ?? "",
+      memory: home.memory ?? "",
+      tidy: tidy?.enabled === true,
+      routines: automations.filter((entry) => !isTidyRoutine(entry)).map(routineRow),
+    };
+  }
+
+  // Only the fields sent change. Every check runs before anything is saved.
+  async function update(params) {
+    const bot = await findBot(params.botId);
+    const input = { botId: bot.id };
+    const has = (key) => params[key] !== undefined;
+    if (has("name")) {
+      const name = typeof params.name === "string" ? params.name.trim() : "";
+      if (!name || name.length > NAME_MAX || !SINGLE_LINE.test(name))
+        throw new Error(`A bot's name is 1 to ${NAME_MAX} characters on one line.`);
+      input.name = name;
+    }
+    if (has("description")) {
+      const description = typeof params.description === "string" ? params.description.trim() : null;
+      if (
+        description == null ||
+        description.length > DESCRIPTION_MAX ||
+        !SINGLE_LINE.test(description)
+      )
+        throw new Error(`What a bot does is up to ${DESCRIPTION_MAX} characters on one line.`);
+      input.description = description;
+    }
+    if (has("emoji") || has("color")) {
+      const emoji = has("emoji") && typeof params.emoji === "string" ? params.emoji.trim() : "";
+      if (has("emoji") && (!emoji || emoji.length > EMOJI_MAX)) throw new Error("Pick an emoji.");
+      if (has("color") && !COLOR.test(params.color)) throw new Error("Pick a color like #3366FF.");
+      // A new emoji or color replaces an uploaded photo, or the change would not show.
+      input.avatar = {
+        emoji: has("emoji") ? emoji : bot.avatar?.emoji,
+        color: has("color") ? params.color : bot.avatar?.color,
+        image: null,
+      };
+    }
+    for (const key of ["pinned", "hidden", "computerUse", "autoRead"]) {
+      if (has(key) && typeof params[key] !== "boolean")
+        throw new Error(`${key} must be on or off.`);
+    }
+    if (has("pinned")) input.pinned = params.pinned;
+    if (has("hidden")) input.hidden = params.hidden;
+    if (has("permission")) {
+      if (params.permission !== "ask" && params.permission !== "auto")
+        throw new Error('Permission is "ask" or "auto".');
+      input.permission = params.permission;
+    }
+    if (has("computerUse")) input.computerUse = params.computerUse;
+    if (has("rate") && !Number.isFinite(params.rate)) throw new Error("The speed is a number.");
+    if (has("autoRead") || has("rate")) {
+      input.voice = {
+        autoRead: false,
+        voiceName: null,
+        rate: 1,
+        ...bot.voice,
+        ...(has("autoRead") ? { autoRead: params.autoRead } : {}),
+        ...(has("rate") ? { rate: Math.min(2, Math.max(0.5, params.rate)) } : {}),
+      };
+    }
+    if (has("model")) input.modelSelection = modelSelectionOf(params.model, bot.modelSelection);
+    if (has("soul")) {
+      if (typeof params.soul !== "string" || params.soul.length > SOUL_MAX)
+        throw new Error(`A bot's personality is up to ${SOUL_MAX} characters.`);
+      input.soul = params.soul;
+    }
+    const updated = await request(BOTS_UPDATE, input);
+    return { bot: settingsRow(updated, await latestThreadOf(updated)) };
+  }
+
+  // The effort goes under the provider's own option key; the provider's other options stay.
+  function modelSelectionOf(model, current) {
+    const provider = typeof model?.provider === "string" ? model.provider.trim() : "";
+    const slug = typeof model?.model === "string" ? model.model.trim() : "";
+    const effort = typeof model?.effort === "string" ? model.effort.trim() : "";
+    if (!provider || !slug) throw new Error("Pick a model.");
+    const key = effortKeyFor(provider);
+    const options = current?.provider === provider ? { ...current.options } : {};
+    if (key) delete options[key];
+    if (key && effort) options[key] = effort;
+    return { provider, model: slug, ...(Object.keys(options).length ? { options } : {}) };
+  }
+
+  async function writeMemory(params) {
+    const bot = await findBot(params.botId);
+    if (typeof params.memory !== "string" || params.memory.length > MEMORY_MAX)
+      throw new Error(`A bot's memory is up to ${MEMORY_MAX} characters.`);
+    await request(BOTS_WRITE_MEMORY, { botId: bot.id, memory: params.memory });
+    return { ok: true };
+  }
+
+  async function createRoutine(params, mutation) {
+    const bot = await findBot(params.botId);
+    const instruction = typeof params.instruction === "string" ? params.instruction.trim() : "";
+    if (!instruction) throw new Error("Say what the routine should do.");
+    const schedule = routineSchedule(params.when, params.timezone);
+    const automations = await projectAutomations(bot.projectId);
+    const routine = await createBotAutomation(bot, automations, mutation, {
+      name: instruction.replace(/\s+/g, " ").trim().slice(0, ROUTINE_NAME_MAX).trim(),
+      prompt: instruction,
+      schedule,
+      confirmFullAccess: params.confirmFullAccess === true,
+    });
+    return { routine: routineRow(routine) };
+  }
+
+  // The web's botAutomationInput: a heartbeat in the bot's project that continues its latest
+  // home chat (one is made when it has none), on the bot's AI and access.
+  async function createBotAutomation(bot, automations, mutation, routine) {
+    const runtimeMode = RUNTIME_MODE_BY_PERMISSION[bot.permission] || "full-access";
+    // The phone shows its own full-access warning for this.
+    if (runtimeMode === "full-access" && !routine.confirmFullAccess)
+      throw new Error("confirm-full-access");
+    if (automations.length >= ROUTINE_LIMIT)
+      throw new Error(`A bot can have ${ROUTINE_LIMIT} routines. Delete one to add another.`);
+    const local = (await readThreads()).filter((thread) => thread.worktreePath == null);
+    const latest = latestThreadByProject(local).get(bot.projectId);
+    const threadId = latest ? latest.id : await createBotThread(bot, mutation);
+    return request(AUTOMATION_CREATE, {
+      projectId: bot.projectId,
+      sourceThreadId: null,
+      name: routine.name,
+      prompt: routine.prompt,
+      schedule: routine.schedule,
+      enabled: true,
+      modelSelection: bot.modelSelection,
+      runtimeMode,
+      interactionMode: "default",
+      worktreeMode: "auto",
+      mode: "heartbeat",
+      targetThreadId: threadId,
+      maxIterations: null,
+      stopOnError: false,
+      completionPolicy: { type: "none" },
+      acknowledgedRisks: runtimeMode === "full-access" ? ["full-access"] : [],
+    });
+  }
+
+  // The web's routineSchedule, after the checks its routine form makes. A phone that cannot
+  // name its time zone gets this computer's, which is the one the web uses.
+  function routineSchedule(when, timezone) {
+    const zone =
+      (typeof timezone === "string" && timezone.trim()) ||
+      Intl.DateTimeFormat().resolvedOptions().timeZone ||
+      "UTC";
+    const kind = when?.kind;
+    if (
+      (kind === "daily" || kind === "weekdays" || kind === "weekly") &&
+      !TIME_OF_DAY.test(when.time)
+    )
+      throw new Error("Pick a time like 09:30.");
+    switch (kind) {
+      case "daily":
+      case "weekdays":
+        return { type: kind, timeOfDay: when.time, timezone: zone };
+      case "weekly":
+        if (!Number.isInteger(when.day) || when.day < 0 || when.day > 6)
+          throw new Error("Pick a day of the week.");
+        return { type: "weekly", dayOfWeek: when.day, timeOfDay: when.time, timezone: zone };
+      case "every":
+        if (!Number.isInteger(when.hours) || when.hours < 1 || when.hours > EVERY_HOURS_MAX)
+          throw new Error(`Pick every 1 to ${EVERY_HOURS_MAX} hours.`);
+        return { type: "interval", everySeconds: when.hours * 3600 };
+      case "once": {
+        const at = typeof when.at === "string" ? Date.parse(when.at) : Number.NaN;
+        if (!Number.isFinite(at)) throw new Error("Pick a date and time.");
+        if (at <= Date.parse(now())) throw new Error("Pick a time in the future.");
+        return { type: "once", runAt: new Date(at).toISOString() };
+      }
+      default:
+        throw new Error("Pick when the routine runs.");
+    }
+  }
+
+  // Routine methods name an automation by id; only one in a bot's project is the phone's.
+  async function findBotRoutine(routineId) {
+    const id = typeof routineId === "string" ? routineId.trim() : "";
+    const [bots, list] = await Promise.all([listBots(), request(AUTOMATION_LIST, {})]);
+    const projects = new Set(bots.map((bot) => bot.projectId));
+    const routine = (list.definitions || []).find((definition) => definition.id === id);
+    if (!id || !routine || !projects.has(routine.projectId)) throw new Error(ROUTINE_NOT_FOUND);
+    return routine;
+  }
+
+  async function setRoutineEnabled(params) {
+    if (typeof params.enabled !== "boolean") throw new Error("enabled must be on or off.");
+    const routine = await findBotRoutine(params.routineId);
+    return {
+      routine: routineRow(
+        await request(AUTOMATION_UPDATE, { id: routine.id, enabled: params.enabled }),
+      ),
+    };
+  }
+
+  async function runRoutineNow(params) {
+    const routine = await findBotRoutine(params.routineId);
+    await request(AUTOMATION_RUN_NOW, { automationId: routine.id });
+    return { ok: true };
+  }
+
+  async function deleteRoutine(params) {
+    const routine = await findBotRoutine(params.routineId);
+    await request(AUTOMATION_DELETE, { id: routine.id });
+    return { ok: true };
+  }
+
+  // The desktop's "Tidy memory every night" switch: on resumes a paused tidy-up or makes one
+  // (daily at 03:00 with the fixed prompt), off deletes it.
+  async function setTidy(params, mutation) {
+    const bot = await findBot(params.botId);
+    if (typeof params.enabled !== "boolean") throw new Error("enabled must be on or off.");
+    const automations = await projectAutomations(bot.projectId);
+    const tidy = automations.find(isTidyRoutine);
+    if (!params.enabled) {
+      if (tidy) await request(AUTOMATION_DELETE, { id: tidy.id });
+    } else if (tidy) {
+      if (!tidy.enabled) await request(AUTOMATION_UPDATE, { id: tidy.id, enabled: true });
+    } else {
+      await createBotAutomation(bot, automations, mutation, {
+        name: TIDY_MEMORY_NAME,
+        prompt: TIDY_MEMORY_PROMPT,
+        schedule: routineSchedule({ kind: "daily", time: "03:00" }, params.timezone),
+        confirmFullAccess: params.confirmFullAccess === true,
+      });
+    }
+    return { tidy: params.enabled };
   }
 
   // Returns undefined for a method that is not a bot method.
@@ -105,12 +412,61 @@ function createElectronBots({ request, readThreads, dispatchCommand, now }) {
         return list();
       case "djl/bots/newChat":
         return newChat(params || {}, mutation);
+      case "djl/bots/get":
+        return get(params || {});
+      case "djl/bots/update":
+        return update(params || {});
+      case "djl/bots/memory/write":
+        return writeMemory(params || {});
+      case "djl/bots/routines/create":
+        return createRoutine(params || {}, mutation);
+      case "djl/bots/routines/update":
+        return setRoutineEnabled(params || {});
+      case "djl/bots/routines/runNow":
+        return runRoutineNow(params || {});
+      case "djl/bots/routines/delete":
+        return deleteRoutine(params || {});
+      case "djl/bots/tidy":
+        return setTidy(params || {}, mutation);
       default:
         return undefined;
     }
   }
 
   return { handleRequest, botIdsByProject, botChatSettings };
+}
+
+// One roster row.
+function rowOf(bot, thread) {
+  return {
+    id: bot.id,
+    name: bot.name,
+    description: bot.description,
+    emoji: bot.avatar?.emoji,
+    color: bot.avatar?.color,
+    projectId: bot.projectId,
+    latestThreadId: thread?.id ?? null,
+    status: botStatus(thread),
+    pinned: bot.pinned === true,
+    hidden: bot.hidden === true,
+  };
+}
+
+function routineRow(definition) {
+  return {
+    id: definition.id,
+    name: definition.name,
+    prompt: definition.prompt,
+    schedule: definition.schedule,
+    enabled: definition.enabled === true,
+    nextRunAt: definition.nextRunAt ?? null,
+  };
+}
+
+// The web's isTidyRoutine.
+function isTidyRoutine(definition) {
+  const prompt = String(definition.prompt || "");
+  return prompt.startsWith(TIDY_MEMORY_MARKER) || prompt === LEGACY_TIDY_MEMORY_PROMPT;
 }
 
 // The desktop's pickLatestBotThread: last user message, else last update, else creation.
