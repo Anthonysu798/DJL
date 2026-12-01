@@ -20,13 +20,13 @@ type AppIds = ReadonlyArray<string> | null;
 /** The real path, so symlinks and `..` cannot hide or fake a bot home. */
 const canonical = (path: string) => Effect.promise(() => realpath(path).catch(() => resolve(path)));
 
-/** Fail closed: a chat whose bot cannot be read still starts, but with no apps. */
-const noAppsOnError = <A>(detail: Record<string, unknown>, onError: A) =>
-  Effect.catch((cause: unknown) =>
+/** Fail closed: an identified bot whose row cannot be read still starts, but with no apps. */
+const noAppsOnError = (detail: Record<string, unknown>) =>
+  Effect.catchCause((cause) =>
     Effect.logWarning("bot app allowlist unavailable; starting with no apps", {
       ...detail,
       cause,
-    }).pipe(Effect.as(onError)),
+    }).pipe(Effect.as<AppIds>([])),
   );
 
 export const BotSessionPolicyLive = Layer.effect(
@@ -37,19 +37,34 @@ export const BotSessionPolicyLive = Layer.effect(
     const threads = yield* ProjectionThreadRepository;
     const projects = yield* ProjectionProjectRepository;
 
-    /** Some(list) for a thread in a bot's project; None when the thread is not a bot's. */
+    /**
+     * The bot's list for a thread in a bot's project; "not-bot" when the thread is not a bot's;
+     * "failed" when its project could not be read, so the folder decides instead.
+     */
     const forThread = (threadId: ThreadId) =>
       Effect.gen(function* () {
         const thread = yield* threads.getById({ threadId });
-        if (Option.isNone(thread)) return Option.none<AppIds>();
+        if (Option.isNone(thread)) return "not-bot" as const;
         const project = yield* projects.getById({ projectId: thread.value.projectId });
-        if (Option.isNone(project) || project.value.kind !== "bot") return Option.none<AppIds>();
-        const bot = yield* bots.getByProjectId(project.value.projectId);
-        // A bot project without its bot is broken; it gets nothing rather than everything.
-        return Option.some<AppIds>(Option.isSome(bot) ? bot.value.appIds : []);
-      }).pipe(noAppsOnError({ threadId }, Option.some<AppIds>([])));
+        if (Option.isNone(project) || project.value.kind !== "bot") return "not-bot" as const;
+        const projectId = project.value.projectId;
+        return yield* bots.getByProjectId(projectId).pipe(
+          // A bot project without its bot is broken; it gets nothing rather than everything.
+          Effect.map(Option.match({ onNone: (): AppIds => [], onSome: (bot) => bot.appIds })),
+          noAppsOnError({ projectId }),
+        );
+      }).pipe(
+        // Not knowing the project must not strip apps from an ordinary chat.
+        Effect.catchCause((cause) =>
+          Effect.logWarning("bot lookup by thread failed; deciding by the chat's folder", {
+            threadId,
+            cause,
+          }).pipe(Effect.as("failed" as const)),
+        ),
+      );
 
-    const forCwd = (cwd: string) =>
+    /** `noBot` is the answer for a bots-dir folder whose bot is not found. */
+    const forCwd = (cwd: string, noBot: AppIds) =>
       Effect.gen(function* () {
         const root = yield* canonical(join(stateDir, "bots"));
         const target = yield* canonical(cwd);
@@ -58,20 +73,22 @@ export const BotSessionPolicyLive = Layer.effect(
           return null;
         // The first folder below the bots dir is the bot id, so `abc` never matches `abcd`.
         const botId = inside.split(sep)[0] as BotId;
-        return yield* bots.get(botId).pipe(
-          // A bots-dir folder with no bot (a deleted one) is not a bot home.
-          Effect.map(Option.match({ onNone: (): AppIds => null, onSome: (bot) => bot.appIds })),
-          noAppsOnError({ botId }, [] as AppIds),
-        );
+        return yield* bots
+          .get(botId)
+          .pipe(
+            Effect.map(Option.match({ onNone: () => noBot, onSome: (bot) => bot.appIds })),
+            noAppsOnError({ botId }),
+          );
       });
 
     const appIdsForSession = ({ threadId, cwd }: BotSessionIdentity) =>
       Effect.gen(function* () {
-        if (threadId) {
-          const fromThread = yield* forThread(threadId);
-          if (Option.isSome(fromThread)) return fromThread.value;
-        }
-        return cwd ? yield* forCwd(cwd) : null;
+        const fromThread = threadId ? yield* forThread(threadId) : ("not-bot" as const);
+        if (fromThread !== "not-bot" && fromThread !== "failed") return fromThread;
+        if (!cwd) return null;
+        // A deleted bot's leftover folder is not a bot home, unless the thread could not be
+        // read: then anything in the bots dir gets no apps.
+        return yield* forCwd(cwd, fromThread === "failed" ? [] : null);
       });
 
     return { appIdsForSession };

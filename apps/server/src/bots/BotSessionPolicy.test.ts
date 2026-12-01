@@ -1,6 +1,6 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { type Bot, BotId, type ProjectKind, ProjectId, ThreadId } from "@djl/contracts";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Option } from "effect";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import { join } from "node:path";
@@ -269,39 +269,42 @@ describe("BotSessionPolicy by thread", () => {
 });
 
 describe("BotSessionPolicy when the database fails", () => {
-  it("gives no apps for a bot home or a thread, and never touches it for other folders", async () => {
-    const failed = Effect.fail(
-      new PersistenceSqlError({ operation: "test", detail: "database locked" }),
-    );
-    const failing = Layer.mergeAll(
-      Layer.succeed(BotRepository, {
-        list: () => Effect.die("unused"),
-        get: () => failed,
-        getByProjectId: () => failed,
-        upsert: () => Effect.die("unused"),
-        remove: () => Effect.die("unused"),
-      }),
-      Layer.succeed(ProjectionThreadRepository, {
-        getById: () => failed,
-      } as unknown as typeof ProjectionThreadRepository.Service),
-      Layer.succeed(ProjectionProjectRepository, {
-        getById: () => failed,
-      } as unknown as typeof ProjectionProjectRepository.Service),
-    );
-    const result = await Effect.gen(function* () {
+  const failed = Effect.fail(
+    new PersistenceSqlError({ operation: "test", detail: "database locked" }),
+  );
+  const died = Effect.die(new Error("boom"));
+  type Lookup = Effect.Effect<unknown, unknown>;
+
+  /** A policy over stub repositories; each lookup answers with the effect it is given. */
+  const runWith = <A>(
+    lookups: {
+      readonly thread: Lookup;
+      readonly project?: Lookup;
+      readonly bot: Lookup;
+      readonly botByProject?: Lookup;
+    },
+    body: (policy: typeof BotSessionPolicy.Service, stateDir: string) => Effect.Effect<A, unknown>,
+  ) =>
+    Effect.gen(function* () {
       const { stateDir } = yield* ServerConfig;
-      const policy = yield* BotSessionPolicy;
-      const home = botHomePath(stateDir, BotId.makeUnsafe("scout"));
-      fs.mkdirSync(home, { recursive: true });
-      return [
-        yield* policy.appIdsForSession({ cwd: home }),
-        yield* policy.appIdsForSession({ threadId: ThreadId.makeUnsafe("t"), cwd: baseDir }),
-        yield* policy.appIdsForSession({ cwd: baseDir }),
-      ];
+      return yield* body(yield* BotSessionPolicy, stateDir);
     }).pipe(
       Effect.provide(
         BotSessionPolicyLive.pipe(
-          Layer.provideMerge(failing),
+          Layer.provideMerge(
+            Layer.mergeAll(
+              Layer.succeed(BotRepository, {
+                get: () => lookups.bot,
+                getByProjectId: () => lookups.botByProject ?? failed,
+              } as unknown as typeof BotRepository.Service),
+              Layer.succeed(ProjectionThreadRepository, {
+                getById: () => lookups.thread,
+              } as unknown as typeof ProjectionThreadRepository.Service),
+              Layer.succeed(ProjectionProjectRepository, {
+                getById: () => lookups.project ?? failed,
+              } as unknown as typeof ProjectionProjectRepository.Service),
+            ),
+          ),
           Layer.provideMerge(ServerConfig.layerTest(process.cwd(), baseDir)),
           Layer.provide(NodeServices.layer),
         ),
@@ -309,6 +312,73 @@ describe("BotSessionPolicy when the database fails", () => {
       Effect.scoped,
       Effect.runPromise,
     );
-    expect(result).toEqual([[], [], null]);
+
+  const THREAD = ThreadId.makeUnsafe("thread-any");
+  const scoutHome = (stateDir: string) => {
+    const home = botHomePath(stateDir, BotId.makeUnsafe("scout"));
+    fs.mkdirSync(home, { recursive: true });
+    return home;
+  };
+
+  it("project lookup failure with a normal project cwd → no filter", async () => {
+    const result = await Promise.all(
+      [failed, died].map((thread) =>
+        runWith({ thread, bot: failed }, (policy) =>
+          policy.appIdsForSession({ threadId: THREAD, cwd: baseDir }),
+        ),
+      ),
+    );
+    expect(result).toEqual([null, null]);
+    // A project read that fails after the thread was found is treated the same way.
+    const afterThread = await runWith(
+      {
+        thread: Effect.succeed(Option.some({ projectId: ProjectId.makeUnsafe("p") })),
+        project: died,
+        bot: failed,
+      },
+      (policy) => policy.appIdsForSession({ threadId: THREAD, cwd: baseDir }),
+    );
+    expect(afterThread).toBeNull();
+  });
+
+  it("project lookup failure with cwd in a bot home → no apps", async () => {
+    const result = await Promise.all(
+      [failed, died].map((thread) =>
+        runWith({ thread, bot: failed }, (policy, stateDir) =>
+          policy.appIdsForSession({ threadId: THREAD, cwd: scoutHome(stateDir) }),
+        ),
+      ),
+    );
+    expect(result).toEqual([[], []]);
+    // Even when the bots table answers "no such bot", a bots-dir folder gets nothing.
+    const noRow = await runWith(
+      { thread: failed, bot: Effect.succeed(Option.none()) },
+      (policy, stateDir) => policy.appIdsForSession({ threadId: THREAD, cwd: scoutHome(stateDir) }),
+    );
+    expect(noRow).toEqual([]);
+  });
+
+  it("an unreadable bot row for an identified bot gives no apps", async () => {
+    const byProject = await runWith(
+      {
+        thread: Effect.succeed(Option.some({ projectId: ProjectId.makeUnsafe("p") })),
+        project: Effect.succeed(Option.some({ projectId: ProjectId.makeUnsafe("p"), kind: "bot" })),
+        botByProject: failed,
+        bot: failed,
+      },
+      (policy) => policy.appIdsForSession({ threadId: THREAD, cwd: baseDir }),
+    );
+    expect(byProject).toEqual([]);
+    const byCwd = await runWith({ thread: failed, bot: failed }, (policy, stateDir) =>
+      policy.appIdsForSession({ cwd: scoutHome(stateDir) }),
+    );
+    expect(byCwd).toEqual([]);
+  });
+
+  it("never touches the database for a threadless chat outside the bots dir", async () => {
+    const result = await runWith({ thread: died, bot: died }, (policy) =>
+      policy.appIdsForSession({ cwd: baseDir }),
+    );
+    expect(result).toBeNull();
   });
 });
