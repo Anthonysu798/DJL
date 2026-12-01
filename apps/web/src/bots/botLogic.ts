@@ -1,0 +1,137 @@
+// FILE: botLogic.ts
+// Purpose: Pure helpers for DJL Bots: which chat to open, list order, skills by name, the AI
+//          an imported bot starts on, the provider option a thinking level sets, and validation.
+// Layer: Web bots logic
+
+import {
+  BOT_NAME_MAX,
+  BOT_SOUL_MAX_CHARS,
+  type Bot,
+  type BotCreateInput,
+  type ProjectId,
+  type ProviderKind,
+  type ProviderSkillDescriptor,
+  type ProviderSkillReference,
+  type ThreadId,
+} from "@djl/contracts";
+import { STARTER_SKILL_PATH_PREFIX } from "@djl/starter-skills";
+
+import type { SidebarThreadSummary } from "../types";
+
+export type BotModelSelection = BotCreateInput["modelSelection"];
+
+export type BotThreadLike = Pick<
+  SidebarThreadSummary,
+  "id" | "projectId" | "createdAt" | "updatedAt" | "latestUserMessageAt" | "archivedAt"
+>;
+
+const activityOf = (thread: BotThreadLike): string =>
+  thread.latestUserMessageAt ?? thread.updatedAt ?? thread.createdAt;
+
+export function pickLatestBotThread(
+  threads: readonly BotThreadLike[],
+  projectId: ProjectId,
+): ThreadId | null {
+  let latest: BotThreadLike | null = null;
+  for (const thread of threads) {
+    if (thread.projectId !== projectId || thread.archivedAt) continue;
+    if (!latest || activityOf(thread) > activityOf(latest)) latest = thread;
+  }
+  return latest?.id ?? null;
+}
+
+export function orderBotsByActivity(
+  bots: readonly Bot[],
+  threads: readonly BotThreadLike[],
+): Bot[] {
+  const lastActivity = new Map<ProjectId, string>();
+  for (const thread of threads) {
+    if (thread.archivedAt) continue;
+    const activity = activityOf(thread);
+    const previous = lastActivity.get(thread.projectId);
+    if (!previous || activity > previous) lastActivity.set(thread.projectId, activity);
+  }
+  return [...bots].toSorted((left, right) => {
+    const leftActivity = lastActivity.get(left.projectId);
+    const rightActivity = lastActivity.get(right.projectId);
+    if (leftActivity && rightActivity) return rightActivity.localeCompare(leftActivity);
+    if (leftActivity) return -1;
+    if (rightActivity) return 1;
+    return right.createdAt.localeCompare(left.createdAt);
+  });
+}
+
+export function starterSkillRef(id: string): ProviderSkillReference {
+  return { name: id, path: `${STARTER_SKILL_PATH_PREFIX}${id}` };
+}
+
+export function resolveBotSkillNames(
+  names: readonly string[],
+  catalog: readonly Pick<ProviderSkillDescriptor, "name" | "path">[],
+): { skills: ProviderSkillReference[]; missing: string[] } {
+  const skills: ProviderSkillReference[] = [];
+  const missing: string[] = [];
+  for (const name of names) {
+    const key = name.toLowerCase();
+    const match = catalog.find((skill) => skill.name.toLowerCase() === key);
+    if (match) {
+      if (!skills.some((skill) => skill.path === match.path)) {
+        skills.push({ name: match.name, path: match.path });
+      }
+    } else {
+      missing.push(name);
+    }
+  }
+  return { skills, missing };
+}
+
+/** An imported bot keeps its suggested AI only when that provider works on this computer. */
+export function chooseImportedModel(
+  suggested: BotModelSelection | null,
+  readyProviders: ReadonlySet<ProviderKind>,
+  fallback: BotModelSelection,
+): BotModelSelection {
+  return suggested && readyProviders.has(suggested.provider) ? suggested : fallback;
+}
+
+const EFFORT_KEY_BY_PROVIDER: Partial<Record<ProviderKind, string>> = {
+  claudeAgent: "effort",
+  codex: "reasoningEffort",
+  cursor: "reasoningEffort",
+  grok: "reasoningEffort",
+  gemini: "thinkingLevel",
+  pi: "thinkingLevel",
+};
+
+/** The model-options patch that sets a thinking level for this provider. */
+export function botEffortPatch(provider: ProviderKind, levelId: string): Record<string, unknown> {
+  const key = EFFORT_KEY_BY_PROVIDER[provider];
+  return key ? { [key]: levelId } : {};
+}
+
+export function validateBotDraft(draft: { readonly name: string; readonly soul: string }): {
+  name?: "required" | "tooLong";
+  soul?: "tooLong";
+} {
+  const name = draft.name.trim();
+  return {
+    ...(name.length === 0 ? { name: "required" as const } : {}),
+    ...(name.length > BOT_NAME_MAX ? { name: "tooLong" as const } : {}),
+    ...(draft.soul.length > BOT_SOUL_MAX_CHARS ? { soul: "tooLong" as const } : {}),
+  };
+}
+
+export function duplicateDraft(bot: Bot, soul: string, copyName: string): BotCreateInput {
+  return {
+    name: copyName,
+    description: bot.description,
+    avatar: bot.avatar,
+    soul,
+    modelSelection: bot.modelSelection,
+    computerUse: bot.computerUse,
+    skills: bot.skills,
+    starters: bot.starters,
+    presetId: bot.presetId,
+    importedFrom: null,
+  };
+}

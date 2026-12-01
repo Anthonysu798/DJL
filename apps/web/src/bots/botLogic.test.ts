@@ -1,0 +1,133 @@
+import { type Bot, BotId, ProjectId, ThreadId } from "@djl/contracts";
+import { describe, expect, it } from "vitest";
+
+import {
+  type BotThreadLike,
+  botEffortPatch,
+  chooseImportedModel,
+  duplicateDraft,
+  orderBotsByActivity,
+  pickLatestBotThread,
+  resolveBotSkillNames,
+  starterSkillRef,
+  validateBotDraft,
+} from "./botLogic";
+
+const projectA = ProjectId.makeUnsafe("project-a");
+const projectB = ProjectId.makeUnsafe("project-b");
+
+const thread = (
+  id: string,
+  projectId: ProjectId,
+  activity: string,
+  extra: Partial<BotThreadLike> = {},
+): BotThreadLike => ({
+  id: ThreadId.makeUnsafe(id),
+  projectId,
+  createdAt: "2026-11-01T00:00:00.000Z",
+  updatedAt: activity,
+  latestUserMessageAt: null,
+  archivedAt: null,
+  ...extra,
+});
+
+const bot = (id: string, projectId: ProjectId, createdAt: string): Bot => ({
+  id: BotId.makeUnsafe(id),
+  projectId,
+  homePath: `/tmp/bots/${id}`,
+  name: "Scout",
+  description: "Finds facts.",
+  avatar: { emoji: "🔭", color: "#2563EB", image: null },
+  modelSelection: { provider: "codex", model: "gpt-5.5" },
+  computerUse: false,
+  skills: [{ name: "djl-research", path: "djl-starter://djl-research" }],
+  starters: ["Hi"],
+  presetId: "researcher",
+  importedFrom: null,
+  createdAt,
+  updatedAt: createdAt,
+});
+
+describe("bot logic", () => {
+  it("pickLatestBotThread ignores other projects and archived chats, newest activity wins", () => {
+    const threads = [
+      thread("old", projectA, "2026-11-10T00:00:00.000Z"),
+      thread("other", projectB, "2026-11-30T00:00:00.000Z"),
+      thread("archived", projectA, "2026-11-29T00:00:00.000Z", {
+        archivedAt: "2026-11-29T01:00:00.000Z",
+      }),
+      thread("new", projectA, "2026-11-01T00:00:00.000Z", {
+        latestUserMessageAt: "2026-11-20T00:00:00.000Z",
+      }),
+    ];
+    expect(pickLatestBotThread(threads, projectA)).toBe("new");
+    expect(pickLatestBotThread([], projectA)).toBeNull();
+  });
+
+  it("orderBotsByActivity puts the most recently used bot first, then new bots", () => {
+    const quiet = bot("quiet", ProjectId.makeUnsafe("p-quiet"), "2026-11-01T00:00:00.000Z");
+    const busy = bot("busy", projectA, "2026-10-01T00:00:00.000Z");
+    const fresh = bot("fresh", ProjectId.makeUnsafe("p-fresh"), "2026-11-25T00:00:00.000Z");
+    const ordered = orderBotsByActivity(
+      [quiet, busy, fresh],
+      [thread("t", projectA, "2026-11-30T00:00:00.000Z")],
+    );
+    expect(ordered.map((entry) => entry.id)).toEqual(["busy", "fresh", "quiet"]);
+  });
+
+  it("resolveBotSkillNames matches case-insensitively and lists missing names", () => {
+    const result = resolveBotSkillNames(
+      ["DJL-Research", "mystery-skill"],
+      [{ name: "djl-research", path: "/skills/djl-research/SKILL.md" }],
+    );
+    expect(result.skills).toEqual([
+      { name: "djl-research", path: "/skills/djl-research/SKILL.md" },
+    ]);
+    expect(result.missing).toEqual(["mystery-skill"]);
+  });
+
+  it("starterSkillRef points at the bundled skill", () => {
+    expect(starterSkillRef("pptx")).toEqual({ name: "pptx", path: "djl-starter://pptx" });
+  });
+
+  it("chooseImportedModel keeps a ready provider and falls back otherwise", () => {
+    const fallback = { provider: "claudeAgent" as const, model: "claude-opus-5-5" };
+    const suggested = { provider: "codex" as const, model: "gpt-5.5" };
+    expect(chooseImportedModel(suggested, new Set(["codex"]), fallback)).toEqual(suggested);
+    expect(chooseImportedModel(suggested, new Set(["claudeAgent"]), fallback)).toEqual(fallback);
+    expect(chooseImportedModel(null, new Set(["codex"]), fallback)).toEqual(fallback);
+  });
+
+  it("botEffortPatch maps per provider", () => {
+    expect(botEffortPatch("claudeAgent", "high")).toEqual({ effort: "high" });
+    expect(botEffortPatch("codex", "high")).toEqual({ reasoningEffort: "high" });
+    expect(botEffortPatch("gemini", "low")).toEqual({ thinkingLevel: "low" });
+    expect(botEffortPatch("kimi", "high")).toEqual({});
+  });
+
+  it("validateBotDraft", () => {
+    expect(validateBotDraft({ name: "  ", soul: "" })).toEqual({ name: "required" });
+    expect(validateBotDraft({ name: "a".repeat(65), soul: "" })).toEqual({ name: "tooLong" });
+    expect(validateBotDraft({ name: "Scout", soul: "a".repeat(20_001) })).toEqual({
+      soul: "tooLong",
+    });
+    expect(validateBotDraft({ name: "Scout", soul: "ok" })).toEqual({});
+  });
+
+  it("duplicateDraft renames and keeps skills and AI", () => {
+    const original = bot("scout", projectA, "2026-11-01T00:00:00.000Z");
+    const draft = duplicateDraft(original, "My soul", "Scout copy");
+    expect(draft).toEqual({
+      name: "Scout copy",
+      description: original.description,
+      avatar: original.avatar,
+      soul: "My soul",
+      modelSelection: original.modelSelection,
+      computerUse: false,
+      skills: original.skills,
+      starters: original.starters,
+      presetId: "researcher",
+      importedFrom: null,
+    });
+  });
+});
