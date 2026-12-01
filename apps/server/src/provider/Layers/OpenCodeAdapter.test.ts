@@ -7,6 +7,7 @@ import { Effect, Fiber, Layer, Stream } from "effect";
 import { describe, it, expect } from "vitest";
 
 import { ServerConfig } from "../../config.ts";
+import { PluginsService } from "../../plugins/PluginsService.ts";
 import {
   type OpenCodeCliModelDescriptor,
   OpenCodeRuntimeError,
@@ -1993,6 +1994,59 @@ describe("OpenCodeAdapter runtime lifecycle", () => {
       },
     ]);
     expect(unregisterCalls).toEqual(["server-only-token"]);
+  });
+
+  it("asks for the chat's plugin session by thread and folder, and adds only what it gets", async () => {
+    const runtime = createMockOpenCodeRuntime();
+    const seen: unknown[] = [];
+    const released: string[] = [];
+    // PluginsService scopes the session to a bot's apps; OpenCode must name the chat so it can.
+    const plugins = Layer.succeed(PluginsService, {
+      registerSession: (session: { threadId?: ThreadId; cwd?: string }) =>
+        Effect.sync(() => {
+          seen.push(session);
+          return {
+            bearerToken: "plugin-token",
+            servers: [
+              {
+                name: "djl_deepwiki",
+                url: "http://127.0.0.1:1/mcp/deepwiki",
+                pluginId: "deepwiki",
+              },
+            ],
+          };
+        }),
+      unregisterSession: (token: string) => Effect.sync(() => void released.push(token)),
+    } as unknown as typeof PluginsService.Service);
+    const cwd = process.cwd();
+    const threadId = asThreadId("thread-bot-plugins");
+
+    await Effect.runPromise(
+      Effect.gen(function* () {
+        const adapter = yield* OpenCodeAdapter;
+        yield* adapter.startSession({
+          provider: "opencode",
+          threadId,
+          runtimeMode: "full-access",
+          cwd,
+        });
+        yield* adapter.stopSession(threadId);
+      }).pipe(
+        Effect.provide(
+          makeOpenCodeAdapterLive({ runtime: runtime.runtime }).pipe(
+            Layer.provideMerge(plugins),
+            Layer.provideMerge(
+              ServerConfig.layerTest(process.cwd(), { prefix: "opencode-plugins-test-" }),
+            ),
+            Layer.provideMerge(NodeServices.layer),
+          ),
+        ),
+      ),
+    );
+
+    expect(seen).toEqual([{ threadId, cwd }]);
+    expect(runtime.mcpAddCalls.map((call) => call.name)).toEqual(["djl_deepwiki"]);
+    expect(released).toEqual(["plugin-token"]);
   });
 
   it("keeps Computer calls alive through task approval at startup and turn refresh", async () => {

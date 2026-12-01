@@ -1,37 +1,31 @@
 // FILE: BotSessionPolicy.ts
-// Purpose: Which plugin apps a native chat may use when it runs in a DJL Bot's home. A bot can
-//          allow every app (null) or only the plugin ids it lists.
+// Purpose: Which plugin apps a chat may use when it belongs to a DJL Bot. A bot can allow every
+//          app (null) or only the plugin ids it lists. PluginsService applies it to every
+//          session it registers, so each harness gets the same answer.
 // Layer: Server bots service tag
 
+import type { ThreadId } from "@djl/contracts";
 import { ServiceMap } from "effect";
 import type { Effect } from "effect";
 
-import type { PluginGatewaySession } from "../../plugins/PluginGateway";
+/** What a harness knows about the chat it is starting. */
+export interface BotSessionIdentity {
+  readonly threadId?: ThreadId | undefined;
+  readonly cwd?: string | undefined;
+}
 
 export interface BotSessionPolicyShape {
   /**
-   * The plugin ids allowed for a chat whose working folder is `cwd`. Null means no filter: the
-   * folder is not a bot home, or the bot allows all apps. Never fails: a bot whose settings cannot
-   * be read gets no apps.
+   * The plugin ids allowed for a chat. A thread in a bot's project uses that bot's list,
+   * whatever its folder; otherwise a folder inside a bot's home does. Null means no filter: the
+   * chat is not a bot's, or the bot allows all apps. Never fails: when the bot cannot be read the
+   * chat gets no apps.
    */
-  readonly appIdsForCwd: (cwd: string | undefined) => Effect.Effect<ReadonlyArray<string> | null>;
+  readonly appIdsForSession: (
+    session: BotSessionIdentity,
+  ) => Effect.Effect<ReadonlyArray<string> | null>;
 }
 
 export class BotSessionPolicy extends ServiceMap.Service<BotSessionPolicy, BotSessionPolicyShape>()(
   "djl/bots/Services/BotSessionPolicy",
 ) {}
-
-/** Keeps the servers whose plugin is allowed; ids that match no server are ignored. */
-export const filterPluginSession = (
-  session: PluginGatewaySession,
-  allowed: ReadonlyArray<string> | null,
-): PluginGatewaySession => {
-  if (allowed === null) return session;
-  const ids = new Set(allowed);
-  return {
-    ...session,
-    servers: session.servers.filter(
-      (server) => server.pluginId !== undefined && ids.has(server.pluginId),
-    ),
-  };
-};

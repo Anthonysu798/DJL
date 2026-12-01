@@ -32,7 +32,8 @@ const BotDbRow = Schema.Struct({
   hidden: Schema.Number,
   permission: BotPermission,
   // App ids and voice are raw JSON, decoded leniently in toBot so a bad app list or voice never
-  // hides the bot. Permission above stays strict: a bad value must never become "auto".
+  // hides the bot. A bad app list reads as no apps, never all of them. Permission above stays
+  // strict: a bad value must never become "auto".
   appIds: Schema.NullOr(Schema.String),
   voice: Schema.String,
   serverId: Schema.NullOr(Schema.String),
@@ -51,7 +52,7 @@ const toBot = (row: BotDbRow) =>
     computerUse: row.computerUse === 1,
     pinned: row.pinned === 1,
     hidden: row.hidden === 1,
-    appIds: row.appIds === null ? null : Option.getOrNull(decodeAppIds(row.appIds)),
+    appIds: row.appIds === null ? null : Option.getOrElse(decodeAppIds(row.appIds), () => []),
     voice: Option.getOrElse(decodeVoice(row.voice), () => BOT_VOICE_DEFAULT),
   }).pipe(Effect.mapError(toPersistenceDecodeError("BotRepository.rowToDomain")));
 
@@ -153,6 +154,12 @@ const makeBotRepository = Effect.gen(function* () {
     execute: ({ id }) => sql`SELECT ${columns} FROM bots WHERE bot_id = ${id}`,
   });
 
+  const selectByProjectId = SqlSchema.findOneOption({
+    Request: Schema.Struct({ projectId: Schema.String }),
+    Result: BotDbRow,
+    execute: ({ projectId }) => sql`SELECT ${columns} FROM bots WHERE project_id = ${projectId}`,
+  });
+
   const deleteRow = SqlSchema.void({
     Request: Schema.Struct({ id: BotId }),
     execute: ({ id }) => sql`DELETE FROM bots WHERE bot_id = ${id}`,
@@ -175,13 +182,24 @@ const makeBotRepository = Effect.gen(function* () {
       ),
     );
 
+  const getByProjectId: BotRepositoryShape["getByProjectId"] = (projectId) =>
+    selectByProjectId({ projectId }).pipe(
+      Effect.mapError(toPersistenceSqlError("BotRepository.getByProjectId:query")),
+      Effect.flatMap((rowOption) =>
+        Option.match(rowOption, {
+          onNone: () => Effect.succeed(Option.none()),
+          onSome: (row) => toBot(row).pipe(Effect.map(Option.some)),
+        }),
+      ),
+    );
+
   const upsert: BotRepositoryShape["upsert"] = (bot) =>
     upsertRow(toRow(bot)).pipe(Effect.mapError(toPersistenceSqlError("BotRepository.upsert")));
 
   const remove: BotRepositoryShape["remove"] = (id) =>
     deleteRow({ id }).pipe(Effect.mapError(toPersistenceSqlError("BotRepository.remove")));
 
-  return { list, get, upsert, remove } satisfies BotRepositoryShape;
+  return { list, get, getByProjectId, upsert, remove } satisfies BotRepositoryShape;
 });
 
 export const BotRepositoryLive = Layer.effect(BotRepository, makeBotRepository);

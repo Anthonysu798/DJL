@@ -189,7 +189,9 @@ describe("BotRepository", () => {
     expect(Option.getOrThrow(found.outOfRange).voice).toEqual(scout.voice);
   });
 
-  it("malformed app_ids_json reads as all apps", async () => {
+  it("malformed app_ids_json reads as no apps", async () => {
+    // Fail closed: a list DJL cannot read must never widen to all apps.
+    const tooMany = JSON.stringify(Array.from({ length: 65 }, (_, i) => `app-${i}`));
     const found = await run(
       Effect.gen(function* () {
         const sql = yield* SqlClient.SqlClient;
@@ -199,10 +201,28 @@ describe("BotRepository", () => {
         const broken = yield* repo.get(scout.id);
         yield* sql`UPDATE bots SET app_ids_json = '[1, 2]' WHERE bot_id = ${scout.id}`;
         const wrongShape = yield* repo.get(scout.id);
-        return { broken, wrongShape };
+        yield* sql`UPDATE bots SET app_ids_json = ${tooMany} WHERE bot_id = ${scout.id}`;
+        const overLimit = yield* repo.get(scout.id);
+        return { broken, wrongShape, overLimit };
       }),
     );
-    expect(Option.getOrThrow(found.broken).appIds).toBeNull();
-    expect(Option.getOrThrow(found.wrongShape).appIds).toBeNull();
+    expect(Option.getOrThrow(found.broken).appIds).toEqual([]);
+    expect(Option.getOrThrow(found.wrongShape).appIds).toEqual([]);
+    expect(Option.getOrThrow(found.overLimit).appIds).toEqual([]);
+  });
+
+  it("finds a bot by its project", async () => {
+    const found = await run(
+      Effect.gen(function* () {
+        const repo = yield* BotRepository;
+        yield* repo.upsert(scout);
+        return {
+          hit: yield* repo.getByProjectId(scout.projectId),
+          miss: yield* repo.getByProjectId(ProjectId.makeUnsafe("project-other")),
+        };
+      }),
+    );
+    expect(Option.getOrThrow(found.hit).id).toBe(scout.id);
+    expect(Option.isNone(found.miss)).toBe(true);
   });
 });
