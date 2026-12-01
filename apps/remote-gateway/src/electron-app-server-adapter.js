@@ -856,7 +856,7 @@ function createElectronAppServerTransport({
       announceExisting: true,
       snapshotSequence: afterThread.snapshotSequence,
     });
-    return { thread: appServerThread(thread, afterThread, botChat?.botId), runtimeMode };
+    return { thread: appServerThread(thread, afterThread, botChat), runtimeMode };
   }
 
   async function startTurn(params, mutation) {
@@ -1360,7 +1360,7 @@ function shouldPreferThreadSnapshot(candidate, previous) {
   return (candidate.messages || []).length >= (previous.messages || []).length;
 }
 
-// `botIdsByProject` maps a bot's project id to the bot's id, so its chats are tagged as bot chats.
+// `botIdsByProject` maps a bot's project id to `{ botId, botName }`, so its chats are tagged as bot chats.
 function listThreads(snapshot, params = {}, botIdsByProject = new Map()) {
   const limit = Number.isFinite(Number(params.limit))
     ? Math.max(0, Number(params.limit))
@@ -1394,7 +1394,10 @@ function listTurns(snapshot, threadId, params = {}) {
   return { data: ordered.slice(0, limit), nextCursor: null, hasMore: false };
 }
 
-function appServerThread(thread, snapshot, botId = null) {
+// `bot` is `{ botId, botName }` for a bot's chat: the phone names the chat after the bot, not its
+// hidden home folder.
+function appServerThread(thread, snapshot, bot = null) {
+  const botId = bot?.botId ?? null;
   const project = (snapshot?.projects || []).find((entry) => entry.id === thread.projectId);
   const latestMessage = (thread.messages || []).at(-1);
   return {
@@ -1413,6 +1416,7 @@ function appServerThread(thread, snapshot, botId = null) {
         ? "studio"
         : "project",
     ...(botId ? { botId } : {}),
+    ...(botId && stringValue(bot.botName) ? { botName: bot.botName } : {}),
     reasoningEffort:
       stringValue(
         thread.modelSelection?.options?.[effortKeyFor(thread.modelSelection?.provider)],
@@ -1421,9 +1425,9 @@ function appServerThread(thread, snapshot, botId = null) {
   };
 }
 
-function appServerThreadWithHistory(thread, snapshot, botId = null) {
+function appServerThreadWithHistory(thread, snapshot, bot = null) {
   return {
-    ...appServerThread(thread, snapshot, botId),
+    ...appServerThread(thread, snapshot, bot),
     turns: appServerTurns(thread),
   };
 }

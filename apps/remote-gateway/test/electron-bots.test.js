@@ -206,9 +206,12 @@ test("tags bot threads", async () => {
   const byId = new Map(response.result.data.map((entry) => [entry.id, entry]));
   assert.equal(byId.get("idle-new").djlScope, "bot");
   assert.equal(byId.get("idle-new").botId, "idle");
+  // The phone names a bot chat after the bot, not its hidden home folder.
+  assert.equal(byId.get("idle-new").botName, "Bot idle");
   assert.equal(byId.get("busy-1").botId, "busy");
   assert.equal(byId.get("plain-1").djlScope, "project");
   assert.equal(byId.get("plain-1").botId, undefined);
+  assert.equal(byId.get("plain-1").botName, undefined);
   assert.equal(fake.backendCalls("bots.list").length, 1);
   // Asked again on the next list, so a bot made in between is tagged too.
   await fake.call("thread/list", {});
@@ -269,6 +272,7 @@ test("a new chat started in a bot's home (New chat, /clear) is the bot's chat", 
     assert.equal(response.result.runtimeMode, "approval-required");
     assert.equal(response.result.thread.djlScope, "bot");
     assert.equal(response.result.thread.botId, "asker");
+    assert.equal(response.result.thread.botName, "Bot asker");
   } finally {
     PROJECTS.pop();
   }
@@ -279,6 +283,7 @@ test("reading a bot chat tags it as the bot's", async () => {
   const response = await fake.call("thread/read", { threadId: "idle-new" });
   assert.equal(response.result.thread.djlScope, "bot");
   assert.equal(response.result.thread.botId, "idle");
+  assert.equal(response.result.thread.botName, "Bot idle");
   const plain = await fake.call("thread/read", { threadId: "plain-1" });
   assert.equal(plain.result.thread.djlScope, "project");
   assert.equal(plain.result.thread.botId, undefined);

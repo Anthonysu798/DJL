@@ -23,6 +23,9 @@ String? desktopConversationFolder(
   RemoteJson? thread, {
   List<String> projectlessRoots = const [],
 }) {
+  // A bot's home is a hidden folder named by its id: name the chat after the bot.
+  final botName = thread?['botName'];
+  if (botName is String && botName.trim().isNotEmpty) return botName.trim();
   final path = desktopConversationPath(thread?['cwd']);
   if (path == null || thread?['djlScope'] == 'studio') return null;
   if (thread?['djlScope'] != 'project') {

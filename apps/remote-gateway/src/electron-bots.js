@@ -21,7 +21,7 @@ function createElectronBots({ request, readThreads, dispatchCommand, now }) {
   // read only loses the tags: the chat list itself must still load.
   async function botIdsByProject() {
     const bots = await listBots().catch(() => []);
-    return new Map(bots.map((bot) => [bot.projectId, bot.id]));
+    return new Map(bots.map((bot) => [bot.projectId, { botId: bot.id, botName: bot.name }]));
   }
 
   // A chat started in a bot's home (the phone's New chat or /clear in a bot chat) is that bot's:
@@ -31,6 +31,7 @@ function createElectronBots({ request, readThreads, dispatchCommand, now }) {
     if (!bot) return null;
     return {
       botId: bot.id,
+      botName: bot.name,
       modelSelection: bot.modelSelection,
       runtimeMode: RUNTIME_MODE_BY_PERMISSION[bot.permission] || "full-access",
     };
