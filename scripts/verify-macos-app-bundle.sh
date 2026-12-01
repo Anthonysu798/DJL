@@ -70,12 +70,12 @@ grep -Eq "\"version\"[[:space:]]*:[[:space:]]*\"${expected_onnx//./\\.}\"" "$onn
 }
 
 # The build removes what this target never loads (scripts/lib/desktop-stage-native-dependencies.ts):
-# the Claude Agent SDK's own claude binary, the browser build of ONNX Runtime, and onnxruntime-node
-# binaries for other platforms. Any of them coming back means the prune stopped working. `find`
-# sees only unpacked files (native binaries live in app.asar.unpacked); the build's stage
-# verification already rejects the same paths before anything is packed into app.asar.
+# the Claude Agent SDK's own claude binary and onnxruntime-node binaries for other platforms. Either
+# coming back means the prune stopped working. `find` sees only unpacked files, where native binaries
+# live. onnxruntime-web stays as a manifest-only stub inside app.asar (electron-builder requires the
+# dependency to exist); the build's stage verification checks that before anything is packed.
 unused="$(
-  find "$app" -type d \( -name 'claude-agent-sdk-*' -o -name 'onnxruntime-web' \) -prune -print
+  find "$app" -type d -name 'claude-agent-sdk-*' -prune -print
   find "$app" -type d -path '*/onnxruntime-node/bin/napi-v*/*/*' -prune \
     ! -path "*/onnxruntime-node/bin/napi-v*/darwin/$arch" -print
 )"

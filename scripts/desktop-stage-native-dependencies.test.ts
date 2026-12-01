@@ -1,4 +1,13 @@
-import { chmodSync, existsSync, mkdtempSync, mkdirSync, statSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdtempSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -231,6 +240,7 @@ function writeUnusedRuntimeFiles(stageAppDir: string, onnxSlices: ReadonlyArray<
     Buffer.alloc(1024),
   );
   writePackage(stageAppDir, "onnxruntime-web", { os: "any", cpu: "any" });
+  writeFileSync(join(stageAppDir, "node_modules/onnxruntime-web/ort.wasm"), Buffer.alloc(4096));
   for (const slice of onnxSlices) {
     const directory = join(stageAppDir, "node_modules/onnxruntime-node/bin/napi-v6", slice);
     mkdirSync(directory, { recursive: true });
@@ -334,5 +344,49 @@ describe("pruneDesktopStageUnusedPaths", () => {
     expect(() =>
       verifyDesktopStageNativeDependencies({ stageAppDir, platform: "mac", arch: "arm64" }),
     ).toThrow(/claude-agent-sdk-darwin-arm64 must not be packaged/);
+  });
+});
+
+describe("onnxruntime-web stub", () => {
+  // @huggingface/transformers lists onnxruntime-web as a regular dependency, and
+  // electron-builder refuses to package when a regular dependency is missing.
+  it("replaces onnxruntime-web with a manifest-only stub that keeps its name and version", () => {
+    const stageAppDir = mkdtempSync(join(tmpdir(), "djl-native-stage-"));
+    writeUnusedRuntimeFiles(stageAppDir, ["darwin/arm64"]);
+    writeFileSync(
+      join(stageAppDir, "node_modules/onnxruntime-web/package.json"),
+      JSON.stringify({
+        name: "onnxruntime-web",
+        version: "1.26.0-dev.20260416-b7804b056c",
+        main: "dist/ort.node.min.js",
+        dependencies: { protobufjs: "^7.2.4" },
+      }),
+    );
+
+    pruneDesktopStageUnusedPaths({ stageAppDir, platform: "mac", arch: "arm64" });
+
+    const stubDir = join(stageAppDir, "node_modules/onnxruntime-web");
+    expect(readdirSync(stubDir)).toEqual(["package.json"]);
+    const manifest = JSON.parse(readFileSync(join(stubDir, "package.json"), "utf8"));
+    expect(manifest.name).toBe("onnxruntime-web");
+    expect(manifest.version).toBe("1.26.0-dev.20260416-b7804b056c");
+    expect(manifest.dependencies).toBeUndefined();
+    expect(manifest.main).toBeUndefined();
+  });
+
+  it("does not list a stubbed onnxruntime-web, so verification passes after the prune", () => {
+    const stageAppDir = mkdtempSync(join(tmpdir(), "djl-native-stage-"));
+    writeRequiredPackages(stageAppDir, { platform: "mac", arch: "arm64" });
+    writePackage(stageAppDir, "onnxruntime-web", { os: "any", cpu: "any" });
+    writeFileSync(join(stageAppDir, "node_modules/onnxruntime-web/ort.wasm"), Buffer.alloc(16));
+
+    pruneDesktopStageUnusedPaths({ stageAppDir, platform: "mac", arch: "arm64" });
+
+    expect(listDesktopStageUnusedPaths({ stageAppDir, platform: "mac", arch: "arm64" })).toEqual(
+      [],
+    );
+    expect(() =>
+      verifyDesktopStageNativeDependencies({ stageAppDir, platform: "mac", arch: "arm64" }),
+    ).not.toThrow();
   });
 });

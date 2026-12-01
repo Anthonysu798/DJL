@@ -2,10 +2,12 @@ import {
   chmodSync,
   existsSync,
   lstatSync,
-  readdirSync,
+  mkdirSync,
   readFileSync,
+  readdirSync,
   rmSync,
   statSync,
+  writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
 
@@ -128,7 +130,7 @@ export function listDesktopStageUnusedPaths(
   }
 
   const onnxWeb = join(nodeModules, "onnxruntime-web");
-  if (existsSync(onnxWeb)) unused.push(onnxWeb);
+  if (existsSync(onnxWeb) && !isManifestOnlyStub(onnxWeb)) unused.push(onnxWeb);
 
   const onnxBin = join(nodeModules, "onnxruntime-node", "bin");
   for (const napi of listDirectories(onnxBin)) {
@@ -142,16 +144,52 @@ export function listDesktopStageUnusedPaths(
   return unused;
 }
 
-/** Deletes everything `listDesktopStageUnusedPaths` returns. */
+/**
+ * Deletes everything `listDesktopStageUnusedPaths` returns. onnxruntime-web becomes a stub holding
+ * only its name and version: @huggingface/transformers lists it as a regular dependency, and
+ * electron-builder refuses to package an app whose regular dependency is missing.
+ */
 export function pruneDesktopStageUnusedPaths(
   input: DesktopStageTarget & { readonly stageAppDir: string },
 ): { readonly removedBytes: number } {
+  const onnxWeb = join(input.stageAppDir, "node_modules", "onnxruntime-web");
   let removedBytes = 0;
   for (const path of listDesktopStageUnusedPaths(input)) {
     removedBytes += measureBytes(path);
+    const stub = path === onnxWeb ? readStubManifest(path) : null;
     rmSync(path, { recursive: true, force: true });
+    if (stub) {
+      mkdirSync(path, { recursive: true });
+      writeFileSync(join(path, "package.json"), `${JSON.stringify(stub, null, 2)}\n`);
+    }
   }
   return { removedBytes };
+}
+
+function readStubManifest(packageDir: string): {
+  name: string;
+  version: string;
+  description: string;
+} {
+  const manifest = JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8")) as {
+    readonly name: string;
+    readonly version: string;
+  };
+  return {
+    name: manifest.name,
+    version: manifest.version,
+    description: "Emptied by the DJL desktop build: nothing in the packaged app loads it.",
+  };
+}
+
+function isManifestOnlyStub(packageDir: string): boolean {
+  const entries = readdirSync(packageDir);
+  if (entries.length !== 1 || entries[0] !== "package.json") return false;
+  const manifest = JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8")) as {
+    readonly dependencies?: unknown;
+    readonly main?: unknown;
+  };
+  return manifest.dependencies === undefined && manifest.main === undefined;
 }
 
 function listDirectories(path: string): ReadonlyArray<string> {
