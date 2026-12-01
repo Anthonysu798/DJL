@@ -21,7 +21,15 @@ describe("RIGHT_DOCK_PANE_KINDS (single source of truth)", () => {
       "terminal",
       "sidechat",
       "git",
+      "bot",
     ]);
+  });
+
+  it('"bot" is a singleton pane kind', () => {
+    expect(SINGLETON_PANE_KINDS.has("bot")).toBe(true);
+    const once = openPaneInState(createDefaultRightDockState(), { paneId: "a", kind: "bot" });
+    const twice = openPaneInState(once, { paneId: "b", kind: "bot" });
+    expect(twice.panes.map((pane) => pane.id)).toEqual(["a"]);
   });
 
   it("derives singletons as every kind except the multi-instance ones", () => {

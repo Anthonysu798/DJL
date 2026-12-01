@@ -5,6 +5,7 @@ import type { SidebarThreadSummary, ThreadSession } from "../types";
 import {
   type BotPresence,
   botPresenceLabelKey,
+  botStatusDotColor,
   describeBotStatus,
   deriveBotPresence,
 } from "./botPresence";
@@ -224,5 +225,14 @@ describe("describeBotStatus", () => {
         summary({ session: session(), latestTurn: runningTurn, hasLiveTailWork: true }),
       ),
     ).toMatchObject({ presence: "working", live: true, statusKey: "bots.presence.working" });
+  });
+});
+
+describe("botStatusDotColor", () => {
+  const color = "#2563EB";
+  it("blocked is red, waiting is amber, anything else live is the bot color", () => {
+    expect(botStatusDotColor("blocked", color)).toBe("var(--destructive)");
+    expect(botStatusDotColor("waiting", color)).toBe("var(--warning)");
+    expect(botStatusDotColor("working", color)).toBe(color);
   });
 });

@@ -1061,7 +1061,8 @@
         "git": "Git",
         "panel": "面板",
         "side": "Side",
-        "terminal": "终端"
+        "terminal": "终端",
+        "bot": "详情"
       },
       "sleepingTerminal": "终端正在休眠，即将恢复。"
     },
@@ -5559,7 +5560,32 @@
         "createFirst": "创建你的第一个机器人"
       },
       "header": {
-        "changeAi": "更换 AI"
+        "changeAi": "更换 AI",
+        "aiPill": "AI"
+      },
+      "details": {
+        "title": "详情",
+        "soulEmpty": "还没有灵魂。打开来写一个。",
+        "memoryEmpty": "还没有记住任何内容。",
+        "askBeforeActing": "执行前先询问",
+        "askBeforeActingHint": "{{name}} 在修改文件或运行命令前会先问你。对新聊天生效。",
+        "runsOn": "运行于",
+        "thisComputer": "这台电脑",
+        "off": "关闭",
+        "runsOnServerHint": "{{name}} 在这台服务器上运行命令。它自己的文件仍留在这台电脑上。",
+        "runsOnOffHint": "{{name}} 不能查看你的屏幕，也不能使用你的应用。",
+        "apps": "应用",
+        "allApps": "我的所有应用",
+        "noApps": "在插件中打开应用后，就能在这里选择。",
+        "voice": "语音",
+        "readAloud": "朗读回复",
+        "speed": "语速",
+        "routines": "例行任务",
+        "library": "文件库",
+        "libraryEmpty": "{{name}} 生成的文件会显示在这里。",
+        "libraryFailed": "无法列出文件。请重试。",
+        "openFile": "打开 {{name}}",
+        "showInFolder": "在文件夹中显示 {{name}}"
       }
     }
   },

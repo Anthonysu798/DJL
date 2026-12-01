@@ -1061,7 +1061,8 @@
         "git": "Git",
         "panel": "Panel",
         "side": "Side",
-        "terminal": "Terminal"
+        "terminal": "Terminal",
+        "bot": "Details"
       },
       "sleepingTerminal": "Terminal is sleeping. Restoring shortly."
     },
@@ -5559,7 +5560,32 @@
         "createFirst": "Create your first bot"
       },
       "header": {
-        "changeAi": "Change AI"
+        "changeAi": "Change AI",
+        "aiPill": "AI"
+      },
+      "details": {
+        "title": "Details",
+        "soulEmpty": "No soul yet. Open to write one.",
+        "memoryEmpty": "Nothing learned yet.",
+        "askBeforeActing": "Ask before acting",
+        "askBeforeActingHint": "{{name}} asks you before it changes files or runs commands. Applies to new chats.",
+        "runsOn": "Runs on",
+        "thisComputer": "This computer",
+        "off": "Off",
+        "runsOnServerHint": "{{name}} runs commands on this server. Its own files stay on this computer.",
+        "runsOnOffHint": "{{name}} can’t see your screen or use your apps.",
+        "apps": "Apps",
+        "allApps": "All my apps",
+        "noApps": "Turn on apps in Plugins to choose them here.",
+        "voice": "Voice",
+        "readAloud": "Read replies aloud",
+        "speed": "Speed",
+        "routines": "Routines",
+        "library": "Library",
+        "libraryEmpty": "Files {{name}} makes show up here.",
+        "libraryFailed": "Couldn’t list the files. Try again.",
+        "openFile": "Open {{name}}",
+        "showInFolder": "Show {{name}} in folder"
       }
     }
   },

@@ -42,6 +42,7 @@ const ENGLISH_EQUAL_INVARIANTS = new Map<string, string>([
   ["settings.servers.form.keyPathPlaceholder", "~/.ssh/id_ed25519"],
   ["shell.pluginLibrary.mcpProvider", "{{plugin}} · MCP"],
   ["shell.bots.importDialog.linkPlaceholder", "https://…"],
+  ["shell.bots.header.aiPill", "AI"],
 ]);
 
 function collectLeaves(value: unknown, path: readonly string[] = []): Map<string, unknown> {
@@ -147,7 +148,8 @@ describe("secondary locale catalog translations", () => {
           ? [
               "computer.actionPayloadTarget",
               "computer.actionTarget",
-              // "Bots" is the everyday Spanish word too.
+              // "Bots" and "Apps" are the everyday Spanish words too.
+              "shell.bots.details.apps",
               "shell.bots.title",
               "workspace.agents.error",
               "workspace.agents.shell",
@@ -162,6 +164,8 @@ describe("secondary locale catalog translations", () => {
                 "settings.computerUse.events.action",
                 "settings.localModels.setup.useCases.document",
                 "settings.subscriptions.international",
+                "shell.bots.details.apps",
+                "shell.bots.details.routines",
                 "shell.bots.title",
                 "shell.pluginLibrary.version",
                 "workspace.agents.shell",

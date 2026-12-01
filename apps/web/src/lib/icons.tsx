@@ -233,6 +233,7 @@ export const SidebarHiddenRightWideIcon = centralIconWrapper("sidebar-hidden-rig
 export const PanelLeftCloseIcon = SidebarHiddenLeftWideIcon;
 export const PanelLeftIcon = centralIconWrapper("sidebar-simple-left-wide");
 export const PanelRightCloseIcon = SidebarHiddenRightWideIcon;
+export const PanelRightIcon: LucideIcon = centralIconWrapper("sidebar-simple-right-wide");
 export const WindowIcon: LucideIcon = centralIconWrapper("window");
 export const LayoutSidebarIcon: LucideIcon = centralIconWrapper("layout-sidebar");
 export const PencilIcon: LucideIcon = centralIconWrapper("pencil");

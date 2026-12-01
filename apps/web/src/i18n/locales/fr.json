@@ -1061,7 +1061,8 @@
         "git": "Git",
         "panel": "Groupe",
         "side": "Side",
-        "terminal": "Console"
+        "terminal": "Console",
+        "bot": "Détails"
       },
       "sleepingTerminal": "Le terminal est en veille. Restauration imminente."
     },
@@ -5559,7 +5560,32 @@
         "createFirst": "Créez votre premier bot"
       },
       "header": {
-        "changeAi": "Changer d’IA"
+        "changeAi": "Changer d’IA",
+        "aiPill": "AI"
+      },
+      "details": {
+        "title": "Détails",
+        "soulEmpty": "Pas encore d’âme. Ouvrez pour en écrire une.",
+        "memoryEmpty": "Rien d’appris pour l’instant.",
+        "askBeforeActing": "Demander avant d’agir",
+        "askBeforeActingHint": "{{name}} vous demande avant de modifier des fichiers ou d’exécuter des commandes. S’applique aux nouveaux chats.",
+        "runsOn": "S’exécute sur",
+        "thisComputer": "Cet ordinateur",
+        "off": "Désactivé",
+        "runsOnServerHint": "{{name}} exécute les commandes sur ce serveur. Ses propres fichiers restent sur cet ordinateur.",
+        "runsOnOffHint": "{{name}} ne peut ni voir votre écran ni utiliser vos apps.",
+        "apps": "Apps",
+        "allApps": "Toutes mes apps",
+        "noApps": "Activez des apps dans Plugins pour les choisir ici.",
+        "voice": "Voix",
+        "readAloud": "Lire les réponses à voix haute",
+        "speed": "Vitesse",
+        "routines": "Routines",
+        "library": "Bibliothèque",
+        "libraryEmpty": "Les fichiers que crée {{name}} apparaissent ici.",
+        "libraryFailed": "Impossible d’afficher les fichiers. Réessayez.",
+        "openFile": "Ouvrir {{name}}",
+        "showInFolder": "Afficher {{name}} dans le dossier"
       }
     }
   },

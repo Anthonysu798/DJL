@@ -1,6 +1,7 @@
 // FILE: ChatHeaderBotPersona.tsx
 // Purpose: In a DJL Bot's chat header (spec D5): on the left, the bot's living avatar, name and
-//          label (opens its settings); on the right, New chat, the AI pill and Call.
+//          label (opens its details pane); on the right, New chat, the AI pill, Call and the
+//          Details toggle.
 // Layer: Chat presentation
 
 import type { BotAvatar, ThreadId } from "@djl/contracts";
@@ -11,7 +12,7 @@ import { useBotCallStore } from "~/bots/botCallStore";
 import type { BotPresence } from "~/bots/botPresence";
 import { BotPresenceAvatar } from "~/components/bots/BotPresenceAvatar";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
-import { NewThreadIcon, PhoneIcon } from "~/lib/icons";
+import { NewThreadIcon, PanelRightIcon, PhoneIcon } from "~/lib/icons";
 
 import { ChatHeaderButton, ChatHeaderIconButton } from "./chatHeaderControls";
 
@@ -20,15 +21,15 @@ export function ChatHeaderBotPersona(props: {
   readonly avatar: BotAvatar;
   readonly description: string;
   readonly presence: BotPresence;
-  readonly onOpenSettings: () => void;
+  readonly onOpenDetails: () => void;
 }) {
   const { t } = useTranslation("shell");
   return (
     <button
       type="button"
       aria-label={props.name}
-      title={t("bots.settings")}
-      onClick={props.onOpenSettings}
+      title={t("bots.details.title")}
+      onClick={props.onOpenDetails}
       className="flex min-w-0 shrink items-center gap-2 rounded-lg py-0.5 pr-1.5 pl-0.5 transition-colors [-webkit-app-region:no-drag] hover:bg-[var(--color-background-button-secondary-hover)] motion-reduce:transition-none"
     >
       {/* The avatar's own title carries the status, so hovering it says what the bot is doing. */}
@@ -62,6 +63,9 @@ export function ChatHeaderBotActions(props: {
   readonly canCall: boolean;
   readonly onNewChat: () => void;
   readonly onOpenAi: () => void;
+  /** The details pane is the dock's visible pane. */
+  readonly detailsOpen: boolean;
+  readonly onToggleDetails: () => void;
 }) {
   const { t } = useTranslation("shell");
   const { threadId } = props;
@@ -74,7 +78,7 @@ export function ChatHeaderBotActions(props: {
       </WithTooltip>
       <WithTooltip label={t("bots.header.changeAi")}>
         <ChatHeaderButton type="button" className="max-w-48 gap-1.5" onClick={props.onOpenAi}>
-          <span className="font-medium text-muted-foreground">{t("bots.form.ai")}</span>
+          <span className="font-medium text-muted-foreground">{t("bots.header.aiPill")}</span>
           <span className="min-w-0 truncate font-normal">{props.modelLabel}</span>
         </ChatHeaderButton>
       </WithTooltip>
@@ -89,6 +93,17 @@ export function ChatHeaderBotActions(props: {
           </ChatHeaderIconButton>
         </WithTooltip>
       ) : null}
+      <WithTooltip label={t("bots.details.title")}>
+        <ChatHeaderIconButton
+          type="button"
+          label={t("bots.details.title")}
+          aria-pressed={props.detailsOpen}
+          {...(props.detailsOpen ? { "data-pressed": "" } : {})}
+          onClick={props.onToggleDetails}
+        >
+          <PanelRightIcon className="size-3.5" />
+        </ChatHeaderIconButton>
+      </WithTooltip>
     </div>
   );
 }

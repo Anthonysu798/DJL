@@ -1061,7 +1061,8 @@
         "git": "Git",
         "panel": "面板",
         "side": "Side",
-        "terminal": "終端"
+        "terminal": "終端",
+        "bot": "詳情"
       },
       "sleepingTerminal": "終端機正在休眠，即將恢復。"
     },
@@ -5559,7 +5560,32 @@
         "createFirst": "建立你的第一個機器人"
       },
       "header": {
-        "changeAi": "更換 AI"
+        "changeAi": "更換 AI",
+        "aiPill": "AI"
+      },
+      "details": {
+        "title": "詳情",
+        "soulEmpty": "還沒有靈魂。打開來寫一個。",
+        "memoryEmpty": "還沒有記住任何內容。",
+        "askBeforeActing": "執行前先詢問",
+        "askBeforeActingHint": "{{name}} 在修改檔案或執行指令前會先問你。對新聊天生效。",
+        "runsOn": "執行於",
+        "thisComputer": "這台電腦",
+        "off": "關閉",
+        "runsOnServerHint": "{{name}} 在這台伺服器上執行指令。它自己的檔案仍留在這台電腦上。",
+        "runsOnOffHint": "{{name}} 不能查看你的螢幕，也不能使用你的應用程式。",
+        "apps": "應用程式",
+        "allApps": "我的所有應用程式",
+        "noApps": "在外掛程式中開啟應用程式後，就能在這裡選擇。",
+        "voice": "語音",
+        "readAloud": "朗讀回覆",
+        "speed": "語速",
+        "routines": "例行任務",
+        "library": "檔案庫",
+        "libraryEmpty": "{{name}} 產生的檔案會顯示在這裡。",
+        "libraryFailed": "無法列出檔案。請再試一次。",
+        "openFile": "開啟 {{name}}",
+        "showInFolder": "在資料夾中顯示 {{name}}"
       }
     }
   },

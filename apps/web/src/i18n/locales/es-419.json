@@ -1061,7 +1061,8 @@
         "git": "Git",
         "panel": "panel",
         "side": "Side",
-        "terminal": "terminales"
+        "terminal": "terminales",
+        "bot": "Detalles"
       },
       "sleepingTerminal": "La terminal está inactiva. Se restaurará en breve."
     },
@@ -5559,7 +5560,32 @@
         "createFirst": "Crea tu primer bot"
       },
       "header": {
-        "changeAi": "Cambiar IA"
+        "changeAi": "Cambiar IA",
+        "aiPill": "AI"
+      },
+      "details": {
+        "title": "Detalles",
+        "soulEmpty": "Aún no tiene alma. Ábrela para escribirla.",
+        "memoryEmpty": "Todavía no ha aprendido nada.",
+        "askBeforeActing": "Preguntar antes de actuar",
+        "askBeforeActingHint": "{{name}} te pregunta antes de cambiar archivos o ejecutar comandos. Se aplica a los chats nuevos.",
+        "runsOn": "Se ejecuta en",
+        "thisComputer": "Esta computadora",
+        "off": "Desactivado",
+        "runsOnServerHint": "{{name}} ejecuta comandos en este servidor. Sus propios archivos se quedan en esta computadora.",
+        "runsOnOffHint": "{{name}} no puede ver tu pantalla ni usar tus apps.",
+        "apps": "Apps",
+        "allApps": "Todas mis apps",
+        "noApps": "Activa apps en Plugins para elegirlas aquí.",
+        "voice": "Voz",
+        "readAloud": "Leer las respuestas en voz alta",
+        "speed": "Velocidad",
+        "routines": "Rutinas",
+        "library": "Biblioteca",
+        "libraryEmpty": "Aquí aparecen los archivos que crea {{name}}.",
+        "libraryFailed": "No se pudieron mostrar los archivos. Inténtalo de nuevo.",
+        "openFile": "Abrir {{name}}",
+        "showInFolder": "Mostrar {{name}} en la carpeta"
       }
     }
   },

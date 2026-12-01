@@ -12,6 +12,7 @@ import {
   orderBotsByActivity,
   orderRoster,
   pickLatestBotThread,
+  pickLatestBotThreadOf,
   resolveBotSkillNames,
   starterSkillRef,
   validateBotDraft,
@@ -72,6 +73,8 @@ describe("bot logic", () => {
     ];
     expect(pickLatestBotThread(threads, projectA)).toBe("new");
     expect(pickLatestBotThread([], projectA)).toBeNull();
+    // The summary itself comes back, so callers need no second scan to find it.
+    expect(pickLatestBotThreadOf(threads, projectA)).toBe(threads[3]);
   });
 
   it("orderBotsByActivity puts the most recently used bot first, then new bots", () => {

@@ -84,3 +84,10 @@ export function describeBotStatus(thread: SidebarThreadSummary | null): BotStatu
           : "bots.roster.noChats",
   };
 }
+
+/** The live-status dot: red when stuck, amber when it needs the person, else the bot's color. */
+export function botStatusDotColor(presence: BotPresence, botColor: string): string {
+  if (presence === "blocked") return "var(--destructive)";
+  if (presence === "waiting") return "var(--warning)";
+  return botColor;
+}

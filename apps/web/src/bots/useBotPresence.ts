@@ -9,7 +9,7 @@ import { useStore } from "~/store";
 import { createSidebarThreadSummariesSelector } from "~/storeSelectors";
 import type { SidebarThreadSummary } from "~/types";
 
-import { pickLatestBotThread } from "./botLogic";
+import { pickLatestBotThreadOf } from "./botLogic";
 import { type BotPresence, deriveBotPresence } from "./botPresence";
 
 /** The bot's most recent chat, or null when it has none. */
@@ -17,8 +17,7 @@ export function latestBotThreadSummary(
   threads: readonly SidebarThreadSummary[],
   bot: Pick<Bot, "projectId">,
 ): SidebarThreadSummary | null {
-  const latestId = pickLatestBotThread(threads, bot.projectId);
-  return latestId ? (threads.find((thread) => thread.id === latestId) ?? null) : null;
+  return pickLatestBotThreadOf(threads, bot.projectId);
 }
 
 /**
@@ -26,8 +25,22 @@ export function latestBotThreadSummary(
  * presence changes, not whenever any chat in the sidebar does.
  */
 export function useBotPresence(bot: Pick<Bot, "projectId"> | null): BotPresence {
-  const selectThreads = useMemo(() => createSidebarThreadSummariesSelector(), []);
-  return useStore((state) =>
-    deriveBotPresence(bot ? latestBotThreadSummary(selectThreads(state), bot) : null),
-  );
+  const projectId = bot?.projectId ?? null;
+  const selectPresence = useMemo(() => {
+    const selectThreads = createSidebarThreadSummariesSelector();
+    // Store updates that leave the chat summaries alone reuse the last answer without a scan.
+    let lastThreads: readonly SidebarThreadSummary[] | null = null;
+    let lastPresence: BotPresence = "idle";
+    return (state: Parameters<typeof selectThreads>[0]): BotPresence => {
+      const threads = selectThreads(state);
+      if (threads !== lastThreads) {
+        lastThreads = threads;
+        lastPresence = deriveBotPresence(
+          projectId ? latestBotThreadSummary(threads, { projectId }) : null,
+        );
+      }
+      return lastPresence;
+    };
+  }, [projectId]);
+  return useStore(selectPresence);
 }

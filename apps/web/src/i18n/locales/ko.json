@@ -1061,7 +1061,8 @@
         "git": "Git",
         "panel": "패널",
         "side": "Side",
-        "terminal": "터미널"
+        "terminal": "터미널",
+        "bot": "세부 정보"
       },
       "sleepingTerminal": "터미널이 절전 상태입니다. 곧 복원합니다."
     },
@@ -5559,7 +5560,32 @@
         "createFirst": "첫 봇 만들기"
       },
       "header": {
-        "changeAi": "AI 변경"
+        "changeAi": "AI 변경",
+        "aiPill": "AI"
+      },
+      "details": {
+        "title": "세부 정보",
+        "soulEmpty": "아직 소울이 없어요. 열어서 작성하세요.",
+        "memoryEmpty": "아직 배운 것이 없어요.",
+        "askBeforeActing": "실행 전에 묻기",
+        "askBeforeActingHint": "{{name}}이(가) 파일을 바꾸거나 명령을 실행하기 전에 물어봅니다. 새 채팅에 적용돼요.",
+        "runsOn": "실행 위치",
+        "thisComputer": "이 컴퓨터",
+        "off": "끔",
+        "runsOnServerHint": "{{name}}이(가) 이 서버에서 명령을 실행합니다. 자기 파일은 이 컴퓨터에 남아요.",
+        "runsOnOffHint": "{{name}}은(는) 화면을 보거나 앱을 사용할 수 없어요.",
+        "apps": "앱",
+        "allApps": "내 모든 앱",
+        "noApps": "플러그인에서 앱을 켜면 여기서 고를 수 있어요.",
+        "voice": "음성",
+        "readAloud": "답장을 소리 내어 읽기",
+        "speed": "속도",
+        "routines": "루틴",
+        "library": "라이브러리",
+        "libraryEmpty": "{{name}}이(가) 만든 파일이 여기에 표시돼요.",
+        "libraryFailed": "파일을 불러오지 못했어요. 다시 시도하세요.",
+        "openFile": "{{name}} 열기",
+        "showInFolder": "폴더에서 {{name}} 보기"
       }
     }
   },

@@ -84,7 +84,9 @@ interface ChatHeaderProps {
     presence: BotPresence;
     modelLabel: string;
     canCall: boolean;
-    onOpenSettings: () => void;
+    detailsOpen: boolean;
+    onOpenDetails: () => void;
+    onToggleDetails: () => void;
     onNewChat: () => void;
     onOpenAi: () => void;
   } | null;
@@ -723,7 +725,7 @@ export const ChatHeader = memo(function ChatHeader({
                     avatar={botPersona.avatar}
                     description={botPersona.description}
                     presence={botPersona.presence}
-                    onOpenSettings={botPersona.onOpenSettings}
+                    onOpenDetails={botPersona.onOpenDetails}
                   />
                 ) : null}
                 {threadIconKind === "terminal" ? (
@@ -808,6 +810,8 @@ export const ChatHeader = memo(function ChatHeader({
             canCall={botPersona.canCall}
             onNewChat={botPersona.onNewChat}
             onOpenAi={botPersona.onOpenAi}
+            detailsOpen={botPersona.detailsOpen}
+            onToggleDetails={botPersona.onToggleDetails}
           />
         ) : null}
         {!hideHandoffControls && !environment ? (

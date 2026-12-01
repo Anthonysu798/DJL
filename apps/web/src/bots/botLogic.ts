@@ -28,16 +28,24 @@ export type BotThreadLike = Pick<
 const activityOf = (thread: BotThreadLike): string =>
   thread.latestUserMessageAt ?? thread.updatedAt ?? thread.createdAt;
 
-export function pickLatestBotThread(
-  threads: readonly BotThreadLike[],
+/** The bot's most recent unarchived chat itself, found in one pass. */
+export function pickLatestBotThreadOf<T extends BotThreadLike>(
+  threads: readonly T[],
   projectId: ProjectId,
-): ThreadId | null {
-  let latest: BotThreadLike | null = null;
+): T | null {
+  let latest: T | null = null;
   for (const thread of threads) {
     if (thread.projectId !== projectId || thread.archivedAt) continue;
     if (!latest || activityOf(thread) > activityOf(latest)) latest = thread;
   }
-  return latest?.id ?? null;
+  return latest;
+}
+
+export function pickLatestBotThread(
+  threads: readonly BotThreadLike[],
+  projectId: ProjectId,
+): ThreadId | null {
+  return pickLatestBotThreadOf(threads, projectId)?.id ?? null;
 }
 
 export function orderBotsByActivity(

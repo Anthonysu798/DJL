@@ -268,6 +268,7 @@ import {
   type PendingUserInputDraftAnswer,
 } from "../pendingUserInput";
 import { selectRightDockState, useRightDockStore } from "../rightDockStore";
+import { resolveActivePane } from "../rightDockStore.logic";
 import { useStore } from "../store";
 import { RenameThreadDialog } from "./RenameThreadDialog";
 import { getThreadFromState } from "../threadDerivation";
@@ -444,6 +445,7 @@ import { ChatEmptyStateHero } from "./chat/ChatEmptyStateHero";
 import { useBotForProject } from "~/lib/botsReactQuery";
 import { useOpenBotChat } from "~/hooks/useOpenBotChat";
 import { isBotCallAvailable } from "~/bots/botCallStore";
+import { openBotDetails, toggleBotDetails } from "~/bots/botDetailsStore";
 import { useBotPresence } from "~/bots/useBotPresence";
 import { dispatchThreadNotes } from "~/pinnedMessages";
 import {
@@ -1890,6 +1892,9 @@ export default function ChatView({
   const activeBot = useBotForProject(activeProject?.kind === "bot" ? activeProject.id : null);
   const isBotContainer = activeBot !== null;
   const activeBotPresence = useBotPresence(activeBot);
+  const botDetailsOpen = useRightDockStore(
+    (store) => resolveActivePane(selectRightDockState(threadId)(store))?.kind === "bot",
+  );
   const openBotChat = useOpenBotChat();
   const computerChatControl = useComputerChatControl(
     threadId,
@@ -12159,12 +12164,11 @@ export default function ChatView({
                       slug: activeBot.modelSelection.model,
                     }),
                     canCall: isBotCallAvailable(providerStatuses),
-                    onOpenSettings: () =>
-                      void navigate({ to: "/bots/$botId", params: { botId: activeBot.id } }),
+                    detailsOpen: botDetailsOpen,
+                    onOpenDetails: () => openBotDetails(threadId),
+                    onToggleDetails: () => toggleBotDetails(threadId),
                     onNewChat: () => void openBotChat(activeBot, { fresh: true }),
-                    // The bot's settings page holds its AI until the details pane lands.
-                    onOpenAi: () =>
-                      void navigate({ to: "/bots/$botId", params: { botId: activeBot.id } }),
+                    onOpenAi: () => openBotDetails(threadId, "ai"),
                   }
                 : null
             }

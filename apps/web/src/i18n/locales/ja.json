@@ -1061,7 +1061,8 @@
         "git": "Git",
         "panel": "パネル",
         "side": "Side",
-        "terminal": "ターミナル"
+        "terminal": "ターミナル",
+        "bot": "詳細"
       },
       "sleepingTerminal": "ターミナルはスリープ中です。まもなく復元します。"
     },
@@ -5559,7 +5560,32 @@
         "createFirst": "最初のボットを作る"
       },
       "header": {
-        "changeAi": "AI を変更"
+        "changeAi": "AI を変更",
+        "aiPill": "AI"
+      },
+      "details": {
+        "title": "詳細",
+        "soulEmpty": "ソウルはまだありません。開いて書きましょう。",
+        "memoryEmpty": "まだ何も覚えていません。",
+        "askBeforeActing": "実行前に確認する",
+        "askBeforeActingHint": "{{name}} はファイルの変更やコマンドの実行前に確認します。新しいチャットに適用されます。",
+        "runsOn": "実行場所",
+        "thisComputer": "このコンピューター",
+        "off": "オフ",
+        "runsOnServerHint": "{{name}} はこのサーバーでコマンドを実行します。自分のファイルはこのコンピューターに残ります。",
+        "runsOnOffHint": "{{name}} は画面を見たりアプリを使ったりできません。",
+        "apps": "アプリ",
+        "allApps": "すべてのアプリ",
+        "noApps": "プラグインでアプリをオンにすると、ここで選べます。",
+        "voice": "音声",
+        "readAloud": "返信を読み上げる",
+        "speed": "速度",
+        "routines": "ルーティン",
+        "library": "ライブラリ",
+        "libraryEmpty": "{{name}} が作ったファイルがここに表示されます。",
+        "libraryFailed": "ファイルを表示できませんでした。もう一度お試しください。",
+        "openFile": "{{name}} を開く",
+        "showInFolder": "{{name}} をフォルダーで表示"
       }
     }
   },

@@ -19,6 +19,7 @@ import { ensureNativeApi } from "~/nativeApi";
 export const botsQueryKeys = {
   all: ["bots"] as const,
   home: (botId: BotId) => ["bots", botId, "home"] as const,
+  outputs: (botId: BotId) => ["bots", botId, "outputs"] as const,
 };
 
 const EMPTY_BOTS: readonly Bot[] = [];
@@ -36,6 +37,15 @@ export function botHomeQueryOptions(botId: BotId) {
     queryKey: botsQueryKeys.home(botId),
     queryFn: () => ensureNativeApi().bots.readHome({ botId }),
     staleTime: 5_000,
+  });
+}
+
+/** The files the bot made in its home's outputs folder. */
+export function botOutputsQueryOptions(botId: BotId) {
+  return queryOptions({
+    queryKey: botsQueryKeys.outputs(botId),
+    queryFn: () => ensureNativeApi().bots.listOutputs({ botId }),
+    staleTime: 10_000,
   });
 }
 

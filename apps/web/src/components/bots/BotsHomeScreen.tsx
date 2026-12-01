@@ -10,7 +10,7 @@ import { useTranslation } from "react-i18next";
 
 import { isBotCallAvailable, useBotCallStore } from "~/bots/botCallStore";
 import { orderBotsByActivity } from "~/bots/botLogic";
-import { describeBotStatus } from "~/bots/botPresence";
+import { botStatusDotColor, describeBotStatus } from "~/bots/botPresence";
 import { BOT_PRESETS, type BotPreset } from "~/bots/botPresets";
 import { latestBotThreadSummary } from "~/bots/useBotPresence";
 import { Button } from "~/components/ui/button";
@@ -72,7 +72,7 @@ function BotCard(props: {
               aria-hidden="true"
               className="size-1.5 shrink-0 rounded-full"
               style={{
-                backgroundColor: status.attention ? "var(--warning)" : bot.avatar.color,
+                backgroundColor: botStatusDotColor(status.presence, bot.avatar.color),
               }}
             />
           ) : null}
