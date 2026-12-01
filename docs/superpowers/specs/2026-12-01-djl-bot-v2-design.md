@@ -273,7 +273,7 @@ category, author, url}]}`.
     - Bot creation stays on the computer.
 20. **Limits:**
     - 50 bots, enforced on create with "You can have up to 50 bots".
-    - 6 bots per group, which is the Groups limit.
+    - 6 bots per new bot group, a limit of the "New group with bots" picker (Groups itself has no member cap; it warns at 8 members).
     - 20 routines per bot.
     - Webhook body 16 KB; 30 calls a minute per webhook.
     - 64 app ids.
