@@ -1,7 +1,7 @@
 import type { OrchestrationThreadActivity } from "@djl/contracts";
 import { describe, expect, it } from "vitest";
 
-import { createAccountRateLimitsSelector } from "./rateLimits";
+import { createAccountRateLimitsSelector, deriveLatestRateLimitStatus } from "./rateLimits";
 
 function activity(
   id: string,
@@ -117,5 +117,37 @@ describe("createAccountRateLimitsSelector", () => {
       ["codex", "default", 20],
       ["codex", "codex-work", 90],
     ]);
+  });
+});
+
+describe("deriveLatestRateLimitStatus", () => {
+  it("returns the newest unexpired rate-limit status", () => {
+    const status = deriveLatestRateLimitStatus([
+      activity("old", "account.rate-limited", { status: "allowed_warning", utilization: 0.5 }),
+      activity("new", "account.rate-limited", {
+        status: "rejected",
+        resetsAt: "2099-04-08T20:00:00.000Z",
+        utilization: 1,
+      }),
+    ]);
+    expect(status).toEqual({
+      status: "rejected",
+      resetsAt: "2099-04-08T20:00:00.000Z",
+      utilization: 1,
+    });
+  });
+
+  it("skips limits whose reset time has passed and unrelated activities", () => {
+    expect(
+      deriveLatestRateLimitStatus([
+        activity("ok", "account.rate-limited", { status: "allowed_warning" }),
+        activity("expired", "account.rate-limited", {
+          status: "rejected",
+          resetsAt: "2000-01-01T00:00:00.000Z",
+        }),
+        activity("other", "account.rate-limits.updated", { status: "rejected" }),
+      ]),
+    ).toEqual({ status: "allowed_warning" });
+    expect(deriveLatestRateLimitStatus([])).toBeNull();
   });
 });
