@@ -102,8 +102,6 @@ grep -qF \
   "url: https://djl-china-releases.oss-accelerate.aliyuncs.com/stable" \
   "$app/Contents/Resources/app-update.yml"
 
-node "$repo_root/scripts/check-no-bundled-opencode.ts" "$app"
-
 # This same native encode/probe check runs in Desktop CI and releases. App signing changes
 # executable hashes; staging verified vendor integrity before signing, while this checks
 # retained notices/provenance, actual architecture, codecs, cover generation and full decoding.

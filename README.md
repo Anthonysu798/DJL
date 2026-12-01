@@ -44,7 +44,6 @@ The desktop product is assembled from a focused part of this monorepo:
 | Bundled backend | `apps/server` | Provider sessions, local APIs, and the packaged CLI runtime |
 | Desktop gateway | `apps/remote-gateway` | Local encrypted remote-control endpoint |
 | Contracts and runtime libraries | `packages/contracts`, `packages/shared`, `packages/remote-protocol`, `packages/effect-acp` | Shared schemas and desktop runtime behavior |
-| Embedded OpenCode runtime | `vendor/opencode` | Pinned packaged dependency; DJL verifies the embedded binary without running upstream OpenCode CI |
 
 The repository also retains iOS, relay, landing, and marketing sources. They are not built, tested,
 deployed, or released by the desktop workflows. See the

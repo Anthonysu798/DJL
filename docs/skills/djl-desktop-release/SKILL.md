@@ -157,9 +157,9 @@ strictly newer fixed version. Never replace bytes under an existing version.
 ## Scope
 
 Desktop product only: Electron shell and preload, renderer, bundled backend, contracts/shared
-runtime, local remote gateway/protocol, `effect-acp`, release helpers, and OpenCode as the embedded
-dependency. Never add iOS, remote-relay deployment, marketing, Linux installers, npm publication, or
-standalone OpenCode CI to a desktop release.
+runtime, local remote gateway/protocol, `effect-acp`, and release helpers. OpenCode is not bundled;
+users install it themselves. Never add iOS, remote-relay deployment, marketing, Linux installers,
+npm publication, or OpenCode CI to a desktop release.
 
 The landing site deploys through its own `landing-deploy.yml` on pushes touching `apps/landing/**`
 and is not part of a desktop release.
