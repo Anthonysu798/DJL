@@ -13,7 +13,7 @@ import {
   speak,
   stopSpeaking,
   toSpeakableText,
-  useSpeakingKey,
+  useIsSpeaking,
 } from "~/lib/speech";
 import { cn } from "~/lib/utils";
 
@@ -40,7 +40,7 @@ export const MessageReadAloudButton = memo(function MessageReadAloudButton({
   className?: string;
 }) {
   const { t } = useTranslation("shell");
-  const speaking = useSpeakingKey() === speechKey;
+  const speaking = useIsSpeaking(speechKey);
   if (!isSpeechAvailable()) return null;
 
   const label = speaking ? t("bots.speech.stopReading") : t("bots.speech.readAloud");

@@ -1,3 +1,4 @@
+import { Profiler } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
@@ -61,6 +62,25 @@ describe("MessageReadAloudButton", () => {
     await expect.element(page.getByRole("button", { name: "Stop reading" })).toBeVisible();
     synth.speak.mock.calls[0]![0]?.dispatchEvent(new Event("end"));
     await expect.element(page.getByRole("button", { name: "Read aloud" })).toBeVisible();
+  });
+
+  it("starting a read re-renders only that message's button", async () => {
+    const renders = { a: 0, b: 0 };
+    await render(
+      <>
+        <Profiler id="a" onRender={() => (renders.a += 1)}>
+          <MessageReadAloudButton text="One." speechKey="thread-1:a" />
+        </Profiler>
+        <Profiler id="b" onRender={() => (renders.b += 1)}>
+          <MessageReadAloudButton text="Two." speechKey="thread-1:b" />
+        </Profiler>
+      </>,
+    );
+    const before = { ...renders };
+    await page.getByRole("button", { name: "Read aloud" }).first().click();
+    await expect.element(page.getByRole("button", { name: "Stop reading" })).toBeVisible();
+    expect(renders.a).toBeGreaterThan(before.a);
+    expect(renders.b).toBe(before.b);
   });
 
   it("is hidden when speech is unavailable", async () => {

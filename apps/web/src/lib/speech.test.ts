@@ -44,6 +44,46 @@ describe("toSpeakableText", () => {
     expect(toSpeakableText("~~~\nx\n~~~", { codeOmitted: "代码已省略" })).toBe("代码已省略.");
   });
 
+  it("indented code blocks in list items are omitted too", () => {
+    const text = toSpeakableText("1. Step\n   ```bash\n   rm -rf x\n   ```\n2. Done");
+    expect(text).toBe("Step code omitted. Done");
+    expect(text).not.toContain("rm");
+  });
+
+  it("keeps text that only looks like a tag", () => {
+    expect(toSpeakableText("if a<b and c>d then <b>stop</b>")).toBe("if a<b and c>d then stop");
+    expect(toSpeakableText('Hi<br/>there <span class="x" data-id=7>you</span>')).toBe(
+      "Hi there you",
+    );
+  });
+
+  it("stays fast on pathological input", () => {
+    const inputs = {
+      dashes: `${"-".repeat(1_000_000)}x`,
+      brackets: "[".repeat(1_000_000),
+      linkOpen: "[a](".repeat(250_000),
+      tagOpen: "<a".repeat(500_000),
+      tagAttributes: "<a x=1 y".repeat(125_000),
+      autolink: "<http:x".repeat(150_000),
+      italics: " *a".repeat(333_000),
+      underscores: " _a".repeat(333_000),
+      bold: "**a ".repeat(250_000),
+      strike: "~~a ".repeat(250_000),
+      ticks: "`a ".repeat(333_000),
+      quotes: `${"> ".repeat(500_000)}x`,
+      rule: `${"* ".repeat(500_000)}x`,
+      spaces: `a${" ".repeat(1_000_000)}b`,
+      fences: "```\n".repeat(250_000),
+      indentedFences: "   ```x\n".repeat(125_000),
+    };
+    for (const [name, input] of Object.entries(inputs)) {
+      const started = performance.now();
+      toSpeakableText(input);
+      const elapsed = performance.now() - started;
+      expect({ name, fast: elapsed < 100 }).toEqual({ name, fast: true });
+    }
+  });
+
   it("links read as their label", () => {
     expect(toSpeakableText("See [the docs](https://example.com/docs) and ![a chart](c.png).")).toBe(
       "See the docs and a chart.",
@@ -112,6 +152,34 @@ describe("speak", () => {
     expect(readSpeakingKey()).toBe("b");
     spoken[1]?.dispatchEvent(new Event("end"));
     expect(readSpeakingKey()).toBeNull();
+  });
+
+  it("onEnd runs once when a read finishes, is stopped, or is replaced", () => {
+    const { spoken } = stubSpeech();
+    const ends = { a: vi.fn(), b: vi.fn(), c: vi.fn(), d: vi.fn() };
+
+    speak("A", { key: "a", onEnd: ends.a });
+    spoken[0]?.dispatchEvent(new Event("end"));
+    spoken[0]?.dispatchEvent(new Event("end"));
+    expect(ends.a).toHaveBeenCalledTimes(1);
+
+    const b = speak("B", { key: "b", onEnd: ends.b });
+    b.stop();
+    b.stop();
+    expect(ends.b).toHaveBeenCalledTimes(1);
+
+    speak("C", { key: "c", onEnd: ends.c });
+    // A new read replaces C: C's onEnd runs before D is reading.
+    ends.c.mockImplementation(() => expect(readSpeakingKey()).toBeNull());
+    speak("D", { key: "d", onEnd: ends.d });
+    expect(ends.c).toHaveBeenCalledTimes(1);
+    // The browser's late end for the cancelled C does not run it again.
+    spoken[2]?.dispatchEvent(new Event("end"));
+    expect(ends.c).toHaveBeenCalledTimes(1);
+    expect(readSpeakingKey()).toBe("d");
+
+    stopSpeaking();
+    expect(ends.d).toHaveBeenCalledTimes(1);
   });
 
   it("stopSpeaking with a prefix stops only matching reads", () => {
