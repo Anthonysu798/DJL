@@ -3098,7 +3098,10 @@
         "terminalCloseConfirmation": {
           "description": "ターミナルタブを閉じて履歴を消去する前に確認します。"
         },
-        "toggleAriaLabel": "{{setting}}を切り替え"
+        "toggleAriaLabel": "{{setting}}を切り替え",
+        "nextMessageSuggestions": {
+          "description": "返信が終わると、空の入力欄に次のメッセージの予測を表示します。Tab キーで下書きとして挿入し、送信前に編集できます。"
+        }
       },
       "changedSettings": {
         "chatsSection": "チャットセクション",
@@ -3453,6 +3456,10 @@
           "git-writing-model": {
             "keywords": "コミット メッセージ PR タイトル ブランチ",
             "title": "Git 文書作成モデル"
+          },
+          "next-message-suggestions": {
+            "keywords": "候補 次のメッセージ 予測 tab 入力欄",
+            "title": "候補を表示"
           },
           "terminal-close-confirmation": {
             "keywords": "ターミナル タブ 履歴",
@@ -4872,9 +4879,6 @@
         "deleteWorkspace": "ワークスペースの削除",
         "kanban": "ワークスペース",
         "marketing": "マーケティングスタジオ",
-        "shop": "ショップ",
-        "shopWindow": "別ウィンドウ ↗",
-        "shopOpenFailed": "ショップを開けません。ポップアップを許可して、もう一度お試しください。",
         "newTask": "新しいタスク",
         "newThread": "新しいスレッド",
         "newWorkspace": "新しいワークスペース",

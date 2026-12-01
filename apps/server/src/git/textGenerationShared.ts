@@ -374,6 +374,44 @@ export function buildThreadRecapPrompt(input: {
   };
 }
 
+const MAX_NEXT_MESSAGE_SUGGESTION_CHARS = 200;
+
+export function buildNextMessageSuggestionPrompt(input: { readonly conversation: string }) {
+  return {
+    prompt: [
+      "You predict the next message the user will send in a chat with an AI agent.",
+      "Return a JSON object with key: suggestion.",
+      "Respond with only the JSON object, no prose and no code fences.",
+      "Rules:",
+      "- write it as the user, addressed to the agent, ready to send as is",
+      "- use the same language the user writes in",
+      "- one short sentence, at most 20 words",
+      "- make it the natural next step after the agent's last reply: a follow-up request, an answer to a question the agent asked, or a go-ahead to continue",
+      "- be specific to this conversation; avoid empty pleasantries such as thanks",
+      "- no quotes, markdown, or emoji",
+      "- if no useful next message is clear, return an empty string",
+      "",
+      "Conversation (oldest first; the agent's latest reply is last):",
+      limitSection(input.conversation, 12_000),
+    ].join("\n"),
+    outputSchemaJson: Schema.Struct({
+      suggestion: Schema.String,
+    }),
+    rawTextFallback: { key: "suggestion", maxWords: 30 } satisfies RawTextFallback,
+  };
+}
+
+/** One clean line, or "" when the model gave nothing usable (too long is dropped, not cut). */
+export function sanitizeNextMessageSuggestion(raw: string): string {
+  const candidate = raw
+    .trim()
+    .replace(/^suggestion\s*:\s*/iu, "")
+    .replace(/\s+/gu, " ")
+    .replace(/^["'“”‘’「」]+|["'“”‘’「」]+$/gu, "")
+    .trim();
+  return candidate.length <= MAX_NEXT_MESSAGE_SUGGESTION_CHARS ? candidate : "";
+}
+
 // Converts an explicit composer trigger into the same automation fields the create API expects.
 export function buildAutomationIntentPrompt(input: {
   readonly message: string;

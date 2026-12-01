@@ -89,6 +89,7 @@ const NOW_ISO = "2026-03-04T12:00:00.000Z";
 const BASE_TIME_MS = Date.parse(NOW_ISO);
 const ATTACHMENT_SVG = "<svg xmlns='http://www.w3.org/2000/svg' width='120' height='300'></svg>";
 let attachmentResponseDelayMs = 0;
+let nextMessageSuggestionResponse = "";
 
 interface WsRequestEnvelope {
   id: string;
@@ -1102,6 +1103,9 @@ function resolveWsRpc(body: WsRequestEnvelope["body"]): unknown {
   if (tag === WS_METHODS.serverGetConfig) {
     return fixture.serverConfig;
   }
+  if (tag === WS_METHODS.serverGenerateNextMessageSuggestion) {
+    return { suggestion: nextMessageSuggestionResponse };
+  }
   if (tag === WS_METHODS.providerGetComposerCapabilities) {
     const provider = body.provider as ProviderKind;
     return {
@@ -1867,6 +1871,7 @@ describe("ChatView timeline estimator parity (full app)", () => {
     await resetStudioProjectPrewarmStateForTests();
     await setViewport(DEFAULT_VIEWPORT);
     attachmentResponseDelayMs = 0;
+    nextMessageSuggestionResponse = "";
     localStorage.clear();
     localStorage.setItem(
       FIRST_RUN_TOUR_STORAGE_KEY,
@@ -2884,6 +2889,78 @@ describe("ChatView timeline estimator parity (full app)", () => {
         },
         { timeout: 8_000, interval: 16 },
       );
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it("shows a next-message suggestion after a reply finishes and inserts it with Tab", async () => {
+    const base = createSnapshotForTargetUser({
+      targetMessageId: "msg-user-target-suggestion" as MessageId,
+      targetText: "suggestion target",
+    });
+    const nowIso = new Date().toISOString();
+    const threads = [...base.threads];
+    const threadIndex = threads.findIndex((thread) => thread.id === THREAD_ID);
+    const thread = threads[threadIndex]!;
+    const reply = thread.messages.at(-1)!;
+    threads[threadIndex] = {
+      ...thread,
+      latestTurn: {
+        turnId: TurnId.makeUnsafe("turn-suggestion"),
+        state: "completed",
+        requestedAt: nowIso,
+        startedAt: nowIso,
+        completedAt: nowIso,
+        assistantMessageId: reply.id,
+      },
+      messages: [
+        ...thread.messages.slice(0, -1),
+        { ...reply, text: "Fixed the timer. Want a regression test?", updatedAt: nowIso },
+      ],
+    };
+    const snapshot: OrchestrationReadModel = { ...base, threads };
+    nextMessageSuggestionResponse = "Yes, add a regression test for it";
+    const mounted = await mountChatView({ viewport: DEFAULT_VIEWPORT, snapshot });
+
+    try {
+      const composerEditor = await waitForComposerEditor();
+      await vi.waitFor(
+        () => {
+          expect(composerEditor.getAttribute("aria-placeholder")).toBe(
+            "Yes, add a regression test for it",
+          );
+          const keyHint = composerEditor.parentElement?.querySelector('[data-slot="kbd"]');
+          expect(keyHint?.textContent).toBe("Tab");
+        },
+        { timeout: 8_000, interval: 16 },
+      );
+      const request = wsRequests.find(
+        (entry) => entry._tag === WS_METHODS.serverGenerateNextMessageSuggestion,
+      );
+      expect(request?.conversation).toContain("Agent: Fixed the timer. Want a regression test?");
+      expect(request?.threadModelSelection).toEqual({
+        provider: "opencode",
+        model: "openai/gpt-5",
+      });
+
+      composerEditor.focus();
+      composerEditor.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }),
+      );
+
+      await vi.waitFor(
+        () => {
+          expect(useComposerDraftStore.getState().draftsByThreadId[THREAD_ID]?.prompt).toBe(
+            "Yes, add a regression test for it",
+          );
+          expect(composerEditor.textContent).toContain("Yes, add a regression test for it");
+        },
+        { timeout: 8_000, interval: 16 },
+      );
+      expect(
+        wsRequests.filter((entry) => entry._tag === WS_METHODS.serverGenerateNextMessageSuggestion),
+      ).toHaveLength(1);
     } finally {
       await mounted.cleanup();
     }

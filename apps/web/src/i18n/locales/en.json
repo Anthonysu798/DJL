@@ -3098,7 +3098,10 @@
         "terminalCloseConfirmation": {
           "description": "Ask before closing a terminal tab and clearing its history."
         },
-        "toggleAriaLabel": "Toggle {{setting}}"
+        "toggleAriaLabel": "Toggle {{setting}}",
+        "nextMessageSuggestions": {
+          "description": "After a reply finishes, show a predicted next message in the empty composer. Press Tab to insert it as a draft you can edit before sending."
+        }
       },
       "changedSettings": {
         "chatsSection": "Chats section",
@@ -3453,6 +3456,10 @@
           "git-writing-model": {
             "keywords": "commit messages PR titles branch names",
             "title": "Git writing model"
+          },
+          "next-message-suggestions": {
+            "keywords": "suggest next message predict tab composer",
+            "title": "Show suggestions"
           },
           "terminal-close-confirmation": {
             "keywords": "ask terminal tab history",
@@ -4872,9 +4879,6 @@
         "deleteWorkspace": "Delete workspace",
         "kanban": "Workspaces",
         "marketing": "Marketing Studio",
-        "shop": "Shop",
-        "shopWindow": "Separate window ↗",
-        "shopOpenFailed": "Unable to open the shop. Please allow pop-up windows and try again.",
         "newTask": "New task",
         "newThread": "New thread",
         "newWorkspace": "New workspace",

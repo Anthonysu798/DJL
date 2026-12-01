@@ -298,6 +298,24 @@ export const ServerGenerateThreadRecapResult = Schema.Struct({
 });
 export type ServerGenerateThreadRecapResult = typeof ServerGenerateThreadRecapResult.Type;
 
+export const ServerGenerateNextMessageSuggestionInput = Schema.Struct({
+  cwd: TrimmedNonEmptyString,
+  /** Recent turns, oldest first, as plain "User:"/"Agent:" text. */
+  conversation: Schema.String.check(Schema.isMaxLength(16_000)),
+  /** The chat's own model; used when its provider can write text, else the writing model. */
+  threadModelSelection: Schema.optional(ModelSelection),
+  providerOptions: Schema.optional(ProviderStartOptions),
+});
+export type ServerGenerateNextMessageSuggestionInput =
+  typeof ServerGenerateNextMessageSuggestionInput.Type;
+
+export const ServerGenerateNextMessageSuggestionResult = Schema.Struct({
+  /** Empty when there is nothing useful to suggest. */
+  suggestion: Schema.String,
+});
+export type ServerGenerateNextMessageSuggestionResult =
+  typeof ServerGenerateNextMessageSuggestionResult.Type;
+
 // Schema-validated automation intent extraction for composer-triggered creation.
 // The UI still owns confirmation/error copy; this result only describes what the model understood.
 export const ServerAutomationIntentMissingField = Schema.Literals([

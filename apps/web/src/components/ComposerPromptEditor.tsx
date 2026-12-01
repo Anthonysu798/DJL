@@ -63,6 +63,7 @@ import { type TerminalContextDraft } from "~/lib/terminalContext";
 import { shouldCollapsePastedText } from "~/lib/composerPastedText";
 import type { ProviderMentionReference } from "@djl/contracts";
 import { cn } from "~/lib/utils";
+import { Kbd } from "./ui/kbd";
 import {
   COMPOSER_EDITOR_CONTENT_RESET_CLASS_NAME,
   COMPOSER_EDITOR_MIN_HEIGHT_CLASS_NAME,
@@ -518,6 +519,8 @@ interface ComposerPromptEditorProps {
   mentionReferences?: ReadonlyArray<ProviderMentionReference>;
   disabled: boolean;
   placeholder: string;
+  /** Key shown as a chip after the placeholder, e.g. "Tab" to accept a suggestion. */
+  placeholderKeyHint?: string;
   className?: string;
   onRemoveTerminalContext: (contextId: string) => void;
   /**
@@ -898,6 +901,7 @@ function ComposerPromptEditorInner({
   mentionReferences = [],
   disabled,
   placeholder,
+  placeholderKeyHint,
   className,
   onRemoveTerminalContext,
   onCollapsePastedText,
@@ -1205,6 +1209,9 @@ function ComposerPromptEditorInner({
                 )}
               >
                 {placeholder}
+                {placeholderKeyHint ? (
+                  <Kbd className="ms-2 align-middle">{placeholderKeyHint}</Kbd>
+                ) : null}
               </div>
             )
           }
@@ -1238,6 +1245,7 @@ export const ComposerPromptEditor = forwardRef<
     mentionReferences,
     disabled,
     placeholder,
+    placeholderKeyHint,
     className,
     onRemoveTerminalContext,
     onCollapsePastedText,
@@ -1280,6 +1288,7 @@ export const ComposerPromptEditor = forwardRef<
         mentionReferences={normalizedMentionReferences}
         disabled={disabled}
         placeholder={placeholder}
+        {...(placeholderKeyHint ? { placeholderKeyHint } : {})}
         onRemoveTerminalContext={onRemoveTerminalContext}
         onChange={onChange}
         onPaste={onPaste}

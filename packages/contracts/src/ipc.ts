@@ -235,6 +235,8 @@ import type {
   ServerDiagnosticsResult,
   ServerGenerateAutomationIntentInput,
   ServerGenerateAutomationIntentResult,
+  ServerGenerateNextMessageSuggestionInput,
+  ServerGenerateNextMessageSuggestionResult,
   ServerGenerateThreadRecapInput,
   ServerGenerateThreadRecapResult,
   ServerGetEnvironmentResult,
@@ -687,8 +689,6 @@ export interface DesktopBridge {
     position?: { x: number; y: number },
   ) => Promise<T | null>;
   openExternal: (url: string) => Promise<boolean>;
-  /** Opens the isolated local commerce prototype without changing the AI window. */
-  openShop?: () => Promise<boolean>;
   printPdf?: (url: string) => Promise<boolean>;
   openPath?: (path: string) => Promise<void>;
   showInFolder: (path: string) => Promise<void>;
@@ -1012,6 +1012,9 @@ export interface NativeApi {
     generateThreadRecap: (
       input: ServerGenerateThreadRecapInput,
     ) => Promise<ServerGenerateThreadRecapResult>;
+    generateNextMessageSuggestion: (
+      input: ServerGenerateNextMessageSuggestionInput,
+    ) => Promise<ServerGenerateNextMessageSuggestionResult>;
     generateAutomationIntent: (
       input: ServerGenerateAutomationIntentInput,
     ) => Promise<ServerGenerateAutomationIntentResult>;

@@ -463,6 +463,7 @@ import {
   useDesktopTopBarTrafficLightGutterClassName,
   useDesktopTopBarWindowControlsGutterClassName,
 } from "~/hooks/useDesktopTopBarGutter";
+import { useNextMessageSuggestion } from "~/hooks/useNextMessageSuggestion";
 import { useThreadRecap } from "~/hooks/useThreadRecap";
 import { useRepoDiffTotals } from "~/hooks/useRepoDiffTotals";
 import { useSelectedLocale } from "~/i18n/intl";
@@ -5196,6 +5197,21 @@ export default function ChatView({
     codexHomePath: settings.codexHomePath || null,
     providerOptions: providerOptionsForDispatch ?? null,
   });
+  // After a reply finishes, a predicted next message shows in the empty composer; Tab inserts it.
+  const nextMessageSuggestion = useNextMessageSuggestion({
+    thread: activeThread,
+    cwd: threadWorkspaceCwd,
+    enabled:
+      settings.showNextMessageSuggestions &&
+      hasConfiguredOpenCodeModel &&
+      !isLegacyReadOnlyThread &&
+      !isComposerApprovalState &&
+      !activePendingProgress,
+    latestTurnSettled,
+    providerOptions: providerOptionsForDispatch ?? null,
+  });
+  const visibleNextMessageSuggestion =
+    !showHomeStarter && prompt.length === 0 ? nextMessageSuggestion.text : null;
   const hasRightDockPanes = useRightDockStore(
     (store) => selectRightDockState(threadId)(store).panes.length > 0,
   );
@@ -10857,6 +10873,16 @@ export default function ChatView({
     const { snapshot, trigger } = resolveActiveComposerTrigger();
     const menuIsActive = composerMenuOpenRef.current || trigger !== null;
     if (
+      key === "Tab" &&
+      !menuIsActive &&
+      snapshot.value.length === 0 &&
+      visibleNextMessageSuggestion !== null
+    ) {
+      setComposerPromptValue(visibleNextMessageSuggestion);
+      nextMessageSuggestion.dismiss();
+      return true;
+    }
+    if (
       key === "Enter" &&
       !event.shiftKey &&
       !menuIsActive &&
@@ -11688,28 +11714,33 @@ export default function ChatView({
                     {...(canCollapsePastedTextToDraft
                       ? { onCollapsePastedText: addPastedTextToDraft }
                       : {})}
+                    {...(visibleNextMessageSuggestion !== null
+                      ? { placeholderKeyHint: "Tab" }
+                      : {})}
                     placeholder={
                       showHomeStarter && homePreview && prompt.length === 0
                         ? homePreview
-                        : isLegacyReadOnlyThread
-                          ? t("composer.placeholder.readOnly")
-                          : isZeroConfigEntry
-                            ? t("composer.zeroConfig.placeholder")
-                            : !hasConfiguredOpenCodeModel
-                              ? t("composer.placeholder.configureModel")
-                              : isComposerApprovalState
-                                ? t("composer.placeholder.approval")
-                                : activePendingProgress
-                                  ? activePendingProgress.activeQuestion?.options.length === 0
-                                    ? t("composer.placeholder.answer")
-                                    : t("composer.placeholder.ownAnswer")
-                                  : showPlanFollowUpPrompt && activeProposedPlan
-                                    ? t("composer.placeholder.planFeedback")
-                                    : hasLiveTurn
-                                      ? t("composer.placeholder.followUp")
-                                      : phase === "disconnected"
-                                        ? t("composer.placeholder.followUpAttachments")
-                                        : t("composer.placeholder.default")
+                        : visibleNextMessageSuggestion !== null
+                          ? visibleNextMessageSuggestion
+                          : isLegacyReadOnlyThread
+                            ? t("composer.placeholder.readOnly")
+                            : isZeroConfigEntry
+                              ? t("composer.zeroConfig.placeholder")
+                              : !hasConfiguredOpenCodeModel
+                                ? t("composer.placeholder.configureModel")
+                                : isComposerApprovalState
+                                  ? t("composer.placeholder.approval")
+                                  : activePendingProgress
+                                    ? activePendingProgress.activeQuestion?.options.length === 0
+                                      ? t("composer.placeholder.answer")
+                                      : t("composer.placeholder.ownAnswer")
+                                    : showPlanFollowUpPrompt && activeProposedPlan
+                                      ? t("composer.placeholder.planFeedback")
+                                      : hasLiveTurn
+                                        ? t("composer.placeholder.followUp")
+                                        : phase === "disconnected"
+                                          ? t("composer.placeholder.followUpAttachments")
+                                          : t("composer.placeholder.default")
                     }
                     disabled={isComposerEditorDisabled}
                   />
