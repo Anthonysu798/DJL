@@ -14,6 +14,8 @@ export interface LocalChatDriverDeps {
   readonly totalMemoryBytes?: number;
   readonly ollamaBaseUrl?: string;
   readonly lmStudioBaseUrl?: string;
+  /** Starts an installed Ollama that is not running, before an `ollama/` turn. */
+  readonly ensureOllama?: (modelSlug: string) => Promise<void>;
 }
 
 interface ChatMessage {
@@ -61,6 +63,7 @@ async function* lines(body: ReadableStream<Uint8Array>, signal: AbortSignal) {
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
+  let ended = false;
   try {
     while (true) {
       let chunk: Awaited<ReturnType<typeof reader.read>>;
@@ -70,7 +73,10 @@ async function* lines(body: ReadableStream<Uint8Array>, signal: AbortSignal) {
         if (signal.aborted) throw error;
         return;
       }
-      if (chunk.done) break;
+      if (chunk.done) {
+        ended = true;
+        break;
+      }
       buffer += decoder.decode(chunk.value, { stream: true });
       let index: number;
       while ((index = buffer.indexOf("\n")) >= 0) {
@@ -81,7 +87,18 @@ async function* lines(body: ReadableStream<Uint8Array>, signal: AbortSignal) {
     }
     if (buffer.trim()) yield buffer.trim();
   } finally {
+    // Leaving early (an unreadable line, an error reply) must not leave the request open.
+    if (!ended) await reader.cancel().catch(() => undefined);
     reader.releaseLock();
+  }
+}
+
+/** A streamed line as JSON, or a plain error naming the runtime. */
+function parseLine<T>(runtime: Runtime, line: string): T {
+  try {
+    return JSON.parse(line) as T;
+  } catch {
+    throw new Error(`${RUNTIME_NAMES[runtime]} sent a reply DJL could not read.`);
   }
 }
 
@@ -199,18 +216,21 @@ export const createLocalChatDriverFactory =
           });
         };
         try {
+          // A failed start is not the turn's error: the request below reports it plainly.
+          if (runtime === "ollama")
+            await deps.ensureOllama?.(`ollama/${name}`).catch(() => undefined);
           const numCtx = runtime === "ollama" ? await ollamaContext(name, signal) : 0;
           const body = await openStream(runtime, name, numCtx, signal);
           let finished = false;
           for await (const line of lines(body, signal)) {
             if (runtime === "ollama") {
-              const chunk = JSON.parse(line) as {
+              const chunk = parseLine<{
                 message?: { content?: string };
                 done?: boolean;
                 error?: string;
                 prompt_eval_count?: number;
                 eval_count?: number;
-              };
+              }>(runtime, line);
               if (chunk.error) throw new Error(chunk.error);
               if (chunk.message?.content) emitText(chunk.message.content);
               if (!chunk.done) continue;
@@ -237,10 +257,10 @@ export const createLocalChatDriverFactory =
               finished = true;
               continue;
             }
-            const chunk = JSON.parse(data) as {
+            const chunk = parseLine<{
               choices?: { delta?: { content?: string } }[];
               error?: string | { message?: string };
-            };
+            }>(runtime, data);
             if (chunk.error)
               throw new Error(
                 typeof chunk.error === "string"
@@ -253,7 +273,10 @@ export const createLocalChatDriverFactory =
           if (!finished)
             throw new Error(`${RUNTIME_NAMES[runtime]} stopped before finishing the reply.`);
         } catch (error) {
-          if (signal.aborted) {
+          const interrupted = signal.aborted;
+          // The read loop already closed the body; this also ends a request still being set up.
+          requestController.abort();
+          if (interrupted) {
             sink.emit({ type: "turn.completed", payload: { state: "interrupted" } });
             if (reply) history.push({ role: "assistant", content: reply });
             return;
@@ -291,19 +314,53 @@ export async function listLocalChatModels(
       return undefined;
     }
   };
+  const ollamaBaseUrl = deps.ollamaBaseUrl ?? OLLAMA_BASE_URL;
+  // An embedding model cannot chat. A current Ollama lists what a model can do; for an older one,
+  // judge by its family and name.
+  const ollamaChatModel = async (entry: OllamaTag) => {
+    const name = entry.name!;
+    let capabilities: unknown;
+    try {
+      const response = await fetchImpl(`${ollamaBaseUrl}/api/show`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model: name }),
+        signal: AbortSignal.timeout(LIST_TIMEOUT_MS),
+      });
+      if (response.ok)
+        capabilities = ((await response.json()) as { capabilities?: unknown }).capabilities;
+    } catch {
+      // Judge by family and name below.
+    }
+    if (Array.isArray(capabilities)) return capabilities.includes("completion");
+    const families = [entry.details?.family, ...(entry.details?.families ?? [])];
+    return (
+      !families.some((family) => family === "bert" || family === "nomic-bert") &&
+      !name.toLowerCase().includes("embed")
+    );
+  };
   const [ollama, lmStudio] = await Promise.all([
-    get<{ models?: { name?: string }[] }>(`${deps.ollamaBaseUrl ?? OLLAMA_BASE_URL}/api/tags`),
+    get<{ models?: OllamaTag[] }>(`${ollamaBaseUrl}/api/tags`).then(async (tags) => {
+      const named = (tags?.models ?? []).filter((entry) => entry.name);
+      const chat = await Promise.all(named.map(ollamaChatModel));
+      return named.filter((_entry, index) => chat[index]);
+    }),
     get<{ data?: { id?: string }[] }>(`${deps.lmStudioBaseUrl ?? LM_STUDIO_BASE_URL}/v1/models`),
   ]);
   return {
     models: [
-      ...(ollama?.models ?? []).flatMap((entry) =>
-        entry.name ? [localModel(`ollama/${entry.name}`, entry.name)] : [],
-      ),
+      ...ollama.map((entry) => localModel(`ollama/${entry.name}`, entry.name!)),
       ...(lmStudio?.data ?? []).flatMap((entry) =>
-        entry.id ? [localModel(`lmstudio/${entry.id}`, entry.id)] : [],
+        entry.id && !entry.id.startsWith("text-embedding")
+          ? [localModel(`lmstudio/${entry.id}`, entry.id)]
+          : [],
       ),
     ],
     source: "local",
   };
+}
+
+interface OllamaTag {
+  readonly name?: string;
+  readonly details?: { readonly family?: string; readonly families?: ReadonlyArray<string> };
 }

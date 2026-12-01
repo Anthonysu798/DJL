@@ -365,11 +365,115 @@ describe("Local chat driver", () => {
     expect((await driver.models()).models).toEqual(expected);
     // Building a driver to list models never calls a runtime by itself.
     expect(runtime.requests.map((request) => request.path).toSorted()).toEqual([
+      "/api/show",
+      "/api/show",
       "/api/tags",
       "/api/tags",
       "/v1/models",
       "/v1/models",
     ]);
+  });
+
+  it("leaves embedding-only models out of the list", async () => {
+    const runtime = await fakeRuntime();
+    runtime.on("GET /api/tags", (_body, res) =>
+      json(res, {
+        models: [
+          { name: "qwen3:1.7b", details: { family: "qwen3" } },
+          { name: "nomic-embed-text:latest", details: { family: "nomic-bert" } },
+          { name: "bge-m3:latest", details: { family: "bert" } },
+          { name: "all-minilm:latest", details: { family: "bert", families: ["bert"] } },
+          { name: "mxbai-embed-large:latest", details: { family: "llama" } },
+          { name: "gemma3:1b", details: { family: "gemma3" } },
+        ],
+      }),
+    );
+    // A current Ollama says what each model can do; an old one does not.
+    runtime.on("POST /api/show", (body, res) =>
+      body.model === "qwen3:1.7b"
+        ? json(res, { capabilities: ["completion", "tools"] })
+        : body.model === "bge-m3:latest"
+          ? json(res, { capabilities: ["embedding"] })
+          : json(res, { model_info: {} }),
+    );
+    runtime.on("GET /v1/models", (_body, res) =>
+      json(res, {
+        data: [{ id: "gemma-3-1b" }, { id: "text-embedding-nomic-embed-text-v1.5" }],
+      }),
+    );
+    const result = await listLocalChatModels({
+      ollamaBaseUrl: runtime.url,
+      lmStudioBaseUrl: runtime.url,
+    });
+    expect(result.models.map((model) => model.slug)).toEqual([
+      "ollama/qwen3:1.7b",
+      "ollama/gemma3:1b",
+      "lmstudio/gemma-3-1b",
+    ]);
+  });
+
+  it.each([
+    ["Ollama", "ollama/tiny", "/api/chat"],
+    ["LM Studio", "lmstudio/tiny", "/v1/chat/completions"],
+  ] as const)(
+    "fails the turn in plain words when %s sends a line it cannot read, and closes the request",
+    async (name, model, path) => {
+      const runtime = await fakeRuntime();
+      runtime.on("POST /api/show", (_body, res) => json(res, {}));
+      let closed = false;
+      runtime.on(`POST ${path}`, (_body, res) => {
+        res.on("close", () => (closed = true));
+        res.writeHead(200, { "content-type": "text/plain" });
+        res.write(path === "/api/chat" ? "{not json\n" : "data: {not json\n\n");
+        // Hold the stream open: DJL must close it.
+      });
+      const driver = await createLocalChatDriverFactory({
+        ollamaBaseUrl: runtime.url,
+        lmStudioBaseUrl: runtime.url,
+        totalMemoryBytes: 32 * GiB,
+      })(start(model), sink().s);
+      await expect(driver.send(turn("hi"))).rejects.toThrow(
+        `${name} sent a reply DJL could not read.`,
+      );
+      await expect.poll(() => closed).toBe(true);
+    },
+  );
+
+  it("asks to start Ollama before an Ollama turn, never before an LM Studio one", async () => {
+    const runtime = await fakeRuntime();
+    runtime.on("POST /api/show", (_body, res) => json(res, {}));
+    runtime.on("POST /api/chat", (_body, res) => ndjson(res, ollamaLines(["ok"])));
+    runtime.on("POST /v1/chat/completions", (_body, res) => {
+      res.writeHead(200, { "content-type": "text/event-stream" });
+      res.end('data: {"choices":[{"delta":{"content":"ok"}}]}\n\ndata: [DONE]\n\n');
+    });
+    const ensured: string[] = [];
+    const factory = createLocalChatDriverFactory({
+      ollamaBaseUrl: runtime.url,
+      lmStudioBaseUrl: runtime.url,
+      totalMemoryBytes: 32 * GiB,
+      ensureOllama: async (slug) => {
+        ensured.push(slug);
+        // Started before the chat request goes out.
+        expect(runtime.requests.some((request) => request.path === "/api/chat")).toBe(false);
+      },
+    });
+    await (await factory(start("ollama/tiny"), sink().s)).send(turn("hi"));
+    await (await factory(start("lmstudio/tiny"), sink().s)).send(turn("hi"));
+    expect(ensured).toEqual(["ollama/tiny"]);
+  });
+
+  it("still sends when starting Ollama fails, so the plain runtime error shows", async () => {
+    const driver = await createLocalChatDriverFactory({
+      ollamaBaseUrl: await deadUrl(),
+      totalMemoryBytes: 32 * GiB,
+      ensureOllama: async () => {
+        throw new Error("not installed");
+      },
+    })(start("ollama/tiny"), sink().s);
+    await expect(driver.send(turn("hi"))).rejects.toThrow(
+      "Ollama isn't running. Start it, then try again.",
+    );
   });
 
   it("lists nothing when neither runtime answers", async () => {
