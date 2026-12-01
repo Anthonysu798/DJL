@@ -146,7 +146,7 @@ function stripParameterizedModelSuffix(model: string): string {
   return model.trim().replace(/\[[^\]]*\]$/u, "");
 }
 
-function resolveSelectedModelLabel(input: {
+export function resolveSelectedModelLabel(input: {
   provider: ProviderKind;
   model: string;
   options: ReadonlyArray<ProviderModelOption>;

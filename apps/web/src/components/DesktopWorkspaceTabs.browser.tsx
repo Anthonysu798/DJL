@@ -7,6 +7,7 @@ import {
   RouterProvider,
   useLocation,
 } from "@tanstack/react-router";
+import { act, useState } from "react";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { describe, expect, it, vi } from "vitest";
@@ -69,6 +70,115 @@ describe("Desktop workspace tabs", () => {
     history.destroy();
   });
 
+  it("gives a draft chat no tab until its first message makes it a real chat", async () => {
+    let promote: (() => void) | undefined;
+    function Shell() {
+      const pathname = useLocation({ select: (location) => location.pathname });
+      const [promoted, setPromoted] = useState(false);
+      promote = () => setPromoted(true);
+      const isDraft = pathname === "/draft" && !promoted;
+      const title = pathname === "/first" ? "First chat" : isDraft ? "New chat" : "Real chat";
+      return (
+        <div style={{ width: 600 }}>
+          <DesktopWorkspaceTabs
+            title={title}
+            isDraft={isDraft}
+            onNewChat={() => {}}
+            newChatLabel="New thread"
+          />
+          <Outlet />
+        </div>
+      );
+    }
+    const root = createRootRoute({ component: Shell });
+    const routes = ["/first", "/draft"].map((path) =>
+      createRoute({ getParentRoute: () => root, path, component: () => <h1>{path}</h1> }),
+    );
+    const history = createHashHistory();
+    history.replace("/first");
+    const router = createRouter({ routeTree: root.addChildren(routes), history });
+    render(<RouterProvider router={router} />);
+    await expect.element(page.getByRole("link", { name: "First chat" })).toBeVisible();
+
+    history.push("/draft");
+    await expect.element(page.getByRole("heading", { name: "/draft" })).toBeVisible();
+    expect(page.getByRole("link").elements()).toHaveLength(1);
+    expect(page.getByRole("link", { name: "New chat" }).elements()).toHaveLength(0);
+    // Nothing is highlighted while the draft is open.
+    expect(page.getByRole("link", { name: "First chat" }).element()).not.toHaveAttribute(
+      "aria-current",
+    );
+
+    act(() => promote?.());
+    await expect
+      .element(page.getByRole("link", { name: "Real chat" }))
+      .toHaveAttribute("aria-current", "page");
+    expect(page.getByRole("link").elements()).toHaveLength(2);
+    history.destroy();
+  });
+
+  it("drops a tab whose route turns out to be a draft", async () => {
+    let markDraft: (() => void) | undefined;
+    function Shell() {
+      const [isDraft, setIsDraft] = useState(false);
+      markDraft = () => setIsDraft(true);
+      return (
+        <div style={{ width: 600 }}>
+          <DesktopWorkspaceTabs
+            title="New chat"
+            isDraft={isDraft}
+            onNewChat={() => {}}
+            newChatLabel="New thread"
+          />
+          <Outlet />
+        </div>
+      );
+    }
+    const root = createRootRoute({ component: Shell });
+    const draft = createRoute({
+      getParentRoute: () => root,
+      path: "/draft",
+      component: () => <h1>Draft</h1>,
+    });
+    const history = createHashHistory();
+    history.replace("/draft");
+    const router = createRouter({ routeTree: root.addChildren([draft]), history });
+    render(<RouterProvider router={router} />);
+    await expect.element(page.getByRole("link", { name: "New chat" })).toBeVisible();
+    act(() => markDraft?.());
+    await expect.element(page.getByRole("link", { name: "New chat" })).not.toBeInTheDocument();
+    history.destroy();
+  });
+
+  it("shows an empty tab bar when the app opens on a draft", async () => {
+    const root = createRootRoute({
+      component: () => (
+        <div style={{ width: 600 }}>
+          <DesktopWorkspaceTabs
+            title="New chat"
+            isDraft
+            onNewChat={() => {}}
+            newChatLabel="New thread"
+          />
+          <Outlet />
+        </div>
+      ),
+    });
+    const draft = createRoute({
+      getParentRoute: () => root,
+      path: "/draft",
+      component: () => <h1>Draft</h1>,
+    });
+    const history = createHashHistory();
+    history.replace("/draft");
+    const router = createRouter({ routeTree: root.addChildren([draft]), history });
+    render(<RouterProvider router={router} />);
+    await expect.element(page.getByRole("heading", { name: "Draft" })).toBeVisible();
+    expect(page.getByRole("link").elements()).toHaveLength(0);
+    await expect.element(page.getByRole("button", { name: "New thread" })).toBeVisible();
+    history.destroy();
+  });
+
   it("keeps one tab when the Work / Code switch swaps the draft", async () => {
     function Shell() {
       const title = useLocation({ select: (location) => `Draft ${location.pathname}` });
@@ -98,6 +208,42 @@ describe("Desktop workspace tabs", () => {
     history.push("/a");
     await expect.element(page.getByRole("link", { name: "Draft /a" })).toBeVisible();
     expect(page.getByRole("link").elements()).toHaveLength(2);
+    history.destroy();
+  });
+
+  it("stacks a switched chat's current provider logo in front of the previous one", async () => {
+    function Shell() {
+      return (
+        <div style={{ width: 600 }}>
+          <DesktopWorkspaceTabs
+            title="Switched chat"
+            provider="claudeAgent"
+            previousProvider="codex"
+            onNewChat={() => {}}
+            newChatLabel="New chat"
+          />
+          <Outlet />
+        </div>
+      );
+    }
+    const root = createRootRoute({ component: Shell });
+    const chat = createRoute({
+      getParentRoute: () => root,
+      path: "/switched",
+      component: () => <h1>Switched</h1>,
+    });
+    const history = createHashHistory();
+    history.replace("/switched");
+    const router = createRouter({ routeTree: root.addChildren([chat]), history });
+    render(<RouterProvider router={router} />);
+    const link = page.getByRole("link", { name: "Switched chat" });
+    await expect.element(link).toBeVisible();
+    const stack = link.element().querySelector("[data-slot=stacked-provider-icon]");
+    expect(
+      [...(stack?.querySelectorAll<HTMLElement>(":scope > span") ?? [])].map(
+        (circle) => circle.dataset.provider,
+      ),
+    ).toEqual(["codex", "claudeAgent"]);
     history.destroy();
   });
 });

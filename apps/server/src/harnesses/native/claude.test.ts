@@ -6,6 +6,7 @@ const state = vi.hoisted(() => ({
   resultError: "",
   multipleMessages: false,
   reportUsage: false,
+  contextUsage: undefined as Record<string, unknown> | undefined,
   rateLimit: undefined as Record<string, unknown> | undefined,
   actualMode: "",
   permissionDenied: false,
@@ -137,6 +138,10 @@ vi.mock("@anthropic-ai/claude-agent-sdk", () => ({
       },
       supportedModels: async () => [{ value: "native", displayName: "Native" }],
       supportedCommands: async () => state.commands,
+      getContextUsage: async () => {
+        if (!state.contextUsage) throw new Error("unsupported");
+        return state.contextUsage;
+      },
       interrupt: async () => {},
       close: () => {
         state.closed++;
@@ -219,6 +224,45 @@ describe("fresh Claude SDK bridge", () => {
       plain.close();
     }
   });
+  it("adds Claude's context breakdown to the usage it reports at the end of a turn", async () => {
+    state.reportUsage = true;
+    state.contextUsage = {
+      totalTokens: 54_700,
+      maxTokens: 967_000,
+      rawMaxTokens: 1_000_000,
+      categories: [
+        { name: "Messages", tokens: 22_000, color: "x" },
+        { name: "MCP tools", tokens: 132_500, color: "x", isDeferred: true },
+      ],
+    };
+    const events: Record<string, unknown>[] = [];
+    const driver = await createClaudeDriver(input, {
+      emit: (event) => events.push(event),
+      request: async () => "cancel",
+      fail: () => {},
+    });
+    try {
+      await driver.send({ threadId: input.threadId, input: "hello" });
+      expect(events).toContainEqual({
+        type: "thread.token-usage.updated",
+        payload: {
+          usage: expect.objectContaining({
+            usedTokens: 54_700,
+            maxTokens: 1_000_000,
+            categories: [
+              { name: "Messages", tokens: 22_000 },
+              { name: "MCP tools", tokens: 132_500, deferred: true },
+            ],
+          }),
+        },
+      });
+    } finally {
+      state.reportUsage = false;
+      state.contextUsage = undefined;
+      driver.close();
+    }
+  });
+
   it("applies Ultracode at startup and reports the latest context including cache hits", async () => {
     state.reportUsage = true;
     const events: Record<string, unknown>[] = [];

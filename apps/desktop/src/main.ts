@@ -148,7 +148,6 @@ import {
   shouldBroadcastDownloadProgress,
   shouldCheckForUpdatesOnForeground,
 } from "./updateState";
-import { registerDesktopVoiceTranscriptionHandler } from "./voiceTranscription";
 import {
   createInitialDesktopUpdateState,
   reduceDesktopUpdateStateOnCheckFailure,
@@ -295,6 +294,12 @@ const CONFIRM_CHANNEL = "desktop:confirm";
 const SET_THEME_CHANNEL = "desktop:set-theme";
 const CONTEXT_MENU_CHANNEL = "desktop:context-menu";
 const OPEN_EXTERNAL_CHANNEL = "desktop:open-external";
+const OPEN_MICROPHONE_SETTINGS_CHANNEL = "desktop:open-microphone-settings";
+// Fixed OS pages only; the renderer never chooses the URL.
+const MICROPHONE_SETTINGS_URLS: Partial<Record<NodeJS.Platform, string>> = {
+  darwin: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone",
+  win32: "ms-settings:privacy-microphone",
+};
 const PRINT_PDF_CHANNEL = "desktop:print-pdf";
 const OPEN_PATH_CHANNEL = "desktop:open-path";
 const SHOW_IN_FOLDER_CHANNEL = "desktop:show-in-folder";
@@ -2871,6 +2876,10 @@ function backendEnv(): NodeJS.ProcessEnv {
         resolveDjlHome({}, OS.homedir()),
         ...(isDevelopment ? [Path.join(ROOT_DIR, ".djl", "electron-dev")] : []),
       ].filter((candidate) => Path.resolve(candidate) !== Path.resolve(BASE_DIR));
+  // Apple on-device dictation (apps/desktop/native/dictation, built by build-dictation-helper.mjs).
+  const dictationHelperPath = app.isPackaged
+    ? Path.resolve(process.resourcesPath, "..", "Helpers", "djl-dictation-helper")
+    : Path.join(ROOT_DIR, "apps/desktop/.electron-runtime/dictation/djl-dictation-helper");
   return {
     ...(computerQaBuild ? computerQaBackendEnvironment(process.env) : process.env),
     // Point the backend's HTTP static route at the same swap-immune snapshot the
@@ -2901,6 +2910,9 @@ function backendEnv(): NodeJS.ProcessEnv {
     DJL_STARTER_SKILLS_DIR: app.isPackaged
       ? Path.join(process.resourcesPath, "starter-skills")
       : Path.join(ROOT_DIR, "packages", "starter-skills", "skills"),
+    ...(process.platform === "darwin" && FS.existsSync(dictationHelperPath)
+      ? { DJL_DICTATION_HELPER_PATH: dictationHelperPath }
+      : {}),
     // bootstrap() awaits syncShellEnvironment before spawning the backend.
     DJL_SHELL_ENV_SYNCED: "1",
     ...(useCuaComputerEngine ? { DJL_COMPUTER_ENGINE: "cua" } : {}),
@@ -4321,6 +4333,20 @@ function registerIpcHandlers(): void {
     },
   );
 
+  ipcMain.removeHandler(OPEN_MICROPHONE_SETTINGS_CHANNEL);
+  ipcMain.handle(OPEN_MICROPHONE_SETTINGS_CHANNEL, async () => {
+    const settingsUrl = MICROPHONE_SETTINGS_URLS[process.platform];
+    if (!settingsUrl) {
+      return false;
+    }
+    try {
+      await shell.openExternal(settingsUrl);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+
   ipcMain.removeHandler(OPEN_EXTERNAL_CHANNEL);
   ipcMain.handle(OPEN_EXTERNAL_CHANNEL, async (_event, rawUrl: unknown) => {
     const externalUrl = getSafeExternalUrl(rawUrl);
@@ -4554,7 +4580,6 @@ function registerIpcHandlers(): void {
         ...(typeof input?.threadId === "string" ? { threadId: input.threadId } : {}),
       }),
   );
-  registerDesktopVoiceTranscriptionHandler();
   startBrowserPerformanceLogging();
   void ensureBrowserUsePipeServer().catch((error) => {
     console.warn(

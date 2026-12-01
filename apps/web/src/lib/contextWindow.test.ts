@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { EventId, type OrchestrationThreadActivity, TurnId } from "@djl/contracts";
 
 import {
+  deriveContextBreakdown,
   deriveContextWindowSelectionStatus,
+  formatContextTokensCompact,
   deriveContextWindowMeterDisplay,
   deriveCumulativeCostUsd,
   deriveLatestContextWindowSnapshot,
@@ -248,5 +250,74 @@ describe("contextWindow", () => {
       selectedLabel: "1M",
       pendingSelectedLabel: "1M",
     });
+  });
+});
+
+describe("context breakdown", () => {
+  it("formats token counts the way Claude Code's /context does", () => {
+    expect(formatContextTokensCompact(950)).toBe("950");
+    expect(formatContextTokensCompact(54_700)).toBe("54.7k");
+    expect(formatContextTokensCompact(132_500)).toBe("132.5k");
+    expect(formatContextTokensCompact(200_000)).toBe("200k");
+    expect(formatContextTokensCompact(1_000_000)).toBe("1M");
+    expect(formatContextTokensCompact(1_500_000)).toBe("1.5M");
+  });
+
+  it("uses the provider's own categories and keeps deferred ones apart", () => {
+    const snapshot = deriveLatestContextWindowSnapshot([
+      makeActivity("usage", "context-window.updated", {
+        usedTokens: 54_700,
+        maxTokens: 1_000_000,
+        categories: [
+          { name: "System prompt", tokens: 4_000 },
+          { name: "Messages", tokens: 22_000 },
+          { name: "MCP tools", tokens: 132_500, deferred: true },
+          { name: "Free space", tokens: 912_000 },
+          { name: "Autocompact buffer", tokens: 33_000 },
+        ],
+      }),
+    ])!;
+    const breakdown = deriveContextBreakdown(snapshot);
+    expect(breakdown.source).toBe("provider");
+    expect(breakdown.rows.map((row) => [row.name, row.percent])).toEqual([
+      ["System prompt", 0.4],
+      ["Messages", 2.2],
+      ["Free space", 91.2],
+      ["Autocompact buffer", 3.3],
+    ]);
+    expect(breakdown.deferred).toEqual([{ name: "MCP tools", tokens: 132_500 }]);
+  });
+
+  it("falls back to token types plus free space when the provider has no categories", () => {
+    const snapshot = deriveLatestContextWindowSnapshot([
+      makeActivity("usage", "context-window.updated", {
+        usedTokens: 60_000,
+        maxTokens: 200_000,
+        inputTokens: 50_000,
+        cachedInputTokens: 30_000,
+        outputTokens: 8_000,
+        reasoningOutputTokens: 2_000,
+      }),
+    ])!;
+    const breakdown = deriveContextBreakdown(snapshot);
+    expect(breakdown.source).toBe("tokens");
+    expect(breakdown.rows.map((row) => [row.key, row.tokens])).toEqual([
+      ["input", 20_000],
+      ["cachedInput", 30_000],
+      ["output", 6_000],
+      ["reasoning", 2_000],
+      ["freeSpace", 140_000],
+    ]);
+    expect(breakdown.deferred).toEqual([]);
+  });
+
+  it("shows only free space when nothing but the total is known", () => {
+    const snapshot = deriveLatestContextWindowSnapshot([
+      makeActivity("usage", "context-window.updated", { usedTokens: 1_000, maxTokens: 4_000 }),
+    ])!;
+    expect(deriveContextBreakdown(snapshot).rows.map((row) => row.key)).toEqual([
+      "used",
+      "freeSpace",
+    ]);
   });
 });

@@ -528,6 +528,51 @@ describe("ProviderRuntimeIngestion", () => {
     );
   });
 
+  it("ignores lifecycle events from the provider a thread switched away from", async () => {
+    const harness = await createHarness();
+    await Effect.runPromise(
+      harness.engine.dispatch({
+        type: "thread.turn.start",
+        commandId: CommandId.makeUnsafe("cmd-switch-to-claude"),
+        threadId: ThreadId.makeUnsafe("thread-1"),
+        message: {
+          messageId: MessageId.makeUnsafe("message-switch"),
+          role: "user",
+          text: "Continue on Claude",
+          attachments: [],
+        },
+        modelSelection: { provider: "claudeAgent", model: "claude-opus-4-6" },
+        interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
+        runtimeMode: "approval-required",
+        createdAt: new Date().toISOString(),
+      }),
+    );
+    harness.emit({
+      type: "session.started",
+      eventId: asEventId("evt-claude-session-started"),
+      provider: "claudeAgent",
+      createdAt: new Date().toISOString(),
+      threadId: asThreadId("thread-1"),
+    });
+    await waitForThread(harness.engine, (thread) => thread.session?.providerName === "claudeAgent");
+
+    // Codex's stop reports late; the Claude session must stay as it is.
+    harness.emit({
+      type: "session.exited",
+      eventId: asEventId("evt-codex-session-exited"),
+      provider: "codex",
+      createdAt: new Date().toISOString(),
+      threadId: asThreadId("thread-1"),
+      payload: {},
+    });
+    await harness.drain();
+    const thread = (await Effect.runPromise(harness.engine.getReadModel())).threads.find(
+      (entry) => entry.id === ThreadId.makeUnsafe("thread-1"),
+    );
+    expect(thread?.session?.providerName).toBe("claudeAgent");
+    expect(thread?.session?.status).toBe("ready");
+  });
+
   it("clears running turn state when a stop emits turn.aborted without a turn id", async () => {
     const harness = await createHarness();
     const now = new Date().toISOString();

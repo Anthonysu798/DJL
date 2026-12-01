@@ -20,7 +20,7 @@ import {
   getEffectiveClaudeCodeEffort,
   getModelCapabilities,
 } from "@djl/shared/model";
-import { claudeContextUsage } from "./usage";
+import { claudeContextBreakdown, claudeContextUsage } from "./usage";
 import { CLAUDE_CODE_EFFORT_OPTIONS, effectiveRuntimeMode } from "@djl/contracts";
 import {
   type ClaudeBackendEnv,
@@ -385,6 +385,21 @@ const startClaudeDriver = async (
       },
     },
   });
+  let contextBreakdownUnavailable = false;
+  const readContextBreakdown = async () => {
+    if (contextBreakdownUnavailable) return undefined;
+    try {
+      const response = await Promise.race([
+        runtime.getContextUsage(),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 1_500)),
+      ]);
+      if (response === null) contextBreakdownUnavailable = true;
+      return response === null ? undefined : claudeContextBreakdown(response);
+    } catch {
+      contextBreakdownUnavailable = true;
+      return undefined;
+    }
+  };
   let assistantMessageId: string = randomUUID();
   let finish: (() => void) | undefined;
   let fail: ((error: Error) => void) | undefined;
@@ -603,7 +618,16 @@ const startClaudeDriver = async (
             (modelUsages.length === 1 ? modelUsages[0] : undefined);
           if (usageModel?.contextWindow && usageModel.contextWindow > 0)
             contextLimit = usageModel.contextWindow;
-          emitUsage();
+          // Before the turn finishes (events after it are dropped), add Claude's /context
+          // breakdown; one slow answer turns it off for the session.
+          const breakdown = await readContextBreakdown();
+          if (breakdown) {
+            const base = claudeContextUsage(lastCallUsage, contextLimit);
+            sink.emit({
+              type: "thread.token-usage.updated",
+              payload: { usage: { compactsAutomatically: true, ...base, ...breakdown } },
+            });
+          } else emitUsage();
           const succeeded = !message.is_error && message.subtype === "success";
           // A local command (`/goal clear`) may answer only in the result.
           if (succeeded && !textInTurn && "result" in message) emitText(message.result);

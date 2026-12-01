@@ -17,6 +17,7 @@ import {
   PROVIDER_OPTIONS,
   derivePendingApprovals,
   derivePendingUserInputs,
+  deriveProviderHandoffMarkers,
   deriveTimelineEntries,
   deriveWorkLogEntries,
   findLatestProposedPlan,
@@ -3093,6 +3094,62 @@ describe("deriveTimelineEntries", () => {
     );
 
     expect(entries.map((entry) => entry.kind)).toEqual(["proposed-plan"]);
+  });
+
+  it("places a provider switch divider just above the message that performed it", () => {
+    const switchedAt = "2026-12-01T00:00:05.000Z";
+    const activities = [
+      makeActivity({
+        id: "handoff-1",
+        kind: "provider.handoff",
+        tone: "info",
+        summary: "Context handoff",
+        createdAt: switchedAt,
+        payload: {
+          from: { provider: "codex", model: "gpt-5-codex" },
+          to: { provider: "claudeAgent", model: "claude-opus-4-6" },
+          messageId: "message-2",
+        },
+      }),
+      // Malformed payloads are ignored rather than rendered.
+      makeActivity({ id: "handoff-bad", kind: "provider.handoff", payload: { from: "codex" } }),
+    ];
+    const markers = deriveProviderHandoffMarkers(activities);
+    expect(markers).toEqual([
+      {
+        id: "handoff-1",
+        createdAt: switchedAt,
+        from: { provider: "codex", model: "gpt-5-codex" },
+        to: { provider: "claudeAgent", model: "claude-opus-4-6" },
+        messageId: "message-2",
+      },
+    ]);
+    const message = (id: string, role: "user" | "assistant", createdAt: string) => ({
+      id: MessageId.makeUnsafe(id),
+      role,
+      text: id,
+      turnId: null,
+      createdAt,
+      streaming: false,
+    });
+    const entries = deriveTimelineEntries(
+      [
+        message("message-1", "user", "2026-12-01T00:00:01.000Z"),
+        message("answer-1", "assistant", "2026-12-01T00:00:02.000Z"),
+        message("message-2", "user", switchedAt),
+      ],
+      [],
+      [],
+      markers,
+    );
+    expect(entries.map((entry) => entry.id)).toEqual([
+      "message-1",
+      "answer-1",
+      "handoff-1",
+      "message-2",
+    ]);
+    // The divider never shows up as a work row.
+    expect(deriveWorkLogEntries(activities, undefined)).toEqual([]);
   });
 });
 

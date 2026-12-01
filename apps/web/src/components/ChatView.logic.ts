@@ -7,7 +7,6 @@ import {
   type ProviderApprovalDecision,
   type ProviderKind,
   type RuntimeMode,
-  type ServerProviderAuthStatus,
   type ThreadId as ThreadIdType,
 } from "@djl/contracts";
 import { buildDjlBranchName } from "@djl/shared/git";
@@ -645,6 +644,14 @@ export function isVoiceAuthExpiredMessage(message: string): boolean {
   return normalized.includes("chatgpt login has expired") || normalized.includes("sign in again");
 }
 
+/** The OS or app refused microphone access (as opposed to a missing or busy device). */
+export function isVoicePermissionDeniedError(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    (error.name === "NotAllowedError" || error.name === "PermissionDeniedError")
+  );
+}
+
 export function describeVoiceRecordingStartError(error: unknown): string {
   if (!(error instanceof Error)) {
     return "The microphone could not be opened.";
@@ -653,7 +660,7 @@ export function describeVoiceRecordingStartError(error: unknown): string {
   const normalizedMessage = error.message.trim();
   const errorName = typeof error.name === "string" ? error.name : "";
 
-  if (errorName === "NotAllowedError" || errorName === "PermissionDeniedError") {
+  if (isVoicePermissionDeniedError(error)) {
     return "Microphone access was denied. Enable it in macOS Privacy & Security > Microphone for DJL, then try again.";
   }
   if (errorName === "NotFoundError" || errorName === "DevicesNotFoundError") {
@@ -670,26 +677,6 @@ export function describeVoiceRecordingStartError(error: unknown): string {
   }
 
   return "The microphone could not be opened.";
-}
-
-export function deriveComposerVoiceState(input: {
-  authStatus: ServerProviderAuthStatus | null | undefined;
-  voiceTranscriptionAvailable: boolean | undefined;
-  isRecording: boolean;
-  isTranscribing: boolean;
-}): {
-  canRenderVoiceNotes: boolean;
-  canStartVoiceNotes: boolean;
-  showVoiceNotesControl: boolean;
-} {
-  const canRenderVoiceNotes = input.authStatus !== "unauthenticated";
-  const canStartVoiceNotes = canRenderVoiceNotes && input.voiceTranscriptionAvailable !== false;
-
-  return {
-    canRenderVoiceNotes,
-    canStartVoiceNotes,
-    showVoiceNotesControl: canRenderVoiceNotes || input.isRecording || input.isTranscribing,
-  };
 }
 
 export function shouldShowComposerModelBootstrapSkeleton(input: {

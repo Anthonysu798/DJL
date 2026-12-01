@@ -97,7 +97,6 @@
     },
     "commandMenu": {
       "browseFolders": "瀏覽資料夾",
-      "continueTask": "請從上一個智慧體停下的地方繼續完成此任務。",
       "continueWithContext": "保留上下文繼續",
       "files": "文件",
       "fork": {
@@ -123,9 +122,6 @@
         "subagents": "子代理",
         "suggestedSkills": "適用於 {{provider}}"
       },
-      "handoffReady": "智慧體已就緒",
-      "handoffReadyDescription": "對話、筆記和草稿已保留。傳送下一條指令即可繼續。",
-      "handoffWait": "請先完成目前回合，再進行交接",
       "loadingCommands": "正在裝入命令...",
       "loadingSkills": "正在裝入技能...",
       "mcpServerDescription": "{{plugin}} MCP 伺服器",
@@ -242,17 +238,36 @@
     "context": {
       "ariaLabel": "上下文視窗，已使用 {{usage}}",
       "autoCompact": "需要時會自動壓縮上下文。",
+      "awaitingFirstReply": "首次回覆後會顯示用量。",
       "awaitingUsage": "尚未回報使用量",
+      "categories": {
+        "autocompact-buffer": "自動壓縮緩衝",
+        "cachedInput": "快取輸入",
+        "custom-agents": "自訂代理",
+        "free-space": "可用空間",
+        "freeSpace": "可用空間",
+        "input": "輸入",
+        "mcp-server-instructions": "MCP 伺服器說明",
+        "mcp-tools": "MCP 工具",
+        "mcp-tools-deferred": "MCP 工具（按需）",
+        "memory-files": "記憶檔案",
+        "messages": "訊息",
+        "output": "輸出",
+        "reasoning": "推理",
+        "skills": "技能",
+        "slash-commands": "斜線命令",
+        "system-prompt": "系統提示詞",
+        "system-tools": "系統工具",
+        "system-tools-deferred": "系統工具（按需）",
+        "used": "已用"
+      },
       "currentSession": "目前工作階段：{{window}}",
-      "modelWindow": "模型視窗：{{tokens}} 個詞元",
+      "deferredNote": "按需載入，不計入已用總量。",
       "nextTurn": "下一回合：{{window}}",
       "sessionCost": "工作階段費用：{{cost}}",
       "title": "上下文視窗",
-      "tokensUsed": "目前已使用 {{tokens}} 個詞元",
       "totalProcessed": "總計處理：{{tokens}} 個詞元",
       "unknown": "未知",
-      "used": "上下文已使用",
-      "usedWithMaximum": "已使用 {{maximum}} 上下文",
       "windowTransition": "目前會話：{{current}}。下一回合：{{next}}。"
     },
     "copy": {
@@ -458,6 +473,10 @@
           "action": "請再傳送一次訊息。如果一再發生，可以換一個 AI 模型試試。",
           "title": "這次回覆中斷了"
         },
+        "git": {
+          "action": "Git 回報了這個專案的問題，下方詳細資訊顯示了它的原始訊息。",
+          "title": "Git 未能完成操作"
+        },
         "permission": {
           "action": "請確認 DJL 可以開啟這個資料夾，然後再傳送一次訊息。",
           "title": "DJL 無法開啟需要的檔案"
@@ -469,6 +488,10 @@
         "workspaceMissing": {
           "action": "請選擇一個仍然存在的資料夾，然後再傳送一次訊息。",
           "title": "找不到這個資料夾"
+        },
+        "worktree": {
+          "action": "Git 無法從所選分支建立工作樹。請確認該分支存在並且已有提交，或改用本地。",
+          "title": "無法建立工作樹"
         }
       },
       "renameThreadFailed": "重命名線程失敗",
@@ -555,7 +578,7 @@
     },
     "handoff": {
       "actionCreate": "建立交接執行緒",
-      "actionExisting": "手脫線"
+      "actionExisting": "切換智慧體繼續"
     },
     "header": {
       "changeThread": "更換執行緒",
@@ -567,7 +590,7 @@
       "expandChat": "展開此聊天",
       "gitRepositoryRequired": "需要 Git 儲存器",
       "handoff": "移交",
-      "handoffTo": "移交給 {{provider}}",
+      "handoffTo": "改用 {{provider}} 繼續",
       "history": "聊天記錄",
       "new": "新增",
       "newChat": "新增聊天",
@@ -581,21 +604,13 @@
     "health": {
       "checkSettingsBeforeSending": "傳送訊息前，請檢查供應商設定。",
       "dismissProvider": "略過提供者狀態",
-      "dismissRateLimit": "略過速率限制狀態",
       "limited": "{{provider}} 提供者的可用性受限。",
       "providerNeedsAttention": "{{provider}} 需要處理",
       "providerStatus": "{{provider}} 提供者狀態",
       "rateLimit": {
-        "agentLimited": "{{agent}} 已達到使用上限。",
         "approaching": "接近速率限制{{utilization}}。 {{reset}}",
-        "continueWith": "改用 {{agent}} 繼續",
-        "lowLimit": "{{agent}} 的{{window}}額度僅剩 {{remaining}}。",
         "reached": "已達到速率限制。 {{reset}}",
         "resetsAt": " 於 {{time}} 重設。",
-        "resetsMinutes_one": " {{count}} 分鐘後重設。",
-        "resetsMinutes_other": " {{count}} 分鐘後重設。",
-        "resetsSeconds_one": " 在 {{count}} 秒內重設。",
-        "resetsSeconds_other": " 在 {{count}} 秒內重設。",
         "utilization": " （已使用 {{percent}}%）"
       },
       "unavailable": "{{provider}} 提供者無法使用。"
@@ -1538,14 +1553,18 @@
     "voice": {
       "answerQuestionsFirst": "在录制语音笔记之前回答计划问题。",
       "cancel": "取消語音註釋",
+      "microphoneBlocked": "DJL 沒有使用麥克風的權限。請在系統隱私設定的「麥克風」中為 DJL 開啟權限，然後再試一次。",
+      "microphoneBlockedTitle": "麥克風權限已關閉",
       "noAudio": "没有捕获任何音频。",
+      "openDictationSettings": "開啟語音輸入設定",
+      "openMicrophoneSettings": "開啟設定",
       "record": "記錄語音符",
       "refreshStatus": "刷新状态",
       "send": "傳送語音符",
       "sessionRejected": "语音转录使用 Codex 中的 ChatGPT 会话。该会话被拒绝，因此请再次登录并重试。",
-      "sessionRequired": "语音注释需要经过 ChatGPT 验证的 Codex 会话。",
+      "setupRequired": "選擇 DJL 將語音轉成文字的方式：你的 Codex（ChatGPT）登入、Apple 裝置端語音辨識，或本機上的 Whisper 模型。",
+      "setupRequiredTitle": "設定語音輸入",
       "signInAgain": "再次登录 ChatGPT",
-      "signInRequired": "使用语音注释之前，请先登录 Codex 中的 ChatGPT。",
       "startFailed": "无法开始录音",
       "stop": "停止語音符{{duration}}",
       "transcribing": "轉錄語音註釋",
@@ -1912,6 +1931,15 @@
       "cleared": "目標已清除",
       "ended": "工作階段已結束，目標隨之終止",
       "usage": "{{time}} 內使用了 {{tokens}} 個詞元"
+    },
+    "providerHandoff": {
+      "divider": "上下文交接",
+      "ariaLabel": "上下文已從 {{from}} 交接給 {{to}}",
+      "pending": "傳送下一則訊息時將交接對話",
+      "keep": "保留 {{provider}}",
+      "busy": "請先完成目前回合，再切換智慧體",
+      "tooLong": "請縮短這則訊息，為下一個智慧體留出容納先前對話的空間",
+      "currentTab": "{{provider}}（目前對話）"
     }
   },
   "common": {
@@ -2755,6 +2783,11 @@
           "eyebrow": "桌面",
           "label": "電腦操作"
         },
+        "dictation": {
+          "description": "用 Codex、Apple 裝置端語音辨識或 Whisper 模型把語音筆記轉成文字。",
+          "eyebrow": "語音",
+          "label": "語音輸入"
+        },
         "general": {
           "description": "對話模式與側邊欄配置。",
           "eyebrow": "工作流程預設值",
@@ -3519,6 +3552,24 @@
             "title": "終端機關閉確認"
           }
         },
+        "dictation": {
+          "engine": {
+            "keywords": "語音 麥克風 轉寫 codex apple whisper",
+            "title": "語音輸入引擎"
+          },
+          "language": {
+            "keywords": "語音 語言 轉寫",
+            "title": "語音輸入語言"
+          },
+          "test": {
+            "keywords": "語音 麥克風 測試 錄音",
+            "title": "測試麥克風"
+          },
+          "whisper-models": {
+            "keywords": "whisper 本機 離線 語音 模型 下載",
+            "title": "Whisper 模型"
+          }
+        },
         "general": {
           "chats-section": {
             "keywords": "獨立聊天 側邊欄 區段",
@@ -4077,7 +4128,110 @@
     "computerControl": "電腦控制",
     "permissionGranted": "已授予權限",
     "nav_advanced": "高級",
-    "stock": "預設"
+    "stock": "預設",
+    "dictation": {
+      "actionFailed": "發生錯誤，請重試。",
+      "cancel": "取消",
+      "downloading": "正在下載…",
+      "engine": {
+        "current": "目前使用 {{engine}}",
+        "description": "選擇把語音筆記轉成文字的引擎。自動：已用 ChatGPT 登入 Codex 時使用 Codex，其次是 Apple 裝置端語音辨識，再其次是已下載的 Whisper 模型。",
+        "notReady": "還沒有可用的引擎，請在下方設定。",
+        "title": "語音輸入引擎"
+      },
+      "engines": {
+        "apple": {
+          "download": "下載",
+          "label": "Apple 裝置端",
+          "state": {
+            "installing": "正在下載 {{locale}} 的語音模型…",
+            "localeUnsupported": "Apple 語音辨識不支援 {{locale}}，請選擇其他語言。",
+            "needsAssets": "需要為 {{locale}} 下載一次語音模型（由 Apple 提供）。",
+            "permissionNeeded": "請在「系統設定 › 隱私權與安全性」中允許 DJL 使用語音辨識。",
+            "ready": "在這台 Mac 上進行私密語音辨識，資料不會離開電腦。",
+            "unavailable": "Apple 語音辨識沒有回應。",
+            "unsupported": "這台電腦不支援。"
+          }
+        },
+        "auto": {
+          "label": "自動"
+        },
+        "codex": {
+          "label": "Codex（ChatGPT）",
+          "openAccounts": "AI 帳戶",
+          "state": {
+            "apiKeyOnly": "Codex 使用 API 金鑰登入，無法轉寫語音。請改用 ChatGPT 登入。",
+            "ready": "使用你在 Codex 中的 ChatGPT 登入，音訊會傳送給 OpenAI。",
+            "signedOut": "請先在 Codex 中用 ChatGPT 登入。",
+            "unavailable": "Codex 未安裝或沒有回應。"
+          }
+        },
+        "title": "引擎",
+        "whisper": {
+          "label": "Whisper（本機）",
+          "state": {
+            "noModel": "請在下方下載一個模型來使用 Whisper。",
+            "ready": "在這台電腦上離線執行。",
+            "runtimeDownload": "請在下方下載一個模型，語音引擎（{{size}}）會一起下載。",
+            "runtimeMissing": "請在下方下載一個模型，語音引擎會一起下載。",
+            "runtimeUnavailable": "這台電腦暫時無法使用 Whisper 語音引擎。",
+            "unsupported": "這台電腦不支援。"
+          }
+        }
+      },
+      "language": {
+        "description": "自動由引擎判斷。如果經常辨識錯誤，請指定語言。",
+        "options": {
+          "auto": "自動",
+          "en-US": "英語（美國）",
+          "es-MX": "西班牙語",
+          "fr-FR": "法語",
+          "ja-JP": "日語",
+          "ko-KR": "韓語",
+          "zh-CN": "简体中文",
+          "zh-TW": "繁體中文"
+        },
+        "title": "口述語言"
+      },
+      "loadFailed": "無法載入語音輸入狀態。",
+      "loading": "正在載入語音輸入…",
+      "models": {
+        "delete": "刪除",
+        "download": "下載",
+        "inUse": "使用中",
+        "names": {
+          "base": "Base",
+          "large-v3-turbo": "Large v3 Turbo",
+          "large-v3-turbo-q5_0": "Large v3 Turbo（精簡）",
+          "small": "Small",
+          "tiny": "Tiny"
+        },
+        "notes": {
+          "base": "速度快，大多數筆記足夠準確",
+          "large-v3-turbo": "最準確，下載最大",
+          "large-v3-turbo-q5_0": "非常準確，需要較快的電腦",
+          "small": "更準確，速度較慢",
+          "tiny": "最快，準確度最低"
+        },
+        "recommended": "推薦",
+        "retry": "重試",
+        "runtimeDownloading": "正在下載語音引擎… {{percent}}%",
+        "title": "Whisper 模型",
+        "use": "使用"
+      },
+      "ready": "可用",
+      "test": {
+        "description": "錄音 4 秒並用目前引擎轉寫。",
+        "heard": "辨識到「{{text}}」（{{engine}}）",
+        "listening": "正在聆聽…",
+        "noAudio": "沒有錄到聲音。",
+        "start": "測試",
+        "title": "測試麥克風",
+        "transcribing": "正在轉寫…"
+      },
+      "title": "語音輸入",
+      "voiceNotes": "語音筆記"
+    }
   },
   "shell": {
     "error": {
@@ -5036,7 +5190,7 @@
         "copyPath": "複製路徑",
         "copyThreadId": "複製線程 ID",
         "deleteCount": "刪除 ({{count}})",
-        "handoffTo": "移交給{{provider}}",
+        "handoffTo": "改用 {{provider}} 繼續",
         "markUnread": "標記為未讀",
         "markUnreadCount": "標記為未讀 ({{count}})",
         "openPathInTerminal": "在終端機中打開路徑",
@@ -6236,7 +6390,7 @@
       },
       "changedFiles": "{{count}}個檔案已變更",
       "continueIn": "繼續位置",
-      "createCheckoutNamed": "建立並結帳{{branch}}",
+      "createCheckoutNamed": "建立並簽出 {{branch}}",
       "createCheckoutNew": "建立並簽出新分支",
       "createDescription": "建立並從目前的磁頭切換。",
       "createTitle": "建立分支",
@@ -6274,7 +6428,15 @@
       "name": "分行名稱",
       "newWorktree": "新工作目錄",
       "noBranches": "未找到分支。",
+      "noBranchesMatch": "沒有與「{{query}}」相符的分支",
       "noStashFiles": "此藏寶中沒有已變更的檔案。",
+      "optionDescriptions": {
+        "handoffLocal": "把此聊天移回專案資料夾",
+        "handoffWorktree": "把此聊天移到獨立副本中",
+        "local": "直接在專案資料夾中編輯檔案",
+        "newWorktree": "在新分支的獨立副本中開始",
+        "worktree": "此聊天在獨立分支上的副本"
+      },
       "permissions": {
         "acceptEdits": "允許編輯",
         "acceptEditsTitle": "自動允許檔案編輯",
@@ -6589,7 +6751,7 @@
       "selectedFiles": "({{selected}}/{{total}})",
       "success": {
         "branchConfirmed": "分行名稱已確認。",
-        "branchCreated": "分支已建立並結帳。",
+        "branchCreated": "分支已建立並簽出。",
         "committed": "已承諾{{sha}}",
         "createdPr": "已建立公關{{number}}",
         "done": "完成",

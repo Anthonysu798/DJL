@@ -2296,6 +2296,84 @@ describe("ChatView timeline estimator parity (full app)", () => {
     }
   });
 
+  it("stages a provider switch in a started chat and performs it with the next message", async () => {
+    const mounted = await mountChatView({
+      viewport: DEFAULT_VIEWPORT,
+      snapshot: createSnapshotForTargetUser({
+        targetMessageId: "msg-user-provider-switch" as MessageId,
+        targetText: "provider switch target",
+      }),
+      configureFixture: (nextFixture) => {
+        nextFixture.serverConfig = {
+          ...nextFixture.serverConfig,
+          providers: [
+            ...nextFixture.serverConfig.providers,
+            {
+              provider: "codex",
+              status: "ready",
+              available: true,
+              authStatus: "authenticated",
+              checkedAt: NOW_ISO,
+            },
+          ],
+        };
+      },
+    });
+
+    try {
+      await waitForServerConfigToApply();
+      await waitForComposerEditor();
+      // Picking another provider's model only stages the switch.
+      useComposerDraftStore
+        .getState()
+        .setModelSelection(THREAD_ID, { provider: "codex", model: "gpt-5.5" });
+      await expect
+        .element(page.getByText("Your next message hands off the conversation"))
+        .toBeVisible();
+      await page.getByRole("button", { name: "Keep DJL" }).click();
+      await expect
+        .element(page.getByText("Your next message hands off the conversation"))
+        .not.toBeInTheDocument();
+      expect(useComposerDraftStore.getState().draftsByThreadId[THREAD_ID]?.activeProvider).toBe(
+        "opencode",
+      );
+
+      useComposerDraftStore
+        .getState()
+        .setModelSelection(THREAD_ID, { provider: "codex", model: "gpt-5.5" });
+      await expect
+        .element(page.getByText("Your next message hands off the conversation"))
+        .toBeVisible();
+      useComposerDraftStore.getState().setPrompt(THREAD_ID, "What was my first message?");
+      wsRequests.length = 0;
+      const sendButton = await waitForSendButton();
+      await vi.waitFor(() => expect(sendButton.disabled).toBe(false));
+      sendButton.click();
+
+      await vi.waitFor(
+        () => {
+          const turnStart = wsRequests
+            .map(readDispatchedCommand)
+            .find((command) => command?.type === "thread.turn.start");
+          expect(turnStart).toMatchObject({
+            modelSelection: { provider: "codex", model: "gpt-5.5" },
+          });
+        },
+        { timeout: 8_000, interval: 16 },
+      );
+      // The server performs the switch from the turn; the client never pre-switches the thread.
+      const commands = wsRequests.map(readDispatchedCommand);
+      expect(
+        commands.some(
+          (command) => command?.type === "thread.meta.update" && "modelSelection" in command,
+        ),
+      ).toBe(false);
+      expect(commands.some((command) => command?.type === "thread.runtime-mode.set")).toBe(false);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it("creates composer automations as heartbeat runs on the current chat", async () => {
     const mounted = await mountChatView({
       viewport: DEFAULT_VIEWPORT,

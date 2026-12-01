@@ -87,6 +87,7 @@ import { SkillsSettingsPanel } from "../components/settings/SkillsSettingsPanel"
 import { GitWritingModelSetting } from "../components/settings/GitWritingModelSetting";
 import { HarnessAccountsPanel } from "../components/settings/HarnessAccountsPanel";
 import { LocalModelsSettingsPanel } from "../components/settings/LocalModelsSettingsPanel";
+import { DictationSettingsPanel } from "../components/settings/DictationSettingsPanel";
 import { ServersSettingsPanel } from "../components/settings/ServersSettingsPanel";
 import {
   CHAT_CONTENT_CARD_CLASS_NAME,
@@ -2568,6 +2569,8 @@ function SettingsRouteView() {
         );
       case "local-models":
         return <LocalModelsSettingsPanel />;
+      case "dictation":
+        return <DictationSettingsPanel />;
       case "servers":
         return <ServersSettingsPanel />;
       case "profile":

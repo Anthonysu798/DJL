@@ -987,6 +987,52 @@ describe("deriveMessagesTimelineRows", () => {
     expect(rows.some((row) => row.kind === "work")).toBe(false);
   });
 
+  it("keeps a provider switch divider as its own row between the turns it separates", () => {
+    const handoff = {
+      id: "handoff-1",
+      createdAt: "2026-01-01T00:00:10Z",
+      from: { provider: "codex" as const, model: "gpt-5-codex" },
+      to: { provider: "claudeAgent" as const, model: "claude-opus-4-6" },
+      messageId: "u2",
+    };
+    const rows = deriveMessagesTimelineRows({
+      ...baseInput,
+      timelineEntries: [
+        userEntry("u1", "2026-01-01T00:00:00Z"),
+        workEntry("w1", "2026-01-01T00:00:01Z", "tool 1"),
+        assistantEntry("a1", "2026-01-01T00:00:02Z", {
+          turnId: "t1",
+          text: "Done on Codex",
+          completedAt: "2026-01-01T00:00:03Z",
+        }),
+        workEntry("w2", "2026-01-01T00:00:04Z", "late tool"),
+        { id: "handoff-1", kind: "provider-handoff", createdAt: handoff.createdAt, handoff },
+        userEntry("u2", "2026-01-01T00:00:10Z"),
+        assistantEntry("a2", "2026-01-01T00:00:11Z", {
+          turnId: "t2",
+          text: "Done on Claude",
+          completedAt: "2026-01-01T00:00:12Z",
+        }),
+      ],
+    });
+    expect(rows.map((row) => `${row.kind}:${row.id}`)).toEqual([
+      "message:entry-u1",
+      "message:entry-a1",
+      "provider-handoff:handoff-1",
+      "message:entry-u2",
+      "message:entry-a2",
+    ]);
+    // Work before the divider folds into the earlier answer, never into the next turn.
+    expect(collapsedSignature(messageRow(rows, "a1")!)).toEqual(["work:w1", "work:w2"]);
+    const stable = computeStableMessagesTimelineRows(rows, { byId: new Map(), result: [] });
+    const again = computeStableMessagesTimelineRows(
+      // eslint-disable-next-line oxc/no-map-spread -- fresh row objects with the same content
+      rows.map((row) => ({ ...row })),
+      stable,
+    );
+    expect(again.result[2]).toBe(stable.result[2]);
+  });
+
   it("keeps an account switch visible above the answer instead of folding it away", () => {
     const switched = workEntry("switch-1", "2026-01-01T00:00:01Z", "Switched account", "info");
     if (switched.kind === "work") {

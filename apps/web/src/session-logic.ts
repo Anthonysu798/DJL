@@ -1,8 +1,11 @@
 import {
   ApprovalRequestId,
   isToolLifecycleItemType,
+  PROVIDER_HANDOFF_ACTIVITY_KIND,
+  ProviderHandoffActivityPayload,
   SITE_READY_ACTIVITY_KIND,
   STUDIO_OUTPUTS_ACTIVITY_KIND,
+  type ModelSelection,
   type OrchestrationLatestTurn,
   type OrchestrationThreadActivity,
   type OrchestrationProposedPlanId,
@@ -13,6 +16,7 @@ import {
   type ThreadId,
   type TurnId,
 } from "@djl/contracts";
+import { Schema } from "effect";
 import {
   decodeSubagentAgentStates,
   extractSubagentIdentityHints,
@@ -242,7 +246,42 @@ export type TimelineEntry =
       kind: "work";
       createdAt: string;
       entry: WorkLogEntry;
+    }
+  | {
+      id: string;
+      kind: "provider-handoff";
+      createdAt: string;
+      handoff: ProviderHandoffMarker;
     };
+
+/** Where a thread moved to another provider in place (a `provider.handoff` activity). */
+export interface ProviderHandoffMarker {
+  id: string;
+  createdAt: string;
+  from: ModelSelection;
+  to: ModelSelection;
+  messageId: string;
+}
+
+const isProviderHandoffPayload = Schema.is(ProviderHandoffActivityPayload);
+
+export function deriveProviderHandoffMarkers(
+  activities: ReadonlyArray<OrchestrationThreadActivity>,
+): ProviderHandoffMarker[] {
+  return activities.flatMap((activity) =>
+    activity.kind === PROVIDER_HANDOFF_ACTIVITY_KIND && isProviderHandoffPayload(activity.payload)
+      ? [
+          {
+            id: activity.id,
+            createdAt: activity.createdAt,
+            from: activity.payload.from,
+            to: activity.payload.to,
+            messageId: activity.payload.messageId,
+          },
+        ]
+      : [],
+  );
+}
 
 const orderedActivitiesCache = new WeakMap<
   ReadonlyArray<OrchestrationThreadActivity>,
@@ -863,6 +902,8 @@ export function deriveWorkLogEntries(
     .filter((activity) => activity.summary !== "Checkpoint captured")
     // Server-side Studio output attribution is environment-panel data, not transcript work.
     .filter((activity) => activity.kind !== STUDIO_OUTPUTS_ACTIVITY_KIND)
+    // Provider switches render as their own timeline divider, not as work.
+    .filter((activity) => activity.kind !== PROVIDER_HANDOFF_ACTIVITY_KIND)
     .filter((activity) => !isPlanBoundaryToolActivity(activity))
     .filter((activity) => !isUninformativeCommandStartActivity(activity))
     .map(toDerivedWorkLogEntry);
@@ -2311,6 +2352,7 @@ export function deriveTimelineEntries(
   messages: ChatMessage[],
   proposedPlans: ProposedPlan[],
   workEntries: WorkLogEntry[],
+  providerHandoffs: ReadonlyArray<ProviderHandoffMarker> = [],
 ): TimelineEntry[] {
   const proposedPlanTurnIds = new Set(
     proposedPlans.flatMap((proposedPlan) => (proposedPlan.turnId ? [proposedPlan.turnId] : [])),
@@ -2350,13 +2392,25 @@ export function deriveTimelineEntries(
     entry,
   }));
 
-  return mergeTimelineEntries(
+  const handoffRows: TimelineEntry[] = providerHandoffs.map((handoff) => ({
+    id: handoff.id,
+    kind: "provider-handoff",
+    createdAt: handoff.createdAt,
+    handoff,
+  }));
+
+  const merged = mergeTimelineEntries(
     mergeTimelineEntries(
       sortedTimelineEntries(messageRows),
       sortedTimelineEntries(proposedPlanRows),
     ),
     sortedTimelineEntries(workRows),
   );
+  // A divider shares its timestamp with the message that performed the switch; the left side
+  // of a merge wins ties, so it lands just above that message.
+  return handoffRows.length === 0
+    ? merged
+    : mergeTimelineEntries(sortedTimelineEntries(handoffRows), merged);
 }
 
 export function inferCheckpointTurnCountByTurnId(
