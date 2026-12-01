@@ -566,9 +566,11 @@ function waitForAbortSignal(signal: AbortSignal): Promise<void> {
   });
 }
 
-const probeClaudeSubscription = () => {
+export const probeClaudeSubscription = (command: string) => {
   const abort = new AbortController();
   return Effect.tryPromise(async () => {
+    // The user's own `claude`: the desktop app does not ship the SDK's bundled binary.
+    const executable = await resolveClaudeExecutable(command);
     const { query: claudeQuery } = await import("@anthropic-ai/claude-agent-sdk");
     abort.signal.throwIfAborted();
     const q = claudeQuery({
@@ -577,6 +579,7 @@ const probeClaudeSubscription = () => {
         await waitForAbortSignal(abort.signal);
       })(),
       options: {
+        pathToClaudeCodeExecutable: executable,
         persistSession: false,
         abortController: abort,
         settingSources: ["user", "project", "local"],
@@ -2243,7 +2246,12 @@ export const ProviderHealthLive = Layer.effect(
     const claudeSubscriptionCache = yield* Cache.make({
       capacity: 1,
       timeToLive: Duration.minutes(5),
-      lookup: (_: "claude") => probeClaudeSubscription(),
+      lookup: (_: "claude") =>
+        serverSettings.getSettings.pipe(
+          Effect.map((settings) => settings.providers.claudeAgent.binaryPath.trim() || "claude"),
+          Effect.orElseSucceed(() => "claude"),
+          Effect.flatMap(probeClaudeSubscription),
+        ),
     });
 
     const getProviderMaintenanceCapabilities = Effect.fn("getProviderMaintenanceCapabilities")(
