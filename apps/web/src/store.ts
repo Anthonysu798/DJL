@@ -2041,6 +2041,7 @@ function resolveThreadSidebarMetadata(
   | "hasPendingUserInput"
   | "hasActionableProposedPlan"
   | "hasLiveTailWork"
+  | "hasLatestTurnToolActivity"
 > {
   const needsDerivedMetadata =
     thread.latestUserMessageAt === undefined ||
@@ -2072,7 +2073,21 @@ function resolveThreadSidebarMetadata(
         session: thread.session,
       }),
     ),
+    hasLatestTurnToolActivity: latestTurnHasToolActivity(thread),
   };
+}
+
+// Activities are in order, so scan back only through the latest turn's own rows.
+function latestTurnHasToolActivity(thread: Pick<Thread, "latestTurn" | "activities">): boolean {
+  const turnId = thread.latestTurn?.turnId;
+  if (!turnId) return false;
+  for (let index = thread.activities.length - 1; index >= 0; index -= 1) {
+    const activity = thread.activities[index];
+    if (!activity) continue;
+    if (activity.turnId !== null && activity.turnId !== turnId) return false;
+    if (activity.turnId === turnId && activity.tone === "tool") return true;
+  }
+  return false;
 }
 
 function threadMessageUpdatesSummary(event: ThreadMessageSentEvent): boolean {
@@ -2172,6 +2187,7 @@ function sidebarThreadSummariesEqual(
     left.hasPendingUserInput === right.hasPendingUserInput &&
     left.hasActionableProposedPlan === right.hasActionableProposedPlan &&
     left.hasLiveTailWork === right.hasLiveTailWork &&
+    (left.hasLatestTurnToolActivity ?? false) === (right.hasLatestTurnToolActivity ?? false) &&
     (left.forkSourceThreadId ?? null) === (right.forkSourceThreadId ?? null) &&
     (left.sidechatSourceThreadId ?? null) === (right.sidechatSourceThreadId ?? null) &&
     deepEqualJson(left.lastKnownPr ?? null, right.lastKnownPr ?? null) &&
@@ -2215,6 +2231,7 @@ function buildSidebarThreadSummary(
     hasPendingUserInput: metadata.hasPendingUserInput,
     hasActionableProposedPlan: metadata.hasActionableProposedPlan,
     hasLiveTailWork: metadata.hasLiveTailWork,
+    hasLatestTurnToolActivity: metadata.hasLatestTurnToolActivity ?? false,
     forkSourceThreadId: thread.forkSourceThreadId ?? null,
     sidechatSourceThreadId: thread.sidechatSourceThreadId ?? null,
     lastKnownPr: thread.lastKnownPr ?? null,

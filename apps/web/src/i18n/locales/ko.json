@@ -5527,7 +5527,15 @@
         }
       },
       "more": "더 보기",
-      "saveFailed": "봇을 저장하지 못했습니다. 다시 시도하세요."
+      "saveFailed": "봇을 저장하지 못했습니다. 다시 시도하세요.",
+      "presence": {
+        "idle": "준비됨",
+        "thinking": "생각하는 중…",
+        "working": "작업하는 중…",
+        "waiting": "답변이 필요합니다",
+        "blocked": "문제가 발생했습니다",
+        "done": "완료"
+      }
     }
   },
   "whatsNew": {

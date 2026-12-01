@@ -5527,7 +5527,15 @@
         }
       },
       "more": "Plus",
-      "saveFailed": "Impossible d’enregistrer le bot. Réessayez."
+      "saveFailed": "Impossible d’enregistrer le bot. Réessayez.",
+      "presence": {
+        "idle": "Disponible",
+        "thinking": "Réflexion…",
+        "working": "En cours…",
+        "waiting": "Attend votre réponse",
+        "blocked": "Un problème est survenu",
+        "done": "Terminé"
+      }
     }
   },
   "whatsNew": {

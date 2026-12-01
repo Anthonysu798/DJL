@@ -544,6 +544,30 @@ describe("store pure functions", () => {
     );
   });
 
+  it("marks tool activity on the latest turn in the sidebar summary", () => {
+    const latestTurn = {
+      turnId: TurnId.makeUnsafe("turn-2"),
+      state: "running" as const,
+      requestedAt: "2026-02-27T00:04:00.000Z",
+      startedAt: "2026-02-27T00:04:01.000Z",
+      completedAt: null,
+      assistantMessageId: null,
+    };
+    const withActivity = (turnId: string) =>
+      syncServerReadModel(
+        makeState(makeThread()),
+        makeReadModel(
+          makeReadModelThread({
+            latestTurn,
+            activities: [makeActivity({ kind: "tool.started", tone: "tool", turnId })],
+          }),
+        ),
+      ).sidebarThreadSummaryById["thread-1"]?.hasLatestTurnToolActivity;
+
+    expect(withActivity("turn-2")).toBe(true);
+    expect(withActivity("turn-1")).toBe(false);
+  });
+
   it("updates thread error and marks the running latest turn failed from session-set events", () => {
     const initialState = makeState(
       makeThread({

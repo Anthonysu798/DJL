@@ -5527,7 +5527,15 @@
         }
       },
       "more": "Más",
-      "saveFailed": "No se pudo guardar el bot. Inténtalo de nuevo."
+      "saveFailed": "No se pudo guardar el bot. Inténtalo de nuevo.",
+      "presence": {
+        "idle": "Disponible",
+        "thinking": "Pensando…",
+        "working": "Trabajando…",
+        "waiting": "Necesita tu respuesta",
+        "blocked": "Algo salió mal",
+        "done": "Listo"
+      }
     }
   },
   "whatsNew": {

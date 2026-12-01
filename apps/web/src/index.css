@@ -686,6 +686,117 @@
   }
 }
 
+/* DJL Bot presence (BotPresenceAvatar). The mark around the avatar is the status. Every rule
+   outside the media query below is static, so reduced motion keeps plain rings and dots. */
+@property --bot-orbit-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.bot-ring {
+  position: absolute;
+  inset: calc(-1 * (var(--bot-ring-gap) + var(--bot-ring-width)));
+  border-radius: calc(var(--bot-radius) + var(--bot-ring-gap) + var(--bot-ring-width));
+  pointer-events: none;
+}
+.bot-ring[data-ring="thinking"] {
+  border: var(--bot-ring-width) solid var(--bot-color);
+  opacity: 0.55;
+}
+/* An arc with a fading tail over a faint track, cut to a ring by the mask. */
+.bot-ring[data-ring="working"] {
+  padding: var(--bot-ring-width);
+  background:
+    conic-gradient(
+      from var(--bot-orbit-angle),
+      transparent 0turn 0.5turn,
+      color-mix(in srgb, var(--bot-color) 40%, transparent) 0.78turn,
+      var(--bot-color) 1turn
+    ),
+    color-mix(in srgb, var(--bot-color) 16%, transparent);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+.bot-ring[data-ring="waiting"] {
+  border: var(--bot-ring-width) solid var(--warning);
+}
+.bot-ring[data-ring="waiting"]::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--bot-ring-width));
+  border: var(--bot-ring-width) solid var(--warning);
+  border-radius: inherit;
+  opacity: 0;
+}
+.bot-check {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes bot-breathe {
+    0%,
+    100% {
+      opacity: 0.25;
+      transform: scale(0.985);
+    }
+    50% {
+      opacity: 0.8;
+      transform: scale(1.025);
+    }
+  }
+  @keyframes bot-orbit {
+    to {
+      --bot-orbit-angle: 360deg;
+    }
+  }
+  @keyframes bot-pulse {
+    0% {
+      opacity: 0.6;
+      transform: scale(1);
+    }
+    70%,
+    100% {
+      opacity: 0;
+      transform: scale(1.2);
+    }
+  }
+  @keyframes bot-check {
+    0% {
+      opacity: 0;
+      transform: scale(0.5);
+    }
+    18% {
+      opacity: 1;
+      transform: scale(1.06);
+    }
+    30%,
+    70% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+  }
+  .bot-ring[data-ring="thinking"] {
+    animation: bot-breathe 2.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  }
+  .bot-ring[data-ring="working"] {
+    animation: bot-orbit 1.8s linear infinite;
+  }
+  .bot-ring[data-ring="waiting"]::after {
+    animation: bot-pulse 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+  .bot-check {
+    animation: bot-check 1.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
 /* Suppress all transitions during theme changes */
 .no-transitions,
 .no-transitions *,

@@ -5527,7 +5527,15 @@
         }
       },
       "more": "更多",
-      "saveFailed": "無法儲存機器人，請再試一次。"
+      "saveFailed": "無法儲存機器人，請再試一次。",
+      "presence": {
+        "idle": "就緒",
+        "thinking": "正在思考…",
+        "working": "正在工作…",
+        "waiting": "需要你的回答",
+        "blocked": "出了點問題",
+        "done": "已完成"
+      }
     }
   },
   "whatsNew": {
