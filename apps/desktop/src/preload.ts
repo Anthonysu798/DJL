@@ -17,7 +17,6 @@ import {
   normalizeDesktopWsUrl,
   resolveDesktopWsUrlFromEnv,
 } from "./desktopWsBridge";
-import { SERVER_TRANSCRIBE_VOICE_CHANNEL } from "./voiceTranscription";
 import { createMenuActionDelivery } from "./menuActionDelivery";
 import {
   CLOUD_AUTH_CALLBACK_CHANNEL,
@@ -38,6 +37,7 @@ const CONFIRM_CHANNEL = "desktop:confirm";
 const SET_THEME_CHANNEL = "desktop:set-theme";
 const CONTEXT_MENU_CHANNEL = "desktop:context-menu";
 const OPEN_EXTERNAL_CHANNEL = "desktop:open-external";
+const OPEN_MICROPHONE_SETTINGS_CHANNEL = "desktop:open-microphone-settings";
 const PRINT_PDF_CHANNEL = "desktop:print-pdf";
 const OPEN_PATH_CHANNEL = "desktop:open-path";
 const SHOW_IN_FOLDER_CHANNEL = "desktop:show-in-folder";
@@ -122,6 +122,7 @@ contextBridge.exposeInMainWorld("desktopBridge", {
   setTheme: (theme) => ipcRenderer.invoke(SET_THEME_CHANNEL, theme),
   showContextMenu: (items, position) => ipcRenderer.invoke(CONTEXT_MENU_CHANNEL, items, position),
   openExternal: (url: string) => ipcRenderer.invoke(OPEN_EXTERNAL_CHANNEL, url),
+  openMicrophoneSettings: () => ipcRenderer.invoke(OPEN_MICROPHONE_SETTINGS_CHANNEL),
   printPdf: (url: string) => ipcRenderer.invoke(PRINT_PDF_CHANNEL, url),
   openPath: (path: string) => ipcRenderer.invoke(OPEN_PATH_CHANNEL, path),
   showInFolder: (path: string) => ipcRenderer.invoke(SHOW_IN_FOLDER_CHANNEL, path),
@@ -302,9 +303,6 @@ contextBridge.exposeInMainWorld("desktopBridge", {
   storageMigration: {
     readSnapshot: () => ipcRenderer.sendSync(STORAGE_MIGRATION_IPC_CHANNELS.read),
     acknowledgeSnapshot: () => ipcRenderer.invoke(STORAGE_MIGRATION_IPC_CHANNELS.acknowledge),
-  },
-  server: {
-    transcribeVoice: (input) => ipcRenderer.invoke(SERVER_TRANSCRIBE_VOICE_CHANNEL, input),
   },
   computerPreview: {
     onFrame: (listener) => {

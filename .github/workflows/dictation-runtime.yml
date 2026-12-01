@@ -1,0 +1,125 @@
+name: Dictation runtime (whisper-cli)
+
+# Builds the macOS whisper-cli runtime for local dictation. Upstream whisper.cpp publishes
+# no macOS CLI binary. Manual only: never runs on push or tags. The release tag is
+# dictation-runtime-<tag>, which never starts with v or cloud-v (those release the app and
+# the backend).
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: whisper.cpp tag to build (must match the pin in scripts/build-whisper-cli.sh)
+        required: true
+        default: v1.9.5
+        type: string
+      publish:
+        description: Create the dictation-runtime-<tag> GitHub release with the zips (main only)
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dictation-runtime-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build whisper-cli (${{ matrix.arch }})
+    runs-on: macos-15
+    timeout-minutes: 30
+    strategy:
+      fail-fast: true
+      matrix:
+        arch: [arm64, x86_64]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Validate tag
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Unexpected tag: $TAG" >&2; exit 1; }
+
+      - name: Build
+        env:
+          TAG: ${{ inputs.tag }}
+          ARCH: ${{ matrix.arch }}
+        run: bash scripts/build-whisper-cli.sh --arch "$ARCH" --tag "$TAG" --out "$RUNNER_TEMP/whisper-runtime"
+
+      - name: Upload zip
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: whisper-cli-${{ matrix.arch }}
+          path: ${{ runner.temp }}/whisper-runtime/whisper-cli-darwin-*.zip
+          if-no-files-found: error
+
+  checksums:
+    name: Checksums
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download zips
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          pattern: whisper-cli-*
+          merge-multiple: true
+          path: dist
+
+      - name: Write SHA256SUMS
+        working-directory: dist
+        run: |
+          sha256sum whisper-cli-darwin-*.zip > SHA256SUMS
+          cat SHA256SUMS
+          stat -c '%n %s' whisper-cli-darwin-*.zip
+
+      - name: Upload runtime bundle
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: dictation-runtime-${{ inputs.tag }}
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    name: Publish dictation-runtime-${{ inputs.tag }}
+    needs: checksums
+    # Publish only reviewed code: main is protected, other refs are not.
+    if: inputs.publish && github.repository == 'Anthonysu798/DJL' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download runtime bundle
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: dictation-runtime-${{ inputs.tag }}
+          path: dist
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: dictation-runtime-${{ inputs.tag }}
+          UPSTREAM_TAG: ${{ inputs.tag }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          case "$RELEASE_TAG" in
+            v* | cloud-v*) echo "Refusing release tag $RELEASE_TAG" >&2; exit 1 ;;
+          esac
+          # A published runtime is never replaced: the app pins each zip's sha256. To rebuild,
+          # delete the release and its tag first.
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "$RELEASE_TAG already exists; delete the release and its tag to rebuild it." >&2
+            exit 1
+          fi
+          gh release create "$RELEASE_TAG" dist/* \
+            --target "$TARGET_SHA" \
+            --title "$RELEASE_TAG" \
+            --notes "whisper-cli for macOS built from ggml-org/whisper.cpp $UPSTREAM_TAG by scripts/build-whisper-cli.sh. Runtime for DJL local dictation; not a DJL app release." \
+            --prerelease

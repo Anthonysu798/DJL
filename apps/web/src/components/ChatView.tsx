@@ -23,6 +23,7 @@ import {
   type OrchestrationShellSnapshot,
   type ProjectScript,
   type ModelSlug,
+  type DictationEngineId,
   type ProviderKind,
   type ProjectEntry,
   type ProjectId,
@@ -95,6 +96,8 @@ import {
   gitBranchesQueryOptions,
 } from "~/lib/gitReactQuery";
 import { resolveProviderDiscoveryCwd } from "~/lib/providerDiscovery";
+import { useDictationStatus } from "~/lib/dictationStatus";
+import { deriveLatestRateLimitStatus } from "~/lib/rateLimits";
 import {
   providerAgentsQueryOptions,
   providerComposerCapabilitiesQueryOptions,
@@ -549,12 +552,11 @@ import { ProjectPicker } from "./chat/ProjectPicker";
 import { FolderClosed } from "./FolderClosed";
 import { ProviderHealthBanner } from "./chat/ProviderHealthBanner";
 import { ThreadErrorBanner } from "./chat/ThreadErrorBanner";
-import { deriveLatestRateLimitStatus, type RateLimitStatus } from "./chat/RateLimitBanner";
-import { LimitSwitchBanner } from "./chat/LimitSwitchBanner";
 import {
   ACTIVE_TURN_LAYOUT_SETTLE_DELAY_MS,
   appendVoiceTranscriptToPrompt,
   describeVoiceRecordingStartError,
+  isVoicePermissionDeniedError,
   isVoiceAuthExpiredMessage,
   sanitizeVoiceErrorMessage,
   shouldStartActiveTurnLayoutGrace,
@@ -894,21 +896,6 @@ function getProviderHealthBannerDismissalKey(status: ServerProviderStatus | null
     status.available ? "available" : "unavailable",
     status.authStatus,
     status.message?.trim() ?? "",
-  ].join("\u001f");
-}
-
-function getRateLimitBannerDismissalKey(
-  status: RateLimitStatus | null,
-  threadId: Thread["id"] | null,
-): string | null {
-  if (!status || !threadId) {
-    return null;
-  }
-  return [
-    threadId,
-    status.status,
-    status.resetsAt ?? "",
-    typeof status.utilization === "number" ? String(Math.round(status.utilization * 100)) : "",
   ].join("\u001f");
 }
 
@@ -1515,9 +1502,6 @@ export default function ChatView({
     [],
     DismissedProviderHealthBannersSchema,
   );
-  const [dismissedRateLimitBannerKey, setDismissedRateLimitBannerKey] = useState<string | null>(
-    null,
-  );
   const [isModelPickerOpen, setIsModelPickerOpen] = useState(false);
   const [isTraitsPickerOpen, setIsTraitsPickerOpen] = useState(false);
   const legendListRef = useRef<LegendListRef | null>(null);
@@ -1861,14 +1845,6 @@ export default function ChatView({
     () => deriveLatestRateLimitStatus(threadActivities),
     [threadActivities],
   );
-  const activeRateLimitBannerDismissalKey = useMemo(
-    () => getRateLimitBannerDismissalKey(activeRateLimitStatus, activeThread?.id ?? null),
-    [activeRateLimitStatus, activeThread?.id],
-  );
-  const visibleActiveRateLimitStatus =
-    activeRateLimitBannerDismissalKey === dismissedRateLimitBannerKey
-      ? null
-      : activeRateLimitStatus;
   const latestTurnSettledByProvider = isLatestTurnSettled(
     activeLatestTurn,
     activeThread?.session ?? null,
@@ -2188,10 +2164,10 @@ export default function ChatView({
   } | null>(null);
   const voiceTranscriptionRequestIdRef = useRef(0);
   const voiceThreadIdRef = useRef(threadId);
-  const voiceProviderRef = useRef<ProviderKind>(selectedProvider);
+  // The engine chosen when recording began; the clip is transcribed with that engine.
+  const voiceEngineRef = useRef<DictationEngineId | null>(null);
   const voiceRecordingStartedAtRef = useRef<number | null>(null);
   voiceThreadIdRef.current = threadId;
-  voiceProviderRef.current = selectedProvider;
   const customModelsByProvider = useMemo(() => getCustomModelsByProvider(settings), [settings]);
   const featureFlags = useFeatureFlags();
   const showExpandedCursorModelVariants = featureFlags["show-expanded-cursor-model-variants"];
@@ -4455,20 +4431,14 @@ export default function ChatView({
     dismissedProviderHealthBannerKeys.includes(activeProviderHealthBannerDismissalKey)
       ? null
       : activeProviderStatus;
-  const voiceProviderStatus = useMemo(
-    () => findProviderStatus(providerStatuses, "codex"),
-    [providerStatuses],
-  );
+  const dictationStatus = useDictationStatus();
   const refreshProviderStatuses = useRefreshProviderStatusesNow();
   const voiceRecordingDurationLabel = useMemo(
     () => formatVoiceRecordingDuration(voiceRecordingDurationMs),
     [voiceRecordingDurationMs],
   );
-  const canRenderVoiceNotes = voiceProviderStatus?.authStatus !== "unauthenticated";
-  const canStartVoiceNotes =
-    voiceProviderStatus?.authStatus !== "unauthenticated" &&
-    voiceProviderStatus?.voiceTranscriptionAvailable !== false;
-  const showVoiceNotesControl = canRenderVoiceNotes || isVoiceRecording || isVoiceTranscribing;
+  // The mic is always offered: with no dictation engine ready, clicking it points to Settings.
+  const showVoiceNotesControl = true;
   const activeProjectCwd = activeProject?.cwd ?? null;
   const activeThreadWorktreePath = activeThread?.worktreePath ?? null;
   const hasNativeUserMessages = useMemo(
@@ -6353,27 +6323,6 @@ export default function ChatView({
   }, [cancelVoiceRecording, threadId]);
 
   useEffect(() => {
-    if (canStartVoiceNotes || !isVoiceRecording) {
-      return;
-    }
-    warnVoiceGuard("cancelled active voice recording because voice became unavailable", {
-      authStatus: voiceProviderStatus?.authStatus ?? null,
-      voiceTranscriptionAvailable: voiceProviderStatus?.voiceTranscriptionAvailable ?? null,
-      isVoiceRecording,
-    });
-    voiceTranscriptionRequestIdRef.current += 1;
-    voiceRecordingStartedAtRef.current = null;
-    void cancelVoiceRecording();
-    setIsVoiceTranscribing(false);
-  }, [
-    canStartVoiceNotes,
-    cancelVoiceRecording,
-    isVoiceRecording,
-    voiceProviderStatus?.authStatus,
-    voiceProviderStatus?.voiceTranscriptionAvailable,
-  ]);
-
-  useEffect(() => {
     let cancelled = false;
     void (async () => {
       if (composerImages.length === 0) {
@@ -7043,23 +6992,6 @@ export default function ChatView({
   ]);
 
   const startComposerVoiceRecording = useCallback(async () => {
-    if (!activeProject) {
-      return;
-    }
-    if (voiceProviderStatus?.authStatus === "unauthenticated") {
-      toastManager.add({
-        type: "error",
-        title: t("voice.signInRequired"),
-      });
-      return;
-    }
-    if (!canStartVoiceNotes) {
-      toastManager.add({
-        type: "error",
-        title: t("voice.sessionRequired"),
-      });
-      return;
-    }
     if (pendingUserInputs.length > 0) {
       toastManager.add({
         type: "error",
@@ -7067,28 +6999,62 @@ export default function ChatView({
       });
       return;
     }
+    // Ask the server fresh: Codex sign-in or a finished download may have changed what's ready.
+    const status =
+      (await readNativeApi()
+        ?.dictation.getStatus()
+        .catch(() => null)) ?? dictationStatus;
+    const engine = status?.resolvedEngine ?? null;
+    if (!engine) {
+      toastManager.add({
+        type: "info",
+        title: t("voice.setupRequiredTitle"),
+        description: t("voice.setupRequired"),
+        actionProps: {
+          children: t("voice.openDictationSettings"),
+          onClick: () => {
+            void navigate({ to: "/settings", search: { section: "dictation" } });
+          },
+        },
+      });
+      return;
+    }
+    voiceEngineRef.current = engine;
 
     try {
       await startVoiceRecording();
       voiceRecordingStartedAtRef.current = performance.now();
     } catch (error) {
+      const openMicrophoneSettings = window.desktopBridge?.openMicrophoneSettings;
+      if (isVoicePermissionDeniedError(error)) {
+        // The action keeps the toast expanded, so the fix is visible, not just the title.
+        toastManager.add({
+          type: "error",
+          title: t("voice.microphoneBlockedTitle"),
+          description: t("voice.microphoneBlocked"),
+          ...(openMicrophoneSettings
+            ? {
+                actionProps: {
+                  children: t("voice.openMicrophoneSettings"),
+                  onClick: () => {
+                    void openMicrophoneSettings();
+                  },
+                },
+              }
+            : {}),
+        });
+        return;
+      }
       toastManager.add({
         type: "error",
         title: t("voice.startFailed"),
         description: describeVoiceRecordingStartError(error),
       });
     }
-  }, [
-    activeProject,
-    canStartVoiceNotes,
-    pendingUserInputs.length,
-    startVoiceRecording,
-    t,
-    voiceProviderStatus?.authStatus,
-  ]);
+  }, [dictationStatus, navigate, pendingUserInputs.length, startVoiceRecording, t]);
 
   const submitComposerVoiceRecording = useCallback(async () => {
-    if (!activeProject || !isVoiceRecording) {
+    if (!isVoiceRecording) {
       return;
     }
     const recordedForMs =
@@ -7120,11 +7086,9 @@ export default function ChatView({
     const requestId = voiceTranscriptionRequestIdRef.current + 1;
     voiceTranscriptionRequestIdRef.current = requestId;
     const requestThreadId = threadId;
-    const requestProvider = selectedProvider;
     const isCurrentVoiceRequest = () =>
       voiceTranscriptionRequestIdRef.current === requestId &&
-      voiceThreadIdRef.current === requestThreadId &&
-      voiceProviderRef.current === requestProvider;
+      voiceThreadIdRef.current === requestThreadId;
 
     try {
       const payload = await stopVoiceRecording();
@@ -7138,9 +7102,9 @@ export default function ChatView({
         });
         return;
       }
-      const result = await api.server.transcribeVoice({
-        provider: "codex",
-        cwd: activeProject.cwd,
+      const result = await api.dictation.transcribe({
+        ...(voiceEngineRef.current ? { engine: voiceEngineRef.current } : {}),
+        ...(activeProject ? { cwd: activeProject.cwd } : {}),
         ...(activeThread ? { threadId: activeThread.id } : {}),
         ...payload,
       });
@@ -7162,8 +7126,9 @@ export default function ChatView({
       }
       toastManager.add({
         type: "error",
-        title: authExpired ? t("voice.signInAgain") : t("voice.transcriptionFailed"),
-        description: authExpired ? t("voice.sessionRejected") : description,
+        // Toasts without an action show only their title, so the reason goes in the title.
+        title: authExpired ? t("voice.signInAgain") : description || t("voice.transcriptionFailed"),
+        description: authExpired ? t("voice.sessionRejected") : t("voice.transcriptionFailed"),
         ...(authExpired
           ? {
               actionProps: {
@@ -7188,7 +7153,6 @@ export default function ChatView({
     cancelVoiceRecording,
     isVoiceRecording,
     refreshProviderStatuses,
-    selectedProvider,
     stopVoiceRecording,
     t,
     threadId,
@@ -11150,10 +11114,6 @@ export default function ChatView({
       );
     });
   }, [activeProviderHealthBannerDismissalKey, setDismissedProviderHealthBannerKeys]);
-  const dismissActiveRateLimitBanner = useCallback(() => {
-    if (!activeRateLimitBannerDismissalKey) return;
-    setDismissedRateLimitBannerKey(activeRateLimitBannerDismissalKey);
-  }, [activeRateLimitBannerDismissalKey]);
 
   // Empty state: no active thread
   if (!activeThread) {
@@ -11895,13 +11855,7 @@ export default function ChatView({
                           isTranscribing={isVoiceTranscribing}
                           durationLabel={voiceRecordingDurationLabel}
                           waveformLevels={voiceWaveformLevels}
-                          onCancel={() => {
-                            if (isVoiceRecording) {
-                              void submitComposerVoiceRecording();
-                              return;
-                            }
-                            cancelComposerVoiceRecording();
-                          }}
+                          onCancel={cancelComposerVoiceRecording}
                           onSubmit={() => {
                             void submitComposerVoiceRecording();
                           }}
@@ -12290,12 +12244,6 @@ export default function ChatView({
       <ThreadErrorBanner
         error={activeThread.error ?? sendErrorsByThreadId[activeThread.id] ?? null}
         onDismiss={dismissActiveThreadError}
-      />
-      <LimitSwitchBanner
-        thread={activeThread}
-        handoffDisabled={handoffDisabled}
-        rateLimitStatus={visibleActiveRateLimitStatus}
-        onDismiss={dismissActiveRateLimitBanner}
       />
       {terminalWorkspaceOpen && !isEditorRail ? (
         <TerminalWorkspaceTabs

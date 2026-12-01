@@ -238,17 +238,36 @@
     "context": {
       "ariaLabel": "Fenêtre de contexte, {{usage}} utilisée",
       "autoCompact": "Compacte automatiquement son contexte si nécessaire.",
+      "awaitingFirstReply": "L'utilisation s'affiche après la première réponse.",
       "awaitingUsage": "Utilisation pas encore communiquée",
+      "categories": {
+        "autocompact-buffer": "Tampon de compactage automatique",
+        "cachedInput": "Entrée en cache",
+        "custom-agents": "Agents personnalisés",
+        "free-space": "Espace libre",
+        "freeSpace": "Espace libre",
+        "input": "Entrée",
+        "mcp-server-instructions": "Instructions des serveurs MCP",
+        "mcp-tools": "Outils MCP",
+        "mcp-tools-deferred": "Outils MCP (différés)",
+        "memory-files": "Fichiers mémoire",
+        "messages": "Messages échangés",
+        "output": "Sortie",
+        "reasoning": "Raisonnement",
+        "skills": "Compétences",
+        "slash-commands": "Commandes slash",
+        "system-prompt": "Prompt système",
+        "system-tools": "Outils système",
+        "system-tools-deferred": "Outils système (différés)",
+        "used": "Utilisé"
+      },
       "currentSession": "Session actuelle : {{window}}",
-      "modelWindow": "Fenêtre du modèle : {{tokens}} jetons",
+      "deferredNote": "Chargés à la demande. Non comptés dans le total utilisé.",
       "nextTurn": "Prochain tour : {{window}}",
       "sessionCost": "Coût de la session : {{cost}}",
       "title": "Fenêtre de contexte",
-      "tokensUsed": "{{tokens}} jetons utilisés jusqu’à présent",
       "totalProcessed": "Total traité : {{tokens}} jetons",
       "unknown": "Inconnu",
-      "used": "de contexte utilisé",
-      "usedWithMaximum": "{{maximum}} de contexte utilisé",
       "windowTransition": "Session en cours : {{current}}. Prochain tour : {{next}}."
     },
     "copy": {
@@ -454,6 +473,10 @@
           "action": "Renvoyez votre message. Si cela se reproduit, essayez un autre modèle d'IA.",
           "title": "Cette réponse s'est arrêtée"
         },
+        "git": {
+          "action": "Git a signalé un problème avec ce projet. Les détails ci-dessous montrent son message.",
+          "title": "Git n'a pas pu terminer"
+        },
         "permission": {
           "action": "Vérifiez que DJL peut ouvrir ce dossier, puis renvoyez votre message.",
           "title": "DJL n'a pas pu ouvrir un fichier nécessaire"
@@ -465,6 +488,10 @@
         "workspaceMissing": {
           "action": "Choisissez un dossier qui existe encore, puis renvoyez votre message.",
           "title": "Ce dossier est introuvable"
+        },
+        "worktree": {
+          "action": "Git n'a pas pu créer d'arbre de travail à partir de la branche choisie. Vérifiez que la branche existe et contient un commit, ou passez à Sur cet appareil.",
+          "title": "Impossible de créer l'arbre de travail"
         }
       },
       "renameThreadFailed": "Impossible de renommer le thread",
@@ -577,21 +604,13 @@
     "health": {
       "checkSettingsBeforeSending": "Vérifiez les paramètres du fournisseur avant d’envoyer un message.",
       "dismissProvider": "Ignorer l’état du fournisseur",
-      "dismissRateLimit": "Ignorer l’état de la limite de débit",
       "limited": "La disponibilité du fournisseur {{provider}} est limitée.",
       "providerNeedsAttention": "{{provider}} nécessite votre attention",
       "providerStatus": "État du fournisseur {{provider}}",
       "rateLimit": {
-        "agentLimited": "{{agent}} a atteint une limite d'utilisation.",
         "approaching": "Limite de vitesse d'approche{{utilization}}.{{reset}}",
-        "continueWith": "Continuer avec {{agent}}",
-        "lowLimit": "{{agent}} : il reste {{remaining}} sur la limite {{window}}.",
         "reached": "Limite de taux atteinte.{{reset}}",
         "resetsAt": " Réinitialise {{time}}.",
-        "resetsMinutes_one": " Réinitialise dans {{count}}m.",
-        "resetsMinutes_other": " Réinitialise dans {{count}}m.",
-        "resetsSeconds_one": " Réinitialise dans {{count}}s.",
-        "resetsSeconds_other": " Réinitialise dans {{count}}s.",
         "utilization": " ({{percent}}% utilisé)"
       },
       "unavailable": "Le fournisseur {{provider}} n’est pas disponible."
@@ -1534,14 +1553,18 @@
     "voice": {
       "answerQuestionsFirst": "Répondez aux questions du plan avant d'enregistrer une note vocale.",
       "cancel": "Annuler la note vocale",
+      "microphoneBlocked": "DJL n'est pas autorisé à utiliser le micro. Activez DJL dans les réglages de confidentialité du système, section Micro, puis réessayez.",
+      "microphoneBlockedTitle": "L'accès au micro est désactivé",
       "noAudio": "Aucun son n'a été capturé.",
+      "openDictationSettings": "Ouvrir les réglages de dictée",
+      "openMicrophoneSettings": "Ouvrir les réglages",
       "record": "Enregistrement de la note vocale",
       "refreshStatus": "Actualisation du statut",
       "send": "Envoyer une note vocale",
       "sessionRejected": "La transcription vocale utilise votre session ChatGPT dans Codex. Cette session a été rejetée, alors inscrivez-vous à nouveau et réessayez.",
-      "sessionRequired": "Les notes vocales nécessitent une session ChatGPT authentifiée.",
+      "setupRequired": "Choisissez comment DJL transforme votre voix en texte : votre connexion Codex (ChatGPT), la reconnaissance vocale Apple sur l'appareil ou un modèle Whisper sur cet ordinateur.",
+      "setupRequiredTitle": "Configurer la dictée",
       "signInAgain": "Se connecter à nouveau à ChatGPT",
-      "signInRequired": "Connectez-vous à ChatGPT dans Codex avant d'utiliser des notes vocales.",
       "startFailed": "Impossible de démarrer l'enregistrement",
       "stop": "Note vocale d'arrêt ({{duration}})",
       "transcribing": "Remarque vocale",
@@ -2745,6 +2768,11 @@
           "eyebrow": "Bureau",
           "label": "Utilisation de l’ordinateur"
         },
+        "dictation": {
+          "description": "Transformez vos notes vocales en texte avec Codex, la reconnaissance vocale Apple sur l'appareil ou un modèle Whisper.",
+          "eyebrow": "Voix",
+          "label": "Dictée"
+        },
         "general": {
           "description": "Mode des fils et organisation de la barre latérale.",
           "eyebrow": "Valeurs par défaut",
@@ -3509,6 +3537,24 @@
             "title": "Confirmation de fermeture du terminal"
           }
         },
+        "dictation": {
+          "engine": {
+            "keywords": "voix micro transcription codex apple whisper",
+            "title": "Moteur de dictée"
+          },
+          "language": {
+            "keywords": "voix langue transcription",
+            "title": "Langue de dictée"
+          },
+          "test": {
+            "keywords": "voix micro test enregistrer",
+            "title": "Tester le micro"
+          },
+          "whisper-models": {
+            "keywords": "whisper local hors ligne voix modèle télécharger",
+            "title": "Modèles Whisper"
+          }
+        },
         "general": {
           "chats-section": {
             "keywords": "chats autonomes barre latérale section",
@@ -4067,7 +4113,110 @@
     "computerControl": "Computer control",
     "permissionGranted": "Permission granted",
     "nav_advanced": "Advanced",
-    "stock": "Stock"
+    "stock": "Stock",
+    "dictation": {
+      "actionFailed": "Un problème est survenu. Réessayez.",
+      "cancel": "Annuler",
+      "downloading": "Téléchargement…",
+      "engine": {
+        "current": "Utilise actuellement {{engine}}",
+        "description": "Le moteur qui transforme vos notes vocales en texte. Automatique utilise Codex si vous êtes connecté avec ChatGPT, puis la reconnaissance vocale Apple sur l'appareil, puis un modèle Whisper téléchargé.",
+        "notReady": "Aucun moteur n'est prêt ; configurez-en un ci-dessous.",
+        "title": "Moteur de dictée"
+      },
+      "engines": {
+        "apple": {
+          "download": "Télécharger",
+          "label": "Apple sur l'appareil",
+          "state": {
+            "installing": "Téléchargement du modèle vocal pour {{locale}}…",
+            "localeUnsupported": "La voix Apple ne prend pas en charge {{locale}}. Choisissez une autre langue.",
+            "needsAssets": "Téléchargez une fois le modèle vocal pour {{locale}} (téléchargement Apple).",
+            "permissionNeeded": "Autorisez la reconnaissance vocale pour DJL dans Réglages Système › Confidentialité et sécurité.",
+            "ready": "Reconnaissance vocale privée sur ce Mac. Rien ne quitte votre ordinateur.",
+            "unavailable": "La voix Apple ne répond pas.",
+            "unsupported": "Non disponible sur cet ordinateur."
+          }
+        },
+        "auto": {
+          "label": "Automatique"
+        },
+        "codex": {
+          "label": "Codex (via ChatGPT)",
+          "openAccounts": "Comptes IA",
+          "state": {
+            "apiKeyOnly": "Codex est connecté avec une clé d'API, qui ne peut pas transcrire la voix. Connectez-vous avec ChatGPT.",
+            "ready": "Utilise votre connexion ChatGPT dans Codex. L'audio est envoyé à OpenAI.",
+            "signedOut": "Connectez-vous à Codex avec ChatGPT pour l'utiliser.",
+            "unavailable": "Codex n'est pas installé ou ne répond pas."
+          }
+        },
+        "title": "Moteurs",
+        "whisper": {
+          "label": "Whisper (en local)",
+          "state": {
+            "noModel": "Téléchargez un modèle ci-dessous pour utiliser Whisper.",
+            "ready": "Fonctionne sur cet ordinateur, hors ligne.",
+            "runtimeDownload": "Téléchargez un modèle ci-dessous ; le moteur vocal ({{size}}) est téléchargé avec lui.",
+            "runtimeMissing": "Téléchargez un modèle ci-dessous ; le moteur vocal est téléchargé avec lui.",
+            "runtimeUnavailable": "Le moteur vocal Whisper n'est pas encore disponible pour cet ordinateur.",
+            "unsupported": "Non disponible sur cet ordinateur."
+          }
+        }
+      },
+      "language": {
+        "description": "Automatique laisse le moteur décider. Choisissez une langue si vos notes sont souvent mal comprises.",
+        "options": {
+          "auto": "Automatique",
+          "en-US": "Anglais (États-Unis)",
+          "es-MX": "Espagnol",
+          "fr-FR": "Français",
+          "ja-JP": "Japonais",
+          "ko-KR": "Coréen",
+          "zh-CN": "Chinois (simplifié)",
+          "zh-TW": "Chinois (traditionnel)"
+        },
+        "title": "Langue parlée"
+      },
+      "loadFailed": "Impossible de charger l'état de la dictée.",
+      "loading": "Chargement de la dictée…",
+      "models": {
+        "delete": "Supprimer",
+        "download": "Télécharger",
+        "inUse": "Utilisé",
+        "names": {
+          "base": "Base",
+          "large-v3-turbo": "Large v3 Turbo",
+          "large-v3-turbo-q5_0": "Large v3 Turbo (allégé)",
+          "small": "Small",
+          "tiny": "Tiny"
+        },
+        "notes": {
+          "base": "rapide et assez précis pour la plupart des notes",
+          "large-v3-turbo": "le plus précis, le plus gros téléchargement",
+          "large-v3-turbo-q5_0": "très précis, nécessite un ordinateur rapide",
+          "small": "plus précis, plus lent",
+          "tiny": "le plus rapide, le moins précis"
+        },
+        "recommended": "Recommandé",
+        "retry": "Réessayer",
+        "runtimeDownloading": "Téléchargement du moteur vocal… {{percent}} %",
+        "title": "Modèles Whisper",
+        "use": "Utiliser"
+      },
+      "ready": "Prêt",
+      "test": {
+        "description": "Enregistre 4 secondes et les transcrit avec le moteur actuel.",
+        "heard": "Entendu « {{text}} » ({{engine}})",
+        "listening": "Écoute…",
+        "noAudio": "Aucun son n'a été enregistré.",
+        "start": "Tester",
+        "title": "Tester le micro",
+        "transcribing": "Transcription…"
+      },
+      "title": "Dictée",
+      "voiceNotes": "Notes vocales"
+    }
   },
   "shell": {
     "error": {
@@ -6264,7 +6413,15 @@
       "name": "Nom de la branche",
       "newWorktree": "Nouvel arbre de travail",
       "noBranches": "Aucune branche trouvée.",
+      "noBranchesMatch": "Aucune branche ne correspond à « {{query}} »",
       "noStashFiles": "Aucun fichier modifié dans cette réserve.",
+      "optionDescriptions": {
+        "handoffLocal": "Ramener cette discussion dans le dossier du projet",
+        "handoffWorktree": "Déplacer cette discussion dans une copie isolée",
+        "local": "Modifier les fichiers directement dans le dossier du projet",
+        "newWorktree": "Démarrer dans une copie isolée sur une nouvelle branche",
+        "worktree": "La copie isolée de cette discussion, sur sa propre branche"
+      },
       "permissions": {
         "acceptEdits": "Autoriser les modifications",
         "acceptEditsTitle": "Autoriser automatiquement les modifications de fichiers",

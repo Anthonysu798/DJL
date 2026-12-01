@@ -6697,17 +6697,22 @@ export default function Sidebar() {
   // Once a chat's first message is sent, its tab shows that chat's provider logo. Tabs follow the
   // route, not the optimistic sidebar pick: that one changes before the URL does, which would
   // write the next chat's title onto the tab being left.
-  const activeChatTabSummary =
-    routeActiveSidebarThreadId &&
+  const isOnChatTabRoute =
+    Boolean(routeActiveSidebarThreadId) &&
     !isOnPlugins &&
     !isOnSettings &&
     !isOnMultiAgents &&
     !isOnSocial &&
     !isOnAutomations &&
     !isOnKanban &&
-    !isOnWorkspace
+    !isOnWorkspace;
+  const activeChatTabSummary =
+    isOnChatTabRoute && routeActiveSidebarThreadId
       ? sidebarThreadSummaryById[routeActiveSidebarThreadId]
       : undefined;
+  // A chat route without a server thread is an unsent draft (New thread): it gets no tab until
+  // its first message turns it into a real chat.
+  const activeChatTabIsDraft = isOnChatTabRoute && !activeChatTabSummary;
   const activeChatTabProviders = activeChatTabSummary?.latestUserMessageAt
     ? resolveThreadProviderStack(activeChatTabSummary)
     : null;
@@ -6740,6 +6745,7 @@ export default function Sidebar() {
             }
             titleProvider={activeChatTabProviders?.current ?? null}
             titlePreviousProvider={activeChatTabProviders?.previous ?? null}
+            titleIsDraft={activeChatTabIsDraft}
             newChatLabel={t("sidebar.actions.newThread", { ns: "shell" })}
             onNewChat={handlePrimaryNewThread}
             items={[

@@ -54,6 +54,7 @@ import { ProjectMemoryLive } from "./memory/Layers/ProjectMemory";
 import { MemoryReactorLive } from "./orchestration/Layers/MemoryReactor";
 import { AccountFailoverReactorLive } from "./orchestration/Layers/AccountFailoverReactor";
 import { AiDetectorServiceLive } from "./aiDetector/Layers/AiDetectorService";
+import { DictationServiceLive } from "./dictation/Layers/DictationService";
 import { GroupServiceLive } from "./groups/Layers/GroupService";
 import { GroupRepositoryLive } from "./persistence/Layers/GroupRepository";
 import { ComputerActivityGenerationLive } from "./work/Layers/ComputerActivityGeneration";
@@ -199,6 +200,7 @@ export function makeServerRuntimeServicesLayer() {
     DocumentIntelligenceLive,
     DocumentRendererLive,
     AiDetectorServiceLive,
+    DictationServiceLive,
     projectMemoryLayer,
     memoryReactorLayer,
     workPreparationQueueLayer,

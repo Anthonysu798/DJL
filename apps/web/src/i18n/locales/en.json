@@ -238,17 +238,36 @@
     "context": {
       "ariaLabel": "Context window, {{usage}} used",
       "autoCompact": "Automatically compacts its context when needed.",
+      "awaitingFirstReply": "Usage appears after the first reply.",
       "awaitingUsage": "Usage not reported yet",
+      "categories": {
+        "autocompact-buffer": "Autocompact buffer",
+        "cachedInput": "Cached input",
+        "custom-agents": "Custom agents",
+        "free-space": "Free space",
+        "freeSpace": "Free space",
+        "input": "Input",
+        "mcp-server-instructions": "MCP server instructions",
+        "mcp-tools": "MCP tools",
+        "mcp-tools-deferred": "MCP tools (deferred)",
+        "memory-files": "Memory files",
+        "messages": "Messages",
+        "output": "Output",
+        "reasoning": "Reasoning",
+        "skills": "Skills",
+        "slash-commands": "Slash commands",
+        "system-prompt": "System prompt",
+        "system-tools": "System tools",
+        "system-tools-deferred": "System tools (deferred)",
+        "used": "Used"
+      },
       "currentSession": "Current session: {{window}}",
-      "modelWindow": "Model window: {{tokens}} tokens",
+      "deferredNote": "Loaded on demand. Not counted in the used total.",
       "nextTurn": "Next turn: {{window}}",
       "sessionCost": "Session cost: {{cost}}",
       "title": "Context window",
-      "tokensUsed": "{{tokens}} tokens used so far",
       "totalProcessed": "Total processed: {{tokens}} tokens",
       "unknown": "Unknown",
-      "used": "context used",
-      "usedWithMaximum": "{{maximum}} context used",
       "windowTransition": "Current session: {{current}}. Next turn: {{next}}."
     },
     "copy": {
@@ -454,6 +473,10 @@
           "action": "Send your message again. If it keeps happening, try another AI model.",
           "title": "This reply stopped"
         },
+        "git": {
+          "action": "Git reported a problem with this project. The details below show what it said.",
+          "title": "Git couldn't finish that"
+        },
         "permission": {
           "action": "Make sure DJL can open this folder, then send your message again.",
           "title": "DJL couldn't open a file it needed"
@@ -465,6 +488,10 @@
         "workspaceMissing": {
           "action": "Choose a folder that still exists, then send your message again.",
           "title": "This folder can't be found"
+        },
+        "worktree": {
+          "action": "Git couldn't start a worktree from the chosen branch. Check that the branch exists and has a commit, or switch to Local.",
+          "title": "Couldn't create the worktree"
         }
       },
       "renameThreadFailed": "Failed to rename thread",
@@ -577,21 +604,13 @@
     "health": {
       "checkSettingsBeforeSending": "Check provider settings before sending a message.",
       "dismissProvider": "Dismiss provider status",
-      "dismissRateLimit": "Dismiss rate limit status",
       "limited": "{{provider}} provider has limited availability.",
       "providerNeedsAttention": "{{provider}} needs attention",
       "providerStatus": "{{provider}} provider status",
       "rateLimit": {
-        "agentLimited": "{{agent}} hit a usage limit.",
         "approaching": "Approaching rate limit{{utilization}}.{{reset}}",
-        "continueWith": "Continue with {{agent}}",
-        "lowLimit": "{{agent}} has {{remaining}} left on its {{window}} limit.",
         "reached": "Rate limit reached.{{reset}}",
         "resetsAt": " Resets at {{time}}.",
-        "resetsMinutes_one": " Resets in {{count}}m.",
-        "resetsMinutes_other": " Resets in {{count}}m.",
-        "resetsSeconds_one": " Resets in {{count}}s.",
-        "resetsSeconds_other": " Resets in {{count}}s.",
         "utilization": " ({{percent}}% used)"
       },
       "unavailable": "{{provider}} provider is unavailable."
@@ -1534,14 +1553,18 @@
     "voice": {
       "answerQuestionsFirst": "Answer plan questions before recording a voice note.",
       "cancel": "Cancel voice note",
+      "microphoneBlocked": "DJL isn't allowed to use the microphone. Turn DJL on in your system's privacy settings for the microphone, then try again.",
+      "microphoneBlockedTitle": "Microphone access is off",
       "noAudio": "No audio was captured.",
+      "openDictationSettings": "Open dictation settings",
+      "openMicrophoneSettings": "Open Settings",
       "record": "Record voice note",
       "refreshStatus": "Refresh status",
       "send": "Send voice note",
       "sessionRejected": "Voice transcription uses your ChatGPT session in Codex. That session was rejected, so sign in again there and retry.",
-      "sessionRequired": "Voice notes require a ChatGPT-authenticated Codex session.",
+      "setupRequired": "Choose how DJL turns your voice into text: your Codex (ChatGPT) login, Apple on-device speech, or a Whisper model on this computer.",
+      "setupRequiredTitle": "Set up dictation",
       "signInAgain": "Sign in to ChatGPT again",
-      "signInRequired": "Sign in to ChatGPT in Codex before using voice notes.",
       "startFailed": "Could not start recording",
       "stop": "Stop voice note ({{duration}})",
       "transcribing": "Transcribing voice note",
@@ -2745,6 +2768,11 @@
           "eyebrow": "Desktop",
           "label": "Computer use"
         },
+        "dictation": {
+          "description": "Turn voice notes into text with Codex, Apple on-device speech or a Whisper model.",
+          "eyebrow": "Voice",
+          "label": "Dictation"
+        },
         "general": {
           "description": "Thread mode and sidebar organization.",
           "eyebrow": "Workflow defaults",
@@ -3509,6 +3537,24 @@
             "title": "Terminal close confirmation"
           }
         },
+        "dictation": {
+          "engine": {
+            "keywords": "voice speech microphone transcription codex apple whisper",
+            "title": "Dictation engine"
+          },
+          "language": {
+            "keywords": "voice speech language transcription",
+            "title": "Dictation language"
+          },
+          "test": {
+            "keywords": "voice microphone test record",
+            "title": "Test microphone"
+          },
+          "whisper-models": {
+            "keywords": "whisper local offline speech model download",
+            "title": "Whisper models"
+          }
+        },
         "general": {
           "chats-section": {
             "keywords": "standalone chats sidebar section",
@@ -4067,7 +4113,110 @@
     "computerControl": "Computer control",
     "permissionGranted": "Permission granted",
     "nav_advanced": "Advanced",
-    "stock": "Stock"
+    "stock": "Stock",
+    "dictation": {
+      "actionFailed": "Something went wrong. Try again.",
+      "cancel": "Cancel",
+      "downloading": "Downloading…",
+      "engine": {
+        "current": "Currently using {{engine}}",
+        "description": "Which engine turns your voice notes into text. Automatic uses Codex when you're signed in with ChatGPT, then Apple on-device speech, then a downloaded Whisper model.",
+        "notReady": "No engine is ready yet — set one up below.",
+        "title": "Dictation engine"
+      },
+      "engines": {
+        "apple": {
+          "download": "Download",
+          "label": "Apple on-device",
+          "state": {
+            "installing": "Downloading the speech model for {{locale}}…",
+            "localeUnsupported": "Apple speech doesn't support {{locale}}. Choose another language.",
+            "needsAssets": "Download the speech model for {{locale}} once (Apple's own download).",
+            "permissionNeeded": "Allow speech recognition for DJL in System Settings › Privacy & Security.",
+            "ready": "Private speech recognition on this Mac. Nothing leaves your computer.",
+            "unavailable": "Apple speech isn't responding.",
+            "unsupported": "Not available on this computer."
+          }
+        },
+        "auto": {
+          "label": "Automatic"
+        },
+        "codex": {
+          "label": "Codex (ChatGPT)",
+          "openAccounts": "AI accounts",
+          "state": {
+            "apiKeyOnly": "Codex is signed in with an API key, which can't transcribe voice. Sign in with ChatGPT instead.",
+            "ready": "Uses your ChatGPT login in Codex. Audio is sent to OpenAI.",
+            "signedOut": "Sign in to Codex with ChatGPT to use it.",
+            "unavailable": "Codex isn't installed or isn't responding."
+          }
+        },
+        "title": "Engines",
+        "whisper": {
+          "label": "Whisper (local)",
+          "state": {
+            "noModel": "Download a model below to use Whisper.",
+            "ready": "Runs on this computer, offline.",
+            "runtimeDownload": "Download a model below; the speech engine ({{size}}) comes with it.",
+            "runtimeMissing": "Download a model below; the speech engine comes with it.",
+            "runtimeUnavailable": "The Whisper speech engine isn't available for this computer yet.",
+            "unsupported": "Not available on this computer."
+          }
+        }
+      },
+      "language": {
+        "description": "Automatic lets the engine decide. Pick a language if your notes are often misheard.",
+        "options": {
+          "auto": "Automatic",
+          "en-US": "English (US)",
+          "es-MX": "Spanish",
+          "fr-FR": "French",
+          "ja-JP": "Japanese",
+          "ko-KR": "Korean",
+          "zh-CN": "Chinese (Simplified)",
+          "zh-TW": "Chinese (Traditional)"
+        },
+        "title": "Spoken language"
+      },
+      "loadFailed": "Couldn't load dictation status.",
+      "loading": "Loading dictation…",
+      "models": {
+        "delete": "Delete",
+        "download": "Download",
+        "inUse": "In use",
+        "names": {
+          "base": "Base",
+          "large-v3-turbo": "Large v3 Turbo",
+          "large-v3-turbo-q5_0": "Large v3 Turbo (compact)",
+          "small": "Small",
+          "tiny": "Tiny"
+        },
+        "notes": {
+          "base": "fast and accurate enough for most notes",
+          "large-v3-turbo": "most accurate, largest download",
+          "large-v3-turbo-q5_0": "very accurate, needs a fast computer",
+          "small": "more accurate, slower",
+          "tiny": "fastest, least accurate"
+        },
+        "recommended": "Recommended",
+        "retry": "Retry",
+        "runtimeDownloading": "Downloading the speech engine… {{percent}}%",
+        "title": "Whisper models",
+        "use": "Use"
+      },
+      "ready": "Ready",
+      "test": {
+        "description": "Records 4 seconds and transcribes it with the current engine.",
+        "heard": "Heard “{{text}}” ({{engine}})",
+        "listening": "Listening…",
+        "noAudio": "No audio was captured.",
+        "start": "Test",
+        "title": "Test microphone",
+        "transcribing": "Transcribing…"
+      },
+      "title": "Dictation",
+      "voiceNotes": "Voice notes"
+    }
   },
   "shell": {
     "error": {
@@ -6264,7 +6413,15 @@
       "name": "Branch name",
       "newWorktree": "New worktree",
       "noBranches": "No branches found.",
+      "noBranchesMatch": "No branches match “{{query}}”",
       "noStashFiles": "No changed files in this stash.",
+      "optionDescriptions": {
+        "handoffLocal": "Bring this chat back to the project folder",
+        "handoffWorktree": "Move this chat into an isolated copy",
+        "local": "Edit files right in the project folder",
+        "newWorktree": "Start in an isolated copy on a new branch",
+        "worktree": "This chat's isolated copy on its own branch"
+      },
       "permissions": {
         "acceptEdits": "Allow edits",
         "acceptEditsTitle": "Automatically accept file edits",

@@ -49,6 +49,8 @@ if (
     "desktop-ci.yml",
     "desktop-release.yml",
     "desktop-signed-update-e2e.yml",
+    // Manual-only whisper-cli build for local dictation; publishes only dictation-runtime-* tags.
+    "dictation-runtime.yml",
     "landing-deploy.yml",
     // Mobile CI is independent of the desktop release pipeline and may be present on shared worktrees.
     ...(workflows.includes("mobile-ci.yml") ? ["mobile-ci.yml"] : []),
@@ -56,6 +58,14 @@ if (
 ) {
   throw new Error(`Unexpected workflow inventory: ${workflows.join(", ")}`);
 }
+const dictationRuntime = readFileSync(resolve(workflowDirectory, "dictation-runtime.yml"), "utf8");
+requireText(dictationRuntime, "on:\n  workflow_dispatch:");
+for (const trigger of ["\n  push:", "\n  pull_request", "\n  schedule:", "\n  release:"]) {
+  rejectText(dictationRuntime, trigger);
+}
+// The app pins each runtime zip's sha256, so publish only from protected main and never replace assets.
+requireText(dictationRuntime, "github.ref == 'refs/heads/main'");
+rejectText(dictationRuntime, "--clobber");
 const ci = readFileSync(resolve(workflowDirectory, "desktop-ci.yml"), "utf8");
 const production = readFileSync(resolve(workflowDirectory, "desktop-release.yml"), "utf8");
 

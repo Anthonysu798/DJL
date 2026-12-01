@@ -134,6 +134,9 @@ import { CodingPlans } from "./codingPlans/CodingPlans";
 import { PluginsService } from "./plugins/PluginsService";
 import { SkillsStoreService } from "./skillsStore/SkillsStoreService";
 import { AiDetectorService } from "./aiDetector/Services/AiDetectorService";
+import { DictationService } from "./dictation/Services/DictationService";
+import type { CodexTranscriber, DictationContext } from "./dictation/DictationManager";
+import type { DictationCodexStatus, ServerProviderStatus } from "@djl/contracts";
 import { ProjectMemory } from "./memory/Services/ProjectMemory";
 import {
   addCliAccount,
@@ -394,6 +397,19 @@ const computerRpcContextLayer = Layer.effect(
   }),
 );
 
+// Dictation reads Codex readiness from provider health; a Codex login without a ChatGPT
+// session (API key only) can't use the ChatGPT transcription endpoint.
+function codexDictationState(
+  status: ServerProviderStatus | undefined,
+): DictationCodexStatus["state"] {
+  if (!status || !status.available) return "unavailable";
+  if (status.authStatus === "unauthenticated") return "signedOut";
+  if (status.voiceTranscriptionAvailable === false) return "apiKeyOnly";
+  return status.voiceTranscriptionAvailable === true || status.authStatus === "authenticated"
+    ? "ready"
+    : "unavailable";
+}
+
 export const makeWsRpcLayer = () =>
   ComputerAwareWsRpcGroup.toLayer(
     Effect.gen(function* () {
@@ -434,6 +450,7 @@ export const makeWsRpcLayer = () =>
       const skillsStore = yield* SkillsStoreService;
       const projectMemory = yield* ProjectMemory;
       const aiDetector = yield* AiDetectorService;
+      const dictation = yield* DictationService;
       const open = yield* Open;
       const orchestrationEngine = yield* OrchestrationEngineService;
       const path = yield* Path.Path;
@@ -694,6 +711,36 @@ export const makeWsRpcLayer = () =>
         }
         return result;
       });
+
+      const dictationContext = Effect.gen(function* () {
+        const settings = yield* serverSettings.getSettings;
+        const statuses = yield* providerHealth.getStatuses;
+        return {
+          settings: settings.dictation,
+          codex: {
+            state: codexDictationState(statuses.find((status) => status.provider === "codex")),
+          },
+        } satisfies DictationContext;
+      });
+      const codexDictationTranscriber: CodexTranscriber = (clip) =>
+        Effect.runPromise(
+          providerAdapterRegistry.getByProvider("codex").pipe(
+            Effect.flatMap((adapter) =>
+              adapter.transcribeVoice
+                ? adapter.transcribeVoice({
+                    provider: "codex",
+                    cwd: clip.cwd ?? config.homeDir,
+                    ...(clip.threadId ? { threadId: clip.threadId } : {}),
+                    mimeType: clip.mimeType,
+                    sampleRateHz: clip.sampleRateHz,
+                    durationMs: clip.durationMs,
+                    audioBase64: clip.audioBase64,
+                  })
+                : Effect.fail(new Error("Codex voice transcription is unavailable.")),
+            ),
+            Effect.map((result) => result.text),
+          ),
+        );
 
       const loadServerConfig = Effect.gen(function* () {
         const keybindingsConfig = yield* keybindings.loadConfigState;
@@ -1475,6 +1522,50 @@ export const makeWsRpcLayer = () =>
               ),
             ),
             bufferLiveUiStream(aiDetector.events, { label: "aiDetector.events" }),
+          ),
+        [WS_METHODS.dictationGetStatus]: () =>
+          rpcEffect(
+            dictationContext.pipe(Effect.flatMap(dictation.getStatus)),
+            "Failed to load dictation status",
+          ),
+        [WS_METHODS.dictationTranscribe]: (input) =>
+          rpcEffect(
+            dictationContext.pipe(
+              Effect.flatMap((context) =>
+                dictation.transcribe(input, context, codexDictationTranscriber),
+              ),
+            ),
+            "Voice transcription failed",
+          ),
+        [WS_METHODS.dictationInstall]: (input) =>
+          rpcEffect(
+            dictationContext.pipe(Effect.flatMap((context) => dictation.install(input, context))),
+            "Failed to start the dictation download",
+          ),
+        [WS_METHODS.dictationCancelInstall]: (input) =>
+          rpcEffect(
+            dictationContext.pipe(
+              Effect.flatMap((context) => dictation.cancelInstall(input, context)),
+            ),
+            "Failed to cancel the dictation download",
+          ),
+        [WS_METHODS.dictationRemoveModel]: (input) =>
+          rpcEffect(
+            dictationContext.pipe(
+              Effect.flatMap((context) => dictation.removeModel(input, context)),
+            ),
+            "Failed to remove the Whisper model",
+          ),
+        [WS_METHODS.subscribeDictationEvents]: () =>
+          Stream.merge(
+            Stream.fromEffect(
+              dictationContext.pipe(
+                Effect.flatMap(dictation.getStatus),
+                Effect.map((status) => ({ type: "status.updated" as const, status })),
+                Effect.mapError((cause) => toWsRpcError(cause, "Failed to load dictation status")),
+              ),
+            ),
+            bufferLiveUiStream(dictation.events, { label: "dictation.events" }),
           ),
         [WS_METHODS.workListPreparedDocuments]: (input) =>
           (config.workReleaseStage ?? 5) < 2

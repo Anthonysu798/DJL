@@ -22,6 +22,8 @@ export function DesktopShellChrome(props: {
   titleProvider?: ProviderKind | null;
   /** The provider the active chat switched from in place; stacked behind its logo. */
   titlePreviousProvider?: ProviderKind | null;
+  /** The active route is an unsent draft chat, which gets no tab. */
+  titleIsDraft?: boolean;
   items: DesktopRailItem[];
   onNewChat: () => void;
   newChatLabel: string;
@@ -46,6 +48,7 @@ export function DesktopShellChrome(props: {
           title={props.title}
           provider={props.titleProvider ?? null}
           previousProvider={props.titlePreviousProvider ?? null}
+          isDraft={props.titleIsDraft ?? false}
           onNewChat={props.onNewChat}
           newChatLabel={props.newChatLabel}
         />

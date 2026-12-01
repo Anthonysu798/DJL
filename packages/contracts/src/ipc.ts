@@ -356,6 +356,14 @@ import type {
   AiDetectorRemoveModelInput,
   AiDetectorState,
 } from "./aiDetector";
+import type {
+  DictationEvent,
+  DictationInstallInput,
+  DictationRemoveModelInput,
+  DictationStatus,
+  DictationTranscribeInput,
+  DictationTranscribeResult,
+} from "./dictation";
 
 export interface ContextMenuItem<T extends string = string> {
   id: T;
@@ -713,6 +721,8 @@ export interface DesktopBridge {
     position?: { x: number; y: number },
   ) => Promise<T | null>;
   openExternal: (url: string) => Promise<boolean>;
+  /** Opens the OS privacy page where the user can allow DJL to use the microphone. */
+  openMicrophoneSettings?: () => Promise<boolean>;
   printPdf?: (url: string) => Promise<boolean>;
   openPath?: (path: string) => Promise<void>;
   showInFolder: (path: string) => Promise<void>;
@@ -797,11 +807,6 @@ export interface DesktopBridge {
   storageMigration: {
     readSnapshot: () => DjlStorageSnapshot | null;
     acknowledgeSnapshot: () => Promise<void>;
-  };
-  server?: {
-    transcribeVoice: (
-      input: ServerVoiceTranscriptionInput,
-    ) => Promise<ServerVoiceTranscriptionResult>;
   };
   computer?:
     | {
@@ -928,6 +933,14 @@ export interface NativeApi {
     save: (input: ProjectMemorySaveInput) => Promise<ProjectMemoryItem>;
     rename: (input: ProjectMemoryRenameInput) => Promise<ProjectMemoryItem>;
     delete: (input: ProjectMemoryDeleteInput) => Promise<void>;
+  };
+  dictation: {
+    getStatus: () => Promise<DictationStatus>;
+    transcribe: (input: DictationTranscribeInput) => Promise<DictationTranscribeResult>;
+    install: (input: DictationInstallInput) => Promise<DictationStatus>;
+    cancelInstall: (input: DictationInstallInput) => Promise<DictationStatus>;
+    removeModel: (input: DictationRemoveModelInput) => Promise<DictationStatus>;
+    onEvent: (callback: (event: DictationEvent) => void) => () => void;
   };
   aiDetector: {
     getState: () => Promise<AiDetectorState>;
