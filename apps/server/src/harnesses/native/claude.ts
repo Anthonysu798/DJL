@@ -284,7 +284,12 @@ const startClaudeDriver = async (
       env: {
         ...withDjlThreadId(backendEnv?.env ?? process.env, input.threadId),
         // An extra Claude subscription account keeps its login in its own config folder.
-        ...(!profile && configured?.configDir ? { CLAUDE_CONFIG_DIR: configured.configDir } : {}),
+        ...(!profile && configured?.configDir
+          ? {
+              CLAUDE_CONFIG_DIR: configured.configDir,
+              CLAUDE_SECURESTORAGE_CONFIG_DIR: configured.configDir,
+            }
+          : {}),
         ...profile?.env,
       },
       canUseTool: async (tool, args, context) => {

@@ -2126,7 +2126,11 @@
       "switchNote": "新对话使用标记为“使用中”的账户。已开始的对话继续使用原来的账户。",
       "usageUnavailable": "暂时无法获取用量",
       "autoSwitch": "自动切换账号",
-      "autoSwitchHint": "聊天所用账号达到 5 小时或每周上限时，DJL 会改用剩余用量最多的已登录账号继续，并在聊天中注明。"
+      "autoSwitchHint": "聊天所用账号达到 5 小时或每周上限时，DJL 会改用剩余用量最多的已登录账号继续，并在聊天中注明。",
+      "sameLogin": "与{{name}}是同一登录",
+      "sameLoginHint": "此账户再次以{{name}}登录，所以用量相同。请在浏览器中退出 {{site}}，然后重新登录此账户。",
+      "signInOtherAccountHint": "浏览器会使用它已打开的 {{site}} 账户登录。要添加其他账户，请先在浏览器中退出 {{site}}，或在无痕窗口中打开链接。",
+      "idleUsage": "已登录。此账户下次对话后会显示用量。"
     },
     "appearance": {
       "baseFontSize": {

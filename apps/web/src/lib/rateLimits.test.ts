@@ -90,4 +90,32 @@ describe("createAccountRateLimitsSelector", () => {
   it("returns an empty list with no activities", () => {
     expect(createAccountRateLimitsSelector()({})).toEqual([]);
   });
+
+  it("keeps each subscription account's limits apart", () => {
+    const tagged = (id: string, cliAccountId: string, usedPercent: number, createdAt: string) =>
+      activity(
+        id,
+        "account.rate-limits.updated",
+        {
+          provider: "codex",
+          cliAccountId,
+          rateLimits: {
+            primary: { usedPercent, windowDurationMins: 300, resetsAt: 4_102_444_800 },
+          },
+        },
+        createdAt,
+      );
+    const limits = createAccountRateLimitsSelector()({
+      activityByThreadId: {
+        a: { one: tagged("main", "default", 20, "2099-04-08T18:00:00.000Z") },
+        b: { two: tagged("work", "codex-work", 90, "2099-04-08T18:05:00.000Z") },
+      },
+    });
+    expect(
+      limits.map((limit) => [limit.provider, limit.accountId, limit.limits?.[0]?.usedPercent]),
+    ).toEqual([
+      ["codex", "default", 20],
+      ["codex", "codex-work", 90],
+    ]);
+  });
 });

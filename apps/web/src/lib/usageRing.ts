@@ -49,6 +49,11 @@ export interface UsageRingEntry {
   status: ProviderUsageStatus;
   /** The provider's own CLI reports a signed-in account, whatever the usage fetch said. */
   cliSignedIn: boolean;
+  /**
+   * The name of another account this one is really signed in as (same login), so its numbers
+   * are that account's too. Null when it is its own login.
+   */
+  sameLoginAs: string | null;
   rows: ProviderUsageDisplayRow[];
   usageLines: OpenUsageUsageLine[];
   /** DJL Cloud credit balance, ready to render. */
@@ -101,6 +106,7 @@ function cloudEntry(cloud: CloudAccountStatus, options: DisplayOptions): UsageRi
     planName: usage?.planId ?? null,
     status: cloud.problem ? "error" : "ok",
     cliSignedIn: true,
+    sameLoginAs: null,
     rows,
     usageLines: [],
     credits: cloud.problem ? null : (cloud.credits?.display.total ?? null),
@@ -146,11 +152,29 @@ function snapshotEntry(
     planName: status === "ok" ? (snapshot.planName ?? null) : null,
     status,
     cliSignedIn,
+    sameLoginAs: null,
     rows: rateLimit ? deriveProviderUsageDisplayRows([rateLimit], options) : [],
     usageLines: status === "ok" ? normalizeServerProviderUsageLines(snapshot) : [],
     credits: null,
     source: status === "ok" ? snapshot.source : null,
   };
+}
+
+/**
+ * The live readings that belong to one subscription account: the ones its own chats reported,
+ * plus readings that name no account (older runtimes) when it is the account in use.
+ */
+export function liveRateLimitsForAccount(
+  readings: ReadonlyArray<ProviderRateLimit>,
+  provider: ProviderKind,
+  accountId: string,
+  inUse: boolean,
+): ProviderRateLimit[] {
+  return readings.filter(
+    (reading) =>
+      reading.provider === provider &&
+      (reading.accountId ? reading.accountId === accountId : inUse),
+  );
 }
 
 /**
@@ -189,12 +213,16 @@ export function deriveUsageRingEntries(
         ? (input.aiAccounts?.active[provider] ?? DEFAULT_CLI_ACCOUNT_ID)
         : DEFAULT_CLI_ACCOUNT_ID;
     const mainInUse = !extras.some((account) => account.id === activeId);
-    // Limits reported mid-turn come from whichever account the chats are using.
-    const liveFor = (inUse: boolean) => (inUse ? (input.liveRateLimits ?? []) : []);
+    // Limits reported mid-turn belong to the account whose chat reported them. Without the
+    // account list (one card per provider) every reading for the provider applies.
+    const liveFor = (accountId: string, inUse: boolean) =>
+      input.aiAccounts
+        ? liveRateLimitsForAccount(input.liveRateLimits ?? [], provider, accountId, inUse)
+        : (input.liveRateLimits ?? []);
     if (snapshot) {
       const entry = snapshotEntry(
         snapshot,
-        liveFor(mainInUse),
+        liveFor(DEFAULT_CLI_ACCOUNT_ID, mainInUse),
         input,
         isCliSignedIn(provider, input.providerStatuses),
       );
@@ -205,15 +233,26 @@ export function deriveUsageRingEntries(
       entries.push(entry);
     }
     for (const account of extras) {
-      const usage = input.aiAccounts?.usage.find(
+      const row = input.aiAccounts?.usage.find(
         (item) => item.provider === provider && item.accountId === account.id,
-      )?.snapshot;
-      if (!usage) continue;
+      );
+      if (!row?.snapshot) continue;
       const inUse = account.id === activeId;
-      const entry = snapshotEntry(usage, liveFor(inUse), input, false);
+      const entry = snapshotEntry(
+        row.snapshot,
+        liveFor(account.id, inUse),
+        input,
+        row.signedIn === true,
+      );
       entry.key = `${provider}:${account.id}`;
       entry.name = `${PROVIDER_DISPLAY_NAMES[provider]} · ${account.name}`;
       entry.inUse = inUse;
+      if (row.sameLoginAs) {
+        entry.sameLoginAs =
+          row.sameLoginAs === DEFAULT_CLI_ACCOUNT_ID
+            ? (input.aiAccounts?.mainLabel ?? null)
+            : (extras.find((other) => other.id === row.sameLoginAs)?.name ?? null);
+      }
       entries.push(entry);
     }
   }
@@ -235,6 +274,7 @@ export function deriveUsageRingEntries(
       planName: null,
       status: "ok",
       cliSignedIn: true,
+      sameLoginAs: null,
       rows: [],
       usageLines: [],
       credits: null,

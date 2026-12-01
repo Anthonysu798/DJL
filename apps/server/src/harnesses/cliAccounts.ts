@@ -302,6 +302,73 @@ export function setActiveCliAccount(
   return { cliAccounts: { active: { [provider]: id } } };
 }
 
+const record = (value: unknown): Record<string, unknown> | null =>
+  value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+const text = (value: unknown) =>
+  typeof value === "string" && value.trim() ? value.trim() : undefined;
+
+async function readJson(file: string): Promise<Record<string, unknown> | null> {
+  try {
+    return record(JSON.parse(await readFile(file, "utf8")));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Who a Claude / Codex login belongs to, as a key that is equal only for the same person on the
+ * same subscription (Claude organization, ChatGPT workspace). Read from the CLI's own login store
+ * (Claude's may be the Keychain) without starting the CLI; null when there is no readable login.
+ */
+export async function readLoginIdentity(
+  provider: CliAccountProvider,
+  dir: string | undefined,
+  settings: ServerSettings,
+  homeDir: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<string | null> {
+  if (provider === "claudeAgent") {
+    // From the stored login itself: `.claude.json` can still name an account signed in before.
+    const login = await readClaudeLogin({
+      configDir: dir ?? text(env.CLAUDE_CONFIG_DIR),
+      homeDir,
+    });
+    return login.signedIn && login.account ? `claude:${login.account}` : null;
+  }
+  const auth = await readJson(
+    path.join(dir ?? normalCliFolder("codex", settings, homeDir), "auth.json"),
+  );
+  const tokens = record(auth?.tokens);
+  let claims: Record<string, unknown> | null = null;
+  try {
+    const payload = text(tokens?.id_token)?.split(".")[1] ?? "";
+    claims = record(JSON.parse(Buffer.from(payload, "base64url").toString("utf8")));
+  } catch {
+    /* No readable identity. */
+  }
+  const openai = record(claims?.["https://api.openai.com/auth"]);
+  const user = text(openai?.chatgpt_user_id) ?? text(claims?.sub);
+  const workspace = text(tokens?.account_id) ?? text(openai?.chatgpt_account_id) ?? "";
+  return user ? `codex:${user}|${workspace}` : null;
+}
+
+/** For each row, the id of an earlier account of the same provider signed in as the same login. */
+export function sameLoginsOf(
+  rows: ReadonlyArray<{ provider: string; id: string; identity: string | null }>,
+): Array<string | undefined> {
+  return rows.map(
+    (row, index) =>
+      (row.identity &&
+        rows
+          .slice(0, index)
+          .find((earlier) => earlier.provider === row.provider && earlier.identity === row.identity)
+          ?.id) ||
+      undefined,
+  );
+}
+
 export async function cliAccountsUsage(
   settings: ServerSettings,
   input: { readonly homeDir: string; readonly forceRefresh?: boolean },
@@ -312,17 +379,34 @@ export async function cliAccountsUsage(
     for (const account of settings.cliAccounts.accounts)
       if (account.provider === provider) rows.push({ provider, id: account.id, dir: account.dir });
   }
-  const usage = await Promise.all(
-    rows.map(async ({ provider, id, dir }) => ({
-      accountId: id,
-      provider,
-      snapshot: await fetchCliAccountUsage({
-        provider,
-        homeDir: input.homeDir,
-        ...(dir ? { accountDir: dir } : {}),
-        ...(input.forceRefresh ? { forceRefresh: true } : {}),
-      }),
-    })),
+  const fetched = await Promise.all(
+    rows.map(async ({ provider, id, dir }) => {
+      const [snapshot, identity] = await Promise.all([
+        fetchCliAccountUsage({
+          provider,
+          homeDir: input.homeDir,
+          ...(dir ? { accountDir: dir } : {}),
+          ...(input.forceRefresh ? { forceRefresh: true } : {}),
+        }),
+        readLoginIdentity(provider, dir, settings, input.homeDir),
+      ]);
+      // Claude renews an idle login only at its next request, so its usage reads as needs-auth
+      // while the login is still good. A signed-out account may keep an old identity file.
+      const signedIn =
+        snapshot !== null &&
+        (snapshot.status !== "needs-auth" ||
+          (provider === "claudeAgent" &&
+            (await readClaudeLogin({ configDir: dir, homeDir: input.homeDir })).signedIn));
+      return { provider, id, snapshot, signedIn, identity: signedIn ? identity : null };
+    }),
   );
-  return { usage };
+  const sameLogins = sameLoginsOf(fetched);
+  return {
+    usage: fetched.map(({ provider, id, snapshot, signedIn }, index) => {
+      const sameLoginAs = sameLogins[index];
+      return sameLoginAs
+        ? { accountId: id, provider, snapshot, signedIn, sameLoginAs }
+        : { accountId: id, provider, snapshot, signedIn };
+    }),
+  };
 }

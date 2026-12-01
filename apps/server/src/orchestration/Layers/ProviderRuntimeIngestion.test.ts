@@ -4411,6 +4411,43 @@ describe("ProviderRuntimeIngestion", () => {
     });
   });
 
+  it("keeps the subscription account a limit reading came from", async () => {
+    const harness = await createHarness();
+    const now = new Date().toISOString();
+
+    harness.emit({
+      type: "account.rate-limits.updated",
+      eventId: asEventId("evt-codex-account-limit"),
+      provider: "codex",
+      createdAt: now,
+      threadId: asThreadId("thread-1"),
+      payload: {
+        cliAccountId: "codex-work",
+        rateLimits: {
+          rateLimits: {
+            primary: { usedPercent: 100, windowDurationMins: 300, resetsAt: 4_102_444_800 },
+            secondary: null,
+            rateLimitReachedType: "rate_limit_reached",
+          },
+        },
+      },
+    });
+
+    const thread = await waitForThread(harness.engine, (entry) =>
+      entry.activities.some(
+        (activity: ProviderRuntimeTestActivity) => activity.kind === "account.rate-limited",
+      ),
+    );
+    const limitActivities = thread.activities.filter(
+      (entry: ProviderRuntimeTestActivity) =>
+        entry.kind === "account.rate-limits.updated" || entry.kind === "account.rate-limited",
+    );
+    expect(limitActivities.length).toBeGreaterThan(0);
+    for (const activity of limitActivities) {
+      expect(activity.payload).toMatchObject({ provider: "codex", cliAccountId: "codex-work" });
+    }
+  });
+
   it("projects context window updates into normalized thread activities", async () => {
     const harness = await createHarness();
     const now = new Date().toISOString();

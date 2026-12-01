@@ -20,6 +20,8 @@ export interface RateLimitWindow {
 
 export interface ProviderRateLimit {
   provider: string;
+  /** The Claude / Codex subscription account that reported it (`default` = normal login). */
+  accountId?: string;
   updatedAt: string;
   limits?: RateLimitWindow[];
   usedPercent?: number;
@@ -298,7 +300,10 @@ export function deriveAccountRateLimits(
       if (!payload) continue;
 
       const provider = typeof payload.provider === "string" ? payload.provider : "unknown";
-      const existing = byProvider.get(provider);
+      const accountId = typeof payload.cliAccountId === "string" ? payload.cliAccountId : undefined;
+      // Each subscription account has its own limits: never let one overwrite another's.
+      const key = `${provider}\u0000${accountId ?? ""}`;
+      const existing = byProvider.get(key);
       if (existing && existing.updatedAt > activity.createdAt) continue;
 
       const claudePayload = extractLimitsFromClaudePayload(payload);
@@ -314,8 +319,9 @@ export function deriveAccountRateLimits(
 
       if (!limits || limits.length === 0) continue;
 
-      byProvider.set(provider, {
+      byProvider.set(key, {
         provider,
+        ...(accountId ? { accountId } : {}),
         updatedAt: activity.createdAt,
         limits,
         ...(claudePayload?.status ? { status: claudePayload.status } : {}),

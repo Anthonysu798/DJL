@@ -116,6 +116,7 @@ describe("pickLimitSwitchTarget", () => {
           planName: null,
           status: "ok",
           cliSignedIn: true,
+          sameLoginAs: null,
           rows: [],
           usageLines: [],
           credits: null,

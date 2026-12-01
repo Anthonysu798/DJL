@@ -371,6 +371,104 @@ describe("AI accounts in the usage ring", () => {
     expect(selectLowestUsageRow(entries)?.row.remainingPercent).toBe(80);
   });
 
+  it("gives each account only the live limits its own chats reported", () => {
+    const entries = deriveUsageRingEntries({
+      snapshots: [snapshot("claudeAgent", limit(20))],
+      providerStatuses: [providerStatus("claudeAgent")],
+      cloud: null,
+      // Main is in use, but the newest reading came from a chat running on Work.
+      aiAccounts: aiAccounts("default"),
+      liveRateLimits: [
+        {
+          provider: "claudeAgent",
+          accountId: "claude-work",
+          updatedAt: "2099-04-08T18:05:00.000Z",
+          limits: [{ window: "5h", usedPercent: 60 }],
+        },
+      ],
+    });
+    expect(entries.map((entry) => [entry.key, entry.rows[0]?.remainingPercent])).toEqual([
+      ["claudeAgent", 80],
+      ["claudeAgent:claude-work", 40],
+    ]);
+  });
+
+  it("gives a live reading that names no account to the account in use", () => {
+    const entries = deriveUsageRingEntries({
+      snapshots: [snapshot("claudeAgent", limit(20))],
+      providerStatuses: [providerStatus("claudeAgent")],
+      cloud: null,
+      aiAccounts: aiAccounts("claude-work"),
+      liveRateLimits: [
+        {
+          provider: "claudeAgent",
+          updatedAt: "2099-04-08T18:05:00.000Z",
+          limits: [{ window: "5h", usedPercent: 60 }],
+        },
+      ],
+    });
+    expect(entries.map((entry) => [entry.key, entry.rows[0]?.remainingPercent])).toEqual([
+      ["claudeAgent", 80],
+      ["claudeAgent:claude-work", 40],
+    ]);
+  });
+
+  it("applies every live reading to the provider when accounts are not given", () => {
+    const entries = deriveUsageRingEntries({
+      snapshots: [snapshot("claudeAgent", limit(20))],
+      providerStatuses: [providerStatus("claudeAgent")],
+      cloud: null,
+      liveRateLimits: [
+        {
+          provider: "claudeAgent",
+          accountId: "claude-work",
+          updatedAt: "2099-04-08T18:05:00.000Z",
+          limits: [{ window: "5h", usedPercent: 60 }],
+        },
+      ],
+    });
+    expect(entries[0]?.rows[0]?.remainingPercent).toBe(40);
+  });
+
+  it("names the account an extra account is really signed in as", () => {
+    const accounts = aiAccounts("claude-work");
+    const entries = deriveUsageRingEntries({
+      snapshots: [snapshot("claudeAgent", limit(20))],
+      providerStatuses: [providerStatus("claudeAgent")],
+      cloud: null,
+      aiAccounts: {
+        ...accounts,
+        usage: [{ ...accounts.usage[0]!, sameLoginAs: "default" }],
+      },
+    });
+    expect(entries.map((entry) => [entry.key, entry.sameLoginAs])).toEqual([
+      ["claudeAgent", null],
+      ["claudeAgent:claude-work", "Main account"],
+    ]);
+  });
+
+  it("keeps an idle account that is still signed in from reading as signed out", () => {
+    const accounts = aiAccounts("default");
+    const entries = deriveUsageRingEntries({
+      snapshots: [snapshot("claudeAgent", limit(20))],
+      providerStatuses: [providerStatus("claudeAgent")],
+      cloud: null,
+      aiAccounts: {
+        ...accounts,
+        usage: [
+          {
+            accountId: "claude-work",
+            provider: "claudeAgent",
+            snapshot: snapshot("claudeAgent", { status: "needs-auth" }),
+            signedIn: true,
+          },
+        ],
+      },
+    });
+    const work = entries.find((entry) => entry.key === "claudeAgent:claude-work");
+    expect([work?.status, work?.cliSignedIn]).toEqual(["needs-auth", true]);
+  });
+
   it("keeps the plain provider name when there are no extra accounts", () => {
     const entries = deriveUsageRingEntries({
       snapshots: [snapshot("claudeAgent", limit(20))],

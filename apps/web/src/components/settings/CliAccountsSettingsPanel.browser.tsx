@@ -63,7 +63,7 @@ vi.mock("~/components/terminal/terminalRuntimeRegistry", () => ({
   terminalRuntimeRegistry: { attach: vi.fn(), dispose: vi.fn() },
 }));
 
-async function mount() {
+async function mount(workSameLoginAs?: string, workIdle = false) {
   api.cliAccounts.list.mockResolvedValue({ accounts });
   api.cliAccounts.usage.mockResolvedValue({
     usage: [
@@ -86,10 +86,14 @@ async function mount() {
           provider: "claudeAgent",
           updatedAt: new Date().toISOString(),
           source: "live",
-          status: "ok",
+          status: workIdle ? "needs-auth" : "ok",
           usageLines: [],
-          limits: [{ window: "5h", usedPercent: 10, resetsAt: reset, windowDurationMins: 300 }],
+          limits: workIdle
+            ? []
+            : [{ window: "5h", usedPercent: 10, resetsAt: reset, windowDurationMins: 300 }],
         },
+        ...(workIdle ? { signedIn: true } : {}),
+        ...(workSameLoginAs ? { sameLoginAs: workSameLoginAs } : {}),
       },
     ],
   });
@@ -204,4 +208,31 @@ it("signs a main account in from its card", async () => {
   await expect.element(page.getByText("Codex is connected")).toBeVisible();
   await expect.element(page.getByText("me@openai.example")).toBeVisible();
   await expect.element(page.getByRole("button", { name: "Use this account" })).toBeVisible();
+});
+
+it("warns when an extra account is signed in as the main login again", async () => {
+  await mount("default");
+  await expect.element(page.getByText("Same login as Main account")).toBeVisible();
+  await expect.element(page.getByText(/Sign out of claude\.ai/)).toBeVisible();
+});
+
+it("tells the user to sign out in the browser before signing in a second account", async () => {
+  api.server.getConfig.mockResolvedValue({ cwd: "/work", homeDir: "/home/me" });
+  api.terminal.onEvent.mockImplementation(() => () => undefined);
+  api.terminal.open.mockResolvedValue({ status: "running", headlessQueries: true });
+  api.terminal.close.mockResolvedValue(undefined);
+  api.harnesses.getProfileAccount.mockResolvedValue({
+    provider: "claudeAgent",
+    profileId: "claude-work",
+    status: "signedOut",
+    email: null,
+  });
+  await mount();
+  await page.getByRole("button", { name: "Sign in again" }).click();
+  await expect.element(page.getByText(/already has open.*sign out of claude\.ai/i)).toBeVisible();
+});
+
+it("says an idle account's usage shows after its next chat, not that it is unavailable", async () => {
+  await mount(undefined, true);
+  await expect.element(page.getByText(/after this account's next chat/)).toBeVisible();
 });

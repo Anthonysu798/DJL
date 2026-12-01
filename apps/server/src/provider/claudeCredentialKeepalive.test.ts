@@ -45,6 +45,7 @@ describe("claudeCredentialKeepalive", () => {
         ...logins[input?.configDir ?? "main"]!,
         email: null,
         subscriptionType: null,
+        account: null,
       }),
       renew: async (configDir) => {
         running += 1;
