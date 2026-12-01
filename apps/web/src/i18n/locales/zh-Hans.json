@@ -5459,7 +5459,9 @@
           "fetchFailed": "无法打开这个链接。请确认它以 https:// 开头并且是公开的。",
           "tooLarge": "这个文件太大，不像是机器人文件。",
           "readFailed": "无法读取这个机器人文件，请重试。"
-        }
+        },
+        "suggestedAuto": "建议：不询问直接执行。导入后默认为“执行前先询问”，可在详情中更改。",
+        "startsAsking": "导入后默认为“执行前先询问”，可在详情中更改。"
       },
       "presets": {
         "assistant": {
@@ -5587,7 +5589,8 @@
         "openFile": "打开 {{name}}",
         "showInFolder": "在文件夹中显示 {{name}}",
         "removedServer": "已删除的服务器",
-        "openFailed": "无法打开这个文件。它可能已被移动或删除。"
+        "openFailed": "无法打开这个文件。它可能已被移动或删除。",
+        "claudeAsksHint": "在 DJL 中，Claude 在执行有风险的步骤前总会询问。"
       },
       "memory": {
         "history": "历史记录",
@@ -5601,7 +5604,13 @@
         "restoreFailed": "无法恢复此版本，请选择其他版本或重试。",
         "saveFailed": "无法保存记忆，请重试。",
         "diff": "+{{added}} −{{removed}}",
-        "diffLabel": "新增 {{added}} 行，删除 {{removed}} 行"
+        "diffLabel_one": "新增 {{count}} 行，删除 {{removed}} 行",
+        "diffLabel_other": "新增 {{count}} 行，删除 {{removed}} 行",
+        "changedElsewhere": "打开后记忆已有变化。",
+        "loadNew": "载入新版本",
+        "loadNewTitle": "载入新版本？",
+        "loadNewConfirm": "载入",
+        "unsavedLost": "未保存的更改将会丢失。"
       }
     }
   },

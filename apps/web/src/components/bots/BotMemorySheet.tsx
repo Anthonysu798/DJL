@@ -5,7 +5,7 @@
 // Depends on: bots.readHome / writeMemory / memoryHistory / restoreMemory.
 
 import type { Bot, BotMemoryEntry } from "@djl/contracts";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type CSSProperties, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -32,6 +32,7 @@ import { formatLocaleDateTime, useSelectedLocale } from "~/i18n/intl";
 import {
   botHomeQueryOptions,
   botMemoryHistoryQueryOptions,
+  botsQueryKeys,
   useBotMutations,
 } from "~/lib/botsReactQuery";
 import { cn } from "~/lib/utils";
@@ -66,10 +67,13 @@ function HistoryEntry(props: {
           {date}
         </time>
         <span
+          aria-hidden="true"
           className="text-[11px] leading-4 text-muted-foreground tabular-nums"
-          aria-label={t("bots.memory.diffLabel", { added: entry.added, removed: entry.removed })}
         >
           {t("bots.memory.diff", { added: entry.added, removed: entry.removed })}
+        </span>
+        <span className="sr-only">
+          {t("bots.memory.diffLabel", { count: entry.added, removed: entry.removed })}
         </span>
       </div>
       <Button
@@ -91,26 +95,51 @@ function MemorySheetBody(props: { readonly bot: Bot }) {
   const { t: tCommon } = useTranslation("common");
   const { bot } = props;
   const { writeMemory, restoreMemory } = useBotMutations();
-  const homeQuery = useQuery(botHomeQueryOptions(bot.id));
+  const queryClient = useQueryClient();
+  // Read the home on every opening: it is fresh, and reading it saves the bot's own edits as a
+  // version, which the history then shows.
+  const homeQuery = useQuery({ ...botHomeQueryOptions(bot.id), refetchOnMount: "always" });
   const historyQuery = useQuery(botMemoryHistoryQueryOptions(bot.id));
-  // The editable copy. Filled once from the saved memory; after that only typing, a save or a
-  // restore changes it, so a refetch never throws away an edit.
+  // `saved` is the memory the editor started from; `text` is what the person sees and types.
   const [text, setText] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
-  const [confirming, setConfirming] = useState<BotMemoryEntry | null>(null);
+  const [confirming, setConfirming] = useState<
+    | { readonly kind: "restore"; readonly entry: BotMemoryEntry }
+    | { readonly kind: "reload" }
+    | null
+  >(null);
   const [restoring, setRestoring] = useState(false);
   const [restoreFailed, setRestoreFailed] = useState(false);
 
-  useEffect(() => {
-    if (text === null && homeQuery.data) {
-      setText(homeQuery.data.memory);
-      setSaved(homeQuery.data.memory);
-    }
-  }, [homeQuery.data, text]);
-
+  // While the editor is clean it follows the saved memory (the bot may write it at any time).
+  // Unsaved typing is never replaced; the notice below offers the newer version instead.
+  const server = homeQuery.data?.memory;
   const dirty = text !== null && text !== saved;
+  useEffect(() => {
+    if (server === undefined || server === saved) return;
+    if (!dirty) setText(server);
+    // Typing that matches the saved copy (or a clean editor) has nothing left to save.
+    if (!dirty || server === text) setSaved(server);
+  }, [server, dirty, saved, text]);
+  // A save or restore in flight also changes the saved copy; it is not someone else's change.
+  const changedElsewhere =
+    dirty && server !== undefined && server !== saved && server !== text && !saving && !restoring;
+
+  const homeReadAt = homeQuery.dataUpdatedAt;
+  useEffect(() => {
+    if (homeReadAt > 0)
+      void queryClient.invalidateQueries({ queryKey: botsQueryKeys.memoryHistory(bot.id) });
+  }, [homeReadAt, bot.id, queryClient]);
+
+  const loadServerCopy = () => {
+    if (server === undefined) return;
+    setText(server);
+    setSaved(server);
+    setSaveFailed(false);
+    setConfirming(null);
+  };
 
   const save = async () => {
     if (text === null) return;
@@ -185,6 +214,24 @@ function MemorySheetBody(props: { readonly bot: Bot }) {
               {t("bots.settingsPage.saveMemory")}
             </Button>
           </div>
+          {changedElsewhere ? (
+            <div
+              role="status"
+              className="flex items-center justify-between gap-3 rounded-[10px] border border-[color:var(--color-border-light)] px-3 py-2"
+            >
+              <p className={cn(NOTE_CLASS_NAME, "text-muted-foreground")}>
+                {t("bots.memory.changedElsewhere")}
+              </p>
+              <Button
+                size="xs"
+                variant="ghost"
+                className="shrink-0"
+                onClick={() => setConfirming({ kind: "reload" })}
+              >
+                {t("bots.memory.loadNew")}
+              </Button>
+            </div>
+          ) : null}
         </section>
 
         {/* Task D1 adds the "Tidy memory every night" switch here. */}
@@ -205,7 +252,7 @@ function MemorySheetBody(props: { readonly bot: Bot }) {
                   newest={index === 0}
                   onRestore={() => {
                     setRestoreFailed(false);
-                    setConfirming(entry);
+                    setConfirming({ kind: "restore", entry });
                   }}
                 />
               ))}
@@ -226,26 +273,40 @@ function MemorySheetBody(props: { readonly bot: Bot }) {
       <AlertDialog
         open={confirming !== null}
         onOpenChange={(open) => {
-          if (!open) setConfirming(null);
+          if (!open && !restoring) setConfirming(null);
         }}
       >
         <AlertDialogPopup>
           <AlertDialogHeader>
-            <AlertDialogTitle>{t("bots.memory.restoreTitle")}</AlertDialogTitle>
-            <AlertDialogDescription>{t("bots.memory.restoreBody")}</AlertDialogDescription>
+            <AlertDialogTitle>
+              {confirming?.kind === "reload"
+                ? t("bots.memory.loadNewTitle")
+                : t("bots.memory.restoreTitle")}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirming?.kind === "reload" ? null : <span>{t("bots.memory.restoreBody")}</span>}
+              {confirming?.kind === "reload" ? null : " "}
+              {dirty ? <span>{t("bots.memory.unsavedLost")}</span> : null}
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogClose render={<Button variant="outline" size="sm" />}>
+            <AlertDialogClose
+              disabled={restoring}
+              render={<Button variant="outline" size="sm" disabled={restoring} />}
+            >
               {tCommon("actions.cancel")}
             </AlertDialogClose>
             <Button
               size="sm"
               disabled={restoring}
               onClick={() => {
-                if (confirming) void restore(confirming);
+                if (confirming?.kind === "reload") loadServerCopy();
+                else if (confirming) void restore(confirming.entry);
               }}
             >
-              {t("bots.memory.restoreConfirm")}
+              {confirming?.kind === "reload"
+                ? t("bots.memory.loadNewConfirm")
+                : t("bots.memory.restoreConfirm")}
             </Button>
           </AlertDialogFooter>
         </AlertDialogPopup>

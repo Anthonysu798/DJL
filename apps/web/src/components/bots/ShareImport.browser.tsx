@@ -87,8 +87,8 @@ const importedPackage = {
   starters: ["Hi"],
 };
 
-afterEach(() => {
-  cleanup();
+afterEach(async () => {
+  await cleanup();
   download.mockClear();
   api.bots.create.mockClear();
   state.exportResult = {
@@ -140,6 +140,35 @@ describe("ImportBotDialog", () => {
       .toBeVisible();
     await expect
       .element(page.getByText("Not on this computer, skipped: mystery-skill"))
+      .toBeVisible();
+  });
+
+  it("the review shows the file's suggested permission and that the bot starts asking", async () => {
+    state.preview = {
+      ok: true,
+      package: { ...importedPackage, permission: "auto" },
+      ignoredKeys: [],
+      source: "pasted text",
+    };
+    await render(withQuery(<ImportBotDialog open onOpenChange={() => {}} onImported={() => {}} />));
+    await pasteAndContinue();
+    await expect
+      .element(
+        page.getByText(
+          "Suggested: acts without asking. Starts as Ask before acting; change it in Details.",
+        ),
+      )
+      .toBeVisible();
+  });
+
+  it("a file without a suggestion still says the bot starts asking", async () => {
+    state.preview = { ok: true, package: importedPackage, ignoredKeys: [], source: "pasted text" };
+    await render(withQuery(<ImportBotDialog open onOpenChange={() => {}} onImported={() => {}} />));
+    await pasteAndContinue();
+    await expect
+      .element(
+        page.getByText("Starts as Ask before acting; change it in Details.", { exact: true }),
+      )
       .toBeVisible();
   });
 

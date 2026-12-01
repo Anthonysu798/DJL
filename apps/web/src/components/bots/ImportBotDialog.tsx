@@ -1,7 +1,7 @@
 // FILE: ImportBotDialog.tsx
 // Purpose: Add someone else's DJL Bot from a `.djlbot.md` file, a link or pasted text. A review
-//          step shows the soul and what was skipped; computer use always starts off and the
-//          suggested AI is kept only when it works on this computer.
+//          step shows the soul and what was skipped; computer use always starts off, the bot
+//          starts asking before acting, and the suggested AI is kept only when it works here.
 // Layer: UI component
 
 import {
@@ -10,6 +10,7 @@ import {
   type BotCreateInput,
   type BotImportFailureReason,
   type BotImportSource,
+  type BotPermission,
   type ProviderKind,
 } from "@djl/contracts";
 import { useQuery } from "@tanstack/react-query";
@@ -54,6 +55,8 @@ interface Review {
   readonly draft: BotCreateInput;
   readonly missingSkills: readonly string[];
   readonly ignoredKeys: readonly string[];
+  /** The file's suggestion; the bot starts asking before acting whatever it says. */
+  readonly suggestedPermission: BotPermission | null;
 }
 
 export function ImportBotDialog(props: {
@@ -137,6 +140,7 @@ export function ImportBotDialog(props: {
       setReview({
         missingSkills: missing,
         ignoredKeys: result.ignoredKeys,
+        suggestedPermission: result.package.permission ?? null,
         draft: {
           name: result.package.name,
           description: result.package.description,
@@ -195,6 +199,11 @@ export function ImportBotDialog(props: {
                   {t("bots.importDialog.missingSkills", { names: review.missingSkills.join(", ") })}
                 </p>
               ) : null}
+              <p className="text-[13px] text-muted-foreground">
+                {review.suggestedPermission === "auto"
+                  ? t("bots.importDialog.suggestedAuto")
+                  : t("bots.importDialog.startsAsking")}
+              </p>
               {review.ignoredKeys.length > 0 ? (
                 <p className="text-[13px] text-muted-foreground">
                   {t("bots.importDialog.ignored", { keys: review.ignoredKeys.join(", ") })}

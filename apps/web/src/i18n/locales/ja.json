@@ -5459,7 +5459,9 @@
           "fetchFailed": "リンクを開けませんでした。https:// で始まる公開リンクか確認してください。",
           "tooLarge": "ボットファイルにしては大きすぎます。",
           "readFailed": "このボットファイルを読み込めませんでした。もう一度お試しください。"
-        }
+        },
+        "suggestedAuto": "推奨：確認せずに実行。追加後は「実行前に確認する」で始まります。詳細で変更できます。",
+        "startsAsking": "追加後は「実行前に確認する」で始まります。詳細で変更できます。"
       },
       "presets": {
         "assistant": {
@@ -5587,7 +5589,8 @@
         "openFile": "{{name}} を開く",
         "showInFolder": "{{name}} をフォルダーで表示",
         "removedServer": "削除されたサーバー",
-        "openFailed": "このファイルを開けませんでした。移動または削除された可能性があります。"
+        "openFailed": "このファイルを開けませんでした。移動または削除された可能性があります。",
+        "claudeAsksHint": "DJL では、Claude はリスクのある操作の前に必ず確認します。"
       },
       "memory": {
         "history": "履歴",
@@ -5601,7 +5604,13 @@
         "restoreFailed": "このバージョンに戻せませんでした。別のバージョンを選ぶか、もう一度お試しください。",
         "saveFailed": "メモリを保存できませんでした。もう一度お試しください。",
         "diff": "+{{added}} −{{removed}}",
-        "diffLabel": "{{added}} 行追加、{{removed}} 行削除"
+        "diffLabel_one": "{{count}} 行追加、{{removed}} 行削除",
+        "diffLabel_other": "{{count}} 行追加、{{removed}} 行削除",
+        "changedElsewhere": "開いた後にメモリが変更されました。",
+        "loadNew": "新しいバージョンを読み込む",
+        "loadNewTitle": "新しいバージョンを読み込みますか？",
+        "loadNewConfirm": "読み込む",
+        "unsavedLost": "保存していない変更は失われます。"
       }
     }
   },

@@ -5459,7 +5459,9 @@
           "fetchFailed": "Couldn't open that link. Check that it starts with https:// and is public.",
           "tooLarge": "That file is too big to be a bot.",
           "readFailed": "Couldn't read that bot file. Try again."
-        }
+        },
+        "suggestedAuto": "Suggested: acts without asking. Starts as Ask before acting; change it in Details.",
+        "startsAsking": "Starts as Ask before acting; change it in Details."
       },
       "presets": {
         "assistant": {
@@ -5587,7 +5589,8 @@
         "openFile": "Open {{name}}",
         "showInFolder": "Show {{name}} in folder",
         "removedServer": "Removed server",
-        "openFailed": "Couldn't open this file. It may have been moved or deleted."
+        "openFailed": "Couldn't open this file. It may have been moved or deleted.",
+        "claudeAsksHint": "Claude always asks before risky steps in DJL."
       },
       "memory": {
         "history": "History",
@@ -5601,7 +5604,13 @@
         "restoreFailed": "Couldn't restore this version. Pick another one or try again.",
         "saveFailed": "Couldn't save the memory. Try again.",
         "diff": "+{{added}} −{{removed}}",
-        "diffLabel": "{{added}} lines added, {{removed}} removed"
+        "diffLabel_one": "{{count}} line added, {{removed}} removed",
+        "diffLabel_other": "{{count}} lines added, {{removed}} removed",
+        "changedElsewhere": "Memory changed since you opened it.",
+        "loadNew": "Load the new version",
+        "loadNewTitle": "Load the new version?",
+        "loadNewConfirm": "Load",
+        "unsavedLost": "Your unsaved changes will be lost."
       }
     }
   },

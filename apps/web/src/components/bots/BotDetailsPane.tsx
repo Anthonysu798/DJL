@@ -412,6 +412,10 @@ function BotDetails(props: { readonly bot: Bot; readonly threadId: ThreadId }) {
               save("permission", () => ({ permission: checked ? "ask" : "auto" }))
             }
           />
+          {/* DJL runs Claude in approval-required even when the bot acts on its own. */}
+          {bot.modelSelection.provider === "claudeAgent" ? (
+            <p className={HINT_CLASS_NAME}>{t("bots.details.claudeAsksHint")}</p>
+          ) : null}
         </Section>
 
         <Section label={t("bots.details.runsOn")} error={errorFor("runsOn")}>

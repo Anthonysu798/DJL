@@ -5459,7 +5459,9 @@
           "fetchFailed": "Impossible d’ouvrir ce lien. Vérifiez qu’il commence par https:// et qu’il est public.",
           "tooLarge": "Ce fichier est trop volumineux pour être un bot.",
           "readFailed": "Impossible de lire ce fichier de bot. Réessayez."
-        }
+        },
+        "suggestedAuto": "Suggestion : agit sans demander. Commence avec « Demander avant d’agir » ; modifiable dans Détails.",
+        "startsAsking": "Commence avec « Demander avant d’agir » ; modifiable dans Détails."
       },
       "presets": {
         "assistant": {
@@ -5587,7 +5589,8 @@
         "openFile": "Ouvrir {{name}}",
         "showInFolder": "Afficher {{name}} dans le dossier",
         "removedServer": "Serveur supprimé",
-        "openFailed": "Impossible d’ouvrir ce fichier. Il a peut-être été déplacé ou supprimé."
+        "openFailed": "Impossible d’ouvrir ce fichier. Il a peut-être été déplacé ou supprimé.",
+        "claudeAsksHint": "Dans DJL, Claude demande toujours avant une étape risquée."
       },
       "memory": {
         "history": "Historique",
@@ -5601,7 +5604,13 @@
         "restoreFailed": "Impossible de restaurer cette version. Choisissez-en une autre ou réessayez.",
         "saveFailed": "Impossible d'enregistrer la mémoire. Réessayez.",
         "diff": "+{{added}} −{{removed}}",
-        "diffLabel": "{{added}} lignes ajoutées, {{removed}} supprimées"
+        "diffLabel_one": "{{count}} ligne ajoutée, {{removed}} supprimées",
+        "diffLabel_other": "{{count}} lignes ajoutées, {{removed}} supprimées",
+        "changedElsewhere": "La mémoire a changé depuis son ouverture.",
+        "loadNew": "Charger la nouvelle version",
+        "loadNewTitle": "Charger la nouvelle version ?",
+        "loadNewConfirm": "Charger",
+        "unsavedLost": "Les modifications non enregistrées seront perdues."
       }
     }
   },

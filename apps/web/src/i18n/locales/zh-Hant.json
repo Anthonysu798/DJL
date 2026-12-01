@@ -5459,7 +5459,9 @@
           "fetchFailed": "無法開啟這個連結。請確認它以 https:// 開頭並且是公開的。",
           "tooLarge": "這個檔案太大，不像是機器人檔案。",
           "readFailed": "無法讀取這個機器人檔案，請再試一次。"
-        }
+        },
+        "suggestedAuto": "建議：不詢問直接執行。匯入後預設為「執行前先詢問」，可在詳情中變更。",
+        "startsAsking": "匯入後預設為「執行前先詢問」，可在詳情中變更。"
       },
       "presets": {
         "assistant": {
@@ -5587,7 +5589,8 @@
         "openFile": "開啟 {{name}}",
         "showInFolder": "在資料夾中顯示 {{name}}",
         "removedServer": "已刪除的伺服器",
-        "openFailed": "無法開啟這個檔案。它可能已被移動或刪除。"
+        "openFailed": "無法開啟這個檔案。它可能已被移動或刪除。",
+        "claudeAsksHint": "在 DJL 中，Claude 在執行有風險的步驟前一律會詢問。"
       },
       "memory": {
         "history": "歷史紀錄",
@@ -5601,7 +5604,13 @@
         "restoreFailed": "無法還原此版本，請選擇其他版本或再試一次。",
         "saveFailed": "無法儲存記憶，請再試一次。",
         "diff": "+{{added}} −{{removed}}",
-        "diffLabel": "新增 {{added}} 行，刪除 {{removed}} 行"
+        "diffLabel_one": "新增 {{count}} 行，刪除 {{removed}} 行",
+        "diffLabel_other": "新增 {{count}} 行，刪除 {{removed}} 行",
+        "changedElsewhere": "開啟後記憶已有變更。",
+        "loadNew": "載入新版本",
+        "loadNewTitle": "要載入新版本嗎？",
+        "loadNewConfirm": "載入",
+        "unsavedLost": "尚未儲存的變更將會遺失。"
       }
     }
   },

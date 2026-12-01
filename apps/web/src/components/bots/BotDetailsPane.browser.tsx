@@ -245,6 +245,23 @@ describe("BotDetailsPane", () => {
     await expect.element(page.getByText("+1 −0")).toBeVisible();
   });
 
+  it("a Claude bot says Claude always asks before risky steps; others don't", async () => {
+    state.bots = [scout];
+    await renderPane();
+    await expect.element(page.getByRole("switch", { name: "Ask before acting" })).toBeVisible();
+    expect(page.getByText("Claude always asks before risky steps in DJL.").elements()).toHaveLength(
+      0,
+    );
+    await cleanup();
+    state.bots = [
+      { ...scout, modelSelection: { provider: "claudeAgent", model: "claude-sonnet-5" } },
+    ];
+    await renderPane();
+    await expect
+      .element(page.getByText("Claude always asks before risky steps in DJL."))
+      .toBeVisible();
+  });
+
   it("deleted bot shows This bot was deleted", async () => {
     state.bots = [];
     await renderPane();

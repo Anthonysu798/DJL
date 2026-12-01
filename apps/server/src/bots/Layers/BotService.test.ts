@@ -182,6 +182,18 @@ describe("BotService", () => {
     expect(stored?.voice).toEqual({ autoRead: true, voiceName: "Samantha", rate: 1.5 });
   });
 
+  it("an imported bot always starts asking, whatever the file suggests", async () => {
+    const stored = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        yield* service.create({ ...valid, importedFrom: "helper.djlbot.md", permission: "auto" });
+        return (yield* service.list()).bots[0];
+      }),
+    );
+    expect(stored?.importedFrom).toBe("helper.djlbot.md");
+    expect(stored?.permission).toBe("ask");
+  });
+
   it("update stores pinned, hidden, permission, appIds, voice and serverId", async () => {
     const changes = {
       pinned: true,

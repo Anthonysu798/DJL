@@ -201,7 +201,9 @@ export const makeBotServiceLive = (
             importedFrom: input.importedFrom ?? null,
             pinned: false,
             hidden: false,
-            permission: input.permission ?? BOT_PERMISSION_DEFAULT,
+            // Someone else wrote an imported bot: it asks before acting until its owner says
+            // otherwise in Details. The file's permission is only a suggestion.
+            permission: input.importedFrom ? "ask" : (input.permission ?? BOT_PERMISSION_DEFAULT),
             appIds: null,
             voice: input.voice ?? BOT_VOICE_DEFAULT,
             serverId: null,
