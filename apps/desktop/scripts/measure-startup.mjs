@@ -174,7 +174,7 @@ async function launch({ idle }) {
     const forceKill = setTimeout(() => terminateSmokeProcessTree(child, "SIGKILL"), 10_000);
     await exited;
     clearTimeout(forceKill);
-    // `opencode serve` ignores SIGTERM, so it outlives the app unless the group is killed.
+    // Kill anything the app left running in its group, such as an `opencode serve`.
     terminateSmokeProcessTree(child, "SIGKILL");
   }
 }

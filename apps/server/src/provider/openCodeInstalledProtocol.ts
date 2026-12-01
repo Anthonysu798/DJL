@@ -4,6 +4,7 @@ import { stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { delimiter, isAbsolute, join } from "node:path";
 import { prepareWindowsSafeProcess } from "@djl/shared/windowsProcess";
+import { guardAgainstOrphan } from "../orphanGuard";
 
 export class OpenCodeProtocolError extends Error {
   readonly code: "incompatible" | "timeout" | "startup";
@@ -136,6 +137,8 @@ async function probeInstalledProtocol(binary: string): Promise<void> {
     stdio: ["ignore", "pipe", "pipe"],
     windowsHide: true,
   });
+  // The cleanup below never runs if this process is killed or crashes during the probe.
+  const disarmOrphanGuard = child.pid ? guardAgainstOrphan(child.pid) : () => {};
   try {
     const url = await new Promise<string>((resolve, reject) => {
       let output = "";
@@ -178,6 +181,7 @@ async function probeInstalledProtocol(binary: string): Promise<void> {
         });
       }
     }
+    disarmOrphanGuard();
   }
 }
 
