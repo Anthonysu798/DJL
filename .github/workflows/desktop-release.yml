@@ -303,6 +303,27 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
+      - name: Select Xcode 26 or newer
+        if: matrix.platform == 'mac'
+        shell: bash
+        # The dictation helper needs the macOS 26+ SDK (SpeechAnalyzer). Runner images keep an older
+        # Xcode as the default, so select the newest installed Xcode 26+ release (identical in
+        # desktop-ci.yml and desktop-release.yml). Without one, build-dictation-helper.mjs fails and
+        # names the SDK it found.
+        run: |
+          set -euo pipefail
+          version="$(
+            find /Applications -maxdepth 1 -name 'Xcode_*.app' -print |
+              sed -nE 's#^/Applications/Xcode_([0-9]+(\.[0-9]+)*)\.app$#\1#p' |
+              awk -F. '$1 >= 26' | sort -V | tail -1
+          )"
+          if [[ -n "$version" ]]; then
+            sudo xcode-select -s "/Applications/Xcode_${version}.app"
+          else
+            echo "::warning::No Xcode 26+ is installed on this runner; keeping $(xcode-select -p)."
+          fi
+          xcrun --sdk macosx --show-sdk-version
+
       - name: Align package versions
         run: node scripts/update-release-package-versions.ts "${{ needs.preflight.outputs.version }}"
 

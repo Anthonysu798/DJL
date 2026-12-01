@@ -5,6 +5,8 @@
 
 export const MICROPHONE_USAGE_DESCRIPTION =
   "DJL needs microphone access so you can record voice notes and transcribe them into the chat composer.";
+export const SPEECH_RECOGNITION_USAGE_DESCRIPTION =
+  "DJL uses on-device speech recognition to turn your voice notes into text.";
 export const COMPUTER_USE_ACCESSIBILITY_DESCRIPTION =
   "DJL uses Accessibility to observe and control the app window you select for computer use.";
 export const COMPUTER_USE_SCREEN_CAPTURE_DESCRIPTION =
@@ -101,6 +103,7 @@ export function createDesktopPlatformBuildConfig(
       entitlementsInherit: MAC_INHERITED_ENTITLEMENTS_PATH,
       extendInfo: {
         NSMicrophoneUsageDescription: MICROPHONE_USAGE_DESCRIPTION,
+        NSSpeechRecognitionUsageDescription: SPEECH_RECOGNITION_USAGE_DESCRIPTION,
         NSAccessibilityUsageDescription: COMPUTER_USE_ACCESSIBILITY_DESCRIPTION,
         NSScreenCaptureUsageDescription: COMPUTER_USE_SCREEN_CAPTURE_DESCRIPTION,
       },

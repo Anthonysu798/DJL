@@ -11,6 +11,7 @@ import {
   WS_METHODS,
   WsRpcGroup,
   type AiDetectorEvent,
+  type DictationEvent,
   type AutomationStreamEvent,
   type ServerCommandStreamEvent,
   type GroupEvent,
@@ -579,6 +580,14 @@ export class WsTransport {
             restartChannel,
             { session },
           );
+        } else if (channel === WS_CHANNELS.dictationEvent) {
+          this.startStream(
+            "dictation.events",
+            client[WS_METHODS.subscribeDictationEvents]({}),
+            (event: DictationEvent) => this.emit(WS_CHANNELS.dictationEvent, event),
+            restartChannel,
+            { session },
+          );
         } else if (channel === WS_CHANNELS.aiDetectorEvent) {
           this.startStream(
             "aiDetector.events",
@@ -643,6 +652,7 @@ export class WsTransport {
       this.stopStream("work.documentRenders");
     else if (channel === WS_CHANNELS.localModelEvent) this.stopStream("localModels.events");
     else if (channel === WS_CHANNELS.aiDetectorEvent) this.stopStream("aiDetector.events");
+    else if (channel === WS_CHANNELS.dictationEvent) this.stopStream("dictation.events");
     else if (channel === WS_CHANNELS.automationEvent) this.stopStream("automation.events");
     else if (channel === WS_CHANNELS.serverEvent) this.stopStream("servers.events");
     else if (channel === WS_CHANNELS.groupEvent) this.stopStream("groups.events");

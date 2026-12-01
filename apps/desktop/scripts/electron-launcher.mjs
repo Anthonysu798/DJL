@@ -22,9 +22,11 @@ import { fileURLToPath } from "node:url";
 const isDevelopment = Boolean(process.env.VITE_DEV_SERVER_URL);
 const APP_DISPLAY_NAME = resolveAppDisplayName(isDevelopment);
 const APP_BUNDLE_ID = djlBundleId(isDevelopment);
-const LAUNCHER_VERSION = 4;
+const LAUNCHER_VERSION = 5;
 const MICROPHONE_USAGE_DESCRIPTION =
   "DJL needs microphone access so you can record voice notes and transcribe them into the chat composer.";
+const SPEECH_RECOGNITION_USAGE_DESCRIPTION =
+  "DJL uses on-device speech recognition to turn your voice notes into text.";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 export const desktopDir = resolve(__dirname, "..");
@@ -55,6 +57,11 @@ function patchMainBundleInfoPlist(appBundlePath, iconPath) {
   setPlistString(infoPlistPath, "CFBundleIdentifier", APP_BUNDLE_ID);
   setPlistString(infoPlistPath, "CFBundleIconFile", "icon.icns");
   setPlistString(infoPlistPath, "NSMicrophoneUsageDescription", MICROPHONE_USAGE_DESCRIPTION);
+  setPlistString(
+    infoPlistPath,
+    "NSSpeechRecognitionUsageDescription",
+    SPEECH_RECOGNITION_USAGE_DESCRIPTION,
+  );
 
   const resourcesDir = join(appBundlePath, "Contents", "Resources");
   copyFileSync(iconPath, join(resourcesDir, "icon.icns"));
