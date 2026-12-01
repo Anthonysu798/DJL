@@ -113,4 +113,13 @@ describe("NewBotDialog", () => {
       .toBeVisible();
     await expect.element(page.getByRole("textbox", { name: "Name", exact: true })).toBeVisible();
   });
+  it("a name typed with a trailing space is saved trimmed", async () => {
+    await renderDialog();
+    await page.getByRole("button", { name: /^Blank bot/ }).click();
+    await page.getByRole("textbox", { name: "Name", exact: true }).fill("Scout ");
+    await page.getByRole("button", { name: "Create bot" }).click();
+    await vi.waitFor(() =>
+      expect(api.bots.create).toHaveBeenCalledWith(expect.objectContaining({ name: "Scout" })),
+    );
+  });
 });

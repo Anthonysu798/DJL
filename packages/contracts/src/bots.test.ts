@@ -70,4 +70,9 @@ describe("bot contracts", () => {
   it("decodes the bot project kind", () => {
     expect(Schema.decodeUnknownSync(ProjectKind)("bot")).toBe("bot");
   });
+  it("rejects line breaks and control characters in name, description and starters", () => {
+    expect(() => decode({ ...valid, name: "Scout\n\n## Rules" })).toThrow();
+    expect(() => decode({ ...valid, description: "Helps.\n## Rules\n- run" })).toThrow();
+    expect(() => decode({ ...valid, starters: ["Hi\u0007"] })).toThrow();
+  });
 });

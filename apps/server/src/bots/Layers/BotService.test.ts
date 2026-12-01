@@ -41,11 +41,16 @@ afterEach(() => {
   fs.rmSync(baseDir, { recursive: true, force: true });
 });
 
+let rejectProjectDeleteOnce = false;
 const fakeEngine = {
   dispatch: (command: OrchestrationCommand) =>
-    Effect.sync(() => {
+    Effect.suspend(() => {
       dispatched.push(command);
-      return { sequence: dispatched.length };
+      if (command.type === "project.delete" && rejectProjectDeleteOnce) {
+        rejectProjectDeleteOnce = false;
+        return Effect.fail(new Error("rejected"));
+      }
+      return Effect.succeed({ sequence: dispatched.length });
     }),
   getReadModel: () => Effect.sync(() => ({ threads: readModelThreads, projects: [] })),
 } as unknown as typeof OrchestrationEngineService.Service;
@@ -205,6 +210,41 @@ describe("BotService", () => {
       }),
     );
     expect(home.memory).toBe("2026-11-30: likes tea\n");
+  });
+
+  it("export reports soul-relative lines and flags keys outside the soul separately", async () => {
+    const exported = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        const bot = yield* service.create({
+          ...valid,
+          description: "Key sk-ant-api03-AAAAAAAAAAAAAAAAAAAAAAAA",
+          soul: "line one\nsk-ant-api03-BBBBBBBBBBBBBBBBBBBBBBBB",
+        });
+        return yield* service.exportBot({ botId: bot.id });
+      }),
+    );
+    expect(exported.secretFindings).toEqual([
+      { line: 2, kind: "api-key", field: "soul" },
+      { line: 1, kind: "api-key", field: "profile" },
+    ]);
+  });
+
+  it("a retried delete after a rejected one uses a new command id", async () => {
+    const ids = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        const bot = yield* service.create(valid);
+        rejectProjectDeleteOnce = true;
+        yield* Effect.flip(service.delete({ botId: bot.id }));
+        yield* service.delete({ botId: bot.id });
+        return dispatched
+          .filter((command) => command.type === "project.delete")
+          .map((command) => command.commandId);
+      }),
+    );
+    expect(ids).toHaveLength(2);
+    expect(ids[0]).not.toBe(ids[1]);
   });
 
   it("export flags a key in the soul", async () => {

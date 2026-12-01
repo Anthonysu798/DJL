@@ -24,8 +24,17 @@ export const BOT_PACKAGE_MAX_BYTES = 262_144;
 export const BotId = TrimmedNonEmptyString.pipe(Schema.brand("BotId"));
 export type BotId = typeof BotId.Type;
 
-const BotName = TrimmedNonEmptyString.check(Schema.isMaxLength(BOT_NAME_MAX));
-const BotDescription = Schema.String.check(Schema.isMaxLength(BOT_DESCRIPTION_MAX));
+// Single-line text: no line breaks or control characters, so a shared file cannot slip extra
+// structure into the instructions DJL writes from these fields.
+const SINGLE_LINE = /^[^\u0000-\u001F\u007F\u2028\u2029]*$/;
+const BotName = TrimmedNonEmptyString.check(
+  Schema.isMaxLength(BOT_NAME_MAX),
+  Schema.isPattern(SINGLE_LINE),
+);
+const BotDescription = Schema.String.check(
+  Schema.isMaxLength(BOT_DESCRIPTION_MAX),
+  Schema.isPattern(SINGLE_LINE),
+);
 const BotSoul = Schema.String.check(Schema.isMaxLength(BOT_SOUL_MAX_CHARS));
 const BotMemory = Schema.String.check(Schema.isMaxLength(BOT_MEMORY_MAX_CHARS));
 const BotEmoji = TrimmedNonEmptyString.check(Schema.isMaxLength(BOT_AVATAR_EMOJI_MAX));
@@ -34,7 +43,10 @@ const BotAvatarImage = Schema.String.check(
   Schema.isPattern(/^data:image\//),
   Schema.isMaxLength(BOT_AVATAR_IMAGE_MAX_CHARS),
 );
-const BotStarter = TrimmedNonEmptyString.check(Schema.isMaxLength(BOT_STARTER_MAX));
+const BotStarter = TrimmedNonEmptyString.check(
+  Schema.isMaxLength(BOT_STARTER_MAX),
+  Schema.isPattern(SINGLE_LINE),
+);
 const BotSkills = Schema.Array(ProviderSkillReference).check(Schema.isMaxLength(BOT_SKILLS_MAX));
 const BotStarters = Schema.Array(BotStarter).check(Schema.isMaxLength(BOT_STARTERS_MAX));
 
@@ -109,7 +121,12 @@ export type BotHome = typeof BotHome.Type;
 export const BotWriteMemoryInput = Schema.Struct({ botId: BotId, memory: BotMemory });
 export type BotWriteMemoryInput = typeof BotWriteMemoryInput.Type;
 
-export const BotSecretFinding = Schema.Struct({ line: PositiveInt, kind: Schema.String });
+/** `field: "soul"` gives a soul line; "profile" means the name, description, questions or skills. */
+export const BotSecretFinding = Schema.Struct({
+  line: PositiveInt,
+  kind: Schema.String,
+  field: Schema.optional(Schema.Literals(["soul", "profile"])),
+});
 export type BotSecretFinding = typeof BotSecretFinding.Type;
 
 export const BotExportResult = Schema.Struct({

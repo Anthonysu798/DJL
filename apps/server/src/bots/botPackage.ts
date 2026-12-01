@@ -80,8 +80,11 @@ export function parseBotPackage(text: string): BotPackageParseResult {
   let frontmatter: unknown;
   try {
     frontmatter = parse(normalized.slice(4, end + 1));
-  } catch (error) {
-    return invalid(`The frontmatter is not valid YAML: ${String(error)}`);
+  } catch {
+    // A file that never claimed to be a bot (a README with other frontmatter) is just not one.
+    return /^djl-bot\s*:/m.test(normalized.slice(4, end + 1))
+      ? invalid("the settings at the top of the file could not be read")
+      : notABot;
   }
   if (!frontmatter || typeof frontmatter !== "object" || Array.isArray(frontmatter)) return notABot;
   const fields = frontmatter as Record<string, unknown>;
@@ -135,11 +138,12 @@ export function parseBotPackage(text: string): BotPackageParseResult {
 }
 
 const SECRET_PATTERNS: ReadonlyArray<{ readonly kind: string; readonly pattern: RegExp }> = [
-  { kind: "api-key", pattern: /sk-[A-Za-z0-9_-]{20,}/ },
-  { kind: "github-token", pattern: /gh[pousr]_[A-Za-z0-9]{30,}/ },
-  { kind: "aws-key", pattern: /AKIA[0-9A-Z]{16}/ },
-  { kind: "slack-token", pattern: /xox[abposr]-[A-Za-z0-9-]{10,}/ },
-  { kind: "google-key", pattern: /AIza[0-9A-Za-z_-]{35}/ },
+  // Each prefix must start a token, so words like "risk-benefit-…" or "desk-research-…" pass.
+  { kind: "api-key", pattern: /(?<![A-Za-z0-9_-])sk-[A-Za-z0-9_-]{20,}/ },
+  { kind: "github-token", pattern: /(?<![A-Za-z0-9_-])gh[pousr]_[A-Za-z0-9]{30,}/ },
+  { kind: "aws-key", pattern: /(?<![A-Za-z0-9_-])AKIA[0-9A-Z]{16}/ },
+  { kind: "slack-token", pattern: /(?<![A-Za-z0-9_-])xox[abposr]-[A-Za-z0-9-]{10,}/ },
+  { kind: "google-key", pattern: /(?<![A-Za-z0-9_-])AIza[0-9A-Za-z_-]{35}/ },
   { kind: "private-key", pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----/ },
 ];
 

@@ -175,4 +175,37 @@ describe("ImportBotDialog", () => {
       .element(page.getByRole("button", { name: "Choose a .djlbot.md file", exact: true }))
       .toBeVisible();
   });
+  it("a key outside the soul gets its own message", async () => {
+    state.exportResult = {
+      ...state.exportResult,
+      secretFindings: [{ line: 1, kind: "api-key", field: "profile" }],
+    };
+    await render(withQuery(<ShareBotDialog bot={scout} open onOpenChange={() => {}} />));
+    await expect
+      .element(
+        page.getByText(
+          "The name, description or Try asking questions look like they hold a key. Remove it to share.",
+        ),
+      )
+      .toBeVisible();
+  });
+
+  it("pasted text that is too big is refused before sending", async () => {
+    await render(withQuery(<ImportBotDialog open onOpenChange={() => {}} onImported={() => {}} />));
+    await page.getByRole("tab", { name: "Paste" }).click();
+    const box = page.getByRole("textbox", { name: "Paste the text of a .djlbot.md file" });
+    (box.element() as HTMLTextAreaElement).value = "";
+    await box.fill("a".repeat(262_145));
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect.element(page.getByText("That file is too big to be a bot.")).toBeVisible();
+  });
+
+  it("a preview that fails to reach DJL says so", async () => {
+    api.bots.previewImport.mockRejectedValueOnce(new Error("offline"));
+    await render(withQuery(<ImportBotDialog open onOpenChange={() => {}} onImported={() => {}} />));
+    await pasteAndContinue();
+    await expect
+      .element(page.getByText("Couldn't read that bot file. Try again.", { exact: true }))
+      .toBeVisible();
+  });
 });

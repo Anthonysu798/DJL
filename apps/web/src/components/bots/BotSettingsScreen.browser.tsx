@@ -146,4 +146,43 @@ describe("BotSettingsScreen", () => {
     await expect.element(page.getByRole("button", { name: "Share", exact: true })).toBeVisible();
     await expect.element(page.getByRole("button", { name: "Chat", exact: true })).toBeVisible();
   });
+  it("saving memory keeps an unsaved soul edit", async () => {
+    scout.value = bot;
+    let memory = "2026-11-30: likes tea\n";
+    api.bots.readHome.mockImplementation(async () => ({
+      botId: "scout",
+      homePath: "/Users/me/.djl/userdata/bots/scout",
+      soul: "Old soul",
+      memory,
+    }));
+    api.bots.writeMemory.mockImplementation(async (input: { memory: string }) => {
+      memory = input.memory;
+      return {
+        botId: "scout",
+        homePath: "/Users/me/.djl/userdata/bots/scout",
+        soul: "Old soul",
+        memory,
+      };
+    });
+    await renderScreen();
+    const soul = page.getByRole("textbox", { name: "Soul", exact: true });
+    await expect.element(soul).toHaveValue("Old soul");
+    await soul.fill("New soul");
+    await page.getByRole("textbox", { name: "Memory", exact: true }).fill("2026-12-01: tea\n");
+    await page.getByRole("button", { name: "Save memory" }).click();
+    await vi.waitFor(() => expect(api.bots.writeMemory).toHaveBeenCalled());
+    await vi.waitFor(() => expect(api.bots.readHome.mock.calls.length).toBeGreaterThan(1));
+    await expect.element(soul).toHaveValue("New soul");
+  });
+
+  it("a failed save says so", async () => {
+    scout.value = bot;
+    api.bots.update.mockRejectedValueOnce(new Error("boom"));
+    await renderScreen();
+    await page.getByRole("textbox", { name: "Soul", exact: true }).fill("New soul");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect
+      .element(page.getByText("Couldn't save the bot. Try again.", { exact: true }))
+      .toBeVisible();
+  });
 });

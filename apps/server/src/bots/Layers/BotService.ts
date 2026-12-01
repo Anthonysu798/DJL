@@ -226,7 +226,9 @@ export const makeBotServiceLive = (
             yield* dispatch(
               {
                 type: "thread.delete",
-                commandId: CommandId.makeUnsafe(`bot:${botId}:thread-delete:${thread.id}`),
+                commandId: CommandId.makeUnsafe(
+                  `bot:${botId}:thread-delete:${thread.id}:${newId()}`,
+                ),
                 threadId: thread.id,
               },
               "Failed to delete the bot's chat",
@@ -235,7 +237,7 @@ export const makeBotServiceLive = (
           yield* dispatch(
             {
               type: "project.delete",
-              commandId: CommandId.makeUnsafe(`bot:${botId}:project-delete`),
+              commandId: CommandId.makeUnsafe(`bot:${botId}:project-delete:${newId()}`),
               projectId: bot.projectId,
             },
             "Failed to delete the bot's project",
@@ -275,11 +277,23 @@ export const makeBotServiceLive = (
             skillNames: bot.skills.map((skill) => skill.name),
             starters: bot.starters,
           });
-          return {
-            fileName: botPackageFileName(bot.name),
-            text,
-            secretFindings: findSecretLikeStrings(text),
-          };
+          // Soul findings keep soul line numbers; anything in the other fields is one "profile" hit.
+          const profile = [
+            bot.name,
+            bot.description,
+            ...bot.starters,
+            ...bot.skills.map((skill) => skill.name),
+          ].join("\n");
+          const secretFindings = [
+            ...findSecretLikeStrings(soul).map((finding) => ({
+              ...finding,
+              field: "soul" as const,
+            })),
+            ...findSecretLikeStrings(profile)
+              .slice(0, 1)
+              .map((finding) => ({ line: 1, kind: finding.kind, field: "profile" as const })),
+          ];
+          return { fileName: botPackageFileName(bot.name), text, secretFindings };
         });
 
       const download = (rawUrl: string) =>

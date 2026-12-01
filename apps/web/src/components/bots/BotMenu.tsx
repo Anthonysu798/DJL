@@ -8,7 +8,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { duplicateDraft } from "~/bots/botLogic";
+import { duplicateDraft, normalizeBotDraft } from "~/bots/botLogic";
 import {
   AlertDialog,
   AlertDialogClose,
@@ -19,6 +19,7 @@ import {
   AlertDialogTitle,
 } from "~/components/ui/alert-dialog";
 import { Button } from "~/components/ui/button";
+import { toastManager } from "~/components/ui/toast";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "~/components/ui/menu";
 import { useOpenBotChat } from "~/hooks/useOpenBotChat";
 import { useBotMutations } from "~/lib/botsReactQuery";
@@ -42,18 +43,28 @@ export function BotMenu(props: {
   const [sharing, setSharing] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
+  const failed = () => toastManager.add({ type: "error", title: t("bots.saveFailed") });
+
   const duplicate = async () => {
-    const home = await ensureNativeApi().bots.readHome({ botId: bot.id });
-    const copy = await create(
-      duplicateDraft(bot, home.soul, t("bots.copyName", { name: bot.name })),
-    );
-    await navigate({ to: "/bots/$botId", params: { botId: copy.id } });
+    try {
+      const home = await ensureNativeApi().bots.readHome({ botId: bot.id });
+      const copy = await create(
+        normalizeBotDraft(duplicateDraft(bot, home.soul, t("bots.copyName", { name: bot.name }))),
+      );
+      await navigate({ to: "/bots/$botId", params: { botId: copy.id } });
+    } catch {
+      failed();
+    }
   };
 
   const confirmDelete = async () => {
-    await remove(bot.id);
-    setConfirmingDelete(false);
-    props.onDeleted?.();
+    try {
+      await remove(bot.id);
+      setConfirmingDelete(false);
+      props.onDeleted?.();
+    } catch {
+      failed();
+    }
   };
 
   return (

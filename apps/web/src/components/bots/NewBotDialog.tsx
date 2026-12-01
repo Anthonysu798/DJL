@@ -7,7 +7,7 @@ import type { Bot, BotCreateInput } from "@djl/contracts";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { validateBotDraft } from "~/bots/botLogic";
+import { normalizeBotDraft, validateBotDraft } from "~/bots/botLogic";
 import { BOT_PRESETS, type BotPreset, presetDraft } from "~/bots/botPresets";
 import { useDefaultBotModelSelection } from "~/bots/useDefaultBotModelSelection";
 import { Button } from "~/components/ui/button";
@@ -58,7 +58,7 @@ export function NewBotDialog(props: {
     setCreating(true);
     setFailed(false);
     try {
-      const bot = await create(draft);
+      const bot = await create(normalizeBotDraft(draft));
       setDraft(null);
       props.onCreated(bot);
     } catch {

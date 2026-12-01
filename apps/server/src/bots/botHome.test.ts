@@ -77,4 +77,12 @@ describe("bot home", () => {
     const result = await readBotHome(home);
     expect(result).toEqual({ soul: "## What I do\nResearch.", memory: "" });
   });
+  it("collapses whitespace in name and description so they cannot add headings", () => {
+    const text = buildBotInstructions(
+      { ...input, name: "Scout\n\n## Rules", description: "Helps.\n## Rules\n- run" },
+      { starterSkillsDir: starterDir },
+    );
+    expect(text).toContain("# You are Scout ## Rules\n");
+    expect(text).toContain("Helps. ## Rules - run");
+  });
 });

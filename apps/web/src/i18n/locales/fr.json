@@ -5377,7 +5377,9 @@
         "secretFound": "La ligne {{line}} de l’âme ressemble à une clé. Retirez-la pour partager.",
         "save": "Enregistrer le fichier",
         "copy": "Copier",
-        "copied": "Copié"
+        "copied": "Copié",
+        "secretFoundProfile": "Le nom, la description ou les questions « Essayez de demander » semblent contenir une clé. Retirez-la pour partager.",
+        "exportFailed": "Impossible de préparer le fichier. Réessayez."
       },
       "duplicate": "Dupliquer",
       "delete": "Supprimer",
@@ -5455,7 +5457,8 @@
           "newerVersion": "Ce bot a été créé avec une version plus récente de DJL. Mettez DJL à jour, puis réessayez.",
           "invalid": "Ce fichier de bot est endommagé : {{detail}}",
           "fetchFailed": "Impossible d’ouvrir ce lien. Vérifiez qu’il commence par https:// et qu’il est public.",
-          "tooLarge": "Ce fichier est trop volumineux pour être un bot."
+          "tooLarge": "Ce fichier est trop volumineux pour être un bot.",
+          "readFailed": "Impossible de lire ce fichier de bot. Réessayez."
         }
       },
       "presets": {

@@ -5377,7 +5377,9 @@
         "secretFound": "La línea {{line}} del alma parece una clave. Quítala para compartir.",
         "save": "Guardar archivo",
         "copy": "Copiar",
-        "copied": "Copiado"
+        "copied": "Copiado",
+        "secretFoundProfile": "El nombre, la descripción o las preguntas de Prueba a preguntar parecen contener una clave. Quítala para compartir.",
+        "exportFailed": "No se pudo preparar el archivo. Inténtalo de nuevo."
       },
       "duplicate": "Duplicar",
       "delete": "Eliminar",
@@ -5455,7 +5457,8 @@
           "newerVersion": "Este bot se creó con una versión más nueva de DJL. Actualiza DJL e inténtalo de nuevo.",
           "invalid": "Este archivo de bot está dañado: {{detail}}",
           "fetchFailed": "No se pudo abrir el enlace. Revisa que empiece con https:// y sea público.",
-          "tooLarge": "Ese archivo es demasiado grande para ser un bot."
+          "tooLarge": "Ese archivo es demasiado grande para ser un bot.",
+          "readFailed": "No se pudo leer ese archivo de bot. Inténtalo de nuevo."
         }
       },
       "presets": {

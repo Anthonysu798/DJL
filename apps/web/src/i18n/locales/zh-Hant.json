@@ -5377,7 +5377,9 @@
         "secretFound": "靈魂第 {{line}} 行看起來像金鑰。刪除後才能分享。",
         "save": "儲存檔案",
         "copy": "複製文字",
-        "copied": "已複製"
+        "copied": "已複製",
+        "secretFoundProfile": "名字、描述或「試著問」裡好像有金鑰。刪除後才能分享。",
+        "exportFailed": "無法產生檔案，請再試一次。"
       },
       "duplicate": "製作副本",
       "delete": "刪除",
@@ -5455,7 +5457,8 @@
           "newerVersion": "這個機器人是用較新版本的 DJL 製作的。請更新 DJL 後再試。",
           "invalid": "這個機器人檔案已損壞：{{detail}}",
           "fetchFailed": "無法開啟這個連結。請確認它以 https:// 開頭並且是公開的。",
-          "tooLarge": "這個檔案太大，不像是機器人檔案。"
+          "tooLarge": "這個檔案太大，不像是機器人檔案。",
+          "readFailed": "無法讀取這個機器人檔案，請再試一次。"
         }
       },
       "presets": {

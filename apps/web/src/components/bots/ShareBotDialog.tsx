@@ -57,12 +57,16 @@ export function ShareBotDialog(props: {
               {t("bots.shareDialog.leftList")}
             </span>
           </div>
-          {secret ? (
+          {secret || exportQuery.isError ? (
             <p
               role="alert"
               className="rounded-lg bg-destructive/10 px-3 py-2 text-[13px] text-destructive"
             >
-              {t("bots.shareDialog.secretFound", { line: secret.line })}
+              {exportQuery.isError
+                ? t("bots.shareDialog.exportFailed")
+                : secret?.field === "profile"
+                  ? t("bots.shareDialog.secretFoundProfile")
+                  : t("bots.shareDialog.secretFound", { line: secret?.line ?? 1 })}
             </p>
           ) : null}
         </DialogPanel>

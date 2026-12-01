@@ -5377,7 +5377,9 @@
         "secretFound": "灵魂第 {{line}} 行看起来像密钥。删除后才能分享。",
         "save": "保存文件",
         "copy": "复制文本",
-        "copied": "已复制"
+        "copied": "已复制",
+        "secretFoundProfile": "名字、描述或“试着问”里好像有密钥。删除后才能分享。",
+        "exportFailed": "无法生成文件，请重试。"
       },
       "duplicate": "复制一份",
       "delete": "删除",
@@ -5455,7 +5457,8 @@
           "newerVersion": "这个机器人是用更新版本的 DJL 制作的。请更新 DJL 后再试。",
           "invalid": "这个机器人文件已损坏：{{detail}}",
           "fetchFailed": "无法打开这个链接。请确认它以 https:// 开头并且是公开的。",
-          "tooLarge": "这个文件太大，不像是机器人文件。"
+          "tooLarge": "这个文件太大，不像是机器人文件。",
+          "readFailed": "无法读取这个机器人文件，请重试。"
         }
       },
       "presets": {

@@ -5377,7 +5377,9 @@
         "secretFound": "Line {{line}} of the soul looks like a key. Remove it to share.",
         "save": "Save file",
         "copy": "Copy",
-        "copied": "Copied"
+        "copied": "Copied",
+        "secretFoundProfile": "The name, description or Try asking questions look like they hold a key. Remove it to share.",
+        "exportFailed": "Couldn't prepare the file. Try again."
       },
       "duplicate": "Duplicate",
       "delete": "Delete",
@@ -5455,7 +5457,8 @@
           "newerVersion": "This bot was made with a newer DJL. Update DJL, then try again.",
           "invalid": "This bot file is damaged: {{detail}}",
           "fetchFailed": "Couldn't open that link. Check that it starts with https:// and is public.",
-          "tooLarge": "That file is too big to be a bot."
+          "tooLarge": "That file is too big to be a bot.",
+          "readFailed": "Couldn't read that bot file. Try again."
         }
       },
       "presets": {

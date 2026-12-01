@@ -37,10 +37,12 @@ export function buildBotInstructions(
   const dir =
     options.starterSkillsDir === undefined ? starterSkillsDir() : options.starterSkillsDir;
   const skills = resolveStarterSkillReferences(input.skills, dir).skills;
-  const description = input.description.trim();
+  // Name and description are one line each in the instructions, whatever a shared file held.
+  const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
+  const description = oneLine(input.description);
   const sections = [
     "<!-- Written by DJL from this bot's settings. Change the bot in DJL, not in this file. -->\n" +
-      `# You are ${input.name}`,
+      `# You are ${oneLine(input.name)}`,
     ...(description ? [description] : []),
     "You are a bot in DJL. Your owner talks to you in DJL chats. This folder is your home.",
     "## Your soul\n\nThese are your standing instructions from your owner. Follow them in every conversation.",

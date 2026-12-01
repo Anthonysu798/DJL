@@ -10,7 +10,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { validateBotDraft } from "~/bots/botLogic";
+import { normalizeBotDraft, validateBotDraft } from "~/bots/botLogic";
 import { Button } from "~/components/ui/button";
 import { Textarea } from "~/components/ui/textarea";
 import { useOpenBotChat } from "~/hooks/useOpenBotChat";
@@ -62,16 +62,29 @@ export function BotSettingsScreen(props: { readonly botId: BotId }) {
   );
   const [draft, setDraft] = useState<BotCreateInput | null>(null);
   const [memory, setMemory] = useState<string | null>(null);
+  // Which bot the editable copies belong to. They are filled once per bot and then change only
+  // through this page, so a refetch (the bot writing MEMORY.md, saving memory, window focus)
+  // never throws away an edit the person has not saved.
+  const [draftFor, setDraftFor] = useState<BotId | null>(null);
+  const [memoryFor, setMemoryFor] = useState<BotId | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [memoryFailed, setMemoryFailed] = useState(false);
   const [sharing, setSharing] = useState(false);
 
   useEffect(() => {
-    setDraft(original);
-  }, [original]);
+    if (original && draftFor !== props.botId) {
+      setDraft(original);
+      setDraftFor(props.botId);
+    }
+  }, [original, draftFor, props.botId]);
   useEffect(() => {
-    setMemory(homeQuery.data?.memory ?? null);
-  }, [homeQuery.data?.memory]);
+    if (homeQuery.data && memoryFor !== props.botId) {
+      setMemory(homeQuery.data.memory);
+      setMemoryFor(props.botId);
+    }
+  }, [homeQuery.data, memoryFor, props.botId]);
 
   if (listQuery.isSuccess && !bot) {
     return (
@@ -91,12 +104,27 @@ export function BotSettingsScreen(props: { readonly botId: BotId }) {
 
   const save = async () => {
     setSaving(true);
+    setSaveFailed(false);
     try {
-      await update(changedFields(original, draft, bot.id));
+      const next = normalizeBotDraft(draft);
+      await update(changedFields(original, next, bot.id));
+      setDraft(next);
       await homeQuery.refetch();
       setSaved(true);
+    } catch {
+      setSaveFailed(true);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const saveMemory = async () => {
+    setMemoryFailed(false);
+    try {
+      const home = await writeMemory({ botId: bot.id, memory: memory ?? "" });
+      setMemory(home.memory);
+    } catch {
+      setMemoryFailed(true);
     }
   };
 
@@ -162,14 +190,20 @@ export function BotSettingsScreen(props: { readonly botId: BotId }) {
             onChange={(event) => setMemory(event.target.value)}
           />
           <div className="flex items-center justify-between gap-3">
-            <p className="text-xs text-muted-foreground">
-              {t("bots.settingsPage.memoryHint", { name: bot.name })}
+            <p
+              className={
+                memoryFailed ? "text-xs text-destructive" : "text-xs text-muted-foreground"
+              }
+            >
+              {memoryFailed
+                ? t("bots.saveFailed")
+                : t("bots.settingsPage.memoryHint", { name: bot.name })}
             </p>
             <Button
               size="sm"
               variant="outline"
               disabled={!memoryDirty}
-              onClick={() => void writeMemory({ botId: bot.id, memory: memory ?? "" })}
+              onClick={() => void saveMemory()}
             >
               {t("bots.settingsPage.saveMemory")}
             </Button>
@@ -177,10 +211,15 @@ export function BotSettingsScreen(props: { readonly botId: BotId }) {
         </section>
       </div>
 
-      {dirty || saved ? (
+      {dirty || saved || saveFailed ? (
         <div className="sticky bottom-0 border-t bg-background/90 px-6 py-3 backdrop-blur">
           <div className="mx-auto flex max-w-2xl items-center justify-end gap-2">
-            {saved && !dirty ? (
+            {saveFailed ? (
+              <span role="alert" className="mr-auto text-sm text-destructive">
+                {t("bots.saveFailed")}
+              </span>
+            ) : null}
+            {saved && !dirty && !saveFailed ? (
               <span className="text-sm text-muted-foreground">{t("bots.settingsPage.saved")}</span>
             ) : (
               <>

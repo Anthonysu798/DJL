@@ -146,6 +146,18 @@ export function validateBotDraft(draft: { readonly name: string; readonly soul: 
   };
 }
 
+/** What is sent on save: single-line fields trimmed, empty questions dropped. */
+export function normalizeBotDraft(draft: BotCreateInput): BotCreateInput {
+  return {
+    ...draft,
+    name: draft.name.trim(),
+    description: draft.description.trim(),
+    starters: draft.starters
+      .map((starter) => starter.trim())
+      .filter((starter) => starter.length > 0),
+  };
+}
+
 export function duplicateDraft(bot: Bot, soul: string, copyName: string): BotCreateInput {
   return {
     name: copyName,

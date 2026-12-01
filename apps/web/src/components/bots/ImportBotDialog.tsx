@@ -19,6 +19,7 @@ import { useTranslation } from "react-i18next";
 import {
   botSkillChoices,
   chooseImportedModel,
+  normalizeBotDraft,
   resolveBotSkillNames,
   validateBotDraft,
 } from "~/bots/botLogic";
@@ -103,10 +104,23 @@ export function ImportBotDialog(props: {
             ? { kind: "text", text: file.text }
             : null;
     if (!source) return;
+    if (
+      source.kind === "text" &&
+      new TextEncoder().encode(source.text).length > BOT_PACKAGE_MAX_BYTES
+    ) {
+      setError(t("bots.importDialog.errors.tooLarge"));
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
-      const result = await ensureNativeApi().bots.previewImport(source);
+      const result = await ensureNativeApi()
+        .bots.previewImport(source)
+        .catch(() => null);
+      if (!result) {
+        setError(t("bots.importDialog.errors.readFailed"));
+        return;
+      }
       if (!result.ok) {
         setError(translate(ERROR_KEY[result.reason], { detail: result.detail }));
         return;
@@ -146,7 +160,7 @@ export function ImportBotDialog(props: {
     setBusy(true);
     setError(null);
     try {
-      const bot = await create(review.draft);
+      const bot = await create(normalizeBotDraft(review.draft));
       reset();
       props.onImported(bot);
     } catch {

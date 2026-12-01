@@ -1,10 +1,11 @@
-import { type Bot, BotId, ProjectId, ThreadId } from "@djl/contracts";
+import { type Bot, BotCreateInput, BotId, ProjectId, ThreadId } from "@djl/contracts";
 import { describe, expect, it } from "vitest";
 
 import {
   type BotThreadLike,
   botEffortPatch,
   botSkillChoices,
+  normalizeBotDraft,
   chooseImportedModel,
   duplicateDraft,
   orderBotsByActivity,
@@ -148,5 +149,19 @@ describe("bot logic", () => {
       skills: [{ name: "pptx", path: "djl-starter://pptx" }],
       missing: [],
     });
+  });
+  it("normalizeBotDraft trims name, description and questions so the save is accepted", () => {
+    const original = bot("scout", projectA, "2026-11-01T00:00:00.000Z");
+    const draft = normalizeBotDraft({
+      ...duplicateDraft(original, "Soul", " Scout "),
+      description: " Finds facts. ",
+      starters: ["Plan my week ", "   "],
+    });
+    expect(draft).toMatchObject({
+      name: "Scout",
+      description: "Finds facts.",
+      starters: ["Plan my week"],
+    });
+    expect(() => BotCreateInput.makeUnsafe(draft)).not.toThrow();
   });
 });

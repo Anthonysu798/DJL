@@ -104,4 +104,19 @@ describe("bot package", () => {
     );
     expect(toRawGitHubUrl("https://example.com/a.md")).toBe("https://example.com/a.md");
   });
+  it("ordinary hyphenated words are not keys", () => {
+    expect(
+      findSecretLikeStrings(
+        "risk-benefit-analysis-for-each-decision\ndesk-research-checklist-template",
+      ),
+    ).toEqual([]);
+  });
+
+  it("a README with non-YAML frontmatter is not a bot file and shows no parser output", () => {
+    const result = parseBotPackage("---\ntitle: My notes: draft: one\n  - x\n---\n# Notes\n");
+    expect(result).toMatchObject({ ok: false, reason: "not-a-bot-file" });
+    const broken = parseBotPackage("---\ndjl-bot: 1\nname: [unclosed\n---\nsoul\n");
+    expect(broken).toMatchObject({ ok: false, reason: "invalid" });
+    if (!broken.ok) expect(broken.detail).not.toMatch(/YAML|line \d+, column/);
+  });
 });
