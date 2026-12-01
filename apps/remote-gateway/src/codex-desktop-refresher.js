@@ -555,10 +555,18 @@ function readBridgeConfig({
   const sourceCheckout = isSourceCheckout(runtimeRoot, fsImpl);
   const defaultRelayUrl = sourceCheckout ? "" : privateDefaults.relayUrl;
   const relayUrl = readFirstDefinedEnv(["DJL_RELAY"], defaultRelayUrl, env);
+  // LAN mode: the phone connects straight to this computer, so nothing goes through the relay,
+  // including push notifications.
+  const remoteMode =
+    readFirstDefinedEnv(["DJL_REMOTE_MODE"], "relay", env) === "lan" ? "lan" : "relay";
+  const lanAddress = readFirstDefinedEnv(["DJL_REMOTE_LAN_ADDRESS"], "", env);
+  const lanPort = parseIntegerEnv(readFirstDefinedEnv(["DJL_REMOTE_LAN_PORT"], "3775", env), 3775);
   const configuredPushServiceUrl = readFirstDefinedEnv(["DJL_PUSH_SERVICE_URL"], "", env);
   const defaultPushServiceUrl = sourceCheckout ? "" : privateDefaults.pushServiceUrl;
   const pushServiceUrl =
-    configuredPushServiceUrl || defaultPushServiceUrl || derivePushServiceUrl(relayUrl);
+    remoteMode === "lan"
+      ? ""
+      : configuredPushServiceUrl || defaultPushServiceUrl || derivePushServiceUrl(relayUrl);
   const codexEndpoint = readFirstDefinedEnv(["DJL_CODEX_ENDPOINT"], "", env);
   // This capability is injected only by DJL Electron's main process. It is a
   // loopback URL authenticated with Electron's ephemeral backend token and is
@@ -591,6 +599,9 @@ function readBridgeConfig({
   const defaultRefreshEnabled = persistedRefreshEnabled == null ? false : persistedRefreshEnabled;
   return {
     relayUrl,
+    remoteMode,
+    lanAddress,
+    lanPort,
     pushServiceUrl,
     pushPreviewMaxChars: parseIntegerEnv(
       readFirstDefinedEnv(["DJL_PUSH_PREVIEW_MAX_CHARS"], "160", env),

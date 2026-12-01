@@ -92,6 +92,7 @@ const { readDaemonConfig, writeDaemonConfig } = require("./daemon-state");
 const { handleGitRequest } = require("./git-handler");
 const { RELAY_CLOSE_RATE_LIMITED, relayReconnectDelayMs } = require("./relay-reconnect-policy");
 const { createPresenceHeartbeat } = require("./presence-heartbeat");
+const { buildLanRelayUrl, createLanServer } = require("./lan-server");
 const { allowGuestOutbound, classifyGuestInbound, parseGuestScope } = require("./guest-scope");
 const { handleThreadContextRequest } = require("./thread-context-handler");
 const { handleWorkspaceRequest } = require("./workspace-handler");
@@ -152,6 +153,7 @@ const { buildApplyPatchFileChangeItem } = require("./apply-patch-changes");
 
 const execFileAsync = promisify(execFile);
 const RELAY_WATCHDOG_PING_INTERVAL_MS = 10_000;
+const LAN_HANDSHAKE_DEADLINE_MS = 15_000;
 const RELAY_HISTORY_IMAGE_REFERENCE_URL = "djl://history-image-elided";
 const RELAY_THREAD_PAYLOAD_SOFT_LIMIT_BYTES = 4 * 1024 * 1024;
 const RELAY_HISTORY_TEXT_TAIL_LIMIT_CHARS = 24_000;
@@ -821,7 +823,15 @@ function startBridge({
   const bridgeWakeAssertion = createMacOSBridgeWakeAssertion({
     enabled: config.keepMacAwakeEnabled,
   });
-  const relayBaseUrl = config.relayUrl.replace(/\/+$/, "");
+  // LAN mode: the phone reaches this computer directly on Wi-Fi or Tailscale, with no relay.
+  const lanMode = config.remoteMode === "lan";
+  const relayBaseUrl = lanMode
+    ? buildLanRelayUrl(config.lanAddress, config.lanPort)
+    : config.relayUrl.replace(/\/+$/, "");
+  if (!relayBaseUrl && lanMode) {
+    console.error("[djl] LAN mode needs this computer's address (DJL_REMOTE_LAN_ADDRESS).");
+    process.exit(1);
+  }
   if (!relayBaseUrl) {
     console.error("[djl] No relay URL configured.");
     console.error("[djl] In a source checkout, run ./run-local-djl.sh or set DJL_RELAY.");
@@ -875,6 +885,9 @@ function startBridge({
 
   // Keep the local Codex runtime alive across transient relay disconnects.
   let socket = null;
+  // The phone-facing socket whose frame is being handled right now.
+  let inboundPhoneSocket = null;
+  let lanServer = null;
   let isShuttingDown = false;
   let reconnectAttempt = 0;
   let reconnectTimer = null;
@@ -931,6 +944,10 @@ function startBridge({
       sendRelayRegistrationUpdate(nextDeviceState);
     },
     onSecureSessionReady(session) {
+      // The socket whose message completed the handshake proved it is the paired phone.
+      if (inboundPhoneSocket) {
+        inboundPhoneSocket.djlAuthenticated = true;
+      }
       presenceHeartbeat.start();
       activePhoneSummary = buildActivePhoneSummary(session, deviceState);
       const lastPublishedBridgeStatus = bridgeStatusPublisher.latest();
@@ -1032,7 +1049,8 @@ function startBridge({
   });
   bridgeStatusPublisher.startHeartbeat({
     shouldPublish: () => !isShuttingDown,
-    getLastRelayActivityAt: () => lastRelayActivityAt,
+    // The LAN listener is local and has no relay socket that could go stale.
+    getLastRelayActivityAt: () => (lanMode ? Date.now() : lastRelayActivityAt),
   });
   publishBridgeStatus({
     state: "starting",
@@ -1104,6 +1122,7 @@ function startBridge({
     bridgeWakeAssertion.stop();
     clearReconnectTimer();
     clearRelayWatchdog();
+    lanServer?.close();
     bridgeStatusPublisher.stopHeartbeat();
     stopContextUsageWatcher();
     rolloutLiveMirror?.stopAll();
@@ -1204,6 +1223,100 @@ function startBridge({
     }, delayMs);
   }
 
+  // Feeds frames from the phone (through the relay, or directly in LAN mode) into the secure
+  // transport, and answers its handshake on the same socket.
+  function wirePhoneFacingSocket(nextSocket) {
+    nextSocket.on("message", (data) => {
+      markRelayActivity();
+      const message = typeof data === "string" ? data : data.toString("utf8");
+      inboundPhoneSocket = nextSocket;
+      try {
+        secureTransport.handleIncomingWireMessage(message, {
+          sendControlMessage(controlMessage) {
+            if (nextSocket.readyState === WebSocket.OPEN) {
+              nextSocket.send(JSON.stringify(controlMessage));
+            }
+          },
+          onApplicationMessage(plaintextMessage) {
+            handleApplicationMessage(plaintextMessage);
+          },
+        });
+      } finally {
+        inboundPhoneSocket = null;
+      }
+    });
+
+    nextSocket.on("ping", () => {
+      markRelayActivity();
+    });
+
+    nextSocket.on("pong", () => {
+      markRelayActivity();
+    });
+  }
+
+  // LAN mode: a phone connected straight to this computer. It takes the relay socket's place.
+  function acceptLanPhoneSocket(phoneSocket) {
+    socket = phoneSocket;
+    markRelayActivity();
+    secureTransport.bindLiveSendWireMessage(sendRelayWireMessage);
+    wirePhoneFacingSocket(phoneSocket);
+    // A socket that never completes the secure handshake does not get to hold the slot. Checked
+    // per socket: the transport's session outlives the phone socket that opened it.
+    const handshakeTimer = setTimeout(() => {
+      if (socket === phoneSocket && phoneSocket.djlAuthenticated !== true) {
+        phoneSocket.terminate();
+      }
+    }, LAN_HANDSHAKE_DEADLINE_MS);
+    handshakeTimer.unref?.();
+    phoneSocket.on("close", () => {
+      clearTimeout(handshakeTimer);
+      if (socket !== phoneSocket) {
+        return;
+      }
+      socket = null;
+      stopContextUsageWatcher();
+      desktopRefresher.handleTransportReset();
+      activePhoneSummary = null;
+      const lastPublishedBridgeStatus = bridgeStatusPublisher.latest();
+      if (lastPublishedBridgeStatus) {
+        publishBridgeStatus(lastPublishedBridgeStatus);
+      }
+    });
+  }
+
+  function startLanServer() {
+    lanServer = createLanServer({
+      // Only the address the QR code advertises, not every interface on this computer.
+      host: config.lanAddress,
+      port: config.lanPort,
+      getSessionId: () => sessionId,
+      getDeviceState: () => deviceState,
+      getDisplayName: () => bridgeDisplayName,
+      onPhoneSocket: acceptLanPhoneSocket,
+    });
+    lanServer.listen().then(
+      () => {
+        console.log(`[djl] LAN listener ready at ${relayBaseUrl}`);
+        logConnectionStatus("connected");
+      },
+      (error) => {
+        const lastError =
+          error?.code === "EADDRINUSE"
+            ? `Port ${config.lanPort} is already in use on this computer.`
+            : `The LAN listener could not start: ${error?.message || error}`;
+        console.error(`[djl] ${lastError}`);
+        lastConnectionStatus = "disconnected";
+        publishBridgeStatus({
+          state: "error",
+          connectionStatus: "disconnected",
+          pid: process.pid,
+          lastError,
+        });
+      },
+    );
+  }
+
   function connectRelay() {
     if (isShuttingDown) {
       return;
@@ -1235,32 +1348,7 @@ function startBridge({
       sendRelayRegistrationUpdate(deviceState);
     });
 
-    nextSocket.on("message", (data) => {
-      markRelayActivity();
-      const message = typeof data === "string" ? data : data.toString("utf8");
-      if (
-        secureTransport.handleIncomingWireMessage(message, {
-          sendControlMessage(controlMessage) {
-            if (nextSocket.readyState === WebSocket.OPEN) {
-              nextSocket.send(JSON.stringify(controlMessage));
-            }
-          },
-          onApplicationMessage(plaintextMessage) {
-            handleApplicationMessage(plaintextMessage);
-          },
-        })
-      ) {
-        return;
-      }
-    });
-
-    nextSocket.on("ping", () => {
-      markRelayActivity();
-    });
-
-    nextSocket.on("pong", () => {
-      markRelayActivity();
-    });
+    wirePhoneFacingSocket(nextSocket);
 
     nextSocket.on("close", (code) => {
       if (socket === nextSocket) {
@@ -1296,7 +1384,11 @@ function startBridge({
     printQR(pairingSession);
   }
   pushServiceClient.logUnavailable();
-  connectRelay();
+  if (lanMode) {
+    startLanServer();
+  } else {
+    connectRelay();
+  }
 
   codex.onMessage((message) => {
     // Streaming deltas make this the hottest path in the bridge: parse the
@@ -2311,7 +2403,8 @@ function startBridge({
   // Refreshes the relay's trusted-mac index after the QR bootstrap locks in a phone identity.
   function sendRelayRegistrationUpdate(nextDeviceState) {
     deviceState = nextDeviceState;
-    if (socket?.readyState !== WebSocket.OPEN) {
+    // In LAN mode the socket leads to the phone itself; there is no relay to update.
+    if (lanMode || socket?.readyState !== WebSocket.OPEN) {
       return;
     }
 

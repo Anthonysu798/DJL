@@ -531,6 +531,30 @@ export interface DesktopRemoteGatewayState {
   phoneFingerprint: string | null;
   phoneDeviceKind: string | null;
   message: string | null;
+  /** "relay": through DJL's relay server. "lan": the phone connects straight to this computer. */
+  mode?: DesktopRemoteMode;
+  /** LAN mode: the address the QR points the phone at. */
+  lanAddress?: string | null;
+  /** LAN mode: the ws:// URL the phone connects to. */
+  lanEndpoint?: string | null;
+}
+
+export type DesktopRemoteMode = "relay" | "lan";
+
+/** An address of this computer, offered for LAN mode. */
+export interface DesktopRemoteNetworkInterface {
+  address: string;
+  /** The OS interface name, such as en0 or utun4. */
+  name: string;
+  /** "tailscale" works from anywhere; "lan" only on the same Wi-Fi; "bridge" is a VM network. */
+  kind: "tailscale" | "lan" | "bridge";
+}
+
+/** Tailscale on this computer, for LAN mode's "use DJL anywhere" setup. */
+export interface DesktopTailscaleStatus {
+  installed: boolean;
+  /** This computer's Tailscale address once it is signed in and connected; otherwise null. */
+  address: string | null;
 }
 
 /** When DJL may stop this computer from idle-sleeping so a paired phone can reach it. */
@@ -735,6 +759,16 @@ export interface DesktopBridge {
     refreshPairing: () => Promise<DesktopRemoteGatewayState>;
     resetPairing: () => Promise<DesktopRemoteGatewayState>;
     onState: (listener: (state: DesktopRemoteGatewayState) => void) => () => void;
+    /** Switches between the DJL relay and a direct Wi-Fi/Tailscale connection. */
+    setMode?: (mode: DesktopRemoteMode) => Promise<DesktopRemoteGatewayState>;
+    /** This computer's addresses a phone could reach in LAN mode, best first. */
+    listNetworkInterfaces?: () => Promise<DesktopRemoteNetworkInterface[]>;
+    /** Which address the LAN-mode QR code points the phone at. */
+    setLanAddress?: (address: string) => Promise<DesktopRemoteGatewayState>;
+    /** Whether Tailscale is installed and connected on this computer. */
+    getTailscaleStatus?: () => Promise<DesktopTailscaleStatus>;
+    /** Opens Tailscale to sign in, or its official download page when it is not installed. */
+    openTailscale?: () => Promise<DesktopTailscaleStatus>;
     /**
      * Tells the desktop which guests exist; it opens a connection for each new one and closes
      * the connections of guests no longer listed.

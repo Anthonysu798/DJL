@@ -1617,7 +1617,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pairingEnterOneTimeCode => '输入一次性配对码';
 
   @override
-  String get pairingFindCodeHint => '在电脑版 DJL 的“设置 → 远程”中可以找到配对码。';
+  String get pairingFindCodeHint =>
+      '在电脑版 DJL 的“设置 → 远程”中可以找到配对码，也可以粘贴从那里复制的完整配对码。';
 
   @override
   String get pairingCodeLabel => '配对码';

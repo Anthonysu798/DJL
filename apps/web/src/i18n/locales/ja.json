@@ -3022,6 +3022,44 @@
         },
         "limits": "ノートパソコンはふたを閉じるとスリープします。スリープ中のコンピュータをスマートフォンから起こすことはできません。",
         "saveFailed": "この設定を保存できませんでした。"
+      },
+      "mode": {
+        "title": "スマートフォンの接続方法",
+        "description": "どこからでもこのコンピュータに接続するには DJL リレーを、DJL のサーバーを経由せず直接接続するには LAN を選びます。",
+        "relay": {
+          "label": "DJL リレー",
+          "hint": "DJL のリレーサーバー経由で、どこからでも使えます。チャットはエンドツーエンドで暗号化されます。"
+        },
+        "lan": {
+          "label": "ローカルネットワーク（LAN）",
+          "hint": "スマートフォンをこの Wi-Fi に接続するか、Tailscale で接続してください。アカウントは不要です。"
+        }
+      },
+      "lan": {
+        "addressLabel": "このコンピュータのアドレス",
+        "addressHint": "スマートフォンから Tailscale または Wi-Fi でこのアドレスに届く必要があります。接続方法やアドレスを変えたら、スマートフォンでもう一度スキャンしてください。",
+        "tailscale": "Tailscale",
+        "rescan": "アドレスを再検索",
+        "noAddress": "ネットワークアドレスが見つかりません。Wi-Fi に接続するか Tailscale をオンにして、もう一度検索してください。",
+        "wifiOnly": "この Wi-Fi アドレスはこのネットワーク内でしか使えません。どこからでも使うには Tailscale のアドレスを選んでください。",
+        "pasteHint": "または、ペアリングコードをコピーして DJL スマートフォンアプリに貼り付けます。",
+        "copyCode": "ペアリングコードをコピー",
+        "securityNote": "スマートフォンはリレーを介さず、このコンピュータに直接接続します。チャットはエンドツーエンドで暗号化されます。"
+      },
+      "tailscale": {
+        "title": "Tailscale でどこからでも DJL を使う",
+        "description": "Wi-Fi のアドレスは自宅でしか使えません。Tailscale を使うと、スマートフォンがどこからでも届くアドレスをこのコンピュータに割り当てられます。個人利用は無料です。",
+        "computerStep": "このコンピュータで",
+        "computerMissing": "Tailscale がインストールされていません。",
+        "computerInstalled": "インストール済みです。Tailscale を開いてサインインしてください。",
+        "install": "Tailscale をインストール",
+        "open": "Tailscale を開く",
+        "phoneStep": "スマートフォンで",
+        "phoneHint": "App Store または Google Play から Tailscale をインストールし、同じアカウントでサインインします。",
+        "phoneChina": "中国本土の App Store では Tailscale を入手できません。",
+        "autoStep": "あとは DJL におまかせ",
+        "autoHint": "このコンピュータが Tailscale に接続されると、DJL は Tailscale のアドレスに切り替えて新しい QR コードを作ります。スマートフォンの DJL でそれをスキャンしてください。",
+        "waiting": "このコンピュータの Tailscale を待っています…"
       }
     },
     "route": {

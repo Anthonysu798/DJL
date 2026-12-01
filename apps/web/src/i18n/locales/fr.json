@@ -3022,6 +3022,44 @@
         },
         "limits": "Un portable se met en veille quand son écran est rabattu, et un ordinateur en veille ne peut pas être réveillé depuis le téléphone.",
         "saveFailed": "Impossible d’enregistrer ce réglage."
+      },
+      "mode": {
+        "title": "Connexion du téléphone",
+        "description": "Choisissez Relais DJL pour joindre cet ordinateur de n'importe où, ou LAN pour vous connecter directement sans passer par le serveur de DJL.",
+        "relay": {
+          "label": "Relais DJL",
+          "hint": "Fonctionne de n'importe où via le serveur relais de DJL. Les discussions sont chiffrées de bout en bout."
+        },
+        "lan": {
+          "label": "Réseau local (LAN)",
+          "hint": "Le téléphone doit être sur ce Wi-Fi ou connecté via Tailscale. Aucun compte requis."
+        }
+      },
+      "lan": {
+        "addressLabel": "Adresse de cet ordinateur",
+        "addressHint": "Le téléphone doit pouvoir joindre cette adresse via Tailscale ou le Wi-Fi. Après un changement de mode ou d'adresse, scannez à nouveau depuis votre téléphone.",
+        "tailscale": "Tailscale",
+        "rescan": "Rechercher à nouveau les adresses",
+        "noAddress": "Aucune adresse réseau trouvée. Connectez-vous au Wi-Fi ou activez Tailscale, puis recherchez à nouveau.",
+        "wifiOnly": "Cette adresse Wi-Fi ne fonctionne que sur ce réseau. Choisissez l'adresse Tailscale pour utiliser DJL de n'importe où.",
+        "pasteHint": "Ou copiez le code d'appairage et collez-le dans l'app DJL sur le téléphone.",
+        "copyCode": "Copier le code d'appairage",
+        "securityNote": "Votre téléphone se connecte directement à cet ordinateur, sans relais. Les discussions sont chiffrées de bout en bout."
+      },
+      "tailscale": {
+        "title": "Utilisez DJL partout avec Tailscale",
+        "description": "Une adresse Wi-Fi ne fonctionne qu'à la maison. Tailscale donne à cet ordinateur une adresse que votre téléphone peut joindre de n'importe où, gratuitement pour un usage personnel.",
+        "computerStep": "Sur cet ordinateur",
+        "computerMissing": "Tailscale n'est pas installé.",
+        "computerInstalled": "Installé. Ouvrez Tailscale et connectez-vous.",
+        "install": "Installer Tailscale",
+        "open": "Ouvrir Tailscale",
+        "phoneStep": "Sur votre téléphone",
+        "phoneHint": "Installez Tailscale depuis l'App Store ou Google Play, puis connectez-vous au même compte.",
+        "phoneChina": "Tailscale n'est pas disponible sur l'App Store en Chine continentale.",
+        "autoStep": "DJL s'occupe du reste",
+        "autoHint": "Dès que cet ordinateur est connecté à Tailscale, DJL passe à son adresse Tailscale et crée un nouveau code QR. Scannez-le avec DJL sur votre téléphone.",
+        "waiting": "En attente de Tailscale sur cet ordinateur…"
       }
     },
     "route": {

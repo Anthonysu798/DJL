@@ -37,6 +37,7 @@ const ENGLISH_EQUAL_INVARIANTS = new Map<string, string>([
   ["settings.cloud.title", "DJL Cloud"],
   ["settings.remote.design.desktopDevice", "Mac"],
   ["settings.remote.design.phoneDevice", "iPhone"],
+  ["settings.remote.lan.tailscale", "Tailscale"],
   ["settings.servers.form.importKeyPlaceholder", "-----BEGIN OPENSSH PRIVATE KEY-----"],
   ["settings.servers.form.keyPathPlaceholder", "~/.ssh/id_ed25519"],
   ["shell.pluginLibrary.mcpProvider", "{{plugin}} · MCP"],

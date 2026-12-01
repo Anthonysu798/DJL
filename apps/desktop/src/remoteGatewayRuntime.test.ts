@@ -49,6 +49,33 @@ describe("remote gateway runtime", () => {
     });
   });
 
+  it("is configured in LAN mode by an address alone, with no relay", () => {
+    expect(
+      createInitialRemoteGatewayState({
+        enabled: true,
+        relayUrl: null,
+        mode: "lan",
+        lanAddress: "100.101.4.7",
+        lanPort: 3775,
+      }),
+    ).toMatchObject({
+      configured: true,
+      status: "starting",
+      mode: "lan",
+      lanAddress: "100.101.4.7",
+      lanEndpoint: "ws://100.101.4.7:3775",
+    });
+    expect(
+      createInitialRemoteGatewayState({
+        enabled: true,
+        relayUrl: "wss://relay.djl.app/relay",
+        mode: "lan",
+        lanAddress: null,
+        lanPort: 3775,
+      }),
+    ).toMatchObject({ configured: false, status: "unavailable", lanEndpoint: null });
+  });
+
   it("reduces pairing and authenticated phone status without exposing secrets", () => {
     const initial = createInitialRemoteGatewayState({
       enabled: true,

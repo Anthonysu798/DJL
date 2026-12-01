@@ -49,17 +49,40 @@ class _PairingCodeDialogState extends State<_PairingCodeDialog> {
     }
   }
 
+  /// The full pairing details copied from the desktop (`RMX1:` or JSON) pair
+  /// like a scanned QR code and carry their own relay, LAN ones included.
+  bool get _isPayload {
+    final text = code.text.trim();
+    return text.startsWith('RMX1:') || text.startsWith('{');
+  }
+
+  /// A rejected pasted payload, shown until the field changes.
+  String? _payloadError;
+
   Future<void> _submit(BuildContext context) async {
+    final payload = _isPayload;
     if (desktop.busy ||
         desktop.connected ||
-        !_validCode ||
-        _relayError != null) {
+        !(payload || _validCode) ||
+        (!payload && _relayError != null)) {
       return;
     }
     final route = ModalRoute.of(context);
     final navigator = Navigator.of(context);
-    setState(() => _submitted = true);
-    await desktop.pairCode(code.text, widget.relay);
+    setState(() {
+      _submitted = true;
+      _payloadError = null;
+    });
+    if (payload) {
+      try {
+        await desktop.pair(code.text);
+      } on FormatException catch (e) {
+        if (mounted) setState(() => _payloadError = e.message);
+        return;
+      }
+    } else {
+      await desktop.pairCode(code.text, widget.relay);
+    }
     if (mounted &&
         navigator.mounted &&
         route?.navigator == navigator &&
@@ -80,8 +103,9 @@ class _PairingCodeDialogState extends State<_PairingCodeDialog> {
       final reducedMotion = MediaQuery.disableAnimationsOf(context);
       final radius = BorderRadius.circular(32);
       final enabled = !desktop.busy && !desktop.connected;
-      final relayError = _relayError;
-      final pairingError = _submitted ? desktop.error : null;
+      final payload = _isPayload;
+      final relayError = payload ? null : _relayError;
+      final pairingError = _submitted ? (_payloadError ?? desktop.error) : null;
       final secondary = theme.textTheme.bodyMedium!.copyWith(
         color: scheme.onSurfaceVariant,
         height: 1.4,
@@ -142,7 +166,12 @@ class _PairingCodeDialogState extends State<_PairingCodeDialog> {
                     key: const Key('pairing_code'),
                     controller: code,
                     onChanged: (value) {
-                      if (_submitted) setState(() => _submitted = false);
+                      if (_submitted) {
+                        setState(() {
+                          _submitted = false;
+                          _payloadError = null;
+                        });
+                      }
                       widget.onChanged(value);
                     },
                     enabled: enabled,
@@ -217,7 +246,10 @@ class _PairingCodeDialogState extends State<_PairingCodeDialog> {
                         disabledBackgroundColor: scheme.surfaceContainerHigh,
                         disabledForegroundColor: scheme.onSurfaceVariant,
                       ),
-                      onPressed: enabled && _validCode && relayError == null
+                      onPressed:
+                          enabled &&
+                              (payload || _validCode) &&
+                              relayError == null
                           ? () => _submit(context)
                           : null,
                       child: desktop.busy && !reducedMotion

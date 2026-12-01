@@ -38,9 +38,13 @@ const NonNegativeInt = Schema.Int.check(
 const PositiveTimestamp = Schema.Int.check(
   Schema.isBetween({ minimum: 1, maximum: Number.MAX_SAFE_INTEGER }),
 );
-const SecureRelayUrl = Schema.String.check(Schema.isPattern(/^wss:\/\//i)).check(
-  Schema.isMaxLength(2_048),
-);
+// wss:// for the DJL relay. Plain ws:// only to a private or Tailscale address, where the
+// phone connects straight to the computer (LAN mode); the end-to-end encryption is the same.
+const SecureRelayUrl = Schema.String.check(
+  Schema.isPattern(
+    /^(?:wss:\/\/|ws:\/\/(?:10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(?:1[6-9]|2\d|3[01])\.\d+\.\d+|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d+\.\d+|169\.254\.\d+\.\d+|\[f[cd][0-9a-f:]*\]|[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:local|ts\.net))(?::\d+)?\/)/i,
+  ),
+).check(Schema.isMaxLength(2_048));
 
 export const HandshakeMode = Schema.Literals(["qr_bootstrap", "trusted_reconnect"]);
 export type HandshakeMode = typeof HandshakeMode.Type;
