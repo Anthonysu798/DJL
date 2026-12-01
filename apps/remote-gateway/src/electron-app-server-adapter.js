@@ -2,7 +2,7 @@
 // Purpose: Adapts DJL Electron orchestration state to the paired iOS app's app-server RPC contract.
 // Layer: CLI helper
 // Exports: createElectronAppServerTransport plus pure projection helpers.
-// Depends on: crypto, ./electron-backend-rpc, ./electron-groups
+// Depends on: crypto, ./electron-backend-rpc, ./electron-groups, ./electron-bots
 
 const { createRemoteProviderCatalog, effortKeyFor } = require("./remote-provider-catalog");
 const { createHash, randomUUID } = require("crypto");
@@ -17,6 +17,7 @@ const {
 } = require("./electron-event-projection");
 const { createDesktopTerminalMirror, TERMINAL_BACKEND_TAGS } = require("./desktop-terminal-mirror");
 const { createElectronGroups } = require("./electron-groups");
+const { createElectronBots } = require("./electron-bots");
 const { createComposerCatalog } = require("./electron-composer-catalog");
 const { createElectronMultiPost } = require("./electron-multipost");
 const { createElectronAttachments } = require("./electron-attachments");
@@ -86,6 +87,7 @@ const MUTATION_METHODS = new Set([
   // These two dispatch orchestration commands, which need stable command ids.
   "djl/groups/send",
   "djl/groups/stop",
+  "djl/bots/newChat",
 ]);
 
 const { GUEST_DENIED_MESSAGE, guestAdapterRequest, redactGuestThread } = require("./guest-scope");
@@ -140,6 +142,12 @@ function createElectronAppServerTransport({
     endpoint: typeof endpoint === "string" && endpoint.trim() ? endpoint.trim() : null,
     fetchImpl,
     guestScope,
+  });
+  const bots = createElectronBots({
+    request: (tag, payload) => rpc.request(tag, payload),
+    readThreads: async () => readableThreads(await readSnapshot()),
+    dispatchCommand: (command, mutation) => dispatchCommand(command, mutation),
+    now,
   });
   const multipost = createElectronMultiPost({
     endpoint: typeof endpoint === "string" && endpoint.trim() ? endpoint.trim() : null,
@@ -687,11 +695,12 @@ function createElectronAppServerTransport({
             djlComposerCatalog: true,
             djlMultiPost: true,
             djlAttachments: true,
+            djlBots: true,
           },
           serverInfo: { name: "DJL Electron" },
         };
       case "thread/list":
-        return listThreads(await readSnapshot(), params);
+        return listThreads(await readSnapshot(), params, await bots.botIdsByProject());
       case "thread/read":
       case "thread/resume":
         return readThread(await readSnapshot(), readThreadId(params));
@@ -751,6 +760,8 @@ function createElectronAppServerTransport({
       default: {
         const groupResult = groups.handleRequest(method, params, mutation);
         if (groupResult) return groupResult;
+        const botResult = bots.handleRequest(method, params, mutation);
+        if (botResult) return botResult;
         const multipostResult = multipost.handleRequest(method, params);
         if (multipostResult) return multipostResult;
         throw new Error(`DJL Electron does not support remote method: ${method}`);
@@ -1342,7 +1353,8 @@ function shouldPreferThreadSnapshot(candidate, previous) {
   return (candidate.messages || []).length >= (previous.messages || []).length;
 }
 
-function listThreads(snapshot, params = {}) {
+// `botIdsByProject` maps a bot's project id to the bot's id, so its chats are tagged as bot chats.
+function listThreads(snapshot, params = {}, botIdsByProject = new Map()) {
   const limit = Number.isFinite(Number(params.limit))
     ? Math.max(0, Number(params.limit))
     : undefined;
@@ -1351,7 +1363,7 @@ function listThreads(snapshot, params = {}) {
     .filter((thread) => thread?.modelSelection?.provider !== "group")
     .toSorted((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")))
     .slice(0, limit)
-    .map((thread) => appServerThread(thread, snapshot));
+    .map((thread) => appServerThread(thread, snapshot, botIdsByProject.get(thread.projectId)));
   return { data, nextCursor: null };
 }
 
@@ -1373,7 +1385,7 @@ function listTurns(snapshot, threadId, params = {}) {
   return { data: ordered.slice(0, limit), nextCursor: null, hasMore: false };
 }
 
-function appServerThread(thread, snapshot) {
+function appServerThread(thread, snapshot, botId = null) {
   const project = (snapshot?.projects || []).find((entry) => entry.id === thread.projectId);
   const latestMessage = (thread.messages || []).at(-1);
   return {
@@ -1386,10 +1398,12 @@ function appServerThread(thread, snapshot) {
     cwd: thread.worktreePath || project?.workspaceRoot || undefined,
     model: stringValue(thread.modelSelection?.model) || undefined,
     modelProvider: stringValue(thread.modelSelection?.provider) || undefined,
-    djlScope:
-      thread.workTask || project?.kind === "studio" || project?.kind === "chat"
+    djlScope: botId
+      ? "bot"
+      : thread.workTask || project?.kind === "studio" || project?.kind === "chat"
         ? "studio"
         : "project",
+    ...(botId ? { botId } : {}),
     reasoningEffort:
       stringValue(
         thread.modelSelection?.options?.[effortKeyFor(thread.modelSelection?.provider)],
