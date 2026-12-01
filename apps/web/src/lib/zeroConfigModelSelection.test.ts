@@ -299,6 +299,18 @@ describe("isOpenCodeTheOnlyReadyRemoteProvider", () => {
     ).toBe(true);
   });
 
+  it("is true when only Pi or DJL Cloud is also ready, since their models load only when chosen", () => {
+    expect(
+      isOpenCodeTheOnlyReadyRemoteProvider([providerStatus("opencode"), providerStatus("pi")]),
+    ).toBe(true);
+    expect(
+      isOpenCodeTheOnlyReadyRemoteProvider([
+        providerStatus("opencode"),
+        providerStatus("djlCloud"),
+      ]),
+    ).toBe(true);
+  });
+
   it("is false when another remote provider is ready or OpenCode is not", () => {
     expect(
       isOpenCodeTheOnlyReadyRemoteProvider([providerStatus("opencode"), providerStatus("codex")]),

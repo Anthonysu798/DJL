@@ -190,9 +190,18 @@ function providerIsReady(
   return isProviderUsable(statuses.find((status) => status.provider === provider));
 }
 
+// Providers that cannot stand in for OpenCode at launch: OpenCode itself, Local (not remote), and
+// Pi and DJL Cloud, which have no models on the new-chat screen until they are chosen.
+const PROVIDERS_NOT_PICKABLE_AT_LAUNCH: ReadonlySet<ProviderKind> = new Set([
+  "opencode",
+  "localChat",
+  "pi",
+  "djlCloud",
+]);
+
 /**
- * True when OpenCode is ready and no other remote provider the automatic default can pick is, so
- * the default needs OpenCode's catalog. Local does not count as remote.
+ * True when OpenCode is ready and no other remote provider the automatic default can pick at launch
+ * is, so the default needs OpenCode's catalog. Local, Pi and DJL Cloud do not count.
  */
 export function isOpenCodeTheOnlyReadyRemoteProvider(
   statuses: ReadonlyArray<ServerProviderStatus>,
@@ -201,7 +210,7 @@ export function isOpenCodeTheOnlyReadyRemoteProvider(
     providerIsReady("opencode", statuses) &&
     !PROVIDER_PRIORITY.some(
       (provider) =>
-        provider !== "opencode" && provider !== "localChat" && providerIsReady(provider, statuses),
+        !PROVIDERS_NOT_PICKABLE_AT_LAUNCH.has(provider) && providerIsReady(provider, statuses),
     )
   );
 }
