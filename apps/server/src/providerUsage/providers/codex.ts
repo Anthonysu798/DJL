@@ -2,7 +2,7 @@
 // Purpose: Live Codex (ChatGPT/OpenAI) usage fetcher. Reads the OAuth access token from the
 // Codex CLI auth.json (or the macOS keychain) and calls the ChatGPT backend usage endpoint,
 // mapping rate-limit windows + credit balance into the shared snapshot shape.
-// Reference: openusage plugins/codex/plugin.js; token renewal follows Synara's codex.ts.
+// Reference: openusage plugins/codex/plugin.js.
 //
 // Codex has no CLI command that renews a login, so an account no chat uses would expire. A
 // login stored in a file (always the case for an extra AI account) is renewed here, with the
