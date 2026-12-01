@@ -37,6 +37,7 @@ import {
   deriveTimelineEntries,
   formatClockElapsed,
   isFileChangeWorkLogEntry,
+  isProviderGoalProgress,
   type WorkLogEntry,
 } from "../../session-logic";
 import {
@@ -73,6 +74,7 @@ import {
   WorktreeIcon,
   ZapIcon,
   RefreshCwIcon,
+  FlagIcon,
 } from "~/lib/icons";
 import { pinActionLabel } from "~/lib/pin";
 import { Button } from "../ui/button";
@@ -3158,6 +3160,12 @@ const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: {
     return <AccountSwitchedNote accountSwitch={accountSwitch} compact={compact} />;
   }
 
+  // What the provider's own `/goal` reported renders as one quiet line too.
+  const providerGoal = workEntry.providerGoal;
+  if (providerGoal) {
+    return <ProviderGoalNote goal={providerGoal} compact={compact} />;
+  }
+
   // A created-automation row renders as its own card instead of a tool-call line.
   // Kept after the hooks above so the early return never changes hook order.
   const automation = workEntry.automation;
@@ -3704,6 +3712,71 @@ function ToolDetailsDisclosure(props: {
           </div>
         </DisclosureRegion>
       ) : null}
+    </div>
+  );
+}
+
+const PROVIDER_GOAL_LABEL_KEYS: Record<string, string> = {
+  active: "providerGoal.set",
+  paused: "providerGoal.paused",
+  blocked: "providerGoal.blocked",
+  usageLimited: "providerGoal.usageLimited",
+  budgetLimited: "providerGoal.budgetLimited",
+  complete: "providerGoal.complete",
+  cleared: "providerGoal.cleared",
+  ended: "providerGoal.ended",
+};
+
+function ProviderGoalNote(props: {
+  goal: NonNullable<TimelineWorkEntry["providerGoal"]>;
+  compact: boolean;
+}) {
+  const { t, i18n } = useTranslation("chat");
+  const { goal } = props;
+  const progress = isProviderGoalProgress(goal);
+  const label = progress
+    ? goal.iterations !== null
+      ? t("providerGoal.notMetCount", { count: goal.iterations })
+      : t("providerGoal.notMet")
+    : goal.snapshot && goal.status === "active"
+      ? t("providerGoal.stillActive")
+      : t(PROVIDER_GOAL_LABEL_KEYS[goal.status] ?? "providerGoal.set");
+  const usage =
+    goal.tokensUsed !== null && goal.timeUsedSeconds !== null && !progress
+      ? t("providerGoal.usage", {
+          tokens: new Intl.NumberFormat(i18n.language, { notation: "compact" }).format(
+            goal.tokensUsed,
+          ),
+          time: new Intl.NumberFormat(i18n.language, {
+            style: "unit",
+            unit: goal.timeUsedSeconds < 60 ? "second" : "minute",
+            unitDisplay: "short",
+          }).format(
+            goal.timeUsedSeconds < 60
+              ? goal.timeUsedSeconds
+              : Math.round(goal.timeUsedSeconds / 60),
+          ),
+        })
+      : null;
+  const detail = progress ? goal.lastReason : goal.objective;
+  const stalled =
+    goal.status === "blocked" || goal.status === "usageLimited" || goal.status === "budgetLimited";
+  return (
+    <div
+      role="status"
+      className={cn(
+        "flex items-start gap-2 text-[12px]",
+        stalled ? "text-destructive" : "text-muted-foreground",
+        props.compact ? "py-0.5" : "py-1.5",
+      )}
+    >
+      <FlagIcon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+      <span className="min-w-0 text-pretty break-words">
+        {label}
+        {/* The objective (or why it is not met yet) is the CLI's own words. */}
+        {detail ? <span className="ml-1.5 text-foreground/80">{detail}</span> : null}
+        {usage ? <span className="ml-1.5">· {usage}</span> : null}
+      </span>
     </div>
   );
 }

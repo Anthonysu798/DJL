@@ -5,7 +5,12 @@
 
 import { STUDIO_OUTPUTS_ACTIVITY_KIND, type MessageId, type TurnId } from "@djl/contracts";
 import { isProviderProtocolOnlyText } from "@djl/shared/chatThreads";
-import { type TimelineEntry, type WorkLogEntry, formatElapsed } from "../../session-logic";
+import {
+  type TimelineEntry,
+  type WorkLogEntry,
+  formatElapsed,
+  isProviderGoalProgress,
+} from "../../session-logic";
 import { normalizeCompactToolLabel as normalizeCompactToolLabelValue } from "../../lib/toolCallLabel";
 import {
   type ChatMessage,
@@ -721,6 +726,7 @@ function collapseSettledTurns(
       Boolean(
         item.entry.siteReady ||
         item.entry.accountSwitch ||
+        (item.entry.providerGoal && !isProviderGoalProgress(item.entry.providerGoal)) ||
         (options.simpleView && isSimpleViewResultEntry(item.entry)),
       );
     const pinned = collapsedItems.flatMap((item) =>

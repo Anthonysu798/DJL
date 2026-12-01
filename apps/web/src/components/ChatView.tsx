@@ -3940,6 +3940,7 @@ export default function ChatView({
     canOfferSideCommand,
     canOfferExportCommand,
     dynamicAgents,
+    isSidechat: Boolean(activeThread?.sidechatSourceThreadId),
   });
   const composerMenuItems = useMemo(() => {
     if (composerCommandPicker === "fork-target") {

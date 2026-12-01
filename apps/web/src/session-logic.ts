@@ -79,6 +79,7 @@ export interface WorkLogEntry {
   automation?: WorkLogAutomation;
   siteReady?: WorkLogSiteReady;
   accountSwitch?: WorkLogAccountSwitch;
+  providerGoal?: WorkLogProviderGoal;
   // Source activity kind, kept so the timeline can pick a kind-specific icon
   // (e.g. user-input.requested -> question glyph) instead of the generic
   // tone fallback. Same rationale as `toolName` below.
@@ -94,6 +95,29 @@ export interface WorkLogAccountSwitch {
   toName: string;
   toEmail: string | null;
   resetsAt: string | null;
+}
+
+/** What the provider's own `/goal` reported (Codex, Claude Code). */
+export interface WorkLogProviderGoal {
+  provider: string;
+  status: string;
+  objective: string | null;
+  iterations: number | null;
+  lastReason: string | null;
+  tokensUsed: number | null;
+  tokenBudget: number | null;
+  timeUsedSeconds: number | null;
+  /** A read of the goal (`/goal`, or a resumed chat), not a change. */
+  snapshot: boolean;
+}
+
+/** An active goal's "not met yet" check, as opposed to a change of status. */
+export function isProviderGoalProgress(goal: WorkLogProviderGoal): boolean {
+  return (
+    goal.status === "active" &&
+    !goal.snapshot &&
+    (goal.iterations !== null || goal.lastReason !== null)
+  );
 }
 
 export interface WorkLogAutomation {
@@ -872,7 +896,11 @@ function shouldKeepActivityForWorkLog(
 
   // Created-automation milestones are thread-scoped and carry no provider turn id;
   // keep them so the transcript card survives once the thread has turn-stamped messages.
-  if (activity.kind === "automation.created" || activity.kind === "account.switched") {
+  if (
+    activity.kind === "automation.created" ||
+    activity.kind === "account.switched" ||
+    activity.kind === "provider.goal"
+  ) {
     return true;
   }
   // The Website tool's Publish card has no turn id either (it comes from a tool server).
@@ -1048,6 +1076,23 @@ function toDerivedWorkLogEntry(activity: OrchestrationThreadActivity): DerivedWo
       resetsAt: typeof payload.resetsAt === "string" ? payload.resetsAt : null,
     };
   }
+  if (activity.kind === "provider.goal" && payload) {
+    const text = (value: unknown) =>
+      typeof value === "string" && value.trim() ? value.trim() : null;
+    const count = (value: unknown) =>
+      typeof value === "number" && Number.isFinite(value) ? value : null;
+    entry.providerGoal = {
+      provider: typeof payload.provider === "string" ? payload.provider : "",
+      status: typeof payload.status === "string" ? payload.status : "",
+      objective: text(payload.objective),
+      iterations: count(payload.iterations),
+      lastReason: text(payload.lastReason),
+      tokensUsed: count(payload.tokensUsed),
+      tokenBudget: count(payload.tokenBudget),
+      timeUsedSeconds: count(payload.timeUsedSeconds),
+      snapshot: payload.snapshot === true,
+    };
+  }
   if (activity.kind === "automation.created") {
     const automation = extractWorkLogAutomation(payload);
     if (automation) {
@@ -1210,6 +1255,17 @@ function collapseDerivedWorkLogEntries(
   const stableToolIndexByKey = new Map<string, number>();
   for (const entry of entries) {
     const previous = collapsed.at(-1);
+    // Repeated "not met yet" checks of one goal show as the latest one.
+    if (
+      previous?.providerGoal &&
+      entry.providerGoal &&
+      isProviderGoalProgress(previous.providerGoal) &&
+      isProviderGoalProgress(entry.providerGoal) &&
+      previous.providerGoal.objective === entry.providerGoal.objective
+    ) {
+      collapsed[collapsed.length - 1] = entry;
+      continue;
+    }
     if (previous && shouldCollapseRuntimeWarningEntries(previous, entry)) {
       collapsed[collapsed.length - 1] = mergeRuntimeWarningEntries(previous, entry);
       continue;

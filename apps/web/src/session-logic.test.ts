@@ -850,6 +850,50 @@ describe("findSidebarProposedPlan", () => {
 });
 
 describe("deriveWorkLogEntries", () => {
+  it("keeps the provider's goal reports whatever turn they came in, and shows repeated checks once", () => {
+    const goal = (id: string, payload: Record<string, unknown>, turnId?: string, sequence = 0) =>
+      makeActivity({
+        id,
+        kind: "provider.goal",
+        summary: "Goal active",
+        tone: "info",
+        payload: { provider: "claudeAgent", ...payload },
+        ...(turnId ? { turnId } : {}),
+        sequence,
+      });
+    const entries = deriveWorkLogEntries(
+      [
+        goal("set", { status: "active", objective: "say hi" }, undefined, 1),
+        goal(
+          "check-1",
+          { status: "active", objective: "say hi", iterations: 1, lastReason: "not yet" },
+          "turn-old",
+          2,
+        ),
+        goal(
+          "check-2",
+          { status: "active", objective: "say hi", iterations: 2, lastReason: "still not" },
+          "turn-old",
+          3,
+        ),
+        goal("done", { status: "complete", objective: "say hi", iterations: 2 }, "turn-old", 4),
+      ],
+      TurnId.makeUnsafe("turn-latest"),
+    );
+    expect(entries.map((entry) => entry.id)).toEqual(["set", "check-2", "done"]);
+    expect(entries[1]?.providerGoal).toEqual({
+      provider: "claudeAgent",
+      status: "active",
+      objective: "say hi",
+      iterations: 2,
+      lastReason: "still not",
+      tokensUsed: null,
+      tokenBudget: null,
+      timeUsedSeconds: null,
+      snapshot: false,
+    });
+  });
+
   it("keeps started tool entries so pending Cursor calls appear immediately", () => {
     const activities: OrchestrationThreadActivity[] = [
       makeActivity({

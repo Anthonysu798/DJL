@@ -1897,6 +1897,21 @@
       "switched": "已切換到 {{to}}：{{from}} 已達用量上限。",
       "resets": "將於 {{time}} 重置。",
       "mainAccount": "主帳號"
+    },
+    "providerGoal": {
+      "set": "已設定目標",
+      "stillActive": "目標仍在進行",
+      "notMet": "目標尚未達成",
+      "notMetCount_one": "目標尚未達成（第 {{count}} 次檢查）",
+      "notMetCount_other": "目標尚未達成（第 {{count}} 次檢查）",
+      "paused": "目標已暫停",
+      "blocked": "目標受阻",
+      "usageLimited": "已達用量上限，目標停止",
+      "budgetLimited": "目標已用完詞元預算",
+      "complete": "目標已達成",
+      "cleared": "目標已清除",
+      "ended": "工作階段已結束，目標隨之終止",
+      "usage": "{{time}} 內使用了 {{tokens}} 個詞元"
     }
   },
   "common": {

@@ -1020,6 +1020,50 @@ describe("deriveMessagesTimelineRows", () => {
     expect(terminal!.leadingWorkEntries?.map((entry) => entry.id)).toEqual(["switch-1"]);
   });
 
+  it("keeps goal status lines above the answer and folds the not-met-yet checks", () => {
+    const goalEntry = (id: string, at: string, goal: Record<string, unknown>) => {
+      const row = workEntry(id, at, "Goal", "info");
+      if (row.kind === "work")
+        row.entry = {
+          ...row.entry,
+          providerGoal: {
+            provider: "codex",
+            status: "active",
+            objective: "ship it",
+            iterations: null,
+            lastReason: null,
+            tokensUsed: null,
+            tokenBudget: null,
+            timeUsedSeconds: null,
+            snapshot: false,
+            ...goal,
+          },
+        };
+      return row;
+    };
+    const rows = deriveMessagesTimelineRows({
+      ...baseInput,
+      timelineEntries: [
+        userEntry("u1", "2026-01-01T00:00:00Z"),
+        goalEntry("goal-set", "2026-01-01T00:00:01Z", {}),
+        goalEntry("goal-check", "2026-01-01T00:00:02Z", { iterations: 1, lastReason: "not yet" }),
+        goalEntry("goal-done", "2026-01-01T00:00:03Z", { status: "complete" }),
+        assistantEntry("a1", "2026-01-01T00:00:04Z", {
+          turnId: "t1",
+          text: "done",
+          completedAt: "2026-01-01T00:00:05Z",
+        }),
+      ],
+    });
+
+    const terminal = messageRow(rows, "a1");
+    expect(collapsedSignature(terminal!)).toEqual(["work:goal-check"]);
+    expect(terminal!.leadingWorkEntries?.map((entry) => entry.id)).toEqual([
+      "goal-set",
+      "goal-done",
+    ]);
+  });
+
   it("shows only the account switch when it is the turn's sole detail", () => {
     const switched = workEntry("switch-1", "2026-01-01T00:00:01Z", "Switched account", "info");
     if (switched.kind === "work") {

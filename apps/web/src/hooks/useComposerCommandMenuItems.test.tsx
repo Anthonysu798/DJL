@@ -5,7 +5,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useComposerCommandMenuItems } from "./useComposerCommandMenuItems";
 import { groupCommandItems } from "../components/chat/ComposerCommandMenu";
 
-function discover(query: string, kind: "mention" | "skill" = "mention") {
+function discover(
+  query: string,
+  kind: "mention" | "skill" | "slash-command" = "mention",
+  extra: Partial<Parameters<typeof useComposerCommandMenuItems>[0]> = {},
+) {
   const captured: { items: ReturnType<typeof useComposerCommandMenuItems> } = { items: [] };
   const providers: ProviderKind[] = ["codex", "claudeAgent", "cursor", "grok"];
   function Probe() {
@@ -34,6 +38,7 @@ function discover(query: string, kind: "mention" | "skill" = "mention") {
       canOfferSideCommand: false,
       canOfferExportCommand: false,
       dynamicAgents: [],
+      ...extra,
     });
     return null;
   }
@@ -107,4 +112,29 @@ it("offers the native Computer Use plugin and skill", () => {
       skill: expect.objectContaining({ path: "builtin://djl/computer-use/operate" }),
     }),
   );
+});
+
+describe("provider /goal in the slash menu", () => {
+  const goal = {
+    name: "goal",
+    description: "set or view the goal for a long-running task",
+    argumentHint: "[<objective>|clear|pause|resume]",
+  };
+  it("shows the CLI's own description and argument hint", () => {
+    expect(discover("goal", "slash-command", { providerNativeCommands: [goal] })).toContainEqual(
+      expect.objectContaining({
+        type: "provider-native-command",
+        command: "goal",
+        description: "set or view the goal for a long-running task",
+        argumentHint: "[<objective>|clear|pause|resume]",
+      }),
+    );
+  });
+  it("is hidden in a sidechat", () => {
+    expect(
+      discover("goal", "slash-command", { providerNativeCommands: [goal], isSidechat: true }).some(
+        (item) => item.type === "provider-native-command",
+      ),
+    ).toBe(false);
+  });
 });
