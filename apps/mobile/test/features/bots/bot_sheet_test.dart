@@ -1,5 +1,7 @@
 import 'package:djl_mobile/features/bots/presentation/bot_motion.dart';
+import 'package:djl_mobile/core/design/djl_tokens.dart';
 import 'package:djl_mobile/features/bots/presentation/bot_pickers.dart';
+import 'package:djl_mobile/features/bots/presentation/bot_sheet_parts.dart';
 import 'package:djl_mobile/features/desktop/data/remote_transport.dart';
 import 'package:djl_mobile/features/desktop/presentation/desktop_chat_page.dart';
 import 'package:djl_mobile/features/pairing/data/pairing_repository.dart';
@@ -305,6 +307,63 @@ void main() {
       expect(find.text('Likes coffee.'), findsOneWidget);
     });
 
+    testWidgets('the memory editor opens on the computer\'s latest copy', (
+      tester,
+    ) async {
+      final link = await mountSheet(tester);
+      link.detailsOf('w')['memory'] = 'Likes tea.\nMoved to Lyon.';
+      await tester.tap(find.byKey(const Key('bots.sheet.memory')));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('bots.editor.field')))
+            .controller!
+            .text,
+        'Likes tea.\nMoved to Lyon.',
+      );
+    });
+
+    for (final overwrite in [true, false]) {
+      testWidgets(
+        'memory the bot wrote while editing is not lost (overwrite: $overwrite)',
+        (tester) async {
+          final link = await mountSheet(tester);
+          await tester.tap(find.byKey(const Key('bots.sheet.memory')));
+          await tester.pumpAndSettle();
+          await tester.enterText(
+            find.byKey(const Key('bots.editor.field')),
+            'Likes coffee.',
+          );
+          await tester.pump();
+          // The bot writes its memory while the person types.
+          link.detailsOf('w')['memory'] = 'Likes tea.\nHas a cat.';
+          await tester.tap(find.byKey(const Key('bots.editor.save')));
+          await tester.pumpAndSettle();
+          expect(
+            find.text('Memory changed since you opened it.'),
+            findsOneWidget,
+          );
+          expect(link.calls('djl/bots/memory/write'), isEmpty);
+          await tester.tap(
+            find.byKey(
+              Key(overwrite ? 'bots.memory.overwrite' : 'bots.memory.keep'),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.byType(BotTextEditor), findsNothing);
+          if (overwrite) {
+            expect(link.calls('djl/bots/memory/write'), [
+              {'botId': 'w', 'memory': 'Likes coffee.'},
+            ]);
+            expect(find.text('Likes coffee.'), findsOneWidget);
+          } else {
+            expect(link.calls('djl/bots/memory/write'), isEmpty);
+            expect(find.text('Likes tea.\nHas a cat.'), findsOneWidget);
+          }
+        },
+      );
+    }
+
     testWidgets('tidy on a bot that acts alone asks first', (tester) async {
       final link = await mountSheet(tester, permission: 'auto');
       await tester.tap(find.byKey(const Key('bots.sheet.tidy')));
@@ -437,10 +496,67 @@ void main() {
       await tester.pumpAndSettle();
       final when =
           link.calls('djl/bots/routines/create').single['when'] as RemoteJson;
-      expect(when['kind'], 'once');
-      final at = DateTime.parse(when['at'] as String);
-      expect(at.isUtc, isTrue);
-      expect(at.isAfter(DateTime.now()), isTrue);
+      // Tomorrow at 9:00 on the computer's clock: a wall time, no zone.
+      final tomorrow = DateTime.now().add(const Duration(days: 1));
+      expect(when, {
+        'kind': 'once',
+        'date':
+            '${tomorrow.year}-${tomorrow.month.toString().padLeft(2, '0')}-'
+            '${tomorrow.day.toString().padLeft(2, '0')}',
+        'time': '09:00',
+      });
+    });
+
+    testWidgets("a once routine shows the computer's wall time", (
+      tester,
+    ) async {
+      final link = FakeBotsLink()..bots.add(fakeBot('w', 'Writer'));
+      link.detailsOf('w')['routines'] = [
+        {
+          'id': 'r1',
+          'name': 'Call mum',
+          'prompt': 'Call mum',
+          'schedule': {'type': 'once', 'runAt': '2026-12-02T17:30:00.000Z'},
+          'enabled': true,
+          'nextRunAt': '2026-12-02T17:30:00.000Z',
+          'localRunAt': '2026-12-02T12:30',
+        },
+      ];
+      await mountList(tester, link, height: 3200);
+      await openSheet(tester, 'w');
+      expect(find.text('Dec 2 at 12:30 PM'), findsOneWidget);
+    });
+
+    testWidgets('a refused full-access routine asks for the second tap', (
+      tester,
+    ) async {
+      // The sheet still thinks the bot asks; the computer knows it does not.
+      final link = await mountSheet(tester);
+      (link.detailsOf('w')['bot'] as RemoteJson)['permission'] = 'auto';
+      await openForm(tester);
+      await tester.enterText(
+        find.byKey(const Key('bots.routine.instruction')),
+        'Clean up',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('bots.routine.create')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('bots.routine.fullAccess')), findsOneWidget);
+      expect(find.text('Create anyway'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('bots.routine.create')));
+      await tester.pumpAndSettle();
+      expect(
+        link
+            .calls('djl/bots/routines/create')
+            .map((call) => call['confirmFullAccess']),
+        [false, true],
+      );
+      expect(find.byKey(const Key('bots.routineForm')), findsNothing);
+      // The sheet now shows the bot's real setting.
+      final asks = tester.widget<BotSwitchRow>(
+        find.byKey(const Key('bots.sheet.asks')),
+      );
+      expect(asks.value, isFalse);
     });
 
     testWidgets('a bot that acts alone needs a second tap', (tester) async {
@@ -521,6 +637,14 @@ void main() {
       await tester.tap(find.text('Delete'));
       await tester.pumpAndSettle();
       expect(find.text('Delete this routine?'), findsOneWidget);
+      // A destructive confirm is drawn in ink, not the green of a safe action.
+      final confirm = tester.widget<FilledButton>(
+        find.byKey(const Key('bots.routine.deleteConfirm')),
+      );
+      expect(
+        confirm.style?.backgroundColor?.resolve({}),
+        DjlColors.light.danger,
+      );
       await tester.tap(find.byKey(const Key('bots.routine.deleteConfirm')));
       await tester.pumpAndSettle();
       expect(link.calls('djl/bots/routines/delete'), [

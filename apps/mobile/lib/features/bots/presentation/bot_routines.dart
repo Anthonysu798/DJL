@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -9,7 +10,6 @@ import '../../../core/presentation/djl_glass_menu.dart';
 import '../../../core/presentation/djl_switch.dart';
 import '../../../l10n/l10n.dart';
 import '../../desktop/data/remote_transport.dart';
-import '../../pairing/data/pairing_repository.dart' show RemoteJson;
 import '../data/bots_repository.dart';
 import 'bot_settings_controller.dart';
 import 'bot_sheet_parts.dart';
@@ -53,8 +53,9 @@ String botDate(BuildContext context, DateTime date) =>
     _format(context, DateFormat.MMMd).format(date);
 
 /// When a routine runs, in words: "Daily at 9:00", "Every 3 hours".
-String botScheduleLabel(BuildContext context, RemoteJson schedule) {
+String botScheduleLabel(BuildContext context, BotRoutine routine) {
   final l10n = context.l10n;
+  final schedule = routine.schedule;
   final time = _parseClock(schedule['timeOfDay']);
   final clock = time == null ? '' : botClock(context, time);
   switch (schedule['type']) {
@@ -69,7 +70,10 @@ String botScheduleLabel(BuildContext context, RemoteJson schedule) {
       final seconds = (schedule['everySeconds'] as num?)?.toInt() ?? 3600;
       return l10n.botsScheduleEvery((seconds / 3600).round().clamp(1, 168));
     case 'once':
-      final at = DateTime.tryParse('${schedule['runAt']}')?.toLocal();
+      // The computer's wall time when it says it; its clock runs routines.
+      final at =
+          routine.localRunAt ??
+          DateTime.tryParse('${schedule['runAt']}')?.toLocal();
       if (at == null) return '';
       return l10n.botsScheduleOnce(
         botDate(context, at),
@@ -131,6 +135,11 @@ class BotRoutineCard extends StatelessWidget {
               ),
               FilledButton(
                 key: const Key('bots.routine.deleteConfirm'),
+                // Destructive: said in ink, not the green of a safe action.
+                style: FilledButton.styleFrom(
+                  backgroundColor: DjlColors.of(dialog).danger,
+                  foregroundColor: DjlColors.of(dialog).onInk,
+                ),
                 onPressed: () => Navigator.pop(dialog, true),
                 child: Text(l10n.botsRoutineDelete),
               ),
@@ -149,7 +158,7 @@ class BotRoutineCard extends StatelessWidget {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final colors = DjlColors.of(context);
-    final schedule = botScheduleLabel(context, routine.schedule);
+    final schedule = botScheduleLabel(context, routine);
     final editable = settings.editable;
     return Container(
       key: Key('bots.routine.${routine.id}'),
@@ -315,11 +324,15 @@ class _BotRoutineFormState extends State<BotRoutineForm> {
   int _day = 1, _hours = 3;
   late DateTime _date = _now().add(const Duration(days: 1));
   bool _confirming = false, _busy = false;
+
+  /// The computer refused for want of the full-access consent: the bot acts
+  /// on its own even if the sheet had not heard yet.
+  bool _refusedConsent = false;
   String? _error;
 
   DateTime _now() => (widget.now ?? DateTime.now)();
   BotSettingsController get settings => widget.settings;
-  bool get _fullAccess => settings.details?.asks == false;
+  bool get _fullAccess => settings.details?.asks == false || _refusedConsent;
 
   @override
   void initState() {
@@ -359,15 +372,14 @@ class _BotRoutineFormState extends State<BotRoutineForm> {
   };
 
   Future<void> _create() async {
-    final l10n = context.l10n;
     final instruction = _instruction.text.trim();
     if (instruction.isEmpty || _busy) return;
     final when = _when;
-    if (when is RoutineOnce && !when.at.isAfter(_now())) {
-      DjlHaptics.warning();
-      setState(() => _error = l10n.botsRoutinePastTime);
-      return;
-    }
+    setState(() => _busy = true);
+    // A permission change still on its way decides whether this needs consent.
+    await settings.idle();
+    if (!mounted) return;
+    setState(() => _busy = false);
     if (_fullAccess && !_confirming) {
       // The warning is on screen; the next tap goes ahead.
       DjlHaptics.warning();
@@ -388,13 +400,23 @@ class _BotRoutineFormState extends State<BotRoutineForm> {
       if (mounted) Navigator.pop(context, true);
     } catch (failure) {
       if (!mounted) return;
+      final consent =
+          failure is RemoteRpcException &&
+          failure.message == 'confirm-full-access';
+      if (consent) {
+        // The bot acts on its own after all: show its real setting and ask
+        // for the second tap, which sends the consent.
+        unawaited(settings.load());
+        DjlHaptics.warning();
+      }
       setState(() {
         _busy = false;
-        _error =
-            failure is RemoteRpcException &&
-                failure.message == 'confirm-full-access'
-            ? l10n.botsFullAccessBody(settings.bot.name)
-            : BotsController.message(failure);
+        if (consent) {
+          _refusedConsent = _confirming = true;
+          _error = null;
+        } else {
+          _error = BotsController.message(failure);
+        }
       });
     }
   }
@@ -528,15 +550,16 @@ class _BotRoutineFormState extends State<BotRoutineForm> {
           child: Semantics(
             label: l10n.botsRoutineDay,
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                // Monday first; 0 is Sunday.
+                // Monday first; 0 is Sunday. Each takes a seventh of the row.
                 for (final day in const [1, 2, 3, 4, 5, 6, 0])
-                  _DayChip(
-                    key: Key('bots.routine.day.$day'),
-                    label: botDayName(context, day, short: true),
-                    selected: day == _day,
-                    onTap: () => setState(() => _day = day),
+                  Expanded(
+                    child: _DayChip(
+                      key: Key('bots.routine.day.$day'),
+                      label: botDayName(context, day, short: true),
+                      selected: day == _day,
+                      onTap: () => setState(() => _day = day),
+                    ),
                   ),
               ],
             ),
@@ -608,53 +631,60 @@ class _BotRoutineFormState extends State<BotRoutineForm> {
               DjlSpace.lg,
               DjlSpace.xs,
             ),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                // Centred on the sheet, clear of the buttons either side.
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 110),
-                  child: Text(
-                    l10n.botsRoutineNew,
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                Row(
+            // The buttons keep their words and may take up to 40% each;
+            // the title gets the rest and gives way first.
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final side = box.maxWidth * .4;
+                Widget label(String text) =>
+                    Text(text, maxLines: 1, overflow: TextOverflow.ellipsis);
+                return Row(
                   children: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(context, false),
-                      child: Text(l10n.commonCancel),
-                    ),
-                    const Spacer(),
-                    FilledButton(
-                      key: const Key('bots.routine.create'),
-                      onPressed: ready ? _create : null,
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 40),
-                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: side),
+                      child: TextButton(
+                        onPressed: () => Navigator.pop(context, false),
+                        child: label(l10n.commonCancel),
                       ),
-                      child: _busy
-                          ? SizedBox.square(
-                              dimension: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: colors.onInk,
+                    ),
+                    Expanded(
+                      child: Text(
+                        l10n.botsRoutineNew,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: side),
+                      child: FilledButton(
+                        key: const Key('bots.routine.create'),
+                        onPressed: ready ? _create : null,
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 40),
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                        ),
+                        child: _busy
+                            ? SizedBox.square(
+                                dimension: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: colors.onInk,
+                                ),
+                              )
+                            : label(
+                                _confirming
+                                    ? l10n.botsRoutineCreateAnyway
+                                    : l10n.botsRoutineCreate,
                               ),
-                            )
-                          : Text(
-                              _confirming
-                                  ? l10n.botsRoutineCreateAnyway
-                                  : l10n.botsRoutineCreate,
-                            ),
+                      ),
                     ),
                   ],
-                ),
-              ],
+                );
+              },
             ),
           ),
           Expanded(
@@ -815,21 +845,33 @@ class _DayChip extends StatelessWidget {
           DjlHaptics.selection();
           onTap();
         },
-        child: AnimatedContainer(
-          duration: DjlMotion.of(context, DjlMotion.fast),
-          width: 40,
-          height: 40,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: selected ? colors.ink : colors.surfaceSunken,
-          ),
-          child: Text(
-            label,
-            maxLines: 1,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-              color: selected ? colors.onInk : colors.ink,
+        // A circle up to 40 pt, smaller on a narrow screen; the label
+        // shrinks to fit it.
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 40),
+            child: AspectRatio(
+              aspectRatio: 1,
+              child: AnimatedContainer(
+                duration: DjlMotion.of(context, DjlMotion.fast),
+                alignment: Alignment.center,
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: selected ? colors.ink : colors.surfaceSunken,
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: selected ? colors.onInk : colors.ink,
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
         ),

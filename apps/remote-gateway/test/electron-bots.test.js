@@ -717,6 +717,73 @@ test("routines/create turns every kind of when into the web's schedule", async (
   }
 });
 
+// Runs [body] with this computer's clock in [zone].
+async function inZone(zone, body) {
+  const previous = process.env.TZ;
+  process.env.TZ = zone;
+  try {
+    await body();
+  } finally {
+    if (previous === undefined) delete process.env.TZ;
+    else process.env.TZ = previous;
+  }
+}
+
+test("a once routine is a wall time on this computer's clock", async () => {
+  await inZone("America/Toronto", async () => {
+    const fake = createBotsBackend({ bots: [bot("idle", { permission: "ask" })] });
+    const response = await fake.call("djl/bots/routines/create", {
+      botId: "idle",
+      instruction: "Ping",
+      when: { kind: "once", date: "2026-12-02", time: "12:30" },
+    });
+    const [input] = fake.backendCalls("automation.create");
+    assert.deepEqual(input.schedule, { type: "once", runAt: "2026-12-02T17:30:00.000Z" });
+    // The phone shows the computer's wall time, not its own.
+    assert.equal(response.result.routine.localRunAt, "2026-12-02T12:30");
+    const read = await fake.call("djl/bots/get", { botId: "idle" });
+    const [row] = read.result.routines;
+    assert.equal(row.localRunAt, "2026-12-02T12:30");
+
+    // Summer time: the same wall time is 4 hours behind UTC.
+    await fake.call("djl/bots/routines/create", {
+      botId: "idle",
+      instruction: "Ping",
+      when: { kind: "once", date: "2027-07-01", time: "09:00" },
+    });
+    assert.deepEqual(fake.backendCalls("automation.create")[1].schedule, {
+      type: "once",
+      runAt: "2027-07-01T13:00:00.000Z",
+    });
+
+    // Earlier today on the computer's clock is in the past (now is 07:00 there).
+    for (const when of [
+      { kind: "once", date: "2026-12-01", time: "06:59" },
+      { kind: "once", date: "2026-13-01", time: "09:00" },
+      { kind: "once", date: "2026-12-02", time: "9am" },
+      { kind: "once", date: "tomorrow", time: "09:00" },
+    ]) {
+      const refused = await fake.call("djl/bots/routines/create", {
+        botId: "idle",
+        instruction: "Ping",
+        when,
+      });
+      assert.ok(refused.error?.message, JSON.stringify(when));
+    }
+    assert.equal(fake.backendCalls("automation.create").length, 2);
+  });
+});
+
+test("only once routines carry a local run time", async () => {
+  const fake = createBotsBackend({ bots: [bot("idle", { permission: "ask" })] });
+  const response = await fake.call("djl/bots/routines/create", {
+    botId: "idle",
+    instruction: "Ping",
+    when: { kind: "daily", time: "09:00" },
+  });
+  assert.equal("localRunAt" in response.result.routine, false);
+});
+
 test("routines/create uses this computer's time zone when the phone sends none", async () => {
   const fake = createBotsBackend({ bots: [bot("idle", { permission: "ask" })] });
   await fake.call("djl/bots/routines/create", {

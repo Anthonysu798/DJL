@@ -5701,9 +5701,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get botsRoutineCreateAnyway => '仍然创建';
 
   @override
-  String get botsRoutinePastTime => '请选择一个将来的时间。';
-
-  @override
   String get botsFullAccessTitle => '完全访问';
 
   @override
@@ -5734,6 +5731,23 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get botsTurnOn => '开启';
+
+  @override
+  String get botsMemoryChangedTitle => '打开后记忆已有变化。';
+
+  @override
+  String botsMemoryChangedBody(String name) {
+    return '你编辑时 $name 写入了它的记忆。保存你的版本会替换它写的内容。';
+  }
+
+  @override
+  String get botsMemoryOverwrite => '覆盖';
+
+  @override
+  String get botsMemoryKeepTheirs => '保留它的版本';
+
+  @override
+  String get botsMemorySaveFailed => '无法保存记忆，请重试。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -11434,9 +11448,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get botsRoutineCreateAnyway => '仍然建立';
 
   @override
-  String get botsRoutinePastTime => '請選擇一個未來的時間。';
-
-  @override
   String get botsFullAccessTitle => '完整存取';
 
   @override
@@ -11467,4 +11478,21 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get botsTurnOn => '開啟';
+
+  @override
+  String get botsMemoryChangedTitle => '開啟後記憶已有變更。';
+
+  @override
+  String botsMemoryChangedBody(String name) {
+    return '你編輯時 $name 寫入了它的記憶。儲存你的版本會取代它寫的內容。';
+  }
+
+  @override
+  String get botsMemoryOverwrite => '覆寫';
+
+  @override
+  String get botsMemoryKeepTheirs => '保留它的版本';
+
+  @override
+  String get botsMemorySaveFailed => '無法儲存記憶，請再試一次。';
 }

@@ -5919,9 +5919,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get botsRoutineCreateAnyway => '그래도 만들기';
 
   @override
-  String get botsRoutinePastTime => '미래의 시간을 선택하세요.';
-
-  @override
   String get botsFullAccessTitle => '전체 액세스';
 
   @override
@@ -5952,4 +5949,21 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get botsTurnOn => '켜기';
+
+  @override
+  String get botsMemoryChangedTitle => '연 뒤에 메모리가 바뀌었습니다.';
+
+  @override
+  String botsMemoryChangedBody(String name) {
+    return '편집하는 동안 $name이(가) 메모리에 내용을 썼습니다. 내 버전을 저장하면 그 내용이 바뀝니다.';
+  }
+
+  @override
+  String get botsMemoryOverwrite => '덮어쓰기';
+
+  @override
+  String get botsMemoryKeepTheirs => '봇의 버전 유지';
+
+  @override
+  String get botsMemorySaveFailed => '메모리를 저장하지 못했습니다. 다시 시도해 주세요.';
 }

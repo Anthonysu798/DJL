@@ -6231,9 +6231,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get botsRoutineCreateAnyway => 'Crear de todos modos';
 
   @override
-  String get botsRoutinePastTime => 'Elige un momento en el futuro.';
-
-  @override
   String get botsFullAccessTitle => 'Acceso completo';
 
   @override
@@ -6264,4 +6261,23 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get botsTurnOn => 'Activar';
+
+  @override
+  String get botsMemoryChangedTitle =>
+      'La memoria cambió desde que la abriste.';
+
+  @override
+  String botsMemoryChangedBody(String name) {
+    return '$name escribió en su memoria mientras editabas. Si guardas la tuya, reemplazas lo que escribió.';
+  }
+
+  @override
+  String get botsMemoryOverwrite => 'Sobrescribir';
+
+  @override
+  String get botsMemoryKeepTheirs => 'Conservar la suya';
+
+  @override
+  String get botsMemorySaveFailed =>
+      'No se pudo guardar la memoria. Vuelve a intentarlo.';
 }

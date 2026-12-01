@@ -1626,7 +1626,6 @@
   "botsRoutineClock": "Les heures suivent l’horloge de votre ordinateur.",
   "botsRoutineCreate": "Créer",
   "botsRoutineCreateAnyway": "Créer quand même",
-  "botsRoutinePastTime": "Choisissez un moment dans le futur.",
   "botsFullAccessTitle": "Accès complet",
   "botsFullAccessBody": "{name} agit sans demander : les exécutions planifiées peuvent apporter des modifications sans approbation à chaque étape.",
   "botsSaved": "Enregistré",
@@ -1636,5 +1635,10 @@
   "botsMenuHideHidden": "Masquer les bots masqués",
   "botsPickTitle": "Commencer une conversation avec",
   "botsClose": "Fermer",
-  "botsTurnOn": "Activer"
+  "botsTurnOn": "Activer",
+  "botsMemoryChangedTitle": "La mémoire a changé depuis son ouverture.",
+  "botsMemoryChangedBody": "{name} a écrit dans sa mémoire pendant votre modification. Enregistrer la vôtre remplace ce qu’il a écrit.",
+  "botsMemoryOverwrite": "Écraser",
+  "botsMemoryKeepTheirs": "Garder la sienne",
+  "botsMemorySaveFailed": "Impossible d’enregistrer la mémoire. Réessayez."
 }

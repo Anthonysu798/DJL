@@ -1731,7 +1731,6 @@
   "botsRoutineClock": "時間以你電腦上的時鐘為準。",
   "botsRoutineCreate": "建立",
   "botsRoutineCreateAnyway": "仍然建立",
-  "botsRoutinePastTime": "請選擇一個未來的時間。",
   "botsFullAccessTitle": "完整存取",
   "botsFullAccessBody": "{name} 不經詢問就會執行，因此排程執行可在無需逐步核准的情況下變更內容。",
   "botsSaved": "已儲存",
@@ -1741,5 +1740,10 @@
   "botsMenuHideHidden": "收起隱藏的機器人",
   "botsPickTitle": "開始聊天",
   "botsClose": "關閉",
-  "botsTurnOn": "開啟"
+  "botsTurnOn": "開啟",
+  "botsMemoryChangedTitle": "開啟後記憶已有變更。",
+  "botsMemoryChangedBody": "你編輯時 {name} 寫入了它的記憶。儲存你的版本會取代它寫的內容。",
+  "botsMemoryOverwrite": "覆寫",
+  "botsMemoryKeepTheirs": "保留它的版本",
+  "botsMemorySaveFailed": "無法儲存記憶，請再試一次。"
 }

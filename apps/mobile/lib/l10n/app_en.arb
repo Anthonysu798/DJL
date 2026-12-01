@@ -3275,7 +3275,6 @@
   "botsRoutineClock": "Times follow your computer’s clock.",
   "botsRoutineCreate": "Create",
   "botsRoutineCreateAnyway": "Create anyway",
-  "botsRoutinePastTime": "Pick a time in the future.",
   "botsFullAccessTitle": "Full access",
   "botsFullAccessBody": "{name} acts without asking, so scheduled runs can make changes without per-step approval.",
   "@botsFullAccessBody": {
@@ -3292,5 +3291,17 @@
   "botsMenuHideHidden": "Hide hidden bots",
   "botsPickTitle": "Start a chat with",
   "botsClose": "Close",
-  "botsTurnOn": "Turn on"
+  "botsTurnOn": "Turn on",
+  "botsMemoryChangedTitle": "Memory changed since you opened it.",
+  "botsMemoryChangedBody": "{name} wrote to its memory while you were editing. Saving yours replaces what it wrote.",
+  "@botsMemoryChangedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsMemoryOverwrite": "Overwrite",
+  "botsMemoryKeepTheirs": "Keep theirs",
+  "botsMemorySaveFailed": "Couldn't save the memory. Try again."
 }

@@ -1626,7 +1626,6 @@
   "botsRoutineClock": "시간은 컴퓨터 시계를 따릅니다.",
   "botsRoutineCreate": "만들기",
   "botsRoutineCreateAnyway": "그래도 만들기",
-  "botsRoutinePastTime": "미래의 시간을 선택하세요.",
   "botsFullAccessTitle": "전체 액세스",
   "botsFullAccessBody": "{name}은(는) 묻지 않고 실행하므로 예약 실행은 단계별 승인 없이 변경할 수 있습니다.",
   "botsSaved": "저장됨",
@@ -1636,5 +1635,10 @@
   "botsMenuHideHidden": "숨긴 봇 접기",
   "botsPickTitle": "채팅을 시작할 상대",
   "botsClose": "닫기",
-  "botsTurnOn": "켜기"
+  "botsTurnOn": "켜기",
+  "botsMemoryChangedTitle": "연 뒤에 메모리가 바뀌었습니다.",
+  "botsMemoryChangedBody": "편집하는 동안 {name}이(가) 메모리에 내용을 썼습니다. 내 버전을 저장하면 그 내용이 바뀝니다.",
+  "botsMemoryOverwrite": "덮어쓰기",
+  "botsMemoryKeepTheirs": "봇의 버전 유지",
+  "botsMemorySaveFailed": "메모리를 저장하지 못했습니다. 다시 시도해 주세요."
 }

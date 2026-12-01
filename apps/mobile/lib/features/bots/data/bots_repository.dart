@@ -291,12 +291,20 @@ class RoutineEvery extends RoutineWhen {
   RemoteJson toJson() => {'kind': 'every', 'hours': hours};
 }
 
-/// Once, at [at].
+/// Once, at the wall time [at] on the computer's clock: only its date and
+/// time of day are sent, never a zone.
 class RoutineOnce extends RoutineWhen {
   const RoutineOnce(this.at);
   final DateTime at;
   @override
-  RemoteJson toJson() => {'kind': 'once', 'at': at.toUtc().toIso8601String()};
+  RemoteJson toJson() {
+    String two(int value) => value.toString().padLeft(2, '0');
+    return {
+      'kind': 'once',
+      'date': '${at.year}-${two(at.month)}-${two(at.day)}',
+      'time': '${two(at.hour)}:${two(at.minute)}',
+    };
+  }
 }
 
 /// One of the bot's routines: an automation in its project.
@@ -308,6 +316,7 @@ class BotRoutine {
     required this.schedule,
     required this.enabled,
     this.nextRunAt,
+    this.localRunAt,
   });
   factory BotRoutine.fromJson(RemoteJson json) => BotRoutine(
     id: json['id'] as String,
@@ -318,6 +327,7 @@ class BotRoutine {
         : const {},
     enabled: json['enabled'] != false,
     nextRunAt: DateTime.tryParse(json['nextRunAt'] as String? ?? '')?.toLocal(),
+    localRunAt: DateTime.tryParse(json['localRunAt'] as String? ?? ''),
   );
 
   final String id, name, prompt;
@@ -329,6 +339,10 @@ class BotRoutine {
   final bool enabled;
   final DateTime? nextRunAt;
 
+  /// A once routine's time on the computer's clock ("YYYY-MM-DDTHH:MM"),
+  /// shown as is, so the phone never moves it into its own time zone.
+  final DateTime? localRunAt;
+
   BotRoutine copyWith({bool? enabled}) => BotRoutine(
     id: id,
     name: name,
@@ -336,6 +350,7 @@ class BotRoutine {
     schedule: schedule,
     enabled: enabled ?? this.enabled,
     nextRunAt: nextRunAt,
+    localRunAt: localRunAt,
   );
 }
 

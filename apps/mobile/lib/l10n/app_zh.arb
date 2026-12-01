@@ -1731,7 +1731,6 @@
   "botsRoutineClock": "时间以你电脑上的时钟为准。",
   "botsRoutineCreate": "创建",
   "botsRoutineCreateAnyway": "仍然创建",
-  "botsRoutinePastTime": "请选择一个将来的时间。",
   "botsFullAccessTitle": "完全访问",
   "botsFullAccessBody": "{name} 不经询问就会执行，因此定时运行可以在无需逐步批准的情况下更改内容。",
   "botsSaved": "已保存",
@@ -1741,5 +1740,10 @@
   "botsMenuHideHidden": "收起隐藏的机器人",
   "botsPickTitle": "开始聊天",
   "botsClose": "关闭",
-  "botsTurnOn": "开启"
+  "botsTurnOn": "开启",
+  "botsMemoryChangedTitle": "打开后记忆已有变化。",
+  "botsMemoryChangedBody": "你编辑时 {name} 写入了它的记忆。保存你的版本会替换它写的内容。",
+  "botsMemoryOverwrite": "覆盖",
+  "botsMemoryKeepTheirs": "保留它的版本",
+  "botsMemorySaveFailed": "无法保存记忆，请重试。"
 }

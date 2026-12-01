@@ -341,7 +341,13 @@ function createElectronBots({ request, readThreads, dispatchCommand, now, effort
           throw new Error(`Pick every 1 to ${EVERY_HOURS_MAX} hours.`);
         return { type: "interval", everySeconds: when.hours * 3600 };
       case "once": {
-        const at = typeof when.at === "string" ? Date.parse(when.at) : Number.NaN;
+        // The phone sends a wall time on this computer's clock; older phones send an instant.
+        const at =
+          typeof when.date === "string"
+            ? wallTimeToUtc(when.date, when.time, zone)
+            : typeof when.at === "string"
+              ? Date.parse(when.at)
+              : Number.NaN;
         if (!Number.isFinite(at)) throw new Error("Pick a date and time.");
         if (at <= Date.parse(now())) throw new Error("Pick a time in the future.");
         return { type: "once", runAt: new Date(at).toISOString() };
@@ -453,6 +459,7 @@ function rowOf(bot, thread) {
 }
 
 function routineRow(definition) {
+  const runAt = definition.schedule?.type === "once" ? definition.schedule.runAt : null;
   return {
     id: definition.id,
     name: definition.name,
@@ -460,7 +467,49 @@ function routineRow(definition) {
     schedule: definition.schedule,
     enabled: definition.enabled === true,
     nextRunAt: definition.nextRunAt ?? null,
+    // A once routine's time on this computer's clock, so the phone shows the computer's time.
+    ...(typeof runAt === "string" && Number.isFinite(Date.parse(runAt))
+      ? { localRunAt: wallTime(Date.parse(runAt), computerZone()) }
+      : {}),
   };
+}
+
+function computerZone() {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+}
+
+// "YYYY-MM-DDTHH:MM" for [ms] on the clock of [zone].
+function wallTime(ms, zone) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: zone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    })
+      .formatToParts(new Date(ms))
+      .map((part) => [part.type, part.value]),
+  );
+  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
+}
+
+// The instant a wall time ("YYYY-MM-DD", "HH:MM") names on the clock of [zone]; NaN when it
+// is not a real date and time.
+function wallTimeToUtc(date, time, zone) {
+  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  if (!day || !TIME_OF_DAY.test(String(time))) return Number.NaN;
+  const [hour, minute] = String(time).split(":").map(Number);
+  const wanted = Date.UTC(+day[1], +day[2] - 1, +day[3], hour, minute);
+  const check = new Date(wanted);
+  if (check.getUTCMonth() + 1 !== +day[2] || check.getUTCDate() !== +day[3]) return Number.NaN;
+  // Guess with the zone's offset at that moment, then correct once for a change in between.
+  const offset = (ms) => Date.parse(`${wallTime(ms, zone)}:00Z`) - Math.floor(ms / 60000) * 60000;
+  let at = wanted - offset(wanted);
+  at = wanted - offset(at);
+  return at;
 }
 
 // The web's isTidyRoutine.

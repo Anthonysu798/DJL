@@ -119,33 +119,41 @@ class BotCard extends StatelessWidget {
                     ],
                   ),
                 ),
+                // The art and the status share what room is left, and shrink
+                // together on a short card rather than overflow it.
                 Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Flexible(
-                        child: BotLoop(
-                          active: status == BotStatus.working,
-                          child: bot.emoji.isEmpty
-                              ? const Icon(
-                                  DjlIcons.bot,
-                                  size: 56,
-                                  color: _onCard,
-                                )
-                              : ExcludeSemantics(
-                                  child: BotEmoji(bot.emoji, size: 64),
-                                ),
+                  child: LayoutBuilder(
+                    builder: (context, box) => FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: SizedBox(
+                        width: box.maxWidth,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            BotLoop(
+                              active: status == BotStatus.working,
+                              child: bot.emoji.isEmpty
+                                  ? const Icon(
+                                      DjlIcons.bot,
+                                      size: 56,
+                                      color: _onCard,
+                                    )
+                                  : ExcludeSemantics(
+                                      child: BotEmoji(bot.emoji, size: 64),
+                                    ),
+                            ),
+                            if (label != null) ...[
+                              const SizedBox(height: DjlSpace.sm),
+                              BotStatusChip(
+                                key: Key('bots.status.${bot.id}'),
+                                label: label,
+                                live: status == BotStatus.working,
+                              ),
+                            ],
+                          ],
                         ),
                       ),
-                      if (label != null) ...[
-                        const SizedBox(height: DjlSpace.sm),
-                        BotStatusChip(
-                          key: Key('bots.status.${bot.id}'),
-                          label: label,
-                          live: status == BotStatus.working,
-                        ),
-                      ],
-                    ],
+                    ),
                   ),
                 ),
                 Text(

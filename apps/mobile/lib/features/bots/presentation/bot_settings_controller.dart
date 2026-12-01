@@ -168,16 +168,37 @@ class BotSettingsController extends ChangeNotifier {
         return next;
       });
 
+  /// Waits for every change already sent, so a decision made next reads
+  /// what the computer has, not what is still on its way.
+  Future<void> idle() => _queue;
+
+  /// The memory as the computer has it now; the bot may have written it
+  /// since the sheet opened.
+  Future<String> readMemory() async {
+    final fresh = await _repository.get(bot.id);
+    await _queue;
+    final confirmed = _confirmed;
+    if (confirmed != null) {
+      _confirmed = confirmed.copyWith(memory: fresh.memory);
+      _show();
+    }
+    return fresh.memory;
+  }
+
   /// A bot that acts on its own needs [confirmFullAccess] to turn it on.
-  Future<bool> setTidy(bool on, {bool confirmFullAccess = false}) =>
-      _commit((d) => d.copyWith(tidy: on), (next) async {
-        await _repository.setTidy(
-          next.bot.id,
-          enabled: on,
-          confirmFullAccess: confirmFullAccess,
-        );
-        return next;
-      });
+  Future<bool> setTidy(bool on, {bool confirmFullAccess = false}) async {
+    final saved = await _commit((d) => d.copyWith(tidy: on), (next) async {
+      await _repository.setTidy(
+        next.bot.id,
+        enabled: on,
+        confirmFullAccess: confirmFullAccess,
+      );
+      return next;
+    });
+    // A bot's first tidy-up can start its chat; the list learns of it.
+    if (saved && on) unawaited(bots.refresh());
+    return saved;
+  }
 
   Future<bool> setRoutineEnabled(BotRoutine routine, bool enabled) => _commit(
     (d) => d.copyWith(
@@ -212,26 +233,39 @@ class BotSettingsController extends ChangeNotifier {
         return next;
       });
 
-  /// Adds a routine once the computer made it. Throws the computer's reason
-  /// when it did not, so the form can stay open and say why.
+  /// Adds a routine once the computer made it, after every change already
+  /// sent. Throws the computer's reason when it did not, so the form can
+  /// stay open and say why.
   Future<void> createRoutine({
     required String instruction,
     required RoutineWhen when,
     required bool confirmFullAccess,
-  }) async {
-    final routine = await _repository.createRoutine(
-      bot.id,
-      instruction: instruction,
-      when: when,
-      confirmFullAccess: confirmFullAccess,
-    );
-    await _queue;
-    if (_confirmed == null) return;
-    _confirmed = _confirmed!.copyWith(
-      routines: [..._confirmed!.routines, routine],
-    );
-    _show();
-    if (!_disposed) onSaved?.call();
+  }) {
+    final done = Completer<void>();
+    _queue = _queue.then((_) async {
+      try {
+        final routine = await _repository.createRoutine(
+          bot.id,
+          instruction: instruction,
+          when: when,
+          confirmFullAccess: confirmFullAccess,
+        );
+        final confirmed = _confirmed;
+        if (confirmed != null) {
+          _confirmed = confirmed.copyWith(
+            routines: [...confirmed.routines, routine],
+          );
+          _show();
+        }
+        if (!_disposed) onSaved?.call();
+        // A bot's first routine can start its chat; the list learns of it.
+        unawaited(bots.refresh());
+        done.complete();
+      } catch (failure, stack) {
+        done.completeError(failure, stack);
+      }
+    });
+    return done.future;
   }
 
   @override

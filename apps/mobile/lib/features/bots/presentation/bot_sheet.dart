@@ -152,8 +152,11 @@ class _BotSheetState extends State<BotSheet>
     if (ok == true) await go();
   }
 
-  Future<void> _setTidy(BotDetails details, bool on) async {
-    if (on && !details.asks) {
+  Future<void> _setTidy(bool on) async {
+    // A permission change still on its way decides whether this needs consent.
+    await settings.idle();
+    if (!mounted) return;
+    if (on && settings.details?.asks == false) {
       await _confirmFullAccess(
         () => settings.setTidy(true, confirmFullAccess: true),
       );
@@ -201,6 +204,80 @@ class _BotSheetState extends State<BotSheet>
       hint: hint,
     );
     if (edited != null && mounted) await save(edited);
+  }
+
+  /// Edits the memory as the computer has it now, and never silently
+  /// replaces what the bot wrote while the editor was open.
+  Future<void> _editMemory() async {
+    final l10n = context.l10n;
+    final String opened;
+    try {
+      opened = await settings.readMemory();
+    } catch (failure) {
+      _failed(BotsController.message(failure));
+      return;
+    }
+    if (!mounted) return;
+    await BotTextEditor.open(
+      context,
+      title: l10n.botsMemory,
+      initial: opened,
+      hint: l10n.botsMemoryHint(settings.bot.name),
+      onSave: (editor, text) async {
+        final String current;
+        try {
+          current = await settings.readMemory();
+        } catch (failure) {
+          if (editor.mounted) _editorFailed(editor);
+          return false;
+        }
+        if (!editor.mounted) return false;
+        if (current != opened && current != text) {
+          final overwrite = await _confirmOverwrite(editor);
+          if (overwrite == null) return false;
+          // Keeping theirs closes the editor; the sheet shows their copy.
+          if (!overwrite) return true;
+        }
+        final saved = await settings.setMemory(text);
+        if (!saved && editor.mounted) _editorFailed(editor);
+        return saved;
+      },
+    );
+  }
+
+  void _editorFailed(BuildContext editor) => ScaffoldMessenger.of(
+    editor,
+  ).showSnackBar(SnackBar(content: Text(editor.l10n.botsMemorySaveFailed)));
+
+  /// True to overwrite, false to keep the bot's copy, null to keep editing.
+  Future<bool?> _confirmOverwrite(BuildContext editor) {
+    final l10n = editor.l10n;
+    final colors = DjlColors.of(editor);
+    DjlHaptics.warning();
+    return showDialog<bool>(
+      context: editor,
+      builder: (dialog) => DjlAlertDialog(
+        title: Text(l10n.botsMemoryChangedTitle),
+        content: Text(l10n.botsMemoryChangedBody(settings.bot.name)),
+        actions: [
+          TextButton(
+            key: const Key('bots.memory.keep'),
+            onPressed: () => Navigator.pop(dialog, false),
+            child: Text(l10n.botsMemoryKeepTheirs),
+          ),
+          FilledButton(
+            key: const Key('bots.memory.overwrite'),
+            // Destructive: it replaces what the bot wrote.
+            style: FilledButton.styleFrom(
+              backgroundColor: colors.danger,
+              foregroundColor: colors.onInk,
+            ),
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(l10n.botsMemoryOverwrite),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -343,33 +420,41 @@ class _BotSheetState extends State<BotSheet>
     final l10n = context.l10n;
     final bot = settings.bot;
     final editable = settings.editable;
+    // Four equal columns, so the row fits any width.
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _QuickAction(
-          key: const Key('bots.sheet.chat'),
-          icon: DjlIcons.chat,
-          label: l10n.botsChat,
-          onTap: () => Navigator.pop(context, BotSheetAction.chat),
+        Expanded(
+          child: _QuickAction(
+            key: const Key('bots.sheet.chat'),
+            icon: DjlIcons.chat,
+            label: l10n.botsChat,
+            onTap: () => Navigator.pop(context, BotSheetAction.chat),
+          ),
         ),
-        _QuickAction(
-          key: const Key('bots.sheet.newChat'),
-          icon: DjlIcons.compose,
-          label: l10n.chatUiNewChat,
-          onTap: () => Navigator.pop(context, BotSheetAction.newChat),
+        Expanded(
+          child: _QuickAction(
+            key: const Key('bots.sheet.newChat'),
+            icon: DjlIcons.compose,
+            label: l10n.chatUiNewChat,
+            onTap: () => Navigator.pop(context, BotSheetAction.newChat),
+          ),
         ),
-        _QuickAction(
-          key: const Key('bots.sheet.pin'),
-          icon: bot.pinned ? DjlIcons.unpin : DjlIcons.pin,
-          label: bot.pinned ? l10n.botsUnpin : l10n.botsPin,
-          onTap: editable ? () => settings.setPinned(!bot.pinned) : null,
+        Expanded(
+          child: _QuickAction(
+            key: const Key('bots.sheet.pin'),
+            icon: bot.pinned ? DjlIcons.unpin : DjlIcons.pin,
+            label: bot.pinned ? l10n.botsUnpin : l10n.botsPin,
+            onTap: editable ? () => settings.setPinned(!bot.pinned) : null,
+          ),
         ),
-        _QuickAction(
-          key: const Key('bots.sheet.hide'),
-          icon: bot.hidden ? DjlIcons.visible : DjlIcons.hidden,
-          label: bot.hidden ? l10n.botsShow : l10n.botsHide,
-          onTap: editable ? () => settings.setHidden(!bot.hidden) : null,
+        Expanded(
+          child: _QuickAction(
+            key: const Key('bots.sheet.hide'),
+            icon: bot.hidden ? DjlIcons.visible : DjlIcons.hidden,
+            label: bot.hidden ? l10n.botsShow : l10n.botsHide,
+            onTap: editable ? () => settings.setHidden(!bot.hidden) : null,
+          ),
         ),
       ],
     );
@@ -490,12 +575,7 @@ class _BotSheetState extends State<BotSheet>
             icon: DjlIcons.memory,
             title: l10n.botsMemory,
             value: preview(details.memory, l10n.botsMemoryEmpty),
-            onTap: () => _edit(
-              title: l10n.botsMemory,
-              text: details.memory,
-              hint: l10n.botsMemoryHint(bot.name),
-              save: settings.setMemory,
-            ),
+            onTap: _editMemory,
           ),
           BotSwitchRow(
             key: const Key('bots.sheet.tidy'),
@@ -503,7 +583,7 @@ class _BotSheetState extends State<BotSheet>
             title: l10n.botsTidy,
             hint: l10n.botsTidyHint(bot.name),
             value: details.tidy,
-            onChanged: (on) => _setTidy(details, on),
+            onChanged: _setTidy,
           ),
         ],
       ),
@@ -733,8 +813,8 @@ class _QuickAction extends StatelessWidget {
           child: AnimatedOpacity(
             opacity: enabled ? 1 : .4,
             duration: DjlMotion.of(context),
-            child: SizedBox(
-              width: 76,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
               child: Column(
                 children: [
                   Container(

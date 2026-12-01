@@ -5850,9 +5850,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get botsRoutineCreateAnyway => 'このまま作成';
 
   @override
-  String get botsRoutinePastTime => '未来の日時を選んでください。';
-
-  @override
   String get botsFullAccessTitle => 'フルアクセス';
 
   @override
@@ -5883,4 +5880,21 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get botsTurnOn => 'オンにする';
+
+  @override
+  String get botsMemoryChangedTitle => '開いた後にメモリーが変更されました。';
+
+  @override
+  String botsMemoryChangedBody(String name) {
+    return '編集中に $name がメモリーに書き込みました。あなたの版を保存すると、その内容は置き換えられます。';
+  }
+
+  @override
+  String get botsMemoryOverwrite => '上書き';
+
+  @override
+  String get botsMemoryKeepTheirs => '相手の版を残す';
+
+  @override
+  String get botsMemorySaveFailed => 'メモリーを保存できませんでした。もう一度お試しください。';
 }

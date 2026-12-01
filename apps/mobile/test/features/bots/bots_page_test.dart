@@ -10,6 +10,7 @@ import 'package:djl_mobile/features/desktop/presentation/desktop_chat_page.dart'
 import 'package:djl_mobile/features/desktop/presentation/desktop_navigation_menu.dart';
 import 'package:djl_mobile/features/desktop/presentation/desktop_controller.dart';
 import 'package:djl_mobile/features/pairing/data/pairing_repository.dart';
+import 'package:djl_mobile/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -68,9 +69,12 @@ Future<({List<String> opened, BotsController controller})> mountList(
   bool reduceMotion = true,
   bool settle = true,
   double height = 1600,
+  double width = 390,
+  double textScale = 1,
+  Locale? locale,
 }) async {
   tester.view
-    ..physicalSize = Size(390 * 3, height * 3)
+    ..physicalSize = Size(width * 3, height * 3)
     ..devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   final opened = <String>[];
@@ -79,8 +83,14 @@ Future<({List<String> opened, BotsController controller})> mountList(
   await tester.pumpWidget(
     MaterialApp(
       theme: djlTheme(Brightness.light),
+      locale: locale,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
+        data: MediaQuery.of(context).copyWith(
+          disableAnimations: reduceMotion,
+          textScaler: TextScaler.linear(textScale),
+        ),
         child: child!,
       ),
       home: Scaffold(

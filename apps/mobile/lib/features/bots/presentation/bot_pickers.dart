@@ -239,19 +239,30 @@ class BotTextEditor extends StatefulWidget {
     required this.title,
     required this.initial,
     this.hint,
+    this.onSave,
   });
   final String title, initial;
   final String? hint;
+
+  /// Saves before the editor closes; false keeps it open with the text.
+  /// Without it, Save just returns the text.
+  final Future<bool> Function(BuildContext editor, String text)? onSave;
 
   static Future<String?> open(
     BuildContext context, {
     required String title,
     required String initial,
     String? hint,
+    Future<bool> Function(BuildContext editor, String text)? onSave,
   }) => Navigator.of(context, rootNavigator: true).push<String>(
     MaterialPageRoute(
       fullscreenDialog: true,
-      builder: (_) => BotTextEditor(title: title, initial: initial, hint: hint),
+      builder: (_) => BotTextEditor(
+        title: title,
+        initial: initial,
+        hint: hint,
+        onSave: onSave,
+      ),
     ),
   );
 
@@ -262,6 +273,20 @@ class BotTextEditor extends StatefulWidget {
 class _BotTextEditorState extends State<BotTextEditor> {
   late final _text = TextEditingController(text: widget.initial)
     ..addListener(() => setState(() {}));
+  bool _saving = false;
+
+  Future<void> _save() async {
+    DjlHaptics.impact();
+    final text = _text.text, onSave = widget.onSave;
+    if (onSave != null) {
+      setState(() => _saving = true);
+      final saved = await onSave(context, text);
+      if (!mounted) return;
+      setState(() => _saving = false);
+      if (!saved) return;
+    }
+    Navigator.pop(context, text);
+  }
 
   @override
   void dispose() {
@@ -307,12 +332,7 @@ class _BotTextEditorState extends State<BotTextEditor> {
                   ),
                   FilledButton(
                     key: const Key('bots.editor.save'),
-                    onPressed: changed
-                        ? () {
-                            DjlHaptics.impact();
-                            Navigator.pop(context, _text.text);
-                          }
-                        : null,
+                    onPressed: changed && !_saving ? _save : null,
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(0, 44),
                     ),

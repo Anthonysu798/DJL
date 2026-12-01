@@ -126,9 +126,11 @@ void main() {
         'time': '08:15',
       });
       expect(const RoutineEvery(3).toJson(), {'kind': 'every', 'hours': 3});
-      expect(RoutineOnce(DateTime.utc(2026, 12, 4, 9, 30)).toJson(), {
+      // A wall time on the computer's clock: no zone.
+      expect(RoutineOnce(DateTime(2026, 12, 4, 9, 5)).toJson(), {
         'kind': 'once',
-        'at': '2026-12-04T09:30:00.000Z',
+        'date': '2026-12-04',
+        'time': '09:05',
       });
     });
   });
@@ -255,6 +257,82 @@ void main() {
       expect(settings.details!.routines, hasLength(1));
       expect(await settings.deleteRoutine(routine), isTrue);
       expect(settings.details!.routines, isEmpty);
+    });
+
+    test('a routine waits for a change still on its way', () async {
+      final link = GatedBotsLink()..bots.add(fakeBot('w', 'Writer'));
+      final (settings, bots) = await open(link);
+      addTearDown(settings.dispose);
+      addTearDown(bots.dispose);
+      final gate = link.gates['djl/bots/update'] = Completer();
+      final asked = settings.setAsks(false);
+      final created = settings.createRoutine(
+        instruction: 'Check mail',
+        when: const RoutineEvery(2),
+        confirmFullAccess: true,
+      );
+      final tidied = settings.setTidy(true, confirmFullAccess: true);
+      await pumpEventQueue();
+      expect(link.calls('djl/bots/routines/create'), isEmpty);
+      expect(link.calls('djl/bots/tidy'), isEmpty);
+      gate.complete();
+      await asked;
+      await created;
+      await tidied;
+      final order = [
+        for (final (method, _) in link.requests)
+          if (method != 'djl/bots/list' && method != 'djl/bots/get') method,
+      ];
+      expect(order, [
+        'djl/bots/update',
+        'djl/bots/routines/create',
+        'djl/bots/tidy',
+      ]);
+    });
+
+    test(
+      'a first routine or tidy-up refreshes the list for its new chat',
+      () async {
+        final link = FakeBotsLink()..bots.add(fakeBot('w', 'Writer'));
+        final (settings, bots) = await open(link);
+        addTearDown(settings.dispose);
+        addTearDown(bots.dispose);
+        expect(bots.bots.single.latestThreadId, isNull);
+        await settings.createRoutine(
+          instruction: 'Check mail',
+          when: const RoutineEvery(2),
+          confirmFullAccess: false,
+        );
+        await pumpEventQueue();
+        expect(bots.bots.single.latestThreadId, 'routine-chat-w');
+
+        final other = FakeBotsLink()..bots.add(fakeBot('t', 'Tidy'));
+        final (tidy, tidyBots) = await open(other);
+        addTearDown(tidy.dispose);
+        addTearDown(tidyBots.dispose);
+        await tidy.setTidy(true);
+        await pumpEventQueue();
+        expect(tidyBots.bots.single.latestThreadId, 'routine-chat-t');
+      },
+    );
+
+    test("memory is read again from the computer", () async {
+      final link = FakeBotsLink()..bots.add(fakeBot('w', 'Writer'));
+      final (settings, bots) = await open(link);
+      addTearDown(settings.dispose);
+      addTearDown(bots.dispose);
+      link.detailsOf('w')['memory'] = 'Likes tea.\nMoved to Lyon.';
+      expect(await settings.readMemory(), 'Likes tea.\nMoved to Lyon.');
+      expect(settings.details!.memory, 'Likes tea.\nMoved to Lyon.');
+    });
+
+    test('a once routine shows the computer\'s wall time', () {
+      final routine = BotRoutine.fromJson({
+        'id': 'r',
+        'schedule': {'type': 'once', 'runAt': '2026-12-02T17:30:00.000Z'},
+        'localRunAt': '2026-12-02T12:30',
+      });
+      expect(routine.localRunAt, DateTime(2026, 12, 2, 12, 30));
     });
 
     test('nothing loads without djlBotSettings', () async {

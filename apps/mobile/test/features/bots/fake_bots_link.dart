@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:djl_mobile/features/bots/data/bots_repository.dart';
+import 'package:djl_mobile/features/desktop/data/remote_transport.dart';
 import 'package:djl_mobile/features/pairing/data/pairing_repository.dart'
     show RemoteJson;
 
@@ -94,9 +95,14 @@ class FakeBotsLink extends ChangeNotifier implements BotsLink {
         detailsOf(params['botId'] as String)['memory'] = params['memory'];
         return {'ok': true};
       case 'djl/bots/tidy':
-        detailsOf(params['botId'] as String)['tidy'] = params['enabled'];
-        return {'ok': true};
+        final botId = params['botId'] as String;
+        _refuseWithoutConsent(botId, params);
+        detailsOf(botId)['tidy'] = params['enabled'];
+        _giveChat(botId);
+        return {'tidy': params['enabled']};
       case 'djl/bots/routines/create':
+        _refuseWithoutConsent(params['botId'] as String, params);
+        _giveChat(params['botId'] as String);
         final routine = {
           'id': 'routine-${++_routines}',
           'name': params['instruction'],
@@ -109,6 +115,23 @@ class FakeBotsLink extends ChangeNotifier implements BotsLink {
         return {'routine': routine};
       default:
         return {};
+    }
+  }
+
+  // Like the gateway: a bot that acts on its own needs the full-access consent.
+  void _refuseWithoutConsent(String botId, RemoteJson params) {
+    final bot = detailsOf(botId)['bot'] as RemoteJson;
+    if (bot['permission'] == 'auto' &&
+        params['confirmFullAccess'] != true &&
+        params['enabled'] != false) {
+      throw const RemoteRpcException(-32000, 'confirm-full-access', null);
+    }
+  }
+
+  // Like the gateway: a bot's first routine or tidy-up starts its chat.
+  void _giveChat(String botId) {
+    for (final bot in bots) {
+      if (bot['id'] == botId) bot['latestThreadId'] ??= 'routine-chat-$botId';
     }
   }
 

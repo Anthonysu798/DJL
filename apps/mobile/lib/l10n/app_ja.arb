@@ -1626,7 +1626,6 @@
   "botsRoutineClock": "時刻はコンピューターの時計に合わせます。",
   "botsRoutineCreate": "作成",
   "botsRoutineCreateAnyway": "このまま作成",
-  "botsRoutinePastTime": "未来の日時を選んでください。",
   "botsFullAccessTitle": "フルアクセス",
   "botsFullAccessBody": "{name} は確認せずに実行するため、スケジュール実行は各手順の承認なしで変更できます。",
   "botsSaved": "保存しました",
@@ -1636,5 +1635,10 @@
   "botsMenuHideHidden": "非表示のボットをたたむ",
   "botsPickTitle": "チャットを始める相手",
   "botsClose": "閉じる",
-  "botsTurnOn": "オンにする"
+  "botsTurnOn": "オンにする",
+  "botsMemoryChangedTitle": "開いた後にメモリーが変更されました。",
+  "botsMemoryChangedBody": "編集中に {name} がメモリーに書き込みました。あなたの版を保存すると、その内容は置き換えられます。",
+  "botsMemoryOverwrite": "上書き",
+  "botsMemoryKeepTheirs": "相手の版を残す",
+  "botsMemorySaveFailed": "メモリーを保存できませんでした。もう一度お試しください。"
 }

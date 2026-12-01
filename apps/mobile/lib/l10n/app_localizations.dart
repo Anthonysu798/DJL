@@ -10503,12 +10503,6 @@ abstract class AppLocalizations {
   /// **'Create anyway'**
   String get botsRoutineCreateAnyway;
 
-  /// No description provided for @botsRoutinePastTime.
-  ///
-  /// In en, this message translates to:
-  /// **'Pick a time in the future.'**
-  String get botsRoutinePastTime;
-
   /// No description provided for @botsFullAccessTitle.
   ///
   /// In en, this message translates to:
@@ -10568,6 +10562,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Turn on'**
   String get botsTurnOn;
+
+  /// No description provided for @botsMemoryChangedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory changed since you opened it.'**
+  String get botsMemoryChangedTitle;
+
+  /// No description provided for @botsMemoryChangedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wrote to its memory while you were editing. Saving yours replaces what it wrote.'**
+  String botsMemoryChangedBody(String name);
+
+  /// No description provided for @botsMemoryOverwrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Overwrite'**
+  String get botsMemoryOverwrite;
+
+  /// No description provided for @botsMemoryKeepTheirs.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep theirs'**
+  String get botsMemoryKeepTheirs;
+
+  /// No description provided for @botsMemorySaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the memory. Try again.'**
+  String get botsMemorySaveFailed;
 }
 
 class _AppLocalizationsDelegate

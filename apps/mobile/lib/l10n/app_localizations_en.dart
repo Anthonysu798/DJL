@@ -6151,9 +6151,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get botsRoutineCreateAnyway => 'Create anyway';
 
   @override
-  String get botsRoutinePastTime => 'Pick a time in the future.';
-
-  @override
   String get botsFullAccessTitle => 'Full access';
 
   @override
@@ -6184,4 +6181,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get botsTurnOn => 'Turn on';
+
+  @override
+  String get botsMemoryChangedTitle => 'Memory changed since you opened it.';
+
+  @override
+  String botsMemoryChangedBody(String name) {
+    return '$name wrote to its memory while you were editing. Saving yours replaces what it wrote.';
+  }
+
+  @override
+  String get botsMemoryOverwrite => 'Overwrite';
+
+  @override
+  String get botsMemoryKeepTheirs => 'Keep theirs';
+
+  @override
+  String get botsMemorySaveFailed => 'Couldn\'t save the memory. Try again.';
 }
