@@ -5,7 +5,6 @@
 
 import { BOT_SKILLS_MAX, type ProviderSkillReference } from "@djl/contracts";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Switch } from "~/components/ui/switch";
@@ -22,13 +21,11 @@ export function BotSkillsField(props: {
   const selectedNames = new Set(value.map((skill) => skill.name.toLowerCase()));
   const atCap = value.length >= BOT_SKILLS_MAX;
 
-  const rows = useMemo(() => {
-    const isSelected = (skill: { name: string; path: string }) =>
-      selectedPaths.has(skill.path) || selectedNames.has(skill.name.toLowerCase());
-    return [...catalog].toSorted(
-      (left, right) => Number(isSelected(right)) - Number(isSelected(left)),
-    );
-  }, [catalog, selectedNames, selectedPaths]);
+  const isSelected = (skill: { name: string; path: string }) =>
+    selectedPaths.has(skill.path) || selectedNames.has(skill.name.toLowerCase());
+  const rows = [...catalog].toSorted(
+    (left, right) => Number(isSelected(right)) - Number(isSelected(left)),
+  );
 
   if (rows.length === 0) {
     return <p className="text-muted-foreground text-sm">{t("bots.form.skillsEmpty")}</p>;
@@ -37,8 +34,7 @@ export function BotSkillsField(props: {
   return (
     <ul className="flex max-h-72 flex-col divide-y divide-border overflow-y-auto rounded-xl border">
       {rows.map((skill) => {
-        const selected =
-          selectedPaths.has(skill.path) || selectedNames.has(skill.name.toLowerCase());
+        const selected = isSelected(skill);
         return (
           <li key={skill.path} className="flex items-center gap-3 px-3 py-2">
             <div className="min-w-0 flex-1">

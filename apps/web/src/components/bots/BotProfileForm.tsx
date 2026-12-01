@@ -19,6 +19,9 @@ import { BotAvatarPicker } from "./BotAvatarPicker";
 import { BotSkillsField } from "./BotSkillsField";
 import { BotThinkingField } from "./BotThinkingField";
 
+// Stable keys for the three "Try asking" slots, which are positions rather than items.
+const STARTER_SLOT_KEYS = ["first", "second", "third"] as const;
+
 function Field(props: {
   readonly label: string;
   readonly htmlFor?: string;
@@ -118,7 +121,7 @@ export function BotProfileForm(props: {
         <div className="flex flex-col gap-2">
           {starters.map((starter, index) => (
             <Input
-              key={`starter-${index}`}
+              key={STARTER_SLOT_KEYS[index]}
               value={starter}
               maxLength={200}
               aria-label={`${t("bots.form.starters")} ${index + 1}`}
