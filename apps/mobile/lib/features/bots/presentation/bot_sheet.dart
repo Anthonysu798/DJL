@@ -1,0 +1,1057 @@
+import 'package:flutter/material.dart';
+import '../../../core/design/djl_haptics.dart';
+import '../../../core/design/djl_icons.dart';
+import '../../../core/design/djl_tokens.dart';
+import '../../../core/presentation/djl_control_surface.dart';
+import '../../../core/presentation/djl_dialog.dart';
+import '../../../core/presentation/djl_frosted.dart';
+import '../../../l10n/l10n.dart';
+import '../../desktop/domain/desktop_effort_ladder.dart';
+import '../../settings/domain/runtime_defaults.dart';
+import '../data/bots_repository.dart';
+import 'bot_avatar.dart';
+import 'bot_card.dart';
+import 'bot_motion.dart';
+import 'bot_pickers.dart';
+import 'bot_routines.dart';
+import 'bot_settings_controller.dart';
+import 'bot_sheet_parts.dart';
+import 'bots_controller.dart';
+
+/// What the person asked the bot sheet to do when it closed.
+enum BotSheetAction { chat, newChat }
+
+/// Emoji offered for a bot's picture, as on the desktop.
+const botEmojiChoices = [
+  '🤖', '🔭', '✍️', '💻', '📊', '🎞️', '📣', '🖱️', //
+  '🌐', '🧠', '🦊', '🐼', '🐙', '🦉', '🐝', '🌱',
+];
+
+/// Colours offered for a bot's picture, from the desktop's palette.
+const botColorChoices = [
+  '#6366F1', '#2563EB', '#0891B2', '#059669', //
+  '#CA8A04', '#E11D48', '#DB2777', '#475569',
+];
+
+/// A bot's sheet (Grok's companion settings): its face and what it is
+/// doing, quick actions, then every setting the phone can change.
+class BotSheet extends StatefulWidget {
+  const BotSheet({super.key, required this.bots, required this.bot});
+  final BotsController bots;
+  final Bot bot;
+
+  static Future<BotSheetAction?> show(
+    BuildContext context,
+    BotsController bots,
+    Bot bot,
+  ) {
+    DjlHaptics.tap();
+    return showDjlSheet<BotSheetAction>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: DjlColors.of(context).surface,
+      builder: (_) => BotSheet(bots: bots, bot: bot),
+    );
+  }
+
+  @override
+  State<BotSheet> createState() => _BotSheetState();
+}
+
+class _BotSheetState extends State<BotSheet>
+    with SingleTickerProviderStateMixin {
+  late final settings = BotSettingsController(widget.bots, widget.bot);
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
+  final _name = TextEditingController(), _description = TextEditingController();
+  final _nameFocus = FocusNode(), _descriptionFocus = FocusNode();
+  double? _dragRate;
+  late final _toast = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1600),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    settings
+      ..onSaved = _saved
+      ..onFailed = _failed
+      ..addListener(_sync);
+    _nameFocus.addListener(() {
+      if (!_nameFocus.hasFocus) settings.setName(_name.text);
+    });
+    _descriptionFocus.addListener(() {
+      if (!_descriptionFocus.hasFocus) {
+        settings.setDescription(_description.text);
+      }
+    });
+    _sync();
+    settings.load();
+  }
+
+  /// Puts the saved name and description in their fields, unless the person
+  /// is typing in them.
+  void _sync() {
+    final bot = settings.bot;
+    if (!_nameFocus.hasFocus && _name.text != bot.name) _name.text = bot.name;
+    if (!_descriptionFocus.hasFocus && _description.text != bot.description) {
+      _description.text = bot.description;
+    }
+  }
+
+  void _saved() {
+    if (!mounted) return;
+    _toast.forward(from: 0);
+  }
+
+  void _failed(String message) {
+    if (!mounted) return;
+    DjlHaptics.warning();
+    _messenger.currentState
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
+  void dispose() {
+    // Closing the sheet keeps what was typed but not yet saved.
+    settings
+      ..removeListener(_sync)
+      ..setName(_name.text)
+      ..setDescription(_description.text)
+      ..dispose();
+    _toast.dispose();
+    _name.dispose();
+    _description.dispose();
+    _nameFocus.dispose();
+    _descriptionFocus.dispose();
+    super.dispose();
+  }
+
+  Future<void> _confirmFullAccess(Future<void> Function() go) async {
+    final l10n = context.l10n;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => DjlAlertDialog(
+        title: Text(l10n.botsFullAccessTitle),
+        content: Text(l10n.botsFullAccessBody(settings.bot.name)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            key: const Key('bots.sheet.fullAccessConfirm'),
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(l10n.botsTurnOn),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await go();
+  }
+
+  Future<void> _setTidy(BotDetails details, bool on) async {
+    if (on && !details.asks) {
+      await _confirmFullAccess(
+        () => settings.setTidy(true, confirmFullAccess: true),
+      );
+    } else {
+      await settings.setTidy(on);
+    }
+  }
+
+  Future<void> _pickModel(BotDetails details) async {
+    final picked = await showBotModelPicker(
+      context,
+      models: settings.models,
+      selected: details.model,
+    );
+    if (picked == null || !mounted) return;
+    final efforts = modelReasoningEfforts(picked);
+    final current = details.model?.effort;
+    final fallback = picked['defaultReasoningEffort'];
+    final effort = efforts.contains(current)
+        ? current
+        : efforts.contains(fallback)
+        ? fallback as String
+        : efforts.contains('medium')
+        ? 'medium'
+        : efforts.firstOrNull;
+    await settings.setModel(
+      BotModel(
+        provider: picked['djlProvider'] as String,
+        model: picked['model'] as String,
+        effort: effort,
+      ),
+    );
+  }
+
+  Future<void> _edit({
+    required String title,
+    required String text,
+    required String hint,
+    required Future<bool> Function(String) save,
+  }) async {
+    final edited = await BotTextEditor.open(
+      context,
+      title: title,
+      initial: text,
+      hint: hint,
+    );
+    if (edited != null && mounted) await save(edited);
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    key: const Key('bots.sheet'),
+    height: MediaQuery.sizeOf(context).height * .92,
+    child: ScaffoldMessenger(
+      key: _messenger,
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: ListenableBuilder(
+          listenable: settings,
+          builder: (context, _) => Stack(
+            children: [
+              ListView(
+                padding: EdgeInsets.fromLTRB(
+                  DjlSpace.lg,
+                  0,
+                  DjlSpace.lg,
+                  MediaQuery.viewInsetsOf(context).bottom +
+                      MediaQuery.paddingOf(context).bottom +
+                      DjlSpace.xxxl,
+                ),
+                children: [
+                  const BotGrabber(),
+                  _header(context),
+                  _hero(context),
+                  const SizedBox(height: DjlSpace.xl),
+                  _actions(context),
+                  ..._body(context),
+                ],
+              ),
+              Positioned(
+                top: DjlSpace.md,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(child: _SavedToast(animation: _toast)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _header(BuildContext context) => Align(
+    alignment: Alignment.centerRight,
+    child: DjlGlassIconButton(
+      key: const Key('bots.sheet.close'),
+      icon: DjlIcons.close,
+      label: context.l10n.botsClose,
+      size: 36,
+      onPressed: () => Navigator.pop(context),
+    ),
+  );
+
+  Widget _hero(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = DjlColors.of(context);
+    final bot = settings.bot;
+    final gradient = botGradient(context, bot.color);
+    final status = widget.bots.status(bot);
+    final label = botStatusLabel(context, status);
+    return Column(
+      children: [
+        BotPop(
+          child: AnimatedContainer(
+            duration: DjlMotion.of(context),
+            curve: DjlMotion.curve,
+            width: 88,
+            height: 88,
+            alignment: Alignment.center,
+            decoration: ShapeDecoration(
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(28),
+              ),
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: gradient,
+              ),
+              shadows: [
+                BoxShadow(
+                  color: gradient.first.withValues(alpha: .35),
+                  blurRadius: 40,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: AnimatedSwitcher(
+              duration: DjlMotion.of(context),
+              transitionBuilder: (child, animation) =>
+                  ScaleTransition(scale: animation, child: child),
+              child: bot.emoji.isEmpty
+                  ? const Icon(DjlIcons.bot, size: 40, color: Colors.white)
+                  : ExcludeSemantics(
+                      key: ValueKey(bot.emoji),
+                      child: BotEmoji(bot.emoji, size: 48),
+                    ),
+            ),
+          ),
+        ),
+        const SizedBox(height: DjlSpace.lg),
+        Semantics(
+          header: true,
+          child: Text(
+            bot.name,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontSize: 22,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -.4,
+            ),
+          ),
+        ),
+        if (bot.description.isNotEmpty) ...[
+          const SizedBox(height: DjlSpace.xs),
+          Text(
+            bot.description,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: colors.inkMuted,
+              height: 1.35,
+            ),
+          ),
+        ],
+        if (label != null) ...[
+          const SizedBox(height: DjlSpace.md),
+          BotStatusChip(
+            label: label,
+            live: status == BotStatus.working,
+            onCard: false,
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _actions(BuildContext context) {
+    final l10n = context.l10n;
+    final bot = settings.bot;
+    final editable = settings.editable;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _QuickAction(
+          key: const Key('bots.sheet.chat'),
+          icon: DjlIcons.chat,
+          label: l10n.botsChat,
+          onTap: () => Navigator.pop(context, BotSheetAction.chat),
+        ),
+        _QuickAction(
+          key: const Key('bots.sheet.newChat'),
+          icon: DjlIcons.compose,
+          label: l10n.chatUiNewChat,
+          onTap: () => Navigator.pop(context, BotSheetAction.newChat),
+        ),
+        _QuickAction(
+          key: const Key('bots.sheet.pin'),
+          icon: bot.pinned ? DjlIcons.unpin : DjlIcons.pin,
+          label: bot.pinned ? l10n.botsUnpin : l10n.botsPin,
+          onTap: editable ? () => settings.setPinned(!bot.pinned) : null,
+        ),
+        _QuickAction(
+          key: const Key('bots.sheet.hide'),
+          icon: bot.hidden ? DjlIcons.visible : DjlIcons.hidden,
+          label: bot.hidden ? l10n.botsShow : l10n.botsHide,
+          onTap: editable ? () => settings.setHidden(!bot.hidden) : null,
+        ),
+      ],
+    );
+  }
+
+  List<Widget> _body(BuildContext context) {
+    final l10n = context.l10n;
+    final colors = DjlColors.of(context);
+    final theme = Theme.of(context);
+    if (!widget.bots.settingsSupported) {
+      return [
+        const SizedBox(height: DjlSpace.xxl),
+        BotGroup(
+          children: [
+            Padding(
+              key: const Key('bots.sheet.readOnly'),
+              padding: const EdgeInsets.all(DjlSpace.lg),
+              child: Row(
+                children: [
+                  Icon(DjlIcons.update, size: 20, color: colors.ink),
+                  const SizedBox(width: DjlSpace.md),
+                  Expanded(
+                    child: Text(
+                      l10n.desktopFeatureNeedsUpdate,
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ];
+    }
+    final details = settings.details;
+    if (details == null) {
+      return [
+        const SizedBox(height: DjlSpace.xxxl),
+        if (settings.error == null)
+          const Center(
+            child: SizedBox.square(
+              dimension: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          )
+        else ...[
+          Text(
+            settings.error!,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(color: colors.inkMuted),
+          ),
+          const SizedBox(height: DjlSpace.md),
+          Center(
+            child: FilledButton(
+              onPressed: settings.load,
+              child: Text(l10n.commonTryAgain),
+            ),
+          ),
+        ],
+      ];
+    }
+    final bot = details.bot;
+    final catalog = details.model?.find(settings.models);
+    final efforts = desktopEffortLadder(modelReasoningEfforts(catalog));
+    final rate = _dragRate ?? details.rate;
+    String preview(String text, String empty) {
+      final lines = text
+          .split('\n')
+          .map((line) => line.trim())
+          .where((line) => line.isNotEmpty);
+      return lines.isEmpty ? empty : lines.take(3).join('\n');
+    }
+
+    return [
+      BotSectionTitle(l10n.botsProfile),
+      BotGroup(
+        children: [
+          _Field(
+            fieldKey: const Key('bots.sheet.name'),
+            label: l10n.botsName,
+            hint: l10n.botsNamePlaceholder,
+            controller: _name,
+            focus: _nameFocus,
+          ),
+          _Field(
+            fieldKey: const Key('bots.sheet.description'),
+            label: l10n.botsWhatItDoes,
+            hint: l10n.botsWhatItDoesPlaceholder,
+            controller: _description,
+            focus: _descriptionFocus,
+            lines: 3,
+          ),
+          _Look(
+            emoji: bot.emoji,
+            color: bot.color,
+            onEmoji: settings.setEmoji,
+            onColor: settings.setColor,
+          ),
+        ],
+      ),
+      const SizedBox(height: DjlSpace.xxl),
+      BotGroup(
+        children: [
+          BotLinkRow(
+            key: const Key('bots.sheet.personality'),
+            icon: DjlIcons.personality,
+            title: l10n.botsPersonality,
+            value: preview(details.soul, l10n.botsPersonalityEmpty),
+            onTap: () => _edit(
+              title: l10n.botsPersonality,
+              text: details.soul,
+              hint: l10n.botsPersonalityHint(bot.name),
+              save: settings.setSoul,
+            ),
+          ),
+          BotLinkRow(
+            key: const Key('bots.sheet.memory'),
+            icon: DjlIcons.memory,
+            title: l10n.botsMemory,
+            value: preview(details.memory, l10n.botsMemoryEmpty),
+            onTap: () => _edit(
+              title: l10n.botsMemory,
+              text: details.memory,
+              hint: l10n.botsMemoryHint(bot.name),
+              save: settings.setMemory,
+            ),
+          ),
+          BotSwitchRow(
+            key: const Key('bots.sheet.tidy'),
+            icon: DjlIcons.sync,
+            title: l10n.botsTidy,
+            hint: l10n.botsTidyHint(bot.name),
+            value: details.tidy,
+            onChanged: (on) => _setTidy(details, on),
+          ),
+        ],
+      ),
+      const SizedBox(height: DjlSpace.xxl),
+      BotGroup(
+        children: [
+          BotLinkRow(
+            key: const Key('bots.sheet.model'),
+            icon: DjlIcons.model,
+            title: l10n.botsAi,
+            trailing: catalog != null
+                ? botModelName(catalog)
+                : details.model?.model ?? l10n.botsNoModel,
+            onTap: settings.models.isEmpty ? null : () => _pickModel(details),
+          ),
+          if (efforts.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                DjlSpace.lg,
+                DjlSpace.md,
+                DjlSpace.lg,
+                DjlSpace.md,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.botsThinking,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: DjlSpace.sm),
+                  BotSegmented<String>(
+                    keyPrefix: 'bots.sheet.effort',
+                    options: efforts,
+                    selected: details.model?.effort,
+                    label: desktopEffortLabel,
+                    onSelected: (effort) => settings.setModel(
+                      BotModel(
+                        provider: details.model!.provider,
+                        model: details.model!.model,
+                        effort: effort,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: DjlSpace.sm),
+                  Text(
+                    l10n.botsThinkingHint,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.inkMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+      BotSectionTitle(l10n.botsBehavior),
+      BotGroup(
+        children: [
+          BotSwitchRow(
+            key: const Key('bots.sheet.asks'),
+            icon: DjlIcons.hand,
+            title: l10n.botsAskBeforeActing,
+            hint: l10n.botsAskBeforeActingHint(bot.name),
+            value: details.asks,
+            onChanged: settings.setAsks,
+          ),
+          BotSwitchRow(
+            key: const Key('bots.sheet.computerUse'),
+            icon: DjlIcons.desktop,
+            title: l10n.botsComputerUse,
+            hint: l10n.botsComputerUseHint(bot.name),
+            value: details.computerUse,
+            onChanged: settings.setComputerUse,
+          ),
+        ],
+      ),
+      BotSectionTitle(l10n.botsVoice),
+      BotGroup(
+        children: [
+          BotSwitchRow(
+            key: const Key('bots.sheet.autoRead'),
+            icon: DjlIcons.speaker,
+            title: l10n.botsReadAloud,
+            hint: l10n.botsReadAloudHint(bot.name),
+            value: details.autoRead,
+            onChanged: settings.setAutoRead,
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              DjlSpace.lg,
+              DjlSpace.md,
+              DjlSpace.sm,
+              DjlSpace.xs,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.botsSpeed,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(right: DjlSpace.sm),
+                      child: Text(
+                        _rateLabel(rate),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colors.inkMuted,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    activeTrackColor: colors.ink,
+                    inactiveTrackColor: colors.ink.withValues(alpha: .12),
+                    thumbColor: colors.ink,
+                    overlayColor: colors.ink.withValues(alpha: .08),
+                    activeTickMarkColor: colors.onInk.withValues(alpha: .4),
+                    inactiveTickMarkColor: colors.ink.withValues(alpha: .2),
+                    valueIndicatorColor: colors.ink,
+                    valueIndicatorTextStyle: TextStyle(
+                      color: colors.onInk,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    showValueIndicator: ShowValueIndicator.onlyForDiscrete,
+                  ),
+                  child: Slider(
+                    key: const Key('bots.sheet.speed'),
+                    min: .5,
+                    max: 2,
+                    divisions: 15,
+                    value: rate,
+                    label: _rateLabel(rate),
+                    semanticFormatterCallback: _rateLabel,
+                    onChanged: (value) {
+                      final rounded = (value * 10).round() / 10;
+                      if (rounded != _dragRate) DjlHaptics.selection();
+                      setState(() => _dragRate = rounded);
+                    },
+                    onChangeEnd: (value) async {
+                      await settings.setRate(value);
+                      if (mounted) setState(() => _dragRate = null);
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      BotSectionTitle(
+        l10n.botsRoutines,
+        trailing: IconButton(
+          key: const Key('bots.routines.new'),
+          tooltip: l10n.botsRoutineNew,
+          onPressed: () => BotRoutineForm.show(context, settings),
+          icon: Icon(DjlIcons.add, size: 22, color: colors.ink),
+        ),
+      ),
+      if (details.routines.isEmpty)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: DjlSpace.xs),
+          child: Text(
+            l10n.botsRoutinesEmpty(bot.name),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: colors.inkMuted,
+              height: 1.4,
+            ),
+          ),
+        )
+      else
+        for (final routine in details.routines)
+          Padding(
+            padding: const EdgeInsets.only(bottom: DjlSpace.sm),
+            child: BotRoutineCard(routine: routine, settings: settings),
+          ),
+    ];
+  }
+
+  static String _rateLabel(double rate) => '${rate.toStringAsFixed(1)}×';
+}
+
+class _QuickAction extends StatelessWidget {
+  const _QuickAction({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = DjlColors.of(context);
+    final enabled = onTap != null;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: enabled
+            ? () {
+                DjlHaptics.tap();
+                onTap!();
+              }
+            : null,
+        child: BotPressScale(
+          scale: .92,
+          haptic: false,
+          child: AnimatedOpacity(
+            opacity: enabled ? 1 : .4,
+            duration: DjlMotion.of(context),
+            child: SizedBox(
+              width: 76,
+              child: Column(
+                children: [
+                  Container(
+                    width: 56,
+                    height: 56,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: colors.surfaceRaised,
+                      shape: BoxShape.circle,
+                    ),
+                    child: AnimatedSwitcher(
+                      duration: DjlMotion.of(context),
+                      transitionBuilder: (child, animation) =>
+                          ScaleTransition(scale: animation, child: child),
+                      child: Icon(
+                        icon,
+                        key: ValueKey(icon),
+                        size: 22,
+                        color: colors.ink,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: colors.ink,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A labelled text field on a group row. It saves when the keyboard's done
+/// key is pressed or focus moves away.
+class _Field extends StatelessWidget {
+  const _Field({
+    required this.fieldKey,
+    required this.label,
+    required this.hint,
+    required this.controller,
+    required this.focus,
+    this.lines = 1,
+  });
+  final Key fieldKey;
+  final String label, hint;
+  final TextEditingController controller;
+  final FocusNode focus;
+  final int lines;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = DjlColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        DjlSpace.lg,
+        DjlSpace.md,
+        DjlSpace.lg,
+        DjlSpace.xs,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colors.inkMuted,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          TextField(
+            key: fieldKey,
+            controller: controller,
+            focusNode: focus,
+            minLines: 1,
+            maxLines: lines,
+            textInputAction: TextInputAction.done,
+            textCapitalization: TextCapitalization.sentences,
+            onSubmitted: (_) => focus.unfocus(),
+            style: theme.textTheme.bodyLarge?.copyWith(fontSize: 16),
+            decoration: InputDecoration(
+              hintText: hint,
+              isDense: true,
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              filled: false,
+              contentPadding: const EdgeInsets.symmetric(vertical: 8),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The bot's picture: a row of emoji and a row of colours.
+class _Look extends StatelessWidget {
+  const _Look({
+    required this.emoji,
+    required this.color,
+    required this.onEmoji,
+    required this.onColor,
+  });
+  final String emoji;
+  final String? color;
+  final ValueChanged<String> onEmoji, onColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final colors = DjlColors.of(context);
+    final theme = Theme.of(context);
+    final emojis = [
+      if (emoji.isNotEmpty && !botEmojiChoices.contains(emoji)) emoji,
+      ...botEmojiChoices,
+    ];
+    final current = color?.toUpperCase();
+    final swatches = [
+      if (current != null &&
+          BotAvatar.parse(current) != null &&
+          !botColorChoices.contains(current))
+        current,
+      ...botColorChoices,
+    ];
+    Widget label(String text) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: DjlSpace.lg),
+      child: Text(
+        text,
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: colors.inkMuted,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: DjlSpace.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          label(l10n.botsLook),
+          const SizedBox(height: DjlSpace.sm),
+          SizedBox(
+            height: 48,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: DjlSpace.md),
+              children: [
+                for (final choice in emojis)
+                  _Choice(
+                    key: Key('bots.sheet.emoji.$choice'),
+                    label: '${l10n.botsEmoji} $choice',
+                    selected: choice == emoji,
+                    onTap: () => onEmoji(choice),
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: choice == emoji
+                            ? colors.surfaceSunken
+                            : djlTileColor(context),
+                        border: Border.all(
+                          color: choice == emoji
+                              ? colors.ink
+                              : colors.ink.withValues(alpha: 0),
+                          width: 1.5,
+                        ),
+                      ),
+                      child: BotEmoji(choice, size: 24),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: DjlSpace.sm),
+          SizedBox(
+            height: 44,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: DjlSpace.md),
+              children: [
+                for (final swatch in swatches)
+                  _Choice(
+                    key: Key('bots.sheet.color.$swatch'),
+                    label: '${l10n.botsColor} $swatch',
+                    selected: swatch == current,
+                    onTap: () => onColor(swatch),
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: swatch == current
+                              ? colors.ink
+                              : colors.ink.withValues(alpha: 0),
+                          width: 2,
+                        ),
+                      ),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: BotAvatar.parse(swatch),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Choice extends StatelessWidget {
+  const _Choice({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    required this.child,
+  });
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    label: label,
+    excludeSemantics: true,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: selected
+          ? null
+          : () {
+              DjlHaptics.selection();
+              onTap();
+            },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        child: AnimatedScale(
+          scale: selected ? 1.06 : 1,
+          duration: DjlMotion.of(context),
+          curve: Curves.easeOutBack,
+          child: child,
+        ),
+      ),
+    ),
+  );
+}
+
+/// "✓ Saved", dropping in from the top and fading away.
+class _SavedToast extends StatelessWidget {
+  const _SavedToast({required this.animation});
+  final Animation<double> animation;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = DjlColors.of(context);
+    final still = botReduceMotion(context);
+    return AnimatedBuilder(
+      animation: animation,
+      builder: (context, child) {
+        final t = animation.value;
+        if (t == 0 || t == 1) return const SizedBox.shrink();
+        // In over the first 15%, out over the last 20%.
+        final opacity = t < .15 ? t / .15 : (t > .8 ? (1 - t) / .2 : 1.0);
+        return Opacity(
+          opacity: opacity,
+          child: Transform.translate(
+            offset: Offset(0, still ? 0 : -8 * (1 - opacity)),
+            child: child,
+          ),
+        );
+      },
+      child: Center(
+        child: Container(
+          key: const Key('bots.sheet.saved'),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: ShapeDecoration(
+            color: colors.ink,
+            shape: const StadiumBorder(),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(DjlIcons.check, size: 16, color: colors.onInk),
+              const SizedBox(width: 6),
+              Text(
+                context.l10n.botsSaved,
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: colors.onInk,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

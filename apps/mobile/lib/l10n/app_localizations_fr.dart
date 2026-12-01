@@ -5981,4 +5981,307 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get botsLoadFailed => 'Impossible de charger vos bots';
+
+  @override
+  String get botsChat => 'Discuter';
+
+  @override
+  String botsHiddenCount(int count) {
+    return 'Bots masqués · $count';
+  }
+
+  @override
+  String botsOpenSettings(String name) {
+    return 'Réglages de $name';
+  }
+
+  @override
+  String get botsPin => 'Épingler';
+
+  @override
+  String get botsUnpin => 'Désépingler';
+
+  @override
+  String get botsHide => 'Masquer';
+
+  @override
+  String get botsShow => 'Afficher dans la liste';
+
+  @override
+  String get botsProfile => 'Profil';
+
+  @override
+  String get botsName => 'Nom';
+
+  @override
+  String get botsNamePlaceholder => 'Donnez-lui un nom';
+
+  @override
+  String get botsWhatItDoes => 'Ce qu’il fait';
+
+  @override
+  String get botsWhatItDoesPlaceholder =>
+      'Une ligne, par exemple « Trouve et vérifie les faits pour vous »';
+
+  @override
+  String get botsLook => 'Apparence';
+
+  @override
+  String get botsEmoji => 'Emoji';
+
+  @override
+  String get botsColor => 'Couleur';
+
+  @override
+  String get botsPersonality => 'Personnalité';
+
+  @override
+  String botsPersonalityHint(String name) {
+    return 'Qui est $name, comment il parle et ce qu’il ne doit jamais faire.';
+  }
+
+  @override
+  String get botsPersonalityEmpty =>
+      'Pas encore de personnalité. Ouvrez pour en écrire une.';
+
+  @override
+  String get botsMemory => 'Mémoire';
+
+  @override
+  String botsMemoryHint(String name) {
+    return 'Ce que $name a appris sur vous. Il la complète lui-même.';
+  }
+
+  @override
+  String get botsMemoryEmpty => 'Rien d’appris pour l’instant.';
+
+  @override
+  String get botsTidy => 'Ranger la mémoire chaque nuit';
+
+  @override
+  String botsTidyHint(String name) {
+    return 'À 3:00, $name fusionne les doublons et retire les lignes périmées. Il n’ajoute jamais de nouveaux faits.';
+  }
+
+  @override
+  String get botsAi => 'IA';
+
+  @override
+  String get botsChangeAi => 'Changer d’IA';
+
+  @override
+  String get botsNoModel => 'Non défini';
+
+  @override
+  String get botsThinking => 'Réflexion';
+
+  @override
+  String get botsThinkingHint =>
+      'Plus de réflexion est plus lent, mais meilleur pour les problèmes difficiles.';
+
+  @override
+  String get botsBehavior => 'Comportement';
+
+  @override
+  String get botsAskBeforeActing => 'Demander avant d’agir';
+
+  @override
+  String botsAskBeforeActingHint(String name) {
+    return '$name vous demande avant de modifier des fichiers ou d’exécuter des commandes. S’applique aux nouveaux chats et à ses routines.';
+  }
+
+  @override
+  String get botsComputerUse => 'Utilisation de l’ordinateur';
+
+  @override
+  String botsComputerUseHint(String name) {
+    return 'Permet à $name de voir votre écran et d’utiliser les apps et sites web de cet ordinateur.';
+  }
+
+  @override
+  String get botsVoice => 'Voix';
+
+  @override
+  String get botsReadAloud => 'Lire les réponses à voix haute';
+
+  @override
+  String botsReadAloudHint(String name) {
+    return 'Votre ordinateur lit à voix haute les réponses de $name.';
+  }
+
+  @override
+  String get botsSpeed => 'Vitesse';
+
+  @override
+  String get botsRoutines => 'Routines';
+
+  @override
+  String botsRoutinesEmpty(String name) {
+    return '$name n’a pas encore de routine. Ajoutez-en une pour qu’il travaille selon un horaire.';
+  }
+
+  @override
+  String get botsRoutineNew => 'Nouvelle routine';
+
+  @override
+  String get botsRoutineScheduled => 'Planifiée';
+
+  @override
+  String get botsRoutinePaused => 'En pause';
+
+  @override
+  String get botsRoutineRunNow => 'Lancer maintenant';
+
+  @override
+  String get botsRoutineStarted => 'Lancée';
+
+  @override
+  String get botsRoutineDelete => 'Supprimer';
+
+  @override
+  String get botsRoutineDeleteTitle => 'Supprimer cette routine ?';
+
+  @override
+  String botsRoutineDeleteBody(String name) {
+    return 'Elle cesse de s’exécuter. Ce que $name a déjà publié reste dans sa discussion.';
+  }
+
+  @override
+  String botsRoutineToggle(String name) {
+    return '$name s’exécute selon l’horaire';
+  }
+
+  @override
+  String botsRoutineMore(String name) {
+    return 'Plus pour $name';
+  }
+
+  @override
+  String botsScheduleDaily(String time) {
+    return 'Chaque jour à $time';
+  }
+
+  @override
+  String botsScheduleWeekdays(String time) {
+    return 'En semaine à $time';
+  }
+
+  @override
+  String botsScheduleWeekly(String day, String time) {
+    return '$day à $time';
+  }
+
+  @override
+  String botsScheduleEvery(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Toutes les $count heures',
+      one: 'Toutes les heures',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String botsScheduleOnce(String date, String time) {
+    return '$date à $time';
+  }
+
+  @override
+  String botsRoutineWhat(String name) {
+    return 'Que doit faire $name ?';
+  }
+
+  @override
+  String get botsRoutinePlaceholder =>
+      'Vérifie l’actualité de nos concurrents et résume ce qui a changé';
+
+  @override
+  String botsRoutineHint(String name) {
+    return '$name s’en charge seul, à l’heure prévue, et publie le résultat dans sa discussion.';
+  }
+
+  @override
+  String get botsRoutineSchedule => 'Horaire';
+
+  @override
+  String get botsRoutineFrequency => 'Fréquence';
+
+  @override
+  String get botsRoutineOnce => 'Une fois';
+
+  @override
+  String get botsRoutineDaily => 'Chaque jour';
+
+  @override
+  String get botsRoutineWeekdays => 'En semaine';
+
+  @override
+  String get botsRoutineWeekly => 'Chaque semaine';
+
+  @override
+  String get botsRoutineEveryFew => 'Toutes les quelques heures';
+
+  @override
+  String get botsRoutineTime => 'Heure';
+
+  @override
+  String get botsRoutineDate => 'Date';
+
+  @override
+  String get botsRoutineDay => 'Jour';
+
+  @override
+  String get botsRoutineHours => 'Heures entre deux exécutions';
+
+  @override
+  String get botsRoutineFewerHours => 'Moins d’heures';
+
+  @override
+  String get botsRoutineMoreHours => 'Plus d’heures';
+
+  @override
+  String get botsRoutineClock =>
+      'Les heures suivent l’horloge de votre ordinateur.';
+
+  @override
+  String get botsRoutineCreate => 'Créer';
+
+  @override
+  String get botsRoutineCreateAnyway => 'Créer quand même';
+
+  @override
+  String get botsRoutinePastTime => 'Choisissez un moment dans le futur.';
+
+  @override
+  String get botsFullAccessTitle => 'Accès complet';
+
+  @override
+  String botsFullAccessBody(String name) {
+    return '$name agit sans demander : les exécutions planifiées peuvent apporter des modifications sans approbation à chaque étape.';
+  }
+
+  @override
+  String get botsSaved => 'Enregistré';
+
+  @override
+  String get botsSave => 'Enregistrer';
+
+  @override
+  String get botsMenuNewChatWith => 'Nouvelle conversation avec…';
+
+  @override
+  String get botsMenuShowHidden => 'Afficher les bots masqués';
+
+  @override
+  String get botsMenuHideHidden => 'Masquer les bots masqués';
+
+  @override
+  String get botsPickTitle => 'Commencer une conversation avec';
+
+  @override
+  String get botsClose => 'Fermer';
+
+  @override
+  String get botsTurnOn => 'Activer';
 }

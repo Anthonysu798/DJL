@@ -3062,5 +3062,235 @@
   "botsEmptyTitle": "No bots yet",
   "botsEmptyBody": "Create bots on your computer.",
   "botsConnectBody": "Your bots live on your computer. They appear here once it is connected.",
-  "botsLoadFailed": "Couldn't load your bots"
+  "botsLoadFailed": "Couldn't load your bots",
+  "botsChat": "Chat",
+  "botsHiddenCount": "Hidden bots · {count}",
+  "@botsHiddenCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "botsOpenSettings": "Settings for {name}",
+  "@botsOpenSettings": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsPin": "Pin",
+  "botsUnpin": "Unpin",
+  "botsHide": "Hide",
+  "botsShow": "Show in list",
+  "botsProfile": "Profile",
+  "botsName": "Name",
+  "botsNamePlaceholder": "Give it a name",
+  "botsWhatItDoes": "What it does",
+  "botsWhatItDoesPlaceholder": "One line, like “Finds and checks facts for you”",
+  "botsLook": "Look",
+  "botsEmoji": "Emoji",
+  "botsColor": "Color",
+  "botsPersonality": "Personality",
+  "botsPersonalityHint": "Who {name} is, how it talks, and what it must never do.",
+  "@botsPersonalityHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsPersonalityEmpty": "No personality yet. Open to write one.",
+  "botsMemory": "Memory",
+  "botsMemoryHint": "What {name} has learned about you. It adds to this itself.",
+  "@botsMemoryHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsMemoryEmpty": "Nothing learned yet.",
+  "botsTidy": "Tidy memory every night",
+  "botsTidyHint": "At 3:00 {name} merges duplicates and drops stale lines. It never adds new facts.",
+  "@botsTidyHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsAi": "AI",
+  "botsChangeAi": "Change AI",
+  "botsNoModel": "Not set",
+  "botsThinking": "Thinking",
+  "botsThinkingHint": "More thinking is slower but better for hard problems.",
+  "botsBehavior": "Behavior",
+  "botsAskBeforeActing": "Ask before acting",
+  "botsAskBeforeActingHint": "{name} asks you before it changes files or runs commands. Applies to new chats and to its routines.",
+  "@botsAskBeforeActingHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsComputerUse": "Computer use",
+  "botsComputerUseHint": "Lets {name} see your screen and use apps and websites on this computer.",
+  "@botsComputerUseHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsVoice": "Voice",
+  "botsReadAloud": "Read replies aloud",
+  "botsReadAloudHint": "Your computer reads {name}’s replies aloud.",
+  "@botsReadAloudHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsSpeed": "Speed",
+  "botsRoutines": "Routines",
+  "botsRoutinesEmpty": "{name} has no routines yet. Add one to have it work on a schedule.",
+  "@botsRoutinesEmpty": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsRoutineNew": "New routine",
+  "botsRoutineScheduled": "Scheduled",
+  "botsRoutinePaused": "Paused",
+  "botsRoutineRunNow": "Run now",
+  "botsRoutineStarted": "Started",
+  "botsRoutineDelete": "Delete",
+  "botsRoutineDeleteTitle": "Delete this routine?",
+  "botsRoutineDeleteBody": "It stops running. What {name} already posted stays in its chat.",
+  "@botsRoutineDeleteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsRoutineToggle": "{name} runs on schedule",
+  "@botsRoutineToggle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsRoutineMore": "More for {name}",
+  "@botsRoutineMore": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsScheduleDaily": "Daily at {time}",
+  "@botsScheduleDaily": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "botsScheduleWeekdays": "Weekdays at {time}",
+  "@botsScheduleWeekdays": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "botsScheduleWeekly": "{day} at {time}",
+  "@botsScheduleWeekly": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "botsScheduleEvery": "{count, plural, =1{Every hour} other{Every {count} hours}}",
+  "@botsScheduleEvery": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "botsScheduleOnce": "{date} at {time}",
+  "@botsScheduleOnce": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "botsRoutineWhat": "What should {name} do?",
+  "@botsRoutineWhat": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsRoutinePlaceholder": "Check the news about our competitors and summarize what changed",
+  "botsRoutineHint": "{name} does this on its own, on schedule, and posts the result in its chat.",
+  "@botsRoutineHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsRoutineSchedule": "Schedule",
+  "botsRoutineFrequency": "Frequency",
+  "botsRoutineOnce": "Once",
+  "botsRoutineDaily": "Daily",
+  "botsRoutineWeekdays": "Weekdays",
+  "botsRoutineWeekly": "Weekly",
+  "botsRoutineEveryFew": "Every few hours",
+  "botsRoutineTime": "Time",
+  "botsRoutineDate": "Date",
+  "botsRoutineDay": "Day",
+  "botsRoutineHours": "Hours between runs",
+  "botsRoutineFewerHours": "Fewer hours",
+  "botsRoutineMoreHours": "More hours",
+  "botsRoutineClock": "Times follow your computer’s clock.",
+  "botsRoutineCreate": "Create",
+  "botsRoutineCreateAnyway": "Create anyway",
+  "botsRoutinePastTime": "Pick a time in the future.",
+  "botsFullAccessTitle": "Full access",
+  "botsFullAccessBody": "{name} acts without asking, so scheduled runs can make changes without per-step approval.",
+  "@botsFullAccessBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsSaved": "Saved",
+  "botsSave": "Save",
+  "botsMenuNewChatWith": "New chat with…",
+  "botsMenuShowHidden": "Show hidden bots",
+  "botsMenuHideHidden": "Hide hidden bots",
+  "botsPickTitle": "Start a chat with",
+  "botsClose": "Close",
+  "botsTurnOn": "Turn on"
 }

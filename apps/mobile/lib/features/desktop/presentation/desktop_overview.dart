@@ -260,31 +260,58 @@ class _DesktopOverviewState extends State<DesktopOverview> {
     final box = anchor.findRenderObject()! as RenderBox;
     final rect = box.localToGlobal(Offset.zero) & box.size;
     final ready = desktop.runtimeReady;
+    final bots = _tab == _HomeTab.bots ? widget.bots : null;
+    final hiddenBots = bots?.bots.any((bot) => bot.hidden) ?? false;
     final action = await showDjlGlassMenu<String>(
       context,
       anchor: rect,
       label: context.l10n.chatUiMoreActions,
       sections: [
-        [
-          DjlMenuItem(
-            'chat',
-            context.l10n.chatUiMenuNewChat,
-            DjlIcons.compose,
-            enabled: ready,
-          ),
-          DjlMenuItem(
-            'quick-chat',
-            context.l10n.chatUiMenuQuickChat,
-            DjlIcons.quick,
-            enabled: ready,
-          ),
-          DjlMenuItem(
-            'project',
-            context.l10n.chatUiMenuNewProject,
-            DjlIcons.folderAdd,
-            enabled: ready,
-          ),
-        ],
+        // The Bots tab shows bot items; chats-only items stay on Chats.
+        if (bots != null)
+          [
+            DjlMenuItem(
+              'bot-chat',
+              context.l10n.botsMenuNewChatWith,
+              DjlIcons.compose,
+              enabled: bots.available && bots.bots.isNotEmpty,
+            ),
+            if (hiddenBots)
+              DjlMenuItem(
+                'bot-hidden',
+                bots.showHidden
+                    ? context.l10n.botsMenuHideHidden
+                    : context.l10n.botsMenuShowHidden,
+                bots.showHidden ? DjlIcons.hidden : DjlIcons.visible,
+              ),
+            DjlMenuItem(
+              'bot-refresh',
+              context.l10n.chatUiMenuRefresh,
+              DjlIcons.refresh,
+              enabled: bots.available,
+            ),
+          ]
+        else
+          [
+            DjlMenuItem(
+              'chat',
+              context.l10n.chatUiMenuNewChat,
+              DjlIcons.compose,
+              enabled: ready,
+            ),
+            DjlMenuItem(
+              'quick-chat',
+              context.l10n.chatUiMenuQuickChat,
+              DjlIcons.quick,
+              enabled: ready,
+            ),
+            DjlMenuItem(
+              'project',
+              context.l10n.chatUiMenuNewProject,
+              DjlIcons.folderAdd,
+              enabled: ready,
+            ),
+          ],
         [
           DjlMenuItem(
             'connections',
@@ -304,21 +331,24 @@ class _DesktopOverviewState extends State<DesktopOverview> {
               DjlIcons.laptop,
             ),
         ],
-        [
-          DjlMenuItem(
-            'archive',
-            desktop.threadList.showArchived
-                ? context.l10n.chatUiMenuActiveChats
-                : context.l10n.chatUiArchivedChats,
-            desktop.threadList.showArchived ? DjlIcons.chats : DjlIcons.archive,
-          ),
-          DjlMenuItem(
-            'refresh',
-            context.l10n.chatUiMenuRefresh,
-            DjlIcons.refresh,
-            enabled: desktop.connected,
-          ),
-        ],
+        if (bots == null)
+          [
+            DjlMenuItem(
+              'archive',
+              desktop.threadList.showArchived
+                  ? context.l10n.chatUiMenuActiveChats
+                  : context.l10n.chatUiArchivedChats,
+              desktop.threadList.showArchived
+                  ? DjlIcons.chats
+                  : DjlIcons.archive,
+            ),
+            DjlMenuItem(
+              'refresh',
+              context.l10n.chatUiMenuRefresh,
+              DjlIcons.refresh,
+              enabled: desktop.connected,
+            ),
+          ],
         if (desktop.connected)
           [
             DjlMenuItem(
@@ -354,8 +384,16 @@ class _DesktopOverviewState extends State<DesktopOverview> {
         desktop.threadList.filter(archived: !desktop.threadList.showArchived);
       case 'refresh':
         desktop.refreshThreads();
+      case 'bot-chat':
+        await BotsList.startChatWith(context, bots!, _openBotChat);
+      case 'bot-hidden':
+        bots!.toggleHidden();
+      case 'bot-refresh':
+        await bots!.refresh();
     }
   }
+
+  Future<void> _openBotChat(String threadId) => widget.onChat({'id': threadId});
 
   String get _statusLabel {
     if (desktop.connected) {
@@ -1443,8 +1481,7 @@ class _DesktopOverviewState extends State<DesktopOverview> {
                               Expanded(
                                 child: BotsList(
                                   controller: widget.bots!,
-                                  onOpen: (threadId) =>
-                                      widget.onChat({'id': threadId}),
+                                  onOpen: _openBotChat,
                                 ),
                               )
                             else

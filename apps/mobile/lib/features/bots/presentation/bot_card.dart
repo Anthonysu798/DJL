@@ -1,0 +1,362 @@
+import 'package:flutter/material.dart';
+import '../../../core/design/djl_icons.dart';
+import '../../../core/design/djl_tokens.dart';
+import '../../../l10n/l10n.dart';
+import '../data/bots_repository.dart';
+import 'bot_avatar.dart';
+import 'bot_motion.dart';
+
+/// What a bot is doing, in words; null when it is idle.
+String? botStatusLabel(BuildContext context, BotStatus status) {
+  final l10n = context.l10n;
+  return switch (status) {
+    BotStatus.working => l10n.botsWorking,
+    BotStatus.waiting => l10n.botsNeedsAnswer,
+    BotStatus.failed => l10n.botsFailed,
+    BotStatus.done => l10n.botsDone,
+    BotStatus.idle => null,
+  };
+}
+
+/// A bot as a tall companion card: its colour as a gradient, its emoji large
+/// on a soft glow, its name and what it does, and a Chat pill and a New chat
+/// button at the bottom.
+class BotCard extends StatelessWidget {
+  const BotCard({
+    super.key,
+    required this.bot,
+    required this.status,
+    required this.onChat,
+    required this.onNewChat,
+    required this.onSettings,
+  });
+  final Bot bot;
+  final BotStatus status;
+  final VoidCallback onChat, onNewChat, onSettings;
+
+  // The card is drawn in white on the bot's colour in either theme.
+  static const _onCard = Colors.white;
+  static final _glass = Colors.black.withValues(alpha: .26);
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final gradient = botGradient(context, bot.color);
+    final label = botStatusLabel(context, status);
+    final card = DecoratedBox(
+      decoration: ShapeDecoration(
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(DjlRadius.lg),
+        ),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: gradient,
+        ),
+      ),
+      child: Stack(
+        children: [
+          // The illustration: a soft light behind the emoji.
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: const Alignment(0, -.38),
+                    radius: .62,
+                    colors: [
+                      _onCard.withValues(alpha: .34),
+                      _onCard.withValues(alpha: 0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              DjlSpace.md,
+              DjlSpace.xs,
+              DjlSpace.xs,
+              DjlSpace.sm,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  height: 44,
+                  child: Row(
+                    children: [
+                      if (bot.pinned)
+                        Semantics(
+                          label: l10n.botsPinned,
+                          child: _Disc(
+                            color: _glass,
+                            size: 28,
+                            child: const Icon(
+                              DjlIcons.pinFill,
+                              size: 14,
+                              color: _onCard,
+                            ),
+                          ),
+                        ),
+                      const Spacer(),
+                      _IconTap(
+                        key: Key('bots.more.${bot.id}'),
+                        label: l10n.botsOpenSettings(bot.name),
+                        onTap: onSettings,
+                        child: _Disc(
+                          color: _glass,
+                          size: 32,
+                          child: const Icon(
+                            DjlIcons.more,
+                            size: 20,
+                            color: _onCard,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Flexible(
+                        child: BotLoop(
+                          active: status == BotStatus.working,
+                          child: bot.emoji.isEmpty
+                              ? const Icon(
+                                  DjlIcons.bot,
+                                  size: 56,
+                                  color: _onCard,
+                                )
+                              : ExcludeSemantics(
+                                  child: BotEmoji(bot.emoji, size: 64),
+                                ),
+                        ),
+                      ),
+                      if (label != null) ...[
+                        const SizedBox(height: DjlSpace.sm),
+                        BotStatusChip(
+                          key: Key('bots.status.${bot.id}'),
+                          label: label,
+                          live: status == BotStatus.working,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                Text(
+                  bot.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: _onCard,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                    height: 1.2,
+                    letterSpacing: -.2,
+                  ),
+                ),
+                if (bot.description.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    bot.description,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: _onCard.withValues(alpha: .75),
+                      fontSize: 13,
+                      height: 1.3,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: DjlSpace.xs),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _IconTap(
+                        label: l10n.botsChat,
+                        onTap: onChat,
+                        child: Container(
+                          height: 36,
+                          decoration: ShapeDecoration(
+                            color: _glass,
+                            shape: const StadiumBorder(),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(
+                                DjlIcons.chatFill,
+                                size: 16,
+                                color: _onCard,
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  l10n.botsChat,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.labelLarge?.copyWith(
+                                    color: _onCard,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: DjlSpace.sm),
+                    _IconTap(
+                      key: Key('bots.newChat.${bot.id}'),
+                      label: l10n.chatUiNewChat,
+                      onTap: onNewChat,
+                      child: _Disc(
+                        color: _onCard,
+                        size: 36,
+                        child: Icon(
+                          DjlIcons.add,
+                          size: 20,
+                          color: gradient.last,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    return Semantics(
+      container: true,
+      label: [bot.name, ?label].join(', '),
+      child: BotPressScale(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onChat,
+          onLongPress: onSettings,
+          child: card,
+        ),
+      ),
+    );
+  }
+}
+
+/// A small pill that says what the bot is doing, with a dot that pulses
+/// while it works.
+class BotStatusChip extends StatelessWidget {
+  const BotStatusChip({
+    super.key,
+    required this.label,
+    required this.live,
+    this.onCard = true,
+  });
+  final String label;
+  final bool live;
+
+  /// Drawn in white on a bot card; in ink on the page otherwise.
+  final bool onCard;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = DjlColors.of(context);
+    final ink = onCard ? Colors.white : colors.ink;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: ShapeDecoration(
+        color: onCard
+            ? Colors.black.withValues(alpha: .26)
+            : colors.surfaceRaised,
+        shape: const StadiumBorder(),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          BotLoop(
+            active: live,
+            pulse: true,
+            child: Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(color: ink, shape: BoxShape.circle),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: ink,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Disc extends StatelessWidget {
+  const _Disc({required this.color, required this.size, required this.child});
+  final Color color;
+  final double size;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+    child: child,
+  );
+}
+
+/// A button inside the card with at least a 44 pt target.
+class _IconTap extends StatelessWidget {
+  const _IconTap({
+    super.key,
+    required this.label,
+    required this.onTap,
+    required this.child,
+  });
+  final String label;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: label,
+    excludeSemantics: true,
+    child: Tooltip(
+      message: label,
+      excludeFromSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        // At least a 44 pt target around a smaller drawn button.
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+          child: Align(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: BotPressScale(scale: .9, haptic: false, child: child),
+          ),
+        ),
+      ),
+    ),
+  );
+}

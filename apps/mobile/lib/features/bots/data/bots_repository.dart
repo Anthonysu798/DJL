@@ -42,6 +42,25 @@ class Bot {
     hidden: json['hidden'] == true,
   );
 
+  Bot copyWith({
+    String? name,
+    String? description,
+    String? emoji,
+    String? color,
+    bool? pinned,
+    bool? hidden,
+  }) => Bot(
+    id: id,
+    name: name ?? this.name,
+    description: description ?? this.description,
+    emoji: emoji ?? this.emoji,
+    color: color ?? this.color,
+    latestThreadId: latestThreadId,
+    status: status,
+    pinned: pinned ?? this.pinned,
+    hidden: hidden ?? this.hidden,
+  );
+
   final String id, name, description, emoji;
 
   /// A `#rrggbb` colour for the avatar tile, when the bot has one.
@@ -57,6 +76,13 @@ class Bot {
 abstract interface class BotsLink implements Listenable {
   /// The computer's DJL serves bots to the phone.
   bool get supported;
+
+  /// The computer's DJL lets the phone change a bot's settings
+  /// (`djl/bots/get`, `update`, routines).
+  bool get settingsSupported;
+
+  /// The computer's model catalog (`model/list`), for the bot's AI picker.
+  List<RemoteJson> get models;
 
   /// Connected to a computer that serves bots.
   bool get online;
@@ -79,6 +105,10 @@ class DesktopBotsLink implements BotsLink {
   final DesktopController desktop;
   @override
   bool get supported => desktop.supportsBots;
+  @override
+  bool get settingsSupported => desktop.supportsBotSettings;
+  @override
+  List<RemoteJson> get models => desktop.models;
   @override
   bool get online => desktop.state == 'connected' && desktop.supportsBots;
   @override
@@ -125,4 +155,284 @@ class BotsRepository {
     final result = await link.request('djl/bots/newChat', {'botId': botId});
     return result['threadId'] as String;
   }
+
+  /// Everything the bot sheet shows.
+  Future<BotDetails> get(String botId) async =>
+      BotDetails.fromJson(await link.request('djl/bots/get', {'botId': botId}));
+
+  /// Changes the given fields and returns the bot as the computer saved it.
+  Future<BotDetails> update(BotDetails current, RemoteJson changes) async {
+    final result = await link.request('djl/bots/update', {
+      'botId': current.bot.id,
+      ...changes,
+    });
+    final row = result['bot'];
+    return row is Map
+        ? current.withRow(Map<String, dynamic>.from(row))
+        : current;
+  }
+
+  Future<void> writeMemory(String botId, String memory) =>
+      link.request('djl/bots/memory/write', {'botId': botId, 'memory': memory});
+
+  /// The computer's time zone is used: the phone has no IANA zone name.
+  Future<BotRoutine> createRoutine(
+    String botId, {
+    required String instruction,
+    required RoutineWhen when,
+    required bool confirmFullAccess,
+  }) async {
+    final result = await link.request('djl/bots/routines/create', {
+      'botId': botId,
+      'instruction': instruction,
+      'when': when.toJson(),
+      'confirmFullAccess': confirmFullAccess,
+    });
+    return BotRoutine.fromJson(
+      Map<String, dynamic>.from(result['routine'] as Map),
+    );
+  }
+
+  Future<void> setRoutineEnabled(String routineId, bool enabled) =>
+      link.request('djl/bots/routines/update', {
+        'routineId': routineId,
+        'enabled': enabled,
+      });
+
+  Future<void> runRoutineNow(String routineId) =>
+      link.request('djl/bots/routines/runNow', {'routineId': routineId});
+
+  Future<void> deleteRoutine(String routineId) =>
+      link.request('djl/bots/routines/delete', {'routineId': routineId});
+
+  /// Turns the nightly memory tidy-up on or off.
+  Future<void> setTidy(
+    String botId, {
+    required bool enabled,
+    required bool confirmFullAccess,
+  }) => link.request('djl/bots/tidy', {
+    'botId': botId,
+    'enabled': enabled,
+    'confirmFullAccess': confirmFullAccess,
+  });
+}
+
+/// The bot's AI: a provider and model from the computer's catalog, with the
+/// thinking effort when the model has one.
+class BotModel {
+  const BotModel({required this.provider, required this.model, this.effort});
+  static BotModel? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final provider = json['provider'], model = json['model'];
+    if (provider is! String || model is! String) return null;
+    return BotModel(
+      provider: provider,
+      model: model,
+      effort: json['effort'] as String?,
+    );
+  }
+
+  final String provider, model;
+  final String? effort;
+  RemoteJson toJson() => {
+    'provider': provider,
+    'model': model,
+    if (effort != null) 'effort': effort,
+  };
+
+  /// The catalog row for this model, when the computer still lists it.
+  RemoteJson? find(List<RemoteJson> models) => models
+      .where((m) => m['djlProvider'] == provider && m['model'] == model)
+      .firstOrNull;
+
+  @override
+  bool operator ==(Object other) =>
+      other is BotModel &&
+      other.provider == provider &&
+      other.model == model &&
+      other.effort == effort;
+  @override
+  int get hashCode => Object.hash(provider, model, effort);
+}
+
+/// When a routine runs, as the New routine form picks it (the web's
+/// `RoutineWhen`).
+sealed class RoutineWhen {
+  const RoutineWhen();
+  RemoteJson toJson();
+}
+
+/// Every day, or Monday to Friday, at [time] ("HH:MM").
+class RoutineAtTime extends RoutineWhen {
+  const RoutineAtTime({required this.time, this.weekdays = false});
+  final String time;
+  final bool weekdays;
+  @override
+  RemoteJson toJson() => {
+    'kind': weekdays ? 'weekdays' : 'daily',
+    'time': time,
+  };
+}
+
+/// Every week on [day] (0 is Sunday) at [time].
+class RoutineWeekly extends RoutineWhen {
+  const RoutineWeekly({required this.day, required this.time});
+  final int day;
+  final String time;
+  @override
+  RemoteJson toJson() => {'kind': 'weekly', 'day': day, 'time': time};
+}
+
+/// Every [hours] hours.
+class RoutineEvery extends RoutineWhen {
+  const RoutineEvery(this.hours);
+  final int hours;
+  @override
+  RemoteJson toJson() => {'kind': 'every', 'hours': hours};
+}
+
+/// Once, at [at].
+class RoutineOnce extends RoutineWhen {
+  const RoutineOnce(this.at);
+  final DateTime at;
+  @override
+  RemoteJson toJson() => {'kind': 'once', 'at': at.toUtc().toIso8601String()};
+}
+
+/// One of the bot's routines: an automation in its project.
+class BotRoutine {
+  const BotRoutine({
+    required this.id,
+    required this.name,
+    required this.prompt,
+    required this.schedule,
+    required this.enabled,
+    this.nextRunAt,
+  });
+  factory BotRoutine.fromJson(RemoteJson json) => BotRoutine(
+    id: json['id'] as String,
+    name: json['name'] as String? ?? '',
+    prompt: json['prompt'] as String? ?? '',
+    schedule: json['schedule'] is Map
+        ? Map<String, dynamic>.from(json['schedule'] as Map)
+        : const {},
+    enabled: json['enabled'] != false,
+    nextRunAt: DateTime.tryParse(json['nextRunAt'] as String? ?? '')?.toLocal(),
+  );
+
+  final String id, name, prompt;
+
+  /// The stored automation schedule: `daily`/`weekdays` (`timeOfDay`),
+  /// `weekly` (`dayOfWeek`, `timeOfDay`), `interval` (`everySeconds`) or
+  /// `once` (`runAt`).
+  final RemoteJson schedule;
+  final bool enabled;
+  final DateTime? nextRunAt;
+
+  BotRoutine copyWith({bool? enabled}) => BotRoutine(
+    id: id,
+    name: name,
+    prompt: prompt,
+    schedule: schedule,
+    enabled: enabled ?? this.enabled,
+    nextRunAt: nextRunAt,
+  );
+}
+
+/// A bot as its sheet shows it: the list row plus every setting, its soul,
+/// memory and routines (`djl/bots/get`).
+class BotDetails {
+  const BotDetails({
+    required this.bot,
+    required this.permission,
+    required this.computerUse,
+    required this.autoRead,
+    required this.rate,
+    required this.model,
+    required this.soul,
+    required this.memory,
+    required this.tidy,
+    required this.routines,
+  });
+
+  factory BotDetails.fromJson(RemoteJson json) => BotDetails._row(
+    Map<String, dynamic>.from(json['bot'] as Map),
+    soul: json['soul'] as String? ?? '',
+    memory: json['memory'] as String? ?? '',
+    tidy: json['tidy'] == true,
+    routines: [
+      for (final row in json['routines'] as List? ?? const [])
+        BotRoutine.fromJson(Map<String, dynamic>.from(row as Map)),
+    ],
+  );
+
+  /// The settings of a `bot` row from `get` or `update`.
+  factory BotDetails._row(
+    RemoteJson row, {
+    required String soul,
+    required String memory,
+    required bool tidy,
+    required List<BotRoutine> routines,
+  }) {
+    final voice = row['voice'] is Map ? row['voice'] as Map : const {};
+    return BotDetails(
+      bot: Bot.fromJson(row),
+      permission: row['permission'] == 'auto' ? 'auto' : 'ask',
+      computerUse: row['computerUse'] == true,
+      autoRead: voice['autoRead'] == true,
+      rate: ((voice['rate'] as num?)?.toDouble() ?? 1).clamp(.5, 2),
+      model: BotModel.fromJson(row['model']),
+      soul: soul,
+      memory: memory,
+      tidy: tidy,
+      routines: routines,
+    );
+  }
+
+  final Bot bot;
+
+  /// "ask" (asks before acting) or "auto" (acts on its own).
+  final String permission;
+  final bool computerUse, autoRead, tidy;
+
+  /// Speaking speed, 0.5 to 2.
+  final double rate;
+  final BotModel? model;
+  final String soul, memory;
+  final List<BotRoutine> routines;
+
+  bool get asks => permission != 'auto';
+
+  /// This bot with the settings of a fresh `bot` row from `update`.
+  BotDetails withRow(RemoteJson row) => BotDetails._row(
+    row,
+    soul: soul,
+    memory: memory,
+    tidy: tidy,
+    routines: routines,
+  );
+
+  BotDetails copyWith({
+    Bot? bot,
+    String? permission,
+    bool? computerUse,
+    bool? autoRead,
+    double? rate,
+    BotModel? Function()? model,
+    String? soul,
+    String? memory,
+    bool? tidy,
+    List<BotRoutine>? routines,
+  }) => BotDetails(
+    bot: bot ?? this.bot,
+    permission: permission ?? this.permission,
+    computerUse: computerUse ?? this.computerUse,
+    autoRead: autoRead ?? this.autoRead,
+    rate: rate ?? this.rate,
+    model: model == null ? this.model : model(),
+    soul: soul ?? this.soul,
+    memory: memory ?? this.memory,
+    tidy: tidy ?? this.tidy,
+    routines: routines ?? this.routines,
+  );
 }

@@ -5586,4 +5586,301 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get botsLoadFailed => 'ボットを読み込めませんでした';
+
+  @override
+  String get botsChat => 'チャット';
+
+  @override
+  String botsHiddenCount(int count) {
+    return '非表示のボット · $count';
+  }
+
+  @override
+  String botsOpenSettings(String name) {
+    return '$name の設定';
+  }
+
+  @override
+  String get botsPin => 'ピン留め';
+
+  @override
+  String get botsUnpin => 'ピン留めを外す';
+
+  @override
+  String get botsHide => '非表示';
+
+  @override
+  String get botsShow => 'リストに表示';
+
+  @override
+  String get botsProfile => 'プロフィール';
+
+  @override
+  String get botsName => '名前';
+
+  @override
+  String get botsNamePlaceholder => '名前をつけてください';
+
+  @override
+  String get botsWhatItDoes => 'できること';
+
+  @override
+  String get botsWhatItDoesPlaceholder => '1 行で。例:「事実を調べて確認します」';
+
+  @override
+  String get botsLook => '見た目';
+
+  @override
+  String get botsEmoji => '絵文字';
+
+  @override
+  String get botsColor => '色';
+
+  @override
+  String get botsPersonality => '性格';
+
+  @override
+  String botsPersonalityHint(String name) {
+    return '$name がどんな存在で、どう話し、何を決してしてはいけないか。';
+  }
+
+  @override
+  String get botsPersonalityEmpty => '性格はまだありません。開いて書きましょう。';
+
+  @override
+  String get botsMemory => 'メモリー';
+
+  @override
+  String botsMemoryHint(String name) {
+    return '$name があなたについて覚えたこと。自分で追記していきます。';
+  }
+
+  @override
+  String get botsMemoryEmpty => 'まだ何も覚えていません。';
+
+  @override
+  String get botsTidy => '毎晩メモリーを整理';
+
+  @override
+  String botsTidyHint(String name) {
+    return '3:00 に $name が重複をまとめ、古い行を削除します。新しい事実は追加しません。';
+  }
+
+  @override
+  String get botsAi => 'AI モデル';
+
+  @override
+  String get botsChangeAi => 'AI を変更';
+
+  @override
+  String get botsNoModel => '未設定';
+
+  @override
+  String get botsThinking => '思考レベル';
+
+  @override
+  String get botsThinkingHint => '思考を増やすと遅くなりますが、難しい問題に強くなります。';
+
+  @override
+  String get botsBehavior => '動作';
+
+  @override
+  String get botsAskBeforeActing => '実行前に確認する';
+
+  @override
+  String botsAskBeforeActingHint(String name) {
+    return '$name はファイルの変更やコマンドの実行前に確認します。新しいチャットとそのルーティンに適用されます。';
+  }
+
+  @override
+  String get botsComputerUse => 'コンピューター操作';
+
+  @override
+  String botsComputerUseHint(String name) {
+    return '$name が画面を見て、このコンピューターのアプリやウェブサイトを使えるようにします。';
+  }
+
+  @override
+  String get botsVoice => '音声';
+
+  @override
+  String get botsReadAloud => '返信を読み上げる';
+
+  @override
+  String botsReadAloudHint(String name) {
+    return '$name の返信をコンピューターが読み上げます。';
+  }
+
+  @override
+  String get botsSpeed => '速度';
+
+  @override
+  String get botsRoutines => 'ルーティン';
+
+  @override
+  String botsRoutinesEmpty(String name) {
+    return '$name にはまだルーティンがありません。追加すると決まった時間に動きます。';
+  }
+
+  @override
+  String get botsRoutineNew => '新しいルーティン';
+
+  @override
+  String get botsRoutineScheduled => '予定あり';
+
+  @override
+  String get botsRoutinePaused => '一時停止中';
+
+  @override
+  String get botsRoutineRunNow => '今すぐ実行';
+
+  @override
+  String get botsRoutineStarted => '開始しました';
+
+  @override
+  String get botsRoutineDelete => '削除';
+
+  @override
+  String get botsRoutineDeleteTitle => 'このルーティンを削除しますか?';
+
+  @override
+  String botsRoutineDeleteBody(String name) {
+    return '実行は止まります。$name がすでに投稿した内容はチャットに残ります。';
+  }
+
+  @override
+  String botsRoutineToggle(String name) {
+    return '$name を予定どおり実行';
+  }
+
+  @override
+  String botsRoutineMore(String name) {
+    return '$name のその他';
+  }
+
+  @override
+  String botsScheduleDaily(String time) {
+    return '毎日 $time';
+  }
+
+  @override
+  String botsScheduleWeekdays(String time) {
+    return '平日 $time';
+  }
+
+  @override
+  String botsScheduleWeekly(String day, String time) {
+    return '$day $time';
+  }
+
+  @override
+  String botsScheduleEvery(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 時間ごと',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String botsScheduleOnce(String date, String time) {
+    return '$date $time';
+  }
+
+  @override
+  String botsRoutineWhat(String name) {
+    return '$name に何をさせますか?';
+  }
+
+  @override
+  String get botsRoutinePlaceholder => '競合他社のニュースを確認して、変わった点をまとめて';
+
+  @override
+  String botsRoutineHint(String name) {
+    return '$name が予定どおり自分で実行し、結果をチャットに投稿します。';
+  }
+
+  @override
+  String get botsRoutineSchedule => 'スケジュール';
+
+  @override
+  String get botsRoutineFrequency => '頻度';
+
+  @override
+  String get botsRoutineOnce => '1回だけ';
+
+  @override
+  String get botsRoutineDaily => '毎日';
+
+  @override
+  String get botsRoutineWeekdays => '平日';
+
+  @override
+  String get botsRoutineWeekly => '毎週';
+
+  @override
+  String get botsRoutineEveryFew => '数時間ごと';
+
+  @override
+  String get botsRoutineTime => '時刻';
+
+  @override
+  String get botsRoutineDate => '日付';
+
+  @override
+  String get botsRoutineDay => '曜日';
+
+  @override
+  String get botsRoutineHours => '実行の間隔(時間)';
+
+  @override
+  String get botsRoutineFewerHours => '間隔を短く';
+
+  @override
+  String get botsRoutineMoreHours => '間隔を長く';
+
+  @override
+  String get botsRoutineClock => '時刻はコンピューターの時計に合わせます。';
+
+  @override
+  String get botsRoutineCreate => '作成';
+
+  @override
+  String get botsRoutineCreateAnyway => 'このまま作成';
+
+  @override
+  String get botsRoutinePastTime => '未来の日時を選んでください。';
+
+  @override
+  String get botsFullAccessTitle => 'フルアクセス';
+
+  @override
+  String botsFullAccessBody(String name) {
+    return '$name は確認せずに実行するため、スケジュール実行は各手順の承認なしで変更できます。';
+  }
+
+  @override
+  String get botsSaved => '保存しました';
+
+  @override
+  String get botsSave => '保存';
+
+  @override
+  String get botsMenuNewChatWith => '新しいチャットの相手…';
+
+  @override
+  String get botsMenuShowHidden => '非表示のボットを表示';
+
+  @override
+  String get botsMenuHideHidden => '非表示のボットをたたむ';
+
+  @override
+  String get botsPickTitle => 'チャットを始める相手';
+
+  @override
+  String get botsClose => '閉じる';
+
+  @override
+  String get botsTurnOn => 'オンにする';
 }

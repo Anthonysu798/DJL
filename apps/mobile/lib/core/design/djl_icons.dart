@@ -30,6 +30,7 @@ abstract final class DjlIcons {
 
   // Actions
   static const IconData add = PhosphorIconsLight.plus;
+  static const IconData minus = PhosphorIconsLight.minus;
   static const IconData check = PhosphorIconsLight.check;
   static const IconData checkCircle = PhosphorIconsLight.checkCircle;
   static const IconData checkCircleFill = PhosphorIconsFill.checkCircle;
@@ -42,6 +43,7 @@ abstract final class DjlIcons {
   static const IconData delete = PhosphorIconsLight.trash;
   static const IconData archive = PhosphorIconsLight.archive;
   static const IconData pin = PhosphorIconsLight.pushPin;
+  static const IconData pinFill = PhosphorIconsFill.pushPin;
   static const IconData unpin = PhosphorIconsLight.pushPinSlash;
   static const IconData share = PhosphorIconsLight.export;
   static const IconData upload = PhosphorIconsLight.uploadSimple;
@@ -64,17 +66,21 @@ abstract final class DjlIcons {
   static const IconData mic = PhosphorIconsLight.microphone;
   static const IconData micActive = PhosphorIconsFill.microphone;
   static const IconData speaker = PhosphorIconsLight.speakerHigh;
+  static const IconData personality = PhosphorIconsLight.sparkle;
+  static const IconData memory = PhosphorIconsLight.brain;
   static const IconData keyboard = PhosphorIconsLight.keyboard;
 
   // Conversation
   static const IconData chat = PhosphorIconsLight.chatCircle;
+  static const IconData chatFill = PhosphorIconsFill.chatCircle;
   static const IconData chatText = PhosphorIconsLight.chatText;
   static const IconData chats = PhosphorIconsLight.chats;
   static const IconData chatsFill = PhosphorIconsFill.chats;
   static const IconData group = PhosphorIconsLight.usersThree;
   static const IconData groupFill = PhosphorIconsFill.usersThree;
-  static const IconData bot = PhosphorIconsLight.robot;
-  static const IconData botFill = PhosphorIconsFill.robot;
+  // A square glyph, so the Bots tab sits even with its neighbours.
+  static const IconData bot = PhosphorIconsLight.headCircuit;
+  static const IconData botFill = PhosphorIconsFill.headCircuit;
   static const IconData mention = PhosphorIconsLight.at;
   static const IconData send = PhosphorIconsBold.arrowUp;
   static const IconData feedback = PhosphorIconsLight.chatCircleDots;
@@ -93,6 +99,7 @@ abstract final class DjlIcons {
   static const IconData lock = PhosphorIconsLight.lock;
   static const IconData shieldCheck = PhosphorIconsLight.shieldCheck;
   static const IconData hand = PhosphorIconsLight.hand;
+  static const IconData visible = PhosphorIconsLight.eye;
   static const IconData hidden = PhosphorIconsLight.eyeSlash;
   static const IconData hiddenFill = PhosphorIconsFill.eyeSlash;
 

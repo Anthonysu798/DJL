@@ -1,0 +1,587 @@
+import 'package:djl_mobile/features/bots/presentation/bot_motion.dart';
+import 'package:djl_mobile/features/bots/presentation/bot_pickers.dart';
+import 'package:djl_mobile/features/desktop/data/remote_transport.dart';
+import 'package:djl_mobile/features/desktop/presentation/desktop_chat_page.dart';
+import 'package:djl_mobile/features/pairing/data/pairing_repository.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../core/cloud_client_test.dart' show TestCredentials;
+import '../desktop_new_chat_draft_test.dart'
+    show draftDesktop, finishDraft, requests;
+import '../desktop_overview_test.dart' show showOverview;
+import 'bots_page_test.dart' show BotsTransport, botsTab, mountList;
+import 'fake_bots_link.dart';
+
+/// Opens [botId]'s sheet from its card's ⋯ button.
+Future<void> openSheet(WidgetTester tester, String botId) async {
+  await tester.tap(find.byKey(Key('bots.more.$botId')));
+  await tester.pumpAndSettle();
+  expect(find.byKey(const Key('bots.sheet')), findsOneWidget);
+}
+
+/// The `djl/bots/update` calls without the bot id.
+List<RemoteJson> updates(FakeBotsLink link) => [
+  for (final call in link.calls('djl/bots/update')) {...call}..remove('botId'),
+];
+
+Future<FakeBotsLink> mountSheet(
+  WidgetTester tester, {
+  bool settingsSupported = true,
+  String permission = 'ask',
+}) async {
+  final link = FakeBotsLink(settingsSupported: settingsSupported)
+    ..bots.add(fakeBot('w', 'Writer', description: 'Drafts posts'));
+  (link.detailsOf('w')['bot'] as RemoteJson)['permission'] = permission;
+  await mountList(tester, link, height: 3200);
+  await openSheet(tester, 'w');
+  return link;
+}
+
+void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  group('grid', () {
+    testWidgets('no bots: three fanned tiles and the copy', (tester) async {
+      await mountList(tester, FakeBotsLink());
+      expect(find.text('No bots yet'), findsOneWidget);
+      expect(find.text('🦊'), findsOneWidget);
+      expect(find.text('🔭'), findsOneWidget);
+    });
+
+    testWidgets('a working bot floats unless motion is reduced', (
+      tester,
+    ) async {
+      final link = FakeBotsLink()
+        ..bots.add(fakeBot('r', 'Researcher', status: 'working'));
+      await mountList(tester, link, reduceMotion: false, settle: false);
+      await tester.pump(const Duration(seconds: 2));
+      // The float and the status dot keep going.
+      expect(tester.binding.hasScheduledFrame, isTrue);
+      final moving = tester.widgetList<BotLoop>(find.byType(BotLoop));
+      expect(moving.where((loop) => loop.active), hasLength(2));
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('reduced motion: cards appear at once and stay still', (
+      tester,
+    ) async {
+      final link = FakeBotsLink()
+        ..bots.add(fakeBot('r', 'Researcher', status: 'working'));
+      await mountList(tester, link, settle: false);
+      // No entrance: fully shown on the first frame.
+      final entrance = tester.widget<Opacity>(
+        find
+            .descendant(
+              of: find.byType(BotEntrance),
+              matching: find.byType(Opacity),
+            )
+            .first,
+      );
+      expect(entrance.opacity, 1);
+      // And nothing keeps animating, so the page settles.
+      await tester.pumpAndSettle();
+      expect(tester.binding.hasScheduledFrame, isFalse);
+    });
+
+    testWidgets('long-press opens the sheet; Chat opens the chat', (
+      tester,
+    ) async {
+      final link = FakeBotsLink()
+        ..bots.add(fakeBot('w', 'Writer', latestThreadId: 't-w'));
+      final (:opened, controller: _) = await mountList(tester, link);
+      await tester.longPress(find.text('Writer'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('bots.sheet')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('bots.sheet.chat')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('bots.sheet')), findsNothing);
+      expect(opened, ['t-w']);
+      expect(link.calls('djl/bots/newChat'), isEmpty);
+    });
+
+    testWidgets('the sheet\'s New chat starts a fresh chat', (tester) async {
+      final link = FakeBotsLink()
+        ..bots.add(fakeBot('w', 'Writer', latestThreadId: 't-w'));
+      final (:opened, controller: _) = await mountList(tester, link);
+      await openSheet(tester, 'w');
+      await tester.tap(find.byKey(const Key('bots.sheet.newChat')));
+      await tester.pumpAndSettle();
+      expect(link.calls('djl/bots/newChat'), [
+        {'botId': 'w'},
+      ]);
+      expect(opened, ['new-thread-1']);
+    });
+  });
+
+  group('sheet', () {
+    testWidgets('shows every section from djl/bots/get', (tester) async {
+      final link = await mountSheet(tester);
+      expect(link.calls('djl/bots/get'), [
+        {'botId': 'w'},
+      ]);
+      for (final label in [
+        'Profile',
+        'Personality',
+        'Memory',
+        'AI',
+        'Behavior',
+        'Voice',
+        'Routines',
+      ]) {
+        expect(find.text(label), findsWidgets, reason: label);
+      }
+      expect(find.text('You are calm.\nYou answer briefly.'), findsOneWidget);
+      expect(find.text('Likes tea.'), findsOneWidget);
+      expect(find.text('Opus'), findsOneWidget);
+      expect(find.byKey(const Key('bots.sheet.effort.High')), findsOneWidget);
+      expect(find.text('1.0×'), findsOneWidget);
+      expect(
+        find.text(
+          'Writer has no routines yet. Add one to have it work on a schedule.',
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('profile edits reach the computer and the card', (
+      tester,
+    ) async {
+      final link = await mountSheet(tester);
+      await tester.enterText(
+        find.byKey(const Key('bots.sheet.name')),
+        'Scribe',
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('bots.sheet.description')),
+        'Writes posts',
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('bots.sheet.emoji.🔭')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('bots.sheet.color.#059669')));
+      await tester.pumpAndSettle();
+      expect(updates(link), [
+        {'name': 'Scribe'},
+        {'description': 'Writes posts'},
+        {'emoji': '🔭'},
+        {'color': '#059669'},
+      ]);
+      // The hero shows the new face at once.
+      expect(find.text('🔭'), findsWidgets);
+      await tester.tap(find.byKey(const Key('bots.sheet.close')));
+      await tester.pumpAndSettle();
+      expect(find.text('Scribe'), findsOneWidget);
+      expect(find.text('Writes posts'), findsOneWidget);
+    });
+
+    testWidgets('closing the sheet keeps a name still being typed', (
+      tester,
+    ) async {
+      final link = await mountSheet(tester);
+      await tester.enterText(find.byKey(const Key('bots.sheet.name')), 'Poet');
+      await tester.tap(find.byKey(const Key('bots.sheet.close')));
+      await tester.pumpAndSettle();
+      expect(updates(link), [
+        {'name': 'Poet'},
+      ]);
+      expect(find.text('Poet'), findsOneWidget);
+    });
+
+    testWidgets('quick actions pin and hide', (tester) async {
+      final link = await mountSheet(tester);
+      await tester.tap(find.byKey(const Key('bots.sheet.pin')));
+      await tester.pumpAndSettle();
+      expect(find.text('Unpin'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('bots.sheet.hide')));
+      await tester.pumpAndSettle();
+      expect(find.text('Show in list'), findsOneWidget);
+      expect(updates(link), [
+        {'pinned': true},
+        {'hidden': true},
+      ]);
+      // "Saved" confirms each change.
+      expect(find.byKey(const Key('bots.sheet.saved')), findsNothing);
+      await tester.tap(find.byKey(const Key('bots.sheet.pin')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byKey(const Key('bots.sheet.saved')), findsOneWidget);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('switches and the speed slider', (tester) async {
+      final link = await mountSheet(tester);
+      for (final key in ['asks', 'computerUse', 'autoRead']) {
+        await tester.tap(find.byKey(Key('bots.sheet.$key')));
+        await tester.pumpAndSettle();
+      }
+      await tester.drag(
+        find.byKey(const Key('bots.sheet.speed')),
+        const Offset(120, 0),
+      );
+      await tester.pumpAndSettle();
+      final sent = updates(link);
+      expect(sent.take(3), [
+        {'permission': 'auto'},
+        {'computerUse': true},
+        {'autoRead': true},
+      ]);
+      final rate = sent.last['rate'] as double;
+      expect(rate, greaterThan(1));
+      expect(rate, lessThanOrEqualTo(2));
+      expect(find.text('${rate.toStringAsFixed(1)}×'), findsOneWidget);
+    });
+
+    testWidgets('the AI picker and thinking pills', (tester) async {
+      final link = await mountSheet(tester);
+      await tester.tap(find.byKey(const Key('bots.sheet.model')));
+      await tester.pumpAndSettle();
+      // Grouped by provider.
+      expect(find.text('Claude'), findsOneWidget);
+      expect(find.text('Codex'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('bots.model.codex::gpt-5.5')));
+      await tester.pumpAndSettle();
+      expect(find.text('GPT-5.5'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('bots.sheet.effort.Extra High')));
+      await tester.pumpAndSettle();
+      expect(updates(link), [
+        {
+          'model': {
+            'provider': 'codex',
+            'model': 'gpt-5.5',
+            'effort': 'medium',
+          },
+        },
+        {
+          'model': {'provider': 'codex', 'model': 'gpt-5.5', 'effort': 'xhigh'},
+        },
+      ]);
+      // A model without thinking levels hides the pills.
+      await tester.tap(find.byKey(const Key('bots.sheet.model')));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const Key('bots.model.claude::claude-haiku')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Thinking'), findsNothing);
+      expect(updates(link).last, {
+        'model': {'provider': 'claude', 'model': 'claude-haiku'},
+      });
+    });
+
+    testWidgets('personality and memory open the editor', (tester) async {
+      final link = await mountSheet(tester);
+      await tester.tap(find.byKey(const Key('bots.sheet.personality')));
+      await tester.pumpAndSettle();
+      expect(find.byType(BotTextEditor), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const Key('bots.editor.field')),
+        'Be brief.',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('bots.editor.save')));
+      await tester.pumpAndSettle();
+      expect(updates(link), [
+        {'soul': 'Be brief.'},
+      ]);
+      expect(find.text('Be brief.'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('bots.sheet.memory')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('bots.editor.field')),
+        'Likes coffee.',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('bots.editor.save')));
+      await tester.pumpAndSettle();
+      expect(link.calls('djl/bots/memory/write'), [
+        {'botId': 'w', 'memory': 'Likes coffee.'},
+      ]);
+      expect(find.text('Likes coffee.'), findsOneWidget);
+    });
+
+    testWidgets('tidy on a bot that acts alone asks first', (tester) async {
+      final link = await mountSheet(tester, permission: 'auto');
+      await tester.tap(find.byKey(const Key('bots.sheet.tidy')));
+      await tester.pumpAndSettle();
+      expect(find.text('Full access'), findsOneWidget);
+      expect(link.calls('djl/bots/tidy'), isEmpty);
+      await tester.tap(find.byKey(const Key('bots.sheet.fullAccessConfirm')));
+      await tester.pumpAndSettle();
+      expect(link.calls('djl/bots/tidy'), [
+        {'botId': 'w', 'enabled': true, 'confirmFullAccess': true},
+      ]);
+    });
+
+    testWidgets('a refused change is taken back with a message', (
+      tester,
+    ) async {
+      final link = await mountSheet(tester);
+      link.failures['djl/bots/update'] = const RemoteRpcException(
+        -32000,
+        'The computer said no.',
+        null,
+      );
+      await tester.tap(find.byKey(const Key('bots.sheet.pin')));
+      await tester.pumpAndSettle();
+      expect(find.text('The computer said no.'), findsOneWidget);
+      expect(find.text('Pin'), findsOneWidget);
+    });
+
+    testWidgets('read-only without djlBotSettings', (tester) async {
+      final link = await mountSheet(tester, settingsSupported: false);
+      expect(link.calls('djl/bots/get'), isEmpty);
+      expect(find.byKey(const Key('bots.sheet.readOnly')), findsOneWidget);
+      expect(
+        find.text('Update DJL on your computer to use this'),
+        findsOneWidget,
+      );
+      expect(find.text('Personality'), findsNothing);
+      await tester.tap(find.byKey(const Key('bots.sheet.pin')));
+      await tester.pumpAndSettle();
+      expect(link.calls('djl/bots/update'), isEmpty);
+      // Chat still works.
+      expect(find.byKey(const Key('bots.sheet.chat')), findsOneWidget);
+    });
+  });
+
+  group('routines', () {
+    Future<void> openForm(WidgetTester tester) async {
+      await tester.tap(find.byKey(const Key('bots.routines.new')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('bots.routineForm')), findsOneWidget);
+    }
+
+    Future<void> chooseKind(WidgetTester tester, String label) async {
+      await tester.tap(find.byKey(const Key('bots.routine.frequency')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label).last);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a daily routine is created and listed', (tester) async {
+      final link = await mountSheet(tester);
+      await openForm(tester);
+      final create = find.byKey(const Key('bots.routine.create'));
+      expect(tester.widget<FilledButton>(create).onPressed, isNull);
+      await tester.enterText(
+        find.byKey(const Key('bots.routine.instruction')),
+        'Sum up the news',
+      );
+      await tester.pump();
+      await tester.tap(create);
+      await tester.pumpAndSettle();
+      expect(link.calls('djl/bots/routines/create'), [
+        {
+          'botId': 'w',
+          'instruction': 'Sum up the news',
+          'when': {'kind': 'daily', 'time': '09:00'},
+          'confirmFullAccess': false,
+        },
+      ]);
+      expect(find.byKey(const Key('bots.routineForm')), findsNothing);
+      expect(find.byKey(const Key('bots.routine.routine-1')), findsOneWidget);
+      expect(find.text('Daily at 9:00 AM'), findsOneWidget);
+      expect(find.text('Scheduled'), findsOneWidget);
+    });
+
+    testWidgets('weekly and every-few-hours', (tester) async {
+      final link = await mountSheet(tester);
+      await openForm(tester);
+      await tester.enterText(
+        find.byKey(const Key('bots.routine.instruction')),
+        'Plan the week',
+      );
+      await chooseKind(tester, 'Weekly');
+      await tester.tap(find.byKey(const Key('bots.routine.day.5')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('bots.routine.create')));
+      await tester.pumpAndSettle();
+      await openForm(tester);
+      await tester.enterText(
+        find.byKey(const Key('bots.routine.instruction')),
+        'Check mail',
+      );
+      await chooseKind(tester, 'Every few hours');
+      expect(find.byKey(const Key('bots.routine.time')), findsNothing);
+      await tester.tap(find.byKey(const Key('bots.routine.hours.more')));
+      await tester.tap(find.byKey(const Key('bots.routine.hours.more')));
+      await tester.pump();
+      expect(find.text('5'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('bots.routine.create')));
+      await tester.pumpAndSettle();
+      expect(
+        link.calls('djl/bots/routines/create').map((call) => call['when']),
+        [
+          {'kind': 'weekly', 'day': 5, 'time': '09:00'},
+          {'kind': 'every', 'hours': 5},
+        ],
+      );
+    });
+
+    testWidgets('once sends a future time', (tester) async {
+      final link = await mountSheet(tester);
+      await openForm(tester);
+      await tester.enterText(
+        find.byKey(const Key('bots.routine.instruction')),
+        'Remind me',
+      );
+      await chooseKind(tester, 'Once');
+      expect(find.byKey(const Key('bots.routine.date')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('bots.routine.create')));
+      await tester.pumpAndSettle();
+      final when =
+          link.calls('djl/bots/routines/create').single['when'] as RemoteJson;
+      expect(when['kind'], 'once');
+      final at = DateTime.parse(when['at'] as String);
+      expect(at.isUtc, isTrue);
+      expect(at.isAfter(DateTime.now()), isTrue);
+    });
+
+    testWidgets('a bot that acts alone needs a second tap', (tester) async {
+      final link = await mountSheet(tester, permission: 'auto');
+      await openForm(tester);
+      expect(find.byKey(const Key('bots.routine.fullAccess')), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const Key('bots.routine.instruction')),
+        'Clean up',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('bots.routine.create')));
+      await tester.pumpAndSettle();
+      expect(link.calls('djl/bots/routines/create'), isEmpty);
+      expect(find.text('Create anyway'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('bots.routine.create')));
+      await tester.pumpAndSettle();
+      expect(
+        link.calls('djl/bots/routines/create').single['confirmFullAccess'],
+        isTrue,
+      );
+    });
+
+    testWidgets('the computer\'s reason keeps the form open', (tester) async {
+      final link = await mountSheet(tester);
+      link.failures['djl/bots/routines/create'] = const RemoteRpcException(
+        -32000,
+        'A bot can have 20 routines. Delete one to add another.',
+        null,
+      );
+      await openForm(tester);
+      await tester.enterText(
+        find.byKey(const Key('bots.routine.instruction')),
+        'One more',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('bots.routine.create')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('bots.routineForm')), findsOneWidget);
+      expect(
+        find.text('A bot can have 20 routines. Delete one to add another.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('pause, run now and delete', (tester) async {
+      final link = FakeBotsLink()..bots.add(fakeBot('w', 'Writer'));
+      link.detailsOf('w')['routines'] = [
+        {
+          'id': 'r1',
+          'name': 'News',
+          'prompt': 'Read the news',
+          'schedule': {'type': 'weekly', 'dayOfWeek': 1, 'timeOfDay': '09:30'},
+          'enabled': true,
+          'nextRunAt': null,
+        },
+      ];
+      await mountList(tester, link, height: 3200);
+      await openSheet(tester, 'w');
+      expect(find.text('Monday at 9:30 AM'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('bots.routine.r1.switch')));
+      await tester.pumpAndSettle();
+      expect(link.calls('djl/bots/routines/update'), [
+        {'routineId': 'r1', 'enabled': false},
+      ]);
+      expect(find.text('Paused'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('bots.routine.r1.more')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Run now'));
+      await tester.pumpAndSettle();
+      expect(link.calls('djl/bots/routines/runNow'), [
+        {'routineId': 'r1'},
+      ]);
+
+      await tester.tap(find.byKey(const Key('bots.routine.r1.more')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(find.text('Delete this routine?'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('bots.routine.deleteConfirm')));
+      await tester.pumpAndSettle();
+      expect(link.calls('djl/bots/routines/delete'), [
+        {'routineId': 'r1'},
+      ]);
+      expect(find.byKey(const Key('bots.routine.r1')), findsNothing);
+    });
+  });
+
+  group('Bots tab ⋯ menu', () {
+    testWidgets('shows bot items and connection items only', (tester) async {
+      final remote = BotsTransport(PairingRepository(TestCredentials()))
+        ..bots.addAll([
+          fakeBot('writer', 'Writer'),
+          fakeBot('old', 'Old bot', hidden: true),
+        ]);
+      final desktop = await draftDesktop(remote)
+        ..supportsBots = true;
+      await showOverview(tester, desktop);
+      await tester.tap(botsTab());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('More actions'));
+      await tester.pumpAndSettle();
+      expect(find.text('New chat with…'), findsOneWidget);
+      expect(find.text('Show hidden bots'), findsOneWidget);
+      expect(find.text('Refresh'), findsOneWidget);
+      expect(find.text('Connections'), findsOneWidget);
+      expect(find.text('New Project'), findsNothing);
+      expect(find.text('Quick Chat'), findsNothing);
+      expect(find.text('Archived chats'), findsNothing);
+
+      await tester.tap(find.text('Show hidden bots'));
+      await tester.pumpAndSettle();
+      expect(find.text('Old bot'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('More actions'));
+      await tester.pumpAndSettle();
+      expect(find.text('Hide hidden bots'), findsOneWidget);
+      await tester.tap(find.text('New chat with…'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('bots.pick.writer')));
+      await tester.pumpAndSettle();
+      expect(requests(remote, 'djl/bots/newChat').single['params'], {
+        'botId': 'writer',
+      });
+      expect(find.byType(DesktopChatPage), findsOneWidget);
+      await finishDraft(tester, desktop);
+    });
+
+    testWidgets('the Chats tab keeps its own items', (tester) async {
+      final remote = BotsTransport(PairingRepository(TestCredentials()));
+      final desktop = await draftDesktop(remote)
+        ..supportsBots = true;
+      await showOverview(tester, desktop);
+      await tester.tap(find.byTooltip('More actions'));
+      await tester.pumpAndSettle();
+      expect(find.text('New Project'), findsOneWidget);
+      expect(find.text('New chat with…'), findsNothing);
+      await tester.tapAt(Offset.zero);
+      await tester.pumpAndSettle();
+      await finishDraft(tester, desktop);
+    });
+  });
+}

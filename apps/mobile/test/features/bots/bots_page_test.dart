@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:djl_mobile/app/djl_theme.dart';
+import 'package:djl_mobile/features/bots/presentation/bot_card.dart';
 import 'package:djl_mobile/features/bots/presentation/bots_controller.dart';
 import 'package:djl_mobile/features/bots/presentation/bots_page.dart';
 import 'package:djl_mobile/features/desktop/data/remote_transport.dart';
@@ -59,16 +60,29 @@ class BotsTransport extends OverviewTransport {
   }
 }
 
+/// Mounts the Bots tab on a phone-sized screen. Working bots move, so
+/// [reduceMotion] is on unless a test is about motion.
 Future<({List<String> opened, BotsController controller})> mountList(
   WidgetTester tester,
-  FakeBotsLink link,
-) async {
+  FakeBotsLink link, {
+  bool reduceMotion = true,
+  bool settle = true,
+  double height = 1600,
+}) async {
+  tester.view
+    ..physicalSize = Size(390 * 3, height * 3)
+    ..devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
   final opened = <String>[];
   final controller = BotsController(link);
   addTearDown(controller.dispose);
   await tester.pumpWidget(
     MaterialApp(
       theme: djlTheme(Brightness.light),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
+        child: child!,
+      ),
       home: Scaffold(
         body: BotsList(
           controller: controller,
@@ -77,7 +91,12 @@ Future<({List<String> opened, BotsController controller})> mountList(
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+    await tester.pump();
+  }
   return (opened: opened, controller: controller);
 }
 
@@ -86,7 +105,7 @@ Finder botsTab() => find.byKey(const Key('home.tab.bots'));
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('renders rows from djl/bots/list', (tester) async {
+  testWidgets('renders cards from djl/bots/list', (tester) async {
     final link = FakeBotsLink()
       ..bots.addAll([
         fakeBot(
@@ -118,12 +137,31 @@ void main() {
       tester.getTopLeft(find.text('Researcher')).dy,
       lessThan(tester.getTopLeft(find.text('Writer')).dy),
     );
-    // Hidden bots stay folded away until asked for.
-    expect(find.text('Hidden bots'), findsOneWidget);
+    // Each busy bot says so in a chip on its card.
+    expect(find.byKey(const Key('bots.status.researcher')), findsOneWidget);
+    expect(find.byKey(const Key('bots.status.writer')), findsNothing);
+    // Two columns on a phone: the team sits side by side.
+    Offset card(String name) => tester.getTopLeft(
+      find.ancestor(of: find.text(name), matching: find.byType(BotCard)),
+    );
+    expect(card('Writer').dy, card('Helper').dy);
+    expect(card('Writer').dx, lessThan(card('Helper').dx));
+    // Hidden bots stay folded away until asked for, with their count.
+    expect(find.text('Hidden bots · 1'), findsOneWidget);
     expect(find.text('Old bot'), findsNothing);
-    await tester.tap(find.text('Hidden bots'));
+    await tester.tap(find.text('Hidden bots · 1'));
     await tester.pumpAndSettle();
     expect(find.text('Old bot'), findsOneWidget);
+    // Shown dimmed.
+    final dim = tester.widget<AnimatedOpacity>(
+      find
+          .ancestor(
+            of: find.text('Old bot'),
+            matching: find.byType(AnimatedOpacity),
+          )
+          .first,
+    );
+    expect(dim.opacity, lessThan(1));
     expect(tester.takeException(), isNull);
   });
 
@@ -136,7 +174,9 @@ void main() {
       ..unreadThreads.add('t-w');
     await mountList(tester, link);
     expect(find.text('Done'), findsOneWidget);
-    expect(find.text('Drafts posts'), findsNothing);
+    expect(find.byKey(const Key('bots.status.writer')), findsOneWidget);
+    // The card still says what the bot does.
+    expect(find.text('Drafts posts'), findsOneWidget);
   });
 
   testWidgets('tap opens chat', (tester) async {

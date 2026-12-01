@@ -5436,6 +5436,304 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get botsLoadFailed => '无法加载你的机器人';
+
+  @override
+  String get botsChat => '聊天';
+
+  @override
+  String botsHiddenCount(int count) {
+    return '隐藏的机器人 · $count';
+  }
+
+  @override
+  String botsOpenSettings(String name) {
+    return '$name 的设置';
+  }
+
+  @override
+  String get botsPin => '置顶';
+
+  @override
+  String get botsUnpin => '取消置顶';
+
+  @override
+  String get botsHide => '隐藏';
+
+  @override
+  String get botsShow => '在列表中显示';
+
+  @override
+  String get botsProfile => '资料';
+
+  @override
+  String get botsName => '名字';
+
+  @override
+  String get botsNamePlaceholder => '给它起个名字';
+
+  @override
+  String get botsWhatItDoes => '它做什么';
+
+  @override
+  String get botsWhatItDoesPlaceholder => '一句话，例如“帮你查找并核实事实”';
+
+  @override
+  String get botsLook => '外观';
+
+  @override
+  String get botsEmoji => '表情';
+
+  @override
+  String get botsColor => '颜色';
+
+  @override
+  String get botsPersonality => '性格';
+
+  @override
+  String botsPersonalityHint(String name) {
+    return '$name 是谁、怎么说话，以及绝不能做什么。';
+  }
+
+  @override
+  String get botsPersonalityEmpty => '还没有性格。打开来写一个。';
+
+  @override
+  String get botsMemory => '记忆';
+
+  @override
+  String botsMemoryHint(String name) {
+    return '$name 了解到的关于你的事。它会自己补充。';
+  }
+
+  @override
+  String get botsMemoryEmpty => '还没有记住任何内容。';
+
+  @override
+  String get botsTidy => '每晚整理记忆';
+
+  @override
+  String botsTidyHint(String name) {
+    return '$name 会在 3:00 合并重复内容、删除过时的行，从不添加新事实。';
+  }
+
+  @override
+  String get botsAi => 'AI 模型';
+
+  @override
+  String get botsChangeAi => '更换 AI';
+
+  @override
+  String get botsNoModel => '未设置';
+
+  @override
+  String get botsThinking => '思考程度';
+
+  @override
+  String get botsThinkingHint => '思考越多越慢，但更适合难题。';
+
+  @override
+  String get botsBehavior => '行为';
+
+  @override
+  String get botsAskBeforeActing => '执行前先询问';
+
+  @override
+  String botsAskBeforeActingHint(String name) {
+    return '$name 在修改文件或运行命令前会先问你。对新聊天和它的例行任务生效。';
+  }
+
+  @override
+  String get botsComputerUse => '电脑操作';
+
+  @override
+  String botsComputerUseHint(String name) {
+    return '允许 $name 查看你的屏幕，并使用这台电脑上的应用和网站。';
+  }
+
+  @override
+  String get botsVoice => '语音';
+
+  @override
+  String get botsReadAloud => '朗读回复';
+
+  @override
+  String botsReadAloudHint(String name) {
+    return '你的电脑会朗读 $name 的回复。';
+  }
+
+  @override
+  String get botsSpeed => '语速';
+
+  @override
+  String get botsRoutines => '例行任务';
+
+  @override
+  String botsRoutinesEmpty(String name) {
+    return '$name 还没有例行任务。添加一个，让它按时工作。';
+  }
+
+  @override
+  String get botsRoutineNew => '新建例行任务';
+
+  @override
+  String get botsRoutineScheduled => '已安排';
+
+  @override
+  String get botsRoutinePaused => '已暂停';
+
+  @override
+  String get botsRoutineRunNow => '立即运行';
+
+  @override
+  String get botsRoutineStarted => '已开始';
+
+  @override
+  String get botsRoutineDelete => '删除';
+
+  @override
+  String get botsRoutineDeleteTitle => '删除这个例行任务？';
+
+  @override
+  String botsRoutineDeleteBody(String name) {
+    return '它将停止运行。$name 已发布的内容会保留在聊天中。';
+  }
+
+  @override
+  String botsRoutineToggle(String name) {
+    return '$name 按时运行';
+  }
+
+  @override
+  String botsRoutineMore(String name) {
+    return '$name 的更多操作';
+  }
+
+  @override
+  String botsScheduleDaily(String time) {
+    return '每天 $time';
+  }
+
+  @override
+  String botsScheduleWeekdays(String time) {
+    return '工作日 $time';
+  }
+
+  @override
+  String botsScheduleWeekly(String day, String time) {
+    return '$day $time';
+  }
+
+  @override
+  String botsScheduleEvery(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '每 $count 小时',
+      one: '每小时',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String botsScheduleOnce(String date, String time) {
+    return '$date $time';
+  }
+
+  @override
+  String botsRoutineWhat(String name) {
+    return '要让 $name 做什么？';
+  }
+
+  @override
+  String get botsRoutinePlaceholder => '查看竞争对手的新闻，总结有哪些变化';
+
+  @override
+  String botsRoutineHint(String name) {
+    return '$name 会按时自己完成，并把结果发到它的聊天里。';
+  }
+
+  @override
+  String get botsRoutineSchedule => '时间安排';
+
+  @override
+  String get botsRoutineFrequency => '频率';
+
+  @override
+  String get botsRoutineOnce => '仅一次';
+
+  @override
+  String get botsRoutineDaily => '每天';
+
+  @override
+  String get botsRoutineWeekdays => '工作日';
+
+  @override
+  String get botsRoutineWeekly => '每周';
+
+  @override
+  String get botsRoutineEveryFew => '每隔几小时';
+
+  @override
+  String get botsRoutineTime => '时刻';
+
+  @override
+  String get botsRoutineDate => '日期';
+
+  @override
+  String get botsRoutineDay => '星期';
+
+  @override
+  String get botsRoutineHours => '两次运行间隔的小时数';
+
+  @override
+  String get botsRoutineFewerHours => '减少小时数';
+
+  @override
+  String get botsRoutineMoreHours => '增加小时数';
+
+  @override
+  String get botsRoutineClock => '时间以你电脑上的时钟为准。';
+
+  @override
+  String get botsRoutineCreate => '创建';
+
+  @override
+  String get botsRoutineCreateAnyway => '仍然创建';
+
+  @override
+  String get botsRoutinePastTime => '请选择一个将来的时间。';
+
+  @override
+  String get botsFullAccessTitle => '完全访问';
+
+  @override
+  String botsFullAccessBody(String name) {
+    return '$name 不经询问就会执行，因此定时运行可以在无需逐步批准的情况下更改内容。';
+  }
+
+  @override
+  String get botsSaved => '已保存';
+
+  @override
+  String get botsSave => '保存';
+
+  @override
+  String get botsMenuNewChatWith => '新聊天对象…';
+
+  @override
+  String get botsMenuShowHidden => '显示隐藏的机器人';
+
+  @override
+  String get botsMenuHideHidden => '收起隐藏的机器人';
+
+  @override
+  String get botsPickTitle => '开始聊天';
+
+  @override
+  String get botsClose => '关闭';
+
+  @override
+  String get botsTurnOn => '开启';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -10871,4 +11169,302 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get botsLoadFailed => '無法載入你的機器人';
+
+  @override
+  String get botsChat => '聊天';
+
+  @override
+  String botsHiddenCount(int count) {
+    return '隱藏的機器人 · $count';
+  }
+
+  @override
+  String botsOpenSettings(String name) {
+    return '$name 的設定';
+  }
+
+  @override
+  String get botsPin => '釘選';
+
+  @override
+  String get botsUnpin => '取消釘選';
+
+  @override
+  String get botsHide => '隱藏';
+
+  @override
+  String get botsShow => '在清單中顯示';
+
+  @override
+  String get botsProfile => '資料';
+
+  @override
+  String get botsName => '名字';
+
+  @override
+  String get botsNamePlaceholder => '幫它取個名字';
+
+  @override
+  String get botsWhatItDoes => '它做什麼';
+
+  @override
+  String get botsWhatItDoesPlaceholder => '一句話，例如「幫你查找並核實事實」';
+
+  @override
+  String get botsLook => '外觀';
+
+  @override
+  String get botsEmoji => '表情符號';
+
+  @override
+  String get botsColor => '顏色';
+
+  @override
+  String get botsPersonality => '個性';
+
+  @override
+  String botsPersonalityHint(String name) {
+    return '$name 是誰、怎麼說話，以及絕不能做什麼。';
+  }
+
+  @override
+  String get botsPersonalityEmpty => '還沒有個性。打開來寫一個。';
+
+  @override
+  String get botsMemory => '記憶';
+
+  @override
+  String botsMemoryHint(String name) {
+    return '$name 了解到關於你的事。它會自己補充。';
+  }
+
+  @override
+  String get botsMemoryEmpty => '還沒有記住任何內容。';
+
+  @override
+  String get botsTidy => '每晚整理記憶';
+
+  @override
+  String botsTidyHint(String name) {
+    return '$name 會在 3:00 合併重複內容、刪除過時的行，從不新增新事實。';
+  }
+
+  @override
+  String get botsAi => 'AI 模型';
+
+  @override
+  String get botsChangeAi => '更換 AI';
+
+  @override
+  String get botsNoModel => '未設定';
+
+  @override
+  String get botsThinking => '思考程度';
+
+  @override
+  String get botsThinkingHint => '思考越多越慢，但更適合難題。';
+
+  @override
+  String get botsBehavior => '行為';
+
+  @override
+  String get botsAskBeforeActing => '執行前先詢問';
+
+  @override
+  String botsAskBeforeActingHint(String name) {
+    return '$name 在修改檔案或執行指令前會先問你。對新聊天和它的例行任務生效。';
+  }
+
+  @override
+  String get botsComputerUse => '電腦操作';
+
+  @override
+  String botsComputerUseHint(String name) {
+    return '允許 $name 查看你的螢幕，並使用這台電腦上的應用程式和網站。';
+  }
+
+  @override
+  String get botsVoice => '語音';
+
+  @override
+  String get botsReadAloud => '朗讀回覆';
+
+  @override
+  String botsReadAloudHint(String name) {
+    return '你的電腦會朗讀 $name 的回覆。';
+  }
+
+  @override
+  String get botsSpeed => '語速';
+
+  @override
+  String get botsRoutines => '例行任務';
+
+  @override
+  String botsRoutinesEmpty(String name) {
+    return '$name 還沒有例行任務。新增一個，讓它按時工作。';
+  }
+
+  @override
+  String get botsRoutineNew => '新增例行任務';
+
+  @override
+  String get botsRoutineScheduled => '已排定';
+
+  @override
+  String get botsRoutinePaused => '已暫停';
+
+  @override
+  String get botsRoutineRunNow => '立即執行';
+
+  @override
+  String get botsRoutineStarted => '已開始';
+
+  @override
+  String get botsRoutineDelete => '刪除';
+
+  @override
+  String get botsRoutineDeleteTitle => '刪除這個例行任務？';
+
+  @override
+  String botsRoutineDeleteBody(String name) {
+    return '它將停止執行。$name 已發布的內容會保留在聊天中。';
+  }
+
+  @override
+  String botsRoutineToggle(String name) {
+    return '$name 按時執行';
+  }
+
+  @override
+  String botsRoutineMore(String name) {
+    return '$name 的更多操作';
+  }
+
+  @override
+  String botsScheduleDaily(String time) {
+    return '每天 $time';
+  }
+
+  @override
+  String botsScheduleWeekdays(String time) {
+    return '平日 $time';
+  }
+
+  @override
+  String botsScheduleWeekly(String day, String time) {
+    return '$day $time';
+  }
+
+  @override
+  String botsScheduleEvery(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '每 $count 小時',
+      one: '每小時',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String botsScheduleOnce(String date, String time) {
+    return '$date $time';
+  }
+
+  @override
+  String botsRoutineWhat(String name) {
+    return '要讓 $name 做什麼？';
+  }
+
+  @override
+  String get botsRoutinePlaceholder => '查看競爭對手的新聞，總結有哪些變化';
+
+  @override
+  String botsRoutineHint(String name) {
+    return '$name 會按時自行完成，並把結果發到它的聊天中。';
+  }
+
+  @override
+  String get botsRoutineSchedule => '時間安排';
+
+  @override
+  String get botsRoutineFrequency => '頻率';
+
+  @override
+  String get botsRoutineOnce => '僅一次';
+
+  @override
+  String get botsRoutineDaily => '每天';
+
+  @override
+  String get botsRoutineWeekdays => '平日';
+
+  @override
+  String get botsRoutineWeekly => '每週';
+
+  @override
+  String get botsRoutineEveryFew => '每隔幾小時';
+
+  @override
+  String get botsRoutineTime => '時刻';
+
+  @override
+  String get botsRoutineDate => '日期';
+
+  @override
+  String get botsRoutineDay => '星期';
+
+  @override
+  String get botsRoutineHours => '兩次執行間隔的小時數';
+
+  @override
+  String get botsRoutineFewerHours => '減少小時數';
+
+  @override
+  String get botsRoutineMoreHours => '增加小時數';
+
+  @override
+  String get botsRoutineClock => '時間以你電腦上的時鐘為準。';
+
+  @override
+  String get botsRoutineCreate => '建立';
+
+  @override
+  String get botsRoutineCreateAnyway => '仍然建立';
+
+  @override
+  String get botsRoutinePastTime => '請選擇一個未來的時間。';
+
+  @override
+  String get botsFullAccessTitle => '完整存取';
+
+  @override
+  String botsFullAccessBody(String name) {
+    return '$name 不經詢問就會執行，因此排程執行可在無需逐步核准的情況下變更內容。';
+  }
+
+  @override
+  String get botsSaved => '已儲存';
+
+  @override
+  String get botsSave => '儲存';
+
+  @override
+  String get botsMenuNewChatWith => '新聊天對象…';
+
+  @override
+  String get botsMenuShowHidden => '顯示隱藏的機器人';
+
+  @override
+  String get botsMenuHideHidden => '收起隱藏的機器人';
+
+  @override
+  String get botsPickTitle => '開始聊天';
+
+  @override
+  String get botsClose => '關閉';
+
+  @override
+  String get botsTurnOn => '開啟';
 }

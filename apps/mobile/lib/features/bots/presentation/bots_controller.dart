@@ -16,6 +16,9 @@ class BotsController extends ChangeNotifier {
 
   List<Bot> bots = const [];
   bool loading = false, loaded = false;
+
+  /// The hidden bots' fold is open.
+  bool showHidden = false;
   String? error;
   bool _online = false, _disposed = false;
   String? _computer;
@@ -47,7 +50,7 @@ class BotsController extends ChangeNotifier {
       _computer = computer;
       _generation++;
       bots = const [];
-      loaded = loading = false;
+      loaded = loading = showHidden = false;
       error = null;
     }
     if (online) {
@@ -86,6 +89,21 @@ class BotsController extends ChangeNotifier {
         _change();
       }
     }
+  }
+
+  /// The computer lets the phone change bot settings.
+  bool get settingsSupported => link.settingsSupported;
+
+  void toggleHidden() {
+    showHidden = !showHidden;
+    _change();
+  }
+
+  /// Shows a bot's new settings in the list before the next refresh.
+  void replace(Bot bot) {
+    if (!bots.any((row) => row.id == bot.id)) return;
+    bots = [for (final row in bots) row.id == bot.id ? bot : row];
+    _change();
   }
 
   /// Starts a new chat with [bot] and returns its thread id.

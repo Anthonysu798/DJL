@@ -7,10 +7,26 @@ import 'package:djl_mobile/features/pairing/data/pairing_repository.dart'
 
 /// A computer that answers `djl/bots/*` from memory.
 class FakeBotsLink extends ChangeNotifier implements BotsLink {
-  FakeBotsLink({this.supported = true, this.online = true});
+  FakeBotsLink({
+    this.supported = true,
+    this.online = true,
+    this.settingsSupported = true,
+  });
 
   @override
   bool supported;
+  @override
+  bool settingsSupported;
+  @override
+  List<RemoteJson> models = [
+    fakeModel('claude', 'Claude', 'claude-opus', 'Opus', ['low', 'high']),
+    fakeModel('claude', 'Claude', 'claude-haiku', 'Haiku', []),
+    fakeModel('codex', 'Codex', 'gpt-5.5', 'GPT-5.5', ['medium', 'xhigh']),
+  ];
+
+  /// `djl/bots/get` answers, by bot id; made from [bots] when missing.
+  final details = <String, RemoteJson>{};
+  int _routines = 0;
   @override
   bool online;
   @override
@@ -54,16 +70,83 @@ class FakeBotsLink extends ChangeNotifier implements BotsLink {
           'threadId': threadId,
           'djlMutation': {'id': 'm', 'status': 'confirmed', 'sequence': 1},
         };
+      case 'djl/bots/get':
+        return detailsOf(params['botId'] as String);
+      case 'djl/bots/update':
+        final entry = detailsOf(params['botId'] as String);
+        final row = entry['bot'] as RemoteJson;
+        for (final MapEntry(:key, :value) in params.entries) {
+          switch (key) {
+            case 'botId':
+              break;
+            case 'soul':
+              entry['soul'] = value;
+            case 'autoRead' || 'rate':
+              (row['voice'] as RemoteJson)[key] = value;
+            default:
+              row[key] = value;
+          }
+        }
+        return {
+          'bot': {...row},
+        };
+      case 'djl/bots/memory/write':
+        detailsOf(params['botId'] as String)['memory'] = params['memory'];
+        return {'ok': true};
+      case 'djl/bots/tidy':
+        detailsOf(params['botId'] as String)['tidy'] = params['enabled'];
+        return {'ok': true};
+      case 'djl/bots/routines/create':
+        final routine = {
+          'id': 'routine-${++_routines}',
+          'name': params['instruction'],
+          'prompt': params['instruction'],
+          'schedule': {'type': 'daily', 'timeOfDay': '09:00'},
+          'enabled': true,
+          'nextRunAt': null,
+        };
+        (detailsOf(params['botId'] as String)['routines'] as List).add(routine);
+        return {'routine': routine};
       default:
         return {};
     }
   }
+
+  RemoteJson detailsOf(String botId) => details[botId] ??= {
+    'bot': {
+      ...bots.firstWhere((bot) => bot['id'] == botId),
+      'permission': 'ask',
+      'computerUse': false,
+      'voice': {'autoRead': false, 'rate': 1.0},
+      'model': {'provider': 'claude', 'model': 'claude-opus', 'effort': 'low'},
+      'starters': <String>[],
+    },
+    'soul': 'You are calm.\nYou answer briefly.',
+    'memory': 'Likes tea.',
+    'tidy': false,
+    'routines': <RemoteJson>[],
+  };
 
   List<RemoteJson> calls(String method) => [
     for (final (name, params) in requests)
       if (name == method) params,
   ];
 }
+
+RemoteJson fakeModel(
+  String provider,
+  String providerLabel,
+  String model,
+  String name,
+  List<String> efforts,
+) => {
+  'id': '$provider::$model',
+  'model': model,
+  'displayName': name,
+  'djlProvider': provider,
+  'providerDisplayName': providerLabel,
+  'supportedReasoningEfforts': efforts,
+};
 
 RemoteJson fakeBot(
   String id,
