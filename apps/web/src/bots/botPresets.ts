@@ -154,6 +154,7 @@ export function presetSoul(soul: LocalizedSoul, language: string): string {
   return language.toLowerCase().startsWith("zh") ? soul["zh-Hans"] : soul.en;
 }
 
+/** Translates a key in the `shell` namespace, e.g. `bots.presets.writer.name`. */
 export type BotTranslate = (key: string) => string;
 
 export function presetDraft(input: {
@@ -165,7 +166,7 @@ export function presetDraft(input: {
   const { preset, language, translate, modelSelection } = input;
   if (!preset) {
     return {
-      name: translate("shell.bots.blank.defaultName"),
+      name: translate("bots.blank.defaultName"),
       description: "",
       avatar: { emoji: "🤖", color: "#6366F1", image: null },
       soul: presetSoul(BLANK_BOT_SOUL, language),
@@ -177,7 +178,7 @@ export function presetDraft(input: {
       importedFrom: null,
     };
   }
-  const key = (field: string) => translate(`shell.bots.presets.${preset.id}.${field}`);
+  const key = (field: string) => translate(`bots.presets.${preset.id}.${field}`);
   return {
     name: key("name"),
     description: key("description"),

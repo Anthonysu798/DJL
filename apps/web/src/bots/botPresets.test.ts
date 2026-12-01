@@ -18,7 +18,10 @@ const modelSelection = { provider: "codex" as const, model: "gpt-5.5" };
 const translate = (key: string) => {
   const value = key
     .split(".")
-    .reduce<unknown>((node, part) => (node as Record<string, unknown>)?.[part], englishCatalog);
+    .reduce<unknown>(
+      (node, part) => (node as Record<string, unknown>)?.[part],
+      englishCatalog.shell,
+    );
   return typeof value === "string" ? value : key;
 };
 
