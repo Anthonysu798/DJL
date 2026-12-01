@@ -977,24 +977,21 @@ describe("Codex conversation-scoped marketing MCP", () => {
     }
   });
 
-  it("runs an ollama/ model on Codex's built-in ollama provider with the bare model id", async () => {
+  it("sends an ollama/ model to Local chat and gives normal sessions no model provider", async () => {
     const binary = fixture(`
     if(m.method==='initialize')reply(m,{});
-    if(m.method==='thread/start'){
-      if(m.params.modelProvider!=='ollama'||m.params.model!=='qwen2.5-coder:1.5b')throw Error('Ollama provider missing: '+JSON.stringify(m.params));
-      reply(m,{thread:{id:'ollama-thread'}});
-    }
+    if(m.method==='thread/start')throw Error('A local model reached Codex');
   `);
-    const driver = await createCodexDriver(
-      {
-        ...input,
-        modelSelection: { provider: "codex", model: "ollama/qwen2.5-coder:1.5b" },
-        providerOptions: { codex: { binaryPath: binary } },
-      },
-      sink([]),
-    );
-    expect(driver.id).toBe("ollama-thread");
-    driver.close();
+    await expect(
+      createCodexDriver(
+        {
+          ...input,
+          modelSelection: { provider: "codex", model: "ollama/qwen2.5-coder:1.5b" },
+          providerOptions: { codex: { binaryPath: binary } },
+        },
+        sink([]),
+      ),
+    ).rejects.toThrow("This chat used a local model. Continue in a new Local chat.");
     const plain = fixture(`
     if(m.method==='initialize')reply(m,{});
     if(m.method==='thread/start'){

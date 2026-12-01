@@ -26,18 +26,7 @@ function run(command: string, args: string[], env: NodeJS.ProcessEnv = process.e
 const protocol = await inspectInstalledOpenCodeProtocol(binary, version);
 if (!protocol.compatible) throw new Error(protocol.compatibilityMessage);
 const probe = "scripts/probe-installed-opencode.ts";
-for (const [provider, format] of [
-  ["ollama", "json"],
-  ["lmstudio", "tagged"],
-  ["deepseek", "dsml"],
-])
-  run(process.execPath, [
-    probe,
-    binary,
-    "--compatibility",
-    `--provider=${provider}`,
-    `--format=${format}`,
-  ]);
+run(process.execPath, [probe, binary, "--compatibility", "--provider=deepseek", "--format=dsml"]);
 for (const flags of [["--native-scope"], ["--no-tools"], ["--native-scope", "--no-tools"]])
   run(process.execPath, [probe, binary, "--compatibility", ...flags]);
 run(

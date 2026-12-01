@@ -19,19 +19,18 @@ import { claudeContextBreakdown, claudeContextUsage } from "./usage";
 import { CLAUDE_CODE_EFFORT_OPTIONS, effectiveRuntimeMode } from "@djl/contracts";
 import {
   type ClaudeBackendEnv,
-  describeClaudeBackendError,
   type ModelBackend,
   parseModelBackend,
 } from "../../codingPlans/backend";
 
-/** Builds the per-session env for a coding plan or Ollama model; undefined keeps the default. */
+/** Builds the per-session env for a coding plan model; undefined keeps the default. */
 export type ClaudeBackendResolver = (
   backend: ModelBackend,
 ) => Promise<ClaudeBackendEnv | undefined>;
 
 const defaultBackendOnly: ClaudeBackendResolver = async (backend) => {
   if (backend.kind === "default") return undefined;
-  throw new Error("Coding plans and local models are not available for this Claude session");
+  throw new Error("Coding plans are not available for this Claude session");
 };
 
 const compactTokens = (value: string | undefined) =>
@@ -137,7 +136,7 @@ const startClaudeDriver = async (
     (value) => value === (selection?.options?.effort ?? getDefaultEffort(caps)),
   );
   const apiEffort = getEffectiveClaudeCodeEffort(effort);
-  // Plan and Ollama models carry a backend prefix in their slug; the SDK gets the bare id and
+  // Plan models carry a backend prefix in their slug; the SDK gets the bare id and
   // this session alone gets the backend's env. Switching backends needs a new session.
   const backend = parseModelBackend(selection?.model);
   const backendEnv = await resolveBackend(backend);
@@ -150,7 +149,6 @@ const startClaudeDriver = async (
   );
   let lastCallUsage: Record<string, unknown> | undefined;
   let activeModel = selection?.model;
-  let turnModel = selection?.model;
   let contextLimit = caps.contextWindowTokens;
   const emitUsage = () => {
     const usage = claudeContextUsage(lastCallUsage, contextLimit);
@@ -467,14 +465,9 @@ const startClaudeDriver = async (
           if (message.is_error || message.subtype !== "success")
             fail?.(
               new Error(
-                describeClaudeBackendError(
-                  parseModelBackend(turnModel),
-                  "errors" in message
-                    ? message.errors.join("; ")
-                    : message.result || "Claude turn failed",
-                  // The window was measured for the session's first model only.
-                  turnModel === selection?.model ? backendEnv?.ollamaWindow : undefined,
-                ),
+                "errors" in message
+                  ? message.errors.join("; ")
+                  : message.result || "Claude turn failed",
               ),
             );
           else finish?.();
@@ -534,7 +527,6 @@ const startClaudeDriver = async (
           ).contextWindowTokens;
         }
         const turnBackend = parseModelBackend(turn.modelSelection.model);
-        turnModel = turn.modelSelection.model;
         await bounded(
           runtime.setModel(
             turnBackend.kind === "default" ? turn.modelSelection.model : turnBackend.model,

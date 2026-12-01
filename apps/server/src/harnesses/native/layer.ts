@@ -16,18 +16,8 @@ import {
 } from "./claude";
 import type { ProviderModelDescriptor } from "@djl/contracts";
 import { CodingPlans } from "../../codingPlans/CodingPlans";
-import {
-  buildClaudeBackendEnv,
-  OLLAMA_SLUG_PREFIX,
-  ollamaContextWindow,
-  ollamaModelMaxContext,
-  ollamaPickerModels,
-  parseModelBackend,
-} from "../../codingPlans/backend";
-import {
-  LocalModelsService,
-  type LocalModelsServiceShape,
-} from "../../localModels/LocalModelsService";
+import { buildClaudeBackendEnv } from "../../codingPlans/backend";
+import { LocalModelsService } from "../../localModels/LocalModelsService";
 import { createCursorDriver } from "./cursor";
 import { createGeminiDriver } from "./gemini";
 import { createGroupDriverFactory } from "./group/groupDriver";
@@ -279,78 +269,18 @@ export const makeConfiguredNativeAdapter = (
     } satisfies ProviderAdapterShape<ProviderAdapterError>;
   });
 
-/**
- * Downloaded Ollama models, listed under a harness when Settings › Local Models has
- * "Use with" switched on for it. Empty outside the desktop app or when Ollama is absent.
- */
-const localOllamaModels = (harness: "claudeAgent" | "codex") =>
-  Effect.gen(function* () {
-    const settings = yield* ServerSettingsService;
-    const localModels = yield* Effect.serviceOption(LocalModelsService);
-    return async (): Promise<ProviderModelDescriptor[]> => {
-      if (Option.isNone(localModels)) return [];
-      const current = await Effect.runPromise(settings.getSettings);
-      if (!current.localModels.harnesses[harness]) return [];
-      const snapshot = await Effect.runPromise(localModels.value.getSnapshot).catch(() => null);
-      return ollamaPickerModels(snapshot?.installedModels ?? []);
-    };
-  });
-
-/** Starts a stopped Ollama before a local-model session, like OpenCode's preflight does. */
-const ensureOllamaFor =
-  (localModels: Option.Option<LocalModelsServiceShape>) => async (model: string) => {
-    if (Option.isNone(localModels))
-      throw new Error("Local models are only available in the desktop app");
-    await Effect.runPromise(
-      localModels.value.ensureRuntimeForModel(`${OLLAMA_SLUG_PREFIX}${model}`),
-    );
-  };
-
 const NativeClaudeAdapterLive = Layer.effect(
   NativeClaudeAdapter,
   Effect.gen(function* () {
     const plans = yield* Effect.serviceOption(CodingPlans);
-    const ensureOllama = ensureOllamaFor(yield* Effect.serviceOption(LocalModelsService));
-    const listLocal = yield* localOllamaModels("claudeAgent");
     return yield* makeConfiguredNativeAdapter(
       "claudeAgent",
       createClaudeDriverWithBackends(async (backend) => {
         if (backend.kind === "default") return undefined;
-        if (backend.kind === "ollama") {
-          await ensureOllama(backend.model);
-          const [served, modelMax] = await Promise.all([
-            ollamaContextWindow(backend.model),
-            ollamaModelMaxContext(backend.model),
-          ]);
-          return buildClaudeBackendEnv(process.env, backend, undefined, {
-            contextTokens: served,
-            ollamaWindow: { served, modelMax },
-          });
-        }
         const key = Option.isSome(plans) ? await plans.value.readKey(backend.plan.id) : null;
         return buildClaudeBackendEnv(process.env, backend, key ?? undefined);
       }),
-      async () => [
-        ...(Option.isSome(plans) ? await plans.value.connectedModels() : []),
-        ...(await listLocal()),
-      ],
-    );
-  }),
-);
-
-const NativeCodexAdapterLive = Layer.effect(
-  NativeCodexAdapter,
-  Effect.gen(function* () {
-    const ensureOllama = ensureOllamaFor(yield* Effect.serviceOption(LocalModelsService));
-    const listLocal = yield* localOllamaModels("codex");
-    return yield* makeConfiguredNativeAdapter(
-      "codex",
-      async (input, sink, workTools, plugins) => {
-        const backend = parseModelBackend(input.modelSelection?.model);
-        if (backend.kind === "ollama") await ensureOllama(backend.model);
-        return createCodexDriver(input, sink, workTools, plugins);
-      },
-      listLocal,
+      async () => (Option.isSome(plans) ? await plans.value.connectedModels() : []),
     );
   }),
 );
@@ -422,7 +352,7 @@ const NativeGroupAdapterLive = Layer.effect(
 
 export const NativeHarnessesLive = Layer.mergeAll(
   NativeGroupAdapterLive,
-  NativeCodexAdapterLive,
+  Layer.effect(NativeCodexAdapter, makeConfiguredNativeAdapter("codex", createCodexDriver)),
   NativeClaudeAdapterLive,
   Layer.effect(NativeCursorAdapter, makeConfiguredNativeAdapter("cursor", createCursorDriver)),
   Layer.effect(NativeGeminiAdapter, makeConfiguredNativeAdapter("gemini", createGeminiDriver)),

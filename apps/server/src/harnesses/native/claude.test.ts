@@ -679,21 +679,15 @@ describe("fresh Claude SDK bridge", () => {
       expect(normalEnv.ANTHROPIC_BASE_URL).toBe(process.env.ANTHROPIC_BASE_URL);
       expect(normalEnv.ANTHROPIC_AUTH_TOKEN).toBe(process.env.ANTHROPIC_AUTH_TOKEN);
 
-      const local = await createWithPlans(
-        {
-          ...input,
-          modelSelection: { provider: "claudeAgent", model: "ollama/qwen2.5-coder:1.5b" },
-        },
-        sink,
-      );
-      const localEnv = state.options?.env as Record<string, string | undefined>;
-      local.close();
-      expect(state.options?.model).toBe("qwen2.5-coder:1.5b");
-      expect(localEnv).toMatchObject({
-        ANTHROPIC_BASE_URL: "http://127.0.0.1:11434",
-        ANTHROPIC_AUTH_TOKEN: "ollama",
-        ANTHROPIC_API_KEY: "",
-      });
+      await expect(
+        createWithPlans(
+          {
+            ...input,
+            modelSelection: { provider: "claudeAgent", model: "ollama/qwen2.5-coder:1.5b" },
+          },
+          sink,
+        ),
+      ).rejects.toThrow("This chat used a local model. Continue in a new Local chat.");
 
       expect(await readFile(settingsFile, "utf8")).toBe(userSettings);
       expect((await stat(settingsFile)).mtimeMs).toBe(before.mtimeMs);
@@ -703,31 +697,13 @@ describe("fresh Claude SDK bridge", () => {
     }
   });
 
-  it("explains a local model whose window cannot hold Claude Code's prompt", async () => {
-    state.resultError = "Prompt is too long";
-    const driver = await createClaudeDriverWithBackends(async (backend) =>
-      buildClaudeBackendEnv(process.env, backend, undefined, {
-        contextTokens: 32768,
-        ollamaWindow: { served: 32768, modelMax: 32768 },
-      }),
-    )(
-      { ...input, modelSelection: { provider: "claudeAgent", model: "ollama/qwen2.5-coder:0.5b" } },
-      { emit: () => {}, request: async () => "cancel", fail: () => {} },
-    );
-    try {
-      await expect(driver.send({ threadId: input.threadId, input: "hello" })).rejects.toThrow(
-        "qwen2.5-coder:0.5b can hold at most 32k tokens",
-      );
-    } finally {
-      driver.close();
-      state.resultError = "";
-    }
-  });
-
-  it("keeps plan and local models out of the default Claude driver", async () => {
+  it("keeps plan models out of the default Claude driver", async () => {
     await expect(
       createClaudeDriver(
-        { ...input, modelSelection: { provider: "claudeAgent", model: "ollama/llama3.2" } },
+        {
+          ...input,
+          modelSelection: { provider: "claudeAgent", model: "plan/zai-coding-plan/glm-5.3" },
+        },
         { emit: () => {}, request: async () => "cancel", fail: () => {} },
       ),
     ).rejects.toThrow("not available");

@@ -44,7 +44,6 @@ import {
   removeLegacyRuntime,
   type LegacyRuntimeSystem,
 } from "./legacyRuntime";
-import { buildOpenCodeLocalProviderConfig } from "./openCodeConfig";
 import { resolveLmStudioContext } from "./lmStudioContext";
 
 export type LocalModelFetch = (
@@ -121,9 +120,6 @@ export interface LocalModelCapabilityProbeResult {
 
 export interface LocalModelManagerOptions {
   readonly stateDir: string;
-  readonly managedOpenCodeRootDir?: string;
-  /** Settings › Local Models "Use with: OpenCode"; when false the managed config lists none. */
-  readonly openCodeEnabled?: () => Promise<boolean>;
   readonly fetch?: LocalModelFetch;
   readonly totalMemoryBytes?: number;
   readonly hardwareProfile?: LocalHardwareProfile;
@@ -294,7 +290,6 @@ export class LocalModelManager {
   readonly #setupControllers = new Map<string, AbortController>();
   readonly #jobControllers = new Map<string, AbortController>();
   readonly #knownModels = new Map<LocalModelRuntime, ReadonlyArray<LocalInstalledModel>>();
-  readonly #availableModels = new Map<LocalModelRuntime, ReadonlyArray<LocalInstalledModel>>();
   // Measured tokens per second keyed by `${runtime}:${modelId}`; runtimes cannot report this.
   // Persisted alongside the setup jobs so a restart does not throw the numbers away.
   readonly #measuredSpeeds = new Map<string, number>();
@@ -305,8 +300,6 @@ export class LocalModelManager {
   // Models already attempted this run, so one that cannot be timed is not retried every tick.
   readonly #attemptedSpeedKeys = new Set<string>();
   #residentMeasurement: Promise<void> | null = null;
-  readonly #configPath: string;
-  readonly #openCodeEnabled: (() => Promise<boolean>) | undefined;
   readonly #stateDir: string;
   readonly #legacySystem: Partial<LegacyRuntimeSystem>;
   #legacyCheck: { readonly atMs: number; readonly value: Promise<LegacyCheck> } | null = null;
@@ -317,15 +310,12 @@ export class LocalModelManager {
   readonly #setupStatePath: string;
   #setupStateWrite = Promise.resolve();
   #initializePromise: Promise<void> | null = null;
-  #lastSynchronizedInventoryFingerprint: string | null = null;
-  #configWrite = Promise.resolve();
   #hardwareProfilePromise: Promise<LocalModelHardwareProfile> | null = null;
   #hardwareProfileResolved = false;
   #hardwareProfileCollectedAtMs = 0;
 
   constructor(options: LocalModelManagerOptions) {
     this.#fetch = options.fetch ?? fetch;
-    this.#openCodeEnabled = options.openCodeEnabled;
     this.#totalMemoryBytes = options.totalMemoryBytes ?? totalmem();
     this.#hardwareProfileOverride = options.hardwareProfile;
     this.#platform = options.platform ?? process.platform;
@@ -390,12 +380,6 @@ export class LocalModelManager {
       options.runInferenceCanary ?? ((input) => this.#runDefaultInferenceCanary(input));
     this.#runCapabilityProbe =
       options.runCapabilityProbe ?? ((input) => this.#runDefaultCapabilityProbe(input));
-    this.#configPath = join(
-      options.managedOpenCodeRootDir ?? join(options.stateDir, "opencode"),
-      "config",
-      "opencode",
-      "opencode.json",
-    );
     this.#setupStatePath = join(this.#stateDir, "local-models", "setup-state.json");
   }
 
@@ -410,21 +394,13 @@ export class LocalModelManager {
     return this.#hardwareSummaryPromise;
   }
 
-  async getSnapshot(
-    options: { readonly synchronizeConfig?: boolean } = {},
-  ): Promise<LocalModelsSnapshot> {
+  async getSnapshot(): Promise<LocalModelsSnapshot> {
     await this.#ensureInitialized();
     const probes = await Promise.all([this.#probeOllama(), this.#probeLmStudio()]);
     for (const probe of probes) {
       if (probe.models !== null) {
         this.#knownModels.set(probe.status.runtime, probe.models);
-        this.#availableModels.set(probe.status.runtime, probe.models);
-      } else {
-        this.#availableModels.delete(probe.status.runtime);
       }
-    }
-    if (options.synchronizeConfig !== false) {
-      await this.#synchronizeOpenCodeConfig();
     }
     const installedModels = [...this.#knownModels.values()]
       .flat()
@@ -532,7 +508,7 @@ export class LocalModelManager {
         : null;
     if (!runtime) return null;
     const modelId = modelSlug.slice(runtime.length + 1);
-    const snapshot = await this.getSnapshot({ synchronizeConfig: false });
+    const snapshot = await this.getSnapshot();
     const model = snapshot.installedModels.find(
       (candidate) => candidate.runtime === runtime && candidate.modelId === modelId,
     );
@@ -581,7 +557,7 @@ export class LocalModelManager {
     const modelSlug = `${input.runtime}/${input.modelId}`;
     this.#capabilityProfiles.delete(modelSlug);
     await this.toolSupportForModel(modelSlug);
-    const snapshot = await this.getSnapshot({ synchronizeConfig: false });
+    const snapshot = await this.getSnapshot();
     await this.#emitSnapshot(snapshot);
     return snapshot;
   }
@@ -594,7 +570,7 @@ export class LocalModelManager {
         : null;
     if (!runtime) return;
     const modelId = modelSlug.slice(runtime.length + 1);
-    const snapshot = await this.getSnapshot({ synchronizeConfig: false });
+    const snapshot = await this.getSnapshot();
     const status = snapshot.runtimes.find((candidate) => candidate.runtime === runtime);
     if (!status) return;
     if (status.state === "stopped") {
@@ -1129,7 +1105,7 @@ export class LocalModelManager {
     // LM Studio does not currently expose a deletion operation that DJL can use safely.
     if (runtime !== "ollama") return;
     try {
-      let snapshot = await this.getSnapshot({ synchronizeConfig: false });
+      let snapshot = await this.getSnapshot();
       let status = snapshot.runtimes.find((candidate) => candidate.runtime === runtime);
       if (status?.state === "stopped") {
         snapshot = await this.startRuntime(runtime);
@@ -1488,7 +1464,6 @@ export class LocalModelManager {
             ? reportedToolSupport
             : toolCallSupportForParameterSize(model.params_string));
         const context = resolveLmStudioContext({
-          managed: false,
           supportsToolCalls: intrinsicToolSupport,
           maxContextWindowTokens,
           loadedContextWindowTokens,
@@ -2194,47 +2169,5 @@ export class LocalModelManager {
       }
     }
     return false;
-  }
-
-  async #synchronizeOpenCodeConfig(): Promise<void> {
-    const openCodeEnabled = (await this.#openCodeEnabled?.().catch(() => true)) ?? true;
-    const models = openCodeEnabled ? [...this.#availableModels.values()].flat() : [];
-    this.#configWrite = this.#configWrite
-      .catch(() => undefined)
-      .then(async () => {
-        const inventoryFingerprint = models
-          .map(({ runtime, modelId, contextWindowTokens, supportsToolCalls }) =>
-            [runtime, modelId, contextWindowTokens ?? "", supportsToolCalls ?? ""].join(":"),
-          )
-          .toSorted()
-          .join("|");
-        if (inventoryFingerprint === this.#lastSynchronizedInventoryFingerprint) return;
-        let current: Record<string, unknown> = {};
-        try {
-          const parsed = JSON.parse(await readFile(this.#configPath, "utf8")) as unknown;
-          const parsedRecord = record(parsed);
-          if (!parsedRecord) throw new Error("DJL model configuration must be an object.");
-          current = parsedRecord;
-        } catch (cause) {
-          if ((cause as NodeJS.ErrnoException).code !== "ENOENT") {
-            throw new LocalModelManagerError(
-              "synchronizeOpenCodeConfig",
-              "DJL's managed model configuration is not valid JSON; local providers were not changed.",
-              cause,
-            );
-          }
-        }
-        const next = buildOpenCodeLocalProviderConfig(
-          current,
-          models,
-          new Set(["ollama", "lmstudio"]),
-        );
-        await mkdir(dirname(this.#configPath), { recursive: true });
-        const temporaryPath = `${this.#configPath}.${process.pid}.${Date.now()}.tmp`;
-        await writeFile(temporaryPath, `${JSON.stringify(next, null, 2)}\n`, { mode: 0o600 });
-        await rename(temporaryPath, this.#configPath);
-        this.#lastSynchronizedInventoryFingerprint = inventoryFingerprint;
-      });
-    await this.#configWrite;
   }
 }

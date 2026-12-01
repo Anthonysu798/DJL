@@ -549,7 +549,7 @@ describe("fresh native adapter lifecycle", () => {
     );
   });
 
-  it("lists plan and local models and refuses to switch a running chat to another backend", async () => {
+  it("lists plan models and refuses to switch a running chat to another backend", async () => {
     await Effect.runPromise(
       Effect.scoped(
         Effect.gen(function* () {
@@ -613,7 +613,7 @@ describe("fresh native adapter lifecycle", () => {
             .startSession({
               ...start,
               resumeCursor: cursor,
-              modelSelection: { provider: "claudeAgent", model: "ollama/llama3.2" },
+              modelSelection: { provider: "claudeAgent", model: "claude-sonnet-4-6" },
             })
             .pipe(Effect.flip);
           expect(resumed.message).toContain("This chat runs on Z.AI Coding Plan");
@@ -624,7 +624,51 @@ describe("fresh native adapter lifecycle", () => {
     );
   });
 
-  it("still lists plan and local models when the signed-out harness cannot list its own", async () => {
+  it("sends a Claude Code or Codex chat that used a local model to Local chat", async () => {
+    const message = "This chat used a local model. Continue in a new Local chat.";
+    for (const provider of ["claudeAgent", "codex"] as const) {
+      await Effect.runPromise(
+        Effect.scoped(
+          Effect.gen(function* () {
+            const started: string[] = [];
+            const adapter = yield* makeNativeAdapter(provider, async (input) => {
+              started.push(input.modelSelection?.model ?? "");
+              return resumeFactory(input);
+            });
+            const localStart = yield* adapter
+              .startSession({ ...start, modelSelection: { provider, model: "ollama/llama3.2" } })
+              .pipe(Effect.flip);
+            expect(localStart.message).toContain(message);
+            for (const modelSelection of [
+              undefined,
+              { provider, model: provider === "codex" ? "gpt-5.5" : "claude-sonnet-4-6" },
+            ]) {
+              const resumed = yield* adapter
+                .startSession({
+                  ...start,
+                  resumeCursor: { nativeSessionId: "old-local", modelBackend: "ollama" },
+                  ...(modelSelection ? { modelSelection } : {}),
+                })
+                .pipe(Effect.flip);
+              expect(resumed.message).toContain(message);
+            }
+            expect(started).toEqual([]);
+            yield* adapter.startSession(start);
+            const switched = yield* adapter
+              .sendTurn({
+                threadId,
+                input: "hi",
+                modelSelection: { provider, model: "ollama/llama3.2" },
+              })
+              .pipe(Effect.flip);
+            expect(switched.message).toContain(message);
+          }),
+        ),
+      );
+    }
+  });
+
+  it("still lists plan models when the signed-out harness cannot list its own", async () => {
     await Effect.runPromise(
       Effect.scoped(
         Effect.gen(function* () {
@@ -634,10 +678,12 @@ describe("fresh native adapter lifecycle", () => {
               throw new Error("Not logged in");
             },
             async () => ({}),
-            async () => [{ slug: "ollama/qwen3:1.7b", name: "qwen3:1.7b" }],
+            async () => [{ slug: "plan/zai-coding-plan/glm-5.3", name: "GLM-5.3" }],
           );
           const listed = yield* adapter.listModels!({ provider: "claudeAgent", cwd: "/tmp" });
-          expect(listed.models.map((model) => model.slug)).toEqual(["ollama/qwen3:1.7b"]);
+          expect(listed.models.map((model) => model.slug)).toEqual([
+            "plan/zai-coding-plan/glm-5.3",
+          ]);
           const plain = yield* makeNativeAdapter("claudeAgent", async () => {
             throw new Error("Not logged in");
           });

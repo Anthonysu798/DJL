@@ -1,7 +1,6 @@
 export const LM_STUDIO_TOOL_CONTEXT_FLOOR_TOKENS = 16_384;
 
 export interface LmStudioContextResolutionInput {
-  readonly managed: boolean;
   readonly supportsToolCalls: boolean | null;
   readonly maxContextWindowTokens: number | null;
   readonly loadedContextWindowTokens: number | null;
@@ -9,7 +8,6 @@ export interface LmStudioContextResolutionInput {
 
 export interface LmStudioContextResolution {
   readonly effectiveContextWindowTokens: number | null;
-  readonly requiredLoadContextWindowTokens: number | null;
   readonly toolsUsable: boolean;
 }
 
@@ -19,7 +17,6 @@ export function resolveLmStudioContext(
   if (input.supportsToolCalls !== true) {
     return {
       effectiveContextWindowTokens: input.loadedContextWindowTokens,
-      requiredLoadContextWindowTokens: null,
       toolsUsable: false,
     };
   }
@@ -29,7 +26,6 @@ export function resolveLmStudioContext(
   ) {
     return {
       effectiveContextWindowTokens: input.loadedContextWindowTokens,
-      requiredLoadContextWindowTokens: null,
       toolsUsable: false,
     };
   }
@@ -39,20 +35,12 @@ export function resolveLmStudioContext(
   ) {
     return {
       effectiveContextWindowTokens: input.loadedContextWindowTokens,
-      requiredLoadContextWindowTokens: null,
       toolsUsable: true,
     };
   }
-  if (!input.managed) {
-    return {
-      effectiveContextWindowTokens: input.loadedContextWindowTokens,
-      requiredLoadContextWindowTokens: null,
-      toolsUsable: false,
-    };
-  }
+  // DJL never reloads a model in the user's LM Studio, so an undersized instance stays chat-only.
   return {
-    effectiveContextWindowTokens: LM_STUDIO_TOOL_CONTEXT_FLOOR_TOKENS,
-    requiredLoadContextWindowTokens: LM_STUDIO_TOOL_CONTEXT_FLOOR_TOKENS,
-    toolsUsable: true,
+    effectiveContextWindowTokens: input.loadedContextWindowTokens,
+    toolsUsable: false,
   };
 }

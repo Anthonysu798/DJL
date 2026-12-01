@@ -123,13 +123,9 @@ async function lmStudioContextHost(options: {
     },
   );
   return {
-    stateDir,
     loadBodies,
     unloadBodies,
     fetchMock,
-    setLoadedContext(value: number | null) {
-      loadedContext = value;
-    },
     manager: new LocalModelManager({
       stateDir,
       fetch: fetchMock,
@@ -140,7 +136,7 @@ async function lmStudioContextHost(options: {
 }
 
 describe("LocalModelManager", () => {
-  it("runs the recommended Ollama setup through ready and synchronizes OpenCode", async () => {
+  it("runs the recommended Ollama setup through ready without writing OpenCode config", async () => {
     const stateDir = await temporaryRoot();
     await installUserOllama(stateDir);
     let running = false;
@@ -203,12 +199,10 @@ describe("LocalModelManager", () => {
       expect(snapshot.setupJobs.find(({ id }) => id === started.id)?.state).toBe("ready");
     });
 
-    const config = JSON.parse(
-      await readFile(join(stateDir, "opencode", "config", "opencode", "opencode.json"), "utf8"),
-    );
-    // The 2B tier is measured as unable to drive tools, so OpenCode must be told so explicitly
-    // rather than inheriting its `tool_call ?? true` default.
-    expect(config.provider.ollama.models["qwen3.5:2b-q4_K_M"]?.tool_call).toBe(false);
+    // Local models run in Local chat only; DJL no longer generates OpenCode providers for them.
+    await expect(
+      readFile(join(stateDir, "opencode", "config", "opencode", "opencode.json"), "utf8"),
+    ).rejects.toThrow();
   });
 
   describe("tool support lookup", () => {
@@ -597,7 +591,7 @@ describe("LocalModelManager", () => {
       expect(host.loadBodies).toEqual([]);
     });
 
-    it("removes an unavailable LM Studio runtime from OpenCode without forgetting installs", async () => {
+    it("keeps an unavailable LM Studio runtime's installs", async () => {
       const stateDir = await temporaryRoot();
       const app = join(stateDir, "Programs", "LM Studio", "LM Studio.exe");
       const command = join(stateDir, ".lmstudio", "bin", "lms.exe");
@@ -639,15 +633,11 @@ describe("LocalModelManager", () => {
       running = false;
 
       const stopped = await manager.getSnapshot();
-      const config = JSON.parse(
-        await readFile(join(stateDir, "opencode", "config", "opencode", "opencode.json"), "utf8"),
-      );
 
       expect(stopped.runtimes.find(({ runtime }) => runtime === "lmstudio")?.state).toBe("stopped");
       expect(stopped.installedModels.some(({ modelId }) => modelId === "ibm/granite-4.1-3b")).toBe(
         true,
       );
-      expect(config.provider.lmstudio).toBeUndefined();
     });
 
     it("does not evict an undersized external LM Studio instance", async () => {
@@ -740,22 +730,6 @@ describe("LocalModelManager", () => {
       await manager.ensureRuntimeForModel("ollama/granite4.1:3b");
 
       expect(lmStudioMutations).toEqual([]);
-    });
-
-    it("rewrites OpenCode config when only the effective context changes", async () => {
-      const host = await lmStudioContextHost({ initialLoadedContext: 32_768 });
-      await host.manager.getSnapshot();
-      host.setLoadedContext(16_384);
-
-      await host.manager.getSnapshot();
-
-      const config = JSON.parse(
-        await readFile(
-          join(host.stateDir, "opencode", "config", "opencode", "opencode.json"),
-          "utf8",
-        ),
-      );
-      expect(config.provider.lmstudio.models["ibm/granite-4.1-3b"].limit.context).toBe(16_384);
     });
   });
 
@@ -2121,7 +2095,7 @@ describe("LocalModelManager", () => {
     }
   });
 
-  it("discovers both inventories and writes managed OpenCode providers", async () => {
+  it("discovers both inventories", async () => {
     const stateDir = await temporaryRoot();
     const fetchMock = vi.fn(async (input: string | URL | Request) => {
       const url = String(input);
@@ -2191,46 +2165,6 @@ describe("LocalModelManager", () => {
       snapshot.installedModels.every(({ supportsToolCalls }) => supportsToolCalls === false),
     ).toBe(true);
     expect(snapshot.runtimes.every(({ state }) => state === "running")).toBe(true);
-    const config = JSON.parse(
-      await readFile(join(stateDir, "opencode", "config", "opencode", "opencode.json"), "utf8"),
-    );
-    // Both are sub-3B curated tiers: measured incapable, so reported incapable.
-    expect(config.provider.ollama.models["qwen3:1.7b"]?.tool_call).toBe(false);
-    expect(config.provider.lmstudio.models["qwen/qwen3.5-2b"]?.tool_call).toBe(false);
-  });
-
-  it("lists Ollama models for OpenCode only while its Use with toggle is on", async () => {
-    const stateDir = await temporaryRoot();
-    let openCode = true;
-    const manager = new LocalModelManager({
-      stateDir,
-      openCodeEnabled: async () => openCode,
-      fetch: vi.fn(async (input: string | URL | Request) => {
-        const url = String(input);
-        if (url.endsWith("/api/version")) return json({ version: "0.11.0" });
-        if (url.endsWith("/api/tags"))
-          return json({ models: [{ name: "qwen2.5-coder:1.5b", size: 100 }] });
-        throw new Error(`offline: ${url}`);
-      }),
-      totalMemoryBytes: 16 * 1024 ** 3,
-      freeDiskBytes: 200 * 1024 ** 3,
-      env: { PATH: "" },
-    });
-    const configPath = join(stateDir, "opencode", "config", "opencode", "opencode.json");
-    const readConfig = async () => JSON.parse(await readFile(configPath, "utf8"));
-
-    await manager.getSnapshot();
-    const enabled = await readConfig();
-    expect(enabled.provider.ollama.options.baseURL).toBe("http://127.0.0.1:11434/v1");
-    expect(Object.keys(enabled.provider.ollama.models)).toEqual(["qwen2.5-coder:1.5b"]);
-
-    openCode = false;
-    await manager.getSnapshot();
-    expect((await readConfig()).provider?.ollama).toBeUndefined();
-
-    openCode = true;
-    await manager.getSnapshot();
-    expect((await readConfig()).provider.ollama).toEqual(enabled.provider.ollama);
   });
 
   it("tracks an Ollama pull stream through completion", async () => {
