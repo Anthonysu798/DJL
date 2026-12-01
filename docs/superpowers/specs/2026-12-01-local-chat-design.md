@@ -1,6 +1,6 @@
 # Local chat: DJL streams from the user's own Ollama or LM Studio
 
-Date: 2026-12-01. Worktree: Synara `20a6`. Lands before the plain-OpenCode PR
+Date: 2026-12-01. Lands before the plain-OpenCode PR
 (`2026-12-01-plain-opencode-design.md`), which assumes local models are already gone from OpenCode.
 
 ## Why

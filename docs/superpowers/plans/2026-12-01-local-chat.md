@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Branch `synara/local-chat` from `origin/main`.
+- A branch from `origin/main`.
 - Provider id `localChat`; display name "Local". Model slugs `ollama/<name>` and `lmstudio/<id>`.
 - Ollama: `POST {base}/api/chat`, `stream: true`, `options.num_ctx` = min(model's trained context from `/api/show`, 65536; 32768 when total RAM < 16 GiB). LM Studio: `POST {base}/v1/chat/completions`, `stream: true`. Bases: `http://127.0.0.1:11434`, `http://127.0.0.1:1234`.
 - No tools, no attachments in this cut. Never send a Local thread's text to a remote model (titles = trimmed first message; suggestions and recaps off).
