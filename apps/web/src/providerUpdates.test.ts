@@ -81,6 +81,7 @@ function serverSettings(overrides: Partial<ServerSettings["providers"]> = {}): S
     },
     skills: { disabled: [] },
     localModels: { harnesses: { claudeAgent: true, codex: true, opencode: true } },
+    dictation: { engine: "auto", whisperModel: "base", language: "auto" },
     cliAccounts: { accounts: [], active: {}, autoSwitch: true },
   };
 }
