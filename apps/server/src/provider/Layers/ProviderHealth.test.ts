@@ -166,6 +166,7 @@ const allProvidersDisabledSettings = {
     doubao: { enabled: false },
     deepseek: { enabled: false },
     djlCloud: { enabled: false, region: "auto" },
+    localChat: { enabled: false },
   },
 } as const;
 
@@ -190,6 +191,7 @@ const allProvidersDisabledServerSettings = {
     doubao: { ...DEFAULT_SERVER_SETTINGS.providers.doubao, enabled: false },
     deepseek: { ...DEFAULT_SERVER_SETTINGS.providers.deepseek, enabled: false },
     djlCloud: { ...DEFAULT_SERVER_SETTINGS.providers.djlCloud, enabled: false },
+    localChat: { ...DEFAULT_SERVER_SETTINGS.providers.localChat, enabled: false },
   },
 } satisfies typeof DEFAULT_SERVER_SETTINGS;
 

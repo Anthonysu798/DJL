@@ -92,6 +92,8 @@ export const PROVIDER_ICON_COMPONENT_BY_PROVIDER: Record<ProviderKind, Icon> = {
   pi: PiIcon,
   muse: MuseIcon,
   djlCloud: DjlCloudIcon,
+  // Placeholder until Local chat gets its own icon.
+  localChat: OpenCodeProviderIcon,
   group: GroupChatIcon,
 };
 

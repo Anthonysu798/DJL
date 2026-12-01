@@ -2136,6 +2136,7 @@ describe("composerDraftStore modelSelection", () => {
         pi: [],
         muse: [],
         djlCloud: [],
+        localChat: [],
         group: [],
       },
       availableModelOptionsByProvider: {
@@ -2174,6 +2175,7 @@ describe("composerDraftStore modelSelection", () => {
         pi: [],
         muse: [],
         djlCloud: [],
+        localChat: [],
         group: [],
       },
       availableModelOptionsByProvider: {
@@ -2217,6 +2219,7 @@ describe("composerDraftStore modelSelection", () => {
         pi: [],
         muse: [],
         djlCloud: [],
+        localChat: [],
         group: [],
       },
       availableModelOptionsByProvider: {
@@ -2260,6 +2263,7 @@ describe("composerDraftStore modelSelection", () => {
         pi: [],
         muse: [],
         djlCloud: [],
+        localChat: [],
         group: [],
       },
       availableModelOptionsByProvider: {

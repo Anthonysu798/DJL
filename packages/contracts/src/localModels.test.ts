@@ -172,6 +172,46 @@ describe("local model contracts", () => {
     });
   });
 
+  it("round-trips the old DJL-installed runtime summary on a snapshot", async () => {
+    const base = {
+      totalMemoryBytes: 8,
+      hardware: {
+        totalMemoryBytes: 8,
+        cpuModel: null,
+        cpuCores: 1,
+        acceleration: "cpu_only",
+        gpuName: null,
+        vramBytes: null,
+        usableModelBytes: 1,
+      },
+      freeDiskBytes: null,
+      recommendedModelId: null,
+      runtimes: [],
+      recommendations: [],
+      installedModels: [],
+      runtimeInstallJobs: [],
+      installJobs: [],
+      setupJobs: [],
+    };
+    const codec = Schema.fromJsonString(LocalModelsSnapshot);
+    const roundTrip = async (input: unknown) =>
+      Effect.runPromise(
+        Effect.flatMap(Schema.decodeUnknownEffect(codec)(JSON.stringify(input)), (decoded) =>
+          Effect.flatMap(Schema.encodeEffect(codec)(decoded), Schema.decodeUnknownEffect(codec)),
+        ),
+      );
+
+    const legacyRuntime = { present: true, running: false, bytes: 4_200_000_000 };
+    expect((await roundTrip({ ...base, legacyRuntime })).legacyRuntime).toEqual(legacyRuntime);
+    expect((await roundTrip({ ...base, legacyRuntime: null })).legacyRuntime).toBeNull();
+    expect((await roundTrip(base)).legacyRuntime).toBeUndefined();
+    await expect(
+      Effect.runPromise(
+        decodeSnapshot({ ...base, legacyRuntime: { present: true, running: false, bytes: -1 } }),
+      ),
+    ).rejects.toBeDefined();
+  });
+
   it("keeps legacy snapshots and setup jobs decodable while champion fields age in", async () => {
     const snapshot = await Effect.runPromise(
       decodeSnapshot({

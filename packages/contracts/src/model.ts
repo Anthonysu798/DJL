@@ -161,6 +161,8 @@ export const MuseModelOptions = Schema.Struct({});
 export type MuseModelOptions = typeof MuseModelOptions.Type;
 export const DjlCloudModelOptions = Schema.Struct({});
 export type DjlCloudModelOptions = typeof DjlCloudModelOptions.Type;
+export const LocalChatModelOptions = Schema.Struct({});
+export type LocalChatModelOptions = typeof LocalChatModelOptions.Type;
 
 export const DroidModelOptions = Schema.Struct({
   reasoningEffort: Schema.optional(Schema.Literals(DROID_REASONING_EFFORT_OPTIONS)),
@@ -189,6 +191,7 @@ export const ProviderModelOptions = Schema.Struct({
   kilo: Schema.optional(OpenCodeModelOptions),
   opencode: Schema.optional(OpenCodeModelOptions),
   djlCloud: Schema.optional(DjlCloudModelOptions),
+  localChat: Schema.optional(LocalChatModelOptions),
   pi: Schema.optional(PiModelOptions),
   group: Schema.optional(GroupModelOptions),
 });
@@ -1024,6 +1027,8 @@ export const MODEL_OPTIONS_BY_PROVIDER = {
     },
   ],
   pi: [],
+  // Local chat lists the models of the running Ollama / LM Studio at runtime.
+  localChat: [],
   group: [],
   cursor: [
     {
@@ -1102,7 +1107,7 @@ export type ModelOptionsByProvider = typeof MODEL_OPTIONS_BY_PROVIDER;
 type BuiltInModelSlug = (typeof MODEL_OPTIONS_BY_PROVIDER)[ProviderKind][number]["slug"];
 export type ModelSlug = BuiltInModelSlug | (string & {});
 
-export type ProviderWithDefaultModel = Exclude<ProviderKind, "pi">;
+export type ProviderWithDefaultModel = Exclude<ProviderKind, "pi" | "localChat">;
 
 export const DEFAULT_MODEL_BY_PROVIDER: Record<ProviderWithDefaultModel, ModelSlug> = {
   djlCloud: "claude-sonnet-5",
@@ -1132,6 +1137,7 @@ export const DEFAULT_GIT_TEXT_GENERATION_MODEL = "openai/gpt-5" as const;
 
 export const MODEL_SLUG_ALIASES_BY_PROVIDER: Record<ProviderKind, Record<string, ModelSlug>> = {
   djlCloud: {},
+  localChat: {},
   group: {},
   kimi: {},
   iflow: {},
@@ -1302,5 +1308,6 @@ export const PROVIDER_DISPLAY_NAMES: Record<ProviderKind, string> = {
   opencode: "DJL",
   pi: "Pi",
   djlCloud: "DJL Cloud",
+  localChat: "Local",
   group: "Group",
 };

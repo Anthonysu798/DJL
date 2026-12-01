@@ -461,6 +461,7 @@ export function buildModelSelection(
     case "deepseek":
     case "muse":
     case "djlCloud":
+    case "localChat":
     case "group":
       return { provider, model };
     case "codex":

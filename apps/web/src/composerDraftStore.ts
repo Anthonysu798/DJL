@@ -1247,6 +1247,7 @@ function makeModelSelection(
     case "deepseek":
     case "muse":
     case "djlCloud":
+    case "localChat":
     case "group":
       return { provider, model };
     case "codex":
@@ -1862,8 +1863,15 @@ export function resolvePreferredComposerModelSelection(input: {
     (input.projectModelSelection?.provider === preferredProvider
       ? input.projectModelSelection
       : null) ?? {
-      provider: preferredProvider === "pi" ? "codex" : preferredProvider,
-      model: getDefaultModel(preferredProvider === "pi" ? "codex" : preferredProvider),
+      provider:
+        preferredProvider === "pi" || preferredProvider === "localChat"
+          ? "codex"
+          : preferredProvider,
+      model: getDefaultModel(
+        preferredProvider === "pi" || preferredProvider === "localChat"
+          ? "codex"
+          : preferredProvider,
+      ),
     }
   );
 }

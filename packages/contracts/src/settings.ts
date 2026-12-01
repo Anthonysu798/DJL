@@ -142,6 +142,13 @@ export const DjlCloudServerProviderSettings = Schema.Struct({
 });
 export type DjlCloudServerProviderSettings = typeof DjlCloudServerProviderSettings.Type;
 
+// Local chat: DJL streams from the user's own Ollama or LM Studio. Nothing to configure but
+// whether it is on.
+export const LocalChatServerProviderSettings = Schema.Struct({
+  enabled: Schema.Boolean.pipe(Schema.withDecodingDefault(() => true)),
+});
+export type LocalChatServerProviderSettings = typeof LocalChatServerProviderSettings.Type;
+
 export const PiServerProviderSettings = Schema.Struct({
   ...ProviderSettingsBase,
   binaryPath: StringSetting.pipe(Schema.withDecodingDefault(() => "pi")),
@@ -227,6 +234,7 @@ export const ServerSettings = Schema.Struct({
     opencode: OpenCodeServerProviderSettings.pipe(Schema.withDecodingDefault(() => ({}))),
     pi: PiServerProviderSettings.pipe(Schema.withDecodingDefault(() => ({}))),
     djlCloud: DjlCloudServerProviderSettings.pipe(Schema.withDecodingDefault(() => ({}))),
+    localChat: LocalChatServerProviderSettings.pipe(Schema.withDecodingDefault(() => ({}))),
   }).pipe(Schema.withDecodingDefault(() => ({}))),
   skills: SkillsServerSettings.pipe(Schema.withDecodingDefault(() => ({}))),
   localModels: LocalModelsServerSettings.pipe(Schema.withDecodingDefault(() => ({}))),
@@ -322,6 +330,11 @@ export const ServerSettingsPatch = Schema.Struct({
         Schema.Struct({
           enabled: Schema.optionalKey(Schema.Boolean),
           region: Schema.optionalKey(Schema.Literals(["auto", "global", "asia"])),
+        }),
+      ),
+      localChat: Schema.optionalKey(
+        Schema.Struct({
+          enabled: Schema.optionalKey(Schema.Boolean),
         }),
       ),
     }),

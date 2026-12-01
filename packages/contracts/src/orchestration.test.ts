@@ -7,6 +7,8 @@ import {
   DEFAULT_PROVIDER_INTERACTION_MODE,
   DEFAULT_RUNTIME_MODE,
   ModelSelection,
+  NewTaskModelSelection,
+  NewTaskProviderStartOptions,
   OrchestrationCommand,
   OrchestrationEvent,
   OrchestrationGetFullThreadDiffInput,
@@ -239,6 +241,22 @@ it.effect("preserves Pi model selections through the JSON codec", () =>
       provider: "pi",
       model: "openai/gpt-5.5",
     });
+  }),
+);
+
+it.effect("accepts Local chat model selections for new turns", () =>
+  Effect.gen(function* () {
+    const selection = { provider: "localChat", model: "ollama/qwen3:1.7b" };
+
+    assert.deepStrictEqual(yield* decodeModelSelection(selection), selection);
+    assert.deepStrictEqual(
+      yield* Schema.decodeUnknownEffect(NewTaskModelSelection)(selection),
+      selection,
+    );
+    assert.deepStrictEqual(
+      yield* Schema.decodeUnknownEffect(NewTaskProviderStartOptions)({ localChat: {} }),
+      { localChat: {} },
+    );
   }),
 );
 

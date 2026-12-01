@@ -877,6 +877,7 @@ function getProviderStartOptionsCustomBinaryPath(
     case "muse":
       return normalizeCustomBinaryPath(providerOptions?.muse?.binaryPath);
     case "djlCloud":
+    case "localChat":
     case "group":
       return null;
   }
@@ -2186,6 +2187,7 @@ export default function ChatView({
       pi: resolveHint("pi"),
       muse: resolveHint("muse"),
       djlCloud: resolveHint("djlCloud"),
+      localChat: null,
       group: null,
     };
   }, [
@@ -2503,6 +2505,7 @@ export default function ChatView({
         composerModelHintByProvider.muse,
       ),
       djlCloud: [],
+      localChat: [],
       group: [],
     };
     const result: Record<
@@ -2533,6 +2536,7 @@ export default function ChatView({
       pi: piDynamicModelsQuery.data,
       muse: museDynamicModelsQuery.data,
       djlCloud: djlCloudDynamicModelsQuery.data,
+      localChat: undefined,
       group: undefined,
     };
 
@@ -2617,6 +2621,7 @@ export default function ChatView({
       pi: piDynamicModelsQuery.data?.models ?? [],
       muse: museDynamicModelsQuery.data?.models ?? [],
       djlCloud: djlCloudDynamicModelsQuery.data?.models ?? [],
+      localChat: [],
       group: [],
     }),
     [
@@ -2657,6 +2662,7 @@ export default function ChatView({
     pi: piDynamicModelsQuery,
     muse: museDynamicModelsQuery,
     djlCloud: djlCloudDynamicModelsQuery,
+    localChat: undefined,
     // Group threads open in the Multi agents view, never here; this disabled query is inert.
     group: djlCloudDynamicModelsQuery,
   } as const;

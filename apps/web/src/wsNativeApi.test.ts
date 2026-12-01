@@ -327,6 +327,7 @@ describe("wsNativeApi", () => {
           },
           pi: { enabled: true, binaryPath: "pi", agentDir: "", customModels: [] },
           djlCloud: { enabled: true, region: "auto" },
+          localChat: { enabled: true },
         },
         skills: { disabled: [] },
         localModels: { harnesses: { claudeAgent: true, codex: true, opencode: true } },

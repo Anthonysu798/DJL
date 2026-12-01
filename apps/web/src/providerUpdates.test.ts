@@ -77,6 +77,7 @@ function serverSettings(overrides: Partial<ServerSettings["providers"]> = {}): S
       },
       pi: { ...provider, binaryPath: "pi", agentDir: "" },
       djlCloud: { enabled: true, region: "auto" },
+      localChat: { enabled: true },
       ...overrides,
     },
     skills: { disabled: [] },

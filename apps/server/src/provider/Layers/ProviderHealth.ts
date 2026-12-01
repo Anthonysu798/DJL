@@ -146,6 +146,7 @@ const getProviderBinaryPath = (provider: ProviderKind, settings: ServerSettings)
     case "deepseek":
       return settings.providers.deepseek.binaryPath;
     case "djlCloud":
+    case "localChat":
     case "group":
       return "";
   }

@@ -490,6 +490,7 @@ const PROVIDER_SKILL_ORIGIN_PREFERENCES = {
   doubao: ["claude"],
   deepseek: ["claude"],
   djlCloud: [],
+  localChat: [],
 } as const satisfies Partial<Record<ProviderKind, readonly SkillsHomeOrigin[]>>;
 
 function homeRootsForOrigin(

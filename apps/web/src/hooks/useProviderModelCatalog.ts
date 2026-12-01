@@ -322,6 +322,7 @@ export function useProviderModelCatalog(input: {
         customModelsByProvider.djlCloud,
         modelHintByProvider?.djlCloud,
       ),
+      localChat: [],
       group: [],
     };
     const result: Record<
@@ -352,6 +353,7 @@ export function useProviderModelCatalog(input: {
       pi: piDynamicModelsQuery.data,
       muse: museDynamicModelsQuery.data,
       djlCloud: djlCloudDynamicModelsQuery.data,
+      localChat: undefined,
       group: undefined,
     };
 
@@ -448,6 +450,7 @@ export function useProviderModelCatalog(input: {
       pi: piDynamicModelsQuery.data?.models ?? [],
       muse: museDynamicModelsQuery.data?.models ?? [],
       djlCloud: djlCloudDynamicModelsQuery.data?.models ?? [],
+      localChat: [],
       group: [],
     }),
     [

@@ -27,6 +27,7 @@ const ProviderDiscoveryKind = Schema.Literals([
   "pi",
   "muse",
   "djlCloud",
+  "localChat",
   "group",
 ]);
 

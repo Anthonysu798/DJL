@@ -358,6 +358,11 @@ const composerProviderRegistry: Record<ProviderKind, ProviderRegistryEntry> = {
     renderTraitsMenuContent: (input) => renderTraitsMenuContentForProvider("djlCloud", input),
     renderTraitsPicker: (input) => renderTraitsPickerForProvider("djlCloud", input),
   },
+  localChat: {
+    getState: (input) => getProviderStateFromCapabilities(input),
+    renderTraitsMenuContent: (input) => renderTraitsMenuContentForProvider("localChat", input),
+    renderTraitsPicker: (input) => renderTraitsPickerForProvider("localChat", input),
+  },
   // Group threads are not composed here; members keep their own model traits.
   group: {
     getState: (input) => getProviderStateFromCapabilities(input),
