@@ -889,7 +889,7 @@
   "pairingRelayUnsupportedMethod": "The relay does not support this pairing method.",
   "pairingRelayRequired": "A relay URL is required.",
   "pairingEnterOneTimeCode": "Enter one-time code",
-  "pairingFindCodeHint": "Find your code in DJL Desktop under Settings → Remote.",
+  "pairingFindCodeHint": "Find your code in DJL Desktop under Settings → Remote. You can also paste the full pairing code copied from there.",
   "pairingCodeLabel": "Pairing code",
   "pairingRelayConfigured": "Relay configured",
   "pairingRelaySettings": "Relay settings",

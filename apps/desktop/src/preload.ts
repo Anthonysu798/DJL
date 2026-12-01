@@ -207,6 +207,13 @@ contextBridge.exposeInMainWorld("desktopBridge", {
     setEnabled: (enabled) => ipcRenderer.invoke(REMOTE_GATEWAY_IPC_CHANNELS.setEnabled, enabled),
     refreshPairing: () => ipcRenderer.invoke(REMOTE_GATEWAY_IPC_CHANNELS.refreshPairing),
     resetPairing: () => ipcRenderer.invoke(REMOTE_GATEWAY_IPC_CHANNELS.resetPairing),
+    setMode: (mode) => ipcRenderer.invoke(REMOTE_GATEWAY_IPC_CHANNELS.setMode, mode),
+    listNetworkInterfaces: () =>
+      ipcRenderer.invoke(REMOTE_GATEWAY_IPC_CHANNELS.listNetworkInterfaces),
+    setLanAddress: (address) =>
+      ipcRenderer.invoke(REMOTE_GATEWAY_IPC_CHANNELS.setLanAddress, address),
+    getTailscaleStatus: () => ipcRenderer.invoke(REMOTE_GATEWAY_IPC_CHANNELS.getTailscaleStatus),
+    openTailscale: () => ipcRenderer.invoke(REMOTE_GATEWAY_IPC_CHANNELS.openTailscale),
     syncGroupGuests: (guests) =>
       ipcRenderer.invoke(REMOTE_GATEWAY_IPC_CHANNELS.syncGroupGuests, guests),
     renewGroupGuestInvite: (guestId) =>

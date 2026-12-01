@@ -3018,6 +3018,44 @@
         },
         "limits": "A laptop still sleeps when its lid is closed, and a sleeping computer cannot be woken from the phone.",
         "saveFailed": "Could not save this setting."
+      },
+      "mode": {
+        "title": "How your phone connects",
+        "description": "Pick DJL Relay to reach this computer from anywhere, or LAN to connect directly without going through DJL's server.",
+        "relay": {
+          "label": "DJL Relay",
+          "hint": "Works from anywhere through DJL's relay server. Chats stay end-to-end encrypted."
+        },
+        "lan": {
+          "label": "LAN",
+          "hint": "Phone must be on this Wi-Fi or connected through Tailscale. No account needed."
+        }
+      },
+      "lan": {
+        "addressLabel": "This computer's address",
+        "addressHint": "The phone must be able to reach this address on Tailscale or Wi-Fi. Switching mode or address needs a new scan on your phone.",
+        "tailscale": "Tailscale",
+        "rescan": "Look for addresses again",
+        "noAddress": "No network address found. Connect to Wi-Fi or turn on Tailscale, then look again.",
+        "wifiOnly": "This Wi-Fi address only works on this network. Choose the Tailscale address to use DJL from anywhere.",
+        "pasteHint": "Or copy the pairing code and paste it in the DJL phone app.",
+        "copyCode": "Copy pairing code",
+        "securityNote": "Your phone connects straight to this computer, with no relay in between. Chats stay end-to-end encrypted."
+      },
+      "tailscale": {
+        "title": "Use DJL anywhere with Tailscale",
+        "description": "A Wi-Fi address only works at home. Tailscale gives this computer an address your phone can reach from anywhere, and it's free for personal use.",
+        "computerStep": "On this computer",
+        "computerMissing": "Tailscale is not installed.",
+        "computerInstalled": "Installed. Open Tailscale and sign in.",
+        "install": "Install Tailscale",
+        "open": "Open Tailscale",
+        "phoneStep": "On your phone",
+        "phoneHint": "Install Tailscale from the App Store or Google Play, then sign in with the same account.",
+        "phoneChina": "Tailscale is not available in the App Store in mainland China.",
+        "autoStep": "DJL does the rest",
+        "autoHint": "As soon as this computer is connected to Tailscale, DJL switches to its Tailscale address and makes a new QR code. Scan that one with DJL on your phone.",
+        "waiting": "Waiting for Tailscale on this computer…"
       }
     },
     "route": {

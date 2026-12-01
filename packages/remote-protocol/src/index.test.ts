@@ -37,6 +37,36 @@ describe("DJL remote protocol", () => {
     ).toThrow();
   });
 
+  it("accepts a plain ws:// relay only on a private or Tailscale network (LAN mode)", () => {
+    const payload = {
+      v: 2,
+      relay: "wss://relay.djl.app/connect",
+      sessionId: "session-1",
+      macDeviceId: "mac-1",
+      macIdentityPublicKey: btoa(String.fromCharCode(...new Uint8Array(32).fill(1))),
+      expiresAt: 1_900_000_000_000,
+      pairingSecret: btoa(String.fromCharCode(...new Uint8Array(32).fill(2))),
+    };
+    for (const relay of [
+      "ws://192.168.2.29:3775/relay",
+      "ws://10.0.0.4:3775/relay",
+      "ws://172.20.1.1:3775/relay",
+      "ws://100.101.4.7:3775/relay",
+      "ws://my-mac.tail1234.ts.net:3775/relay",
+      "ws://[fd7a:115c:a1e0::1]:3775/relay",
+    ]) {
+      expect(Schema.decodeUnknownSync(PairingQrPayload)({ ...payload, relay }).relay).toBe(relay);
+    }
+    for (const relay of [
+      "ws://8.8.8.8:3775/relay",
+      "ws://100.128.0.1:3775/relay",
+      "ws://172.32.0.1:3775/relay",
+      "ws://example.com/relay",
+    ]) {
+      expect(() => Schema.decodeUnknownSync(PairingQrPayload)({ ...payload, relay })).toThrow();
+    }
+  });
+
   it("rejects a pairing payload without the pairing secret", () => {
     expect(() =>
       Schema.decodeUnknownSync(PairingQrPayload)({

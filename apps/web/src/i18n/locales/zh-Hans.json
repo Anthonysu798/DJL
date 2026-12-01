@@ -3018,6 +3018,44 @@
         },
         "limits": "笔记本合上盖子后仍会睡眠，而且手机无法唤醒已睡眠的电脑。",
         "saveFailed": "无法保存此设置。"
+      },
+      "mode": {
+        "title": "手机连接方式",
+        "description": "选择 DJL 中继可在任何地方连接这台电脑；选择局域网则直接连接，不经过 DJL 服务器。",
+        "relay": {
+          "label": "DJL 中继",
+          "hint": "通过 DJL 中继服务器，在任何地方都能连接。聊天内容全程端到端加密。"
+        },
+        "lan": {
+          "label": "局域网",
+          "hint": "手机需连接同一 Wi-Fi，或通过 Tailscale 连接。无需账号。"
+        }
+      },
+      "lan": {
+        "addressLabel": "这台电脑的地址",
+        "addressHint": "手机必须能通过 Tailscale 或 Wi-Fi 访问这个地址。切换连接方式或地址后，需要在手机上重新扫码。",
+        "tailscale": "Tailscale",
+        "rescan": "重新查找地址",
+        "noAddress": "未找到网络地址。请连接 Wi-Fi 或打开 Tailscale，然后重新查找。",
+        "wifiOnly": "这个 Wi-Fi 地址只能在当前网络下使用。选择 Tailscale 地址即可在任何地方使用 DJL。",
+        "pasteHint": "也可以复制配对码，粘贴到 DJL 手机应用中。",
+        "copyCode": "复制配对码",
+        "securityNote": "手机直接连接这台电脑，中间没有中继。聊天内容全程端到端加密。"
+      },
+      "tailscale": {
+        "title": "用 Tailscale 在任何地方使用 DJL",
+        "description": "Wi-Fi 地址只能在家里使用。Tailscale 会给这台电脑一个手机在任何地方都能访问的地址，个人使用免费。",
+        "computerStep": "在这台电脑上",
+        "computerMissing": "尚未安装 Tailscale。",
+        "computerInstalled": "已安装。请打开 Tailscale 并登录。",
+        "install": "安装 Tailscale",
+        "open": "打开 Tailscale",
+        "phoneStep": "在手机上",
+        "phoneHint": "从 App Store 或 Google Play 安装 Tailscale，然后登录同一个账号。",
+        "phoneChina": "中国大陆的 App Store 没有上架 Tailscale。",
+        "autoStep": "剩下的交给 DJL",
+        "autoHint": "这台电脑一连上 Tailscale，DJL 就会切换到 Tailscale 地址并生成新的二维码。用手机上的 DJL 扫描新的二维码即可。",
+        "waiting": "正在等待这台电脑连接 Tailscale…"
       }
     },
     "route": {
