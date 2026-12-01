@@ -687,8 +687,6 @@ export interface DesktopBridge {
     position?: { x: number; y: number },
   ) => Promise<T | null>;
   openExternal: (url: string) => Promise<boolean>;
-  /** Opens the isolated local commerce prototype without changing the AI window. */
-  openShop?: () => Promise<boolean>;
   printPdf?: (url: string) => Promise<boolean>;
   openPath?: (path: string) => Promise<void>;
   showInFolder: (path: string) => Promise<void>;
