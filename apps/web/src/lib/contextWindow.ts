@@ -55,6 +55,20 @@ const KNOWN_CONTEXT_WINDOW_MAX_TOKENS = {
   "1m": 1_000_000,
 } as const;
 
+function parseContextCategories(
+  value: unknown,
+): NonNullable<ContextWindowSnapshot["categories"]> | null {
+  if (!Array.isArray(value)) return null;
+  const categories = value.flatMap((entry) => {
+    const category = asRecord(entry);
+    const name = typeof category?.name === "string" ? category.name.trim() : "";
+    const tokens = asFiniteNumber(category?.tokens);
+    if (!name || tokens === null || tokens < 0) return [];
+    return [{ name, tokens, ...(category?.deferred === true ? { deferred: true } : {}) }];
+  });
+  return categories.length > 0 ? categories : null;
+}
+
 // Read the latest token-usage snapshot emitted by the runtime.
 function deriveLatestUsageContextWindowSnapshot(
   activities: ReadonlyArray<OrchestrationThreadActivity>,
@@ -106,6 +120,7 @@ function deriveLatestUsageContextWindowSnapshot(
       toolUses: asFiniteNumber(payload?.toolUses),
       durationMs: asFiniteNumber(payload?.durationMs),
       compactsAutomatically: asBoolean(payload?.compactsAutomatically) ?? false,
+      categories: parseContextCategories(payload?.categories),
       updatedAt: activity.createdAt,
     };
   }
@@ -181,6 +196,7 @@ export function deriveLatestContextWindowSnapshot(
     toolUses: usageSnapshot?.toolUses ?? null,
     durationMs: usageSnapshot?.durationMs ?? null,
     compactsAutomatically: usageSnapshot?.compactsAutomatically ?? false,
+    categories: usageSnapshot?.categories ?? null,
     updatedAt: usageSnapshot?.updatedAt ?? activities[activities.length - 1]?.createdAt ?? "",
   };
 }
@@ -386,4 +402,83 @@ export function formatContextWindowTokens(value: number | null | undefined): str
     return `${Math.round(value / 1_000)}k`;
   }
   return `${(value / 1_000_000).toFixed(1).replace(/\.0$/, "")}m`;
+}
+
+const trimOneDecimal = (value: number) => value.toFixed(1).replace(/\.0$/, "");
+
+/** Token counts the way Claude Code's /context shows them: "950", "54.7k", "1M". */
+export function formatContextTokensCompact(tokens: number): string {
+  if (tokens < 1_000) return String(Math.max(0, Math.round(tokens)));
+  if (tokens < 1_000_000) return `${trimOneDecimal(tokens / 1_000)}k`;
+  return `${trimOneDecimal(tokens / 1_000_000)}M`;
+}
+
+export interface ContextBreakdownRow {
+  /** Stable key for labels and colours: a category slug, or input/cachedInput/output/… */
+  readonly key: string;
+  /** The provider's own category name, when it reported one. */
+  readonly name: string | null;
+  readonly tokens: number;
+  /** Share of the model window, one decimal. */
+  readonly percent: number;
+}
+
+export interface ContextBreakdown {
+  /** provider = the provider's own categories; tokens = token types; total = only the total. */
+  readonly source: "provider" | "tokens" | "total";
+  readonly rows: readonly ContextBreakdownRow[];
+  /** Loaded on demand; not counted in the used total. */
+  readonly deferred: ReadonlyArray<{ readonly name: string; readonly tokens: number }>;
+}
+
+export function contextCategoryKey(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+/** Rows for the context panel, built only from what the provider actually reported. */
+export function deriveContextBreakdown(usage: ContextWindowSnapshot): ContextBreakdown {
+  const maxTokens = usage.maxTokens ?? null;
+  const inputTokens = usage.inputTokens ?? null;
+  const outputTokens = usage.outputTokens ?? null;
+  const max = maxTokens !== null && maxTokens > 0 ? maxTokens : null;
+  const percent = (tokens: number) => (max ? Math.round((tokens / max) * 1_000) / 10 : 0);
+  const row = (key: string, tokens: number, name: string | null = null): ContextBreakdownRow => ({
+    key,
+    name,
+    tokens,
+    percent: percent(tokens),
+  });
+  const categories = usage.categories ?? [];
+  if (categories.length > 0) {
+    return {
+      source: "provider",
+      rows: categories
+        .filter((category) => !category.deferred && category.tokens > 0)
+        .map((category) => row(contextCategoryKey(category.name), category.tokens, category.name)),
+      deferred: categories
+        .filter((category) => category.deferred)
+        .map((category) => ({ name: category.name, tokens: category.tokens })),
+    };
+  }
+  const free = max !== null ? Math.max(0, max - usage.usedTokens) : null;
+  const freeRow = free !== null ? [row("freeSpace", free)] : [];
+  if (inputTokens !== null || outputTokens !== null) {
+    // Cached input is part of input, and reasoning is part of output; show each part once.
+    const cached = usage.cachedInputTokens ?? 0;
+    const reasoning = usage.reasoningOutputTokens ?? 0;
+    const rows: ContextBreakdownRow[] = [];
+    if (inputTokens !== null) rows.push(row("input", Math.max(0, inputTokens - cached)));
+    if (cached > 0) rows.push(row("cachedInput", cached));
+    if (outputTokens !== null) {
+      rows.push(
+        row("output", Math.max(0, outputTokens - (reasoning <= outputTokens ? reasoning : 0))),
+      );
+    }
+    if (reasoning > 0) rows.push(row("reasoning", reasoning));
+    return { source: "tokens", rows: [...rows, ...freeRow], deferred: [] };
+  }
+  return { source: "total", rows: [row("used", usage.usedTokens), ...freeRow], deferred: [] };
 }
