@@ -715,6 +715,8 @@ export interface DesktopBridge {
     position?: { x: number; y: number },
   ) => Promise<T | null>;
   openExternal: (url: string) => Promise<boolean>;
+  /** Opens the OS privacy page where the user can allow DJL to use the microphone. */
+  openMicrophoneSettings?: () => Promise<boolean>;
   printPdf?: (url: string) => Promise<boolean>;
   openPath?: (path: string) => Promise<void>;
   showInFolder: (path: string) => Promise<void>;

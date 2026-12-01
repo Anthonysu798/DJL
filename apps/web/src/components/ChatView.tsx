@@ -94,6 +94,7 @@ import {
   gitBranchesQueryOptions,
 } from "~/lib/gitReactQuery";
 import { resolveProviderDiscoveryCwd } from "~/lib/providerDiscovery";
+import { deriveLatestRateLimitStatus } from "~/lib/rateLimits";
 import {
   providerAgentsQueryOptions,
   providerComposerCapabilitiesQueryOptions,
@@ -547,12 +548,11 @@ import { ProjectPicker } from "./chat/ProjectPicker";
 import { FolderClosed } from "./FolderClosed";
 import { ProviderHealthBanner } from "./chat/ProviderHealthBanner";
 import { ThreadErrorBanner } from "./chat/ThreadErrorBanner";
-import { deriveLatestRateLimitStatus, type RateLimitStatus } from "./chat/RateLimitBanner";
-import { LimitSwitchBanner } from "./chat/LimitSwitchBanner";
 import {
   ACTIVE_TURN_LAYOUT_SETTLE_DELAY_MS,
   appendVoiceTranscriptToPrompt,
   describeVoiceRecordingStartError,
+  isVoicePermissionDeniedError,
   isVoiceAuthExpiredMessage,
   sanitizeVoiceErrorMessage,
   shouldStartActiveTurnLayoutGrace,
@@ -892,21 +892,6 @@ function getProviderHealthBannerDismissalKey(status: ServerProviderStatus | null
     status.available ? "available" : "unavailable",
     status.authStatus,
     status.message?.trim() ?? "",
-  ].join("\u001f");
-}
-
-function getRateLimitBannerDismissalKey(
-  status: RateLimitStatus | null,
-  threadId: Thread["id"] | null,
-): string | null {
-  if (!status || !threadId) {
-    return null;
-  }
-  return [
-    threadId,
-    status.status,
-    status.resetsAt ?? "",
-    typeof status.utilization === "number" ? String(Math.round(status.utilization * 100)) : "",
   ].join("\u001f");
 }
 
@@ -1513,9 +1498,6 @@ export default function ChatView({
     [],
     DismissedProviderHealthBannersSchema,
   );
-  const [dismissedRateLimitBannerKey, setDismissedRateLimitBannerKey] = useState<string | null>(
-    null,
-  );
   const [isModelPickerOpen, setIsModelPickerOpen] = useState(false);
   const [isTraitsPickerOpen, setIsTraitsPickerOpen] = useState(false);
   const legendListRef = useRef<LegendListRef | null>(null);
@@ -1859,14 +1841,6 @@ export default function ChatView({
     () => deriveLatestRateLimitStatus(threadActivities),
     [threadActivities],
   );
-  const activeRateLimitBannerDismissalKey = useMemo(
-    () => getRateLimitBannerDismissalKey(activeRateLimitStatus, activeThread?.id ?? null),
-    [activeRateLimitStatus, activeThread?.id],
-  );
-  const visibleActiveRateLimitStatus =
-    activeRateLimitBannerDismissalKey === dismissedRateLimitBannerKey
-      ? null
-      : activeRateLimitStatus;
   const latestTurnSettledByProvider = isLatestTurnSettled(
     activeLatestTurn,
     activeThread?.session ?? null,
@@ -7032,6 +7006,26 @@ export default function ChatView({
       await startVoiceRecording();
       voiceRecordingStartedAtRef.current = performance.now();
     } catch (error) {
+      const openMicrophoneSettings = window.desktopBridge?.openMicrophoneSettings;
+      if (isVoicePermissionDeniedError(error)) {
+        // The action keeps the toast expanded, so the fix is visible, not just the title.
+        toastManager.add({
+          type: "error",
+          title: t("voice.microphoneBlockedTitle"),
+          description: t("voice.microphoneBlocked"),
+          ...(openMicrophoneSettings
+            ? {
+                actionProps: {
+                  children: t("voice.openMicrophoneSettings"),
+                  onClick: () => {
+                    void openMicrophoneSettings();
+                  },
+                },
+              }
+            : {}),
+        });
+        return;
+      }
       toastManager.add({
         type: "error",
         title: t("voice.startFailed"),
@@ -11128,10 +11122,6 @@ export default function ChatView({
       );
     });
   }, [activeProviderHealthBannerDismissalKey, setDismissedProviderHealthBannerKeys]);
-  const dismissActiveRateLimitBanner = useCallback(() => {
-    if (!activeRateLimitBannerDismissalKey) return;
-    setDismissedRateLimitBannerKey(activeRateLimitBannerDismissalKey);
-  }, [activeRateLimitBannerDismissalKey]);
 
   // Empty state: no active thread
   if (!activeThread) {
@@ -11857,13 +11847,7 @@ export default function ChatView({
                           isTranscribing={isVoiceTranscribing}
                           durationLabel={voiceRecordingDurationLabel}
                           waveformLevels={voiceWaveformLevels}
-                          onCancel={() => {
-                            if (isVoiceRecording) {
-                              void submitComposerVoiceRecording();
-                              return;
-                            }
-                            cancelComposerVoiceRecording();
-                          }}
+                          onCancel={cancelComposerVoiceRecording}
                           onSubmit={() => {
                             void submitComposerVoiceRecording();
                           }}
@@ -12252,12 +12236,6 @@ export default function ChatView({
       <ThreadErrorBanner
         error={activeThread.error ?? sendErrorsByThreadId[activeThread.id] ?? null}
         onDismiss={dismissActiveThreadError}
-      />
-      <LimitSwitchBanner
-        thread={activeThread}
-        handoffDisabled={handoffDisabled}
-        rateLimitStatus={visibleActiveRateLimitStatus}
-        onDismiss={dismissActiveRateLimitBanner}
       />
       {terminalWorkspaceOpen && !isEditorRail ? (
         <TerminalWorkspaceTabs

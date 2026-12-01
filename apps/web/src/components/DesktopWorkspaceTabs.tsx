@@ -50,6 +50,8 @@ function TabIcon({ tab }: { tab: WorkspaceTab }) {
 export function DesktopWorkspaceTabs(props: {
   title: string;
   provider?: ProviderKind | null;
+  /** The route is an unsent draft chat: it gets no tab until its first message is sent. */
+  isDraft?: boolean;
   onNewChat: () => void;
   newChatLabel: string;
 }) {
@@ -68,6 +70,17 @@ export function DesktopWorkspaceTabs(props: {
       replaceActiveTabUntil = 0;
       replacePath = previousPath;
     }
+    // A draft chat stays out of the tab bar (and loses a tab opened before the route was known to
+    // be a draft). Once it is sent, this effect runs again with its real title and adds the tab.
+    if (props.isDraft) {
+      const draftPath = location.pathname;
+      setTabs((current) =>
+        current.some((tab) => tab.path === draftPath)
+          ? current.filter((tab) => tab.path !== draftPath)
+          : current,
+      );
+      return;
+    }
     const next = {
       path: location.pathname,
       href: location.href,
@@ -75,14 +88,14 @@ export function DesktopWorkspaceTabs(props: {
       provider: props.provider ?? null,
     };
     setTabs((current) => nextWorkspaceTabs(current, next, replacePath));
-  }, [location.pathname, location.href, props.title, props.provider]);
+  }, [location.pathname, location.href, props.title, props.provider, props.isDraft]);
 
   useEffect(() => {
     activeTabRef.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [tabs, location.pathname]);
 
   const displayedTabs =
-    tabs.length > 0
+    tabs.length > 0 || props.isDraft
       ? tabs
       : [
           {

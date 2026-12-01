@@ -242,17 +242,36 @@
     "context": {
       "ariaLabel": "컨텍스트 창, {{usage}} 사용",
       "autoCompact": "필요할 때 컨텍스트를 자동으로 압축합니다.",
+      "awaitingFirstReply": "첫 답변 후에 사용량이 표시됩니다.",
       "awaitingUsage": "사용량이 아직 보고되지 않았습니다",
+      "categories": {
+        "autocompact-buffer": "자동 압축 버퍼",
+        "cachedInput": "캐시된 입력",
+        "custom-agents": "사용자 지정 에이전트",
+        "free-space": "남은 공간",
+        "freeSpace": "남은 공간",
+        "input": "입력",
+        "mcp-server-instructions": "MCP 서버 지침",
+        "mcp-tools": "MCP 도구",
+        "mcp-tools-deferred": "MCP 도구(지연)",
+        "memory-files": "메모리 파일",
+        "messages": "메시지",
+        "output": "출력",
+        "reasoning": "추론",
+        "skills": "스킬",
+        "slash-commands": "슬래시 명령",
+        "system-prompt": "시스템 프롬프트",
+        "system-tools": "시스템 도구",
+        "system-tools-deferred": "시스템 도구(지연)",
+        "used": "사용됨"
+      },
       "currentSession": "현재 세션: {{window}}",
-      "modelWindow": "모델 창: {{tokens}} 토큰",
+      "deferredNote": "필요할 때 불러옵니다. 사용량 합계에는 포함되지 않습니다.",
       "nextTurn": "다음 턴: {{window}}",
       "sessionCost": "세션 비용: {{cost}}",
       "title": "컨텍스트 창",
-      "tokensUsed": "현재까지 {{tokens}} 토큰 사용",
       "totalProcessed": "총 처리량: {{tokens}} 토큰",
       "unknown": "알 수 없음",
-      "used": "컨텍스트 사용",
-      "usedWithMaximum": "{{maximum}} 컨텍스트 사용",
       "windowTransition": "현재 세션: {{current}}. 다음 차례: {{next}}."
     },
     "copy": {
@@ -458,6 +477,10 @@
           "action": "메시지를 다시 보내세요. 계속 반복되면 다른 AI 모델을 사용해 보세요.",
           "title": "답변이 중간에 멈췄습니다"
         },
+        "git": {
+          "action": "Git이 이 프로젝트에서 문제를 보고했습니다. 아래 세부 정보에 Git 메시지가 있습니다.",
+          "title": "Git 작업을 완료하지 못했습니다"
+        },
         "permission": {
           "action": "DJL이 이 폴더를 열 수 있는지 확인한 뒤 메시지를 다시 보내세요.",
           "title": "DJL이 필요한 파일을 열지 못했습니다"
@@ -469,6 +492,10 @@
         "workspaceMissing": {
           "action": "아직 있는 폴더를 선택한 뒤 메시지를 다시 보내세요.",
           "title": "이 폴더를 찾을 수 없습니다"
+        },
+        "worktree": {
+          "action": "선택한 브랜치에서 Git이 작업 트리를 만들지 못했습니다. 브랜치가 있고 커밋이 있는지 확인하거나 로컬로 전환하세요.",
+          "title": "작업 트리를 만들 수 없습니다"
         }
       },
       "renameThreadFailed": "스레드 이름을 바꾸지 못했습니다.",
@@ -581,21 +608,13 @@
     "health": {
       "checkSettingsBeforeSending": "메시지를 보내기 전에 공급자 설정을 확인하세요.",
       "dismissProvider": "제공자 상태 닫기",
-      "dismissRateLimit": "속도 제한 상태 닫기",
       "limited": "{{provider}} 제공자의 가용성이 제한되었습니다.",
       "providerNeedsAttention": "{{provider}} 확인 필요",
       "providerStatus": "{{provider}} 제공자 상태",
       "rateLimit": {
-        "agentLimited": "{{agent}}이(가) 사용 한도에 도달했습니다.",
         "approaching": "비율 제한에 접근하고 있습니다{{utilization}}.{{reset}}",
-        "continueWith": "{{agent}}(으)로 계속하기",
-        "lowLimit": "{{agent}}의 {{window}} 한도가 {{remaining}} 남았습니다.",
         "reached": "속도 제한에 도달했습니다.{{reset}}",
         "resetsAt": " {{time}}에 재설정됩니다.",
-        "resetsMinutes_one": " {{count}}분 후에 재설정됩니다.",
-        "resetsMinutes_other": " {{count}}분 후에 재설정됩니다.",
-        "resetsSeconds_one": " {{count}}초 후에 재설정됩니다.",
-        "resetsSeconds_other": " {{count}}초 후에 재설정됩니다.",
         "utilization": " ({{percent}}% 사용됨)"
       },
       "unavailable": "{{provider}} 제공자를 사용할 수 없습니다."
@@ -1538,7 +1557,10 @@
     "voice": {
       "answerQuestionsFirst": "음성 메모를 녹음하기 전에 계획 질문에 답하세요.",
       "cancel": "음성 메모",
+      "microphoneBlocked": "DJL이 마이크를 사용할 수 없습니다. 시스템 개인정보 설정의 마이크에서 DJL을 켠 다음 다시 시도하세요.",
+      "microphoneBlockedTitle": "마이크 접근이 꺼져 있습니다",
       "noAudio": "오디오가 캡처되지 않았습니다.",
+      "openMicrophoneSettings": "설정 열기",
       "record": "음성 메모",
       "refreshStatus": "새로고침 상태",
       "send": "음성 메모",
@@ -6259,7 +6281,15 @@
       "name": "지점명",
       "newWorktree": "새로운 워크트리",
       "noBranches": "부서가 없습니다.",
+      "noBranchesMatch": "“{{query}}”와(과) 일치하는 브랜치가 없습니다",
       "noStashFiles": "이 보관함에 변경된 파일이 없습니다.",
+      "optionDescriptions": {
+        "handoffLocal": "이 채팅을 프로젝트 폴더로 되돌리기",
+        "handoffWorktree": "이 채팅을 독립된 복사본으로 이동",
+        "local": "프로젝트 폴더에서 바로 파일 편집",
+        "newWorktree": "새 브랜치의 독립된 복사본에서 시작",
+        "worktree": "이 채팅의 독립된 브랜치 복사본"
+      },
       "permissions": {
         "acceptEdits": "편집 허용",
         "acceptEditsTitle": "파일 편집 자동 허용",

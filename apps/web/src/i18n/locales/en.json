@@ -242,17 +242,36 @@
     "context": {
       "ariaLabel": "Context window, {{usage}} used",
       "autoCompact": "Automatically compacts its context when needed.",
+      "awaitingFirstReply": "Usage appears after the first reply.",
       "awaitingUsage": "Usage not reported yet",
+      "categories": {
+        "autocompact-buffer": "Autocompact buffer",
+        "cachedInput": "Cached input",
+        "custom-agents": "Custom agents",
+        "free-space": "Free space",
+        "freeSpace": "Free space",
+        "input": "Input",
+        "mcp-server-instructions": "MCP server instructions",
+        "mcp-tools": "MCP tools",
+        "mcp-tools-deferred": "MCP tools (deferred)",
+        "memory-files": "Memory files",
+        "messages": "Messages",
+        "output": "Output",
+        "reasoning": "Reasoning",
+        "skills": "Skills",
+        "slash-commands": "Slash commands",
+        "system-prompt": "System prompt",
+        "system-tools": "System tools",
+        "system-tools-deferred": "System tools (deferred)",
+        "used": "Used"
+      },
       "currentSession": "Current session: {{window}}",
-      "modelWindow": "Model window: {{tokens}} tokens",
+      "deferredNote": "Loaded on demand. Not counted in the used total.",
       "nextTurn": "Next turn: {{window}}",
       "sessionCost": "Session cost: {{cost}}",
       "title": "Context window",
-      "tokensUsed": "{{tokens}} tokens used so far",
       "totalProcessed": "Total processed: {{tokens}} tokens",
       "unknown": "Unknown",
-      "used": "context used",
-      "usedWithMaximum": "{{maximum}} context used",
       "windowTransition": "Current session: {{current}}. Next turn: {{next}}."
     },
     "copy": {
@@ -458,6 +477,10 @@
           "action": "Send your message again. If it keeps happening, try another AI model.",
           "title": "This reply stopped"
         },
+        "git": {
+          "action": "Git reported a problem with this project. The details below show what it said.",
+          "title": "Git couldn't finish that"
+        },
         "permission": {
           "action": "Make sure DJL can open this folder, then send your message again.",
           "title": "DJL couldn't open a file it needed"
@@ -469,6 +492,10 @@
         "workspaceMissing": {
           "action": "Choose a folder that still exists, then send your message again.",
           "title": "This folder can't be found"
+        },
+        "worktree": {
+          "action": "Git couldn't start a worktree from the chosen branch. Check that the branch exists and has a commit, or switch to Local.",
+          "title": "Couldn't create the worktree"
         }
       },
       "renameThreadFailed": "Failed to rename thread",
@@ -581,21 +608,13 @@
     "health": {
       "checkSettingsBeforeSending": "Check provider settings before sending a message.",
       "dismissProvider": "Dismiss provider status",
-      "dismissRateLimit": "Dismiss rate limit status",
       "limited": "{{provider}} provider has limited availability.",
       "providerNeedsAttention": "{{provider}} needs attention",
       "providerStatus": "{{provider}} provider status",
       "rateLimit": {
-        "agentLimited": "{{agent}} hit a usage limit.",
         "approaching": "Approaching rate limit{{utilization}}.{{reset}}",
-        "continueWith": "Continue with {{agent}}",
-        "lowLimit": "{{agent}} has {{remaining}} left on its {{window}} limit.",
         "reached": "Rate limit reached.{{reset}}",
         "resetsAt": " Resets at {{time}}.",
-        "resetsMinutes_one": " Resets in {{count}}m.",
-        "resetsMinutes_other": " Resets in {{count}}m.",
-        "resetsSeconds_one": " Resets in {{count}}s.",
-        "resetsSeconds_other": " Resets in {{count}}s.",
         "utilization": " ({{percent}}% used)"
       },
       "unavailable": "{{provider}} provider is unavailable."
@@ -1538,7 +1557,10 @@
     "voice": {
       "answerQuestionsFirst": "Answer plan questions before recording a voice note.",
       "cancel": "Cancel voice note",
+      "microphoneBlocked": "DJL isn't allowed to use the microphone. Turn DJL on in your system's privacy settings for the microphone, then try again.",
+      "microphoneBlockedTitle": "Microphone access is off",
       "noAudio": "No audio was captured.",
+      "openMicrophoneSettings": "Open Settings",
       "record": "Record voice note",
       "refreshStatus": "Refresh status",
       "send": "Send voice note",
@@ -6259,7 +6281,15 @@
       "name": "Branch name",
       "newWorktree": "New worktree",
       "noBranches": "No branches found.",
+      "noBranchesMatch": "No branches match “{{query}}”",
       "noStashFiles": "No changed files in this stash.",
+      "optionDescriptions": {
+        "handoffLocal": "Bring this chat back to the project folder",
+        "handoffWorktree": "Move this chat into an isolated copy",
+        "local": "Edit files right in the project folder",
+        "newWorktree": "Start in an isolated copy on a new branch",
+        "worktree": "This chat's isolated copy on its own branch"
+      },
       "permissions": {
         "acceptEdits": "Allow edits",
         "acceptEditsTitle": "Automatically accept file edits",

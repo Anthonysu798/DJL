@@ -310,6 +310,15 @@ const ThreadMetadataUpdatedPayload = Schema.Struct({
 });
 export type ThreadMetadataUpdatedPayload = typeof ThreadMetadataUpdatedPayload.Type;
 
+/** One row of a provider's own context breakdown (Claude's /context), e.g. "System tools". */
+export const ThreadTokenUsageCategory = Schema.Struct({
+  name: TrimmedNonEmptyString.check(Schema.isMaxLength(80)),
+  tokens: NonNegativeInt,
+  /** Loaded on demand; not counted in the used total. */
+  deferred: Schema.optional(Schema.Boolean),
+});
+export type ThreadTokenUsageCategory = typeof ThreadTokenUsageCategory.Type;
+
 export const ThreadTokenUsageSnapshot = Schema.Struct({
   usedTokens: NonNegativeInt,
   usedPercent: Schema.optional(
@@ -329,6 +338,7 @@ export const ThreadTokenUsageSnapshot = Schema.Struct({
   toolUses: Schema.optional(NonNegativeInt),
   durationMs: Schema.optional(NonNegativeInt),
   compactsAutomatically: Schema.optional(Schema.Boolean),
+  categories: Schema.optional(Schema.Array(ThreadTokenUsageCategory).check(Schema.isMaxLength(32))),
 });
 export type ThreadTokenUsageSnapshot = typeof ThreadTokenUsageSnapshot.Type;
 

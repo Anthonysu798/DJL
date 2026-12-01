@@ -42,3 +42,29 @@ export function claudeContextUsage(
     compactsAutomatically: true,
   };
 }
+
+/**
+ * Claude's own context breakdown (the `/context` panel) from the SDK's getContextUsage():
+ * named categories such as "System tools" or "Free space"; deferred ones load on demand. The
+ * denominator is the model's raw window, not the auto-compact threshold.
+ */
+export function claudeContextBreakdown(
+  value: unknown,
+): Pick<ThreadTokenUsageSnapshot, "usedTokens" | "maxTokens" | "categories"> | undefined {
+  const response = record(value);
+  const usedTokens = nonNegativeInteger(response.totalTokens);
+  if (usedTokens === undefined || !Array.isArray(response.categories)) return undefined;
+  const maxTokens = positiveInteger(response.rawMaxTokens) ?? positiveInteger(response.maxTokens);
+  const categories = response.categories.flatMap((entry) => {
+    const category = record(entry);
+    const name = typeof category.name === "string" ? category.name.trim().slice(0, 80) : "";
+    const tokens = nonNegativeInteger(category.tokens);
+    if (!name || tokens === undefined) return [];
+    return [{ name, tokens, ...(category.isDeferred === true ? { deferred: true } : {}) }];
+  });
+  return {
+    usedTokens,
+    ...(maxTokens !== undefined ? { maxTokens } : {}),
+    categories: categories.slice(0, 32),
+  };
+}
