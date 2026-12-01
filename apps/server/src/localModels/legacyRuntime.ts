@@ -40,6 +40,11 @@ function resolveSystem(system: Partial<LegacyRuntimeSystem> = {}): LegacyRuntime
   return { ...defaultSystem, ...system };
 }
 
+/** What to tell the user while DJL's old copy of a runtime holds that runtime's port. */
+export function legacyRuntimeRunningMessage(runtimeName: string): string {
+  return `DJL's old copy of ${runtimeName} is still running. Remove it in Settings › Local Models.`;
+}
+
 export function legacyRuntimeFolders(stateDir: string) {
   return {
     runtimes: join(stateDir, "local-models", "runtimes"),
@@ -69,12 +74,31 @@ function parsePidLines(output: string): Array<{ pid: number; rest: string }> {
   });
 }
 
+const UNREADABLE_PROCESS_LIST =
+  "DJL could not check whether its old local AI is running. Nothing was removed; try again.";
+
 /** Pids whose executable path is under `root`. */
-export async function findLegacyRuntimeProcesses(
+export function findLegacyRuntimeProcesses(
   root: string,
   system?: Partial<LegacyRuntimeSystem>,
 ): Promise<number[]> {
-  const resolved = resolveSystem(system);
+  return legacyRuntimePids(root, resolveSystem(system), false);
+}
+
+/**
+ * With `requireList`, an empty process list throws: a working `ps` or PowerShell always lists at
+ * least DJL itself, so empty output means the list could not be read.
+ */
+async function legacyRuntimePids(
+  root: string,
+  resolved: LegacyRuntimeSystem,
+  requireList: boolean,
+): Promise<number[]> {
+  const listed = (output: string) => {
+    const lines = parsePidLines(output);
+    if (requireList && lines.length === 0) throw new Error(UNREADABLE_PROCESS_LIST);
+    return lines;
+  };
   if (resolved.platform === "win32") {
     const output = await resolved.runCommand("powershell.exe", [
       "-NoProfile",
@@ -82,14 +106,15 @@ export async function findLegacyRuntimeProcesses(
       "-Command",
       'Get-Process | Select-Object Id,Path | ForEach-Object { "$($_.Id) $($_.Path)" }',
     ]);
-    return parsePidLines(output)
+    return listed(output)
       .filter(({ rest }) => rest.length > 0 && isUnder(rest, root, "win32"))
       .map(({ pid }) => pid);
   }
-  // On macOS `comm` is the full executable path; on Linux it is a short name, so read /proc.
+  // On macOS `comm` is argv[0], which is a full path only for a process started by one; DJL
+  // started its runtime by absolute path. On Linux it is a short name, so read /proc.
   const output = await resolved.runCommand("ps", ["-axo", "pid=,comm="]);
   const pids: number[] = [];
-  for (const { pid, rest } of parsePidLines(output)) {
+  for (const { pid, rest } of listed(output)) {
     const executable = rest.startsWith("/") ? rest : await resolved.readExecutablePath(pid);
     if (executable && isUnder(executable, root, resolved.platform)) pids.push(pid);
   }
@@ -171,10 +196,10 @@ async function waitForExit(
   timeoutMs: number,
 ): Promise<number[]> {
   const deadline = Date.now() + timeoutMs;
-  let remaining = await findLegacyRuntimeProcesses(runtimes, system);
+  let remaining = await legacyRuntimePids(runtimes, system, true);
   while (remaining.length > 0 && Date.now() < deadline) {
     await new Promise((resolve) => setTimeout(resolve, POLL_MS));
-    remaining = await findLegacyRuntimeProcesses(runtimes, system);
+    remaining = await legacyRuntimePids(runtimes, system, true);
   }
   return remaining;
 }
@@ -200,7 +225,8 @@ export async function removeLegacyRuntime(
   const graceMs = options.graceMs ?? 3_000;
   const { runtimes, models } = legacyRuntimeFolders(stateDir);
   if (await exists(runtimes)) {
-    const pids = await findLegacyRuntimeProcesses(runtimes, resolved);
+    // Deleting the folder under a running copy would leave it serving on its port.
+    const pids = await legacyRuntimePids(runtimes, resolved, true);
     for (const pid of pids) signal(resolved, pid, "SIGTERM");
     const survivors = pids.length > 0 ? await waitForExit(runtimes, resolved, graceMs) : [];
     for (const pid of survivors) signal(resolved, pid, "SIGKILL");

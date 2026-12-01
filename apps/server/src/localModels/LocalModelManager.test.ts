@@ -2463,6 +2463,20 @@ describe("user-installed runtimes only", () => {
     expect(executable).toContain("runtimes");
   });
 
+  it("asks to install Ollama when a Local chat needs it and it is not installed", async () => {
+    const stateDir = await temporaryRoot();
+    const spawnRuntime = vi.fn(() => ({ once: vi.fn(), unref: vi.fn() }));
+    const manager = sandboxedManager(stateDir, {
+      fetch: userOllama({ running: false }),
+      spawnRuntime,
+    });
+
+    await expect(manager.ensureRuntimeForModel("ollama/qwen3:0.6b")).rejects.toThrow(
+      "Install Ollama from https://ollama.com/download, then try again.",
+    );
+    expect(spawnRuntime).not.toHaveBeenCalled();
+  });
+
   it("ends setup with the install link instead of installing a runtime", async () => {
     const stateDir = await temporaryRoot();
     const spawnRuntime = vi.fn(() => ({ once: vi.fn(), unref: vi.fn() }));

@@ -1,5 +1,8 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { ProviderSessionStartInput } from "@djl/contracts";
 import { ThreadId } from "@djl/contracts";
 import { afterEach, describe, expect, it } from "vitest";
@@ -463,17 +466,161 @@ describe("Local chat driver", () => {
     expect(ensured).toEqual(["ollama/tiny"]);
   });
 
-  it("still sends when starting Ollama fails, so the plain runtime error shows", async () => {
+  it("says why Ollama could not start when nothing answers", async () => {
     const driver = await createLocalChatDriverFactory({
       ollamaBaseUrl: await deadUrl(),
       totalMemoryBytes: 32 * GiB,
       ensureOllama: async () => {
-        throw new Error("not installed");
+        throw new Error("Install Ollama from https://ollama.com/download, then try again.");
       },
     })(start("ollama/tiny"), sink().s);
     await expect(driver.send(turn("hi"))).rejects.toThrow(
-      "Ollama isn't running. Start it, then try again.",
+      "Install Ollama from https://ollama.com/download, then try again.",
     );
+  });
+
+  it("still chats when starting Ollama fails but Ollama answers", async () => {
+    const ollama = await fakeRuntime();
+    ollama.on("POST /api/show", (_body, res) => json(res, {}));
+    ollama.on("POST /api/chat", (_body, res) => ndjson(res, ollamaLines(["ok"])));
+    const { s, events } = sink();
+    const driver = await createLocalChatDriverFactory({
+      ollamaBaseUrl: ollama.url,
+      totalMemoryBytes: 32 * GiB,
+      ensureOllama: async () => {
+        throw new Error("Local model management is available in the desktop app.");
+      },
+    })(start("ollama/tiny"), s);
+    await driver.send(turn("hi"));
+    expect(events.filter((e) => e.type === "content.delta").map((e) => e.payload.delta)).toEqual([
+      "ok",
+    ]);
+  });
+
+  it("does not chat when the session closed before the turn reached the driver", async () => {
+    const ollama = await fakeRuntime();
+    ollama.on("POST /api/show", (_body, res) => json(res, {}));
+    ollama.on("POST /api/chat", (_body, res) => ndjson(res, ollamaLines(["late"])));
+    const { s, events } = sink();
+    const ensured: string[] = [];
+    const driver = await createLocalChatDriverFactory({
+      ollamaBaseUrl: ollama.url,
+      totalMemoryBytes: 32 * GiB,
+      ensureOllama: async (slug) => void ensured.push(slug),
+    })(start("ollama/tiny"), s);
+    // An interrupt between turn.started and send() closes the session with nothing to abort.
+    await driver.interrupt();
+    driver.close();
+    await expect(driver.send(turn("hi"))).rejects.toThrow();
+    expect(ollama.requests).toEqual([]);
+    expect(ensured).toEqual([]);
+    expect(events.filter((e) => e.type === "content.delta")).toEqual([]);
+  });
+
+  describe("DJL's old runtime", () => {
+    const stateDirs: string[] = [];
+    afterEach(async () => {
+      await Promise.all(
+        stateDirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })),
+      );
+    });
+
+    // A state folder with DJL's old runtime installed, and a process list where that copy
+    // listens on the given runtime's port.
+    async function legacyOn(runtimeUrl: string) {
+      const stateDir = await mkdtemp(join(tmpdir(), "djl-local-chat-legacy-"));
+      stateDirs.push(stateDir);
+      const runtimes = join(stateDir, "local-models", "runtimes");
+      await mkdir(runtimes, { recursive: true });
+      const port = new URL(runtimeUrl).port;
+      const legacyExecutable = join(runtimes, "ollama", "current", "ollama");
+      return {
+        stateDir,
+        legacySystem: {
+          platform: "darwin" as const,
+          runCommand: async (command: string, args: ReadonlyArray<string>) =>
+            command === "lsof"
+              ? args.includes(`-iTCP:${port}`)
+                ? "4242\n"
+                : ""
+              : `1 /sbin/launchd\n4242 ${legacyExecutable}\n`,
+        },
+      };
+    }
+
+    function chattyRuntime(runtime: FakeRuntime) {
+      runtime.on("GET /api/tags", (_body, res) =>
+        json(res, { models: [{ name: "qwen3:1.7b", details: { family: "qwen3" } }] }),
+      );
+      runtime.on("POST /api/show", (_body, res) => json(res, { capabilities: ["completion"] }));
+      runtime.on("GET /v1/models", (_body, res) => json(res, { data: [{ id: "gemma-3-1b" }] }));
+      runtime.on("POST /api/chat", (_body, res) => ndjson(res, ollamaLines(["old"])));
+      runtime.on("POST /v1/chat/completions", (_body, res) => {
+        res.writeHead(200, { "content-type": "text/event-stream" });
+        res.end('data: {"choices":[{"delta":{"content":"old"}}]}\n\ndata: [DONE]\n\n');
+      });
+    }
+
+    it.each([
+      ["Ollama", "ollama/qwen3:1.7b", "lmstudio/gemma-3-1b"],
+      ["LM Studio", "lmstudio/gemma-3-1b", "ollama/qwen3:1.7b"],
+    ] as const)(
+      "lists nothing from %s when DJL's old copy serves it, and refuses to chat",
+      async (name, oldSlug, userSlug) => {
+        const old = await fakeRuntime();
+        const user = await fakeRuntime();
+        chattyRuntime(old);
+        chattyRuntime(user);
+        const oldIsOllama = name === "Ollama";
+        const deps = {
+          ollamaBaseUrl: oldIsOllama ? old.url : user.url,
+          lmStudioBaseUrl: oldIsOllama ? user.url : old.url,
+          totalMemoryBytes: 32 * GiB,
+          ...(await legacyOn(old.url)),
+        };
+        expect((await listLocalChatModels(deps)).models.map((model) => model.slug)).toEqual([
+          userSlug,
+        ]);
+
+        const ensured: string[] = [];
+        const driver = await createLocalChatDriverFactory({
+          ...deps,
+          ensureOllama: async (slug) => void ensured.push(slug),
+        })(start(oldSlug), sink().s);
+        expect((await driver.models()).models.map((model) => model.slug)).toEqual([userSlug]);
+        await expect(driver.send(turn("hi"))).rejects.toThrow(
+          `DJL's old copy of ${name} is still running. Remove it in Settings › Local Models.`,
+        );
+        expect(old.requests.filter((request) => request.path.includes("chat"))).toEqual([]);
+        expect(ensured).toEqual([]);
+      },
+    );
+  });
+
+  it("leaves Ollama's cloud models out of the Local list", async () => {
+    const runtime = await fakeRuntime();
+    runtime.on("GET /api/tags", (_body, res) =>
+      json(res, {
+        models: [
+          { name: "qwen3:1.7b", details: { family: "qwen3" } },
+          {
+            name: "gpt-oss:120b-cloud",
+            remote_model: "gpt-oss:120b",
+            remote_host: "https://ollama.com:443",
+            details: { family: "gptoss" },
+          },
+          { name: "glm-4.6:cloud", details: { family: "glm4" } },
+          { name: "deepseek-v3.1:671b-cloud", details: { family: "deepseek2" } },
+          { name: "mirror:latest", remote_host: "https://ollama.com:443", details: {} },
+        ],
+      }),
+    );
+    runtime.on("POST /api/show", (_body, res) => json(res, { capabilities: ["completion"] }));
+    const result = await listLocalChatModels({
+      ollamaBaseUrl: runtime.url,
+      lmStudioBaseUrl: await deadUrl(),
+    });
+    expect(result.models.map((model) => model.slug)).toEqual(["ollama/qwen3:1.7b"]);
   });
 
   it("lists nothing when neither runtime answers", async () => {

@@ -222,4 +222,25 @@ describe("removeLegacyRuntime", () => {
     expect(await exists(join(localModels, "setup-state.json"))).toBe(true);
     expect(await exists(join(localModels, "snapshot-v1.json"))).toBe(true);
   });
+
+  it.each(["darwin", "win32"] as const)(
+    "deletes nothing on %s when the process list cannot be read",
+    async (platform) => {
+      const stateDir = await temporaryRoot();
+      const runtimes = join(stateDir, "local-models", "runtimes");
+      const models = join(stateDir, "local-models", "ollama", "models");
+      await mkdir(join(runtimes, "ollama", "current"), { recursive: true });
+      await mkdir(models, { recursive: true });
+      const kill = vi.fn();
+      // A failed ps or PowerShell resolves "": a working one always lists at least DJL itself.
+      const system: Partial<LegacyRuntimeSystem> = { platform, runCommand: async () => "", kill };
+
+      await expect(removeLegacyRuntime(stateDir, system, { graceMs: 50 })).rejects.toThrow(
+        "DJL could not check whether its old local AI is running. Nothing was removed; try again.",
+      );
+      expect(kill).not.toHaveBeenCalled();
+      expect(await exists(runtimes)).toBe(true);
+      expect(await exists(models)).toBe(true);
+    },
+  );
 });

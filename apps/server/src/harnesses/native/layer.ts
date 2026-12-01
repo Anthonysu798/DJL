@@ -285,21 +285,27 @@ const NativeClaudeAdapterLive = Layer.effect(
   }),
 );
 
-/** Local chat streams from the user's Ollama or LM Studio; a stopped Ollama starts on a turn. */
+/**
+ * Local chat streams from the user's Ollama or LM Studio, never from DJL's old copy; in the desktop
+ * app a stopped Ollama starts on a turn.
+ */
 const NativeLocalChatAdapterLive = Layer.effect(
   NativeLocalChatAdapter,
   Effect.gen(function* () {
     const localModels = yield* Effect.serviceOption(LocalModelsService);
+    const config = yield* Effect.serviceOption(ServerConfig);
     return yield* makeConfiguredNativeAdapter(
       "localChat",
-      createLocalChatDriverFactory(
-        Option.isSome(localModels)
+      createLocalChatDriverFactory({
+        ...(Option.isSome(config) ? { stateDir: config.value.stateDir } : {}),
+        // Only the desktop app manages runtimes; elsewhere every start fails by design.
+        ...(Option.isSome(localModels) && Option.isSome(config) && config.value.mode === "desktop"
           ? {
-              ensureOllama: (modelSlug) =>
+              ensureOllama: (modelSlug: string) =>
                 Effect.runPromise(localModels.value.ensureRuntimeForModel(modelSlug)),
             }
-          : {},
-      ),
+          : {}),
+      }),
     );
   }),
 );

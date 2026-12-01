@@ -40,6 +40,7 @@ import { collectHardwareProfile, detectHardwareProfile } from "./hardwareProfile
 import {
   inspectLegacyRuntime,
   legacyRuntimeOwnsPort,
+  legacyRuntimeRunningMessage,
   removeLegacyRuntime,
   type LegacyRuntimeSystem,
 } from "./legacyRuntime";
@@ -246,7 +247,7 @@ function readyMessage(tokensPerSecond: number | null): string {
 }
 
 function legacyRuntimeRunningDetail(runtime: LocalModelRuntime): string {
-  return `DJL's old copy of ${runtimeMetadata(runtime).name} is still running. Remove it in Settings › Local Models.`;
+  return legacyRuntimeRunningMessage(runtimeMetadata(runtime).name);
 }
 
 function runtimeMetadata(runtime: LocalModelRuntime) {
@@ -567,6 +568,11 @@ export class LocalModelManager {
     if (!status) return;
     if (status.state === "stopped") {
       await this.startRuntime(runtime);
+    } else if (status.state === "not_installed" && !status.detail) {
+      throw new LocalModelManagerError(
+        "ensureRuntimeForModel",
+        `Install ${status.name} from ${RUNTIME_INSTALLER_URLS[runtime]}, then try again.`,
+      );
     } else if (status.state !== "running") {
       throw new LocalModelManagerError(
         "ensureRuntimeForModel",

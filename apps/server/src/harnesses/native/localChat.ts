@@ -7,6 +7,11 @@ import type { ProviderListModelsResult, ProviderModelDescriptor } from "@djl/con
 import { randomUUID } from "node:crypto";
 import { totalmem } from "node:os";
 
+import {
+  legacyRuntimeOwnsPort,
+  legacyRuntimeRunningMessage,
+  type LegacyRuntimeSystem,
+} from "../../localModels/legacyRuntime";
 import type { NativeDriver, NativeDriverFactory, NativeSink } from "./types";
 
 export interface LocalChatDriverDeps {
@@ -14,8 +19,14 @@ export interface LocalChatDriverDeps {
   readonly totalMemoryBytes?: number;
   readonly ollamaBaseUrl?: string;
   readonly lmStudioBaseUrl?: string;
-  /** Starts an installed Ollama that is not running, before an `ollama/` turn. */
+  /**
+   * Starts an installed Ollama that is not running, before an `ollama/` turn. Its error says why
+   * Ollama cannot run (not installed, failed to start) and shows when Ollama does not answer.
+   */
   readonly ensureOllama?: (modelSlug: string) => Promise<void>;
+  /** When set, a runtime served by DJL's old copy under this folder is never used. */
+  readonly stateDir?: string;
+  readonly legacySystem?: Partial<LegacyRuntimeSystem>;
 }
 
 interface ChatMessage {
@@ -40,6 +51,24 @@ function parseLocalModel(slug: string | undefined): { runtime: Runtime; name: st
     throw new Error(slug ? `${slug} is not a local model.` : "Choose a local model first.");
   return { runtime: match[1] === "ollama" ? "ollama" : "lmStudio", name: match[2]! };
 }
+
+const baseUrlOf = (deps: LocalChatDriverDeps, runtime: Runtime) =>
+  runtime === "ollama"
+    ? (deps.ollamaBaseUrl ?? OLLAMA_BASE_URL)
+    : (deps.lmStudioBaseUrl ?? LM_STUDIO_BASE_URL);
+
+/** Whether DJL's old copy, not the user's runtime, answers on the runtime's port. */
+const servedByLegacyRuntime = async (deps: LocalChatDriverDeps, runtime: Runtime) =>
+  deps.stateDir !== undefined &&
+  (await legacyRuntimeOwnsPort(
+    deps.stateDir,
+    Number(new URL(baseUrlOf(deps, runtime)).port),
+    deps.legacySystem,
+  ));
+
+// Ollama lists its cloud models (`*:cloud`, `*-cloud`) beside local ones; they run on ollama.com.
+const isOllamaCloudModel = (entry: OllamaTag) =>
+  Boolean(entry.remote_host || entry.remote_model) || /:(?:.*-)?cloud$/u.test(entry.name ?? "");
 
 const localModel = (slug: string, name: string): ProviderModelDescriptor => ({
   slug,
@@ -107,15 +136,23 @@ export const createLocalChatDriverFactory =
   async (input, sink: NativeSink): Promise<NativeDriver> => {
     const fetchImpl = deps.fetchImpl ?? fetch;
     const baseUrls: Record<Runtime, string> = {
-      ollama: deps.ollamaBaseUrl ?? OLLAMA_BASE_URL,
-      lmStudio: deps.lmStudioBaseUrl ?? LM_STUDIO_BASE_URL,
+      ollama: baseUrlOf(deps, "ollama"),
+      lmStudio: baseUrlOf(deps, "lmStudio"),
     };
     const history: ChatMessage[] = [{ role: "system", content: SYSTEM_PROMPT }];
     const contextByModel = new Map<string, number>();
     let model = input.modelSelection?.model;
     let controller: AbortController | null = null;
+    // An interrupt can close the session before send() starts, with no request to abort yet.
+    let closed = false;
 
-    const post = async (runtime: Runtime, path: string, body: unknown, signal: AbortSignal) => {
+    const post = async (
+      runtime: Runtime,
+      path: string,
+      body: unknown,
+      signal: AbortSignal,
+      startError: unknown,
+    ) => {
       try {
         return await fetchImpl(`${baseUrls[runtime]}${path}`, {
           method: "POST",
@@ -125,9 +162,13 @@ export const createLocalChatDriverFactory =
         });
       } catch (error) {
         if (signal.aborted) throw error;
-        throw new Error(`${RUNTIME_NAMES[runtime]} isn't running. Start it, then try again.`, {
-          cause: error,
-        });
+        // Why the runtime could not be started says more than "isn't running".
+        throw new Error(
+          startError instanceof Error
+            ? startError.message
+            : `${RUNTIME_NAMES[runtime]} isn't running. Start it, then try again.`,
+          { cause: error },
+        );
       }
     };
 
@@ -166,6 +207,7 @@ export const createLocalChatDriverFactory =
       name: string,
       numCtx: number,
       signal: AbortSignal,
+      startError: unknown,
     ) => {
       const response =
         runtime === "ollama"
@@ -174,12 +216,14 @@ export const createLocalChatDriverFactory =
               "/api/chat",
               { model: name, messages: history, stream: true, options: { num_ctx: numCtx } },
               signal,
+              startError,
             )
           : await post(
               runtime,
               "/v1/chat/completions",
               { model: name, messages: history, stream: true },
               signal,
+              startError,
             );
       if (response.status === 404)
         throw new Error(
@@ -199,6 +243,7 @@ export const createLocalChatDriverFactory =
     return {
       id: randomUUID(),
       async send(request) {
+        if (closed) throw new Error("This Local chat session has ended.");
         if (request.modelSelection?.model) model = request.modelSelection.model;
         const { runtime, name } = parseLocalModel(model);
         history.push({ role: "user", content: request.input ?? "" });
@@ -216,11 +261,17 @@ export const createLocalChatDriverFactory =
           });
         };
         try {
-          // A failed start is not the turn's error: the request below reports it plainly.
+          if (await servedByLegacyRuntime(deps, runtime))
+            throw new Error(legacyRuntimeRunningMessage(RUNTIME_NAMES[runtime]));
+          // A failed start is not the turn's error by itself: an Ollama that answers anyway still
+          // chats, and one that does not reports why it could not start.
+          let startError: unknown;
           if (runtime === "ollama")
-            await deps.ensureOllama?.(`ollama/${name}`).catch(() => undefined);
+            await deps.ensureOllama?.(`ollama/${name}`).catch((error: unknown) => {
+              startError = error;
+            });
           const numCtx = runtime === "ollama" ? await ollamaContext(name, signal) : 0;
-          const body = await openStream(runtime, name, numCtx, signal);
+          const body = await openStream(runtime, name, numCtx, signal, startError);
           let finished = false;
           for await (const line of lines(body, signal)) {
             if (runtime === "ollama") {
@@ -295,6 +346,7 @@ export const createLocalChatDriverFactory =
         controller?.abort();
       },
       close() {
+        closed = true;
         controller?.abort();
       },
       models: () => listLocalChatModels(deps),
@@ -314,7 +366,7 @@ export async function listLocalChatModels(
       return undefined;
     }
   };
-  const ollamaBaseUrl = deps.ollamaBaseUrl ?? OLLAMA_BASE_URL;
+  const ollamaBaseUrl = baseUrlOf(deps, "ollama");
   // An embedding model cannot chat. A current Ollama lists what a model can do; for an older one,
   // judge by its family and name.
   const ollamaChatModel = async (entry: OllamaTag) => {
@@ -339,13 +391,22 @@ export async function listLocalChatModels(
       !name.toLowerCase().includes("embed")
     );
   };
+  // DJL's old copy on a runtime's port is not the user's runtime: list nothing from it.
   const [ollama, lmStudio] = await Promise.all([
-    get<{ models?: OllamaTag[] }>(`${ollamaBaseUrl}/api/tags`).then(async (tags) => {
-      const named = (tags?.models ?? []).filter((entry) => entry.name);
+    servedByLegacyRuntime(deps, "ollama").then(async (legacy) => {
+      if (legacy) return [];
+      const tags = await get<{ models?: OllamaTag[] }>(`${ollamaBaseUrl}/api/tags`);
+      const named = (tags?.models ?? []).filter(
+        (entry) => entry.name && !isOllamaCloudModel(entry),
+      );
       const chat = await Promise.all(named.map(ollamaChatModel));
       return named.filter((_entry, index) => chat[index]);
     }),
-    get<{ data?: { id?: string }[] }>(`${deps.lmStudioBaseUrl ?? LM_STUDIO_BASE_URL}/v1/models`),
+    servedByLegacyRuntime(deps, "lmStudio").then((legacy) =>
+      legacy
+        ? undefined
+        : get<{ data?: { id?: string }[] }>(`${baseUrlOf(deps, "lmStudio")}/v1/models`),
+    ),
   ]);
   return {
     models: [
@@ -362,5 +423,8 @@ export async function listLocalChatModels(
 
 interface OllamaTag {
   readonly name?: string;
+  /** Set on a cloud model, which runs on ollama.com rather than this computer. */
+  readonly remote_host?: string;
+  readonly remote_model?: string;
   readonly details?: { readonly family?: string; readonly families?: ReadonlyArray<string> };
 }
