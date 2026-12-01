@@ -19,7 +19,6 @@ import {
   flattenOpenCodeModels,
   flattenOpenCodeProviderConnections,
   buildOpenCodeModelToolSupportMap,
-  buildWorkTurnSystemPrompt,
   appendMissingWorkEvidenceFooter,
   makeOpenCodeAdapterLive,
   mergeOpenCodeAssistantText,
@@ -34,30 +33,6 @@ import {
 } from "./OpenCodeAdapter.ts";
 
 describe("workTurnCompletionError", () => {
-  it("requires grounded Work routes to call a visible tool before answering", () => {
-    expect(
-      buildWorkTurnSystemPrompt({
-        route: "system-info",
-        visibleTools: ["djl_system_info"],
-        requireSuccessfulTool: true,
-        evidenceRequired: true,
-        instructionScope: "work-isolated",
-      }),
-    ).toContain("Before writing any assistant prose, call one of the visible tools");
-  });
-
-  it("keeps ordinary Work chat conversational and context-free", () => {
-    expect(
-      buildWorkTurnSystemPrompt({
-        route: "chat",
-        visibleTools: [],
-        requireSuccessfulTool: false,
-        evidenceRequired: false,
-        instructionScope: "work-isolated",
-      }),
-    ).toContain("Do not assume project or memory context exists");
-  });
-
   it.each(["websearch", "webfetch"])("holds evidence-required prose until %s succeeds", (tool) => {
     const policy = {
       route: "web-research" as const,
@@ -2531,7 +2506,7 @@ describe("OpenCodeAdapter runtime lifecycle", () => {
     });
   });
 
-  it("passes Work tool visibility separately from OpenCode session permissions", async () => {
+  it("sends a chat-only Work turn without claiming tools are unavailable", async () => {
     const runtime = createMockOpenCodeRuntime();
 
     await Effect.runPromise(
@@ -2574,14 +2549,13 @@ describe("OpenCodeAdapter runtime lifecycle", () => {
       ),
     );
 
-    expect(runtime.promptCalls[0]).toMatchObject({
-      visibleTools: [],
-      instructionScope: "work-isolated",
-      requiredToolCall: false,
-    });
-    expect(runtime.promptCalls[0]?.system).toContain(
-      "Do not assume project or memory context exists",
-    );
+    // The user's OpenCode decides which tools exist: DJL adds no system prompt and no
+    // tool-visibility fields that would limit or deny them.
+    expect(JSON.stringify(runtime.promptCalls[0])).not.toMatch(/no tools are available/i);
+    expect(runtime.promptCalls[0]).not.toHaveProperty("system");
+    expect(runtime.promptCalls[0]).not.toHaveProperty("visibleTools");
+    expect(runtime.promptCalls[0]).not.toHaveProperty("requiredToolCall");
+    expect(runtime.promptCalls[0]).not.toHaveProperty("instructionScope");
     expect(runtime.promptCalls[0]).not.toHaveProperty("tools");
   });
 

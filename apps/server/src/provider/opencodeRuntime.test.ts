@@ -55,7 +55,7 @@ describe("buildOpenCodePermissionRules", () => {
 });
 
 describe("sendOpenCodePromptAsync", () => {
-  it("keeps fork-only policy fields off the official OpenCode wire format", async () => {
+  it("posts the prompt to the official OpenCode endpoint", async () => {
     const requests: Array<Record<string, unknown>> = [];
     const client = {
       client: {
@@ -74,9 +74,6 @@ describe("sendOpenCodePromptAsync", () => {
     await sendOpenCodePromptAsync(client as never, {
       sessionID: "ses_test",
       parts: [{ type: "text", text: "Check RAM." }],
-      visibleTools: ["djl_system_info"],
-      requiredToolCall: true,
-      instructionScope: "work-isolated",
     });
 
     expect(requests).toEqual([

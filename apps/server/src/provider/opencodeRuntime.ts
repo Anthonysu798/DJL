@@ -155,11 +155,7 @@ export const runOpenCodeSdk = <A>(
       new OpenCodeRuntimeError({ operation, detail: openCodeRuntimeErrorDetail(cause), cause }),
   }).pipe(Effect.withSpan(`opencode.${operation}`));
 
-export type DjlOpenCodePromptInput = Parameters<OpencodeClient["session"]["prompt"]>[0] & {
-  readonly visibleTools?: ReadonlyArray<string>;
-  readonly requiredToolCall?: boolean;
-  readonly instructionScope?: "default" | "work-isolated" | "authorized-root";
-};
+export type DjlOpenCodePromptInput = Parameters<OpencodeClient["session"]["prompt"]>[0];
 
 type OpenCodeLowLevelClient = {
   readonly post: (input: Record<string, unknown>) => Promise<unknown>;
@@ -171,16 +167,7 @@ function lowLevelOpenCodeClient(client: OpencodeClient): OpenCodeLowLevelClient 
 }
 
 function promptRequest(input: DjlOpenCodePromptInput, async: boolean): Record<string, unknown> {
-  // Work policy is applied by the DJL plugin/permissions, not private fork-only HTTP fields.
-  const {
-    sessionID,
-    directory,
-    workspace,
-    visibleTools: _visibleTools,
-    requiredToolCall: _requiredToolCall,
-    instructionScope: _instructionScope,
-    ...body
-  } = input as DjlOpenCodePromptInput & {
+  const { sessionID, directory, workspace, ...body } = input as DjlOpenCodePromptInput & {
     readonly directory?: string;
     readonly workspace?: string;
   };
