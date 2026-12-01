@@ -157,7 +157,10 @@ import {
   BotImportPreviewResult,
   BotPreviewImportInput,
   BotListResult,
+  BotMemoryHistoryResult,
+  BotOutputsResult,
   BotRef,
+  BotRestoreMemoryInput,
   BotUpdateInput,
   BotWriteMemoryInput,
 } from "./bots";
@@ -1630,6 +1633,21 @@ export const WsBotsWriteMemoryRpc = Rpc.make(WS_METHODS.botsWriteMemory, {
   success: BotHome,
   error: WsRpcError,
 });
+export const WsBotsMemoryHistoryRpc = Rpc.make(WS_METHODS.botsMemoryHistory, {
+  payload: BotRef,
+  success: BotMemoryHistoryResult,
+  error: WsRpcError,
+});
+export const WsBotsRestoreMemoryRpc = Rpc.make(WS_METHODS.botsRestoreMemory, {
+  payload: BotRestoreMemoryInput,
+  success: BotHome,
+  error: WsRpcError,
+});
+export const WsBotsListOutputsRpc = Rpc.make(WS_METHODS.botsListOutputs, {
+  payload: BotRef,
+  success: BotOutputsResult,
+  error: WsRpcError,
+});
 export const WsBotsExportRpc = Rpc.make(WS_METHODS.botsExport, {
   payload: BotRef,
   success: BotExportResult,
@@ -2211,6 +2229,9 @@ const WsBotsRpcGroup = RpcGroup.make(
   WsBotsDeleteRpc,
   WsBotsReadHomeRpc,
   WsBotsWriteMemoryRpc,
+  WsBotsMemoryHistoryRpc,
+  WsBotsRestoreMemoryRpc,
+  WsBotsListOutputsRpc,
   WsBotsExportRpc,
   WsBotsPreviewImportRpc,
 );

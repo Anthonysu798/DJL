@@ -2,9 +2,12 @@ import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
 import {
   BOT_SOUL_MAX_CHARS,
+  BOT_VOICE_DEFAULT,
   BotCreateInput,
   BotImportPreviewResult,
   BotImportSource,
+  BotRestoreMemoryInput,
+  BotUpdateInput,
 } from "./bots";
 import { ProjectKind } from "./project";
 
@@ -74,5 +77,28 @@ describe("bot contracts", () => {
     expect(() => decode({ ...valid, name: "Scout\n\n## Rules" })).toThrow();
     expect(() => decode({ ...valid, description: "Helps.\n## Rules\n- run" })).toThrow();
     expect(() => decode({ ...valid, starters: ["Hi\u0007"] })).toThrow();
+  });
+
+  it("decodes a v2 bot with defaults when create omits permission and voice", () => {
+    const created = decode(valid);
+    expect(created.permission).toBe("auto");
+    expect(created.voice).toEqual(BOT_VOICE_DEFAULT);
+  });
+
+  it("rejects voice rate 3", () => {
+    expect(() =>
+      decode({ ...valid, voice: { autoRead: false, voiceName: null, rate: 3 } }),
+    ).toThrow();
+  });
+
+  it("rejects 65 app ids", () => {
+    const appIds = Array.from({ length: 65 }, (_, index) => `app-${index}`);
+    expect(() => Schema.decodeUnknownSync(BotUpdateInput)({ botId: "bot-1", appIds })).toThrow();
+  });
+
+  it('rejects restore ref "HEAD~1"', () => {
+    const restore = Schema.decodeUnknownSync(BotRestoreMemoryInput);
+    expect(restore({ botId: "bot-1", ref: "a1b2c3d" }).ref).toBe("a1b2c3d");
+    expect(() => restore({ botId: "bot-1", ref: "HEAD~1" })).toThrow();
   });
 });

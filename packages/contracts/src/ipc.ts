@@ -146,7 +146,10 @@ import {
   BotImportPreviewResult,
   BotImportSource,
   BotListResult,
+  BotMemoryHistoryResult,
+  BotOutputsResult,
   BotRef,
+  BotRestoreMemoryInput,
   BotUpdateInput,
   BotWriteMemoryInput,
 } from "./bots";
@@ -1189,6 +1192,9 @@ export interface NativeApi {
     delete: (input: BotRef) => Promise<BotDeleteResult>;
     readHome: (input: BotRef) => Promise<BotHome>;
     writeMemory: (input: BotWriteMemoryInput) => Promise<BotHome>;
+    memoryHistory: (input: BotRef) => Promise<BotMemoryHistoryResult>;
+    restoreMemory: (input: BotRestoreMemoryInput) => Promise<BotHome>;
+    listOutputs: (input: BotRef) => Promise<BotOutputsResult>;
     exportBot: (input: BotRef) => Promise<BotExportResult>;
     previewImport: (input: BotImportSource) => Promise<BotImportPreviewResult>;
   };

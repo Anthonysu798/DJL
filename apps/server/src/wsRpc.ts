@@ -2344,6 +2344,13 @@ export const makeWsRpcLayer = () =>
           rpcEffect(botService.readHome(input), "Failed to read bot"),
         [WS_METHODS.botsWriteMemory]: (input) =>
           rpcEffect(botService.writeMemory(input), "Failed to save bot memory"),
+        // Task A3 implements these three; until then they fail plainly.
+        [WS_METHODS.botsMemoryHistory]: () =>
+          Effect.fail(new WsRpcError({ message: "Not implemented yet" })),
+        [WS_METHODS.botsRestoreMemory]: () =>
+          Effect.fail(new WsRpcError({ message: "Not implemented yet" })),
+        [WS_METHODS.botsListOutputs]: () =>
+          Effect.fail(new WsRpcError({ message: "Not implemented yet" })),
         [WS_METHODS.botsExport]: (input) =>
           rpcEffect(botService.exportBot(input), "Failed to share bot"),
         [WS_METHODS.botsPreviewImport]: ({ source }) =>

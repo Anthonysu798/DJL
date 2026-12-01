@@ -6,6 +6,7 @@
 import {
   type Bot,
   BOT_PACKAGE_MAX_BYTES,
+  BOT_VOICE_DEFAULT,
   BotId,
   type BotImportPreviewResult,
   CommandId,
@@ -155,6 +156,13 @@ export const makeBotServiceLive = (
             starters: input.starters,
             presetId: input.presetId ?? null,
             importedFrom: input.importedFrom ?? null,
+            // Stored from migration 068 (Task A2); until then the repository reads defaults.
+            pinned: false,
+            hidden: false,
+            permission: input.permission ?? "auto",
+            appIds: null,
+            voice: input.voice ?? BOT_VOICE_DEFAULT,
+            serverId: null,
             createdAt: now,
             updatedAt: now,
           };

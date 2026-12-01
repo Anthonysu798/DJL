@@ -5,9 +5,16 @@
 
 import { Schema } from "effect";
 
-import { IsoDateTime, PositiveInt, ProjectId, TrimmedNonEmptyString } from "./baseSchemas";
+import {
+  IsoDateTime,
+  NonNegativeInt,
+  PositiveInt,
+  ProjectId,
+  TrimmedNonEmptyString,
+} from "./baseSchemas";
 import { NewTaskModelSelection } from "./orchestration";
 import { ProviderSkillReference } from "./providerDiscovery";
+import { ServerId } from "./servers";
 
 export const BOT_NAME_MAX = 64;
 export const BOT_DESCRIPTION_MAX = 200;
@@ -20,6 +27,17 @@ export const BOT_AVATAR_EMOJI_MAX = 16;
 export const BOT_AVATAR_IMAGE_MAX_CHARS = 120_000;
 /** The largest `.djlbot.md` file DJL reads, from disk, a paste or a link. */
 export const BOT_PACKAGE_MAX_BYTES = 262_144;
+export const BOT_LIMITS = {
+  /** Bots one person can have. */
+  bots: 50,
+  /** Allowed app (plugin) ids in one bot's allowlist. */
+  appIds: 64,
+  /** Routines one bot can have. */
+  routines: 20,
+} as const;
+export const BOT_APP_ID_MAX = 128;
+export const BOT_VOICE_NAME_MAX = 128;
+export const BOT_OUTPUTS_MAX = 200;
 
 export const BotId = TrimmedNonEmptyString.pipe(Schema.brand("BotId"));
 export type BotId = typeof BotId.Type;
@@ -50,6 +68,32 @@ const BotStarter = TrimmedNonEmptyString.check(
 const BotSkills = Schema.Array(ProviderSkillReference).check(Schema.isMaxLength(BOT_SKILLS_MAX));
 const BotStarters = Schema.Array(BotStarter).check(Schema.isMaxLength(BOT_STARTERS_MAX));
 
+/** `ask` runs chats with approval required; `auto` runs them with full access (the default). */
+export const BotPermission = Schema.Literals(["ask", "auto"]);
+export type BotPermission = typeof BotPermission.Type;
+
+const BotVoiceRate = Schema.Number.check(
+  Schema.isGreaterThanOrEqualTo(0.5),
+  Schema.isLessThanOrEqualTo(2),
+);
+
+/** Read-aloud settings. `voiceName` picks an operating system voice; null means the default. */
+export const BotVoice = Schema.Struct({
+  autoRead: Schema.Boolean,
+  voiceName: Schema.NullOr(Schema.String.check(Schema.isMaxLength(BOT_VOICE_NAME_MAX))),
+  rate: BotVoiceRate,
+});
+export type BotVoice = typeof BotVoice.Type;
+
+export const BOT_VOICE_DEFAULT: BotVoice = { autoRead: false, voiceName: null, rate: 1 };
+
+/** The plugin ids a bot may use; null means all my apps. */
+const BotAppIds = Schema.NullOr(
+  Schema.Array(Schema.String.check(Schema.isMaxLength(BOT_APP_ID_MAX))).check(
+    Schema.isMaxLength(BOT_LIMITS.appIds),
+  ),
+);
+
 /** An emoji on a colored tile, or an uploaded photo (kept on this computer, never shared). */
 export const BotAvatar = Schema.Struct({
   emoji: BotEmoji,
@@ -75,6 +119,13 @@ export const Bot = Schema.Struct({
   ...BotProfileFields,
   presetId: Schema.NullOr(Schema.String),
   importedFrom: Schema.NullOr(Schema.String),
+  pinned: Schema.Boolean,
+  hidden: Schema.Boolean,
+  permission: BotPermission,
+  appIds: BotAppIds,
+  voice: BotVoice,
+  /** Where the bot's commands run; null means this computer. */
+  serverId: Schema.NullOr(ServerId),
   createdAt: IsoDateTime,
   updatedAt: IsoDateTime,
 });
@@ -85,8 +136,11 @@ export const BotCreateInput = Schema.Struct({
   soul: BotSoul,
   presetId: Schema.optional(Schema.NullOr(Schema.String)),
   importedFrom: Schema.optional(Schema.NullOr(Schema.String)),
+  permission: BotPermission.pipe(Schema.withDecodingDefault(() => "auto" as const)),
+  voice: BotVoice.pipe(Schema.withDecodingDefault(() => BOT_VOICE_DEFAULT)),
 });
-export type BotCreateInput = typeof BotCreateInput.Type;
+/** What callers send: `permission` and `voice` may be left out and decode to the defaults. */
+export type BotCreateInput = Schema.Codec.Encoded<typeof BotCreateInput>;
 
 export const BotUpdateInput = Schema.Struct({
   botId: BotId,
@@ -98,6 +152,12 @@ export const BotUpdateInput = Schema.Struct({
   skills: Schema.optional(BotSkills),
   starters: Schema.optional(BotStarters),
   soul: Schema.optional(BotSoul),
+  pinned: Schema.optional(Schema.Boolean),
+  hidden: Schema.optional(Schema.Boolean),
+  permission: Schema.optional(BotPermission),
+  appIds: Schema.optional(BotAppIds),
+  voice: Schema.optional(BotVoice),
+  serverId: Schema.optional(Schema.NullOr(ServerId)),
 });
 export type BotUpdateInput = typeof BotUpdateInput.Type;
 
@@ -121,6 +181,39 @@ export type BotHome = typeof BotHome.Type;
 export const BotWriteMemoryInput = Schema.Struct({ botId: BotId, memory: BotMemory });
 export type BotWriteMemoryInput = typeof BotWriteMemoryInput.Type;
 
+/** One saved version of `MEMORY.md` in the bot home's git history. */
+export const BotMemoryEntry = Schema.Struct({
+  ref: Schema.String,
+  at: IsoDateTime,
+  added: NonNegativeInt,
+  removed: NonNegativeInt,
+});
+export type BotMemoryEntry = typeof BotMemoryEntry.Type;
+
+export const BotMemoryHistoryResult = Schema.Struct({ entries: Schema.Array(BotMemoryEntry) });
+export type BotMemoryHistoryResult = typeof BotMemoryHistoryResult.Type;
+
+/** `ref` is a commit hash only, so it can never name a branch, a range or an option. */
+export const BotRestoreMemoryInput = Schema.Struct({
+  botId: BotId,
+  ref: Schema.String.check(Schema.isPattern(/^[0-9a-f]{7,40}$/)),
+});
+export type BotRestoreMemoryInput = typeof BotRestoreMemoryInput.Type;
+
+/** A file the bot made, under its home's outputs folder. */
+export const BotOutputFile = Schema.Struct({
+  name: TrimmedNonEmptyString,
+  relativePath: TrimmedNonEmptyString,
+  size: NonNegativeInt,
+  modifiedAt: IsoDateTime,
+});
+export type BotOutputFile = typeof BotOutputFile.Type;
+
+export const BotOutputsResult = Schema.Struct({
+  files: Schema.Array(BotOutputFile).check(Schema.isMaxLength(BOT_OUTPUTS_MAX)),
+});
+export type BotOutputsResult = typeof BotOutputsResult.Type;
+
 /** `field: "soul"` gives a soul line; "profile" means the name, description, questions or skills. */
 export const BotSecretFinding = Schema.Struct({
   line: PositiveInt,
@@ -136,7 +229,10 @@ export const BotExportResult = Schema.Struct({
 });
 export type BotExportResult = typeof BotExportResult.Type;
 
-/** What a `.djlbot.md` file carries. Never memory, chats, files, photos, accounts, keys or paths. */
+/**
+ * What a `.djlbot.md` file carries. Never memory, chats, files, photos, accounts, keys or paths,
+ * and never app ids, a server or a voice name.
+ */
 export const BotPackageData = Schema.Struct({
   name: BotName,
   description: BotDescription,
@@ -146,6 +242,9 @@ export const BotPackageData = Schema.Struct({
   computerUse: Schema.Boolean,
   skillNames: Schema.Array(TrimmedNonEmptyString).check(Schema.isMaxLength(BOT_SKILLS_MAX)),
   starters: BotStarters,
+  /** A suggestion the import review shows; the person still chooses. */
+  permission: Schema.optional(BotPermission),
+  voiceRate: Schema.optional(BotVoiceRate),
 });
 export type BotPackageData = typeof BotPackageData.Type;
 

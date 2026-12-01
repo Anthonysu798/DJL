@@ -1,4 +1,5 @@
 import { type Bot, BotCreateInput, BotId, ProjectId, ThreadId } from "@djl/contracts";
+import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -46,6 +47,12 @@ const bot = (id: string, projectId: ProjectId, createdAt: string): Bot => ({
   starters: ["Hi"],
   presetId: "researcher",
   importedFrom: null,
+  pinned: false,
+  hidden: false,
+  permission: "auto",
+  appIds: null,
+  voice: { autoRead: false, voiceName: null, rate: 1 },
+  serverId: null,
   createdAt,
   updatedAt: createdAt,
 });
@@ -162,6 +169,6 @@ describe("bot logic", () => {
       description: "Finds facts.",
       starters: ["Plan my week"],
     });
-    expect(() => BotCreateInput.makeUnsafe(draft)).not.toThrow();
+    expect(() => Schema.decodeUnknownSync(BotCreateInput)(draft)).not.toThrow();
   });
 });

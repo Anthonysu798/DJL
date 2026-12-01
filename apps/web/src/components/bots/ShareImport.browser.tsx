@@ -62,6 +62,12 @@ const scout: Bot = {
   starters: [],
   presetId: null,
   importedFrom: null,
+  pinned: false,
+  hidden: false,
+  permission: "auto",
+  appIds: null,
+  voice: { autoRead: false, voiceName: null, rate: 1 },
+  serverId: null,
   createdAt: "2026-11-30T10:00:00.000Z",
   updatedAt: "2026-11-30T10:00:00.000Z",
 };

@@ -1,4 +1,4 @@
-import { Bot, BotAvatar, BotId, ProviderSkillReference } from "@djl/contracts";
+import { BOT_VOICE_DEFAULT, Bot, BotAvatar, BotId, ProviderSkillReference } from "@djl/contracts";
 import { NewTaskModelSelection } from "@djl/contracts";
 import { Effect, Layer, Option, Schema } from "effect";
 import * as SqlClient from "effect/unstable/sql/SqlClient";
@@ -28,9 +28,17 @@ type BotDbRow = typeof BotDbRow.Type;
 const decodeBot = Schema.decodeUnknownEffect(Bot);
 
 const toBot = (row: BotDbRow) =>
-  decodeBot({ ...row, computerUse: row.computerUse === 1 }).pipe(
-    Effect.mapError(toPersistenceDecodeError("BotRepository.rowToDomain")),
-  );
+  decodeBot({
+    ...row,
+    computerUse: row.computerUse === 1,
+    // v2 columns arrive in migration 068 (Task A2)
+    pinned: false,
+    hidden: false,
+    permission: "auto",
+    appIds: null,
+    voice: BOT_VOICE_DEFAULT,
+    serverId: null,
+  }).pipe(Effect.mapError(toPersistenceDecodeError("BotRepository.rowToDomain")));
 
 const toRow = (bot: Bot): BotDbRow => ({
   id: bot.id,
