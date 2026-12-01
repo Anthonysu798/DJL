@@ -52,7 +52,7 @@ export function resolveTextGenerationInputForSelection(
 }
 
 // A chat that ran a local model, under Local or (in older chats) under another provider.
-function isLocalModelSelection(selection: ModelSelection | undefined): boolean {
+export function isLocalModelSelection(selection: ModelSelection | undefined): boolean {
   return (
     selection?.provider === "localChat" ||
     selection?.model.startsWith("ollama/") === true ||

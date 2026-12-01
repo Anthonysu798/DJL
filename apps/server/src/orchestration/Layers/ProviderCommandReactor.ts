@@ -96,6 +96,7 @@ import {
   type ThreadTitleGenerationInput,
 } from "../../git/Services/TextGeneration.ts";
 import {
+  isLocalModelSelection,
   resolveChatTextGenerationInput,
   resolveTextGenerationInputForSelection,
 } from "../../git/textGenerationSelection.ts";
@@ -550,6 +551,9 @@ const make = Effect.gen(function* () {
       input.modelSelection ??
       thread?.modelSelection ??
       threadSessionModelSelections.get(input.threadId);
+    // A chat on a local model gets no generated title or branch name, so its text never leaves
+    // this computer, whichever provider it ran under.
+    if (isLocalModelSelection(modelSelection)) return null;
     const providerOptions = input.providerOptions ?? threadProviderOptions.get(input.threadId);
     const threadTextGenerationInput = resolveTextGenerationInputForSelection(
       modelSelection,
@@ -1073,9 +1077,10 @@ const make = Effect.gen(function* () {
       const restartedSession = yield* startProviderSession(
         resumeCursor !== undefined ? { resumeCursor } : undefined,
       );
+      // Droid and Local chat start empty, so a restart replays the conversation so far.
       if (
         shouldRegisterContextBootstrap &&
-        currentProvider === "droid" &&
+        (currentProvider === "droid" || currentProvider === "localChat") &&
         !providerChanged &&
         resumeCursor === undefined
       ) {
