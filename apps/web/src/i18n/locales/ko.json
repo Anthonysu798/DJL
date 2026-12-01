@@ -5526,7 +5526,7 @@
           "starter3": "서식을 유지하며 번역해 줘"
         }
       },
-      "more": "더 보기",
+      "moreFor": "{{name}} 더 보기",
       "saveFailed": "봇을 저장하지 못했습니다. 다시 시도하세요.",
       "presence": {
         "idle": "준비됨",

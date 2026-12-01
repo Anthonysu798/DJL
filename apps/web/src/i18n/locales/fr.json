@@ -5526,7 +5526,7 @@
           "starter3": "Traduis en gardant la mise en forme"
         }
       },
-      "more": "Plus",
+      "moreFor": "Plus d’options pour {{name}}",
       "saveFailed": "Impossible d’enregistrer le bot. Réessayez.",
       "presence": {
         "idle": "Disponible",

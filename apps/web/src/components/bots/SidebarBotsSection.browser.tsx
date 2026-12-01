@@ -25,7 +25,7 @@ vi.mock("@tanstack/react-router", async (importOriginal) => ({
   useNavigate: () => navigate,
 }));
 
-const makeBot = (id: string, name: string): Bot => ({
+const makeBot = (id: string, name: string, extra: Partial<Bot> = {}): Bot => ({
   id: BotId.makeUnsafe(id),
   projectId: ProjectId.makeUnsafe(`p-${id}`),
   homePath: `/tmp/bots/${id}`,
@@ -46,6 +46,7 @@ const makeBot = (id: string, name: string): Bot => ({
   serverId: null,
   createdAt: "2026-11-30T10:00:00.000Z",
   updatedAt: "2026-11-30T10:00:00.000Z",
+  ...extra,
 });
 
 const renderSection = () =>
@@ -84,5 +85,20 @@ describe("SidebarBotsSection", () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(page.getByTestId("sidebar-bot-row").elements()).toHaveLength(0);
     expect(document.body.textContent).not.toContain("All bots");
+  });
+
+  it("leaves hidden bots out and lists pinned bots first", async () => {
+    state.bots = [
+      makeBot("a", "Scout"),
+      makeBot("b", "Quill", { pinned: true }),
+      makeBot("c", "Ghost", { hidden: true }),
+    ];
+    await renderSection();
+    await expect.element(page.getByRole("button", { name: "Scout", exact: true })).toBeVisible();
+    const names = page
+      .getByTestId("sidebar-bot-row")
+      .elements()
+      .map((row) => row.getAttribute("aria-label"));
+    expect(names).toEqual(["Quill", "Scout"]);
   });
 });

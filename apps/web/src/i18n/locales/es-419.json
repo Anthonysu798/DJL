@@ -5526,7 +5526,7 @@
           "starter3": "Traduce y conserva el formato"
         }
       },
-      "more": "Más",
+      "moreFor": "Más opciones para {{name}}",
       "saveFailed": "No se pudo guardar el bot. Inténtalo de nuevo.",
       "presence": {
         "idle": "Disponible",

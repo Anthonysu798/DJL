@@ -82,6 +82,7 @@ import { CSS } from "@dnd-kit/utilities";
 import {
   type AutomationDefinition,
   type AutomationListResult,
+  type Bot,
   MAX_PINNED_PROJECTS,
   type DesktopUpdateState,
   type OrchestrationShellSnapshot,
@@ -214,6 +215,7 @@ import {
 import { useHandleNewChat } from "../hooks/useHandleNewChat";
 import { useHandleNewStudioChat } from "../hooks/useHandleNewStudioChat";
 import { useHandleNewThread } from "../hooks/useHandleNewThread";
+import { useOpenBotChat } from "../hooks/useOpenBotChat";
 import { useThreadHandoff } from "../hooks/useThreadHandoff";
 import { selectThreadTerminalState, useTerminalStateStore } from "../terminalStateStore";
 import { useProjectRunStore, type ProjectRunState } from "../projectRunStore";
@@ -1530,6 +1532,15 @@ export default function Sidebar() {
   const studioSectionVisible = appSettings.showStudioSection;
   const workspaceSectionVisible = appSettings.showWorkspaceSection;
   const { handleNewThread } = useHandleNewThread();
+  // In bots mode Mod+1..9 open the roster's nth visible bot; the roster reports its order here.
+  // Both live in refs so summary updates don't re-register the window key handler.
+  const openBotChat = useOpenBotChat();
+  const openBotChatRef = useRef(openBotChat);
+  openBotChatRef.current = openBotChat;
+  const botJumpTargetsRef = useRef<readonly Bot[]>([]);
+  const handleBotJumpTargetsChange = useCallback((bots: readonly Bot[]) => {
+    botJumpTargetsRef.current = bots;
+  }, []);
   const { handleNewChat } = useHandleNewChat();
   const { handleNewStudioChat } = useHandleNewStudioChat();
   const { createThreadHandoff } = useThreadHandoff();
@@ -6164,10 +6175,15 @@ export default function Sidebar() {
         return;
       }
       const jumpIndex = threadJumpIndexFromCommand(command ?? "");
-      // In bots mode the roster owns Mod+1..9 (opens the nth bot).
-      if (jumpIndex !== null && !isInBotsMode) {
+      if (jumpIndex !== null) {
         event.preventDefault();
         event.stopPropagation();
+        // In bots mode the roster is the list, so the nth row is a bot.
+        if (isInBotsMode) {
+          const bot = botJumpTargetsRef.current[jumpIndex];
+          if (bot) void openBotChatRef.current(bot);
+          return;
+        }
         const threadJumpTargetId = threadJumpThreadIds[jumpIndex];
         if (threadJumpTargetId) {
           activateThreadFromSidebarIntent(threadJumpTargetId);
@@ -7143,7 +7159,10 @@ export default function Sidebar() {
                 </SidebarGroup>
               ) : isInBotsMode ? (
                 <SidebarGroup className="p-0">
-                  <BotRosterSidebar activeProjectId={activeRouteProjectId} />
+                  <BotRosterSidebar
+                    activeProjectId={activeRouteProjectId}
+                    onJumpTargetsChange={handleBotJumpTargetsChange}
+                  />
                 </SidebarGroup>
               ) : (
                 <SidebarGroup className="px-1.5 py-1.5">
@@ -7351,7 +7370,7 @@ export default function Sidebar() {
             }
           />
         ) : null}
-        {!isOnSettings && chatsSectionVisible ? (
+        {!isOnSettings && !isInBotsMode && chatsSectionVisible ? (
           // sidebar-surface-enter: mounts on the Studio -> Projects switch, so it
           // animates in step with the keyed surface wrapper above.
           <SidebarGroup className="sidebar-surface-enter px-1.5 pt-1 pb-2">

@@ -5526,7 +5526,7 @@
           "starter3": "翻譯並保留格式"
         }
       },
-      "more": "更多",
+      "moreFor": "{{name}} 的更多操作",
       "saveFailed": "無法儲存機器人，請再試一次。",
       "presence": {
         "idle": "就緒",

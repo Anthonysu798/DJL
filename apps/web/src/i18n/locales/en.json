@@ -5526,7 +5526,7 @@
           "starter3": "Translate and keep the formatting"
         }
       },
-      "more": "More",
+      "moreFor": "More for {{name}}",
       "saveFailed": "Couldn't save the bot. Try again.",
       "presence": {
         "idle": "Ready",

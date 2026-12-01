@@ -1,12 +1,11 @@
 // FILE: BotRosterSidebar.tsx
 // Purpose: The sidebar in bots mode (spec D1/D2): every bot as a contact row with its living
 //          avatar, last activity, live status, and an unread dot or needs-attention badge.
-//          Pinned bots first, hidden bots folded away at the bottom; Search and "+" on top;
-//          Mod+1..9 opens the nth visible bot.
+//          Pinned bots first, hidden bots folded away at the bottom; Search and "+" on top.
+//          It reports its visible order so the Sidebar's Mod+1..9 handler can open the nth bot.
 // Layer: UI component
 
 import type { Bot } from "@djl/contracts";
-import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -20,12 +19,9 @@ import { Menu, MenuItem, MenuPopup, MenuTrigger } from "~/components/ui/menu";
 import { SearchInput } from "~/components/ui/search-input";
 import { useOpenBotChat } from "~/hooks/useOpenBotChat";
 import { useSelectedLocale } from "~/i18n/intl";
-import { resolveShortcutCommand, threadJumpIndexFromCommand } from "~/keybindings";
 import { useBots } from "~/lib/botsReactQuery";
 import { PlusIcon } from "~/lib/icons";
 import { formatRelativeTime } from "~/lib/relativeTime";
-import { serverConfigQueryOptions } from "~/lib/serverReactQuery";
-import { isTerminalFocused } from "~/lib/terminalFocus";
 import { cn } from "~/lib/utils";
 import {
   SIDEBAR_ROW_ACTIVE_CLASS_NAME,
@@ -69,7 +65,13 @@ interface RowModel {
   readonly unread: boolean;
 }
 
-export function BotRosterSidebar(props: { readonly activeProjectId?: string | null } = {}) {
+export function BotRosterSidebar(
+  props: {
+    readonly activeProjectId?: string | null;
+    /** The visible bots in Mod+1..9 order (pinned, then the rest; search applies, hidden don't). */
+    readonly onJumpTargetsChange?: (bots: readonly Bot[]) => void;
+  } = {},
+) {
   const { t } = useTranslation("shell");
   const navigate = useNavigate();
   const locale = useSelectedLocale();
@@ -77,16 +79,15 @@ export function BotRosterSidebar(props: { readonly activeProjectId?: string | nu
   const openBotChat = useOpenBotChat();
   const selectThreads = useMemo(() => createSidebarThreadSummariesSelector(), []);
   const threads = useStore(selectThreads);
-  const { data: keybindings } = useQuery({
-    ...serverConfigQueryOptions(),
-    select: (config) => config.keybindings,
-  });
   const [query, setQuery] = useState("");
   const [dialog, setDialog] = useState<"new" | "import" | null>(null);
   const [menuBotId, setMenuBotId] = useState<string | null>(null);
-  const [hiddenOpen, setHiddenOpen] = useState(() =>
-    bots.some((bot) => bot.hidden && bot.projectId === props.activeProjectId),
-  );
+  const [hiddenOpen, setHiddenOpen] = useState(false);
+  // Opening a hidden bot (from its page, a link, or search) unfolds "Hidden bots" so its row shows.
+  const activeIsHidden = bots.some((bot) => bot.hidden && bot.projectId === props.activeProjectId);
+  useEffect(() => {
+    if (activeIsHidden) setHiddenOpen(true);
+  }, [activeIsHidden]);
 
   const roster = useMemo(() => {
     const ordered = orderRoster(bots, threads);
@@ -126,25 +127,11 @@ export function BotRosterSidebar(props: { readonly activeProjectId?: string | nu
     };
   }, [threads, locale, t]);
 
-  // Mod+1..9 open the nth visible bot. The same commands jump between chats elsewhere; the
-  // Sidebar leaves them to the roster while bots mode is on.
   const jumpTargets = useMemo(() => [...roster.pinned, ...roster.others], [roster]);
+  const { onJumpTargetsChange } = props;
   useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented) return;
-      const command = resolveShortcutCommand(event, keybindings ?? [], {
-        context: { terminalFocus: isTerminalFocused() },
-      });
-      const index = threadJumpIndexFromCommand(command ?? "");
-      if (index === null) return;
-      event.preventDefault();
-      event.stopPropagation();
-      const target = jumpTargets[index];
-      if (target) void openBotChat(target);
-    };
-    window.addEventListener("keydown", onKeyDown, { capture: true });
-    return () => window.removeEventListener("keydown", onKeyDown, { capture: true });
-  }, [jumpTargets, keybindings, openBotChat]);
+    onJumpTargetsChange?.(jumpTargets);
+  }, [jumpTargets, onJumpTargetsChange]);
 
   const created = (bot: Bot) => {
     setDialog(null);

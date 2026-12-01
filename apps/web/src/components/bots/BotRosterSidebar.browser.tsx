@@ -176,7 +176,7 @@ describe("BotRosterSidebar", () => {
     await page
       .getByTestId("bot-roster-item")
       .filter({ hasText: "Quill" })
-      .getByRole("button", { name: "More" })
+      .getByRole("button", { name: "More for Quill" })
       .click();
     await page.getByRole("menuitem", { name: "Pin", exact: true }).click();
 
@@ -201,18 +201,60 @@ describe("BotRosterSidebar", () => {
     await expect.element(row("Ghost")).toBeVisible();
   });
 
-  it("Mod+2 opens the second bot", async () => {
-    state.bots = [makeBot("scout", "Scout"), makeBot("quill", "Quill")];
+  it("leaves Mod+1..9 to the sidebar and reports visible bots in jump order", async () => {
+    state.bots = [
+      makeBot("scout", "Scout"),
+      makeBot("quill", "Quill"),
+      makeBot("ghost", "Ghost", { hidden: true }),
+    ];
     setThreads([summary("scout", { updatedAt: "2026-12-01T11:00:00.000Z" })]);
-    await renderRoster();
+    const onJumpTargetsChange = vi.fn();
+    await render(
+      <QueryClientProvider client={new QueryClient()}>
+        <BotRosterSidebar onJumpTargetsChange={onJumpTargetsChange} />
+      </QueryClientProvider>,
+    );
     await expect.element(row("Quill")).toBeVisible();
 
     const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? { metaKey: true } : { ctrlKey: true };
     window.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "2", code: "Digit2", bubbles: true, ...mod }),
+      new KeyboardEvent("keydown", { key: "1", code: "Digit1", bubbles: true, ...mod }),
     );
 
-    expect(openBotChat).toHaveBeenCalledTimes(1);
-    expect(openBotChat).toHaveBeenCalledWith(expect.objectContaining({ id: "quill" }));
+    // One handler (the Sidebar's, with the full terminal context) owns the shortcut.
+    expect(openBotChat).not.toHaveBeenCalled();
+    const targets = onJumpTargetsChange.mock.lastCall?.[0] as Bot[] | undefined;
+    expect(targets?.map((bot) => bot.id)).toEqual(["scout", "quill"]);
+  });
+
+  it("opens Hidden bots when the active bot is hidden, also after mount", async () => {
+    state.bots = [makeBot("scout", "Scout"), makeBot("ghost", "Ghost", { hidden: true })];
+    const client = new QueryClient();
+    const screen = await render(
+      <QueryClientProvider client={client}>
+        <BotRosterSidebar activeProjectId="p-scout" />
+      </QueryClientProvider>,
+    );
+    const toggle = page.getByRole("button", { name: /Hidden bots/ });
+    await expect.element(toggle).toHaveAttribute("aria-expanded", "false");
+
+    await screen.rerender(
+      <QueryClientProvider client={client}>
+        <BotRosterSidebar activeProjectId="p-ghost" />
+      </QueryClientProvider>,
+    );
+    await expect.element(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect.element(row("Ghost")).toBeVisible();
+  });
+
+  it("names each row's more button after its bot", async () => {
+    state.bots = [makeBot("scout", "Scout"), makeBot("quill", "Quill")];
+    await renderRoster();
+    await expect
+      .element(page.getByRole("button", { name: "More for Quill", exact: true }))
+      .toBeInTheDocument();
+    await expect
+      .element(page.getByRole("button", { name: "More for Scout", exact: true }))
+      .toBeInTheDocument();
   });
 });

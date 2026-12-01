@@ -90,7 +90,7 @@ export function BotMenu(props: {
             <Button
               size="icon-sm"
               variant="ghost"
-              aria-label={t("bots.more")}
+              aria-label={t("bots.moreFor", { name: bot.name })}
               className={props.className}
             />
           }

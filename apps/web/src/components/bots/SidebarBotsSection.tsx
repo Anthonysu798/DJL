@@ -1,7 +1,8 @@
 // FILE: SidebarBotsSection.tsx
-// Purpose: The sidebar's Bots list: up to eight bots, most recently used first, like chat
-//          contacts. A row opens the bot's latest chat; "+" makes a new bot; "All bots" opens
-//          the Bots page. Renders nothing until the person has a bot.
+// Purpose: The sidebar's Bots list: up to eight bots, pinned first, then most recently used,
+//          like chat contacts; hidden bots stay out. A row opens the bot's latest chat; "+"
+//          makes a new bot; "All bots" opens the Bots page. Renders nothing until the person
+//          has a bot.
 // Layer: UI component
 
 import type { Bot } from "@djl/contracts";
@@ -9,7 +10,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { orderBotsByActivity } from "~/bots/botLogic";
+import { orderRoster } from "~/bots/botLogic";
 import { SidebarIconButton } from "~/components/SidebarIconButton";
 import { SidebarSectionToolbar } from "~/components/SidebarSectionToolbar";
 import { useOpenBotChat } from "~/hooks/useOpenBotChat";
@@ -37,10 +38,10 @@ export function SidebarBotsSection(props: { readonly activeProjectId?: string | 
   const openBotChat = useOpenBotChat();
   const selectThreads = useMemo(() => createSidebarThreadSummariesSelector(), []);
   const threads = useStore(selectThreads);
-  const ordered = useMemo(
-    () => orderBotsByActivity(bots, threads).slice(0, SIDEBAR_BOTS_LIMIT),
-    [bots, threads],
-  );
+  const ordered = useMemo(() => {
+    const roster = orderRoster(bots, threads);
+    return [...roster.pinned, ...roster.others].slice(0, SIDEBAR_BOTS_LIMIT);
+  }, [bots, threads]);
   const [creating, setCreating] = useState(false);
 
   if (bots.length === 0) return null;
