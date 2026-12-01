@@ -47,7 +47,7 @@ import {
   sortThreadsForSidebar,
   resolveSocialThreadId,
 } from "./Sidebar.logic";
-import { collectGroupProjectIds, excludeGroupThreads } from "./Sidebar.logic";
+import { collectBotProjectIds, collectGroupProjectIds, excludeGroupThreads } from "./Sidebar.logic";
 import { ProjectId, ThreadId } from "@djl/contracts";
 import {
   DEFAULT_INTERACTION_MODE,
@@ -73,6 +73,29 @@ describe("Multi agents groups in the sidebar", () => {
       { projectId: ProjectId.makeUnsafe("g1") },
     ];
     expect(excludeGroupThreads(threads, ids)).toEqual([{ projectId: ProjectId.makeUnsafe("p1") }]);
+  });
+});
+
+describe("DJL Bots in the sidebar", () => {
+  it("collectBotProjectIds picks only bot projects", () => {
+    const projects = [
+      { id: ProjectId.makeUnsafe("p1"), kind: "project" as const },
+      { id: ProjectId.makeUnsafe("g1"), kind: "group" as const },
+      { id: ProjectId.makeUnsafe("b1"), kind: "bot" as const },
+    ];
+    expect([...collectBotProjectIds(projects)]).toEqual([ProjectId.makeUnsafe("b1")]);
+  });
+
+  it("excludeGroupThreads with group and bot ids hides both kinds of chats", () => {
+    const hidden = new Set([ProjectId.makeUnsafe("g1"), ProjectId.makeUnsafe("b1")]);
+    const threads = [
+      { projectId: ProjectId.makeUnsafe("p1") },
+      { projectId: ProjectId.makeUnsafe("g1") },
+      { projectId: ProjectId.makeUnsafe("b1") },
+    ];
+    expect(excludeGroupThreads(threads, hidden)).toEqual([
+      { projectId: ProjectId.makeUnsafe("p1") },
+    ]);
   });
 });
 

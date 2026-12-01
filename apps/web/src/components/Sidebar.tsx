@@ -38,7 +38,10 @@ import {
   TriangleAlertIcon,
   WorktreeIcon,
   XIcon,
+  AGENT_ROBOT_ICON_NAME,
+  BotIcon,
 } from "~/lib/icons";
+import { SidebarBotsSection } from "~/components/bots/SidebarBotsSection";
 import { PinStatusIcon, pinActionLabel } from "~/lib/pin";
 import { ensureNativeApi } from "~/nativeApi";
 import { autoAnimate } from "@formkit/auto-animate";
@@ -295,6 +298,7 @@ import {
   getVisibleSidebarEntriesForPreview,
   groupSidebarThreadsByProjectId,
   partitionSidebarThreadsByProjectIds,
+  collectBotProjectIds,
   collectGroupProjectIds,
   excludeGroupThreads,
   isLatestPinnedProjectMutation,
@@ -1491,6 +1495,7 @@ export default function Sidebar() {
   const isOnPlugins = pathname.startsWith("/plugins");
   const isOnAutomations = pathname.startsWith("/automations");
   const isOnMultiAgents = pathname.startsWith("/multi-agents");
+  const isOnBots = pathname.startsWith("/bots");
   const isOnSocial = pathname.startsWith("/social/");
   // Lightweight read of automations to drive the sidebar attention badge. Shares the
   // ["automations"] query cache with the Automations route (and its live stream updates).
@@ -1717,7 +1722,11 @@ export default function Sidebar() {
   }, [activeSidebarThreadId, navigate, t]);
   const selectSidebarThreads = useMemo(() => createSidebarThreadSummariesSelector(), []);
   const selectSidebarDisplayThreads = useMemo(() => createSidebarDisplayThreadsSelector(), []);
-  const groupProjectIdSet = useMemo(() => collectGroupProjectIds(projects), [projects]);
+  // Group and bot chats live in their own sections, never in the normal thread lists.
+  const groupProjectIdSet = useMemo(
+    () => new Set([...collectGroupProjectIds(projects), ...collectBotProjectIds(projects)]),
+    [projects],
+  );
   // Multi agents group chats live in their own section, never in the normal thread lists.
   const allSidebarThreads = useStore(selectSidebarThreads);
   const allSidebarDisplayThreads = useStore(selectSidebarDisplayThreads);
@@ -6686,6 +6695,7 @@ export default function Sidebar() {
     !isOnPlugins &&
     !isOnSettings &&
     !isOnMultiAgents &&
+    !isOnBots &&
     !isOnSocial &&
     !isOnAutomations &&
     !isOnKanban &&
@@ -6710,17 +6720,19 @@ export default function Sidebar() {
                   ? t("sidebar.settings", { ns: "shell" })
                   : isOnMultiAgents
                     ? t("multiAgents.title", { ns: "shell" })
-                    : isOnSocial
-                      ? t("sidebar.actions.social", { ns: "shell" })
-                      : isOnAutomations
-                        ? t("sidebar.actions.automations", { ns: "shell" })
-                        : isOnKanban
-                          ? t("sidebar.actions.kanban", { ns: "shell" })
-                          : isOnWorkspace
-                            ? t("sidebar.views.workspace", { ns: "shell" })
-                            : ((routeActiveSidebarThreadId
-                                ? sidebarThreadSummaryById[routeActiveSidebarThreadId]?.title
-                                : undefined) ?? t("sidebar.actions.newChat", { ns: "shell" }))
+                    : isOnBots
+                      ? t("bots.title", { ns: "shell" })
+                      : isOnSocial
+                        ? t("sidebar.actions.social", { ns: "shell" })
+                        : isOnAutomations
+                          ? t("sidebar.actions.automations", { ns: "shell" })
+                          : isOnKanban
+                            ? t("sidebar.actions.kanban", { ns: "shell" })
+                            : isOnWorkspace
+                              ? t("sidebar.views.workspace", { ns: "shell" })
+                              : ((routeActiveSidebarThreadId
+                                  ? sidebarThreadSummaryById[routeActiveSidebarThreadId]?.title
+                                  : undefined) ?? t("sidebar.actions.newChat", { ns: "shell" }))
             }
             titleProvider={activeChatTabProvider}
             newChatLabel={t("sidebar.actions.newThread", { ns: "shell" })}
@@ -6737,6 +6749,7 @@ export default function Sidebar() {
                   !isOnKanban &&
                   !isOnAutomations &&
                   !isOnMultiAgents &&
+                  !isOnBots &&
                   !isOnSocial &&
                   !isOnPlugins,
                 onClick: () => {
@@ -6751,6 +6764,14 @@ export default function Sidebar() {
                 active: isOnMultiAgents,
                 onClick: () => {
                   void navigate({ to: "/multi-agents" });
+                },
+              },
+              {
+                label: t("bots.title", { ns: "shell" }),
+                icon: AGENT_ROBOT_ICON_NAME,
+                active: isOnBots,
+                onClick: () => {
+                  void navigate({ to: "/bots" });
                 },
               },
               {
@@ -6976,6 +6997,14 @@ export default function Sidebar() {
                         active={isOnMultiAgents}
                         onClick={() => {
                           void navigate({ to: "/multi-agents" });
+                        }}
+                      />
+                      <SidebarPrimaryAction
+                        icon={BotIcon}
+                        label={t("bots.title", { ns: "shell" })}
+                        active={isOnBots}
+                        onClick={() => {
+                          void navigate({ to: "/bots" });
                         }}
                       />
                       <SidebarPrimaryAction
@@ -7300,6 +7329,15 @@ export default function Sidebar() {
             </div>
           </>
         )}
+        {!isOnSettings ? (
+          <SidebarBotsSection
+            activeProjectId={
+              routeActiveSidebarThreadId
+                ? (sidebarThreadSummaryById[routeActiveSidebarThreadId]?.projectId ?? null)
+                : null
+            }
+          />
+        ) : null}
         {!isOnSettings && chatsSectionVisible ? (
           // sidebar-surface-enter: mounts on the Studio -> Projects switch, so it
           // animates in step with the keyed surface wrapper above.
