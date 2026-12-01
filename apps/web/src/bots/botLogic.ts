@@ -8,10 +8,12 @@ import {
   BOT_SOUL_MAX_CHARS,
   type Bot,
   type BotCreateInput,
+  type BotPermission,
   type ProjectId,
   type ProviderKind,
   type ProviderSkillDescriptor,
   type ProviderSkillReference,
+  type RuntimeMode,
   type ThreadId,
 } from "@djl/contracts";
 import { STARTER_SKILL_IDS, STARTER_SKILL_PATH_PREFIX } from "@djl/starter-skills";
@@ -196,4 +198,9 @@ export function duplicateDraft(bot: Bot, soul: string, copyName: string): BotCre
     presetId: bot.presetId,
     importedFrom: null,
   };
+}
+
+/** The mode a bot's new chats start in: "ask" asks before acting, "auto" acts on its own. */
+export function botPermissionToRuntimeMode(permission: BotPermission): RuntimeMode {
+  return permission === "ask" ? "approval-required" : "full-access";
 }

@@ -24,6 +24,16 @@ const api = vi.hoisted(() => ({
       soul: "You find facts and cite them.",
       memory: "2026-11-30: likes tea\n",
     })),
+    memoryHistory: vi.fn(async () => ({
+      entries: [
+        {
+          ref: "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2",
+          at: "2026-11-30T09:00:00.000Z",
+          added: 1,
+          removed: 0,
+        },
+      ],
+    })),
     listOutputs: vi.fn(async () => ({
       files: [
         {
@@ -223,6 +233,16 @@ describe("BotDetailsPane", () => {
         "/Users/me/bots/scout/outputs/2026/report.pdf",
       ),
     );
+  });
+
+  it("the Memory card opens the memory sheet with its history", async () => {
+    state.bots = [scout];
+    await renderPane();
+    await page.getByRole("button", { name: /^Memory/ }).click();
+    await expect
+      .element(page.getByRole("textbox", { name: "Memory" }))
+      .toHaveValue("2026-11-30: likes tea\n");
+    await expect.element(page.getByText("+1 −0")).toBeVisible();
   });
 
   it("deleted bot shows This bot was deleted", async () => {

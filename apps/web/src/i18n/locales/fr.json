@@ -5588,6 +5588,20 @@
         "showInFolder": "Afficher {{name}} dans le dossier",
         "removedServer": "Serveur supprimé",
         "openFailed": "Impossible d’ouvrir ce fichier. Il a peut-être été déplacé ou supprimé."
+      },
+      "memory": {
+        "history": "Historique",
+        "historyEmpty": "Pas encore d'historique",
+        "historyFailed": "Impossible de charger l'historique. Réessayez.",
+        "restore": "Restaurer cette version",
+        "restoreLabel": "Restaurer la version du {{date}}",
+        "restoreTitle": "Restaurer cette version ?",
+        "restoreBody": "La mémoire actuelle est d'abord enregistrée dans l'historique.",
+        "restoreConfirm": "Restaurer",
+        "restoreFailed": "Impossible de restaurer cette version. Choisissez-en une autre ou réessayez.",
+        "saveFailed": "Impossible d'enregistrer la mémoire. Réessayez.",
+        "diff": "+{{added}} −{{removed}}",
+        "diffLabel": "{{added}} lignes ajoutées, {{removed}} supprimées"
       }
     }
   },

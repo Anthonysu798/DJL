@@ -5588,6 +5588,20 @@
         "showInFolder": "在資料夾中顯示 {{name}}",
         "removedServer": "已刪除的伺服器",
         "openFailed": "無法開啟這個檔案。它可能已被移動或刪除。"
+      },
+      "memory": {
+        "history": "歷史紀錄",
+        "historyEmpty": "還沒有歷史紀錄",
+        "historyFailed": "無法載入歷史紀錄，請再試一次。",
+        "restore": "還原此版本",
+        "restoreLabel": "還原此版本（{{date}}）",
+        "restoreTitle": "要還原此版本嗎？",
+        "restoreBody": "目前的記憶會先儲存到歷史紀錄中。",
+        "restoreConfirm": "還原",
+        "restoreFailed": "無法還原此版本，請選擇其他版本或再試一次。",
+        "saveFailed": "無法儲存記憶，請再試一次。",
+        "diff": "+{{added}} −{{removed}}",
+        "diffLabel": "新增 {{added}} 行，刪除 {{removed}} 行"
       }
     }
   },

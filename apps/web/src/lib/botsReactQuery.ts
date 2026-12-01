@@ -8,6 +8,7 @@ import type {
   BotCreateInput,
   BotId,
   BotListResult,
+  BotRestoreMemoryInput,
   BotUpdateInput,
   BotWriteMemoryInput,
   ProjectId,
@@ -20,6 +21,7 @@ export const botsQueryKeys = {
   all: ["bots"] as const,
   home: (botId: BotId) => ["bots", botId, "home"] as const,
   outputs: (botId: BotId) => ["bots", botId, "outputs"] as const,
+  memoryHistory: (botId: BotId) => ["bots", botId, "memoryHistory"] as const,
 };
 
 const EMPTY_BOTS: readonly Bot[] = [];
@@ -36,6 +38,15 @@ export function botHomeQueryOptions(botId: BotId) {
   return queryOptions({
     queryKey: botsQueryKeys.home(botId),
     queryFn: () => ensureNativeApi().bots.readHome({ botId }),
+    staleTime: 5_000,
+  });
+}
+
+/** Saved versions of the bot's MEMORY.md, newest first. */
+export function botMemoryHistoryQueryOptions(botId: BotId) {
+  return queryOptions({
+    queryKey: botsQueryKeys.memoryHistory(botId),
+    queryFn: () => ensureNativeApi().bots.memoryHistory({ botId }),
     staleTime: 5_000,
   });
 }
@@ -75,6 +86,12 @@ export function useBotMutations() {
   const queryClient = useQueryClient();
   return useMemo(() => {
     const refresh = () => queryClient.invalidateQueries({ queryKey: botsQueryKeys.all });
+    // A memory write is also a new version in its history.
+    const refreshMemory = (botId: BotId) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: botsQueryKeys.home(botId) }),
+        queryClient.invalidateQueries({ queryKey: botsQueryKeys.memoryHistory(botId) }),
+      ]);
     return {
       create: async (input: BotCreateInput) => {
         const bot = await ensureNativeApi().bots.create(input);
@@ -111,7 +128,13 @@ export function useBotMutations() {
       },
       writeMemory: async (input: BotWriteMemoryInput) => {
         const home = await ensureNativeApi().bots.writeMemory(input);
-        await queryClient.invalidateQueries({ queryKey: botsQueryKeys.home(input.botId) });
+        await refreshMemory(input.botId);
+        return home;
+      },
+      // The server saves the current memory in history first, then writes the chosen version.
+      restoreMemory: async (input: BotRestoreMemoryInput) => {
+        const home = await ensureNativeApi().bots.restoreMemory(input);
+        await refreshMemory(input.botId);
         return home;
       },
     };

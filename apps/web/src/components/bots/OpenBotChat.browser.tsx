@@ -63,8 +63,9 @@ function Probe() {
   return null;
 }
 
-afterEach(() => {
-  cleanup();
+afterEach(async () => {
+  await cleanup();
+  useComposerDraftStore.setState({ draftsByThreadId: {}, draftThreadsByThreadId: {} });
   open = null;
   handleNewThread.mockReset();
   api.orchestration.getShellSnapshot.mockClear();
@@ -96,5 +97,37 @@ describe("opening a bot chat", () => {
     await render(<Probe />);
     await open!(bot);
     expect(calls).toEqual(["snapshot", "newThread"]);
+  });
+  it("a new chat for an ask bot starts in approval-required", async () => {
+    handleNewThread.mockResolvedValue(newThreadId);
+    await render(<Probe />);
+    await open!({ ...bot, permission: "ask" }, { fresh: true });
+    expect(useComposerDraftStore.getState().draftsByThreadId[newThreadId]?.runtimeMode).toBe(
+      "approval-required",
+    );
+  });
+  it("a new chat for an auto bot starts in full access", async () => {
+    handleNewThread.mockResolvedValue(newThreadId);
+    useComposerDraftStore.getState().setRuntimeMode(newThreadId, "approval-required");
+    await render(<Probe />);
+    await open!(bot, { fresh: true });
+    expect(useComposerDraftStore.getState().draftsByThreadId[newThreadId]?.runtimeMode).toBe(
+      "full-access",
+    );
+  });
+  it("a draft the person already has keeps the mode they chose", async () => {
+    useComposerDraftStore
+      .getState()
+      .registerDraftThread(newThreadId, { projectId: bot.projectId, runtimeMode: "full-access" });
+    useComposerDraftStore.getState().setRuntimeMode(newThreadId, "full-access");
+    handleNewThread.mockResolvedValue(newThreadId);
+    await render(<Probe />);
+    await open!({ ...bot, permission: "ask" });
+    expect(useComposerDraftStore.getState().draftsByThreadId[newThreadId]?.runtimeMode).toBe(
+      "full-access",
+    );
+    expect(useComposerDraftStore.getState().draftThreadsByThreadId[newThreadId]?.runtimeMode).toBe(
+      "full-access",
+    );
   });
 });

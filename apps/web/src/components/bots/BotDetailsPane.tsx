@@ -55,6 +55,7 @@ import { cn } from "~/lib/utils";
 import { readNativeApi } from "~/nativeApi";
 import { AutomationModelPicker } from "~/routes/-automations.shared";
 
+import { BotMemorySheet } from "./BotMemorySheet";
 import { BotPresenceAvatar } from "./BotPresenceAvatar";
 import { DeleteBotDialog, useDuplicateBot } from "./BotMenu";
 import { BotThinkingField, botHasThinkingControl } from "./BotThinkingField";
@@ -241,6 +242,7 @@ function BotDetails(props: { readonly bot: Bot; readonly threadId: ThreadId }) {
   const [openFailed, setOpenFailed] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [memoryOpen, setMemoryOpen] = useState(false);
   // The speed shown while dragging; the saved value takes over again only when not dragging.
   const [rate, setRate] = useState(bot.voice.rate);
   const draggingRateRef = useRef(false);
@@ -374,12 +376,11 @@ function BotDetails(props: { readonly bot: Bot; readonly threadId: ThreadId }) {
             tint="warm"
             onOpen={openSettings}
           />
-          {/* Task C2 opens a memory sheet here; until then the settings page holds memory. */}
           <TintCard
             title={t("bots.settingsPage.memory")}
             preview={memory || t("bots.details.memoryEmpty")}
             tint="cool"
-            onOpen={openSettings}
+            onOpen={() => setMemoryOpen(true)}
           />
         </div>
 
@@ -539,6 +540,7 @@ function BotDetails(props: { readonly bot: Bot; readonly threadId: ThreadId }) {
         </Button>
       </footer>
       {sharing ? <ShareBotDialog bot={bot} open onOpenChange={setSharing} /> : null}
+      <BotMemorySheet bot={bot} open={memoryOpen} onOpenChange={setMemoryOpen} />
       <DeleteBotDialog
         bot={bot}
         open={deleting}

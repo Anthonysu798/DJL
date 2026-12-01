@@ -5588,6 +5588,20 @@
         "showInFolder": "{{name}} をフォルダーで表示",
         "removedServer": "削除されたサーバー",
         "openFailed": "このファイルを開けませんでした。移動または削除された可能性があります。"
+      },
+      "memory": {
+        "history": "履歴",
+        "historyEmpty": "履歴はまだありません",
+        "historyFailed": "履歴を読み込めませんでした。もう一度お試しください。",
+        "restore": "このバージョンに戻す",
+        "restoreLabel": "{{date}} のバージョンに戻す",
+        "restoreTitle": "このバージョンに戻しますか？",
+        "restoreBody": "現在のメモリは先に履歴に保存されます。",
+        "restoreConfirm": "戻す",
+        "restoreFailed": "このバージョンに戻せませんでした。別のバージョンを選ぶか、もう一度お試しください。",
+        "saveFailed": "メモリを保存できませんでした。もう一度お試しください。",
+        "diff": "+{{added}} −{{removed}}",
+        "diffLabel": "{{added}} 行追加、{{removed}} 行削除"
       }
     }
   },

@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   type BotThreadLike,
   botEffortPatch,
+  botPermissionToRuntimeMode,
   botSkillChoices,
   normalizeBotDraft,
   chooseImportedModel,
@@ -202,5 +203,12 @@ describe("orderRoster", () => {
     expect(roster.pinned.map((entry) => entry.id)).toEqual(["pinned-new", "pinned-old"]);
     expect(roster.others.map((entry) => entry.id)).toEqual(["busy", "quiet"]);
     expect(roster.hidden.map((entry) => entry.id)).toEqual(["hidden-pinned", "hidden"]);
+  });
+});
+
+describe("botPermissionToRuntimeMode", () => {
+  it("maps ask to approval-required and auto to full-access", () => {
+    expect(botPermissionToRuntimeMode("ask")).toBe("approval-required");
+    expect(botPermissionToRuntimeMode("auto")).toBe("full-access");
   });
 });

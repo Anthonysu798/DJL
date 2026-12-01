@@ -5588,6 +5588,20 @@
         "showInFolder": "Show {{name}} in folder",
         "removedServer": "Removed server",
         "openFailed": "Couldn't open this file. It may have been moved or deleted."
+      },
+      "memory": {
+        "history": "History",
+        "historyEmpty": "No history yet",
+        "historyFailed": "Couldn't load the history. Try again.",
+        "restore": "Restore this version",
+        "restoreLabel": "Restore this version from {{date}}",
+        "restoreTitle": "Restore this version?",
+        "restoreBody": "The current memory is saved in history first.",
+        "restoreConfirm": "Restore",
+        "restoreFailed": "Couldn't restore this version. Pick another one or try again.",
+        "saveFailed": "Couldn't save the memory. Try again.",
+        "diff": "+{{added}} −{{removed}}",
+        "diffLabel": "{{added}} lines added, {{removed}} removed"
       }
     }
   },

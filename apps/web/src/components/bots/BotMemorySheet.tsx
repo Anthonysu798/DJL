@@ -1,0 +1,274 @@
+// FILE: BotMemorySheet.tsx
+// Purpose: A DJL Bot's memory in a side sheet (spec D4, D15): its MEMORY.md to read and edit,
+//          and the saved versions as a quiet timeline, each one restorable after a confirm.
+// Layer: UI component
+// Depends on: bots.readHome / writeMemory / memoryHistory / restoreMemory.
+
+import type { Bot, BotMemoryEntry } from "@djl/contracts";
+import { useQuery } from "@tanstack/react-query";
+import { type CSSProperties, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import {
+  AlertDialog,
+  AlertDialogClose,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogPopup,
+  AlertDialogTitle,
+} from "~/components/ui/alert-dialog";
+import { Button } from "~/components/ui/button";
+import {
+  Sheet,
+  SheetDescription,
+  SheetHeader,
+  SheetPanel,
+  SheetPopup,
+  SheetTitle,
+} from "~/components/ui/sheet";
+import { Textarea } from "~/components/ui/textarea";
+import { formatLocaleDateTime, useSelectedLocale } from "~/i18n/intl";
+import {
+  botHomeQueryOptions,
+  botMemoryHistoryQueryOptions,
+  useBotMutations,
+} from "~/lib/botsReactQuery";
+import { cn } from "~/lib/utils";
+
+const LABEL_CLASS_NAME =
+  "font-system-ui text-[length:var(--app-font-size-ui-sm,11px)] font-medium text-muted-foreground";
+const NOTE_CLASS_NAME = "text-[12px] leading-[17px]";
+
+function HistoryEntry(props: {
+  readonly entry: BotMemoryEntry;
+  readonly newest: boolean;
+  readonly onRestore: () => void;
+}) {
+  const { t } = useTranslation("shell");
+  const locale = useSelectedLocale();
+  const { entry } = props;
+  const date = formatLocaleDateTime(entry.at, locale, { dateStyle: "medium", timeStyle: "short" });
+  return (
+    <li className="relative flex items-center gap-3 py-2.5 pl-6">
+      {/* The newest version is the one dot in the bot's color. */}
+      <span
+        aria-hidden="true"
+        className={cn(
+          "absolute top-1/2 left-[3px] size-[9px] -translate-y-1/2 rounded-full border",
+          props.newest
+            ? "border-[var(--bot-color)] bg-[var(--bot-color)] shadow-[0_0_0_3px_color-mix(in_srgb,var(--bot-color)_18%,transparent)]"
+            : "border-muted-foreground/45 bg-background",
+        )}
+      />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <time dateTime={entry.at} className="truncate text-[13px] leading-5 text-foreground">
+          {date}
+        </time>
+        <span
+          className="text-[11px] leading-4 text-muted-foreground tabular-nums"
+          aria-label={t("bots.memory.diffLabel", { added: entry.added, removed: entry.removed })}
+        >
+          {t("bots.memory.diff", { added: entry.added, removed: entry.removed })}
+        </span>
+      </div>
+      <Button
+        size="xs"
+        variant="ghost"
+        className="shrink-0 text-muted-foreground hover:text-foreground"
+        aria-label={t("bots.memory.restoreLabel", { date })}
+        onClick={props.onRestore}
+      >
+        {t("bots.memory.restore")}
+      </Button>
+    </li>
+  );
+}
+
+/** Mounted only while the sheet is open, so each opening starts from the saved memory. */
+function MemorySheetBody(props: { readonly bot: Bot }) {
+  const { t } = useTranslation("shell");
+  const { t: tCommon } = useTranslation("common");
+  const { bot } = props;
+  const { writeMemory, restoreMemory } = useBotMutations();
+  const homeQuery = useQuery(botHomeQueryOptions(bot.id));
+  const historyQuery = useQuery(botMemoryHistoryQueryOptions(bot.id));
+  // The editable copy. Filled once from the saved memory; after that only typing, a save or a
+  // restore changes it, so a refetch never throws away an edit.
+  const [text, setText] = useState<string | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [confirming, setConfirming] = useState<BotMemoryEntry | null>(null);
+  const [restoring, setRestoring] = useState(false);
+  const [restoreFailed, setRestoreFailed] = useState(false);
+
+  useEffect(() => {
+    if (text === null && homeQuery.data) {
+      setText(homeQuery.data.memory);
+      setSaved(homeQuery.data.memory);
+    }
+  }, [homeQuery.data, text]);
+
+  const dirty = text !== null && text !== saved;
+
+  const save = async () => {
+    if (text === null) return;
+    setSaving(true);
+    setSaveFailed(false);
+    try {
+      const home = await writeMemory({ botId: bot.id, memory: text });
+      setText(home.memory);
+      setSaved(home.memory);
+    } catch {
+      setSaveFailed(true);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const restore = async (entry: BotMemoryEntry) => {
+    setRestoring(true);
+    setRestoreFailed(false);
+    try {
+      const home = await restoreMemory({ botId: bot.id, ref: entry.ref });
+      setText(home.memory);
+      setSaved(home.memory);
+      setSaveFailed(false);
+      setConfirming(null);
+    } catch {
+      setRestoreFailed(true);
+      setConfirming(null);
+    } finally {
+      setRestoring(false);
+    }
+  };
+
+  const entries = historyQuery.data?.entries ?? [];
+
+  return (
+    <>
+      <SheetHeader className="gap-1.5 pr-12">
+        <SheetTitle className="text-[17px] leading-6 tracking-[-0.01em]">
+          {t("bots.settingsPage.memory")}
+        </SheetTitle>
+        <SheetDescription className="text-[13px] leading-[18px]">
+          {t("bots.settingsPage.memoryHint", { name: bot.name })}
+        </SheetDescription>
+      </SheetHeader>
+      <SheetPanel className="flex flex-col gap-8">
+        <section className="flex flex-col gap-2.5">
+          <Textarea
+            aria-label={t("bots.settingsPage.memory")}
+            value={text ?? ""}
+            disabled={text === null}
+            onChange={(event) => {
+              setText(event.target.value);
+              setSaveFailed(false);
+            }}
+            className="rounded-[12px] text-[13px] leading-[19px] [&_textarea]:min-h-48 [&_textarea]:py-2.5"
+          />
+          <div className="flex min-h-7 items-center justify-between gap-3">
+            {saveFailed ? (
+              <p role="alert" className={cn(NOTE_CLASS_NAME, "text-destructive")}>
+                {t("bots.memory.saveFailed")}
+              </p>
+            ) : (
+              <span />
+            )}
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={!dirty || saving}
+              onClick={() => void save()}
+            >
+              {t("bots.settingsPage.saveMemory")}
+            </Button>
+          </div>
+        </section>
+
+        {/* Task D1 adds the "Tidy memory every night" switch here. */}
+
+        <section className="flex flex-col gap-1.5">
+          <h3 className={LABEL_CLASS_NAME}>{t("bots.memory.history")}</h3>
+          {historyQuery.isError ? (
+            <p role="alert" className={cn(NOTE_CLASS_NAME, "text-destructive")}>
+              {t("bots.memory.historyFailed")}
+            </p>
+          ) : entries.length > 0 ? (
+            // A hairline joins the versions into one timeline.
+            <ol className="relative before:absolute before:top-4 before:bottom-4 before:left-[7px] before:w-px before:bg-[color:var(--color-border)]">
+              {entries.map((entry, index) => (
+                <HistoryEntry
+                  key={entry.ref}
+                  entry={entry}
+                  newest={index === 0}
+                  onRestore={() => {
+                    setRestoreFailed(false);
+                    setConfirming(entry);
+                  }}
+                />
+              ))}
+            </ol>
+          ) : historyQuery.isSuccess ? (
+            <p className={cn(NOTE_CLASS_NAME, "text-muted-foreground")}>
+              {t("bots.memory.historyEmpty")}
+            </p>
+          ) : null}
+          {restoreFailed ? (
+            <p role="alert" className={cn(NOTE_CLASS_NAME, "text-destructive")}>
+              {t("bots.memory.restoreFailed")}
+            </p>
+          ) : null}
+        </section>
+      </SheetPanel>
+
+      <AlertDialog
+        open={confirming !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirming(null);
+        }}
+      >
+        <AlertDialogPopup>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("bots.memory.restoreTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("bots.memory.restoreBody")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogClose render={<Button variant="outline" size="sm" />}>
+              {tCommon("actions.cancel")}
+            </AlertDialogClose>
+            <Button
+              size="sm"
+              disabled={restoring}
+              onClick={() => {
+                if (confirming) void restore(confirming);
+              }}
+            >
+              {t("bots.memory.restoreConfirm")}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogPopup>
+      </AlertDialog>
+    </>
+  );
+}
+
+/** The bot's memory and its history, in a sheet from the right. */
+export function BotMemorySheet(props: {
+  readonly bot: Bot;
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
+}) {
+  return (
+    <Sheet open={props.open} onOpenChange={props.onOpenChange}>
+      <SheetPopup
+        side="right"
+        className="w-[min(92vw,440px)] max-w-[440px]"
+        style={{ "--bot-color": props.bot.avatar.color } as CSSProperties}
+      >
+        <MemorySheetBody bot={props.bot} />
+      </SheetPopup>
+    </Sheet>
+  );
+}

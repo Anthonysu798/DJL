@@ -5588,6 +5588,20 @@
         "showInFolder": "폴더에서 {{name}} 보기",
         "removedServer": "삭제된 서버",
         "openFailed": "이 파일을 열 수 없어요. 옮겨졌거나 삭제되었을 수 있어요."
+      },
+      "memory": {
+        "history": "기록",
+        "historyEmpty": "아직 기록이 없습니다",
+        "historyFailed": "기록을 불러오지 못했습니다. 다시 시도해 주세요.",
+        "restore": "이 버전으로 복원",
+        "restoreLabel": "{{date}} 버전으로 복원",
+        "restoreTitle": "이 버전으로 복원할까요?",
+        "restoreBody": "현재 메모리는 먼저 기록에 저장됩니다.",
+        "restoreConfirm": "복원",
+        "restoreFailed": "이 버전으로 복원하지 못했습니다. 다른 버전을 고르거나 다시 시도해 주세요.",
+        "saveFailed": "메모리를 저장하지 못했습니다. 다시 시도해 주세요.",
+        "diff": "+{{added}} −{{removed}}",
+        "diffLabel": "{{added}}줄 추가, {{removed}}줄 삭제"
       }
     }
   },

@@ -5588,6 +5588,20 @@
         "showInFolder": "在文件夹中显示 {{name}}",
         "removedServer": "已删除的服务器",
         "openFailed": "无法打开这个文件。它可能已被移动或删除。"
+      },
+      "memory": {
+        "history": "历史记录",
+        "historyEmpty": "还没有历史记录",
+        "historyFailed": "无法加载历史记录，请重试。",
+        "restore": "恢复此版本",
+        "restoreLabel": "恢复此版本（{{date}}）",
+        "restoreTitle": "恢复此版本？",
+        "restoreBody": "当前记忆会先保存到历史记录中。",
+        "restoreConfirm": "恢复",
+        "restoreFailed": "无法恢复此版本，请选择其他版本或重试。",
+        "saveFailed": "无法保存记忆，请重试。",
+        "diff": "+{{added}} −{{removed}}",
+        "diffLabel": "新增 {{added}} 行，删除 {{removed}} 行"
       }
     }
   },
