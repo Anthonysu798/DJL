@@ -407,6 +407,7 @@ describe("public desktop release preparation", () => {
       "desktop-ci.yml",
       "desktop-release.yml",
       "desktop-signed-update-e2e.yml",
+      "dictation-runtime.yml",
       "landing-deploy.yml",
       ...(workflows.includes("mobile-ci.yml") ? ["mobile-ci.yml"] : []),
     ]);
