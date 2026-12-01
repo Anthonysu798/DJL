@@ -82,4 +82,10 @@ describe("bot templates", () => {
       expect(() => Schema.decodeUnknownSync(BotCreateInput)(draft), preset.id).not.toThrow();
     }
   });
+  it("every preset's draft passes the RPC client's payload check", () => {
+    for (const preset of [null, ...BOT_PRESETS]) {
+      const draft = presetDraft({ preset, language: "en", translate, modelSelection });
+      expect(() => BotCreateInput.makeUnsafe(draft), preset?.id ?? "blank").not.toThrow();
+    }
+  });
 });

@@ -138,8 +138,12 @@ export const BotCreateInput = Schema.Struct({
   soul: BotSoul,
   presetId: Schema.optional(Schema.NullOr(Schema.String)),
   importedFrom: Schema.optional(Schema.NullOr(Schema.String)),
-  permission: BotPermission.pipe(Schema.withDecodingDefault(() => BOT_PERMISSION_DEFAULT)),
-  voice: BotVoice.pipe(Schema.withDecodingDefault(() => BOT_VOICE_DEFAULT)),
+  // `optional` first, as in automation.ts: without it the RPC client refuses a payload that
+  // leaves the key out before it is ever sent.
+  permission: Schema.optional(BotPermission).pipe(
+    Schema.withDecodingDefault(() => BOT_PERMISSION_DEFAULT),
+  ),
+  voice: Schema.optional(BotVoice).pipe(Schema.withDecodingDefault(() => BOT_VOICE_DEFAULT)),
 });
 /** What callers send: `permission` and `voice` may be left out and decode to the defaults. */
 export type BotCreateInput = Schema.Codec.Encoded<typeof BotCreateInput>;

@@ -90,6 +90,11 @@ describe("bot contracts", () => {
     expect(created.voice).toEqual(BOT_VOICE_DEFAULT);
   });
 
+  it("lets an RPC client send a create that omits permission and voice", () => {
+    // RpcClient checks a payload with `makeUnsafe` before encoding it; a required key fails there.
+    expect(() => BotCreateInput.makeUnsafe(valid as never)).not.toThrow();
+  });
+
   it("rejects voice rate 3", () => {
     expect(() =>
       decode({ ...valid, voice: { autoRead: false, voiceName: null, rate: 3 } }),
