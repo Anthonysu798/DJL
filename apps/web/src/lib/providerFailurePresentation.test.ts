@@ -17,7 +17,33 @@ describe("classifyProviderFailure", () => {
     ["All fibers interrupted without error", "connection"],
     ["Transport disposed", "connection"],
     ["provider exited with code 1", "generic"],
+    ["API Error: Connection error.", "connection"],
+    ["read ECONNRESET", "connection"],
+    [
+      "Git command failed in GitCore.createWorktree: git worktree add -b djl/fce69235 /Users/me/.djl/worktrees/DJL/djl-fce69235 main (/Users/me/Documents/DJL) - fatal: invalid reference: main",
+      "worktree",
+    ],
+    [
+      "Git command failed in GitCore.checkoutBranch: git checkout feature (/Users/me/repo) - error: pathspec 'feature' did not match any file(s) known to git",
+      "git",
+    ],
+    ["fatal: not a git repository (or any of the parent directories): .git", "git"],
   ] as const)("classifies %s", (detail, expected) => {
     expect(classifyProviderFailure(detail)).toBe(expected);
+  });
+
+  it("ignores words that only appear inside file paths and URLs", () => {
+    expect(
+      classifyProviderFailure(
+        "provider exited (/Users/me/.claude/worktrees/lan-tailscale-connection-dc2d16/app)",
+      ),
+    ).toBe("generic");
+    expect(
+      classifyProviderFailure("C:\\Users\\me\\network-share\\socket-tools\\run.cmd exited with code 1"),
+    ).toBe("generic");
+    expect(classifyProviderFailure("see https://example.com/network/timed-out for help")).toBe(
+      "generic",
+    );
+    expect(classifyProviderFailure("branch lan-tailscale-connection was rebased")).toBe("generic");
   });
 });
