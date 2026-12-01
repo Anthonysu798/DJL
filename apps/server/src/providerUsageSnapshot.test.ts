@@ -1,8 +1,17 @@
 // FILE: providerUsageSnapshot.test.ts
-// Purpose: Codex session archives are read from the end, so the final token_count is found
-// past chunk boundaries and multi-byte text without loading whole (possibly huge) files.
+// Purpose: Usage archives are read without loading whole (possibly huge) files: Codex sessions
+// from the end, past chunk boundaries and multi-byte text; Claude transcripts line by line.
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  closeSync,
+  ftruncateSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import os from "node:os";
 import nodePath from "node:path";
 
@@ -56,4 +65,53 @@ describe("loadLocalProviderUsageLines (codex)", () => {
     expect(day?.value).toBe("1.5K tokens");
     expect(day?.subtitle).toBe("2 recent sessions");
   });
+});
+
+function claudeAssistantLine(id: string, outputTokens: number): string {
+  return JSON.stringify({
+    type: "assistant",
+    sessionId: "session-1",
+    requestId: id,
+    timestamp: new Date().toISOString(),
+    message: {
+      model: "claude-sonnet-4-6",
+      usage: { input_tokens: 0, output_tokens: outputTokens },
+    },
+  });
+}
+
+describe("loadLocalProviderUsageLines (claudeAgent)", () => {
+  const previousConfigDir = process.env.CLAUDE_CONFIG_DIR;
+  afterEach(() => {
+    if (previousConfigDir === undefined) delete process.env.CLAUDE_CONFIG_DIR;
+    else process.env.CLAUDE_CONFIG_DIR = previousConfigDir;
+  });
+
+  it("counts a transcript too large to hold in memory, line by line", async () => {
+    const configDir = mkdtempSync(nodePath.join(os.tmpdir(), "djl-claude-usage-"));
+    dirs.push(configDir);
+    process.env.CLAUDE_CONFIG_DIR = configDir;
+    const projectDir = nodePath.join(configDir, "projects", "-tmp-project");
+    mkdirSync(projectDir, { recursive: true });
+    const transcript = nodePath.join(projectDir, "big.jsonl");
+    // A multi-byte line across read chunks, then a 600 MB run of zero bytes (sparse, so cheap
+    // on disk): bigger than the longest string Node can make, as heavy agent sessions get.
+    const filler = JSON.stringify({ type: "user", text: "汉".repeat(700_000) });
+    writeFileSync(
+      transcript,
+      `${filler}\n${claudeAssistantLine("r1", 1_000)}\n${claudeAssistantLine("r2", 500)}\n`,
+      "utf8",
+    );
+    const handle = openSync(transcript, "r+");
+    ftruncateSync(handle, 600 * 1024 * 1024);
+    closeSync(handle);
+    appendFileSync(transcript, `\n${claudeAssistantLine("r3", 25)}\n`, "utf8");
+
+    const lines = await loadLocalProviderUsageLines({
+      provider: "claudeAgent",
+      homeDir: configDir,
+    });
+
+    expect(lines.find((line) => line.label === "24h")?.value).toBe("1.5K tokens");
+  }, 30_000);
 });

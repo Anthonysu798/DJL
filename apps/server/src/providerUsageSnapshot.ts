@@ -483,34 +483,82 @@ async function listRecentClaudeTranscriptFiles(
   return listRecentFiles(candidates, maxFiles);
 }
 
-async function readClaudeUsageSamples(path: string): Promise<ReadonlyArray<ClaudeUsageSample>> {
-  let fileContents: string;
-  try {
-    fileContents = await fs.readFile(path, "utf8");
-  } catch {
-    return [];
-  }
+const CLAUDE_READ_CHUNK_BYTES = 1024 * 1024;
+// Usage records are small; a longer line is a pasted file or image and is skipped unread.
+const CLAUDE_LINE_MAX_BYTES = 8 * 1024 * 1024;
 
+/**
+ * Calls `onLine` for each line of the file, holding one line at a time. Transcripts of long
+ * agent sessions reach hundreds of MB, and sixteen of them read whole (plus their split lines)
+ * ran the server out of memory.
+ */
+async function forEachFileLine(
+  path: string,
+  onLine: (line: string, index: number) => void,
+): Promise<void> {
+  const handle = await fs.open(path, "r");
+  try {
+    const chunk = Buffer.alloc(CLAUDE_READ_CHUNK_BYTES);
+    let parts: Buffer[] = [];
+    let lineBytes = 0;
+    let tooLong = false;
+    let index = 0;
+    const endLine = () => {
+      // Lines are joined as bytes, so a multi-byte character cut by a chunk stays whole.
+      if (!tooLong && lineBytes > 0)
+        onLine(Buffer.concat(parts, lineBytes).toString("utf8"), index);
+      index += 1;
+      parts = [];
+      lineBytes = 0;
+      tooLong = false;
+    };
+    for (;;) {
+      const { bytesRead } = await handle.read(chunk, 0, chunk.length, null);
+      if (bytesRead === 0) break;
+      const data = chunk.subarray(0, bytesRead);
+      let start = 0;
+      while (start <= data.length) {
+        const newline = data.indexOf(NEWLINE_BYTE, start);
+        const end = newline === -1 ? data.length : newline;
+        if (!tooLong && end > start) {
+          if (lineBytes + (end - start) > CLAUDE_LINE_MAX_BYTES) {
+            tooLong = true;
+            parts = [];
+          } else {
+            parts.push(Buffer.from(data.subarray(start, end)));
+            lineBytes += end - start;
+          }
+        }
+        if (newline === -1) break;
+        endLine();
+        start = newline + 1;
+      }
+    }
+    endLine();
+  } finally {
+    await handle.close();
+  }
+}
+
+async function readClaudeUsageSamples(path: string): Promise<ReadonlyArray<ClaudeUsageSample>> {
   const samples: ClaudeUsageSample[] = [];
   const seenKeys = new Set<string>();
-  const lines = fileContents.split(/\r?\n/u);
 
-  for (let index = 0; index < lines.length; index += 1) {
-    const line = lines[index];
-    if (!line || !line.trim()) {
-      continue;
+  const readLine = (line: string, index: number) => {
+    if (!line.trim()) {
+      return;
     }
 
     let parsed: unknown;
     try {
       parsed = JSON.parse(line);
     } catch {
-      continue;
+      return;
     }
 
     const record = asRecord(parsed);
     if (!record) {
-      continue;
+      return;
     }
 
     const fallbackKey = `${path}:${index}`;
@@ -525,6 +573,12 @@ async function readClaudeUsageSamples(path: string): Promise<ReadonlyArray<Claud
       seenKeys.add(toolResultSample.dedupeKey);
       samples.push(toolResultSample.sample);
     }
+  };
+
+  try {
+    await forEachFileLine(path, readLine);
+  } catch {
+    return [];
   }
 
   return samples;
