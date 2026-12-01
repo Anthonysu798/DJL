@@ -1375,8 +1375,6 @@ export const makeWsRpcLayer = () =>
           rpcEffect(localModels.getSnapshot, "Failed to load local models"),
         [WS_METHODS.localModelsRefresh]: () =>
           rpcEffect(localModels.refresh, "Failed to refresh local models"),
-        [WS_METHODS.localModelsInstallRuntime]: (input) =>
-          rpcEffect(localModels.installRuntime(input), "Failed to install local model runtime"),
         [WS_METHODS.localModelsStartRuntime]: (input) =>
           rpcEffect(localModels.startRuntime(input), "Failed to start local model runtime"),
         [WS_METHODS.localModelsInstallModel]: (input) =>
@@ -1396,6 +1394,8 @@ export const makeWsRpcLayer = () =>
           ),
         [WS_METHODS.localModelsRemoveModel]: (input) =>
           rpcEffect(localModels.removeModel(input), "Failed to remove local model"),
+        [WS_METHODS.localModelsRemoveLegacyRuntime]: () =>
+          rpcEffect(localModels.removeLegacyRuntime, "Failed to remove DJL's old local AI"),
         [WS_METHODS.subscribeLocalModelEvents]: () =>
           // Local models exist only in the desktop app. Every client subscribes, so outside it
           // the stream stays silent: failing it made web clients reconnect in a loop.

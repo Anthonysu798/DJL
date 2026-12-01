@@ -372,7 +372,6 @@ export const WS_METHODS = {
   // Desktop local-model runtimes
   localModelsGetSnapshot: "localModels.getSnapshot",
   localModelsRefresh: "localModels.refresh",
-  localModelsInstallRuntime: "localModels.installRuntime",
   localModelsStartRuntime: "localModels.startRuntime",
   localModelsInstallModel: "localModels.installModel",
   localModelsCancelInstall: "localModels.cancelInstall",
@@ -381,6 +380,7 @@ export const WS_METHODS = {
   localModelsCancelSetup: "localModels.cancelSetup",
   localModelsRerunCapabilityCheck: "localModels.rerunCapabilityCheck",
   localModelsRemoveModel: "localModels.removeModel",
+  localModelsRemoveLegacyRuntime: "localModels.removeLegacyRuntime",
   subscribeLocalModelEvents: "localModels.subscribe",
   pluginsGetSnapshot: "plugins.getSnapshot",
   pluginsInstall: "plugins.install",
@@ -666,7 +666,6 @@ const WebSocketRequestBody = Schema.Union([
   // Desktop local-model runtimes
   tagRequestBody(WS_METHODS.localModelsGetSnapshot, Schema.Struct({})),
   tagRequestBody(WS_METHODS.localModelsRefresh, Schema.Struct({})),
-  tagRequestBody(WS_METHODS.localModelsInstallRuntime, LocalModelRuntimeInput),
   tagRequestBody(WS_METHODS.localModelsStartRuntime, LocalModelRuntimeInput),
   tagRequestBody(WS_METHODS.localModelsInstallModel, OllamaLocalModelInstallInput),
   tagRequestBody(WS_METHODS.localModelsInstallModel, LmStudioLocalModelInstallInput),
@@ -677,6 +676,7 @@ const WebSocketRequestBody = Schema.Union([
   tagRequestBody(WS_METHODS.localModelsRerunCapabilityCheck, LocalModelCapabilityCheckInput),
   tagRequestBody(WS_METHODS.localModelsRemoveModel, OllamaLocalModelRemoveInput),
   tagRequestBody(WS_METHODS.localModelsRemoveModel, LmStudioLocalModelRemoveInput),
+  tagRequestBody(WS_METHODS.localModelsRemoveLegacyRuntime, Schema.Struct({})),
   tagRequestBody(WS_METHODS.subscribeLocalModelEvents, Schema.Struct({})),
   tagRequestBody(WS_METHODS.pluginsGetSnapshot, Schema.Struct({})),
   tagRequestBody(WS_METHODS.pluginsInstall, PluginIdInput),

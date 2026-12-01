@@ -236,6 +236,9 @@ export const LocalModelSetupJob = Schema.Struct({
   recommendationId: TrimmedNonEmptyString.check(Schema.isMaxLength(128)),
   modelId: ModelIdentifier,
   state: LocalModelSetupJobState,
+  // Why a failed setup stopped, when the app can offer a specific fix. `runtime_not_installed`:
+  // the runtime this setup needs is not installed, so show its install link and a re-check.
+  reason: Schema.optional(Schema.NullOr(Schema.Literal("runtime_not_installed"))),
   downloadedBytes: NonNegativeInt,
   totalBytes: Schema.NullOr(NonNegativeInt),
   message: Schema.NullOr(BoundedDetail),

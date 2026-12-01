@@ -185,7 +185,8 @@ export function LocalModelsSettingsPanel() {
         case "refresh":
           return api.refresh();
         case "install-runtime":
-          return api.installRuntime({ runtime: action.runtime });
+          // DJL no longer installs runtimes; until this button becomes an install link, re-check.
+          return api.refresh();
         case "start":
           return api.startRuntime({ runtime: action.runtime });
         case "install":

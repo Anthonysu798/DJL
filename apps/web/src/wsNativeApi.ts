@@ -610,7 +610,6 @@ export function createWsNativeApi(): NativeApi {
         transport.request(WS_METHODS.localModelsGetSnapshot, undefined, { timeoutMs: 8_000 }),
       refresh: () =>
         transport.request(WS_METHODS.localModelsRefresh, undefined, { timeoutMs: 10_000 }),
-      installRuntime: (input) => transport.request(WS_METHODS.localModelsInstallRuntime, input),
       startRuntime: (input) => transport.request(WS_METHODS.localModelsStartRuntime, input),
       installModel: (input) => transport.request(WS_METHODS.localModelsInstallModel, input),
       cancelInstall: (input) => transport.request(WS_METHODS.localModelsCancelInstall, input),
@@ -622,6 +621,7 @@ export function createWsNativeApi(): NativeApi {
           timeoutMs: 180_000,
         }),
       removeModel: (input) => transport.request(WS_METHODS.localModelsRemoveModel, input),
+      removeLegacyRuntime: () => transport.request(WS_METHODS.localModelsRemoveLegacyRuntime, {}),
       onEvent: (callback) => {
         localModelEventListeners.add(callback);
         return () => localModelEventListeners.delete(callback);

@@ -752,7 +752,7 @@ describe("wsNativeApi", () => {
     const unsubscribe = api.localModels.onEvent(listener);
 
     await api.localModels.getSnapshot();
-    await api.localModels.installRuntime({ runtime: "ollama" });
+    await api.localModels.removeLegacyRuntime();
     await api.localModels.installModel({ runtime: "ollama", modelId: "granite4.1:3b" });
     await api.localModels.startSetup({ runtime: "ollama" });
     await api.localModels.retrySetup({ jobId: "setup-1" });
@@ -762,9 +762,7 @@ describe("wsNativeApi", () => {
     expect(requestMock).toHaveBeenNthCalledWith(1, WS_METHODS.localModelsGetSnapshot, undefined, {
       timeoutMs: 8_000,
     });
-    expect(requestMock).toHaveBeenNthCalledWith(2, WS_METHODS.localModelsInstallRuntime, {
-      runtime: "ollama",
-    });
+    expect(requestMock).toHaveBeenNthCalledWith(2, WS_METHODS.localModelsRemoveLegacyRuntime, {});
     expect(requestMock).toHaveBeenNthCalledWith(3, WS_METHODS.localModelsInstallModel, {
       runtime: "ollama",
       modelId: "granite4.1:3b",

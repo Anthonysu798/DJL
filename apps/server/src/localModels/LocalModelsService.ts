@@ -29,9 +29,6 @@ export class LocalModelsServiceError extends Schema.TaggedErrorClass<LocalModels
 export interface LocalModelsServiceShape {
   readonly getSnapshot: Effect.Effect<LocalModelsSnapshot, LocalModelsServiceError>;
   readonly refresh: Effect.Effect<LocalModelsSnapshot, LocalModelsServiceError>;
-  readonly installRuntime: (
-    input: LocalModelRuntimeInput,
-  ) => Effect.Effect<LocalModelsSnapshot, LocalModelsServiceError>;
   readonly startRuntime: (
     input: LocalModelRuntimeInput,
   ) => Effect.Effect<LocalModelsSnapshot, LocalModelsServiceError>;
@@ -59,6 +56,7 @@ export interface LocalModelsServiceShape {
   readonly removeModel: (
     input: LocalModelRemoveInput,
   ) => Effect.Effect<LocalModelsSnapshot, LocalModelsServiceError>;
+  readonly removeLegacyRuntime: Effect.Effect<LocalModelsSnapshot, LocalModelsServiceError>;
   readonly rerunCapabilityCheck: (
     input: LocalModelCapabilityCheckInput,
   ) => Effect.Effect<LocalModelsSnapshot, LocalModelsServiceError>;

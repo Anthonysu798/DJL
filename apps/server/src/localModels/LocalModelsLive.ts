@@ -72,14 +72,7 @@ const make = Effect.gen(function* () {
         );
 
   if (config.mode === "desktop") {
-    // Bring an already-installed Ollama up once at launch, before the polling loop. A stopped
-    // runtime reports no models, so without this the user's local models are missing from the
-    // picker until they discover the start button in settings. Forked so a slow or failed start
-    // never delays startup.
-    yield* run("startInstalledRuntimes", () => manager.startInstalledRuntimes()).pipe(
-      Effect.ignoreCause({ log: true }),
-      Effect.forkScoped,
-    );
+    // No runtime is started at launch: the user's Ollama starts when a Local chat needs it.
     yield* run("backgroundRefresh", refreshManager).pipe(
       Effect.ignoreCause({ log: true }),
       Effect.repeat(Schedule.spaced(Duration.seconds(15))),
@@ -93,8 +86,6 @@ const make = Effect.gen(function* () {
       return refreshManager();
     }),
     refresh: desktopOnly("refresh", refreshManager),
-    installRuntime: ({ runtime }) =>
-      desktopOnly("installRuntime", () => manager.installRuntime(runtime)),
     startRuntime: ({ runtime }) => desktopOnly("startRuntime", () => manager.startRuntime(runtime)),
     installModel: (input) => desktopOnly("installModel", () => manager.installModel(input)),
     cancelInstall: ({ jobId }) => desktopOnly("cancelInstall", () => manager.cancelInstall(jobId)),
@@ -110,6 +101,8 @@ const make = Effect.gen(function* () {
         ? run("toolSupportForModel", () => manager.toolSupportForModel(modelSlug))
         : Effect.succeed(null),
     removeModel: (input) => desktopOnly("removeModel", () => manager.removeModel(input)),
+    // Only ever on the user's click: it stops DJL's old runtime and deletes its folders.
+    removeLegacyRuntime: desktopOnly("removeLegacyRuntime", () => manager.removeLegacyRuntime()),
     rerunCapabilityCheck: (input) =>
       desktopOnly("rerunCapabilityCheck", () => manager.rerunCapabilityCheck(input)),
     events: Stream.fromPubSub(events),

@@ -5,8 +5,11 @@ import { describe, it, assert } from "@effect/vitest";
 import { Effect, FileSystem, Layer, Path, Sink, Stream } from "effect";
 import * as PlatformError from "effect/PlatformError";
 import { ChildProcessSpawner } from "effect/unstable/process";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, vi } from "vitest";
 
 // These tests drive the CLI probes; the stored login on this machine must not decide them.
@@ -2320,5 +2323,36 @@ describe("Local chat readiness", () => {
     assert.strictEqual(status.status, "warning");
     assert.strictEqual(status.available, false);
     assert.include(status.message ?? "", "ollama.com");
+  });
+
+  it("does not count DJL's old Ollama as the user's", async () => {
+    const stateDir = await mkdtemp(join(tmpdir(), "djl-local-chat-health-"));
+    try {
+      const runtimes = join(stateDir, "local-models", "runtimes");
+      await mkdir(runtimes, { recursive: true });
+      const ollamaBaseUrl = await answering("/api/version");
+      const port = new URL(ollamaBaseUrl).port;
+      const legacyExecutable = join(runtimes, "ollama", "current", "ollama");
+      const status = await Effect.runPromise(
+        checkLocalChatProviderStatus({
+          ollamaBaseUrl,
+          lmStudioBaseUrl: await silent(),
+          stateDir,
+          legacySystem: {
+            platform: "darwin",
+            runCommand: async (command, args) =>
+              command === "lsof"
+                ? args.includes(`-iTCP:${port}`)
+                  ? "4242\n"
+                  : ""
+                : `4242 ${legacyExecutable}\n`,
+          },
+        }),
+      );
+      assert.strictEqual(status.status, "warning");
+      assert.strictEqual(status.available, false);
+    } finally {
+      await rm(stateDir, { recursive: true, force: true });
+    }
   });
 });

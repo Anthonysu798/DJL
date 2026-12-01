@@ -899,7 +899,6 @@ export interface NativeApi {
   localModels: {
     getSnapshot: () => Promise<LocalModelsSnapshot>;
     refresh: () => Promise<LocalModelsSnapshot>;
-    installRuntime: (input: LocalModelRuntimeInput) => Promise<LocalModelsSnapshot>;
     startRuntime: (input: LocalModelRuntimeInput) => Promise<LocalModelsSnapshot>;
     installModel: (input: LocalModelInstallInput) => Promise<LocalModelInstallJob>;
     cancelInstall: (input: LocalModelCancelInstallInput) => Promise<LocalModelInstallJob>;
@@ -908,6 +907,8 @@ export interface NativeApi {
     cancelSetup: (input: LocalModelSetupJobInput) => Promise<LocalModelSetupJob>;
     rerunCapabilityCheck: (input: LocalModelCapabilityCheckInput) => Promise<LocalModelsSnapshot>;
     removeModel: (input: LocalModelRemoveInput) => Promise<LocalModelsSnapshot>;
+    /** Stops DJL's old runtime and deletes its folders (Settings › Local Models › Remove). */
+    removeLegacyRuntime: () => Promise<LocalModelsSnapshot>;
     onEvent: (callback: (event: LocalModelEvent) => void) => () => void;
   };
   plugins: {

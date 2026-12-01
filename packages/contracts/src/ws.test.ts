@@ -128,16 +128,13 @@ it.effect("accepts local model install requests", () =>
   }),
 );
 
-it.effect("accepts managed Ollama runtime install requests", () =>
+it.effect("accepts requests to remove DJL's old local runtime", () =>
   Effect.gen(function* () {
     const parsed = yield* decode(WebSocketRequest, {
-      id: "req-local-runtime-install-1",
-      body: {
-        _tag: WS_METHODS.localModelsInstallRuntime,
-        runtime: "ollama",
-      },
+      id: "req-local-legacy-remove-1",
+      body: { _tag: WS_METHODS.localModelsRemoveLegacyRuntime },
     });
-    assert.strictEqual(parsed.body._tag, WS_METHODS.localModelsInstallRuntime);
+    assert.strictEqual(parsed.body._tag, WS_METHODS.localModelsRemoveLegacyRuntime);
   }),
 );
 

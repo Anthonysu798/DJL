@@ -254,6 +254,30 @@ describe("local model contracts", () => {
     expect(snapshot.setupJobs[0]?.useCase).toBeUndefined();
   });
 
+  it("carries why a setup stopped when no runtime is installed", async () => {
+    const job = {
+      id: "setup-1",
+      runtime: "ollama",
+      recommendationId: "qwen3.5-2b",
+      modelId: "qwen3.5:2b-q4_K_M",
+      state: "failed",
+      downloadedBytes: 0,
+      totalBytes: 1,
+      message: "Install Ollama from https://ollama.com/download, then try again.",
+      startedAt: "2026-12-01T12:00:00.000Z",
+      finishedAt: "2026-12-01T12:00:01.000Z",
+    };
+    const withReason = await Effect.runPromise(
+      decodeSetupJob({ ...job, reason: "runtime_not_installed" }),
+    );
+    expect(withReason.reason).toBe("runtime_not_installed");
+    expect((await Effect.runPromise(decodeSetupJob({ ...job, reason: null }))).reason).toBeNull();
+    expect((await Effect.runPromise(decodeSetupJob(job))).reason).toBeUndefined();
+    await expect(
+      Effect.runPromise(decodeSetupJob({ ...job, reason: "something_else" })),
+    ).rejects.toThrow();
+  });
+
   it("rejects invalid champion maps and use cases", async () => {
     const invalidSnapshot = {
       totalMemoryBytes: 8,

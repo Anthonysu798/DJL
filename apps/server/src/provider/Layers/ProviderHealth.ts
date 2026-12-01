@@ -108,6 +108,7 @@ import {
 import { collectUint8StreamText } from "../../stream/collectUint8StreamText";
 import { buildCodexProcessEnv } from "../../codexProcessEnv.ts";
 import { buildOpenCodeProcessInvocation, resolveDjlOpenCodeBinaryPath } from "../opencodeRuntime";
+import { legacyRuntimeOwnsPort, type LegacyRuntimeSystem } from "../../localModels/legacyRuntime";
 
 const getProviderBinaryPath = (provider: ProviderKind, settings: ServerSettings) => {
   switch (provider) {
@@ -216,17 +217,33 @@ const PROVIDERS = [
 const LOCAL_CHAT_PROBE_TIMEOUT_MS = 1_500;
 
 export const checkLocalChatProviderStatus = (
-  deps: { readonly ollamaBaseUrl?: string; readonly lmStudioBaseUrl?: string } = {},
+  deps: {
+    readonly ollamaBaseUrl?: string;
+    readonly lmStudioBaseUrl?: string;
+    /** When set, a runtime served by DJL's old copy under this folder does not count. */
+    readonly stateDir?: string;
+    readonly legacySystem?: Partial<LegacyRuntimeSystem>;
+  } = {},
 ): Effect.Effect<ServerProviderStatus> =>
   Effect.promise(async () => {
-    const answers = (url: string) =>
-      fetch(url, { signal: AbortSignal.timeout(LOCAL_CHAT_PROBE_TIMEOUT_MS) }).then(
+    const { stateDir } = deps;
+    const answers = async (base: string, path: string) => {
+      const ok = await fetch(`${base}${path}`, {
+        signal: AbortSignal.timeout(LOCAL_CHAT_PROBE_TIMEOUT_MS),
+      }).then(
         (response) => response.ok,
         () => false,
       );
+      if (!ok || stateDir === undefined) return ok;
+      return !(await legacyRuntimeOwnsPort(
+        stateDir,
+        Number(new URL(base).port),
+        deps.legacySystem,
+      ));
+    };
     const [ollama, lmStudio] = await Promise.all([
-      answers(`${deps.ollamaBaseUrl ?? "http://127.0.0.1:11434"}/api/version`),
-      answers(`${deps.lmStudioBaseUrl ?? "http://127.0.0.1:1234"}/v1/models`),
+      answers(deps.ollamaBaseUrl ?? "http://127.0.0.1:11434", "/api/version"),
+      answers(deps.lmStudioBaseUrl ?? "http://127.0.0.1:1234", "/v1/models"),
     ]);
     const running = [ollama ? "Ollama" : null, lmStudio ? "LM Studio" : null].filter(Boolean);
     return {
@@ -2475,7 +2492,7 @@ export const ProviderHealthLive = Layer.effect(
               checkProviderWhenEnabled(
                 settings,
                 LOCAL_CHAT_PROVIDER,
-                checkLocalChatProviderStatus(),
+                checkLocalChatProviderStatus({ stateDir: serverConfig.stateDir }),
               ).pipe(Effect.map((status) => [status])),
               checkProviderWhenEnabled(
                 settings,

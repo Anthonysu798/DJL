@@ -7,7 +7,7 @@ import type { LocalModelsSnapshot } from "@djl/contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { usableModelBytes } from "./hardwareProfile";
-import { LocalModelManager, managedOllamaContextLength } from "./LocalModelManager";
+import { LocalModelManager } from "./LocalModelManager";
 
 const roots: string[] = [];
 
@@ -28,31 +28,40 @@ function json(value: unknown, status = 200): Response {
   });
 }
 
+// The user's own Ollama, where its Windows installer puts it (LOCALAPPDATA is the temp root).
+async function installUserOllama(localAppData: string): Promise<string> {
+  const command = join(localAppData, "Programs", "Ollama", "ollama.exe");
+  await mkdir(join(command, ".."), { recursive: true });
+  await writeFile(command, "runtime", { mode: 0o755 });
+  return command;
+}
+
+// The user's Ollama is running and a model download never finishes until it is cancelled.
+function hangingOllamaDownload() {
+  return vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+    const url = String(input);
+    if (url.endsWith("/api/version")) return json({ version: "0.32.0" });
+    if (url.endsWith("/api/tags")) return json({ models: [] });
+    if (url.endsWith("/api/pull")) {
+      return new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+      });
+    }
+    throw new Error("LM Studio unavailable");
+  });
+}
+
 function speedOf(snapshot: LocalModelsSnapshot, modelId: string) {
   return snapshot.installedModels.find((model) => model.modelId === modelId)?.tokensPerSecond;
 }
 
-async function managedLmStudioContextHost(options: {
+async function lmStudioContextHost(options: {
   readonly initialLoadedContext: number | null;
   readonly initialLoadedInstanceId?: string;
-  readonly loadEchoContext?: number;
   readonly modelId?: string;
   readonly supportsToolCalls?: boolean;
-  readonly waitForLoad?: Promise<void>;
 }) {
   const stateDir = await temporaryRoot();
-  const command = join(
-    stateDir,
-    "local-models",
-    "runtimes",
-    "lmstudio",
-    "current",
-    ".lmstudio",
-    "bin",
-    "lms.exe",
-  );
-  await mkdir(join(command, ".."), { recursive: true });
-  await writeFile(command, "cli");
   const modelId = options.modelId ?? "ibm/granite-4.1-3b";
   let loadedContext = options.initialLoadedContext;
   let loadedInstanceId =
@@ -75,8 +84,7 @@ async function managedLmStudioContextHost(options: {
       if (url.endsWith("/api/v1/models/load")) {
         const body = JSON.parse(String(init?.body)) as unknown;
         loadBodies.push(body);
-        await options.waitForLoad;
-        loadedContext = options.loadEchoContext ?? 16_384;
+        loadedContext = 16_384;
         loadedInstanceId = modelId;
         return json({
           type: "llm",
@@ -134,12 +142,9 @@ async function managedLmStudioContextHost(options: {
 describe("LocalModelManager", () => {
   it("runs the recommended Ollama setup through ready and synchronizes OpenCode", async () => {
     const stateDir = await temporaryRoot();
+    await installUserOllama(stateDir);
     let running = false;
     let installed = false;
-    const installOllama = vi.fn(async () => ({
-      command: join(stateDir, "local-models", "runtimes", "ollama", "current", "ollama"),
-      version: "v0.32.0",
-    }));
     const fetchMock = vi.fn(async (input: string | URL | Request) => {
       const url = String(input);
       if (url.endsWith("/api/version")) {
@@ -183,7 +188,6 @@ describe("LocalModelManager", () => {
         gpus: [],
         freeDiskBytes: 20 * 1024 ** 3,
       }),
-      installOllama,
       spawnRuntime: () => {
         running = true;
         return { once: vi.fn(), unref: vi.fn() };
@@ -199,135 +203,12 @@ describe("LocalModelManager", () => {
       expect(snapshot.setupJobs.find(({ id }) => id === started.id)?.state).toBe("ready");
     });
 
-    expect(installOllama).toHaveBeenCalledOnce();
     const config = JSON.parse(
       await readFile(join(stateDir, "opencode", "config", "opencode", "opencode.json"), "utf8"),
     );
     // The 2B tier is measured as unable to drive tools, so OpenCode must be told so explicitly
     // rather than inheriting its `tool_call ?? true` default.
     expect(config.provider.ollama.models["qwen3.5:2b-q4_K_M"]?.tool_call).toBe(false);
-  });
-
-  describe("starting an installed runtime at launch", () => {
-    // A stopped Ollama reports no inventory, so without this the user's installed models silently
-    // disappear from the chat picker until they find the start button in settings.
-    function ollamaHost(options: { readonly installedCommand: boolean }) {
-      const state = { running: false, spawned: 0 };
-      const fetchMock = vi.fn(async (input: string | URL | Request) => {
-        const url = String(input);
-        if (url.endsWith("/api/version")) {
-          if (!state.running) throw new Error("not running");
-          return json({ version: "0.32.0" });
-        }
-        if (url.endsWith("/api/tags")) {
-          if (!state.running) throw new Error("not running");
-          return json({
-            models: [{ name: "qwen2.5:7b", size: 100, details: { parameter_size: "7.6B" } }],
-          });
-        }
-        if (url.endsWith("/api/v1/models")) throw new Error("LM Studio unavailable");
-        throw new Error(`Unexpected request: ${url}`);
-      });
-      return {
-        state,
-        fetchMock,
-        spawnRuntime: () => {
-          state.spawned += 1;
-          if (options.installedCommand) state.running = true;
-          return { once: vi.fn(), unref: vi.fn() };
-        },
-      };
-    }
-
-    // win32 with a sandboxed env: the posix resolver falls back to /usr/local/bin/ollama, which
-    // exists on developer Macs and would make "not installed" depend on the test host.
-    async function managerWith(host: ReturnType<typeof ollamaHost>, ollamaOnPath: boolean) {
-      const stateDir = await temporaryRoot();
-      const binDir = join(stateDir, "bin");
-      if (ollamaOnPath) {
-        await mkdir(binDir, { recursive: true });
-        await writeFile(join(binDir, "ollama.exe"), "", { mode: 0o755 });
-      }
-      return new LocalModelManager({
-        stateDir,
-        fetch: host.fetchMock,
-        totalMemoryBytes: 32 * 1024 ** 3,
-        freeDiskBytes: 200 * 1024 ** 3,
-        platform: "win32",
-        env: { PATH: ollamaOnPath ? binDir : "", LOCALAPPDATA: stateDir, USERPROFILE: stateDir },
-        spawnRuntime: host.spawnRuntime,
-      });
-    }
-
-    it("starts a stopped Ollama and surfaces its models", async () => {
-      const host = ollamaHost({ installedCommand: true });
-      const manager = await managerWith(host, true);
-
-      const before = await manager.getSnapshot();
-      expect(before.runtimes.find(({ runtime }) => runtime === "ollama")?.state).toBe("stopped");
-      expect(before.installedModels).toHaveLength(0);
-
-      await manager.startInstalledRuntimes();
-
-      expect(host.state.spawned).toBeGreaterThan(0);
-      const after = await manager.getSnapshot();
-      expect(after.runtimes.find(({ runtime }) => runtime === "ollama")?.state).toBe("running");
-      expect(after.installedModels.map(({ modelId }) => modelId)).toContain("qwen2.5:7b");
-    });
-
-    it("does not try to start Ollama when it is not installed", async () => {
-      const host = ollamaHost({ installedCommand: false });
-      const manager = await managerWith(host, false);
-
-      await manager.startInstalledRuntimes();
-
-      expect(host.state.spawned).toBe(0);
-    });
-
-    it("does not respawn a runtime that is already running", async () => {
-      const host = ollamaHost({ installedCommand: true });
-      host.state.running = true;
-      const manager = await managerWith(host, true);
-
-      await manager.startInstalledRuntimes();
-
-      expect(host.state.spawned).toBe(0);
-    });
-
-    it("never throws when the runtime refuses to start", async () => {
-      const host = ollamaHost({ installedCommand: false });
-      const stateDir = await temporaryRoot();
-      const binDir = join(stateDir, "bin");
-      await mkdir(binDir, { recursive: true });
-      await writeFile(join(binDir, "ollama.exe"), "", { mode: 0o755 });
-      const manager = new LocalModelManager({
-        stateDir,
-        fetch: host.fetchMock,
-        totalMemoryBytes: 32 * 1024 ** 3,
-        freeDiskBytes: 200 * 1024 ** 3,
-        platform: "win32",
-        env: { PATH: binDir, LOCALAPPDATA: stateDir, USERPROFILE: stateDir },
-        // Fails immediately rather than letting the 90s readiness poll run in the test.
-        spawnRuntime: () => {
-          throw new Error("spawn refused");
-        },
-      });
-
-      // Launch must not be blocked or crashed by a runtime that will not come up.
-      await expect(manager.startInstalledRuntimes()).resolves.toBeUndefined();
-    });
-
-    it("leaves LM Studio alone", async () => {
-      const host = ollamaHost({ installedCommand: true });
-      const manager = await managerWith(host, true);
-
-      await manager.startInstalledRuntimes();
-
-      const snapshot = await manager.getSnapshot();
-      expect(snapshot.runtimes.find(({ runtime }) => runtime === "lmstudio")?.state).not.toBe(
-        "running",
-      );
-    });
   });
 
   describe("tool support lookup", () => {
@@ -464,68 +345,6 @@ describe("LocalModelManager", () => {
 
       expect(await manager.toolSupportForModel("lmstudio/community/tiny-chat")).toBe(false);
     });
-
-    it("separates LM Studio maximum, loaded, and managed effective context", async () => {
-      const stateDir = await temporaryRoot();
-      const command = join(
-        stateDir,
-        "local-models",
-        "runtimes",
-        "lmstudio",
-        "current",
-        ".lmstudio",
-        "bin",
-        "lms.exe",
-      );
-      await mkdir(join(command, ".."), { recursive: true });
-      await writeFile(command, "cli");
-      const manager = new LocalModelManager({
-        stateDir,
-        fetch: vi.fn(async (input: string | URL | Request) => {
-          const url = String(input);
-          if (url.endsWith("/api/version") || url.endsWith("/api/tags")) {
-            throw new Error("Ollama unavailable");
-          }
-          if (url.endsWith("/api/v1/models")) {
-            return json({
-              models: [
-                {
-                  type: "llm",
-                  key: "ibm/granite-4.1-3b",
-                  display_name: "Granite 4.1 3B",
-                  size_bytes: 2_099_546_710,
-                  params_string: "3B",
-                  loaded_instances: [
-                    {
-                      id: "ibm/granite-4.1-3b",
-                      config: { context_length: 8_192 },
-                    },
-                  ],
-                  max_context_length: 131_072,
-                  format: "gguf",
-                  capabilities: { trained_for_tool_use: true },
-                },
-              ],
-            });
-          }
-          throw new Error(`Unexpected request: ${url}`);
-        }),
-        platform: "win32",
-        env: { PATH: "", LOCALAPPDATA: stateDir, USERPROFILE: stateDir },
-      });
-
-      const snapshot = await manager.getSnapshot();
-
-      expect(
-        snapshot.installedModels.find(({ modelId }) => modelId === "ibm/granite-4.1-3b"),
-      ).toMatchObject({
-        contextWindowTokens: 16_384,
-        maxContextWindowTokens: 131_072,
-        loadedContextWindowTokens: 8_192,
-        toolContextWindowReady: true,
-        supportsToolCalls: true,
-      });
-    });
   });
 
   describe("speed verification", () => {
@@ -559,6 +378,7 @@ describe("LocalModelManager", () => {
         }
         throw new Error(`Unexpected request: ${url}`);
       });
+      await installUserOllama(stateDir);
       const manager = new LocalModelManager({
         stateDir,
         fetch: fetchMock,
@@ -568,10 +388,6 @@ describe("LocalModelManager", () => {
         osVersion: "10.0.19045",
         env: { PATH: "", LOCALAPPDATA: stateDir, USERPROFILE: stateDir },
         runInferenceCanary: vi.fn(async () => undefined),
-        installOllama: vi.fn(async () => ({
-          command: join(stateDir, "local-models", "runtimes", "ollama", "current", "ollama"),
-          version: "v0.32.0",
-        })),
         spawnRuntime: () => {
           running = true;
           return { once: vi.fn(), unref: vi.fn() };
@@ -647,6 +463,7 @@ describe("LocalModelManager", () => {
         }
         throw new Error(`Unexpected request: ${url}`);
       });
+      await installUserOllama(stateDir);
       const manager = new LocalModelManager({
         stateDir,
         fetch: fetchMock,
@@ -656,10 +473,6 @@ describe("LocalModelManager", () => {
         osVersion: "10.0.19045",
         env: { PATH: "", LOCALAPPDATA: stateDir, USERPROFILE: stateDir },
         runInferenceCanary: vi.fn(async () => undefined),
-        installOllama: vi.fn(async () => ({
-          command: join(stateDir, "local-models", "runtimes", "ollama", "current", "ollama"),
-          version: "v0.32.0",
-        })),
         spawnRuntime: () => {
           running = true;
           return { once: vi.fn(), unref: vi.fn() };
@@ -707,6 +520,7 @@ describe("LocalModelManager", () => {
         if (url.endsWith("/api/generate")) throw new Error("generate exploded");
         throw new Error(`Unexpected request: ${url}`);
       });
+      await installUserOllama(stateDir);
       const manager = new LocalModelManager({
         stateDir,
         fetch: fetchMock,
@@ -716,10 +530,6 @@ describe("LocalModelManager", () => {
         osVersion: "10.0.19045",
         env: { PATH: "", LOCALAPPDATA: stateDir, USERPROFILE: stateDir },
         runInferenceCanary: vi.fn(async () => undefined),
-        installOllama: vi.fn(async () => ({
-          command: join(stateDir, "local-models", "runtimes", "ollama", "current", "ollama"),
-          version: "v0.32.0",
-        })),
         spawnRuntime: () => {
           running = true;
           return { once: vi.fn(), unref: vi.fn() };
@@ -743,39 +553,19 @@ describe("LocalModelManager", () => {
   });
 
   describe("LM Studio context preparation", () => {
-    it("loads an unloaded managed tool model at the agent context floor", async () => {
-      const host = await managedLmStudioContextHost({ initialLoadedContext: null });
+    it("asks the user to load a model instead of loading it", async () => {
+      const host = await lmStudioContextHost({ initialLoadedContext: null });
 
-      await host.manager.ensureRuntimeForModel("lmstudio/ibm/granite-4.1-3b");
+      await expect(
+        host.manager.ensureRuntimeForModel("lmstudio/ibm/granite-4.1-3b"),
+      ).rejects.toThrow("Load it in LM Studio");
 
-      expect(host.loadBodies).toEqual([
-        {
-          model: "ibm/granite-4.1-3b",
-          context_length: 16_384,
-          echo_load_config: true,
-        },
-      ]);
+      expect(host.loadBodies).toEqual([]);
       expect(host.unloadBodies).toEqual([]);
-      const config = JSON.parse(
-        await readFile(
-          join(host.stateDir, "opencode", "config", "opencode", "opencode.json"),
-          "utf8",
-        ),
-      );
-      expect(config.provider.lmstudio.models["ibm/granite-4.1-3b"].limit.context).toBe(16_384);
     });
 
-    it("reloads an undersized managed tool model", async () => {
-      const host = await managedLmStudioContextHost({ initialLoadedContext: 8_192 });
-
-      await host.manager.ensureRuntimeForModel("lmstudio/ibm/granite-4.1-3b");
-
-      expect(host.unloadBodies).toEqual([{ instance_id: "ibm/granite-4.1-3b" }]);
-      expect(host.loadBodies).toHaveLength(1);
-    });
-
-    it("does not shrink a managed model already loaded above the floor", async () => {
-      const host = await managedLmStudioContextHost({ initialLoadedContext: 32_768 });
+    it("accepts a model already loaded in LM Studio", async () => {
+      const host = await lmStudioContextHost({ initialLoadedContext: 32_768 });
 
       await host.manager.ensureRuntimeForModel("lmstudio/ibm/granite-4.1-3b");
 
@@ -784,7 +574,7 @@ describe("LocalModelManager", () => {
     });
 
     it("rejects a selected LM Studio model absent from the live inventory", async () => {
-      const host = await managedLmStudioContextHost({ initialLoadedContext: 32_768 });
+      const host = await lmStudioContextHost({ initialLoadedContext: 32_768 });
 
       await expect(
         host.manager.ensureRuntimeForModel("lmstudio/openai/gpt-oss-20b"),
@@ -793,55 +583,28 @@ describe("LocalModelManager", () => {
       );
     });
 
-    it("loads an unloaded managed chat-only model with its exact API identifier", async () => {
-      const host = await managedLmStudioContextHost({
-        initialLoadedContext: null,
-        modelId: "qwen/qwen3-1.7b",
-        supportsToolCalls: false,
-      });
-
-      await host.manager.ensureRuntimeForModel("lmstudio/qwen/qwen3-1.7b");
-
-      expect(host.loadBodies).toEqual([
-        {
-          model: "qwen/qwen3-1.7b",
-          echo_load_config: true,
-        },
-      ]);
-    });
-
-    it("reloads a managed model whose loaded instance has a different identifier", async () => {
-      const host = await managedLmStudioContextHost({
+    it("asks to load a model LM Studio exposes under another identifier", async () => {
+      const host = await lmStudioContextHost({
         initialLoadedContext: 32_768,
         initialLoadedInstanceId: "granite-default",
       });
 
-      await host.manager.ensureRuntimeForModel("lmstudio/ibm/granite-4.1-3b");
+      await expect(
+        host.manager.ensureRuntimeForModel("lmstudio/ibm/granite-4.1-3b"),
+      ).rejects.toThrow("LM Studio currently exposes 'granite-default' instead");
 
-      expect(host.unloadBodies).toEqual([{ instance_id: "granite-default" }]);
-      expect(host.loadBodies).toEqual([
-        {
-          model: "ibm/granite-4.1-3b",
-          context_length: 16_384,
-          echo_load_config: true,
-        },
-      ]);
+      expect(host.unloadBodies).toEqual([]);
+      expect(host.loadBodies).toEqual([]);
     });
 
     it("removes an unavailable LM Studio runtime from OpenCode without forgetting installs", async () => {
       const stateDir = await temporaryRoot();
-      const command = join(
-        stateDir,
-        "local-models",
-        "runtimes",
-        "lmstudio",
-        "current",
-        ".lmstudio",
-        "bin",
-        "lms.exe",
-      );
+      const app = join(stateDir, "Programs", "LM Studio", "LM Studio.exe");
+      const command = join(stateDir, ".lmstudio", "bin", "lms.exe");
+      await mkdir(join(app, ".."), { recursive: true });
       await mkdir(join(command, ".."), { recursive: true });
-      await writeFile(command, "cli");
+      await writeFile(app, "app");
+      await writeFile(command, "cli", { mode: 0o755 });
       let running = true;
       const manager = new LocalModelManager({
         stateDir,
@@ -951,38 +714,6 @@ describe("LocalModelManager", () => {
       });
     });
 
-    it("rejects a managed load that does not apply the requested context", async () => {
-      const host = await managedLmStudioContextHost({
-        initialLoadedContext: null,
-        loadEchoContext: 8_192,
-      });
-
-      await expect(
-        host.manager.ensureRuntimeForModel("lmstudio/ibm/granite-4.1-3b"),
-      ).rejects.toThrow(
-        "LM Studio loaded Granite 4.1 3B with an 8192-token context; DJL tools require at least 16384.",
-      );
-    });
-
-    it("deduplicates concurrent context loads for the same managed model", async () => {
-      let releaseLoad!: () => void;
-      const waitForLoad = new Promise<void>((resolve) => {
-        releaseLoad = resolve;
-      });
-      const host = await managedLmStudioContextHost({
-        initialLoadedContext: null,
-        waitForLoad,
-      });
-
-      const first = host.manager.ensureRuntimeForModel("lmstudio/ibm/granite-4.1-3b");
-      const second = host.manager.ensureRuntimeForModel("lmstudio/ibm/granite-4.1-3b");
-      await vi.waitFor(() => expect(host.loadBodies).toHaveLength(1));
-      releaseLoad();
-      await Promise.all([first, second]);
-
-      expect(host.loadBodies).toHaveLength(1);
-    });
-
     it("does not make LM Studio load calls for an Ollama model", async () => {
       const stateDir = await temporaryRoot();
       const lmStudioMutations: string[] = [];
@@ -1012,7 +743,7 @@ describe("LocalModelManager", () => {
     });
 
     it("rewrites OpenCode config when only the effective context changes", async () => {
-      const host = await managedLmStudioContextHost({ initialLoadedContext: 32_768 });
+      const host = await lmStudioContextHost({ initialLoadedContext: 32_768 });
       await host.manager.getSnapshot();
       host.setLoadedContext(16_384);
 
@@ -1270,7 +1001,6 @@ describe("LocalModelManager", () => {
 
   it("blocks one-click setup before downloading when disk space is insufficient", async () => {
     const stateDir = await temporaryRoot();
-    const installOllama = vi.fn();
     const manager = new LocalModelManager({
       stateDir,
       fetch: vi.fn(async () => {
@@ -1280,7 +1010,6 @@ describe("LocalModelManager", () => {
       freeDiskBytes: 1024,
       platform: "linux",
       env: { PATH: "" },
-      installOllama,
     });
 
     const started = await manager.startSetup({ runtime: "ollama" });
@@ -1289,12 +1018,10 @@ describe("LocalModelManager", () => {
       expect(job?.state).toBe("failed");
       expect(job?.message).toContain("free disk space");
     });
-    expect(installOllama).not.toHaveBeenCalled();
   });
 
   it("rejects one-click setup when the selected model exceeds system memory", async () => {
     const stateDir = await temporaryRoot();
-    const installOllama = vi.fn();
     const manager = new LocalModelManager({
       stateDir,
       fetch: vi.fn(async () => {
@@ -1305,7 +1032,6 @@ describe("LocalModelManager", () => {
       platform: "win32",
       osVersion: "10.0.19045",
       env: { PATH: "", LOCALAPPDATA: stateDir, USERPROFILE: stateDir },
-      installOllama,
     });
 
     const outcome = await manager
@@ -1323,24 +1049,19 @@ describe("LocalModelManager", () => {
     expect("error" in outcome ? String(outcome.error) : "").toContain(
       "not a safe champion for the selected category",
     );
-    expect(installOllama).not.toHaveBeenCalled();
     expect((await manager.getSnapshot()).setupJobs).toHaveLength(0);
   });
 
   it("reuses the active category setup and rejects a different concurrent category", async () => {
     const stateDir = await temporaryRoot();
-    const installOllama = vi.fn(() => new Promise<never>(() => undefined));
     const manager = new LocalModelManager({
       stateDir,
-      fetch: vi.fn(async () => {
-        throw new Error("not running");
-      }),
+      fetch: hangingOllamaDownload(),
       totalMemoryBytes: 8 * 1024 ** 3,
       freeDiskBytes: 40 * 1024 ** 3,
       platform: "win32",
       osVersion: "10.0.19045",
       env: { PATH: "", LOCALAPPDATA: stateDir, USERPROFILE: stateDir },
-      installOllama,
     });
 
     const active = await manager.startSetup({
@@ -1350,7 +1071,7 @@ describe("LocalModelManager", () => {
     await vi.waitFor(async () => {
       expect(
         (await manager.getSnapshot()).setupJobs.find(({ id }) => id === active.id)?.state,
-      ).toBe("installing_runtime");
+      ).toBe("downloading_model");
     });
 
     const reused = await manager.startSetup({
@@ -1423,14 +1144,11 @@ describe("LocalModelManager", () => {
     );
     const manager = new LocalModelManager({
       stateDir,
-      fetch: vi.fn(async () => {
-        throw new Error("not running");
-      }),
+      fetch: hangingOllamaDownload(),
       totalMemoryBytes: 8 * 1024 ** 3,
       freeDiskBytes: 40 * 1024 ** 3,
       platform: "win32",
       env: { PATH: "", LOCALAPPDATA: stateDir, USERPROFILE: stateDir },
-      installOllama: vi.fn(() => new Promise<never>(() => undefined)),
     });
 
     expect((await manager.retrySetup("failed-oversized")).id).toBe("active-safe");
@@ -1440,7 +1158,6 @@ describe("LocalModelManager", () => {
 
   it("blocks one-click setup on Windows versions older than Windows 10 22H2", async () => {
     const stateDir = await temporaryRoot();
-    const installOllama = vi.fn();
     const manager = new LocalModelManager({
       stateDir,
       platform: "win32",
@@ -1448,7 +1165,6 @@ describe("LocalModelManager", () => {
       fetch: vi.fn(async () => {
         throw new Error("not running");
       }),
-      installOllama,
       hardwareProfileProvider: async () => ({
         platform: "win32",
         osVersion: "10.0.19044",
@@ -1464,12 +1180,10 @@ describe("LocalModelManager", () => {
     await expect(manager.startSetup({ runtime: "ollama" })).rejects.toThrow(
       "Windows 10 22H2 or later",
     );
-    expect(installOllama).not.toHaveBeenCalled();
   });
 
   it("routes Intel Macs to Ollama instead of an unsupported LM Studio setup", async () => {
     const stateDir = await temporaryRoot();
-    const installLmStudio = vi.fn();
     const manager = new LocalModelManager({
       stateDir,
       platform: "darwin",
@@ -1477,7 +1191,6 @@ describe("LocalModelManager", () => {
       fetch: vi.fn(async () => {
         throw new Error("not running");
       }),
-      installLmStudio,
       hardwareProfileProvider: async () => ({
         platform: "darwin",
         osVersion: "14.7.6",
@@ -1493,17 +1206,12 @@ describe("LocalModelManager", () => {
     await expect(manager.startSetup({ runtime: "lmstudio" })).rejects.toThrow(
       "Choose Ollama for an Intel Mac",
     );
-    await expect(manager.installRuntime("lmstudio")).rejects.toThrow(
-      "Choose Ollama for an Intel Mac",
-    );
-    expect(installLmStudio).not.toHaveBeenCalled();
   });
 
   it.each(["13.6.9", "garbage", undefined])(
-    "blocks direct runtime installation when macOS cannot be verified as supported (%s)",
+    "blocks one-click setup when macOS cannot be verified as supported (%s)",
     async (osVersion) => {
       const stateDir = await temporaryRoot();
-      const installOllama = vi.fn();
       const manager = new LocalModelManager({
         stateDir,
         platform: "darwin",
@@ -1511,7 +1219,6 @@ describe("LocalModelManager", () => {
         fetch: vi.fn(async () => {
           throw new Error("not running");
         }),
-        installOllama,
         hardwareProfileProvider: async () => ({
           platform: "darwin",
           ...(osVersion === undefined ? {} : { osVersion }),
@@ -1524,8 +1231,7 @@ describe("LocalModelManager", () => {
         }),
       });
 
-      await expect(manager.installRuntime("ollama")).rejects.toThrow("macOS 14 or later");
-      expect(installOllama).not.toHaveBeenCalled();
+      await expect(manager.startSetup({ runtime: "ollama" })).rejects.toThrow("macOS 14 or later");
     },
   );
 
@@ -1659,56 +1365,6 @@ describe("LocalModelManager", () => {
     });
   });
 
-  it("passes the Apple Silicon host architecture to setup installers under Rosetta", async () => {
-    const stateDir = await temporaryRoot();
-    const installLmStudio = vi.fn(async () => {
-      throw new Error("stop after architecture check");
-    });
-    const manager = new LocalModelManager({
-      stateDir,
-      platform: "darwin",
-      env: {
-        PATH: "",
-        DJL_HOST_ARCH: "arm64",
-        DJL_PROCESS_ARCH: "x64",
-        DJL_RUNNING_UNDER_TRANSLATION: "1",
-      },
-      hardwareProfileProvider: async () => ({
-        platform: "darwin",
-        osVersion: "15.6",
-        totalMemoryBytes: 16 * 1024 ** 3,
-        availableMemoryBytes: 12 * 1024 ** 3,
-        cpuLogicalCores: 8,
-        cpuArchitecture: "arm64",
-        processArchitecture: "x64",
-        runningUnderTranslation: true,
-        gpus: [
-          {
-            name: "Apple GPU",
-            dedicatedMemoryBytes: null,
-            availableMemoryBytes: null,
-            memoryType: "unified",
-          },
-        ],
-        freeDiskBytes: 64 * 1024 ** 3,
-      }),
-      fetch: vi.fn(async () => {
-        throw new Error("not running");
-      }),
-      installLmStudio,
-    });
-
-    const started = await manager.startSetup({ runtime: "lmstudio" });
-    await vi.waitFor(async () => {
-      const job = (await manager.getSnapshot()).setupJobs.find(({ id }) => id === started.id);
-      expect(job?.state).toBe("failed");
-    });
-
-    expect(installLmStudio).toHaveBeenCalledWith(
-      expect.objectContaining({ platform: "darwin", arch: "arm64" }),
-    );
-  });
-
   it("refreshes available RAM and VRAM before choosing a one-click setup model", async () => {
     const stateDir = await temporaryRoot();
     const gib = 1024 ** 3;
@@ -1761,9 +1417,6 @@ describe("LocalModelManager", () => {
       hardwareProfileProvider,
       fetch: vi.fn(async () => {
         throw new Error("not running");
-      }),
-      installOllama: vi.fn(async () => {
-        throw new Error("stop after recommendation");
       }),
     });
 
@@ -2228,9 +1881,7 @@ describe("LocalModelManager", () => {
 
   it("starts a stopped local runtime on demand before chat", async () => {
     const stateDir = await temporaryRoot();
-    const command = join(stateDir, "local-models", "runtimes", "ollama", "current", "ollama.exe");
-    await mkdir(join(command, ".."), { recursive: true });
-    await writeFile(command, "runtime");
+    const command = await installUserOllama(stateDir);
     let running = false;
     const spawnRuntime = vi.fn((_command: string, _args: string[], _options: SpawnOptions) => {
       running = true;
@@ -2270,9 +1921,7 @@ describe("LocalModelManager", () => {
 
   it("coalesces concurrent Windows Ollama starts into one hidden process", async () => {
     const stateDir = await temporaryRoot();
-    const command = join(stateDir, "local-models", "runtimes", "ollama", "current", "ollama.exe");
-    await mkdir(join(command, ".."), { recursive: true });
-    await writeFile(command, "runtime");
+    await installUserOllama(stateDir);
     let running = false;
     const spawnRuntime = vi.fn(() => {
       running = true;
@@ -2306,9 +1955,7 @@ describe("LocalModelManager", () => {
     const dateNow = vi.spyOn(Date, "now").mockImplementation(() => nowMs);
     try {
       const stateDir = await temporaryRoot();
-      const command = join(stateDir, "local-models", "runtimes", "ollama", "current", "ollama.exe");
-      await mkdir(join(command, ".."), { recursive: true });
-      await writeFile(command, "runtime");
+      await installUserOllama(stateDir);
       const manager = new LocalModelManager({
         stateDir,
         platform: "win32",
@@ -2338,93 +1985,6 @@ describe("LocalModelManager", () => {
     } finally {
       dateNow.mockRestore();
     }
-  });
-
-  it("installs Ollama into managed storage and starts it automatically", async () => {
-    const stateDir = await temporaryRoot();
-    let running = false;
-    const installOllama = vi.fn(async ({ onProgress }) => {
-      await onProgress({
-        state: "downloading",
-        downloadedBytes: 50,
-        totalBytes: 100,
-        message: "Downloading Ollama…",
-      });
-      return {
-        command: join(stateDir, "local-models", "runtimes", "ollama", "current", "ollama"),
-        version: "v0.32.0",
-      };
-    });
-    const spawnRuntime = vi.fn((_command: string, _args: string[], _options: SpawnOptions) => {
-      running = true;
-      return { once: vi.fn(), unref: vi.fn() };
-    });
-    const fetchMock = vi.fn(async (input: string | URL | Request) => {
-      const url = String(input);
-      if (url.endsWith("/api/version")) {
-        if (!running) throw new Error("not running");
-        return json({ version: "0.32.0" });
-      }
-      if (url.endsWith("/api/tags")) return json({ models: [] });
-      if (url.endsWith("/api/v1/models")) return json({ models: [] });
-      throw new Error(`Unexpected request: ${url}`);
-    });
-    const manager = new LocalModelManager({
-      stateDir,
-      fetch: fetchMock,
-      platform: "darwin",
-      env: {
-        PATH: "",
-        CUDA_VISIBLE_DEVICES: "-1",
-        GGML_VK_VISIBLE_DEVICES: "-1",
-        OLLAMA_VULKAN: "0",
-        Vk_Driver_Files: "C:\\untrusted-vulkan-driver.json",
-        VK_INSTANCE_LAYERS: "untrusted-instance-layer",
-        VK_LOADER_LAYERS_ALLOW: "untrusted-allowed-layer",
-      },
-      hardwareProfileProvider: async () => ({
-        platform: "darwin",
-        osVersion: "15.6",
-        totalMemoryBytes: 16 * 1024 ** 3,
-        availableMemoryBytes: 12 * 1024 ** 3,
-        cpuLogicalCores: 8,
-        cpuArchitecture: "arm64",
-        gpus: [],
-        freeDiskBytes: 64 * 1024 ** 3,
-      }),
-      installOllama,
-      spawnRuntime,
-    });
-
-    const snapshot = await manager.installRuntime("ollama");
-
-    expect(installOllama).toHaveBeenCalledOnce();
-    expect(spawnRuntime).toHaveBeenCalledWith(
-      expect.stringMatching(/local-models[\\/]runtimes[\\/]ollama[\\/]current[\\/]ollama$/u),
-      ["serve"],
-      expect.objectContaining({
-        // A 16 GB Mac gets Ollama's 4k default, which Claude Code's instructions alone overflow.
-        env: expect.objectContaining({
-          OLLAMA_MODELS: expect.any(String),
-          OLLAMA_CONTEXT_LENGTH: "65536",
-          VK_LOADER_LAYERS_DISABLE: "~implicit~",
-        }),
-      }),
-    );
-    const managedEnvironment = spawnRuntime.mock.calls[0]?.[2]?.env;
-    expect(managedEnvironment).not.toHaveProperty("CUDA_VISIBLE_DEVICES");
-    expect(managedEnvironment).not.toHaveProperty("GGML_VK_VISIBLE_DEVICES");
-    expect(managedEnvironment).not.toHaveProperty("OLLAMA_VULKAN");
-    expect(managedEnvironment).not.toHaveProperty("Vk_Driver_Files");
-    expect(managedEnvironment).not.toHaveProperty("VK_INSTANCE_LAYERS");
-    expect(managedEnvironment).not.toHaveProperty("VK_LOADER_LAYERS_ALLOW");
-    expect(snapshot.runtimes.find(({ runtime }) => runtime === "ollama")?.state).toBe("running");
-    expect(snapshot.runtimeInstallJobs[0]).toMatchObject({
-      runtime: "ollama",
-      state: "completed",
-      downloadedBytes: 50,
-      totalBytes: 100,
-    });
   });
 
   it("does not mistake an orphaned LM Studio CLI for an installed runtime", async () => {
@@ -2559,146 +2119,6 @@ describe("LocalModelManager", () => {
     } finally {
       dateNow.mockRestore();
     }
-  });
-
-  it("installs the managed LM Studio engine and starts its localhost server", async () => {
-    const stateDir = await temporaryRoot();
-    let running = false;
-    const command = join(
-      stateDir,
-      "local-models",
-      "runtimes",
-      "lmstudio",
-      "current",
-      ".lmstudio",
-      "bin",
-      "lms.exe",
-    );
-    const installLmStudio = vi.fn(async () => ({
-      command,
-      version: "0.0.19-2",
-      homeDir: join(stateDir, "local-models", "runtimes", "lmstudio", "current"),
-    }));
-    const spawnRuntime = vi.fn((_command: string, args: string[]) => {
-      const child = { once: vi.fn(), unref: vi.fn() };
-      child.once.mockImplementation((event: string, listener: (...args: never[]) => void) => {
-        if (args[0] === "daemon" && event === "exit") {
-          (listener as (code: number, signal: null) => void)(0, null);
-        }
-        return child;
-      });
-      if (args[0] === "server") running = true;
-      return child;
-    });
-    const manager = new LocalModelManager({
-      stateDir,
-      platform: "win32",
-      env: { PATH: "", LOCALAPPDATA: stateDir, USERPROFILE: stateDir },
-      hardwareProfileProvider: async () => ({
-        platform: "win32",
-        osVersion: "10.0.19045",
-        totalMemoryBytes: 16 * 1024 ** 3,
-        availableMemoryBytes: 12 * 1024 ** 3,
-        cpuLogicalCores: 8,
-        cpuArchitecture: "x64",
-        gpus: [],
-        freeDiskBytes: 64 * 1024 ** 3,
-      }),
-      fetch: vi.fn(async (input: string | URL | Request) => {
-        const url = String(input);
-        if (url.endsWith("/api/version") || url.endsWith("/api/tags")) {
-          throw new Error("Ollama unavailable");
-        }
-        if (url.endsWith("/api/v1/models")) {
-          if (!running) throw new Error("LM Studio unavailable");
-          return json({ models: [] });
-        }
-        throw new Error(`Unexpected request: ${url}`);
-      }),
-      installLmStudio,
-      spawnRuntime,
-    });
-
-    const snapshot = await manager.installRuntime("lmstudio");
-
-    expect(installLmStudio).toHaveBeenCalledOnce();
-    expect(spawnRuntime).toHaveBeenNthCalledWith(
-      1,
-      command,
-      ["daemon", "up", "--json"],
-      expect.objectContaining({
-        env: expect.objectContaining({
-          HOME: expect.stringMatching(/lmstudio[\\/]current$/u),
-        }),
-      }),
-    );
-    expect(spawnRuntime).toHaveBeenCalledWith(
-      command,
-      ["server", "start", "--port", "1234"],
-      expect.objectContaining({
-        env: expect.objectContaining({
-          HOME: expect.stringMatching(/lmstudio[\\/]current$/u),
-        }),
-      }),
-    );
-    expect(snapshot.runtimes.find(({ runtime }) => runtime === "lmstudio")?.state).toBe("running");
-    expect(snapshot.runtimeInstallJobs.find(({ runtime }) => runtime === "lmstudio")?.state).toBe(
-      "completed",
-    );
-  });
-
-  it("reports an Ollama installer failure and permits a one-click retry", async () => {
-    const stateDir = await temporaryRoot();
-    let running = false;
-    const installOllama = vi
-      .fn()
-      .mockRejectedValueOnce(new Error("The download was interrupted."))
-      .mockResolvedValueOnce({
-        command: join(stateDir, "local-models", "runtimes", "ollama", "current", "ollama"),
-        version: "v0.32.0",
-      });
-    const fetchMock = vi.fn(async (input: string | URL | Request) => {
-      const url = String(input);
-      if (url.endsWith("/api/version")) {
-        if (!running) throw new Error("not running");
-        return json({ version: "0.32.0" });
-      }
-      if (url.endsWith("/api/tags") || url.endsWith("/api/v1/models")) {
-        return json({ models: [] });
-      }
-      throw new Error(`Unexpected request: ${url}`);
-    });
-    const manager = new LocalModelManager({
-      stateDir,
-      fetch: fetchMock,
-      platform: "darwin",
-      env: { PATH: "" },
-      hardwareProfileProvider: async () => ({
-        platform: "darwin",
-        osVersion: "15.6",
-        totalMemoryBytes: 16 * 1024 ** 3,
-        availableMemoryBytes: 12 * 1024 ** 3,
-        cpuLogicalCores: 8,
-        cpuArchitecture: "arm64",
-        gpus: [],
-        freeDiskBytes: 64 * 1024 ** 3,
-      }),
-      installOllama,
-      spawnRuntime: () => {
-        running = true;
-        return { once: vi.fn(), unref: vi.fn() };
-      },
-    });
-
-    await expect(manager.installRuntime("ollama")).rejects.toThrow("The download was interrupted.");
-    expect((await manager.getSnapshot()).runtimeInstallJobs[0]).toMatchObject({
-      state: "failed",
-      message: "The download was interrupted.",
-    });
-
-    const retried = await manager.installRuntime("ollama");
-    expect(installOllama).toHaveBeenCalledTimes(2);
-    expect(retried.runtimeInstallJobs[0]?.state).toBe("completed");
   });
 
   it("discovers both inventories and writes managed OpenCode providers", async () => {
@@ -2954,32 +2374,182 @@ describe("LocalModelManager", () => {
   });
 });
 
-const profile = (totalGiB: number, gpus: Array<{ dedicatedGiB: number }> = []) => ({
-  platform: "darwin",
-  totalMemoryBytes: totalGiB * 1024 ** 3,
-  availableMemoryBytes: totalGiB * 1024 ** 3,
-  cpuLogicalCores: 8,
-  cpuArchitecture: "arm64",
-  gpus: gpus.map(({ dedicatedGiB }) => ({
-    name: "GPU",
-    dedicatedMemoryBytes: dedicatedGiB * 1024 ** 3,
-    memoryType: "dedicated" as const,
-  })),
-  freeDiskBytes: null,
-});
+describe("user-installed runtimes only", () => {
+  const userOllama = (state: { running: boolean }) =>
+    vi.fn(async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url.endsWith("/api/version")) {
+        if (!state.running) throw new Error("not running");
+        return json({ version: "0.32.0" });
+      }
+      if (url.endsWith("/api/tags")) {
+        if (!state.running) throw new Error("not running");
+        return json({ models: [{ name: "qwen3:0.6b", size: 100 }] });
+      }
+      throw new Error("LM Studio unavailable");
+    });
 
-describe("managedOllamaContextLength", () => {
-  it("raises Ollama's small default to what coding tools need, sized to memory", () => {
-    expect(managedOllamaContextLength(profile(8), {})).toBe("32768");
-    expect(managedOllamaContextLength(profile(16), {})).toBe("65536");
-    expect(managedOllamaContextLength(profile(32), {})).toBe("65536");
+  // DJL's old Ollama: an executable under the state folder, models in its private folder.
+  async function legacyTree(stateDir: string) {
+    const runtimes = join(stateDir, "local-models", "runtimes");
+    const executable = join(runtimes, "ollama", "current", "ollama.exe");
+    await mkdir(join(executable, ".."), { recursive: true });
+    await writeFile(executable, "x".repeat(400), { mode: 0o755 });
+    const blobs = join(stateDir, "local-models", "ollama", "models", "blobs");
+    await mkdir(blobs, { recursive: true });
+    await writeFile(join(blobs, "sha256-1"), "x".repeat(600));
+    await writeFile(join(stateDir, "local-models", "setup-state.json"), '{"version":2,"jobs":[]}');
+    return { runtimes, executable };
+  }
+
+  // A fake process table so no test reaches a real process.
+  function legacyProcesses(processes: Record<number, string>, listeners: Record<number, number>) {
+    const live = new Map(Object.entries(processes).map(([pid, path]) => [Number(pid), path]));
+    const kill = vi.fn((pid: number) => {
+      live.delete(pid);
+    });
+    const runCommand = vi.fn(async (command: string, args: ReadonlyArray<string>) => {
+      if (command === "ps") return [...live].map(([pid, path]) => `${pid} ${path}`).join("\n");
+      const port = Number(args.find((arg) => arg.startsWith("-iTCP:"))?.slice("-iTCP:".length));
+      const pid = listeners[port];
+      return pid !== undefined && live.has(pid) ? `${pid}\n` : "";
+    });
+    return { live, kill, legacySystem: { platform: "darwin" as const, runCommand, kill } };
+  }
+
+  function sandboxedManager(
+    stateDir: string,
+    options: Partial<ConstructorParameters<typeof LocalModelManager>[0]>,
+  ) {
+    return new LocalModelManager({
+      stateDir,
+      totalMemoryBytes: 32 * 1024 ** 3,
+      freeDiskBytes: 200 * 1024 ** 3,
+      platform: "win32",
+      osVersion: "10.0.19045",
+      env: { PATH: "", LOCALAPPDATA: stateDir, USERPROFILE: stateDir },
+      ...options,
+    });
+  }
+
+  it("reports the size of DJL's old runtime and models in the snapshot", async () => {
+    const stateDir = await temporaryRoot();
+    const { executable } = await legacyTree(stateDir);
+    const { legacySystem } = legacyProcesses({ 31: executable }, {});
+    const manager = sandboxedManager(stateDir, {
+      fetch: userOllama({ running: false }),
+      legacySystem,
+    });
+
+    const snapshot = await manager.getSnapshot();
+
+    expect(snapshot.legacyRuntime).toEqual({ present: true, running: true, bytes: 1_000 });
   });
 
-  it("never lowers a larger Ollama default or overrides the user's own setting", () => {
-    expect(managedOllamaContextLength(profile(64), {})).toBeUndefined();
-    expect(managedOllamaContextLength(profile(32, [{ dedicatedGiB: 48 }]), {})).toBeUndefined();
-    expect(
-      managedOllamaContextLength(profile(16), { OLLAMA_CONTEXT_LENGTH: "8192" }),
-    ).toBeUndefined();
+  it("removes DJL's old runtime only when asked, and keeps the setup state", async () => {
+    const stateDir = await temporaryRoot();
+    const { runtimes, executable } = await legacyTree(stateDir);
+    const { kill, legacySystem } = legacyProcesses(
+      { 31: executable, 32: "C:/Program Files/Ollama/ollama.exe" },
+      {},
+    );
+    const manager = sandboxedManager(stateDir, {
+      fetch: userOllama({ running: false }),
+      legacySystem,
+    });
+    await manager.getSnapshot();
+    expect(kill).not.toHaveBeenCalled();
+
+    const snapshot = await manager.removeLegacyRuntime();
+
+    expect(kill).toHaveBeenCalledWith(31, "SIGTERM");
+    expect(kill).not.toHaveBeenCalledWith(32, expect.anything());
+    await expect(readFile(join(runtimes, "ollama", "current", "ollama.exe"))).rejects.toThrow();
+    await expect(
+      readFile(join(stateDir, "local-models", "ollama", "models", "blobs", "sha256-1")),
+    ).rejects.toThrow();
+    await expect(
+      readFile(join(stateDir, "local-models", "setup-state.json"), "utf8"),
+    ).resolves.toContain('"version":2');
+    expect(snapshot.legacyRuntime).toEqual({ present: false, running: false, bytes: 0 });
+  });
+
+  it("treats Ollama as not installed when DJL's old copy is the one answering", async () => {
+    const stateDir = await temporaryRoot();
+    const { executable } = await legacyTree(stateDir);
+    const { legacySystem } = legacyProcesses({ 31: executable }, { 11434: 31 });
+    const manager = sandboxedManager(stateDir, {
+      fetch: userOllama({ running: true }),
+      legacySystem,
+    });
+
+    const snapshot = await manager.getSnapshot();
+    const ollama = snapshot.runtimes.find(({ runtime }) => runtime === "ollama");
+
+    expect(ollama?.state).toBe("not_installed");
+    expect(ollama?.installationKind).not.toBe("managed");
+    expect(snapshot.installedModels).toHaveLength(0);
+    expect(snapshot.legacyRuntime?.running).toBe(true);
+  });
+
+  it("uses the user's Ollama when it is the one answering", async () => {
+    const stateDir = await temporaryRoot();
+    const { executable } = await legacyTree(stateDir);
+    const { legacySystem } = legacyProcesses(
+      { 31: executable, 32: "/Applications/Ollama.app/Contents/Resources/ollama" },
+      { 11434: 32 },
+    );
+    const manager = sandboxedManager(stateDir, {
+      fetch: userOllama({ running: true }),
+      legacySystem,
+    });
+
+    const snapshot = await manager.getSnapshot();
+
+    expect(snapshot.runtimes.find(({ runtime }) => runtime === "ollama")?.state).toBe("running");
+    expect(snapshot.installedModels.map(({ modelId }) => modelId)).toEqual(["qwen3:0.6b"]);
+  });
+
+  it("never starts DJL's old Ollama for a chat", async () => {
+    const stateDir = await temporaryRoot();
+    const { executable } = await legacyTree(stateDir);
+    const { legacySystem } = legacyProcesses({}, {});
+    const spawnRuntime = vi.fn(() => ({ once: vi.fn(), unref: vi.fn() }));
+    const manager = sandboxedManager(stateDir, {
+      fetch: userOllama({ running: false }),
+      legacySystem,
+      spawnRuntime,
+    });
+
+    const snapshot = await manager.getSnapshot();
+    expect(snapshot.runtimes.find(({ runtime }) => runtime === "ollama")?.state).toBe(
+      "not_installed",
+    );
+    await expect(manager.ensureRuntimeForModel("ollama/qwen3:0.6b")).rejects.toThrow();
+    expect(spawnRuntime).not.toHaveBeenCalled();
+    expect(executable).toContain("runtimes");
+  });
+
+  it("ends setup with the install link instead of installing a runtime", async () => {
+    const stateDir = await temporaryRoot();
+    const spawnRuntime = vi.fn(() => ({ once: vi.fn(), unref: vi.fn() }));
+    const fetchMock = userOllama({ running: false });
+    const manager = sandboxedManager(stateDir, { fetch: fetchMock, spawnRuntime });
+
+    const started = await manager.startSetup({ runtime: "ollama" });
+    await vi.waitFor(async () => {
+      const job = (await manager.getSnapshot()).setupJobs.find(({ id }) => id === started.id);
+      expect(job).toMatchObject({ state: "failed", reason: "runtime_not_installed" });
+      expect(job?.message).toContain("ollama.com");
+    });
+    expect(spawnRuntime).not.toHaveBeenCalled();
+    expect(fetchMock.mock.calls.map(([url]) => String(url))).not.toContainEqual(
+      expect.stringContaining("/api/pull"),
+    );
+    const snapshot = await manager.getSnapshot();
+    expect(snapshot.runtimeInstallJobs).toEqual([]);
+    expect(snapshot.runtimes.find(({ runtime }) => runtime === "ollama")?.installerUrl).toBe(
+      "https://ollama.com/download",
+    );
   });
 });
