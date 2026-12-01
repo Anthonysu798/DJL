@@ -5582,6 +5582,7 @@
         "voice": "음성",
         "readAloud": "답장을 소리 내어 읽기",
         "speed": "속도",
+        "systemVoice": "시스템 음성",
         "routines": "루틴",
         "library": "라이브러리",
         "libraryEmpty": "{{name}}이(가) 만든 파일이 여기에 표시돼요.",
@@ -5681,6 +5682,11 @@
         "name": "그룹 이름",
         "brief": "그룹의 목적은 무엇인가요?",
         "briefPlaceholder": "선택 사항입니다. 그룹의 모든 봇이 이 내용을 읽습니다."
+      },
+      "speech": {
+        "readAloud": "소리 내어 읽기",
+        "stopReading": "읽기 중지",
+        "codeOmitted": "코드 생략"
       }
     }
   },

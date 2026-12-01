@@ -5582,6 +5582,7 @@
         "voice": "Voix",
         "readAloud": "Lire les réponses à voix haute",
         "speed": "Vitesse",
+        "systemVoice": "Voix du système",
         "routines": "Routines",
         "library": "Bibliothèque",
         "libraryEmpty": "Les fichiers que crée {{name}} apparaissent ici.",
@@ -5681,6 +5682,11 @@
         "name": "Nom du groupe",
         "brief": "À quoi sert le groupe ?",
         "briefPlaceholder": "Facultatif. Chaque bot du groupe le lit."
+      },
+      "speech": {
+        "readAloud": "Lire à voix haute",
+        "stopReading": "Arrêter la lecture",
+        "codeOmitted": "code omis"
       }
     }
   },

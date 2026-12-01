@@ -51,6 +51,7 @@ import { ExternalLinkIcon, FolderOpenIcon, PhoneIcon } from "~/lib/icons";
 import { pluginsSnapshotQueryOptions } from "~/lib/pluginsReactQuery";
 import { formatRelativeTime } from "~/lib/relativeTime";
 import { serversQueryOptions } from "~/lib/serversReactQuery";
+import { isSpeechAvailable, useSpeechVoiceNames } from "~/lib/speech";
 import { cn } from "~/lib/utils";
 import { readNativeApi } from "~/nativeApi";
 import { AutomationModelPicker } from "~/routes/-automations.shared";
@@ -65,6 +66,8 @@ import { ShareBotDialog } from "./ShareBotDialog";
 // "Runs on" choices that are not a server. Server ids never take this shape.
 const RUNS_ON_THIS = "@this-computer";
 const RUNS_ON_OFF = "@off";
+// The voice picker's "System voice". Voice names never take this shape.
+const SYSTEM_VOICE = "@system";
 
 type SectionKey = "permission" | "runsOn" | "ai" | "apps" | "voice";
 
@@ -246,6 +249,14 @@ function BotDetails(props: { readonly bot: Bot; readonly threadId: ThreadId }) {
   const [memoryOpen, setMemoryOpen] = useState(false);
   // The speed shown while dragging; the saved value takes over again only when not dragging.
   const [rate, setRate] = useState(bot.voice.rate);
+  const speechAvailable = isSpeechAvailable();
+  const savedVoiceName = bot.voice.voiceName;
+  const systemVoiceNames = useSpeechVoiceNames();
+  // A voice saved on another computer stays listed so the choice still reads right.
+  const voiceNames =
+    savedVoiceName === null || systemVoiceNames.includes(savedVoiceName)
+      ? systemVoiceNames
+      : [savedVoiceName, ...systemVoiceNames];
   const draggingRateRef = useRef(false);
   const lastSentRateRef = useRef(bot.voice.rate);
   useEffect(() => {
@@ -475,7 +486,29 @@ function BotDetails(props: { readonly bot: Bot; readonly threadId: ThreadId }) {
               save("voice", (latest) => ({ voice: { ...latest.voice, autoRead } }))
             }
           />
-          {/* Task F1 adds the voice picker here. */}
+          {speechAvailable ? (
+            <Select
+              value={bot.voice.voiceName ?? SYSTEM_VOICE}
+              onValueChange={(next) => {
+                if (typeof next !== "string") return;
+                const voiceName = next === SYSTEM_VOICE ? null : next;
+                if (voiceName !== bot.voice.voiceName)
+                  save("voice", (latest) => ({ voice: { ...latest.voice, voiceName } }));
+              }}
+            >
+              <SelectTrigger aria-label={t("bots.details.voice")} className="w-full rounded-[10px]">
+                <SelectValue>{bot.voice.voiceName ?? t("bots.details.systemVoice")}</SelectValue>
+              </SelectTrigger>
+              <SelectPopup>
+                <SelectItem value={SYSTEM_VOICE}>{t("bots.details.systemVoice")}</SelectItem>
+                {voiceNames.map((name) => (
+                  <SelectItem key={name} value={name}>
+                    {name}
+                  </SelectItem>
+                ))}
+              </SelectPopup>
+            </Select>
+          ) : null}
           <div className="flex items-center gap-3">
             <span className={cn(ROW_TITLE_CLASS_NAME, "shrink-0")}>{t("bots.details.speed")}</span>
             <input

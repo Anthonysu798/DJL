@@ -5582,6 +5582,7 @@
         "voice": "语音",
         "readAloud": "朗读回复",
         "speed": "语速",
+        "systemVoice": "系统语音",
         "routines": "例行任务",
         "library": "文件库",
         "libraryEmpty": "{{name}} 生成的文件会显示在这里。",
@@ -5681,6 +5682,11 @@
         "name": "群聊名称",
         "brief": "这个群聊是做什么的？",
         "briefPlaceholder": "可选。群里的每个机器人都会读到。"
+      },
+      "speech": {
+        "readAloud": "朗读",
+        "stopReading": "停止朗读",
+        "codeOmitted": "代码已省略"
       }
     }
   },

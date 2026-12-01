@@ -90,7 +90,9 @@ import { InlineMentionChip } from "./InlineMentionChip";
 import { InlineSkillChip } from "./InlineSkillChip";
 import { InlineAgentChip } from "./InlineAgentChip";
 import { MessageActionButton, MESSAGE_ACTION_ICON_CLASS_NAME } from "./MessageActionButton";
+import { messageSpeechKey } from "~/lib/speech";
 import { MessageCopyButton } from "./MessageCopyButton";
+import { MessageReadAloudButton, type MessageReadAloudContext } from "./MessageReadAloudButton";
 import { AssistantSelectionsSummaryChip } from "./AssistantSelectionsSummaryChip";
 import { FileAttachmentChip } from "./FileAttachmentChip";
 import { FileCommentsSummaryChip } from "./FileCommentsSummaryChip";
@@ -416,6 +418,8 @@ interface MessagesTimelineProps {
   canPinMessage?: (messageId: MessageId) => boolean;
   /** Toggle a message's pinned state from the assistant footer. */
   onTogglePinMessage?: (messageId: MessageId) => void;
+  /** Offers Read aloud on finished replies: whose chat it is, and a bot's voice if any. */
+  readAloud?: MessageReadAloudContext;
   /** Text markers for assistant messages in the active thread. */
   threadMarkers?: readonly ThreadMarker[];
   /** User messages inserted locally by send actions, eligible for the subtle enter affordance. */
@@ -482,6 +486,7 @@ export const MessagesTimeline = memo(function MessagesTimeline({
   pinnedMessageIds,
   canPinMessage,
   onTogglePinMessage,
+  readAloud,
   threadMarkers = [],
   enteringUserMessageIds = EMPTY_MESSAGE_ID_SET,
   timelineEntries,
@@ -668,6 +673,7 @@ export const MessagesTimeline = memo(function MessagesTimeline({
       expandedWorkGroupsState,
       highlightedMessageId,
       pinnedMessageIds,
+      readAloud,
       settledTurnCollapseTransitions,
       simpleView,
       submittingEditedUserMessageId,
@@ -684,6 +690,7 @@ export const MessagesTimeline = memo(function MessagesTimeline({
       expandedWorkGroupsState,
       highlightedMessageId,
       pinnedMessageIds,
+      readAloud,
       settledTurnCollapseTransitions,
       simpleView,
       submittingEditedUserMessageId,
@@ -1638,6 +1645,14 @@ export const MessagesTimeline = memo(function MessagesTimeline({
                     {assistantCopyState.visible ? (
                       <MessageCopyButton
                         text={assistantCopyState.text ?? ""}
+                        className={MESSAGE_HOVER_REVEAL_CLASS_NAME}
+                      />
+                    ) : null}
+                    {assistantCopyState.visible && readAloud ? (
+                      <MessageReadAloudButton
+                        text={assistantCopyState.text ?? ""}
+                        speechKey={messageSpeechKey(readAloud.threadId, row.message.id)}
+                        voice={readAloud.voice}
                         className={MESSAGE_HOVER_REVEAL_CLASS_NAME}
                       />
                     ) : null}

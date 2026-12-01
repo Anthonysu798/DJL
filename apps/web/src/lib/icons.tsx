@@ -241,6 +241,9 @@ export const PinIcon: LucideIcon = centralIconWrapper("pin");
 // Solid pin from the fill set — used wherever a pin reflects "pinned" status
 // (project + thread rows and their hover cards) rather than a neutral action.
 export const PinFilledIcon: LucideIcon = centralIconWrapper("pin", "fill");
+// Read aloud on a reply, and the stop it turns into while reading.
+export const SpeakerIcon: LucideIcon = centralIconWrapper("volume-half");
+export const StopReadingIcon: LucideIcon = centralIconWrapper("stop-circle");
 export const PlayIcon = adaptIcon(IconPlayerPlay);
 export const Plus = adaptIcon(IconPlus);
 export const PlusIcon = adaptIcon(IconPlus);

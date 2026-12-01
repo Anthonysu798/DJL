@@ -5582,6 +5582,7 @@
         "voice": "Voice",
         "readAloud": "Read replies aloud",
         "speed": "Speed",
+        "systemVoice": "System voice",
         "routines": "Routines",
         "library": "Library",
         "libraryEmpty": "Files {{name}} makes show up here.",
@@ -5681,6 +5682,11 @@
         "name": "Group name",
         "brief": "What's the group for?",
         "briefPlaceholder": "Optional. Every bot in the group reads this."
+      },
+      "speech": {
+        "readAloud": "Read aloud",
+        "stopReading": "Stop reading",
+        "codeOmitted": "code omitted"
       }
     }
   },

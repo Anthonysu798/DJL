@@ -5582,6 +5582,7 @@
         "voice": "語音",
         "readAloud": "朗讀回覆",
         "speed": "語速",
+        "systemVoice": "系統語音",
         "routines": "例行任務",
         "library": "檔案庫",
         "libraryEmpty": "{{name}} 產生的檔案會顯示在這裡。",
@@ -5681,6 +5682,11 @@
         "name": "群組名稱",
         "brief": "這個群組是做什麼的？",
         "briefPlaceholder": "選填。群組裡的每個機器人都會讀到。"
+      },
+      "speech": {
+        "readAloud": "朗讀",
+        "stopReading": "停止朗讀",
+        "codeOmitted": "程式碼已省略"
       }
     }
   },

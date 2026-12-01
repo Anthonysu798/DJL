@@ -446,6 +446,7 @@ import { useBotForProject } from "~/lib/botsReactQuery";
 import { useOpenBotChat } from "~/hooks/useOpenBotChat";
 import { isBotCallAvailable } from "~/bots/botCallStore";
 import { openBotDetails, toggleBotDetails } from "~/bots/botDetailsStore";
+import { useBotAutoRead } from "~/bots/useBotAutoRead";
 import { useBotPresence } from "~/bots/useBotPresence";
 import { dispatchThreadNotes } from "~/pinnedMessages";
 import {
@@ -1892,6 +1893,14 @@ export default function ChatView({
   const activeBot = useBotForProject(activeProject?.kind === "bot" ? activeProject.id : null);
   const isBotContainer = activeBot !== null;
   const activeBotPresence = useBotPresence(activeBot);
+  // Auto-read a bot's new final answers; any chat stops its reading when it closes.
+  useBotAutoRead({
+    threadId,
+    voice: activeBot?.voice ?? null,
+    latestTurn: activeLatestTurn,
+    settled: latestTurnSettled,
+    messages: activeThread?.messages ?? EMPTY_MESSAGES,
+  });
   const canOpenBotDetails = surfaceMode === "single";
   const botDetailsOpen = useRightDockStore(
     (store) => resolveActivePane(selectRightDockState(threadId)(store))?.kind === "bot",
@@ -12495,6 +12504,7 @@ export default function ChatView({
                       pinnedMessageIds={pinnedMessageIds}
                       canPinMessage={(messageId) => !isPendingSetupBubbleId(messageId)}
                       onTogglePinMessage={handleTogglePinMessageGuarded}
+                      readAloudVoice={activeBot?.voice ?? null}
                       threadMarkers={threadMarkers}
                       enteringUserMessageIds={enteringUserMessageIds}
                       timelineEntries={timelineEntries}

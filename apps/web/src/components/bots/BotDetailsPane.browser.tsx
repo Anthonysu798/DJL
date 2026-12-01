@@ -309,6 +309,47 @@ describe("BotDetailsPane", () => {
     await expect.element(page.getByRole("switch", { name: "Read replies aloud" })).toBeChecked();
   });
 
+  it("the voice picker lists system voices once they load and saves the name", async () => {
+    // Voices arrive after a voiceschanged event, as in Chrome and Electron.
+    const synth = Object.assign(new EventTarget(), {
+      voices: [] as Array<{ name: string }>,
+      getVoices() {
+        return this.voices;
+      },
+      speak: vi.fn(),
+      cancel: vi.fn(),
+    });
+    vi.stubGlobal("speechSynthesis", synth);
+    vi.stubGlobal("SpeechSynthesisUtterance", EventTarget);
+    try {
+      state.bots = [{ ...scout, voice: { autoRead: true, voiceName: null, rate: 1.5 } }];
+      await renderPane();
+      const picker = page.getByRole("combobox", { name: "Voice" });
+      await expect.element(picker).toHaveTextContent("System voice");
+      synth.voices = [{ name: "Samantha" }, { name: "Daniel" }];
+      synth.dispatchEvent(new Event("voiceschanged"));
+      await picker.click();
+      await page.getByRole("option", { name: "Daniel" }).click();
+      await vi.waitFor(() =>
+        expect(api.bots.update).toHaveBeenCalledWith({
+          botId: "scout",
+          voice: { autoRead: true, voiceName: "Daniel", rate: 1.5 },
+        }),
+      );
+      await expect.element(picker).toHaveTextContent("Daniel");
+      await picker.click();
+      await page.getByRole("option", { name: "System voice" }).click();
+      await vi.waitFor(() =>
+        expect(api.bots.update).toHaveBeenLastCalledWith({
+          botId: "scout",
+          voice: { autoRead: true, voiceName: null, rate: 1.5 },
+        }),
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("double-click a switch ends on the toggled-back value", async () => {
     state.bots = [scout];
     await renderPane();

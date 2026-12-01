@@ -36,6 +36,7 @@ import { DISCLOSURE_CONTENT_MOTION_CLASS } from "~/lib/disclosureMotion";
 import { type ExpandedImagePreview } from "./ExpandedImagePreview";
 import { ChatEmptyStateHero } from "./ChatEmptyStateHero";
 import { MessagesTimeline, type MessagesTimelineController } from "./MessagesTimeline";
+import { type MessageReadAloudContext } from "./MessageReadAloudButton";
 import { MessageTrail } from "./MessageTrail";
 import { createActiveTrailStore, deriveMessageTrailItems } from "./messageTrail.logic";
 import { AgentActivityDetailView } from "./AgentActivityDetailView";
@@ -65,6 +66,8 @@ interface ChatTranscriptPaneProps {
   pinnedMessageIds?: ReadonlySet<MessageId>;
   canPinMessage?: (messageId: MessageId) => boolean;
   onTogglePinMessage?: (messageId: MessageId) => void;
+  /** A bot chat's voice for Read aloud; the system voice when left out. */
+  readAloudVoice?: MessageReadAloudContext["voice"];
   threadMarkers?: readonly ThreadMarker[];
   enteringUserMessageIds?: ComponentProps<typeof MessagesTimeline>["enteringUserMessageIds"];
   markdownCwd: string | undefined;
@@ -128,6 +131,7 @@ export const ChatTranscriptPane = memo(function ChatTranscriptPane({
   pinnedMessageIds,
   canPinMessage,
   onTogglePinMessage,
+  readAloudVoice = null,
   threadMarkers,
   enteringUserMessageIds,
   markdownCwd,
@@ -184,6 +188,15 @@ export const ChatTranscriptPane = memo(function ChatTranscriptPane({
   useEffect(() => {
     activeTrailStore.set(null);
   }, [activeThreadId, activeTrailStore]);
+  const readAloudVoiceName = readAloudVoice?.voiceName ?? null;
+  const readAloudRate = readAloudVoice?.rate ?? 1;
+  const readAloud = useMemo<MessageReadAloudContext>(
+    () => ({
+      threadId: activeThreadId,
+      voice: { voiceName: readAloudVoiceName, rate: readAloudRate },
+    }),
+    [activeThreadId, readAloudVoiceName, readAloudRate],
+  );
   const handleTrailSelect = useCallback(
     (messageId: MessageId) => {
       timelineControllerRef?.current?.scrollToMessage(messageId);
@@ -235,6 +248,7 @@ export const ChatTranscriptPane = memo(function ChatTranscriptPane({
             {...(pinnedMessageIds ? { pinnedMessageIds } : {})}
             {...(canPinMessage ? { canPinMessage } : {})}
             {...(onTogglePinMessage ? { onTogglePinMessage } : {})}
+            readAloud={readAloud}
             {...(threadMarkers ? { threadMarkers } : {})}
             {...(enteringUserMessageIds ? { enteringUserMessageIds } : {})}
             timelineEntries={timelineEntries}

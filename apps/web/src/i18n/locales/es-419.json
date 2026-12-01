@@ -5582,6 +5582,7 @@
         "voice": "Voz",
         "readAloud": "Leer las respuestas en voz alta",
         "speed": "Velocidad",
+        "systemVoice": "Voz del sistema",
         "routines": "Rutinas",
         "library": "Biblioteca",
         "libraryEmpty": "Aquí aparecen los archivos que crea {{name}}.",
@@ -5681,6 +5682,11 @@
         "name": "Nombre del grupo",
         "brief": "¿Para qué es el grupo?",
         "briefPlaceholder": "Opcional. Todos los bots del grupo lo leen."
+      },
+      "speech": {
+        "readAloud": "Leer en voz alta",
+        "stopReading": "Dejar de leer",
+        "codeOmitted": "código omitido"
       }
     }
   },

@@ -5582,6 +5582,7 @@
         "voice": "音声",
         "readAloud": "返信を読み上げる",
         "speed": "速度",
+        "systemVoice": "システムの音声",
         "routines": "ルーティン",
         "library": "ライブラリ",
         "libraryEmpty": "{{name}} が作ったファイルがここに表示されます。",
@@ -5681,6 +5682,11 @@
         "name": "グループ名",
         "brief": "このグループの目的は？",
         "briefPlaceholder": "任意。グループ内のすべてのボットがこれを読みます。"
+      },
+      "speech": {
+        "readAloud": "読み上げる",
+        "stopReading": "読み上げを停止",
+        "codeOmitted": "コードは省略"
       }
     }
   },
