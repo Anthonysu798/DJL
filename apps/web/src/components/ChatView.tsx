@@ -4319,7 +4319,8 @@ export default function ChatView({
     isCenteredEmptyLanding &&
     Boolean(homeDir) &&
     (isContainerLandingProject || isLocalDraftThread) &&
-    !isZeroConfigHomeLanding;
+    !isZeroConfigHomeLanding &&
+    !isBotContainer;
   homeSkillsForSendRef.current = showHomeStarter ? homeSkills : [];
   useEffect(() => {
     // Leaving the start screen (sent, or opened another chat) drops the topic's skills.
@@ -12314,7 +12315,23 @@ export default function ChatView({
                     view instead of the composer being centered with the list hanging
                     below it. */}
                 <div className="flex w-full flex-col justify-center">
-                  {isZeroConfigHomeLanding ? null : (
+                  {isZeroConfigHomeLanding ? null : activeBot ? (
+                    // A bot's empty chat greets as the bot, with its "Try asking" questions.
+                    <div
+                      className={cn("flex justify-center px-6 pb-5", CHAT_COLUMN_FRAME_CLASS_NAME)}
+                    >
+                      <ChatEmptyStateHero
+                        projectName={undefined}
+                        persona={{
+                          name: activeBot.name,
+                          description: activeBot.description,
+                          avatar: activeBot.avatar,
+                          starters: activeBot.starters,
+                          onStarter: (starter) => setComposerPromptValue(starter),
+                        }}
+                      />
+                    </div>
+                  ) : (
                     <div
                       className={cn(
                         "flex flex-col items-center gap-4 px-6 pb-5 text-center select-none",

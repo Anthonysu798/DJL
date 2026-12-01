@@ -8,6 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
 import { Switch } from "~/components/ui/switch";
+import { type BotSkillChoice, botSkillChoices } from "~/bots/botLogic";
 import { skillsCatalogQueryOptions } from "~/lib/providerDiscoveryReactQuery";
 
 export function BotSkillsField(props: {
@@ -17,13 +18,25 @@ export function BotSkillsField(props: {
   const { t } = useTranslation("shell");
   const { value, onChange } = props;
   const catalog = useQuery(skillsCatalogQueryOptions()).data?.skills ?? [];
+  const choices = botSkillChoices(catalog);
   const selectedPaths = new Set(value.map((skill) => skill.path));
   const selectedNames = new Set(value.map((skill) => skill.name.toLowerCase()));
   const atCap = value.length >= BOT_SKILLS_MAX;
 
   const isSelected = (skill: { name: string; path: string }) =>
     selectedPaths.has(skill.path) || selectedNames.has(skill.name.toLowerCase());
-  const rows = [...catalog].toSorted(
+  // A chosen skill always shows, even when it is not on this computer, so it can be removed.
+  const listed: BotSkillChoice[] = [
+    ...choices,
+    ...value.filter(
+      (skill) =>
+        !choices.some(
+          (choice) =>
+            choice.path === skill.path || choice.name.toLowerCase() === skill.name.toLowerCase(),
+        ),
+    ),
+  ];
+  const rows = listed.toSorted(
     (left, right) => Number(isSelected(right)) - Number(isSelected(left)),
   );
 

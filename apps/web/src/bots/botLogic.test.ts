@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   type BotThreadLike,
   botEffortPatch,
+  botSkillChoices,
   chooseImportedModel,
   duplicateDraft,
   orderBotsByActivity,
@@ -128,6 +129,24 @@ describe("bot logic", () => {
       starters: original.starters,
       presetId: "researcher",
       importedFrom: null,
+    });
+  });
+  it("botSkillChoices adds DJL's bundled skills without duplicating catalog entries", () => {
+    const choices = botSkillChoices([
+      { name: "djl-research", path: "/home/me/.djl/skills/djl-research/SKILL.md" },
+      { name: "imagegen", path: "/skills/imagegen/SKILL.md" },
+    ]);
+    expect(choices.filter((choice) => choice.name === "djl-research")).toEqual([
+      { name: "djl-research", path: "/home/me/.djl/skills/djl-research/SKILL.md" },
+    ]);
+    expect(choices).toContainEqual({ name: "pptx", path: "djl-starter://pptx" });
+    expect(choices).toContainEqual({ name: "imagegen", path: "/skills/imagegen/SKILL.md" });
+  });
+
+  it("resolveBotSkillNames finds bundled skills through botSkillChoices", () => {
+    expect(resolveBotSkillNames(["pptx"], botSkillChoices([]))).toEqual({
+      skills: [{ name: "pptx", path: "djl-starter://pptx" }],
+      missing: [],
     });
   });
 });

@@ -11,6 +11,13 @@ import { SettingsSegmentedControl } from "~/components/settings/SettingControls"
 import { Switch } from "~/components/ui/switch";
 import { buildNextProviderOptions } from "~/providerModelOptions";
 
+/** Whether this model has any thinking control to show. */
+export function botHasThinkingControl(value: BotModelSelection): boolean {
+  const options = "options" in value ? value.options : undefined;
+  const selection = getComposerTraitSelection(value.provider, value.model, "", options);
+  return selection.effortLevels.length > 0 || selection.thinkingEnabled !== null;
+}
+
 export function BotThinkingField(props: {
   readonly value: BotModelSelection;
   readonly onChange: (next: BotModelSelection) => void;

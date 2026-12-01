@@ -14,7 +14,7 @@ import {
   type ProviderSkillReference,
   type ThreadId,
 } from "@djl/contracts";
-import { STARTER_SKILL_PATH_PREFIX } from "@djl/starter-skills";
+import { STARTER_SKILL_IDS, STARTER_SKILL_PATH_PREFIX } from "@djl/starter-skills";
 
 import type { SidebarThreadSummary } from "../types";
 
@@ -63,6 +63,31 @@ export function orderBotsByActivity(
 
 export function starterSkillRef(id: string): ProviderSkillReference {
   return { name: id, path: `${STARTER_SKILL_PATH_PREFIX}${id}` };
+}
+
+export interface BotSkillChoice {
+  readonly name: string;
+  readonly path: string;
+  readonly description?: string;
+}
+
+/**
+ * Every skill a bot can know: the person's skills catalog plus DJL's bundled skills, which the
+ * settings catalog leaves out. A catalog skill wins over a bundled one of the same name.
+ */
+export function botSkillChoices(
+  catalog: readonly Pick<ProviderSkillDescriptor, "name" | "path" | "description">[],
+): BotSkillChoice[] {
+  const choices: BotSkillChoice[] = catalog.map((skill) => ({
+    name: skill.name,
+    path: skill.path,
+    ...(skill.description ? { description: skill.description } : {}),
+  }));
+  const names = new Set(choices.map((choice) => choice.name.toLowerCase()));
+  for (const id of STARTER_SKILL_IDS) {
+    if (!names.has(id)) choices.push(starterSkillRef(id));
+  }
+  return choices;
 }
 
 export function resolveBotSkillNames(

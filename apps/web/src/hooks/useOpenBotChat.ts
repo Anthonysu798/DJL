@@ -8,6 +8,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useMemo } from "react";
 
 import { pickLatestBotThread } from "~/bots/botLogic";
+import { useComposerDraftStore } from "~/composerDraftStore";
 import { useStore } from "~/store";
 import { createSidebarThreadSummariesSelector } from "~/storeSelectors";
 
@@ -26,7 +27,13 @@ export function useOpenBotChat(): (bot: Bot, options?: { fresh?: boolean }) => P
         await navigate({ to: "/$threadId", params: { threadId: latest } });
         return;
       }
-      await handleNewThread(bot.projectId, options?.fresh ? { fresh: true } : undefined);
+      const threadId = await handleNewThread(
+        bot.projectId,
+        options?.fresh ? { fresh: true } : undefined,
+      );
+      // A new draft copies the last AI the person used; a bot chat starts on the bot's AI.
+      if (threadId)
+        useComposerDraftStore.getState().setModelSelection(threadId, bot.modelSelection);
     },
     [handleNewThread, navigate, threads],
   );

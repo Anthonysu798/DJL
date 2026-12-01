@@ -16,7 +16,12 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { chooseImportedModel, resolveBotSkillNames, validateBotDraft } from "~/bots/botLogic";
+import {
+  botSkillChoices,
+  chooseImportedModel,
+  resolveBotSkillNames,
+  validateBotDraft,
+} from "~/bots/botLogic";
 import { useDefaultBotModelSelection } from "~/bots/useDefaultBotModelSelection";
 import { Button } from "~/components/ui/button";
 import {
@@ -111,7 +116,10 @@ export function ImportBotDialog(props: {
           .filter((account) => account.status === "ready")
           .map((account) => account.id as ProviderKind),
       );
-      const { skills, missing } = resolveBotSkillNames(result.package.skillNames, catalog);
+      const { skills, missing } = resolveBotSkillNames(
+        result.package.skillNames,
+        botSkillChoices(catalog),
+      );
       setReview({
         missingSkills: missing,
         ignoredKeys: result.ignoredKeys,

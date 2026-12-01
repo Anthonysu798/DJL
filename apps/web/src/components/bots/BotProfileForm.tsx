@@ -17,7 +17,7 @@ import { AutomationModelPicker } from "~/routes/-automations.shared";
 
 import { BotAvatarPicker } from "./BotAvatarPicker";
 import { BotSkillsField } from "./BotSkillsField";
-import { BotThinkingField } from "./BotThinkingField";
+import { BotThinkingField, botHasThinkingControl } from "./BotThinkingField";
 
 // Stable keys for the three "Try asking" slots, which are positions rather than items.
 const STARTER_SLOT_KEYS = ["first", "second", "third"] as const;
@@ -146,12 +146,14 @@ export function BotProfileForm(props: {
         />
       </Field>
 
-      <Field label={t("bots.form.thinking")} hint={t("bots.form.thinkingHint")}>
-        <BotThinkingField
-          value={value.modelSelection}
-          onChange={(modelSelection) => set({ modelSelection })}
-        />
-      </Field>
+      {botHasThinkingControl(value.modelSelection) ? (
+        <Field label={t("bots.form.thinking")} hint={t("bots.form.thinkingHint")}>
+          <BotThinkingField
+            value={value.modelSelection}
+            onChange={(modelSelection) => set({ modelSelection })}
+          />
+        </Field>
+      ) : null}
 
       <div className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-1">

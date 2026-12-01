@@ -137,4 +137,31 @@ describe("BotProfileForm", () => {
     await render(<Harness onChange={vi.fn()} initial={{ ...draft, skills: full }} />);
     await expect.element(page.getByRole("switch", { name: "docx" })).toBeDisabled();
   });
+  it("hides Thinking for a model without thinking levels", async () => {
+    await render(
+      <Harness
+        onChange={vi.fn()}
+        initial={{
+          ...draft,
+          modelSelection: { provider: "kimi", model: "kimi-code/kimi-for-coding" },
+        }}
+      />,
+    );
+    await expect.element(page.getByText("Computer use", { exact: true })).toBeVisible();
+    expect(page.getByText("Thinking", { exact: true }).elements()).toHaveLength(0);
+  });
+
+  it("a selected bundled skill is listed and can be switched off", async () => {
+    const onChange = vi.fn();
+    await render(
+      <Harness
+        onChange={onChange}
+        initial={{ ...draft, skills: [{ name: "pptx", path: "djl-starter://pptx" }] }}
+      />,
+    );
+    const toggle = page.getByRole("switch", { name: "pptx" });
+    await expect.element(toggle).toBeChecked();
+    await toggle.click();
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ skills: [] }));
+  });
 });
