@@ -22,7 +22,7 @@ import { fileURLToPath } from "node:url";
 const isDevelopment = Boolean(process.env.VITE_DEV_SERVER_URL);
 const APP_DISPLAY_NAME = resolveAppDisplayName(isDevelopment);
 const APP_BUNDLE_ID = djlBundleId(isDevelopment);
-const LAUNCHER_VERSION = 3;
+const LAUNCHER_VERSION = 4;
 const MICROPHONE_USAGE_DESCRIPTION =
   "DJL needs microphone access so you can record voice notes and transcribe them into the chat composer.";
 
@@ -95,6 +95,18 @@ function patchHelperBundleInfoPlists(appBundlePath) {
   }
 }
 
+// Patching Info.plist breaks the copied Electron.app's signature, and macOS then refuses the
+// microphone (and other privacy prompts) without asking. Re-sign the bundle ad hoc so its
+// signature is valid again; the identifier comes from the patched CFBundleIdentifier.
+export function signMacAppBundle(appBundlePath) {
+  const result = spawnSync("codesign", ["--force", "--deep", "--sign", "-", appBundlePath], {
+    encoding: "utf8",
+  });
+  if (result.status !== 0) {
+    throw new Error(`Failed to re-sign ${appBundlePath}: ${result.stderr ?? ""}`.trim());
+  }
+}
+
 function readJson(path) {
   try {
     return JSON.parse(readFileSync(path, "utf8"));
@@ -147,6 +159,12 @@ function buildMacLauncher(electronBinaryPath) {
   cpSync(sourceAppBundlePath, targetAppBundlePath, { recursive: true });
   patchMainBundleInfoPlist(targetAppBundlePath, iconPath);
   patchHelperBundleInfoPlists(targetAppBundlePath);
+  try {
+    signMacAppBundle(targetAppBundlePath);
+  } catch (error) {
+    // The app still runs unsigned; only privacy-gated features such as voice notes fail.
+    console.warn(`[electron-launcher] ${error instanceof Error ? error.message : String(error)}`);
+  }
   writeFileSync(metadataPath, `${JSON.stringify(expectedMetadata, null, 2)}\n`);
 
   return targetBinaryPath;

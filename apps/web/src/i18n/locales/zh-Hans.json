@@ -1538,7 +1538,10 @@
     "voice": {
       "answerQuestionsFirst": "在录制语音笔记之前回答计划问题。",
       "cancel": "取消语音注释",
+      "microphoneBlocked": "DJL 没有使用麦克风的权限。请在系统隐私设置的“麦克风”中为 DJL 开启权限，然后再试一次。",
+      "microphoneBlockedTitle": "麦克风权限已关闭",
       "noAudio": "没有捕获任何音频。",
+      "openMicrophoneSettings": "打开设置",
       "record": "记录语音符",
       "refreshStatus": "刷新状态",
       "send": "发送语音符",
