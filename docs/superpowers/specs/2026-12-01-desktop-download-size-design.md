@@ -1,6 +1,6 @@
 # Smaller desktop download
 
-Date: 2026-12-01. Worktree: Synara `20a6`, branched from `synara/optimize-djl-desktop-app`.
+Date: 2026-12-01. Branched from the desktop startup-optimization branch (PR #81).
 
 ## Why
 

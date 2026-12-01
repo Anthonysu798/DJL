@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Branch `synara/smaller-desktop-download`, from `origin/main`.
+- A branch from `origin/main`.
 - Remove only: `node_modules/@anthropic-ai/claude-agent-sdk-<os>-<arch>` (every one present), `node_modules/onnxruntime-web`, and `node_modules/onnxruntime-node/bin/napi-v6/<os>/<arch>` directories for any OS/arch other than the build's own (universal macOS keeps `darwin/arm64` and `darwin/x64`).
 - `onnxruntime-web` may go because the Node build of `@huggingface/transformers` 4.2.0 (`dist/transformers.node.mjs`, selected by its `node` export condition) imports only `onnxruntime-node` and `onnxruntime-common`.
 - Never use `file` without `-b` in shell checks (CLAUDE.md rule 6).
