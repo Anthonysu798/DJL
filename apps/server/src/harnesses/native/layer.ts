@@ -1,5 +1,6 @@
 import { WorkMcpServer } from "../../work/Services/WorkMcpServer";
 import { PluginsService } from "../../plugins/PluginsService";
+import { BotSessionPolicy, filterPluginSession } from "../../bots/Services/BotSessionPolicy";
 import { Effect, Layer, ServiceMap, Option } from "effect";
 import type { ProviderAdapterShape } from "../../provider/Services/ProviderAdapter";
 import { ProviderAdapterRequestError, type ProviderAdapterError } from "../../provider/Errors";
@@ -146,11 +147,16 @@ export const makeConfiguredNativeAdapter = (
     const settings = yield* ServerSettingsService;
     const workTools = yield* Effect.serviceOption(WorkMcpServer);
     const plugins = yield* Effect.serviceOption(PluginsService);
+    const botPolicy = yield* Effect.serviceOption(BotSessionPolicy);
     const config = yield* Effect.serviceOption(ServerConfig);
     const factory: NativeDriverFactory = async (input, sink, registration) => {
       if (Option.isNone(plugins) || !PLUGIN_PROVIDERS.includes(provider))
         return baseFactory(input, sink, registration);
       const service = plugins.value;
+      // A bot's chat gets only the apps the bot allows; null means no filter.
+      const allowed = Option.isSome(botPolicy)
+        ? await Effect.runPromise(botPolicy.value.appIdsForCwd(input.cwd))
+        : null;
       // A chat must still start when plugins cannot be loaded; it just runs without them.
       const session = await Effect.runPromise(
         service.registerSession.pipe(
@@ -161,7 +167,13 @@ export const makeConfiguredNativeAdapter = (
       if (!session) return baseFactory(input, sink, registration);
       const release = () => void Effect.runPromise(service.unregisterSession(session.bearerToken));
       try {
-        const driver = await baseFactory(input, sink, registration, session);
+        // An empty list stays empty: a bot with no usable apps never falls back to all of them.
+        const driver = await baseFactory(
+          input,
+          sink,
+          registration,
+          filterPluginSession(session, allowed),
+        );
         return {
           ...driver,
           close: () => {

@@ -29,6 +29,8 @@ import { Open } from "./open";
 import * as SqlitePersistence from "./persistence/Layers/Sqlite";
 import { makeServerProviderLayer, makeServerRuntimeServicesLayer } from "./serverLayers";
 import { PluginsLive } from "./plugins/PluginsService";
+import { BotSessionPolicyLive } from "./bots/Layers/BotSessionPolicy";
+import { BotRepositoryLive } from "./persistence/Layers/BotRepository.ts";
 import { SkillsStoreLive } from "./skillsStore/SkillsStoreService";
 import { ServerSecretStoreLive } from "./auth/Layers/ServerSecretStore";
 import { LocalModelsLive } from "./localModels/LocalModelsLive";
@@ -332,6 +334,8 @@ const LayerLive = (input: CliInput) => {
     Layer.provideMerge(providerLayer),
     Layer.provideMerge(providerHealthLayer),
     Layer.provideMerge(providerSessionReaperLayer),
+    // The native harnesses (provider layer) read each bot's app allowlist from it.
+    Layer.provideMerge(BotSessionPolicyLive.pipe(Layer.provide(BotRepositoryLive))),
     Layer.provideMerge(SqlitePersistence.layerConfig),
     Layer.provideMerge(ServerLoggerLive),
     // One bridge shared by GroupService (runtime layer) and the group harness (provider layer).
