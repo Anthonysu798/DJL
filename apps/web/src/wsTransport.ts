@@ -31,7 +31,18 @@ import {
   type WsPushChannel,
   type WsPushMessage,
 } from "@djl/contracts";
-import { Cause, Data, Effect, Exit, Layer, ManagedRuntime, Option, Scope, Stream } from "effect";
+import {
+  Cause,
+  Data,
+  Effect,
+  Exit,
+  Layer,
+  ManagedRuntime,
+  Option,
+  Schedule,
+  Scope,
+  Stream,
+} from "effect";
 import { RpcClient, RpcSerialization } from "effect/unstable/rpc";
 import * as Socket from "effect/unstable/socket/Socket";
 
@@ -74,6 +85,17 @@ export function makeSocketUrl(explicitUrl: string | null, wsPath = "/ws"): strin
   return resolveRpcUrl(rawUrl, wsPath);
 }
 
+// Effect's default policy waits 500 ms, then 750 ms, then 1125 ms between attempts. On a cold
+// start the renderer is ready before the local backend listens, so a backend that came up just
+// after a failed attempt left the app idle for the rest of that wait. Try every 100 ms for the
+// first five seconds, then fall back to the default pacing.
+const SOCKET_RETRY_POLICY = Schedule.spaced("100 millis").pipe(
+  Schedule.take(50),
+  Schedule.andThen(
+    Schedule.exponential("500 millis", 1.5).pipe(Schedule.either(Schedule.spaced("5 seconds"))),
+  ),
+);
+
 function makeProtocolLayer(url: string) {
   const socketLayer = Socket.layerWebSocket(url).pipe(
     Layer.provide(Socket.layerWebSocketConstructorGlobal),
@@ -84,9 +106,13 @@ function makeProtocolLayer(url: string) {
   // A packaged renderer can connect before its backend starts listening. Keep
   // unsent requests pending through those open failures; failures after a
   // connection opens still terminate requests and never replay dispatched writes.
-  return RpcClient.layerProtocolSocket({ retryTransientErrors: true }).pipe(
-    Layer.provide(Layer.mergeAll(socketLayer, RpcSerialization.layerJson)),
-  );
+  // RpcClient.layerProtocolSocket is this same layer, but its type omits retryPolicy.
+  return Layer.effect(RpcClient.Protocol)(
+    RpcClient.makeProtocolSocket({
+      retryTransientErrors: true,
+      retryPolicy: SOCKET_RETRY_POLICY,
+    }),
+  ).pipe(Layer.provide(Layer.mergeAll(socketLayer, RpcSerialization.layerJson)));
 }
 
 function causeToError(cause: Cause.Cause<unknown>): Error {
