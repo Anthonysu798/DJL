@@ -74,6 +74,98 @@ it("saves full context and references without including the destination's new re
   }
 });
 
+it("keeps one archive per in-place switch with every earlier message, and removes them all", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "agent-context-switch-test-"));
+  const message = (id: string, role: "user" | "assistant", source = "native") => ({
+    id,
+    role,
+    text: `text ${id}`,
+    source,
+    streaming: false,
+  });
+  try {
+    // A legacy handoff destination already has its own archive.
+    const legacyPath = await writeHandoffContextArchive({
+      stateDir: directory,
+      thread: { id: "thread-1", messages: [] } as unknown as OrchestrationThread,
+      sourceThread: {
+        id: "source",
+        notes: "Legacy note",
+        messages: [],
+        activities: [{ summary: "Legacy activity" }],
+        proposedPlans: [],
+        checkpoints: [],
+      } as unknown as OrchestrationThread,
+    });
+    const thread = {
+      id: "thread-1",
+      title: "Task",
+      notes: "Current note",
+      handoff: { sourceThreadId: "thread-1", mode: "in-place", switchId: "switch-1" },
+      messages: [
+        message("m1", "user", "handoff-import"),
+        message("m2", "assistant"),
+        { ...message("m-streaming", "assistant"), streaming: true },
+        message("m3", "user"),
+        message("m4", "assistant"),
+      ],
+      activities: [{ summary: "Thread activity" }],
+      proposedPlans: [],
+      checkpoints: [],
+    } as unknown as OrchestrationThread;
+    const firstPath = await writeHandoffContextArchive({
+      stateDir: directory,
+      thread,
+      sourceThread: undefined,
+      mode: "in-place",
+      switchKey: "switch-1",
+      currentMessageId: "m3",
+    });
+    expect(firstPath).not.toBe(legacyPath);
+    const first = JSON.parse(await readFile(firstPath, "utf8"));
+    expect(first.messages.map((entry: { id: string }) => entry.id)).toEqual(["m1", "m2"]);
+    expect(first.activities).toEqual([
+      { summary: "Legacy activity" },
+      { summary: "Thread activity" },
+    ]);
+    expect(first.notesHistory).toEqual(["Legacy note", "Current note"]);
+
+    // Retrying the same switch keeps its snapshot.
+    expect(
+      await writeHandoffContextArchive({
+        stateDir: directory,
+        thread: { ...thread, messages: [] } as unknown as OrchestrationThread,
+        sourceThread: undefined,
+        mode: "in-place",
+        switchKey: "switch-1",
+        currentMessageId: "m3",
+      }),
+    ).toBe(firstPath);
+
+    const secondPath = await writeHandoffContextArchive({
+      stateDir: directory,
+      thread,
+      sourceThread: undefined,
+      mode: "in-place",
+      switchKey: "switch-2",
+      currentMessageId: "m5",
+    });
+    expect(secondPath).not.toBe(firstPath);
+    expect(
+      JSON.parse(await readFile(secondPath, "utf8")).messages.map(
+        (entry: { id: string }) => entry.id,
+      ),
+    ).toEqual(["m1", "m2", "m3", "m4"]);
+
+    await removeHandoffContextArchive({ stateDir: directory, threadId: "thread-1" });
+    for (const path of [legacyPath, firstPath, secondPath]) {
+      await expect(readFile(path, "utf8")).rejects.toMatchObject({ code: "ENOENT" });
+    }
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
 it("fails closed when a repeated handoff cannot read its prior archive", async () => {
   const directory = await mkdtemp(join(tmpdir(), "agent-context-corrupt-test-"));
   try {

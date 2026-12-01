@@ -2794,7 +2794,16 @@ const make = Effect.gen(function* () {
         activeTurnId !== null && eventTurnId !== undefined && !sameId(activeTurnId, eventTurnId);
       const missingTurnForActiveTurn = activeTurnId !== null && eventTurnId === undefined;
 
+      // After an in-place provider switch the previous provider's stop can still report
+      // lifecycle events; they must not overwrite the new provider's session state.
+      const isFromProviderSwitchedAway =
+        !isChildThreadEvent &&
+        thread.handoff?.mode === "in-place" &&
+        event.provider !== thread.modelSelection.provider;
       const shouldApplyThreadLifecycle = (() => {
+        if (isFromProviderSwitchedAway) {
+          return false;
+        }
         if (!STRICT_PROVIDER_LIFECYCLE_GUARD) {
           return true;
         }

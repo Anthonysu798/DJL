@@ -2,13 +2,18 @@ import type {
   OrchestrationCommand,
   OrchestrationEvent,
   OrchestrationReadModel,
+  OrchestrationThreadActivity,
   ProjectKind,
+  ProviderHandoffActivityPayload,
   ThreadMarker,
 } from "@djl/contracts";
 import {
+  EventId,
   MAX_PINNED_PROJECTS,
   MessageId,
   PINNED_MESSAGES_MAX_COUNT,
+  PROVIDER_HANDOFF_ACTIVITY_KIND,
+  runtimeModeForProviderSwitch,
   THREAD_MARKERS_MAX_COUNT,
   TurnId,
 } from "@djl/contracts";
@@ -30,6 +35,13 @@ import { Effect } from "effect";
 import { OrchestrationCommandInvariantError } from "./Errors.ts";
 import { hasNativeHandoffMessages } from "./handoff.ts";
 import { resolveStableMessageTurnId } from "./messageTurnId.ts";
+import {
+  buildInPlaceHandoff,
+  isCrossProviderSelection,
+  PROVIDER_SWITCH_SEND_REQUIRED_DETAIL,
+  providerSwitchBlockedReason,
+  resolveProviderSwitch,
+} from "./providerSwitch.ts";
 import { createWorkTask, transitionWorkTask } from "./workTaskLifecycle.ts";
 import {
   listActiveProjectsByWorkspaceRoot,
@@ -583,6 +595,7 @@ export const decideOrchestrationCommand = Effect.fn("decideOrchestrationCommand"
             sourceProvider: sourceThread.modelSelection.provider,
             importedAt: command.createdAt,
             bootstrapStatus: "pending",
+            mode: "new-thread",
           },
           createdAt: command.createdAt,
           updatedAt: command.createdAt,
@@ -816,11 +829,18 @@ export const decideOrchestrationCommand = Effect.fn("decideOrchestrationCommand"
     }
 
     case "thread.meta.update": {
-      yield* requireThread({
+      const thread = yield* requireThread({
         readModel,
         command,
         threadId: command.threadId,
       });
+      // Changing provider here would start the new provider without the conversation.
+      if (isCrossProviderSelection(thread, command.modelSelection)) {
+        return yield* new OrchestrationCommandInvariantError({
+          commandType: command.type,
+          detail: PROVIDER_SWITCH_SEND_REQUIRED_DETAIL,
+        });
+      }
       const occurredAt = nowIso();
       return {
         ...withEventBase({
@@ -1203,6 +1223,72 @@ export const decideOrchestrationCommand = Effect.fn("decideOrchestrationCommand"
           detail: `Proposed plan '${sourceProposedPlan?.planId}' belongs to thread '${sourceThread.id}' in a different project.`,
         });
       }
+      const providerSwitch = resolveProviderSwitch(targetThread, command);
+      if (providerSwitch.kind === "switch") {
+        const blockedReason = providerSwitchBlockedReason(targetThread, providerSwitch.to);
+        if (blockedReason !== null) {
+          return yield* new OrchestrationCommandInvariantError({
+            commandType: command.type,
+            detail: blockedReason,
+          });
+        }
+      }
+      const turnModelSelection =
+        providerSwitch.kind === "keep-thread-provider" ? undefined : command.modelSelection;
+      const turnRuntimeMode =
+        providerSwitch.kind === "switch"
+          ? runtimeModeForProviderSwitch(providerSwitch.to.provider, command.runtimeMode)
+          : command.runtimeMode;
+      const providerSwitchEvents: ReadonlyArray<Omit<OrchestrationEvent, "sequence">> =
+        providerSwitch.kind === "switch"
+          ? [
+              {
+                ...withEventBase({
+                  aggregateKind: "thread",
+                  aggregateId: command.threadId,
+                  occurredAt: command.createdAt,
+                  commandId: command.commandId,
+                }),
+                type: "thread.meta-updated",
+                payload: {
+                  threadId: command.threadId,
+                  modelSelection: providerSwitch.to,
+                  handoff: buildInPlaceHandoff({
+                    threadId: command.threadId,
+                    from: providerSwitch.from,
+                    createdAt: command.createdAt,
+                    switchId: crypto.randomUUID(),
+                  }),
+                  updatedAt: command.createdAt,
+                },
+              },
+              {
+                ...withEventBase({
+                  aggregateKind: "thread",
+                  aggregateId: command.threadId,
+                  occurredAt: command.createdAt,
+                  commandId: command.commandId,
+                }),
+                type: "thread.activity-appended",
+                payload: {
+                  threadId: command.threadId,
+                  activity: {
+                    id: EventId.makeUnsafe(crypto.randomUUID()),
+                    tone: "info",
+                    kind: PROVIDER_HANDOFF_ACTIVITY_KIND,
+                    summary: "Context handoff",
+                    payload: {
+                      from: providerSwitch.from,
+                      to: providerSwitch.to,
+                      messageId: command.message.messageId,
+                    } satisfies ProviderHandoffActivityPayload as unknown as OrchestrationThreadActivity["payload"],
+                    turnId: null,
+                    createdAt: command.createdAt,
+                  },
+                },
+              },
+            ]
+          : [];
       const userMessageEvent: Omit<OrchestrationEvent, "sequence"> = {
         ...withEventBase({
           aggregateKind: "thread",
@@ -1240,14 +1326,14 @@ export const decideOrchestrationCommand = Effect.fn("decideOrchestrationCommand"
         ...(command.message.memoryContext !== undefined
           ? { memoryContext: command.message.memoryContext }
           : {}),
-        ...(command.modelSelection !== undefined ? { modelSelection: command.modelSelection } : {}),
+        ...(turnModelSelection !== undefined ? { modelSelection: turnModelSelection } : {}),
         ...(command.providerOptions !== undefined
           ? { providerOptions: command.providerOptions }
           : {}),
         ...(command.reviewTarget !== undefined ? { reviewTarget: command.reviewTarget } : {}),
         assistantDeliveryMode: command.assistantDeliveryMode ?? DEFAULT_ASSISTANT_DELIVERY_MODE,
         dispatchMode,
-        runtimeMode: command.runtimeMode,
+        runtimeMode: turnRuntimeMode,
         interactionMode: command.interactionMode,
         ...(sourceProposedPlan !== undefined ? { sourceProposedPlan } : {}),
         createdAt: command.createdAt,
@@ -1290,7 +1376,7 @@ export const decideOrchestrationCommand = Effect.fn("decideOrchestrationCommand"
           },
         ];
       }
-      return [userMessageEvent, queuedEvent];
+      return [...providerSwitchEvents, userMessageEvent, queuedEvent];
     }
 
     case "thread.turn.dispatch-queued": {
@@ -1470,6 +1556,12 @@ export const decideOrchestrationCommand = Effect.fn("decideOrchestrationCommand"
         command,
         threadId: command.threadId,
       });
+      if (isCrossProviderSelection(thread, command.modelSelection)) {
+        return yield* new OrchestrationCommandInvariantError({
+          commandType: command.type,
+          detail: PROVIDER_SWITCH_SEND_REQUIRED_DETAIL,
+        });
+      }
       const editTarget = resolveTailUserMessageEditTarget({
         messages: thread.messages,
         messageId: command.messageId,
