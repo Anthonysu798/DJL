@@ -242,17 +242,36 @@
     "context": {
       "ariaLabel": "上下文窗口，已使用 {{usage}}",
       "autoCompact": "需要时会自动压缩上下文。",
+      "awaitingFirstReply": "首次回复后会显示用量。",
       "awaitingUsage": "尚未报告使用量",
+      "categories": {
+        "autocompact-buffer": "自动压缩缓冲",
+        "cachedInput": "缓存输入",
+        "custom-agents": "自定义代理",
+        "free-space": "可用空间",
+        "freeSpace": "可用空间",
+        "input": "输入",
+        "mcp-server-instructions": "MCP 服务器说明",
+        "mcp-tools": "MCP 工具",
+        "mcp-tools-deferred": "MCP 工具（按需）",
+        "memory-files": "记忆文件",
+        "messages": "消息",
+        "output": "输出",
+        "reasoning": "推理",
+        "skills": "技能",
+        "slash-commands": "斜杠命令",
+        "system-prompt": "系统提示词",
+        "system-tools": "系统工具",
+        "system-tools-deferred": "系统工具（按需）",
+        "used": "已用"
+      },
       "currentSession": "当前会话：{{window}}",
-      "modelWindow": "模型窗口：{{tokens}} 个词元",
+      "deferredNote": "按需加载，不计入已用总量。",
       "nextTurn": "下一轮：{{window}}",
       "sessionCost": "会话费用：{{cost}}",
       "title": "上下文窗口",
-      "tokensUsed": "目前已使用 {{tokens}} 个词元",
       "totalProcessed": "总计处理：{{tokens}} 个词元",
       "unknown": "未知",
-      "used": "上下文已使用",
-      "usedWithMaximum": "已使用 {{maximum}} 上下文",
       "windowTransition": "当前会话：{{current}}。下一回合：{{next}}。"
     },
     "copy": {
@@ -458,6 +477,10 @@
           "action": "请再发送一次消息。如果反复出现，可以换一个 AI 模型试试。",
           "title": "这次回复中断了"
         },
+        "git": {
+          "action": "Git 报告了这个项目的问题，下方详情显示了它的原始信息。",
+          "title": "Git 未能完成操作"
+        },
         "permission": {
           "action": "请确认 DJL 可以打开这个文件夹，然后再发送一次消息。",
           "title": "DJL 无法打开所需的文件"
@@ -469,6 +492,10 @@
         "workspaceMissing": {
           "action": "请选择一个仍然存在的文件夹，然后再发送一次消息。",
           "title": "找不到这个文件夹"
+        },
+        "worktree": {
+          "action": "Git 无法从所选分支创建工作树。请确认该分支存在并且已有提交，或改用本地。",
+          "title": "无法创建工作树"
         }
       },
       "renameThreadFailed": "重命名线程失败",
@@ -581,21 +608,13 @@
     "health": {
       "checkSettingsBeforeSending": "发送消息前，请检查提供商设置。",
       "dismissProvider": "忽略提供商状态",
-      "dismissRateLimit": "忽略速率限制状态",
       "limited": "{{provider}} 提供商可用性受限。",
       "providerNeedsAttention": "{{provider}} 需要处理",
       "providerStatus": "{{provider}} 提供商状态",
       "rateLimit": {
-        "agentLimited": "{{agent}} 已达到使用上限。",
         "approaching": "接近速率限制{{utilization}}。{{reset}}",
-        "continueWith": "改用 {{agent}} 继续",
-        "lowLimit": "{{agent}} 的{{window}}额度仅剩 {{remaining}}。",
         "reached": "已达到速率限制。{{reset}}",
         "resetsAt": " 于 {{time}} 重置。",
-        "resetsMinutes_one": " {{count}} 分钟后重置。",
-        "resetsMinutes_other": " {{count}} 分钟后重置。",
-        "resetsSeconds_one": " 在 {{count}} 秒内重置。",
-        "resetsSeconds_other": " 在 {{count}} 秒内重置。",
         "utilization": " （已使用 {{percent}}%）"
       },
       "unavailable": "{{provider}} 提供商不可用。"
@@ -6351,7 +6370,7 @@
       },
       "changedFiles": "{{count}}个文件已更改",
       "continueIn": "继续位置",
-      "createCheckoutNamed": "创建并结账{{branch}}",
+      "createCheckoutNamed": "创建并签出 {{branch}}",
       "createCheckoutNew": "创建并签出新分支",
       "createDescription": "创建并从当前磁头切换。",
       "createTitle": "创建分支",
@@ -6389,7 +6408,15 @@
       "name": "分行名称",
       "newWorktree": "新建工作树",
       "noBranches": "未找到分支。",
+      "noBranchesMatch": "没有与“{{query}}”匹配的分支",
       "noStashFiles": "此存储区中没有已更改的文件。",
+      "optionDescriptions": {
+        "handoffLocal": "把此聊天移回项目文件夹",
+        "handoffWorktree": "把此聊天移到独立副本中",
+        "local": "直接在项目文件夹中编辑文件",
+        "newWorktree": "在新分支的独立副本中开始",
+        "worktree": "此聊天在独立分支上的副本"
+      },
       "permissions": {
         "acceptEdits": "允许编辑",
         "acceptEditsTitle": "自动允许文件编辑",

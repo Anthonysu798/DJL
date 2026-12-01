@@ -242,17 +242,36 @@
     "context": {
       "ariaLabel": "上下文視窗，已使用 {{usage}}",
       "autoCompact": "需要時會自動壓縮上下文。",
+      "awaitingFirstReply": "首次回覆後會顯示用量。",
       "awaitingUsage": "尚未回報使用量",
+      "categories": {
+        "autocompact-buffer": "自動壓縮緩衝",
+        "cachedInput": "快取輸入",
+        "custom-agents": "自訂代理",
+        "free-space": "可用空間",
+        "freeSpace": "可用空間",
+        "input": "輸入",
+        "mcp-server-instructions": "MCP 伺服器說明",
+        "mcp-tools": "MCP 工具",
+        "mcp-tools-deferred": "MCP 工具（按需）",
+        "memory-files": "記憶檔案",
+        "messages": "訊息",
+        "output": "輸出",
+        "reasoning": "推理",
+        "skills": "技能",
+        "slash-commands": "斜線命令",
+        "system-prompt": "系統提示詞",
+        "system-tools": "系統工具",
+        "system-tools-deferred": "系統工具（按需）",
+        "used": "已用"
+      },
       "currentSession": "目前工作階段：{{window}}",
-      "modelWindow": "模型視窗：{{tokens}} 個詞元",
+      "deferredNote": "按需載入，不計入已用總量。",
       "nextTurn": "下一回合：{{window}}",
       "sessionCost": "工作階段費用：{{cost}}",
       "title": "上下文視窗",
-      "tokensUsed": "目前已使用 {{tokens}} 個詞元",
       "totalProcessed": "總計處理：{{tokens}} 個詞元",
       "unknown": "未知",
-      "used": "上下文已使用",
-      "usedWithMaximum": "已使用 {{maximum}} 上下文",
       "windowTransition": "目前會話：{{current}}。下一回合：{{next}}。"
     },
     "copy": {
@@ -458,6 +477,10 @@
           "action": "請再傳送一次訊息。如果一再發生，可以換一個 AI 模型試試。",
           "title": "這次回覆中斷了"
         },
+        "git": {
+          "action": "Git 回報了這個專案的問題，下方詳細資訊顯示了它的原始訊息。",
+          "title": "Git 未能完成操作"
+        },
         "permission": {
           "action": "請確認 DJL 可以開啟這個資料夾，然後再傳送一次訊息。",
           "title": "DJL 無法開啟需要的檔案"
@@ -469,6 +492,10 @@
         "workspaceMissing": {
           "action": "請選擇一個仍然存在的資料夾，然後再傳送一次訊息。",
           "title": "找不到這個資料夾"
+        },
+        "worktree": {
+          "action": "Git 無法從所選分支建立工作樹。請確認該分支存在並且已有提交，或改用本地。",
+          "title": "無法建立工作樹"
         }
       },
       "renameThreadFailed": "重命名線程失敗",
@@ -581,21 +608,13 @@
     "health": {
       "checkSettingsBeforeSending": "傳送訊息前，請檢查供應商設定。",
       "dismissProvider": "略過提供者狀態",
-      "dismissRateLimit": "略過速率限制狀態",
       "limited": "{{provider}} 提供者的可用性受限。",
       "providerNeedsAttention": "{{provider}} 需要處理",
       "providerStatus": "{{provider}} 提供者狀態",
       "rateLimit": {
-        "agentLimited": "{{agent}} 已達到使用上限。",
         "approaching": "接近速率限制{{utilization}}。 {{reset}}",
-        "continueWith": "改用 {{agent}} 繼續",
-        "lowLimit": "{{agent}} 的{{window}}額度僅剩 {{remaining}}。",
         "reached": "已達到速率限制。 {{reset}}",
         "resetsAt": " 於 {{time}} 重設。",
-        "resetsMinutes_one": " {{count}} 分鐘後重設。",
-        "resetsMinutes_other": " {{count}} 分鐘後重設。",
-        "resetsSeconds_one": " 在 {{count}} 秒內重設。",
-        "resetsSeconds_other": " 在 {{count}} 秒內重設。",
         "utilization": " （已使用 {{percent}}%）"
       },
       "unavailable": "{{provider}} 提供者無法使用。"
@@ -6351,7 +6370,7 @@
       },
       "changedFiles": "{{count}}個檔案已變更",
       "continueIn": "繼續位置",
-      "createCheckoutNamed": "建立並結帳{{branch}}",
+      "createCheckoutNamed": "建立並簽出 {{branch}}",
       "createCheckoutNew": "建立並簽出新分支",
       "createDescription": "建立並從目前的磁頭切換。",
       "createTitle": "建立分支",
@@ -6389,7 +6408,15 @@
       "name": "分行名稱",
       "newWorktree": "新工作目錄",
       "noBranches": "未找到分支。",
+      "noBranchesMatch": "沒有與「{{query}}」相符的分支",
       "noStashFiles": "此藏寶中沒有已變更的檔案。",
+      "optionDescriptions": {
+        "handoffLocal": "把此聊天移回專案資料夾",
+        "handoffWorktree": "把此聊天移到獨立副本中",
+        "local": "直接在專案資料夾中編輯檔案",
+        "newWorktree": "在新分支的獨立副本中開始",
+        "worktree": "此聊天在獨立分支上的副本"
+      },
       "permissions": {
         "acceptEdits": "允許編輯",
         "acceptEditsTitle": "自動允許檔案編輯",
@@ -6704,7 +6731,7 @@
       "selectedFiles": "({{selected}}/{{total}})",
       "success": {
         "branchConfirmed": "分行名稱已確認。",
-        "branchCreated": "分支已建立並結帳。",
+        "branchCreated": "分支已建立並簽出。",
         "committed": "已承諾{{sha}}",
         "createdPr": "已建立公關{{number}}",
         "done": "完成",

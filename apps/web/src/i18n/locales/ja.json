@@ -242,17 +242,36 @@
     "context": {
       "ariaLabel": "コンテキストウィンドウ、{{usage}} 使用",
       "autoCompact": "必要に応じてコンテキストを自動圧縮します。",
+      "awaitingFirstReply": "最初の返信のあとに使用量が表示されます。",
       "awaitingUsage": "使用量はまだ報告されていません",
+      "categories": {
+        "autocompact-buffer": "自動圧縮バッファ",
+        "cachedInput": "キャッシュ済み入力",
+        "custom-agents": "カスタムエージェント",
+        "free-space": "空き容量",
+        "freeSpace": "空き容量",
+        "input": "入力",
+        "mcp-server-instructions": "MCP サーバーの指示",
+        "mcp-tools": "MCP ツール",
+        "mcp-tools-deferred": "MCP ツール（遅延）",
+        "memory-files": "メモリファイル",
+        "messages": "メッセージ",
+        "output": "出力",
+        "reasoning": "推論",
+        "skills": "スキル",
+        "slash-commands": "スラッシュコマンド",
+        "system-prompt": "システムプロンプト",
+        "system-tools": "システムツール",
+        "system-tools-deferred": "システムツール（遅延）",
+        "used": "使用済み"
+      },
       "currentSession": "現在のセッション: {{window}}",
-      "modelWindow": "モデルウィンドウ: {{tokens}} トークン",
+      "deferredNote": "必要なときに読み込まれます。使用量の合計には含まれません。",
       "nextTurn": "次のターン: {{window}}",
       "sessionCost": "セッション費用: {{cost}}",
       "title": "コンテキストウィンドウ",
-      "tokensUsed": "これまでに {{tokens}} トークンを使用",
       "totalProcessed": "処理合計: {{tokens}} トークン",
       "unknown": "不明",
-      "used": "コンテキスト使用",
-      "usedWithMaximum": "{{maximum}} のコンテキストを使用",
       "windowTransition": "現在のセッション: {{current}}。次のターン: {{next}}。"
     },
     "copy": {
@@ -458,6 +477,10 @@
           "action": "もう一度メッセージを送信してください。繰り返し起きる場合は、別の AI モデルをお試しください。",
           "title": "この返信は途中で止まりました"
         },
+        "git": {
+          "action": "このプロジェクトで Git が問題を報告しました。下の詳細に Git のメッセージがあります。",
+          "title": "Git の操作を完了できませんでした"
+        },
         "permission": {
           "action": "DJL がこのフォルダーを開けることを確認してから、もう一度メッセージを送信してください。",
           "title": "DJL が必要なファイルを開けませんでした"
@@ -469,6 +492,10 @@
         "workspaceMissing": {
           "action": "存在するフォルダーを選んでから、もう一度メッセージを送信してください。",
           "title": "このフォルダーが見つかりません"
+        },
+        "worktree": {
+          "action": "選択したブランチから Git がワークツリーを作成できませんでした。ブランチが存在してコミットがあるか確認するか、ローカルに切り替えてください。",
+          "title": "ワークツリーを作成できませんでした"
         }
       },
       "renameThreadFailed": "スレッド名の変更に失敗しました",
@@ -581,21 +608,13 @@
     "health": {
       "checkSettingsBeforeSending": "メッセージを送信する前に、プロバイダー設定を確認してください。",
       "dismissProvider": "プロバイダーの状態を閉じる",
-      "dismissRateLimit": "レート制限の状態を閉じる",
       "limited": "{{provider}} プロバイダーの可用性が制限されています。",
       "providerNeedsAttention": "{{provider}} の確認が必要です",
       "providerStatus": "{{provider}} プロバイダーの状態",
       "rateLimit": {
-        "agentLimited": "{{agent}} が利用上限に達しました。",
         "approaching": "レート制限に近づいています{{utilization}}。{{reset}}",
-        "continueWith": "{{agent}} で続ける",
-        "lowLimit": "{{agent}} の{{window}}の上限は残り {{remaining}} です。",
         "reached": "レート制限に達しました。{{reset}}",
         "resetsAt": " {{time}}にリセットされます。",
-        "resetsMinutes_one": " {{count}} 分後にリセットされます。",
-        "resetsMinutes_other": " {{count}} 分後にリセットされます。",
-        "resetsSeconds_one": " {{count}}秒後にリセットされます。",
-        "resetsSeconds_other": " {{count}}秒後にリセットされます。",
         "utilization": " ({{percent}}% 使用)"
       },
       "unavailable": "{{provider}} プロバイダーを利用できません。"
@@ -6389,7 +6408,15 @@
       "name": "支店名",
       "newWorktree": "新しいワークツリー",
       "noBranches": "ブランチが見つかりません。",
+      "noBranchesMatch": "「{{query}}」に一致するブランチはありません",
       "noStashFiles": "この隠し場所に変更されたファイルはありません。",
+      "optionDescriptions": {
+        "handoffLocal": "このチャットをプロジェクトフォルダに戻す",
+        "handoffWorktree": "このチャットを独立したコピーに移動",
+        "local": "プロジェクトフォルダ内のファイルを直接編集",
+        "newWorktree": "新しいブランチの独立したコピーで開始",
+        "worktree": "このチャット専用ブランチの独立したコピー"
+      },
       "permissions": {
         "acceptEdits": "編集を許可",
         "acceptEditsTitle": "ファイル編集を自動的に許可",

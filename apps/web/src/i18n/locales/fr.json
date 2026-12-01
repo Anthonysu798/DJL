@@ -242,17 +242,36 @@
     "context": {
       "ariaLabel": "Fenêtre de contexte, {{usage}} utilisée",
       "autoCompact": "Compacte automatiquement son contexte si nécessaire.",
+      "awaitingFirstReply": "L'utilisation s'affiche après la première réponse.",
       "awaitingUsage": "Utilisation pas encore communiquée",
+      "categories": {
+        "autocompact-buffer": "Tampon de compactage automatique",
+        "cachedInput": "Entrée en cache",
+        "custom-agents": "Agents personnalisés",
+        "free-space": "Espace libre",
+        "freeSpace": "Espace libre",
+        "input": "Entrée",
+        "mcp-server-instructions": "Instructions des serveurs MCP",
+        "mcp-tools": "Outils MCP",
+        "mcp-tools-deferred": "Outils MCP (différés)",
+        "memory-files": "Fichiers mémoire",
+        "messages": "Messages échangés",
+        "output": "Sortie",
+        "reasoning": "Raisonnement",
+        "skills": "Compétences",
+        "slash-commands": "Commandes slash",
+        "system-prompt": "Prompt système",
+        "system-tools": "Outils système",
+        "system-tools-deferred": "Outils système (différés)",
+        "used": "Utilisé"
+      },
       "currentSession": "Session actuelle : {{window}}",
-      "modelWindow": "Fenêtre du modèle : {{tokens}} jetons",
+      "deferredNote": "Chargés à la demande. Non comptés dans le total utilisé.",
       "nextTurn": "Prochain tour : {{window}}",
       "sessionCost": "Coût de la session : {{cost}}",
       "title": "Fenêtre de contexte",
-      "tokensUsed": "{{tokens}} jetons utilisés jusqu’à présent",
       "totalProcessed": "Total traité : {{tokens}} jetons",
       "unknown": "Inconnu",
-      "used": "de contexte utilisé",
-      "usedWithMaximum": "{{maximum}} de contexte utilisé",
       "windowTransition": "Session en cours : {{current}}. Prochain tour : {{next}}."
     },
     "copy": {
@@ -458,6 +477,10 @@
           "action": "Renvoyez votre message. Si cela se reproduit, essayez un autre modèle d'IA.",
           "title": "Cette réponse s'est arrêtée"
         },
+        "git": {
+          "action": "Git a signalé un problème avec ce projet. Les détails ci-dessous montrent son message.",
+          "title": "Git n'a pas pu terminer"
+        },
         "permission": {
           "action": "Vérifiez que DJL peut ouvrir ce dossier, puis renvoyez votre message.",
           "title": "DJL n'a pas pu ouvrir un fichier nécessaire"
@@ -469,6 +492,10 @@
         "workspaceMissing": {
           "action": "Choisissez un dossier qui existe encore, puis renvoyez votre message.",
           "title": "Ce dossier est introuvable"
+        },
+        "worktree": {
+          "action": "Git n'a pas pu créer d'arbre de travail à partir de la branche choisie. Vérifiez que la branche existe et contient un commit, ou passez à Sur cet appareil.",
+          "title": "Impossible de créer l'arbre de travail"
         }
       },
       "renameThreadFailed": "Impossible de renommer le thread",
@@ -581,21 +608,13 @@
     "health": {
       "checkSettingsBeforeSending": "Vérifiez les paramètres du fournisseur avant d’envoyer un message.",
       "dismissProvider": "Ignorer l’état du fournisseur",
-      "dismissRateLimit": "Ignorer l’état de la limite de débit",
       "limited": "La disponibilité du fournisseur {{provider}} est limitée.",
       "providerNeedsAttention": "{{provider}} nécessite votre attention",
       "providerStatus": "État du fournisseur {{provider}}",
       "rateLimit": {
-        "agentLimited": "{{agent}} a atteint une limite d'utilisation.",
         "approaching": "Limite de vitesse d'approche{{utilization}}.{{reset}}",
-        "continueWith": "Continuer avec {{agent}}",
-        "lowLimit": "{{agent}} : il reste {{remaining}} sur la limite {{window}}.",
         "reached": "Limite de taux atteinte.{{reset}}",
         "resetsAt": " Réinitialise {{time}}.",
-        "resetsMinutes_one": " Réinitialise dans {{count}}m.",
-        "resetsMinutes_other": " Réinitialise dans {{count}}m.",
-        "resetsSeconds_one": " Réinitialise dans {{count}}s.",
-        "resetsSeconds_other": " Réinitialise dans {{count}}s.",
         "utilization": " ({{percent}}% utilisé)"
       },
       "unavailable": "Le fournisseur {{provider}} n’est pas disponible."
@@ -6389,7 +6408,15 @@
       "name": "Nom de la branche",
       "newWorktree": "Nouvel arbre de travail",
       "noBranches": "Aucune branche trouvée.",
+      "noBranchesMatch": "Aucune branche ne correspond à « {{query}} »",
       "noStashFiles": "Aucun fichier modifié dans cette réserve.",
+      "optionDescriptions": {
+        "handoffLocal": "Ramener cette discussion dans le dossier du projet",
+        "handoffWorktree": "Déplacer cette discussion dans une copie isolée",
+        "local": "Modifier les fichiers directement dans le dossier du projet",
+        "newWorktree": "Démarrer dans une copie isolée sur une nouvelle branche",
+        "worktree": "La copie isolée de cette discussion, sur sa propre branche"
+      },
       "permissions": {
         "acceptEdits": "Autoriser les modifications",
         "acceptEditsTitle": "Autoriser automatiquement les modifications de fichiers",
