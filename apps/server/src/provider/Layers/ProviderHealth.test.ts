@@ -2,7 +2,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import type { ServerProviderStatus } from "@djl/contracts";
 import { DEFAULT_SERVER_SETTINGS, ServerProviderUpdateError } from "@djl/contracts";
 import { describe, it, assert } from "@effect/vitest";
-import { Effect, FileSystem, Layer, Path, Sink, Stream } from "effect";
+import { Effect, FileSystem, Layer, Option, Path, Schedule, Sink, Stream } from "effect";
 import * as PlatformError from "effect/PlatformError";
 import { ChildProcessSpawner } from "effect/unstable/process";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
@@ -25,6 +25,7 @@ vi.mock("../../harnesses/claudeLogin", () => ({
 
 import { DJL_CODEX_HOME_OVERLAY_DIR } from "../../codexHomePaths";
 import { ServerConfig } from "../../config";
+import { ServerRuntimeStartup, ServerRuntimeStartupLive } from "../../serverRuntimeStartup";
 import { ServerSettingsService } from "../../serverSettings";
 import { ProviderHealth } from "../Services/ProviderHealth";
 import {
@@ -2355,4 +2356,41 @@ describe("Local chat readiness", () => {
       await rm(stateDir, { recursive: true, force: true });
     }
   });
+});
+
+describe("ProviderHealth startup refresh", () => {
+  it.live("probes provider CLIs only once the server is ready for commands", () =>
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const baseDir = yield* fileSystem.makeTempDirectoryScoped({
+        prefix: "provider-health-after-ready-",
+      });
+      let spawnCount = 0;
+      const layer = ProviderHealthLive.pipe(
+        Layer.provideMerge(ServerRuntimeStartupLive),
+        Layer.provideMerge(ServerSettingsService.layerTest(DEFAULT_SERVER_SETTINGS)),
+        Layer.provideMerge(ServerConfig.layerTest(process.cwd(), baseDir)),
+        Layer.provideMerge(
+          mockSpawnerLayer(() => {
+            spawnCount += 1;
+            return { stdout: "", stderr: "", code: 0 };
+          }),
+        ),
+      );
+
+      yield* Effect.gen(function* () {
+        yield* ProviderHealth;
+        const startup = yield* ServerRuntimeStartup;
+        yield* Effect.sleep("300 millis");
+        assert.strictEqual(spawnCount, 0);
+
+        yield* startup.markCommandReady;
+        const probed = yield* Effect.sync(() => spawnCount).pipe(
+          Effect.repeat({ until: (count) => count > 0, schedule: Schedule.spaced("10 millis") }),
+          Effect.timeoutOption("5 seconds"),
+        );
+        assert.isTrue(Option.isSome(probed));
+      }).pipe(Effect.provide(layer));
+    }).pipe(Effect.provide(NodeServices.layer)),
+  );
 });

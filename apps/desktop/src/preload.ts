@@ -9,6 +9,7 @@ import type {
   DesktopGroupGuestLink,
 } from "@djl/contracts";
 import { RENDERER_READY_CHANNEL } from "./windowReveal";
+import { STARTUP_MARK_CHANNEL } from "./startupTimeline";
 import { BROWSER_IPC_CHANNELS } from "./browserIpcChannels";
 import { DESKTOP_BUILD_INFO_CHANNEL } from "./desktopBuildInfo";
 import {
@@ -102,6 +103,7 @@ let computerPreviewListenerCount = 0;
 
 contextBridge.exposeInMainWorld("desktopBridge", {
   notifyReady: () => ipcRenderer.send(RENDERER_READY_CHANNEL),
+  markStartup: (name) => ipcRenderer.send(STARTUP_MARK_CHANNEL, name, Date.now()),
   getWsUrl: getDesktopWsUrl,
   getStartupScope: () => ipcRenderer.sendSync(DESKTOP_STARTUP_SCOPE_CHANNEL) as string,
   getBuildInfo: () => ipcRenderer.sendSync(DESKTOP_BUILD_INFO_CHANNEL) as DesktopBuildInfo,
