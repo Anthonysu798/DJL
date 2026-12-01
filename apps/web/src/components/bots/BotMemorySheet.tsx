@@ -7,7 +7,7 @@
 
 import { type Bot, BOT_LIMITS, type BotMemoryEntry } from "@djl/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type CSSProperties, useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -166,7 +166,11 @@ function TidySwitch(props: { readonly bot: Bot }) {
 }
 
 /** Mounted only while the sheet is open, so each opening starts from the saved memory. */
-function MemorySheetBody(props: { readonly bot: Bot }) {
+function MemorySheetBody(props: {
+  readonly bot: Bot;
+  /** Told whether the editor holds unsaved text, so closing the sheet can ask first. */
+  readonly onDirtyChange: (dirty: boolean) => void;
+}) {
   const { t } = useTranslation("shell");
   const { t: tCommon } = useTranslation("common");
   const { bot } = props;
@@ -193,6 +197,8 @@ function MemorySheetBody(props: { readonly bot: Bot }) {
   // Unsaved typing is never replaced; the notice below offers the newer version instead.
   const server = homeQuery.data?.memory;
   const dirty = text !== null && text !== saved;
+  const { onDirtyChange } = props;
+  useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
   useEffect(() => {
     if (server === undefined || server === saved) return;
     if (!dirty) setText(server);
@@ -397,15 +403,52 @@ export function BotMemorySheet(props: {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
 }) {
+  const { t } = useTranslation("shell");
+  const dirtyRef = useRef(false);
+  const [confirmingClose, setConfirmingClose] = useState(false);
+  const setDirty = useRef((dirty: boolean) => {
+    dirtyRef.current = dirty;
+  }).current;
+  const close = () => {
+    dirtyRef.current = false;
+    setConfirmingClose(false);
+    props.onOpenChange(false);
+  };
+
   return (
-    <Sheet open={props.open} onOpenChange={props.onOpenChange}>
-      <SheetPopup
-        side="right"
-        className="w-[min(92vw,440px)] max-w-[440px]"
-        style={{ "--bot-color": props.bot.avatar.color } as CSSProperties}
+    <>
+      <Sheet
+        open={props.open}
+        onOpenChange={(open) => {
+          // Escape, an outside click or the close button never drop typed memory silently.
+          if (!open && dirtyRef.current) setConfirmingClose(true);
+          else props.onOpenChange(open);
+        }}
       >
-        <MemorySheetBody bot={props.bot} />
-      </SheetPopup>
-    </Sheet>
+        <SheetPopup
+          side="right"
+          className="w-[min(92vw,440px)] max-w-[440px]"
+          style={{ "--bot-color": props.bot.avatar.color } as CSSProperties}
+        >
+          <MemorySheetBody bot={props.bot} onDirtyChange={setDirty} />
+        </SheetPopup>
+      </Sheet>
+      <AlertDialog open={confirmingClose} onOpenChange={setConfirmingClose}>
+        <AlertDialogPopup>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("bots.memory.discardTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("bots.memory.unsavedLost")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogClose render={<Button variant="outline" size="sm" />}>
+              {t("bots.memory.keepEditing")}
+            </AlertDialogClose>
+            <Button size="sm" variant="destructive" onClick={close}>
+              {t("bots.memory.discard")}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogPopup>
+      </AlertDialog>
+    </>
   );
 }

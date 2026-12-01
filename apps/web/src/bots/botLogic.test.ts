@@ -1,4 +1,4 @@
-import { type Bot, BotCreateInput, BotId, ProjectId, ThreadId } from "@djl/contracts";
+import { type Bot, BotCreateInput, BotId, ProjectId, ServerId, ThreadId } from "@djl/contracts";
 import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
 
@@ -170,7 +170,22 @@ describe("bot logic", () => {
       importedFrom: null,
       permission: original.permission,
       voice: original.voice,
+      appIds: original.appIds,
+      serverId: original.serverId,
     });
+  });
+
+  it("a copy keeps its original's app access and server", () => {
+    const original = {
+      ...bot("scout", projectA, "2026-11-01T00:00:00.000Z"),
+      appIds: ["website"],
+      serverId: ServerId.makeUnsafe("server-lab"),
+    };
+    const decoded = Schema.decodeUnknownSync(BotCreateInput)(
+      duplicateDraft(original, "My soul", "Scout copy"),
+    );
+    expect(decoded.appIds).toEqual(["website"]);
+    expect(decoded.serverId).toBe("server-lab");
   });
   it("botSkillChoices adds DJL's bundled skills without duplicating catalog entries", () => {
     const choices = botSkillChoices([

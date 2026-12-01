@@ -5530,6 +5530,7 @@
       },
       "moreFor": "{{name}} 的更多操作",
       "saveFailed": "無法儲存機器人，請再試一次。",
+      "limitReached": "你最多可以有 {{count}} 個機器人。刪除一個後才能再建立。",
       "presence": {
         "idle": "就緒",
         "thinking": "正在思考…",
@@ -5589,7 +5590,7 @@
         "soulEmpty": "還沒有靈魂。打開來寫一個。",
         "memoryEmpty": "還沒有記住任何內容。",
         "askBeforeActing": "執行前先詢問",
-        "askBeforeActingHint": "{{name}} 在修改檔案或執行指令前會先問你。對新聊天生效。",
+        "askBeforeActingHint": "{{name}} 在修改檔案或執行指令前會先問你。對新聊天和它的例行任務生效。",
         "runsOn": "執行於",
         "thisComputer": "這台電腦",
         "off": "關閉",
@@ -5630,7 +5631,10 @@
         "loadNew": "載入新版本",
         "loadNewTitle": "要載入新版本嗎？",
         "loadNewConfirm": "載入",
-        "unsavedLost": "尚未儲存的變更將會遺失。"
+        "unsavedLost": "尚未儲存的變更將會遺失。",
+        "discardTitle": "捨棄你的變更？",
+        "discard": "捨棄",
+        "keepEditing": "繼續編輯"
       },
       "routines": {
         "new": "新增例行任務",

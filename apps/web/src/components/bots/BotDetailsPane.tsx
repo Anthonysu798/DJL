@@ -23,8 +23,7 @@ import { useTranslation } from "react-i18next";
 
 import { isBotCallAvailable, useBotCallStore } from "~/bots/botCallStore";
 import { consumeBotDetailsFocus, useBotDetailsStore } from "~/bots/botDetailsStore";
-import { botPresenceLabelKey } from "~/bots/botPresence";
-import { useBotPresence } from "~/bots/useBotPresence";
+import { useBotPresence, useBotStatusKey } from "~/bots/useBotPresence";
 import { FileEntryIcon } from "~/components/chat/FileEntryIcon";
 import { formatBytes } from "~/components/settings/servers/serverPanelModel";
 import { Button } from "~/components/ui/button";
@@ -237,6 +236,7 @@ function BotDetails(props: { readonly bot: Bot; readonly threadId: ThreadId }) {
   const duplicate = useDuplicateBot();
   const { update } = useBotMutations();
   const presence = useBotPresence(bot);
+  const statusKey = useBotStatusKey(bot);
   const canCall = isBotCallAvailable(useProviderStatusesForLocalConfig());
   const homeQuery = useQuery(botHomeQueryOptions(bot.id));
   const outputsQuery = useQuery(botOutputsQueryOptions(bot.id));
@@ -344,7 +344,10 @@ function BotDetails(props: { readonly bot: Bot; readonly threadId: ThreadId }) {
       <div className="flex flex-col gap-7 px-5 pt-7 pb-5">
         {/* Who the bot is, and the two ways to reach it. */}
         <header className="flex flex-col items-center gap-3 text-center">
-          <BotPresenceAvatar avatar={bot.avatar} presence={presence} size="xl" />
+          {/* The status line below says what the bot is doing; the avatar's label would repeat it. */}
+          <span aria-hidden="true" className="flex">
+            <BotPresenceAvatar avatar={bot.avatar} presence={presence} size="xl" />
+          </span>
           <div className="flex min-w-0 flex-col gap-1">
             <h2 className="truncate text-[17px] leading-6 font-semibold tracking-[-0.01em] text-foreground">
               {bot.name}
@@ -355,7 +358,7 @@ function BotDetails(props: { readonly bot: Bot; readonly threadId: ThreadId }) {
               </p>
             ) : null}
             <p className="text-[12px] leading-4 text-muted-foreground/80">
-              {t(botPresenceLabelKey(presence) as never)}
+              {t(statusKey as never)}
             </p>
           </div>
           <div className="flex w-full max-w-[16rem] items-center gap-2 pt-1">

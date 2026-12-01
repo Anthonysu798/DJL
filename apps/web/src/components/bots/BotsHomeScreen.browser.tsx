@@ -148,6 +148,21 @@ describe("BotsHomeScreen", () => {
     expect(page.getByText("No chats yet", { exact: true }).elements()).toHaveLength(2);
   });
 
+  it("Mine lists pinned bots first and hidden bots last, like the roster", async () => {
+    state.bots = [
+      { ...makeBot("a", "Ghost"), hidden: true },
+      makeBot("b", "Scout"),
+      { ...makeBot("c", "Star"), pinned: true },
+    ];
+    await renderScreen();
+    await expect.element(page.getByText("Ghost", { exact: true })).toBeVisible();
+    const names = page
+      .getByTestId("bot-card")
+      .elements()
+      .map((card) => card.textContent?.match(/Ghost|Scout|Star/)?.[0]);
+    expect(names).toEqual(["Star", "Scout", "Ghost"]);
+  });
+
   it("Call is hidden when voice input is unavailable", async () => {
     state.voice = false;
     state.bots = [makeBot("a", "Scout")];

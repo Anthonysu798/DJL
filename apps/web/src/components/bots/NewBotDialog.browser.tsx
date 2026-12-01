@@ -113,6 +113,29 @@ describe("NewBotDialog", () => {
       .toBeVisible();
     await expect.element(page.getByRole("textbox", { name: "Name", exact: true })).toBeVisible();
   });
+  it("the 50-bot limit says so in plain words; other failures are logged", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    api.bots.create.mockRejectedValueOnce(
+      new Error("You can have up to 50 bots. Delete one to make another."),
+    );
+    await renderDialog();
+    await page.getByRole("button", { name: /^Researcher/ }).click();
+    await page.getByRole("button", { name: "Create bot" }).click();
+    await expect
+      .element(page.getByRole("alert"))
+      .toHaveTextContent("You can have up to 50 bots. Delete one to make another.");
+    expect(logged).not.toHaveBeenCalled();
+
+    const boom = new Error("boom");
+    api.bots.create.mockRejectedValueOnce(boom);
+    await page.getByRole("button", { name: "Create bot" }).click();
+    await expect
+      .element(page.getByRole("alert"))
+      .toHaveTextContent("Couldn't save the bot. Try again.");
+    expect(logged).toHaveBeenCalledWith(expect.any(String), boom);
+    logged.mockRestore();
+  });
+
   it("a name typed with a trailing space is saved trimmed", async () => {
     await renderDialog();
     await page.getByRole("button", { name: /^Blank bot/ }).click();

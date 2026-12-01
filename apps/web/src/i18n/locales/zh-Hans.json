@@ -5530,6 +5530,7 @@
       },
       "moreFor": "{{name}} 的更多操作",
       "saveFailed": "无法保存机器人，请重试。",
+      "limitReached": "你最多可以有 {{count}} 个机器人。删除一个后才能再创建。",
       "presence": {
         "idle": "就绪",
         "thinking": "正在思考…",
@@ -5589,7 +5590,7 @@
         "soulEmpty": "还没有灵魂。打开来写一个。",
         "memoryEmpty": "还没有记住任何内容。",
         "askBeforeActing": "执行前先询问",
-        "askBeforeActingHint": "{{name}} 在修改文件或运行命令前会先问你。对新聊天生效。",
+        "askBeforeActingHint": "{{name}} 在修改文件或运行命令前会先问你。对新聊天和它的例行任务生效。",
         "runsOn": "运行于",
         "thisComputer": "这台电脑",
         "off": "关闭",
@@ -5630,7 +5631,10 @@
         "loadNew": "载入新版本",
         "loadNewTitle": "载入新版本？",
         "loadNewConfirm": "载入",
-        "unsavedLost": "未保存的更改将会丢失。"
+        "unsavedLost": "未保存的更改将会丢失。",
+        "discardTitle": "放弃你的更改？",
+        "discard": "放弃",
+        "keepEditing": "继续编辑"
       },
       "routines": {
         "new": "新建例行任务",

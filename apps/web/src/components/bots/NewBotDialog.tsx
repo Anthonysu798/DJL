@@ -3,11 +3,11 @@
 //          templates, or import), then "Make it yours" with the profile form prefilled.
 // Layer: UI component
 
-import type { Bot, BotCreateInput } from "@djl/contracts";
+import { type Bot, type BotCreateInput, BOT_LIMITS } from "@djl/contracts";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { normalizeBotDraft, validateBotDraft } from "~/bots/botLogic";
+import { isBotLimitError, normalizeBotDraft, validateBotDraft } from "~/bots/botLogic";
 import { BOT_PRESETS, type BotPreset, presetDraft } from "~/bots/botPresets";
 import { useDefaultBotModelSelection } from "~/bots/useDefaultBotModelSelection";
 import { Button } from "~/components/ui/button";
@@ -45,7 +45,7 @@ export function NewBotDialog(props: {
     props.initialPreset ? draftFor(props.initialPreset) : null,
   );
   const [creating, setCreating] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<"limit" | "other" | null>(null);
   const valid = draft ? Object.keys(validateBotDraft(draft)).length === 0 : false;
 
   const close = (open: boolean) => {
@@ -56,13 +56,18 @@ export function NewBotDialog(props: {
   const submit = async () => {
     if (!draft || !valid || creating) return;
     setCreating(true);
-    setFailed(false);
+    setFailed(null);
     try {
       const bot = await create(normalizeBotDraft(draft));
       setDraft(null);
       props.onCreated(bot);
-    } catch {
-      setFailed(true);
+    } catch (cause) {
+      if (isBotLimitError(cause)) {
+        setFailed("limit");
+      } else {
+        console.error("Couldn't create the bot", cause);
+        setFailed("other");
+      }
     } finally {
       setCreating(false);
     }
@@ -131,7 +136,9 @@ export function NewBotDialog(props: {
           <DialogFooter className="px-5 pb-5">
             {failed ? (
               <p role="alert" className="mr-auto self-center text-[13px] text-destructive">
-                {t("bots.saveFailed")}
+                {failed === "limit"
+                  ? t("bots.limitReached", { count: BOT_LIMITS.bots })
+                  : t("bots.saveFailed")}
               </p>
             ) : null}
             <Button variant="ghost" onClick={() => setDraft(null)}>

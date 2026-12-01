@@ -10,7 +10,7 @@ import {
   GROUP_MEMBER_PROVIDERS,
 } from "@djl/contracts";
 import { useNavigate } from "@tanstack/react-router";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "~/components/ui/button";
@@ -66,6 +66,8 @@ export function NewBotGroupDialog(props: {
   const [name, setName] = useState("");
   const [brief, setBrief] = useState("");
   const [creating, setCreating] = useState(false);
+  // `creating` only changes on the next render; a second Enter or click before it is refused here.
+  const creatingRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
 
   const selected = picked.flatMap((id) => bots.find((bot) => bot.id === id) ?? []);
@@ -82,7 +84,8 @@ export function NewBotGroupDialog(props: {
   };
 
   const create = async () => {
-    if (!canCreate) return;
+    if (!canCreate || creatingRef.current) return;
+    creatingRef.current = true;
     setCreating(true);
     setError(null);
     try {
@@ -102,6 +105,7 @@ export function NewBotGroupDialog(props: {
           : t("multiAgents.errors.createFailed"),
       );
     } finally {
+      creatingRef.current = false;
       setCreating(false);
     }
   };
@@ -239,7 +243,8 @@ export function NewBotGroupDialog(props: {
                 placeholder={placeholderName}
                 onChange={(event) => setName(event.target.value)}
                 onKeyDown={(event) => {
-                  if (event.key === "Enter") void create();
+                  // An input method's Enter picks a word; it does not create the group.
+                  if (event.key === "Enter" && !event.nativeEvent.isComposing) void create();
                 }}
               />
             </div>

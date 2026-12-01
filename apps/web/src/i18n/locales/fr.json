@@ -5530,6 +5530,7 @@
       },
       "moreFor": "Plus d’options pour {{name}}",
       "saveFailed": "Impossible d’enregistrer le bot. Réessayez.",
+      "limitReached": "Vous pouvez avoir jusqu’à {{count}} bots. Supprimez-en un pour en créer un autre.",
       "presence": {
         "idle": "Disponible",
         "thinking": "Réflexion…",
@@ -5589,7 +5590,7 @@
         "soulEmpty": "Pas encore d’âme. Ouvrez pour en écrire une.",
         "memoryEmpty": "Rien d’appris pour l’instant.",
         "askBeforeActing": "Demander avant d’agir",
-        "askBeforeActingHint": "{{name}} vous demande avant de modifier des fichiers ou d’exécuter des commandes. S’applique aux nouveaux chats.",
+        "askBeforeActingHint": "{{name}} vous demande avant de modifier des fichiers ou d’exécuter des commandes. S’applique aux nouveaux chats et à ses routines.",
         "runsOn": "S’exécute sur",
         "thisComputer": "Cet ordinateur",
         "off": "Désactivé",
@@ -5630,7 +5631,10 @@
         "loadNew": "Charger la nouvelle version",
         "loadNewTitle": "Charger la nouvelle version ?",
         "loadNewConfirm": "Charger",
-        "unsavedLost": "Les modifications non enregistrées seront perdues."
+        "unsavedLost": "Les modifications non enregistrées seront perdues.",
+        "discardTitle": "Abandonner vos modifications ?",
+        "discard": "Abandonner",
+        "keepEditing": "Continuer à modifier"
       },
       "routines": {
         "new": "Nouvelle routine",

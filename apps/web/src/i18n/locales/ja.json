@@ -5530,6 +5530,7 @@
       },
       "moreFor": "{{name}} のその他の操作",
       "saveFailed": "ボットを保存できませんでした。もう一度お試しください。",
+      "limitReached": "ボットは {{count}} 個まで作れます。新しく作るには 1 つ削除してください。",
       "presence": {
         "idle": "待機中",
         "thinking": "考え中…",
@@ -5589,7 +5590,7 @@
         "soulEmpty": "ソウルはまだありません。開いて書きましょう。",
         "memoryEmpty": "まだ何も覚えていません。",
         "askBeforeActing": "実行前に確認する",
-        "askBeforeActingHint": "{{name}} はファイルの変更やコマンドの実行前に確認します。新しいチャットに適用されます。",
+        "askBeforeActingHint": "{{name}} はファイルの変更やコマンドの実行前に確認します。新しいチャットとそのルーティンに適用されます。",
         "runsOn": "実行場所",
         "thisComputer": "このコンピューター",
         "off": "オフ",
@@ -5630,7 +5631,10 @@
         "loadNew": "新しいバージョンを読み込む",
         "loadNewTitle": "新しいバージョンを読み込みますか？",
         "loadNewConfirm": "読み込む",
-        "unsavedLost": "保存していない変更は失われます。"
+        "unsavedLost": "保存していない変更は失われます。",
+        "discardTitle": "変更を破棄しますか？",
+        "discard": "破棄",
+        "keepEditing": "編集を続ける"
       },
       "routines": {
         "new": "新しいルーティン",

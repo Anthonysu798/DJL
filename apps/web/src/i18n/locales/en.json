@@ -5530,6 +5530,7 @@
       },
       "moreFor": "More for {{name}}",
       "saveFailed": "Couldn't save the bot. Try again.",
+      "limitReached": "You can have up to {{count}} bots. Delete one to make another.",
       "presence": {
         "idle": "Ready",
         "thinking": "Thinking…",
@@ -5589,7 +5590,7 @@
         "soulEmpty": "No soul yet. Open to write one.",
         "memoryEmpty": "Nothing learned yet.",
         "askBeforeActing": "Ask before acting",
-        "askBeforeActingHint": "{{name}} asks you before it changes files or runs commands. Applies to new chats.",
+        "askBeforeActingHint": "{{name}} asks you before it changes files or runs commands. Applies to new chats and to its routines.",
         "runsOn": "Runs on",
         "thisComputer": "This computer",
         "off": "Off",
@@ -5630,7 +5631,10 @@
         "loadNew": "Load the new version",
         "loadNewTitle": "Load the new version?",
         "loadNewConfirm": "Load",
-        "unsavedLost": "Your unsaved changes will be lost."
+        "unsavedLost": "Your unsaved changes will be lost.",
+        "discardTitle": "Discard your changes?",
+        "discard": "Discard",
+        "keepEditing": "Keep editing"
       },
       "routines": {
         "new": "New routine",

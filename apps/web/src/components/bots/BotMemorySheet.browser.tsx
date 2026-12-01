@@ -111,11 +111,11 @@ const scout: Bot = {
 };
 
 let client = new QueryClient();
-const renderSheet = (bot: Bot = scout) => {
+const renderSheet = (bot: Bot = scout, onOpenChange: (open: boolean) => void = () => {}) => {
   client = new QueryClient();
   return render(
     <QueryClientProvider client={client}>
-      <BotMemorySheet bot={bot} open onOpenChange={() => {}} />
+      <BotMemorySheet bot={bot} open onOpenChange={onOpenChange} />
     </QueryClientProvider>,
   );
 };
@@ -126,6 +126,9 @@ const botWrites = async (memory: string) => {
 };
 
 const editor = () => page.getByRole("textbox", { name: "Memory" });
+/** Whether the sheet asked its owner to close. */
+const closed = (onOpenChange: ReturnType<typeof vi.fn>) =>
+  onOpenChange.mock.calls.some(([open]) => open === false);
 
 afterEach(async () => {
   await cleanup();
@@ -218,6 +221,44 @@ describe("BotMemorySheet", () => {
       .element(page.getByRole("alert"))
       .toHaveTextContent("Couldn't save the memory. Try again.");
     await expect.element(editor()).toHaveValue("likes oolong\n");
+  });
+
+  it("closing with unsaved edits asks first: Keep editing stays, Discard closes", async () => {
+    state.memory = "likes tea\n";
+    const onOpenChange = vi.fn();
+    await renderSheet(scout, onOpenChange);
+    await expect.element(editor()).toHaveValue("likes tea\n");
+    await editor().fill("likes green tea\n");
+    await page.getByRole("textbox", { name: "Memory" }).click();
+    document.activeElement!.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+    );
+    await expect.element(page.getByText("Discard your changes?")).toBeVisible();
+    expect(closed(onOpenChange)).toBe(false);
+
+    await page.getByRole("button", { name: "Keep editing" }).click();
+    await expect.element(page.getByText("Discard your changes?")).not.toBeInTheDocument();
+    await expect.element(editor()).toHaveValue("likes green tea\n");
+    expect(closed(onOpenChange)).toBe(false);
+
+    document.activeElement!.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+    );
+    await page.getByRole("button", { name: "Discard", exact: true }).click();
+    expect(closed(onOpenChange)).toBe(true);
+  });
+
+  it("closing a clean editor does not ask", async () => {
+    state.memory = "likes tea\n";
+    const onOpenChange = vi.fn();
+    await renderSheet(scout, onOpenChange);
+    await expect.element(editor()).toHaveValue("likes tea\n");
+    await page.getByRole("textbox", { name: "Memory" }).click();
+    document.activeElement!.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+    );
+    await vi.waitFor(() => expect(closed(onOpenChange)).toBe(true));
+    expect(page.getByText("Discard your changes?").elements()).toHaveLength(0);
   });
 
   it("a clean editor picks up a refetch", async () => {

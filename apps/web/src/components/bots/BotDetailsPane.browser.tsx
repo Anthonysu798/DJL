@@ -177,6 +177,25 @@ describe("BotDetailsPane", () => {
     );
   });
 
+  it("Ask before acting says it reaches the bot's routines too", async () => {
+    state.bots = [scout];
+    await renderPane();
+    await expect
+      .element(
+        page.getByText(
+          "Scout asks you before it changes files or runs commands. Applies to new chats and to its routines.",
+        ),
+      )
+      .toBeVisible();
+  });
+
+  it("the status line reads like the roster, and the big avatar does not repeat it", async () => {
+    state.bots = [scout];
+    await renderPane();
+    await expect.element(page.getByText("No chats yet", { exact: true })).toBeVisible();
+    expect(page.getByRole("img", { name: "Ready" }).elements()).toHaveLength(0);
+  });
+
   it("choosing apps saves appIds; All my apps saves null", async () => {
     state.bots = [scout];
     await renderPane();

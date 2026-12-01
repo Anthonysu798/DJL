@@ -129,6 +129,43 @@ describe("NewBotGroupDialog", () => {
     );
   });
 
+  it("Enter while composing or a second Enter creates nothing more", async () => {
+    state.bots = [makeBot("b1", "Scout"), makeBot("b2", "Echo")];
+    let finish!: () => void;
+    api.groups.create.mockImplementationOnce(
+      (input: GroupCreateInput) =>
+        new Promise((resolve) => {
+          finish = () => resolve({ id: "group-1", name: input.name });
+        }),
+    );
+    await renderDialog();
+    await page.getByRole("checkbox", { name: "Scout" }).click();
+    await page.getByRole("checkbox", { name: "Echo" }).click();
+    const input = page.getByRole("textbox", { name: "Group name" }).element();
+    const enter = (isComposing: boolean) =>
+      input.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Enter",
+          bubbles: true,
+          cancelable: true,
+          isComposing,
+        }),
+      );
+    // An input method's Enter picks a word; it does not submit.
+    enter(true);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(api.groups.create).not.toHaveBeenCalled();
+    // Two Enters and a click on Create, all before React re-renders.
+    const button = createButton().element() as HTMLButtonElement;
+    enter(false);
+    enter(false);
+    button.click();
+    await vi.waitFor(() => expect(api.groups.create).toHaveBeenCalledTimes(1));
+    finish();
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledTimes(1));
+    expect(api.groups.create).toHaveBeenCalledTimes(1);
+  });
+
   it("a bot whose AI can't join groups is disabled with a note", async () => {
     state.bots = [
       makeBot("b1", "Scout"),

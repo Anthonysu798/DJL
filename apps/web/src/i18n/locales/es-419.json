@@ -5530,6 +5530,7 @@
       },
       "moreFor": "Más opciones para {{name}}",
       "saveFailed": "No se pudo guardar el bot. Inténtalo de nuevo.",
+      "limitReached": "Puedes tener hasta {{count}} bots. Elimina uno para crear otro.",
       "presence": {
         "idle": "Disponible",
         "thinking": "Pensando…",
@@ -5589,7 +5590,7 @@
         "soulEmpty": "Aún no tiene alma. Ábrela para escribirla.",
         "memoryEmpty": "Todavía no ha aprendido nada.",
         "askBeforeActing": "Preguntar antes de actuar",
-        "askBeforeActingHint": "{{name}} te pregunta antes de cambiar archivos o ejecutar comandos. Se aplica a los chats nuevos.",
+        "askBeforeActingHint": "{{name}} te pregunta antes de cambiar archivos o ejecutar comandos. Se aplica a los chats nuevos y a sus rutinas.",
         "runsOn": "Se ejecuta en",
         "thisComputer": "Esta computadora",
         "off": "Desactivado",
@@ -5630,7 +5631,10 @@
         "loadNew": "Cargar la nueva versión",
         "loadNewTitle": "¿Cargar la nueva versión?",
         "loadNewConfirm": "Cargar",
-        "unsavedLost": "Se perderán los cambios sin guardar."
+        "unsavedLost": "Se perderán los cambios sin guardar.",
+        "discardTitle": "¿Descartar los cambios?",
+        "discard": "Descartar",
+        "keepEditing": "Seguir editando"
       },
       "routines": {
         "new": "Nueva rutina",

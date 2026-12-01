@@ -95,17 +95,32 @@ export function BotCallOverlay(props: BotCallOverlayProps) {
   levelRef.current = level;
   const speechKey = botCallSpeechKey(threadId);
 
+  // Focus goes back where it was when the call ends, unless the person has moved it on since.
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+  const returnFocus = useCallback(() => {
+    const target = returnFocusRef.current;
+    const active = document.activeElement;
+    const focusIsOurs =
+      active === null || active === document.body || containerRef.current?.contains(active);
+    if (target?.isConnected && focusIsOurs) target.focus();
+  }, []);
+
   // Leaving for good (not React's dev remount) ends the call, so it never reopens the mic later.
   useEffect(() => {
     mountedRef.current = true;
+    const previous = document.activeElement;
+    if (previous instanceof HTMLElement && !containerRef.current?.contains(previous)) {
+      returnFocusRef.current = previous;
+    }
     containerRef.current?.focus();
     return () => {
       mountedRef.current = false;
+      returnFocus();
       queueMicrotask(() => {
         if (!mountedRef.current) latest.current.onClose();
       });
     };
-  }, []);
+  }, [returnFocus]);
 
   useEffect(() => {
     dispatch({ type: paused ? "approvalPending" : "approvalCleared" });
@@ -139,9 +154,16 @@ export function BotCallOverlay(props: BotCallOverlayProps) {
     );
   }, [wantsMic, isRecording, startRecording, cancelRecording]);
 
+  // `stateRef` follows renders; these two events advance it at once, so a transcription that is
+  // ready before React renders still sees the call as sending.
+  const dispatchNow = useCallback((event: Parameters<typeof botCallReducer>[1]) => {
+    stateRef.current = botCallReducer(stateRef.current, event);
+    dispatch(event);
+  }, []);
+
   const finishUtterance = useCallback(async () => {
     const recorded = stopRecording();
-    dispatch({ type: "heardSilence" });
+    dispatchNow({ type: "heardSilence" });
     let text: string;
     try {
       const payload = await recorded;
@@ -150,11 +172,12 @@ export function BotCallOverlay(props: BotCallOverlayProps) {
       if (mountedRef.current) dispatch({ type: "failed", error: "transcription" });
       return;
     }
+    if (!mountedRef.current) return;
+    // The reducer ignores it once the call has moved on.
+    dispatchNow({ type: "transcribed", text });
     // The call may have moved on (paused, ended, the bot started talking): then what was heard
     // is stale, and sending it could answer the chat's pending question.
-    if (!mountedRef.current || stateRef.current.phase !== "sending") return;
-    dispatch({ type: "transcribed", text });
-    if (!text) return;
+    if (!text || stateRef.current.phase !== "sending") return;
     let sent: boolean;
     try {
       sent = await latest.current.send(text);
@@ -162,7 +185,7 @@ export function BotCallOverlay(props: BotCallOverlayProps) {
       sent = false;
     }
     if (mountedRef.current) dispatch(sent ? { type: "sent" } : { type: "failed", error: "send" });
-  }, [stopRecording]);
+  }, [stopRecording, dispatchNow]);
 
   // Silence detection: 1.2 s of quiet after speech ends the utterance; 60 s is the cap.
   useEffect(() => {
@@ -213,14 +236,18 @@ export function BotCallOverlay(props: BotCallOverlayProps) {
     dispatch({ type: "end" });
     stopSpeaking(speechKey);
     void cancelRecording();
+    returnFocus();
     latest.current.onClose();
-  }, [cancelRecording, speechKey]);
+  }, [cancelRecording, speechKey, returnFocus]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
-      // While paused the chat is in use; Escape there belongs to the chat.
-      if (paused && !containerRef.current?.contains(event.target as Node | null)) return;
+      const target = event.target as Node | null;
+      const inCall = containerRef.current?.contains(target) ?? false;
+      // Escape typed in another field (a dialog, the composer) is that field's. While paused the
+      // chat is in use, so only Escape inside the bar ends the call.
+      if (!inCall && (paused || target !== document.body)) return;
       event.preventDefault();
       end();
     };

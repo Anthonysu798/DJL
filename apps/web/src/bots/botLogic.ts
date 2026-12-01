@@ -4,6 +4,7 @@
 // Layer: Web bots logic
 
 import {
+  BOT_LIMITS,
   BOT_NAME_MAX,
   BOT_SOUL_MAX_CHARS,
   type Bot,
@@ -214,10 +215,19 @@ export function duplicateDraft(bot: Bot, soul: string, copyName: string): BotCre
     starters: bot.starters,
     presetId: bot.presetId,
     importedFrom: null,
-    // The copy keeps how its owner set the bot up; left out, these would decode to the defaults.
+    // The copy keeps how its owner set the bot up; left out, these would decode to the defaults
+    // (and the copy could use all my apps).
     permission: bot.permission,
     voice: bot.voice,
+    appIds: bot.appIds,
+    serverId: bot.serverId,
   };
+}
+
+/** The server's refusal of a bot past the limit; RPC errors carry only its message. */
+export function isBotLimitError(cause: unknown): boolean {
+  const message = (cause as { readonly message?: unknown } | null)?.message;
+  return typeof message === "string" && message.includes(`up to ${BOT_LIMITS.bots} bots`);
 }
 
 /** The mode a bot's new chats start in: "ask" asks before acting, "auto" acts on its own. */

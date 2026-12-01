@@ -11,7 +11,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { isBotCallAvailable, useBotCallStore } from "~/bots/botCallStore";
-import { orderBotsByActivity } from "~/bots/botLogic";
+import { orderRoster } from "~/bots/botLogic";
 import { botStatusDotColor, describeBotStatus } from "~/bots/botPresence";
 import { BOT_PRESETS, type BotPreset } from "~/bots/botPresets";
 import { latestBotThreadSummary } from "~/bots/useBotPresence";
@@ -249,7 +249,11 @@ export function BotsHomeScreen() {
   const canCall = isBotCallAvailable(useProviderStatusesForLocalConfig());
   const selectThreads = useMemo(() => createSidebarThreadSummariesSelector(), []);
   const threads = useStore(selectThreads);
-  const ordered = useMemo(() => orderBotsByActivity(bots, threads), [bots, threads]);
+  // The roster's order: pinned first, hidden last.
+  const ordered = useMemo(() => {
+    const roster = orderRoster(bots, threads);
+    return [...roster.pinned, ...roster.others, ...roster.hidden];
+  }, [bots, threads]);
   const [dialog, setDialog] = useState<{ preset: BotPreset | null; key: number } | null>(null);
   const [importing, setImporting] = useState(false);
   // A gallery entry's link; the import dialog remounts on it so it starts fresh.

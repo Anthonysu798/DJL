@@ -85,7 +85,11 @@ describe("bot templates", () => {
   it("every preset's draft passes the RPC client's payload check", () => {
     for (const preset of [null, ...BOT_PRESETS]) {
       const draft = presetDraft({ preset, language: "en", translate, modelSelection });
-      expect(() => BotCreateInput.makeUnsafe(draft), preset?.id ?? "blank").not.toThrow();
+      // The draft is what callers send; only serverId's brand differs from the decoded type.
+      expect(
+        () => BotCreateInput.makeUnsafe(draft as typeof BotCreateInput.Type),
+        preset?.id ?? "blank",
+      ).not.toThrow();
     }
   });
 });

@@ -5530,6 +5530,7 @@
       },
       "moreFor": "{{name}} 더 보기",
       "saveFailed": "봇을 저장하지 못했습니다. 다시 시도하세요.",
+      "limitReached": "봇은 최대 {{count}}개까지 만들 수 있습니다. 새로 만들려면 하나를 삭제하세요.",
       "presence": {
         "idle": "준비됨",
         "thinking": "생각하는 중…",
@@ -5589,7 +5590,7 @@
         "soulEmpty": "아직 소울이 없어요. 열어서 작성하세요.",
         "memoryEmpty": "아직 배운 것이 없어요.",
         "askBeforeActing": "실행 전에 묻기",
-        "askBeforeActingHint": "{{name}}이(가) 파일을 바꾸거나 명령을 실행하기 전에 물어봅니다. 새 채팅에 적용돼요.",
+        "askBeforeActingHint": "{{name}}이(가) 파일을 바꾸거나 명령을 실행하기 전에 물어봅니다. 새 채팅과 이 봇의 루틴에 적용돼요.",
         "runsOn": "실행 위치",
         "thisComputer": "이 컴퓨터",
         "off": "끔",
@@ -5630,7 +5631,10 @@
         "loadNew": "새 버전 불러오기",
         "loadNewTitle": "새 버전을 불러올까요?",
         "loadNewConfirm": "불러오기",
-        "unsavedLost": "저장하지 않은 변경 사항은 사라집니다."
+        "unsavedLost": "저장하지 않은 변경 사항은 사라집니다.",
+        "discardTitle": "변경 사항을 버릴까요?",
+        "discard": "버리기",
+        "keepEditing": "계속 편집"
       },
       "routines": {
         "new": "새 루틴",
