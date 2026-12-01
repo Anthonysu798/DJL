@@ -100,6 +100,8 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 function createBotsBackend({ bots = BOTS, guestScope = null, botsFail = false } = {}) {
   const requests = [];
+  // A thread.create lands in the snapshot, as it does on the desktop.
+  const threads = [...THREADS];
   const backend = {
     onStarted() {},
     onError() {},
@@ -110,8 +112,25 @@ function createBotsBackend({ bots = BOTS, guestScope = null, botsFail = false } 
         if (botsFail) throw new Error("bots table is locked");
         return { bots };
       }
-      if (tag === "orchestration.dispatchCommand") return { sequence: 9 };
-      return { snapshotSequence: 3, projects: PROJECTS, threads: THREADS };
+      // A phone-picked model resolves against these, like the desktop's own catalog.
+      if (tag === "server.getConfig") {
+        return {
+          providers: [{ provider: "codex", available: true, authStatus: "authenticated" }],
+        };
+      }
+      if (tag === "provider.listModels") return { models: [{ slug: "gpt-5.5", name: "GPT" }] };
+      if (tag === "orchestration.dispatchCommand") {
+        if (payload.type === "thread.create") {
+          threads.push(
+            thread(payload.threadId, payload.projectId, {
+              modelSelection: payload.modelSelection,
+              runtimeMode: payload.runtimeMode,
+            }),
+          );
+        }
+        return { sequence: 9 };
+      }
+      return { snapshotSequence: 3, projects: PROJECTS, threads };
     },
     subscribe() {
       return () => {};
@@ -226,6 +245,43 @@ test("newChat creates a thread in the bot project with the bot model", async () 
 
   const missing = await fake.call("djl/bots/newChat", { botId: "gone" });
   assert.match(missing.error.message, /bot was not found/);
+  assert.equal(fake.backendCalls("orchestration.dispatchCommand").length, 2);
+});
+
+test("a new chat started in a bot's home (New chat, /clear) is the bot's chat", async () => {
+  const asking = bot("asker", { permission: "ask" });
+  const fake = createBotsBackend({ bots: [asking] });
+  PROJECTS.push({ id: "project-asker", kind: "bot", workspaceRoot: asking.homePath });
+  try {
+    // The phone sends its own model and access; the bot's own win.
+    const response = await fake.call("thread/start", {
+      cwd: asking.homePath,
+      model: "gpt-5.5",
+      modelProvider: "codex",
+      approvalPolicy: "never",
+      sandbox: "danger-full-access",
+    });
+    const [command] = fake.backendCalls("orchestration.dispatchCommand");
+    assert.equal(command.type, "thread.create");
+    assert.equal(command.projectId, "project-asker");
+    assert.deepEqual(command.modelSelection, MODEL);
+    assert.equal(command.runtimeMode, "approval-required");
+    assert.equal(response.result.runtimeMode, "approval-required");
+    assert.equal(response.result.thread.djlScope, "bot");
+    assert.equal(response.result.thread.botId, "asker");
+  } finally {
+    PROJECTS.pop();
+  }
+});
+
+test("reading a bot chat tags it as the bot's", async () => {
+  const fake = createBotsBackend();
+  const response = await fake.call("thread/read", { threadId: "idle-new" });
+  assert.equal(response.result.thread.djlScope, "bot");
+  assert.equal(response.result.thread.botId, "idle");
+  const plain = await fake.call("thread/read", { threadId: "plain-1" });
+  assert.equal(plain.result.thread.djlScope, "project");
+  assert.equal(plain.result.thread.botId, undefined);
 });
 
 test("guests cannot call djl/bots/*", async () => {
@@ -245,5 +301,8 @@ test("guests cannot call djl/bots/*", async () => {
     }
     assert.equal(fake.backendCalls("bots.list").length, 0);
     assert.equal(fake.backendCalls("orchestration.dispatchCommand").length, 0);
+    // Their phone shows no Bots tab.
+    const initialize = await fake.call("initialize", {});
+    assert.notEqual(initialize.result.capabilities.djlBots, true, role);
   }
 });

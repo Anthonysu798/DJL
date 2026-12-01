@@ -24,6 +24,18 @@ function createElectronBots({ request, readThreads, dispatchCommand, now }) {
     return new Map(bots.map((bot) => [bot.projectId, bot.id]));
   }
 
+  // A chat started in a bot's home (the phone's New chat or /clear in a bot chat) is that bot's:
+  // its AI and its access, never the phone's. Null for any other project.
+  async function botChatSettings(projectId) {
+    const bot = (await listBots().catch(() => [])).find((entry) => entry.projectId === projectId);
+    if (!bot) return null;
+    return {
+      botId: bot.id,
+      modelSelection: bot.modelSelection,
+      runtimeMode: RUNTIME_MODE_BY_PERMISSION[bot.permission] || "full-access",
+    };
+  }
+
   // The roster as the desktop orders it: pinned, then the rest, then hidden; each by its latest
   // chat. Only the emoji and color travel: an uploaded photo is a large data URL.
   async function list() {
@@ -97,7 +109,7 @@ function createElectronBots({ request, readThreads, dispatchCommand, now }) {
     }
   }
 
-  return { handleRequest, botIdsByProject };
+  return { handleRequest, botIdsByProject, botChatSettings };
 }
 
 // The desktop's pickLatestBotThread: last user message, else last update, else creation.

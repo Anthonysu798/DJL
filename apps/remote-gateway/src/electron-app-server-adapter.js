@@ -695,15 +695,20 @@ function createElectronAppServerTransport({
             djlComposerCatalog: true,
             djlMultiPost: true,
             djlAttachments: true,
-            djlBots: true,
+            // A guest's phone has no Bots tab: djl/bots/* is not available to guests.
+            djlBots: !guestScope,
           },
           serverInfo: { name: "DJL Electron" },
         };
-      case "thread/list":
-        return listThreads(await readSnapshot(), params, await bots.botIdsByProject());
+      case "thread/list": {
+        const [snapshot, botIds] = await Promise.all([readSnapshot(), bots.botIdsByProject()]);
+        return listThreads(snapshot, params, botIds);
+      }
       case "thread/read":
-      case "thread/resume":
-        return readThread(await readSnapshot(), readThreadId(params));
+      case "thread/resume": {
+        const [snapshot, botIds] = await Promise.all([readSnapshot(), bots.botIdsByProject()]);
+        return readThread(snapshot, readThreadId(params), botIds);
+      }
       case "thread/turns/list":
         return listTurns(await readSnapshot(), readThreadId(params), params);
       case "model/list":
@@ -797,11 +802,13 @@ function createElectronAppServerTransport({
     }
     cwd ||= defaultWorkspaceRoot(snapshot);
     if (!cwd) throw new Error("Choose a workspace before starting a DJL Electron chat.");
-    const modelSelection = await providerCatalog.resolve(params, null);
-    const runtimeMode = runtimeModeForAppServerParams(params, "approval-required");
     let project = (snapshot.projects || []).find(
       (entry) => entry.workspaceRoot === cwd && !entry.deletedAt,
     );
+    const botChat = project ? await bots.botChatSettings(project.id) : null;
+    const modelSelection = botChat?.modelSelection ?? (await providerCatalog.resolve(params, null));
+    const runtimeMode =
+      botChat?.runtimeMode ?? runtimeModeForAppServerParams(params, "approval-required");
     if (!project) {
       const projectId = mutation.entityId("djl-project", "project");
       await dispatchCommand(
@@ -849,7 +856,7 @@ function createElectronAppServerTransport({
       announceExisting: true,
       snapshotSequence: afterThread.snapshotSequence,
     });
-    return { thread: appServerThread(thread, afterThread), runtimeMode };
+    return { thread: appServerThread(thread, afterThread, botChat?.botId), runtimeMode };
   }
 
   async function startTurn(params, mutation) {
@@ -1367,10 +1374,12 @@ function listThreads(snapshot, params = {}, botIdsByProject = new Map()) {
   return { data, nextCursor: null };
 }
 
-function readThread(snapshot, threadId) {
+function readThread(snapshot, threadId, botIdsByProject = new Map()) {
   const thread = readableThreads(snapshot).find((entry) => entry.id === threadId);
   if (!thread) throw new Error("DJL Electron chat was not found.");
-  return { thread: appServerThreadWithHistory(thread, snapshot) };
+  return {
+    thread: appServerThreadWithHistory(thread, snapshot, botIdsByProject.get(thread.projectId)),
+  };
 }
 
 function listTurns(snapshot, threadId, params = {}) {
@@ -1412,9 +1421,9 @@ function appServerThread(thread, snapshot, botId = null) {
   };
 }
 
-function appServerThreadWithHistory(thread, snapshot) {
+function appServerThreadWithHistory(thread, snapshot, botId = null) {
   return {
-    ...appServerThread(thread, snapshot),
+    ...appServerThread(thread, snapshot, botId),
     turns: appServerTurns(thread),
   };
 }
