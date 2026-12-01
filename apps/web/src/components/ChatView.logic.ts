@@ -7,7 +7,6 @@ import {
   type ProviderApprovalDecision,
   type ProviderKind,
   type RuntimeMode,
-  type ServerProviderAuthStatus,
   type ThreadId as ThreadIdType,
 } from "@djl/contracts";
 import { buildDjlBranchName } from "@djl/shared/git";
@@ -678,26 +677,6 @@ export function describeVoiceRecordingStartError(error: unknown): string {
   }
 
   return "The microphone could not be opened.";
-}
-
-export function deriveComposerVoiceState(input: {
-  authStatus: ServerProviderAuthStatus | null | undefined;
-  voiceTranscriptionAvailable: boolean | undefined;
-  isRecording: boolean;
-  isTranscribing: boolean;
-}): {
-  canRenderVoiceNotes: boolean;
-  canStartVoiceNotes: boolean;
-  showVoiceNotesControl: boolean;
-} {
-  const canRenderVoiceNotes = input.authStatus !== "unauthenticated";
-  const canStartVoiceNotes = canRenderVoiceNotes && input.voiceTranscriptionAvailable !== false;
-
-  return {
-    canRenderVoiceNotes,
-    canStartVoiceNotes,
-    showVoiceNotesControl: canRenderVoiceNotes || input.isRecording || input.isTranscribing,
-  };
 }
 
 /**

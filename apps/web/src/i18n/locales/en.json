@@ -99,7 +99,6 @@
     },
     "commandMenu": {
       "browseFolders": "Browse folders",
-      "continueTask": "Continue this task from where the previous agent left off.",
       "continueWithContext": "Continue with context",
       "files": "Files",
       "fork": {
@@ -125,9 +124,6 @@
         "subagents": "Subagents",
         "suggestedSkills": "For {{provider}}"
       },
-      "handoffReady": "Agent ready",
-      "handoffReadyDescription": "Your conversation, notes, and draft are carried over. Send your next instruction to continue.",
-      "handoffWait": "Finish the current turn before handing off",
       "loadingCommands": "Loading commands...",
       "loadingSkills": "Loading skills...",
       "mcpServerDescription": "{{plugin}} MCP server",
@@ -584,7 +580,7 @@
     },
     "handoff": {
       "actionCreate": "Create handoff thread",
-      "actionExisting": "Hand off thread"
+      "actionExisting": "Continue with another agent"
     },
     "header": {
       "changeThread": "Change thread",
@@ -596,7 +592,7 @@
       "expandChat": "Expand this chat",
       "gitRepositoryRequired": "Git repository required",
       "handoff": "Hand off",
-      "handoffTo": "Handoff to {{provider}}",
+      "handoffTo": "Continue with {{provider}}",
       "history": "Chat history",
       "new": "New",
       "newChat": "New chat",
@@ -1562,14 +1558,15 @@
       "microphoneBlocked": "DJL isn't allowed to use the microphone. Turn DJL on in your system's privacy settings for the microphone, then try again.",
       "microphoneBlockedTitle": "Microphone access is off",
       "noAudio": "No audio was captured.",
+      "openDictationSettings": "Open dictation settings",
       "openMicrophoneSettings": "Open Settings",
       "record": "Record voice note",
       "refreshStatus": "Refresh status",
       "send": "Send voice note",
       "sessionRejected": "Voice transcription uses your ChatGPT session in Codex. That session was rejected, so sign in again there and retry.",
-      "sessionRequired": "Voice notes require a ChatGPT-authenticated Codex session.",
+      "setupRequired": "Choose how DJL turns your voice into text: your Codex (ChatGPT) login, Apple on-device speech, or a Whisper model on this computer.",
+      "setupRequiredTitle": "Set up dictation",
       "signInAgain": "Sign in to ChatGPT again",
-      "signInRequired": "Sign in to ChatGPT in Codex before using voice notes.",
       "startFailed": "Could not start recording",
       "stop": "Stop voice note ({{duration}})",
       "transcribing": "Transcribing voice note",
@@ -1921,6 +1918,15 @@
       "switched": "Switched to {{to}}: {{from}} reached its usage limit.",
       "resets": "It resets at {{time}}.",
       "mainAccount": "main account"
+    },
+    "providerHandoff": {
+      "divider": "Context handoff",
+      "ariaLabel": "Context handoff from {{from}} to {{to}}",
+      "pending": "Your next message hands off the conversation",
+      "keep": "Keep {{provider}}",
+      "busy": "Finish the current turn before switching to another agent",
+      "tooLong": "Shorten this message so the next agent has room for the earlier conversation",
+      "currentTab": "{{provider}} (this chat)"
     }
   },
   "common": {
@@ -2762,6 +2768,11 @@
           "eyebrow": "Desktop",
           "label": "Computer use"
         },
+        "dictation": {
+          "description": "Turn voice notes into text with Codex, Apple on-device speech or a Whisper model.",
+          "eyebrow": "Voice",
+          "label": "Dictation"
+        },
         "general": {
           "description": "Thread mode and sidebar organization.",
           "eyebrow": "Workflow defaults",
@@ -3526,6 +3537,24 @@
             "title": "Terminal close confirmation"
           }
         },
+        "dictation": {
+          "engine": {
+            "keywords": "voice speech microphone transcription codex apple whisper",
+            "title": "Dictation engine"
+          },
+          "language": {
+            "keywords": "voice speech language transcription",
+            "title": "Dictation language"
+          },
+          "test": {
+            "keywords": "voice microphone test record",
+            "title": "Test microphone"
+          },
+          "whisper-models": {
+            "keywords": "whisper local offline speech model download",
+            "title": "Whisper models"
+          }
+        },
         "general": {
           "chats-section": {
             "keywords": "standalone chats sidebar section",
@@ -4084,7 +4113,110 @@
     "computerControl": "Computer control",
     "permissionGranted": "Permission granted",
     "nav_advanced": "Advanced",
-    "stock": "Stock"
+    "stock": "Stock",
+    "dictation": {
+      "actionFailed": "Something went wrong. Try again.",
+      "cancel": "Cancel",
+      "downloading": "Downloading…",
+      "engine": {
+        "current": "Currently using {{engine}}",
+        "description": "Which engine turns your voice notes into text. Automatic uses Codex when you're signed in with ChatGPT, then Apple on-device speech, then a downloaded Whisper model.",
+        "notReady": "No engine is ready yet — set one up below.",
+        "title": "Dictation engine"
+      },
+      "engines": {
+        "apple": {
+          "download": "Download",
+          "label": "Apple on-device",
+          "state": {
+            "installing": "Downloading the speech model for {{locale}}…",
+            "localeUnsupported": "Apple speech doesn't support {{locale}}. Choose another language.",
+            "needsAssets": "Download the speech model for {{locale}} once (Apple's own download).",
+            "permissionNeeded": "Allow speech recognition for DJL in System Settings › Privacy & Security.",
+            "ready": "Private speech recognition on this Mac. Nothing leaves your computer.",
+            "unavailable": "Apple speech isn't responding.",
+            "unsupported": "Not available on this computer."
+          }
+        },
+        "auto": {
+          "label": "Automatic"
+        },
+        "codex": {
+          "label": "Codex (ChatGPT)",
+          "openAccounts": "AI accounts",
+          "state": {
+            "apiKeyOnly": "Codex is signed in with an API key, which can't transcribe voice. Sign in with ChatGPT instead.",
+            "ready": "Uses your ChatGPT login in Codex. Audio is sent to OpenAI.",
+            "signedOut": "Sign in to Codex with ChatGPT to use it.",
+            "unavailable": "Codex isn't installed or isn't responding."
+          }
+        },
+        "title": "Engines",
+        "whisper": {
+          "label": "Whisper (local)",
+          "state": {
+            "noModel": "Download a model below to use Whisper.",
+            "ready": "Runs on this computer, offline.",
+            "runtimeDownload": "Download a model below; the speech engine ({{size}}) comes with it.",
+            "runtimeMissing": "Download a model below; the speech engine comes with it.",
+            "runtimeUnavailable": "The Whisper speech engine isn't available for this computer yet.",
+            "unsupported": "Not available on this computer."
+          }
+        }
+      },
+      "language": {
+        "description": "Automatic lets the engine decide. Pick a language if your notes are often misheard.",
+        "options": {
+          "auto": "Automatic",
+          "en-US": "English (US)",
+          "es-MX": "Spanish",
+          "fr-FR": "French",
+          "ja-JP": "Japanese",
+          "ko-KR": "Korean",
+          "zh-CN": "Chinese (Simplified)",
+          "zh-TW": "Chinese (Traditional)"
+        },
+        "title": "Spoken language"
+      },
+      "loadFailed": "Couldn't load dictation status.",
+      "loading": "Loading dictation…",
+      "models": {
+        "delete": "Delete",
+        "download": "Download",
+        "inUse": "In use",
+        "names": {
+          "base": "Base",
+          "large-v3-turbo": "Large v3 Turbo",
+          "large-v3-turbo-q5_0": "Large v3 Turbo (compact)",
+          "small": "Small",
+          "tiny": "Tiny"
+        },
+        "notes": {
+          "base": "fast and accurate enough for most notes",
+          "large-v3-turbo": "most accurate, largest download",
+          "large-v3-turbo-q5_0": "very accurate, needs a fast computer",
+          "small": "more accurate, slower",
+          "tiny": "fastest, least accurate"
+        },
+        "recommended": "Recommended",
+        "retry": "Retry",
+        "runtimeDownloading": "Downloading the speech engine… {{percent}}%",
+        "title": "Whisper models",
+        "use": "Use"
+      },
+      "ready": "Ready",
+      "test": {
+        "description": "Records 4 seconds and transcribes it with the current engine.",
+        "heard": "Heard “{{text}}” ({{engine}})",
+        "listening": "Listening…",
+        "noAudio": "No audio was captured.",
+        "start": "Test",
+        "title": "Test microphone",
+        "transcribing": "Transcribing…"
+      },
+      "title": "Dictation",
+      "voiceNotes": "Voice notes"
+    }
   },
   "shell": {
     "error": {
@@ -5043,7 +5175,7 @@
         "copyPath": "Copy Path",
         "copyThreadId": "Copy Thread ID",
         "deleteCount": "Delete ({{count}})",
-        "handoffTo": "Handoff to {{provider}}",
+        "handoffTo": "Continue with {{provider}}",
         "markUnread": "Mark unread",
         "markUnreadCount": "Mark unread ({{count}})",
         "openPathInTerminal": "Open Path in Terminal",

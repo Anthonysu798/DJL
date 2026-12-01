@@ -19,7 +19,6 @@ import {
   resolvePromptHistoryNavigation,
   resolveNextLocalDispatchSnapshot,
   deriveComposerSendState,
-  deriveComposerVoiceState,
   describeVoiceRecordingStartError,
   isVoicePermissionDeniedError,
   hasServerAcknowledgedLocalDispatch,
@@ -680,34 +679,6 @@ describe("voice helpers", () => {
     expect(isVoicePermissionDeniedError(legacyDenied)).toBe(true);
     expect(isVoicePermissionDeniedError(busy)).toBe(false);
     expect(isVoicePermissionDeniedError("NotAllowedError")).toBe(false);
-  });
-
-  it("derives voice-note availability from provider auth and runtime state", () => {
-    expect(
-      deriveComposerVoiceState({
-        authStatus: "authenticated",
-        voiceTranscriptionAvailable: true,
-        isRecording: false,
-        isTranscribing: false,
-      }),
-    ).toEqual({
-      canRenderVoiceNotes: true,
-      canStartVoiceNotes: true,
-      showVoiceNotesControl: true,
-    });
-
-    expect(
-      deriveComposerVoiceState({
-        authStatus: "unauthenticated",
-        voiceTranscriptionAvailable: true,
-        isRecording: true,
-        isTranscribing: false,
-      }),
-    ).toEqual({
-      canRenderVoiceNotes: false,
-      canStartVoiceNotes: false,
-      showVoiceNotesControl: true,
-    });
   });
 });
 

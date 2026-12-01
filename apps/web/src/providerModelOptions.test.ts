@@ -18,6 +18,7 @@ import {
   shouldUseCollapsibleModelGroups,
   type ProviderModelOption,
 } from "./providerModelOptions";
+import { getAppModelOptions } from "./appSettings";
 
 describe("formatProviderModelOptionName", () => {
   it("shows runtime-advertised Grok models while retaining explicit custom models", () => {
@@ -114,6 +115,32 @@ describe("mergeDynamicModelOptions", () => {
       name: "qwen3:0.6b",
       processingLocality: "local",
     });
+  });
+
+  it("names the chat's current model the way the runtime does", () => {
+    // The composer adds the chat's current model as a static option named from its slug
+    // ("Claude Sonnet 5 5"); that placeholder must not hide the runtime's own name, or the
+    // same model reads differently depending on whether it is the chat's current one.
+    const hinted = getAppModelOptions("claudeAgent", [], "claude-sonnet-5-5");
+    const options = mergeDynamicModelOptions({
+      provider: "claudeAgent",
+      staticOptions: hinted,
+      dynamicModels: [
+        { slug: "claude-sonnet-5-5", name: "Sonnet 5.5" },
+        { slug: "claude-sonnet-5", name: "Sonnet 5" },
+      ],
+    });
+    const unhinted = mergeDynamicModelOptions({
+      provider: "claudeAgent",
+      staticOptions: getAppModelOptions("claudeAgent", [], "claude-sonnet-5"),
+      dynamicModels: [
+        { slug: "claude-sonnet-5-5", name: "Sonnet 5.5" },
+        { slug: "claude-sonnet-5", name: "Sonnet 5" },
+      ],
+    });
+    expect(options.find((option) => option.slug === "claude-sonnet-5-5")?.name).toBe("Sonnet 5.5");
+    expect(unhinted.find((option) => option.slug === "claude-sonnet-5-5")?.name).toBe("Sonnet 5.5");
+    expect(unhinted.find((option) => option.slug === "claude-sonnet-5")?.name).toBe("Sonnet 5");
   });
 
   it("preserves runtime descriptions without inventing them for custom models", () => {

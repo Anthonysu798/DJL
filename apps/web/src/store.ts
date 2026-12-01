@@ -7,7 +7,7 @@ import {
   EventId,
   MessageId,
   type OrchestrationEvent,
-  type ProviderKind,
+  ProviderKind,
   ThreadId,
   type OrchestrationReadModel,
   type OrchestrationShellSnapshot,
@@ -15,6 +15,7 @@ import {
   type OrchestrationSessionStatus,
   type TurnId,
 } from "@djl/contracts";
+import { Schema } from "effect";
 import { resolveThreadBranchRegressionGuard } from "@djl/shared/git";
 import { translateRendererCopy } from "./i18n";
 import {
@@ -2011,22 +2012,7 @@ function toLegacySessionStatus(
 }
 
 function toLegacyProvider(providerName: string | null): ProviderKind {
-  if (
-    providerName === "codex" ||
-    providerName === "claudeAgent" ||
-    providerName === "cursor" ||
-    providerName === "gemini" ||
-    providerName === "grok" ||
-    providerName === "droid" ||
-    providerName === "kilo" ||
-    providerName === "opencode" ||
-    providerName === "pi" ||
-    providerName === "djlCloud" ||
-    providerName === "localChat"
-  ) {
-    return providerName;
-  }
-  return "codex";
+  return Schema.is(ProviderKind)(providerName) ? providerName : "codex";
 }
 
 function attachmentPreviewRoutePath(attachmentId: string): string {

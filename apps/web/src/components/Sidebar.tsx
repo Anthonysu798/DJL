@@ -210,7 +210,8 @@ import {
 import { useHandleNewChat } from "../hooks/useHandleNewChat";
 import { useHandleNewStudioChat } from "../hooks/useHandleNewStudioChat";
 import { useHandleNewThread } from "../hooks/useHandleNewThread";
-import { useThreadHandoff } from "../hooks/useThreadHandoff";
+import { useStageProviderSwitch } from "../hooks/useStageProviderSwitch";
+import { useProviderStatusesForLocalConfig } from "../hooks/useProviderStatusesForLocalConfig";
 import { selectThreadTerminalState, useTerminalStateStore } from "../terminalStateStore";
 import { useProjectRunStore, type ProjectRunState } from "../projectRunStore";
 import {
@@ -335,9 +336,10 @@ import {
 } from "~/lib/disclosureMotion";
 import { getInitialBrowseQuery } from "~/lib/projectPaths";
 import {
-  canCreateThreadHandoff,
-  resolveAvailableHandoffTargetProviders,
+  canSwitchThreadProvider,
+  resolveProviderSwitchTargets,
   resolveThreadHandoffBadgeLabel,
+  resolveThreadProviderStack,
 } from "../lib/threadHandoff";
 import { isTerminalFocused } from "../lib/terminalFocus";
 import { useDiffRouteSearch } from "../hooks/useDiffRouteSearch";
@@ -694,7 +696,9 @@ function resolveThreadRowMetaChips(input: {
     });
   }
 
-  const handoffBadgeLabel = resolveThreadHandoffBadgeLabel(input.thread);
+  // In-place switches show in the stacked provider icon; the chip marks legacy handoff threads.
+  const handoffBadgeLabel =
+    input.thread.handoff?.mode === "in-place" ? null : resolveThreadHandoffBadgeLabel(input.thread);
   if (input.includeHandoffBadge && handoffBadgeLabel) {
     chips.push({
       id: "handoff",
@@ -1526,7 +1530,8 @@ export default function Sidebar() {
   const { handleNewThread } = useHandleNewThread();
   const { handleNewChat } = useHandleNewChat();
   const { handleNewStudioChat } = useHandleNewStudioChat();
-  const { createThreadHandoff } = useThreadHandoff();
+  const { stageProviderSwitch } = useStageProviderSwitch();
+  const providerStatuses = useProviderStatusesForLocalConfig();
   const routeThreadId = useParams({
     strict: false,
     select: (params) => (params.threadId ? ThreadId.makeUnsafe(params.threadId) : null),
@@ -3232,10 +3237,11 @@ export default function Sidebar() {
 
   const copyThreadIdToClipboard = useCopyThreadIdToClipboard();
   const copyPathToClipboard = useCopyPathToClipboard();
+  // "Continue with X" stages an in-place switch; the chat's next message performs it.
   const handoffThread = useCallback(
     async (thread: Thread, targetProvider: ProviderKind) => {
       try {
-        await createThreadHandoff(thread, targetProvider);
+        await stageProviderSwitch(thread, targetProvider);
       } catch (error) {
         toastManager.add({
           type: "error",
@@ -3245,7 +3251,7 @@ export default function Sidebar() {
         });
       }
     },
-    [createThreadHandoff, t],
+    [stageProviderSwitch, t],
   );
   const confirmAndDeleteThread = useCallback(
     async (threadId: ThreadId) => {
@@ -3710,14 +3716,22 @@ export default function Sidebar() {
         threadSummary?.hasPendingApprovals ?? derivePendingApprovals(thread.activities).length > 0;
       const hasPendingUserInput =
         threadSummary?.hasPendingUserInput ?? derivePendingUserInputs(thread.activities).length > 0;
-      const canHandoff = canCreateThreadHandoff({
+      const canHandoff = canSwitchThreadProvider({
         thread,
         hasPendingApprovals,
         hasPendingUserInput,
       });
       const threadStatus = threadSummary ? resolveThreadStatusForSidebar(threadSummary) : null;
       const handoffTargets = canHandoff
-        ? resolveAvailableHandoffTargetProviders(thread.modelSelection.provider)
+        ? resolveProviderSwitchTargets({
+            currentProvider: thread.modelSelection.provider,
+            providerOrder: appSettings.providerOrder,
+            // Work runs tools and Local chat has none, so a Work task never switches to Local.
+            hiddenProviders: studioProjectIdSet.has(thread.projectId)
+              ? [...appSettings.hiddenProviders, "localChat"]
+              : appSettings.hiddenProviders,
+            statuses: providerStatuses,
+          })
         : [];
       const handoffItems = handoffTargets.map((provider, index) => ({
         id: `handoff:${provider}`,
@@ -3888,6 +3902,8 @@ export default function Sidebar() {
       await confirmAndDeleteThread(threadId);
     },
     [
+      appSettings.hiddenProviders,
+      appSettings.providerOrder,
       confirmAndArchiveThread,
       confirmAndDeleteThread,
       copyPathToClipboard,
@@ -3895,6 +3911,7 @@ export default function Sidebar() {
       clearDismissedThreadStatus,
       clearThreadNotification,
       handoffThread,
+      providerStatuses,
       markThreadUnread,
       navigate,
       openRenameThreadDialog,
@@ -3902,6 +3919,7 @@ export default function Sidebar() {
       projectCwdById,
       resolveThreadStatusForSidebar,
       sidebarThreadSummaryById,
+      studioProjectIdSet,
       t,
       toggleThreadPinned,
     ],
@@ -5354,7 +5372,8 @@ export default function Sidebar() {
             <ThreadProviderIcon
               threadId={thread.id}
               provider={thread.modelSelection.provider}
-              sessionProvider={thread.session?.provider}
+              previousProvider={resolveThreadProviderStack(thread).previous}
+              ringClassName="ring-sidebar"
               isDraft={Boolean(draftThreadsByThreadId[thread.id])}
             />
             {threadEntryPoint === "terminal" ? (
@@ -5621,7 +5640,8 @@ export default function Sidebar() {
             <ThreadProviderIcon
               threadId={thread.id}
               provider={thread.modelSelection.provider}
-              sessionProvider={thread.session?.provider}
+              previousProvider={resolveThreadProviderStack(thread).previous}
+              ringClassName="ring-sidebar"
               isDraft={Boolean(draftThreadsByThreadId[thread.id])}
             />
             <div
@@ -6697,8 +6717,8 @@ export default function Sidebar() {
   // A chat route without a server thread is an unsent draft (New thread): it gets no tab until
   // its first message turns it into a real chat.
   const activeChatTabIsDraft = isOnChatTabRoute && !activeChatTabSummary;
-  const activeChatTabProvider = activeChatTabSummary?.latestUserMessageAt
-    ? (activeChatTabSummary.session?.provider ?? activeChatTabSummary.modelSelection.provider)
+  const activeChatTabProviders = activeChatTabSummary?.latestUserMessageAt
+    ? resolveThreadProviderStack(activeChatTabSummary)
     : null;
   const projectContextMenuHasOpenServer =
     projectContextMenuServer !== null && firstLocalServerUrl(projectContextMenuServer) !== null;
@@ -6727,7 +6747,8 @@ export default function Sidebar() {
                                 ? sidebarThreadSummaryById[routeActiveSidebarThreadId]?.title
                                 : undefined) ?? t("sidebar.actions.newChat", { ns: "shell" }))
             }
-            titleProvider={activeChatTabProvider}
+            titleProvider={activeChatTabProviders?.current ?? null}
+            titlePreviousProvider={activeChatTabProviders?.previous ?? null}
             titleIsDraft={activeChatTabIsDraft}
             newChatLabel={t("sidebar.actions.newThread", { ns: "shell" })}
             onNewChat={handlePrimaryNewThread}

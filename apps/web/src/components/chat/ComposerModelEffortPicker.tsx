@@ -38,6 +38,8 @@ type ComposerModelEffortPickerProps = {
   provider: ProviderKind;
   model: ModelSlug;
   lockedProvider: ProviderKind | null;
+  /** The provider a started chat runs on; the panel marks it as current. */
+  threadProvider?: ProviderKind | null;
   providers?: ReadonlyArray<ServerProviderStatus>;
   modelOptionsByProvider: Record<ProviderKind, ReadonlyArray<ProviderModelOption>>;
   loadingModelProviders?: Partial<Record<ProviderKind, boolean>>;
@@ -200,6 +202,7 @@ export const ComposerModelEffortPicker = memo(function ComposerModelEffortPicker
             provider={props.provider}
             model={props.model}
             lockedProvider={props.lockedProvider}
+            threadProvider={props.threadProvider ?? null}
             providers={props.providers}
             modelOptionsByProvider={props.modelOptionsByProvider}
             loadingModelProviders={props.loadingModelProviders}

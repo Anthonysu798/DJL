@@ -81,6 +81,7 @@ function serverSettings(overrides: Partial<ServerSettings["providers"]> = {}): S
       ...overrides,
     },
     skills: { disabled: [] },
+    dictation: { engine: "auto", whisperModel: "base", language: "auto" },
     cliAccounts: { accounts: [], active: {}, autoSwitch: true },
   };
 }

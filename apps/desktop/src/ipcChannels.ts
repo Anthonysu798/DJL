@@ -59,7 +59,6 @@ export const DESKTOP_IPC_CHANNELS = {
   zoomFactor: "desktop:zoom-factor",
   zoomFactorChanged: "desktop:zoom-factor-changed",
   wsUrl: "desktop:get-ws-url",
-  transcribeVoice: "desktop:server-transcribe-voice",
   computerPreviewFrame: "computerPreview.frame",
   // Renderer preview demand for the native frame tap: the helper captures only
   // while a main-window preview is subscribed.
@@ -150,4 +149,3 @@ export const BROWSER_ANNOTATION_GUEST_COMMAND_CHANNEL = "desktop:browser-annotat
 export const APPSNAP_IPC_CHANNELS = DESKTOP_IPC_CHANNELS.appSnap;
 export const BETA_IPC_CHANNELS = DESKTOP_IPC_CHANNELS.beta;
 export const DESKTOP_WS_URL_CHANNEL = DESKTOP_IPC_CHANNELS.wsUrl;
-export const SERVER_TRANSCRIBE_VOICE_CHANNEL = DESKTOP_IPC_CHANNELS.transcribeVoice;
