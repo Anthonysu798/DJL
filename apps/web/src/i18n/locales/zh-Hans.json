@@ -5435,7 +5435,7 @@
         "discard": "放弃",
         "saved": "已保存",
         "deleteTitle": "删除 {{name}}？",
-        "deleteBody": "它的聊天会被删除。它的文件夹会保留在 {{path}}，包括灵魂和记忆。",
+        "deleteBody": "它的聊天和例行任务会被删除。它的文件夹会保留在 {{path}}，包括灵魂和记忆。",
         "deleteConfirm": "删除机器人",
         "saveMemory": "保存记忆"
       },

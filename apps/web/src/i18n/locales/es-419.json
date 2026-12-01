@@ -5435,7 +5435,7 @@
         "discard": "Descartar",
         "saved": "Guardado",
         "deleteTitle": "¿Eliminar a {{name}}?",
-        "deleteBody": "Sus chats se eliminan. Su carpeta queda en {{path}}, con su alma y su memoria.",
+        "deleteBody": "Sus chats y rutinas se eliminan. Su carpeta queda en {{path}}, con su alma y su memoria.",
         "deleteConfirm": "Eliminar bot",
         "saveMemory": "Guardar memoria"
       },

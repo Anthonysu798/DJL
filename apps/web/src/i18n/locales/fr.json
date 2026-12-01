@@ -5435,7 +5435,7 @@
         "discard": "Annuler",
         "saved": "Enregistré",
         "deleteTitle": "Supprimer {{name}} ?",
-        "deleteBody": "Ses conversations sont supprimées. Son dossier reste dans {{path}}, avec son âme et sa mémoire.",
+        "deleteBody": "Ses conversations et ses routines sont supprimées. Son dossier reste dans {{path}}, avec son âme et sa mémoire.",
         "deleteConfirm": "Supprimer le bot",
         "saveMemory": "Enregistrer la mémoire"
       },

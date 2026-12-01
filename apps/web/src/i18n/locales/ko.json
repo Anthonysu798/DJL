@@ -5435,7 +5435,7 @@
         "discard": "취소",
         "saved": "저장됨",
         "deleteTitle": "{{name}}을(를) 삭제할까요?",
-        "deleteBody": "채팅은 삭제됩니다. 폴더는 소울과 메모리와 함께 {{path}}에 남습니다.",
+        "deleteBody": "채팅과 루틴은 삭제됩니다. 폴더는 소울과 메모리와 함께 {{path}}에 남습니다.",
         "deleteConfirm": "봇 삭제",
         "saveMemory": "메모리 저장"
       },

@@ -5435,7 +5435,7 @@
         "discard": "Discard",
         "saved": "Saved",
         "deleteTitle": "Delete {{name}}?",
-        "deleteBody": "Its chats are deleted. Its folder stays at {{path}}, with its soul and memory.",
+        "deleteBody": "Its chats and routines are deleted. Its folder stays at {{path}}, with its soul and memory.",
         "deleteConfirm": "Delete bot",
         "saveMemory": "Save memory"
       },

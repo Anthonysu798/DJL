@@ -5435,7 +5435,7 @@
         "discard": "捨棄",
         "saved": "已儲存",
         "deleteTitle": "刪除 {{name}}？",
-        "deleteBody": "它的聊天會被刪除。它的資料夾會保留在 {{path}}，包括靈魂和記憶。",
+        "deleteBody": "它的聊天和例行任務會被刪除。它的資料夾會保留在 {{path}}，包括靈魂和記憶。",
         "deleteConfirm": "刪除機器人",
         "saveMemory": "儲存記憶"
       },
