@@ -111,6 +111,19 @@ describe("BotService", () => {
     expect(bots).toHaveLength(1);
   });
 
+  it.skipIf(process.platform === "win32")(
+    "create makes the home its own git repository so chat checkpoints work",
+    async () => {
+      const bot = await run(
+        Effect.gen(function* () {
+          const service = yield* BotService;
+          return yield* service.create(valid);
+        }),
+      );
+      expect(fs.existsSync(join(bot.homePath, ".git"))).toBe(true);
+    },
+  );
+
   it("changing the soul rewrites files without touching the project", async () => {
     const { home, agents } = await run(
       Effect.gen(function* () {

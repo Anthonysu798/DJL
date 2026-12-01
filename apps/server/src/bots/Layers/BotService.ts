@@ -13,6 +13,7 @@ import {
   ProjectId,
 } from "@djl/contracts";
 import { Effect, Layer, Option } from "effect";
+import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { lookup as dnsLookup } from "node:dns/promises";
 import { isIP } from "node:net";
@@ -62,6 +63,15 @@ async function readBodyCapped(response: Response, maxBytes: number): Promise<str
 }
 
 const newId = () => randomUUID().replaceAll("-", "");
+
+/** Its own git repository gives the bot's chats checkpoints, as group folders have; a missing git is not fatal. */
+const gitInit = (folder: string) =>
+  Effect.promise(
+    () =>
+      new Promise<void>((resolve) => {
+        execFile("git", ["init", "-q"], { cwd: folder, timeout: 10_000 }, () => resolve());
+      }),
+  );
 const io = (message: string) => (cause: unknown) =>
   new BotServiceError({ reason: "io", message, cause });
 
@@ -149,6 +159,7 @@ export const makeBotServiceLive = (
             updatedAt: now,
           };
           yield* writeHome(bot, input.soul);
+          yield* gitInit(bot.homePath);
           yield* dispatch(
             {
               type: "project.create",
