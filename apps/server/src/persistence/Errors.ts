@@ -128,3 +128,4 @@ export type AuthSessionRepositoryError = PersistenceSqlError | PersistenceDecode
 export type AutomationRepositoryError = PersistenceSqlError | PersistenceDecodeError;
 
 export type ServerRepositoryError = PersistenceSqlError | PersistenceDecodeError;
+export type BotRepositoryError = PersistenceSqlError | PersistenceDecodeError;
