@@ -1,10 +1,13 @@
-import { type ModelSelection } from "@djl/contracts";
+import { type ModelSelection, type ProviderKind, type ServerProviderStatus } from "@djl/contracts";
 import { describe, expect, it } from "vitest";
 import {
   buildThreadHandoffImportedMessages,
+  canSwitchThreadProvider,
   resolveAvailableHandoffTargetProviders,
-  resolveThreadHandoffTitle,
+  resolveProviderSwitchTargets,
+  resolveThreadHandoffBadgeLabel,
   resolveThreadHandoffModelSelection,
+  resolveThreadProviderStack,
 } from "./threadHandoff";
 
 describe("threadHandoff", () => {
@@ -144,10 +147,84 @@ describe("threadHandoff", () => {
     ]);
   });
 
-  it("preserves the source thread title for the created handoff thread", () => {
-    expect(resolveThreadHandoffTitle({ title: "General Greeting" })).toBe("General Greeting");
-    expect(resolveThreadHandoffTitle({ title: "  Debug   Grok handoff  " })).toBe(
-      "Debug Grok handoff",
+  it("offers the composer's signed-in providers, in order, except the current one", () => {
+    const status = (provider: ProviderKind, available = true) =>
+      ({ provider, available, authStatus: "authenticated" }) as unknown as ServerProviderStatus;
+    expect(
+      resolveProviderSwitchTargets({
+        currentProvider: "codex",
+        providerOrder: ["cursor", "claudeAgent", "codex", "opencode"],
+        statuses: [
+          status("codex"),
+          status("claudeAgent"),
+          status("cursor"),
+          status("opencode", false),
+          // Not a composer provider: never offered even when installed.
+          status("droid"),
+        ],
+      }),
+    ).toEqual(["cursor", "claudeAgent"]);
+    expect(
+      resolveProviderSwitchTargets({
+        currentProvider: "codex",
+        providerOrder: [],
+        hiddenProviders: ["cursor"],
+        statuses: [status("claudeAgent"), status("cursor")],
+      }),
+    ).toEqual(["claudeAgent"]);
+  });
+
+  it("allows a switch only for an idle chat with a conversation", () => {
+    const thread = {
+      modelSelection: { provider: "codex", model: "gpt-5.5" },
+      session: null,
+      messages: [
+        {
+          id: "message-1" as never,
+          role: "user" as const,
+          text: "hi",
+          createdAt: "2026-12-01T00:00:00.000Z",
+          streaming: false,
+        },
+      ],
+    } satisfies Parameters<typeof canSwitchThreadProvider>[0]["thread"];
+    expect(canSwitchThreadProvider({ thread })).toBe(true);
+    expect(canSwitchThreadProvider({ thread, isBusy: true })).toBe(false);
+    expect(canSwitchThreadProvider({ thread, hasPendingApprovals: true })).toBe(false);
+    expect(canSwitchThreadProvider({ thread: { ...thread, messages: [] } })).toBe(false);
+    expect(
+      canSwitchThreadProvider({
+        thread: { ...thread, modelSelection: { provider: "group", model: "group" } },
+      }),
+    ).toBe(false);
+    expect(
+      canSwitchThreadProvider({ thread: { ...thread, parentThreadId: "parent" as never } }),
+    ).toBe(false);
+  });
+
+  it("stacks the previous provider only after an in-place switch", () => {
+    const handoff = {
+      sourceThreadId: "thread" as never,
+      sourceProvider: "codex" as const,
+      importedAt: "2026-12-01T00:00:00.000Z",
+      bootstrapStatus: "completed" as const,
+      mode: "in-place" as const,
+    };
+    const modelSelection = { provider: "claudeAgent" as const, model: "claude-opus-4-6" };
+    expect(resolveThreadProviderStack({ modelSelection, handoff })).toEqual({
+      current: "claudeAgent",
+      previous: "codex",
+    });
+    expect(
+      resolveThreadProviderStack({ modelSelection, handoff: { ...handoff, mode: "new-thread" } }),
+    ).toEqual({ current: "claudeAgent", previous: null });
+    expect(resolveThreadProviderStack({ modelSelection, handoff: null })).toEqual({
+      current: "claudeAgent",
+      previous: null,
+    });
+    expect(resolveThreadHandoffBadgeLabel({ handoff })).toBe("Switched from Codex");
+    expect(resolveThreadHandoffBadgeLabel({ handoff: { ...handoff, mode: "new-thread" } })).toBe(
+      "Handoff from Codex",
     );
   });
 

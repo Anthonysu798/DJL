@@ -97,7 +97,6 @@
     },
     "commandMenu": {
       "browseFolders": "瀏覽資料夾",
-      "continueTask": "請從上一個智慧體停下的地方繼續完成此任務。",
       "continueWithContext": "保留上下文繼續",
       "files": "文件",
       "fork": {
@@ -123,9 +122,6 @@
         "subagents": "子代理",
         "suggestedSkills": "適用於 {{provider}}"
       },
-      "handoffReady": "智慧體已就緒",
-      "handoffReadyDescription": "對話、筆記和草稿已保留。傳送下一條指令即可繼續。",
-      "handoffWait": "請先完成目前回合，再進行交接",
       "loadingCommands": "正在裝入命令...",
       "loadingSkills": "正在裝入技能...",
       "mcpServerDescription": "{{plugin}} MCP 伺服器",
@@ -582,7 +578,7 @@
     },
     "handoff": {
       "actionCreate": "建立交接執行緒",
-      "actionExisting": "手脫線"
+      "actionExisting": "切換智慧體繼續"
     },
     "header": {
       "changeThread": "更換執行緒",
@@ -594,7 +590,7 @@
       "expandChat": "展開此聊天",
       "gitRepositoryRequired": "需要 Git 儲存器",
       "handoff": "移交",
-      "handoffTo": "移交給 {{provider}}",
+      "handoffTo": "改用 {{provider}} 繼續",
       "history": "聊天記錄",
       "new": "新增",
       "newChat": "新增聊天",
@@ -1920,6 +1916,15 @@
       "switched": "已切換到 {{to}}：{{from}} 已達用量上限。",
       "resets": "將於 {{time}} 重置。",
       "mainAccount": "主帳號"
+    },
+    "providerHandoff": {
+      "divider": "上下文交接",
+      "ariaLabel": "上下文已從 {{from}} 交接給 {{to}}",
+      "pending": "傳送下一則訊息時將交接對話",
+      "keep": "保留 {{provider}}",
+      "busy": "請先完成目前回合，再切換智慧體",
+      "tooLong": "請縮短這則訊息，為下一個智慧體留出容納先前對話的空間",
+      "currentTab": "{{provider}}（目前對話）"
     }
   },
   "common": {
@@ -5170,7 +5175,7 @@
         "copyPath": "複製路徑",
         "copyThreadId": "複製線程 ID",
         "deleteCount": "刪除 ({{count}})",
-        "handoffTo": "移交給{{provider}}",
+        "handoffTo": "改用 {{provider}} 繼續",
         "markUnread": "標記為未讀",
         "markUnreadCount": "標記為未讀 ({{count}})",
         "openPathInTerminal": "在終端機中打開路徑",
