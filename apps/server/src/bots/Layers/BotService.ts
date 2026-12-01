@@ -1,0 +1,305 @@
+// FILE: BotService.ts
+// Purpose: Creates, updates, deletes, exports and previews imports of DJL Bots. Each bot owns a
+//          hidden "bot" project whose folder is the bot's home, so its chats are ordinary threads.
+// Layer: Server bots service implementation
+
+import {
+  type Bot,
+  BOT_PACKAGE_MAX_BYTES,
+  BotId,
+  type BotImportPreviewResult,
+  CommandId,
+  type OrchestrationCommand,
+  ProjectId,
+} from "@djl/contracts";
+import { Effect, Layer, Option } from "effect";
+import { randomUUID } from "node:crypto";
+
+import { ServerConfig } from "../../config";
+import { OrchestrationEngineService } from "../../orchestration/Services/OrchestrationEngine";
+import { BotRepository } from "../../persistence/Services/BotRepository.ts";
+import { botHomePath, readBotHome, writeBotHome, writeBotMemory } from "../botHome";
+import {
+  botPackageFileName,
+  findSecretLikeStrings,
+  parseBotPackage,
+  serializeBotPackage,
+  toRawGitHubUrl,
+} from "../botPackage";
+import { BotService, BotServiceError, type BotServiceShape } from "../Services/BotService";
+
+type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
+
+const newId = () => randomUUID().replaceAll("-", "");
+const io = (message: string) => (cause: unknown) =>
+  new BotServiceError({ reason: "io", message, cause });
+
+const fetchFailed = (detail: string): BotImportPreviewResult => ({
+  ok: false,
+  reason: "fetch-failed",
+  detail,
+});
+
+export const makeBotServiceLive = (options: { readonly fetch?: FetchLike } = {}) =>
+  Layer.effect(
+    BotService,
+    Effect.gen(function* () {
+      const repository = yield* BotRepository;
+      const engine = yield* OrchestrationEngineService;
+      const config = yield* ServerConfig;
+      const fetchText = options.fetch ?? ((url, init) => fetch(url, init));
+
+      const dispatch = (command: OrchestrationCommand, message: string) =>
+        engine.dispatch(command).pipe(
+          Effect.mapError((cause) => new BotServiceError({ reason: "dispatch", message, cause })),
+          Effect.asVoid,
+        );
+
+      const load = (botId: BotId) =>
+        repository.get(botId).pipe(
+          Effect.mapError(io("Failed to read the bot")),
+          Effect.flatMap(
+            Option.match({
+              onNone: () =>
+                Effect.fail(new BotServiceError({ reason: "not-found", message: "No such bot" })),
+              onSome: Effect.succeed,
+            }),
+          ),
+        );
+
+      const writeHome = (bot: Bot, soul: string) =>
+        Effect.tryPromise({
+          try: () =>
+            writeBotHome(bot.homePath, {
+              name: bot.name,
+              description: bot.description,
+              soul,
+              skills: bot.skills,
+            }),
+          catch: io("Failed to write the bot's folder"),
+        });
+
+      const readHomeFiles = (bot: Bot) =>
+        Effect.tryPromise({
+          try: () => readBotHome(bot.homePath),
+          catch: io("Failed to read the bot's folder"),
+        });
+
+      const save = (bot: Bot) =>
+        repository.upsert(bot).pipe(Effect.mapError(io("Failed to save the bot")));
+
+      const list: BotServiceShape["list"] = () =>
+        repository.list().pipe(
+          Effect.mapError(io("Failed to list bots")),
+          Effect.map((bots) => ({ bots: [...bots] })),
+        );
+
+      const create: BotServiceShape["create"] = (input) =>
+        Effect.gen(function* () {
+          const id = BotId.makeUnsafe(newId());
+          const now = new Date().toISOString();
+          const bot: Bot = {
+            id,
+            projectId: ProjectId.makeUnsafe(newId()),
+            homePath: botHomePath(config.stateDir, id),
+            name: input.name,
+            description: input.description,
+            avatar: input.avatar,
+            modelSelection: input.modelSelection,
+            computerUse: input.computerUse,
+            skills: input.skills,
+            starters: input.starters,
+            presetId: input.presetId ?? null,
+            importedFrom: input.importedFrom ?? null,
+            createdAt: now,
+            updatedAt: now,
+          };
+          yield* writeHome(bot, input.soul);
+          yield* dispatch(
+            {
+              type: "project.create",
+              commandId: CommandId.makeUnsafe(`bot:${id}:project`),
+              projectId: bot.projectId,
+              kind: "bot",
+              title: bot.name,
+              workspaceRoot: bot.homePath,
+              createWorkspaceRootIfMissing: false,
+              defaultModelSelection: bot.modelSelection,
+              isPinned: false,
+              createdAt: now,
+            },
+            "Failed to create the bot's project",
+          );
+          yield* save(bot);
+          return bot;
+        });
+
+      const update: BotServiceShape["update"] = (input) =>
+        Effect.gen(function* () {
+          const current = yield* load(input.botId);
+          const next: Bot = {
+            ...current,
+            name: input.name ?? current.name,
+            description: input.description ?? current.description,
+            avatar: input.avatar ?? current.avatar,
+            modelSelection: input.modelSelection ?? current.modelSelection,
+            computerUse: input.computerUse ?? current.computerUse,
+            skills: input.skills ?? current.skills,
+            starters: input.starters ?? current.starters,
+            updatedAt: new Date().toISOString(),
+          };
+          const soul = input.soul ?? (yield* readHomeFiles(current)).soul;
+          yield* writeHome(next, soul);
+          const nameChanged = next.name !== current.name;
+          const modelChanged =
+            JSON.stringify(next.modelSelection) !== JSON.stringify(current.modelSelection);
+          if (nameChanged || modelChanged) {
+            yield* dispatch(
+              {
+                type: "project.meta.update",
+                commandId: CommandId.makeUnsafe(`bot:${next.id}:meta:${newId()}`),
+                projectId: next.projectId,
+                ...(nameChanged ? { title: next.name } : {}),
+                ...(modelChanged ? { defaultModelSelection: next.modelSelection } : {}),
+                createWorkspaceRootIfMissing: false,
+              },
+              "Failed to update the bot's project",
+            );
+          }
+          yield* save(next);
+          return next;
+        });
+
+      const remove: BotServiceShape["delete"] = ({ botId }) =>
+        Effect.gen(function* () {
+          const bot = yield* load(botId);
+          const readModel = yield* engine.getReadModel();
+          const threads = readModel.threads.filter(
+            (thread) => thread.projectId === bot.projectId && thread.deletedAt === null,
+          );
+          for (const thread of threads) {
+            yield* dispatch(
+              {
+                type: "thread.delete",
+                commandId: CommandId.makeUnsafe(`bot:${botId}:thread-delete:${thread.id}`),
+                threadId: thread.id,
+              },
+              "Failed to delete the bot's chat",
+            );
+          }
+          yield* dispatch(
+            {
+              type: "project.delete",
+              commandId: CommandId.makeUnsafe(`bot:${botId}:project-delete`),
+              projectId: bot.projectId,
+            },
+            "Failed to delete the bot's project",
+          );
+          yield* repository.remove(botId).pipe(Effect.mapError(io("Failed to delete the bot")));
+          return { botId, homePath: bot.homePath };
+        });
+
+      const readHome: BotServiceShape["readHome"] = ({ botId }) =>
+        Effect.gen(function* () {
+          const bot = yield* load(botId);
+          const files = yield* readHomeFiles(bot);
+          return { botId, homePath: bot.homePath, ...files };
+        });
+
+      const writeMemory: BotServiceShape["writeMemory"] = ({ botId, memory }) =>
+        Effect.gen(function* () {
+          const bot = yield* load(botId);
+          yield* Effect.tryPromise({
+            try: () => writeBotMemory(bot.homePath, memory),
+            catch: io("Failed to save the bot's memory"),
+          });
+          return yield* readHome({ botId });
+        });
+
+      const exportBot: BotServiceShape["exportBot"] = ({ botId }) =>
+        Effect.gen(function* () {
+          const bot = yield* load(botId);
+          const { soul } = yield* readHomeFiles(bot);
+          const text = serializeBotPackage({
+            name: bot.name,
+            description: bot.description,
+            avatar: { emoji: bot.avatar.emoji, color: bot.avatar.color },
+            soul,
+            modelSelection: bot.modelSelection,
+            computerUse: bot.computerUse,
+            skillNames: bot.skills.map((skill) => skill.name),
+            starters: bot.starters,
+          });
+          return {
+            fileName: botPackageFileName(bot.name),
+            text,
+            secretFindings: findSecretLikeStrings(text),
+          };
+        });
+
+      const download = (rawUrl: string) =>
+        Effect.promise(async (): Promise<{ text: string } | BotImportPreviewResult> => {
+          let url: URL;
+          try {
+            url = new URL(toRawGitHubUrl(rawUrl));
+          } catch {
+            return fetchFailed("Not a link");
+          }
+          if (url.protocol !== "https:") return fetchFailed("Only https links can be opened");
+          try {
+            const response = await fetchText(url.toString(), {
+              redirect: "error",
+              signal: AbortSignal.timeout(10_000),
+            });
+            if (!response.ok) return fetchFailed(`The link answered ${response.status}`);
+            const declared = Number(response.headers.get("content-length") ?? "0");
+            if (declared > BOT_PACKAGE_MAX_BYTES) {
+              return { ok: false, reason: "too-large", detail: `${declared} bytes` };
+            }
+            const text = await response.text();
+            if (new TextEncoder().encode(text).length > BOT_PACKAGE_MAX_BYTES) {
+              return { ok: false, reason: "too-large", detail: `${text.length} characters` };
+            }
+            return { text };
+          } catch (error) {
+            return fetchFailed(String(error));
+          }
+        });
+
+      const previewImport: BotServiceShape["previewImport"] = (source) =>
+        Effect.gen(function* () {
+          let text: string;
+          let label: string;
+          if (source.kind === "text") {
+            text = source.text;
+            label = "pasted text";
+          } else {
+            const downloaded = yield* download(source.url);
+            if (!("text" in downloaded)) return downloaded;
+            text = downloaded.text;
+            label = source.url;
+          }
+          const parsed = parseBotPackage(text);
+          if (!parsed.ok) return parsed;
+          return {
+            ok: true as const,
+            package: parsed.package,
+            ignoredKeys: parsed.ignoredKeys,
+            source: label,
+          };
+        });
+
+      return {
+        list,
+        create,
+        update,
+        delete: remove,
+        readHome,
+        writeMemory,
+        exportBot,
+        previewImport,
+      } satisfies BotServiceShape;
+    }),
+  );
+
+export const BotServiceLive = makeBotServiceLive();

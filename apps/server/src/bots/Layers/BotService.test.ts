@@ -1,0 +1,269 @@
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import {
+  type BotCreateInput,
+  BotId,
+  type OrchestrationCommand,
+  ProjectId,
+  ThreadId,
+} from "@djl/contracts";
+import { Effect, Layer } from "effect";
+import * as fs from "node:fs";
+import * as os from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { ServerConfig } from "../../config";
+import { OrchestrationEngineService } from "../../orchestration/Services/OrchestrationEngine";
+import { BotRepositoryLive } from "../../persistence/Layers/BotRepository.ts";
+import { SqlitePersistenceMemory } from "../../persistence/Layers/Sqlite.ts";
+import { runMigrations } from "../../persistence/Migrations.ts";
+import { BotService } from "../Services/BotService";
+import { makeBotServiceLive } from "./BotService";
+
+const dispatched: OrchestrationCommand[] = [];
+let readModelThreads: Array<{ id: ThreadId; projectId: ProjectId; deletedAt: string | null }> = [];
+let baseDir: string;
+const fetchCalls: Array<{ url: string; init: RequestInit }> = [];
+let fetchBody = "";
+
+beforeEach(() => {
+  baseDir = fs.mkdtempSync(join(os.tmpdir(), "djl-bot-service-"));
+});
+
+afterEach(() => {
+  dispatched.length = 0;
+  readModelThreads = [];
+  fetchCalls.length = 0;
+  fs.rmSync(baseDir, { recursive: true, force: true });
+});
+
+const fakeEngine = {
+  dispatch: (command: OrchestrationCommand) =>
+    Effect.sync(() => {
+      dispatched.push(command);
+      return { sequence: dispatched.length };
+    }),
+  getReadModel: () => Effect.sync(() => ({ threads: readModelThreads, projects: [] })),
+} as unknown as typeof OrchestrationEngineService.Service;
+
+const fakeFetch = async (url: string, init: RequestInit) => {
+  fetchCalls.push({ url, init });
+  return new Response(fetchBody);
+};
+
+const makeLayer = () =>
+  makeBotServiceLive({ fetch: fakeFetch }).pipe(
+    Layer.provideMerge(BotRepositoryLive),
+    Layer.provideMerge(Layer.succeed(OrchestrationEngineService, fakeEngine)),
+    Layer.provideMerge(SqlitePersistenceMemory),
+    Layer.provide(ServerConfig.layerTest(process.cwd(), baseDir)),
+    Layer.provide(NodeServices.layer),
+  );
+
+const run = <A>(effect: Effect.Effect<A, unknown, BotService>) =>
+  Effect.gen(function* () {
+    yield* runMigrations();
+    return yield* effect;
+  }).pipe(Effect.provide(makeLayer()), Effect.scoped, Effect.runPromise);
+
+const valid: BotCreateInput = {
+  name: "Scout",
+  description: "Finds and checks facts, with sources.",
+  avatar: { emoji: "🔭", color: "#2563EB", image: null },
+  soul: "## What I do\nResearch.",
+  modelSelection: { provider: "codex", model: "gpt-5.5" },
+  computerUse: false,
+  skills: [],
+  starters: ["What changed in AI this week?"],
+};
+
+const claudeHigh = {
+  provider: "claudeAgent" as const,
+  model: "claude-opus-5-5",
+  options: { effort: "high" as const },
+};
+
+describe("BotService", () => {
+  it("create writes the home and a bot project", async () => {
+    const { bot, bots } = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        const bot = yield* service.create(valid);
+        return { bot, bots: (yield* service.list()).bots };
+      }),
+    );
+    expect(dispatched[0]).toMatchObject({
+      type: "project.create",
+      kind: "bot",
+      projectId: bot.projectId,
+      workspaceRoot: bot.homePath,
+      defaultModelSelection: valid.modelSelection,
+    });
+    expect(bot.homePath.endsWith(join("bots", bot.id))).toBe(true);
+    expect(fs.existsSync(join(bot.homePath, "AGENTS.md"))).toBe(true);
+    expect(bots).toHaveLength(1);
+  });
+
+  it("changing the soul rewrites files without touching the project", async () => {
+    const { home, agents } = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        const bot = yield* service.create(valid);
+        yield* service.update({ botId: bot.id, soul: "New soul" });
+        const home = yield* service.readHome({ botId: bot.id });
+        return { home, agents: fs.readFileSync(join(bot.homePath, "AGENTS.md"), "utf8") };
+      }),
+    );
+    expect(home.soul).toBe("New soul");
+    expect(agents).toContain("New soul");
+    expect(dispatched.map((command) => command.type)).toEqual(["project.create"]);
+  });
+
+  it("changing the AI updates the project default", async () => {
+    const updated = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        const bot = yield* service.create(valid);
+        return yield* service.update({ botId: bot.id, modelSelection: claudeHigh });
+      }),
+    );
+    const updates = dispatched.filter((command) => command.type === "project.meta.update");
+    expect(updates).toHaveLength(1);
+    expect(updates[0]).toMatchObject({ defaultModelSelection: claudeHigh });
+    expect(updated.modelSelection).toEqual(claudeHigh);
+  });
+
+  it("delete removes every chat, then the project, and keeps the folder", async () => {
+    const { bot, bots } = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        const bot = yield* service.create(valid);
+        readModelThreads = [
+          { id: ThreadId.makeUnsafe("t1"), projectId: bot.projectId, deletedAt: null },
+          { id: ThreadId.makeUnsafe("t2"), projectId: bot.projectId, deletedAt: null },
+          {
+            id: ThreadId.makeUnsafe("t3"),
+            projectId: ProjectId.makeUnsafe("other"),
+            deletedAt: null,
+          },
+          {
+            id: ThreadId.makeUnsafe("t4"),
+            projectId: bot.projectId,
+            deletedAt: "2026-11-30T00:00:00.000Z",
+          },
+        ];
+        yield* service.delete({ botId: bot.id });
+        return { bot, bots: (yield* service.list()).bots };
+      }),
+    );
+    expect(dispatched.slice(1).map((command) => command.type)).toEqual([
+      "thread.delete",
+      "thread.delete",
+      "project.delete",
+    ]);
+    expect(bots).toEqual([]);
+    expect(fs.existsSync(join(bot.homePath, "SOUL.md"))).toBe(true);
+  });
+
+  it("unknown bot fails with not-found", async () => {
+    const error = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        return yield* Effect.flip(service.readHome({ botId: BotId.makeUnsafe("missing") }));
+      }),
+    );
+    expect(error.reason).toBe("not-found");
+  });
+
+  it("writeMemory then readHome returns it", async () => {
+    const home = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        const bot = yield* service.create(valid);
+        yield* service.writeMemory({ botId: bot.id, memory: "2026-11-30: likes tea\n" });
+        return yield* service.readHome({ botId: bot.id });
+      }),
+    );
+    expect(home.memory).toBe("2026-11-30: likes tea\n");
+  });
+
+  it("export flags a key in the soul", async () => {
+    const exported = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        const bot = yield* service.create({
+          ...valid,
+          avatar: { ...valid.avatar, image: "data:image/jpeg;base64,AAAA" },
+          soul: "x\nsk-ant-api03-AAAAAAAAAAAAAAAAAAAAAAAA",
+        });
+        return yield* service.exportBot({ botId: bot.id });
+      }),
+    );
+    expect(exported.fileName).toBe("scout.djlbot.md");
+    expect(exported.secretFindings).toHaveLength(1);
+    expect(exported.text).not.toContain("data:image");
+  });
+
+  it("previewImport from text", async () => {
+    const result = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        const bot = yield* service.create(valid);
+        const { text } = yield* service.exportBot({ botId: bot.id });
+        return yield* service.previewImport({ kind: "text", text });
+      }),
+    );
+    expect(result.ok && result.package.name).toBe("Scout");
+    expect(result.ok && result.source).toBe("pasted text");
+  });
+
+  it("previewImport from a GitHub link uses the raw URL", async () => {
+    const result = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        const bot = yield* service.create(valid);
+        fetchBody = (yield* service.exportBot({ botId: bot.id })).text;
+        return yield* service.previewImport({
+          kind: "url",
+          url: "https://github.com/acme/bots/blob/main/scout.djlbot.md",
+        });
+      }),
+    );
+    expect(fetchCalls).toHaveLength(1);
+    expect(fetchCalls[0]?.url).toBe(
+      "https://raw.githubusercontent.com/acme/bots/main/scout.djlbot.md",
+    );
+    expect(fetchCalls[0]?.init.redirect).toBe("error");
+    expect(result.ok).toBe(true);
+  });
+
+  it("previewImport refuses http and oversized bodies", async () => {
+    const [insecure, large] = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        const insecure = yield* service.previewImport({ kind: "url", url: "http://x" });
+        fetchBody = "a".repeat(300_000);
+        const large = yield* service.previewImport({
+          kind: "url",
+          url: "https://example.com/a.md",
+        });
+        return [insecure, large] as const;
+      }),
+    );
+    expect(insecure).toMatchObject({ ok: false, reason: "fetch-failed" });
+    expect(large).toMatchObject({ ok: false, reason: "too-large" });
+  });
+
+  it("previewImport reports a newer file", async () => {
+    const result = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        return yield* service.previewImport({
+          kind: "text",
+          text: "---\ndjl-bot: 2\nname: Scout\n---\nsoul\n",
+        });
+      }),
+    );
+    expect(result).toMatchObject({ ok: false, reason: "newer-version" });
+  });
+});

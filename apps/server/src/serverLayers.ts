@@ -55,6 +55,8 @@ import { MemoryReactorLive } from "./orchestration/Layers/MemoryReactor";
 import { AccountFailoverReactorLive } from "./orchestration/Layers/AccountFailoverReactor";
 import { AiDetectorServiceLive } from "./aiDetector/Layers/AiDetectorService";
 import { GroupServiceLive } from "./groups/Layers/GroupService";
+import { BotServiceLive } from "./bots/Layers/BotService";
+import { BotRepositoryLive } from "./persistence/Layers/BotRepository.ts";
 import { GroupRepositoryLive } from "./persistence/Layers/GroupRepository";
 import { ComputerActivityGenerationLive } from "./work/Layers/ComputerActivityGeneration";
 
@@ -183,6 +185,11 @@ export function makeServerRuntimeServicesLayer() {
     Layer.provideMerge(ServerSettingsLive),
   );
 
+  const botServiceLayer = BotServiceLive.pipe(
+    Layer.provideMerge(BotRepositoryLive),
+    Layer.provideMerge(OrchestrationLayerLive),
+  );
+
   return Layer.mergeAll(
     ComputerServiceLive,
     WsConnectionSessionsLive,
@@ -191,6 +198,7 @@ export function makeServerRuntimeServicesLayer() {
     automationServiceLayer,
     serverRegistryLayer,
     groupServiceLayer,
+    botServiceLayer,
     serverCommandLayer,
     automationSchedulerLayer,
     automationRunReactorLayer,

@@ -69,6 +69,7 @@ import { AutomationService } from "./automation/Services/AutomationService";
 import { ServerCommandService } from "./servers/Services/ServerCommandService";
 import { ServerService } from "./servers/Services/ServerService";
 import { GroupService } from "./groups/Services/GroupService";
+import { BotService } from "./bots/Services/BotService";
 import { authErrorResponse, makeEffectAuthRequest } from "./auth/http";
 import { isLegacyTokenAuthorized } from "./http";
 import { ServerAuth } from "./auth/Services/ServerAuth";
@@ -402,6 +403,7 @@ export const makeWsRpcLayer = () =>
       const serverService = yield* ServerService;
       const serverCommandService = yield* ServerCommandService;
       const groupService = yield* GroupService;
+      const botService = yield* BotService;
       // Desktop-started git actions fan out here so remote observers (the
       // phone bridge) can follow progress that used to reach only the caller.
       const gitActionProgressPubSub = yield* PubSub.unbounded<GitActionProgressEvent>();
@@ -2331,23 +2333,21 @@ export const makeWsRpcLayer = () =>
             ),
             serverCommandService.streamEvents,
           ).pipe(Stream.mapError((cause) => toWsRpcError(cause, "Server event stream failed"))),
-        // Temporary until BotService lands (plan Task 5).
-        [WS_METHODS.botsList]: () =>
-          Effect.fail(new WsRpcError({ message: "Bots are not available yet" })),
-        [WS_METHODS.botsCreate]: () =>
-          Effect.fail(new WsRpcError({ message: "Bots are not available yet" })),
-        [WS_METHODS.botsUpdate]: () =>
-          Effect.fail(new WsRpcError({ message: "Bots are not available yet" })),
-        [WS_METHODS.botsDelete]: () =>
-          Effect.fail(new WsRpcError({ message: "Bots are not available yet" })),
-        [WS_METHODS.botsReadHome]: () =>
-          Effect.fail(new WsRpcError({ message: "Bots are not available yet" })),
-        [WS_METHODS.botsWriteMemory]: () =>
-          Effect.fail(new WsRpcError({ message: "Bots are not available yet" })),
-        [WS_METHODS.botsExport]: () =>
-          Effect.fail(new WsRpcError({ message: "Bots are not available yet" })),
-        [WS_METHODS.botsPreviewImport]: () =>
-          Effect.fail(new WsRpcError({ message: "Bots are not available yet" })),
+        [WS_METHODS.botsList]: () => rpcEffect(botService.list(), "Failed to list bots"),
+        [WS_METHODS.botsCreate]: (input) =>
+          rpcEffect(botService.create(input), "Failed to create bot"),
+        [WS_METHODS.botsUpdate]: (input) =>
+          rpcEffect(botService.update(input), "Failed to update bot"),
+        [WS_METHODS.botsDelete]: (input) =>
+          rpcEffect(botService.delete(input), "Failed to delete bot"),
+        [WS_METHODS.botsReadHome]: (input) =>
+          rpcEffect(botService.readHome(input), "Failed to read bot"),
+        [WS_METHODS.botsWriteMemory]: (input) =>
+          rpcEffect(botService.writeMemory(input), "Failed to save bot memory"),
+        [WS_METHODS.botsExport]: (input) =>
+          rpcEffect(botService.exportBot(input), "Failed to share bot"),
+        [WS_METHODS.botsPreviewImport]: ({ source }) =>
+          rpcEffect(botService.previewImport(source), "Failed to read bot file"),
         [WS_METHODS.groupsList]: () =>
           rpcEffect(
             Effect.all({
