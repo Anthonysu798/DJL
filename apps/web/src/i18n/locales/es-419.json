@@ -3027,7 +3027,7 @@
           "hint": "Funciona desde cualquier lugar a través del servidor de relay de DJL. Los chats tienen cifrado de extremo a extremo."
         },
         "lan": {
-          "label": "LAN",
+          "label": "Red local (LAN)",
           "hint": "El teléfono debe estar en esta red Wi-Fi o conectado mediante Tailscale. No necesitas una cuenta."
         }
       },

@@ -3027,7 +3027,7 @@
           "hint": "Fonctionne de n'importe où via le serveur relais de DJL. Les discussions sont chiffrées de bout en bout."
         },
         "lan": {
-          "label": "LAN",
+          "label": "Réseau local (LAN)",
           "hint": "Le téléphone doit être sur ce Wi-Fi ou connecté via Tailscale. Aucun compte requis."
         }
       },

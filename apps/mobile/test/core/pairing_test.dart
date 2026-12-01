@@ -89,7 +89,7 @@ void main() {
       'ws://100.63.0.1/relay',
       'ws://localhost/relay',
       'http://192.168.2.29/relay',
-      'ws://user:pass@192.168.2.29/relay',
+      'ws://user:pass@my-mac.local/relay',
       'ws://192.168.2.29/relay?x=1',
     ]) {
       expect(() => validateRelay(relay), throwsFormatException, reason: relay);
