@@ -458,6 +458,10 @@
           "action": "Vuelve a enviar tu mensaje. Si sigue pasando, prueba otro modelo de IA.",
           "title": "Esta respuesta se detuvo"
         },
+        "git": {
+          "action": "Git informó un problema con este proyecto. Los detalles de abajo muestran lo que dijo.",
+          "title": "Git no pudo terminar"
+        },
         "permission": {
           "action": "Asegúrate de que DJL pueda abrir esta carpeta y vuelve a enviar tu mensaje.",
           "title": "DJL no pudo abrir un archivo que necesitaba"
@@ -469,6 +473,10 @@
         "workspaceMissing": {
           "action": "Elige una carpeta que todavía exista y vuelve a enviar tu mensaje.",
           "title": "No se encuentra esta carpeta"
+        },
+        "worktree": {
+          "action": "Git no pudo crear un árbol de trabajo desde la rama elegida. Comprueba que la rama exista y tenga un commit, o cambia a En este equipo.",
+          "title": "No se pudo crear el árbol de trabajo"
         }
       },
       "renameThreadFailed": "No se pudo cambiar el nombre del hilo",
