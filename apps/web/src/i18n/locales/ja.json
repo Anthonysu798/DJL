@@ -5433,7 +5433,8 @@
         "saved": "保存しました",
         "deleteTitle": "{{name}} を削除しますか?",
         "deleteBody": "チャットは削除されます。フォルダーはソウルとメモリーとともに {{path}} に残ります。",
-        "deleteConfirm": "ボットを削除"
+        "deleteConfirm": "ボットを削除",
+        "saveMemory": "メモリーを保存"
       },
       "importDialog": {
         "title": "ボットをインポート",
@@ -5520,7 +5521,8 @@
           "starter2": "これを自然な中国語にして",
           "starter3": "書式を保ったまま翻訳して"
         }
-      }
+      },
+      "more": "その他"
     }
   },
   "whatsNew": {

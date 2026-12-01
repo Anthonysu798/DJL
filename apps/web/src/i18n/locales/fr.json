@@ -5433,7 +5433,8 @@
         "saved": "Enregistré",
         "deleteTitle": "Supprimer {{name}} ?",
         "deleteBody": "Ses conversations sont supprimées. Son dossier reste dans {{path}}, avec son âme et sa mémoire.",
-        "deleteConfirm": "Supprimer le bot"
+        "deleteConfirm": "Supprimer le bot",
+        "saveMemory": "Enregistrer la mémoire"
       },
       "importDialog": {
         "title": "Importer un bot",
@@ -5520,7 +5521,8 @@
           "starter2": "Rends ceci naturel en chinois",
           "starter3": "Traduis en gardant la mise en forme"
         }
-      }
+      },
+      "more": "Plus"
     }
   },
   "whatsNew": {

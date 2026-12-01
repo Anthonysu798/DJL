@@ -16,6 +16,7 @@ import { useStore } from "~/store";
 import { createSidebarThreadSummariesSelector } from "~/storeSelectors";
 
 import { BotAvatarTile } from "./BotAvatarTile";
+import { BotMenu } from "./BotMenu";
 import { ImportBotDialog } from "./ImportBotDialog";
 import { NewBotDialog } from "./NewBotDialog";
 
@@ -77,6 +78,7 @@ export function BotsHomeScreen() {
                   <Button size="sm" variant="secondary" onClick={() => void openBotChat(bot)}>
                     {t("bots.chat")}
                   </Button>
+                  <BotMenu bot={bot} />
                 </li>
               ))}
             </ul>

@@ -5433,7 +5433,8 @@
         "saved": "Saved",
         "deleteTitle": "Delete {{name}}?",
         "deleteBody": "Its chats are deleted. Its folder stays at {{path}}, with its soul and memory.",
-        "deleteConfirm": "Delete bot"
+        "deleteConfirm": "Delete bot",
+        "saveMemory": "Save memory"
       },
       "importDialog": {
         "title": "Import a bot",
@@ -5520,7 +5521,8 @@
           "starter2": "Make this sound natural in Chinese",
           "starter3": "Translate and keep the formatting"
         }
-      }
+      },
+      "more": "More"
     }
   },
   "whatsNew": {

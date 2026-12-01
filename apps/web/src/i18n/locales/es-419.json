@@ -5433,7 +5433,8 @@
         "saved": "Guardado",
         "deleteTitle": "¿Eliminar a {{name}}?",
         "deleteBody": "Sus chats se eliminan. Su carpeta queda en {{path}}, con su alma y su memoria.",
-        "deleteConfirm": "Eliminar bot"
+        "deleteConfirm": "Eliminar bot",
+        "saveMemory": "Guardar memoria"
       },
       "importDialog": {
         "title": "Importar un bot",
@@ -5520,7 +5521,8 @@
           "starter2": "Haz que esto suene natural en chino",
           "starter3": "Traduce y conserva el formato"
         }
-      }
+      },
+      "more": "Más"
     }
   },
   "whatsNew": {

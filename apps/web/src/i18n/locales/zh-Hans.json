@@ -5433,7 +5433,8 @@
         "saved": "已保存",
         "deleteTitle": "删除 {{name}}？",
         "deleteBody": "它的聊天会被删除。它的文件夹会保留在 {{path}}，包括灵魂和记忆。",
-        "deleteConfirm": "删除机器人"
+        "deleteConfirm": "删除机器人",
+        "saveMemory": "保存记忆"
       },
       "importDialog": {
         "title": "导入机器人",
@@ -5520,7 +5521,8 @@
           "starter2": "让这段中文读起来更自然",
           "starter3": "翻译并保留格式"
         }
-      }
+      },
+      "more": "更多"
     }
   },
   "whatsNew": {

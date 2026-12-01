@@ -25,6 +25,7 @@ import { useStore } from "~/store";
 import { createSidebarThreadSummariesSelector } from "~/storeSelectors";
 
 import { BotAvatarTile } from "./BotAvatarTile";
+import { BotMenu } from "./BotMenu";
 import { NewBotDialog } from "./NewBotDialog";
 
 const SIDEBAR_BOTS_LIMIT = 8;
@@ -64,7 +65,7 @@ export function SidebarBotsSection(props: { readonly activeProjectId?: string | 
       </div>
       <ul className="flex flex-col gap-0.5">
         {ordered.map((bot) => (
-          <li key={bot.id}>
+          <li key={bot.id} className="group/bot-row relative">
             <button
               type="button"
               data-testid="sidebar-bot-row"
@@ -88,6 +89,15 @@ export function SidebarBotsSection(props: { readonly activeProjectId?: string | 
                 {bot.name}
               </span>
             </button>
+            <div className="absolute top-1/2 right-1 -translate-y-1/2 opacity-0 transition-opacity group-focus-within/bot-row:opacity-100 group-hover/bot-row:opacity-100">
+              <BotMenu
+                bot={bot}
+                className="size-6"
+                onDeleted={() => {
+                  if (props.activeProjectId === bot.projectId) void navigate({ to: "/bots" });
+                }}
+              />
+            </div>
           </li>
         ))}
         <li>

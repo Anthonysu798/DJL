@@ -5433,7 +5433,8 @@
         "saved": "저장됨",
         "deleteTitle": "{{name}}을(를) 삭제할까요?",
         "deleteBody": "채팅은 삭제됩니다. 폴더는 소울과 메모리와 함께 {{path}}에 남습니다.",
-        "deleteConfirm": "봇 삭제"
+        "deleteConfirm": "봇 삭제",
+        "saveMemory": "메모리 저장"
       },
       "importDialog": {
         "title": "봇 가져오기",
@@ -5520,7 +5521,8 @@
           "starter2": "이걸 자연스러운 중국어로 바꿔 줘",
           "starter3": "서식을 유지하며 번역해 줘"
         }
-      }
+      },
+      "more": "더 보기"
     }
   },
   "whatsNew": {

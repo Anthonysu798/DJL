@@ -12147,7 +12147,8 @@ export default function ChatView({
                 ? {
                     name: activeBot.name,
                     avatar: activeBot.avatar,
-                    onOpenSettings: () => void navigate({ to: "/bots" }),
+                    onOpenSettings: () =>
+                      void navigate({ to: "/bots/$botId", params: { botId: activeBot.id } }),
                     onNewChat: () => void openBotChat(activeBot, { fresh: true }),
                   }
                 : null

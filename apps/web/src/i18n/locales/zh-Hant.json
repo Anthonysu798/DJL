@@ -5433,7 +5433,8 @@
         "saved": "已儲存",
         "deleteTitle": "刪除 {{name}}？",
         "deleteBody": "它的聊天會被刪除。它的資料夾會保留在 {{path}}，包括靈魂和記憶。",
-        "deleteConfirm": "刪除機器人"
+        "deleteConfirm": "刪除機器人",
+        "saveMemory": "儲存記憶"
       },
       "importDialog": {
         "title": "匯入機器人",
@@ -5520,7 +5521,8 @@
           "starter2": "讓這段中文讀起來更自然",
           "starter3": "翻譯並保留格式"
         }
-      }
+      },
+      "more": "更多"
     }
   },
   "whatsNew": {
