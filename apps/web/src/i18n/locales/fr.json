@@ -5367,7 +5367,8 @@
       "chat": "Discuter",
       "newChat": "Nouvelle conversation",
       "settings": "Réglages",
-      "share": {
+      "share": "Partager",
+      "shareDialog": {
         "title": "Partager {{name}}",
         "included": "Inclus",
         "includedList": "Nom, emoji, âme, noms des compétences, IA suggérée et questions « Essayez de demander »",

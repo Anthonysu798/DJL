@@ -42,25 +42,27 @@ export function ShareBotDialog(props: {
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       <DialogPopup className="max-w-md">
         <DialogHeader>
-          <DialogTitle>{t("bots.share.title", { name: bot.name })}</DialogTitle>
+          <DialogTitle>{t("bots.shareDialog.title", { name: bot.name })}</DialogTitle>
         </DialogHeader>
         <DialogPanel className="flex flex-col gap-4">
           <div className="flex flex-col gap-1">
-            <span className="text-sm font-medium">{t("bots.share.included")}</span>
+            <span className="text-sm font-medium">{t("bots.shareDialog.included")}</span>
             <span className="text-[13px] text-muted-foreground">
-              {t("bots.share.includedList")}
+              {t("bots.shareDialog.includedList")}
             </span>
           </div>
           <div className="flex flex-col gap-1">
-            <span className="text-sm font-medium">{t("bots.share.left")}</span>
-            <span className="text-[13px] text-muted-foreground">{t("bots.share.leftList")}</span>
+            <span className="text-sm font-medium">{t("bots.shareDialog.left")}</span>
+            <span className="text-[13px] text-muted-foreground">
+              {t("bots.shareDialog.leftList")}
+            </span>
           </div>
           {secret ? (
             <p
               role="alert"
               className="rounded-lg bg-destructive/10 px-3 py-2 text-[13px] text-destructive"
             >
-              {t("bots.share.secretFound", { line: secret.line })}
+              {t("bots.shareDialog.secretFound", { line: secret.line })}
             </p>
           ) : null}
         </DialogPanel>
@@ -74,7 +76,7 @@ export function ShareBotDialog(props: {
               setCopied(true);
             }}
           >
-            {copied ? t("bots.share.copied") : t("bots.share.copy")}
+            {copied ? t("bots.shareDialog.copied") : t("bots.shareDialog.copy")}
           </Button>
           <Button
             disabled={blocked}
@@ -83,7 +85,7 @@ export function ShareBotDialog(props: {
               downloadBlob(new Blob([result.text], { type: "text/markdown" }), result.fileName);
             }}
           >
-            {t("bots.share.save")}
+            {t("bots.shareDialog.save")}
           </Button>
         </DialogFooter>
       </DialogPopup>

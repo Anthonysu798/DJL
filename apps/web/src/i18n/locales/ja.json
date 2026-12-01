@@ -5367,7 +5367,8 @@
       "chat": "チャット",
       "newChat": "新しいチャット",
       "settings": "設定",
-      "share": {
+      "share": "共有",
+      "shareDialog": {
         "title": "{{name}} を共有",
         "included": "含まれるもの",
         "includedList": "名前、絵文字、ソウル、スキル名、おすすめの AI、「聞いてみる」の質問",

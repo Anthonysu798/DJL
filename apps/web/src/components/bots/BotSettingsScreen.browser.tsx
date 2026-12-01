@@ -140,4 +140,10 @@ describe("BotSettingsScreen", () => {
     await renderScreen("missing");
     await expect.element(page.getByText("This bot was deleted.")).toBeVisible();
   });
+  it("header buttons read Chat and Share", async () => {
+    scout.value = bot;
+    await renderScreen();
+    await expect.element(page.getByRole("button", { name: "Share", exact: true })).toBeVisible();
+    await expect.element(page.getByRole("button", { name: "Chat", exact: true })).toBeVisible();
+  });
 });

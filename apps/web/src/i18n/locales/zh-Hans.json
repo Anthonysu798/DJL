@@ -5367,7 +5367,8 @@
       "chat": "聊天",
       "newChat": "新聊天",
       "settings": "设置",
-      "share": {
+      "share": "分享",
+      "shareDialog": {
         "title": "分享 {{name}}",
         "included": "包含",
         "includedList": "名字、表情、灵魂、技能名称、建议的 AI 模型和“试着问”问题",

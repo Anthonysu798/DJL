@@ -5367,7 +5367,8 @@
       "chat": "Chat",
       "newChat": "New chat",
       "settings": "Settings",
-      "share": {
+      "share": "Share",
+      "shareDialog": {
         "title": "Share {{name}}",
         "included": "Included",
         "includedList": "Name, emoji, soul, skill names, suggested AI and Try asking questions",

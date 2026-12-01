@@ -5367,7 +5367,8 @@
       "chat": "채팅",
       "newChat": "새 채팅",
       "settings": "설정",
-      "share": {
+      "share": "공유",
+      "shareDialog": {
         "title": "{{name}} 공유",
         "included": "포함",
         "includedList": "이름, 이모지, 소울, 스킬 이름, 추천 AI, ‘이렇게 물어보세요’ 질문",

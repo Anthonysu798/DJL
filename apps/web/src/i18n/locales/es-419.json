@@ -5367,7 +5367,8 @@
       "chat": "Chatear",
       "newChat": "Nuevo chat",
       "settings": "Configuración",
-      "share": {
+      "share": "Compartir",
+      "shareDialog": {
         "title": "Compartir {{name}}",
         "included": "Incluido",
         "includedList": "Nombre, emoji, alma, nombres de habilidades, IA sugerida y preguntas de Prueba a preguntar",

@@ -42,7 +42,7 @@ export function BotsHomeScreen() {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-y-auto">
+    <div className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-y-auto">
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-6 py-8">
         <header className="flex items-center justify-between gap-4">
           <h1 className="text-[22px] font-semibold tracking-[-0.02em]">{t("bots.title")}</h1>
