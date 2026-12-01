@@ -5359,9 +5359,7 @@
       "title": "ボット",
       "newBot": "新しいボット",
       "import": "インポート",
-      "myBots": "マイボット",
       "allBots": "すべてのボット",
-      "templates": "テンプレートから始める",
       "emptyTitle": "まだボットがありません",
       "emptyBody": "ボットは、名前・ソウル・スキルを持つ AI ヘルパーです。1 分で作れます。",
       "chat": "チャット",
@@ -5424,7 +5422,8 @@
         "importLink": "ボットをインポート…"
       },
       "chatPersona": {
-        "fallback": "{{name}} に何でも聞いてください。"
+        "fallback": "{{name}} に何でも聞いてください。",
+        "greeting": "こんにちは、{{name}} です"
       },
       "settingsPage": {
         "profile": "プロフィール",
@@ -5551,6 +5550,16 @@
         "unpin": "ピン留めを外す",
         "hide": "非表示",
         "show": "リストに表示"
+      },
+      "call": "通話",
+      "home": {
+        "title": "あなたのチーム",
+        "mine": "自分のボット",
+        "templates": "テンプレート",
+        "createFirst": "最初のボットを作る"
+      },
+      "header": {
+        "changeAi": "AI を変更"
       }
     }
   },

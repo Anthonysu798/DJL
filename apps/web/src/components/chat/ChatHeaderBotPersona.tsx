@@ -1,46 +1,94 @@
 // FILE: ChatHeaderBotPersona.tsx
-// Purpose: In a DJL Bot's chat header: the bot's picture and name (opens its settings) and a
-//          "New chat" button.
+// Purpose: In a DJL Bot's chat header (spec D5): on the left, the bot's living avatar, name and
+//          label (opens its settings); on the right, New chat, the AI pill and Call.
 // Layer: Chat presentation
 
-import type { BotAvatar } from "@djl/contracts";
+import type { BotAvatar, ThreadId } from "@djl/contracts";
+import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
-import { BotAvatarTile } from "~/components/bots/BotAvatarTile";
-import { IconButton } from "~/components/ui/icon-button";
-import { NewThreadIcon } from "~/lib/icons";
+
+import { useBotCallStore } from "~/bots/botCallStore";
+import type { BotPresence } from "~/bots/botPresence";
+import { BotPresenceAvatar } from "~/components/bots/BotPresenceAvatar";
+import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
+import { NewThreadIcon, PhoneIcon } from "~/lib/icons";
+
+import { ChatHeaderButton, ChatHeaderIconButton } from "./chatHeaderControls";
 
 export function ChatHeaderBotPersona(props: {
   readonly name: string;
   readonly avatar: BotAvatar;
+  readonly description: string;
+  readonly presence: BotPresence;
   readonly onOpenSettings: () => void;
-  readonly onNewChat: () => void;
 }) {
   const { t } = useTranslation("shell");
   return (
-    <div className="flex shrink-0 items-center gap-1 [-webkit-app-region:no-drag]">
-      <button
-        type="button"
-        aria-label={props.name}
-        title={t("bots.settings")}
-        onClick={props.onOpenSettings}
-        className="flex items-center gap-1.5 rounded-lg px-1 py-0.5 hover:bg-[var(--color-background-button-secondary-hover)]"
-      >
-        <BotAvatarTile avatar={props.avatar} size="sm" />
-        <span className="font-system-ui text-[length:var(--app-font-size-ui,12px)] font-medium">
-          {props.name}
+    <button
+      type="button"
+      aria-label={props.name}
+      title={t("bots.settings")}
+      onClick={props.onOpenSettings}
+      className="flex min-w-0 shrink items-center gap-2 rounded-lg py-0.5 pr-1.5 pl-0.5 transition-colors [-webkit-app-region:no-drag] hover:bg-[var(--color-background-button-secondary-hover)] motion-reduce:transition-none"
+    >
+      {/* The avatar's own title carries the status, so hovering it says what the bot is doing. */}
+      <BotPresenceAvatar avatar={props.avatar} presence={props.presence} size="sm" />
+      <span className="shrink-0 font-system-ui text-[length:var(--app-font-size-ui,12px)] font-semibold text-foreground">
+        {props.name}
+      </span>
+      {props.description ? (
+        <span className="max-w-[18rem] min-w-0 truncate font-system-ui text-[length:var(--app-font-size-ui,12px)] text-muted-foreground">
+          {props.description}
         </span>
-      </button>
-      <IconButton
-        variant="chrome"
-        size="icon-xs"
-        label={t("bots.newChat")}
-        tooltip={t("bots.newChat")}
-        tooltipSide="bottom"
-        className="size-6 rounded-lg [&_svg]:size-3.5"
-        onClick={props.onNewChat}
-      >
-        <NewThreadIcon />
-      </IconButton>
+      ) : null}
+    </button>
+  );
+}
+
+function WithTooltip(props: { readonly label: string; readonly children: ReactElement }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger render={props.children} />
+      <TooltipPopup side="bottom">{props.label}</TooltipPopup>
+    </Tooltip>
+  );
+}
+
+export function ChatHeaderBotActions(props: {
+  readonly threadId: ThreadId;
+  /** The bot's AI, as people read it ("GPT-5.5"). */
+  readonly modelLabel: string;
+  /** Voice input is available, so a call can listen. */
+  readonly canCall: boolean;
+  readonly onNewChat: () => void;
+  readonly onOpenAi: () => void;
+}) {
+  const { t } = useTranslation("shell");
+  const { threadId } = props;
+  return (
+    <div className="flex shrink-0 items-center gap-1.5">
+      <WithTooltip label={t("bots.newChat")}>
+        <ChatHeaderIconButton type="button" label={t("bots.newChat")} onClick={props.onNewChat}>
+          <NewThreadIcon className="size-3.5" />
+        </ChatHeaderIconButton>
+      </WithTooltip>
+      <WithTooltip label={t("bots.header.changeAi")}>
+        <ChatHeaderButton type="button" className="max-w-48 gap-1.5" onClick={props.onOpenAi}>
+          <span className="font-medium text-muted-foreground">{t("bots.form.ai")}</span>
+          <span className="min-w-0 truncate font-normal">{props.modelLabel}</span>
+        </ChatHeaderButton>
+      </WithTooltip>
+      {props.canCall ? (
+        <WithTooltip label={t("bots.call")}>
+          <ChatHeaderIconButton
+            type="button"
+            label={t("bots.call")}
+            onClick={() => useBotCallStore.getState().open(threadId)}
+          >
+            <PhoneIcon className="size-3.5" />
+          </ChatHeaderIconButton>
+        </WithTooltip>
+      ) : null}
     </div>
   );
 }

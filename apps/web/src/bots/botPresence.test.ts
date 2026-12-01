@@ -2,7 +2,12 @@ import { MessageId, ProjectId, ThreadId, TurnId } from "@djl/contracts";
 import { describe, expect, it } from "vitest";
 
 import type { SidebarThreadSummary, ThreadSession } from "../types";
-import { type BotPresence, botPresenceLabelKey, deriveBotPresence } from "./botPresence";
+import {
+  type BotPresence,
+  botPresenceLabelKey,
+  describeBotStatus,
+  deriveBotPresence,
+} from "./botPresence";
 
 const TURN = TurnId.makeUnsafe("turn-1");
 
@@ -183,5 +188,41 @@ describe("botPresenceLabelKey", () => {
   it("names a key under bots.presence for every state", () => {
     const states: BotPresence[] = ["idle", "thinking", "working", "waiting", "blocked", "done"];
     expect(states.map(botPresenceLabelKey)).toEqual(states.map((s) => `bots.presence.${s}`));
+  });
+});
+
+describe("describeBotStatus", () => {
+  it("no chat: idle, not live, no chats yet", () => {
+    expect(describeBotStatus(null)).toEqual({
+      presence: "idle",
+      live: false,
+      attention: false,
+      statusKey: "bots.roster.noChats",
+    });
+  });
+
+  it("an idle chat reads as its presence", () => {
+    expect(describeBotStatus(summary())).toMatchObject({
+      presence: "idle",
+      live: false,
+      statusKey: "bots.presence.idle",
+    });
+  });
+
+  it("a pending approval is live, needs attention, and says waiting for approval", () => {
+    expect(describeBotStatus(summary({ session: session(), hasPendingApprovals: true }))).toEqual({
+      presence: "waiting",
+      live: true,
+      attention: true,
+      statusKey: "bots.roster.waitingApproval",
+    });
+  });
+
+  it("working is live", () => {
+    expect(
+      describeBotStatus(
+        summary({ session: session(), latestTurn: runningTurn, hasLiveTailWork: true }),
+      ),
+    ).toMatchObject({ presence: "working", live: true, statusKey: "bots.presence.working" });
   });
 });

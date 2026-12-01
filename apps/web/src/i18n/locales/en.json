@@ -5359,9 +5359,7 @@
       "title": "Bots",
       "newBot": "New bot",
       "import": "Import",
-      "myBots": "My bots",
       "allBots": "All bots",
-      "templates": "Start from a template",
       "emptyTitle": "No bots yet",
       "emptyBody": "A bot is an AI helper with its own name, soul and skills. Make one in a minute.",
       "chat": "Chat",
@@ -5424,7 +5422,8 @@
         "importLink": "Import a bot…"
       },
       "chatPersona": {
-        "fallback": "Ask {{name}} anything."
+        "fallback": "Ask {{name}} anything.",
+        "greeting": "Hi, I'm {{name}}"
       },
       "settingsPage": {
         "profile": "Profile",
@@ -5551,6 +5550,16 @@
         "unpin": "Unpin",
         "hide": "Hide",
         "show": "Show in list"
+      },
+      "call": "Call",
+      "home": {
+        "title": "Your team",
+        "mine": "Mine",
+        "templates": "Templates",
+        "createFirst": "Create your first bot"
+      },
+      "header": {
+        "changeAi": "Change AI"
       }
     }
   },

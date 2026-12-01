@@ -5359,9 +5359,7 @@
       "title": "봇",
       "newBot": "새 봇",
       "import": "가져오기",
-      "myBots": "내 봇",
       "allBots": "모든 봇",
-      "templates": "템플릿으로 시작",
       "emptyTitle": "아직 봇이 없습니다",
       "emptyBody": "봇은 이름, 소울, 스킬을 가진 AI 도우미입니다. 1분이면 만들 수 있어요.",
       "chat": "채팅",
@@ -5424,7 +5422,8 @@
         "importLink": "봇 가져오기…"
       },
       "chatPersona": {
-        "fallback": "{{name}}에게 무엇이든 물어보세요."
+        "fallback": "{{name}}에게 무엇이든 물어보세요.",
+        "greeting": "안녕하세요, {{name}}입니다"
       },
       "settingsPage": {
         "profile": "프로필",
@@ -5551,6 +5550,16 @@
         "unpin": "고정 해제",
         "hide": "숨기기",
         "show": "목록에 표시"
+      },
+      "call": "통화",
+      "home": {
+        "title": "내 팀",
+        "mine": "내 봇",
+        "templates": "템플릿",
+        "createFirst": "첫 봇 만들기"
+      },
+      "header": {
+        "changeAi": "AI 변경"
       }
     }
   },

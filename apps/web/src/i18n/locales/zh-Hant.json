@@ -5359,9 +5359,7 @@
       "title": "機器人",
       "newBot": "新增機器人",
       "import": "匯入",
-      "myBots": "我的機器人",
       "allBots": "所有機器人",
-      "templates": "從範本開始",
       "emptyTitle": "還沒有機器人",
       "emptyBody": "機器人是擁有自己名字、靈魂和技能的 AI 助手。一分鐘就能做一個。",
       "chat": "聊天",
@@ -5424,7 +5422,8 @@
         "importLink": "匯入機器人…"
       },
       "chatPersona": {
-        "fallback": "有什麼都可以問 {{name}}。"
+        "fallback": "有什麼都可以問 {{name}}。",
+        "greeting": "你好，我是 {{name}}"
       },
       "settingsPage": {
         "profile": "資料",
@@ -5551,6 +5550,16 @@
         "unpin": "取消釘選",
         "hide": "隱藏",
         "show": "在清單中顯示"
+      },
+      "call": "通話",
+      "home": {
+        "title": "你的團隊",
+        "mine": "我的",
+        "templates": "範本",
+        "createFirst": "建立你的第一個機器人"
+      },
+      "header": {
+        "changeAi": "更換 AI"
       }
     }
   },

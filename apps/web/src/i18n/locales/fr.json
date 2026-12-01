@@ -5359,9 +5359,7 @@
       "title": "Bots",
       "newBot": "Nouveau bot",
       "import": "Importer",
-      "myBots": "Mes bots",
       "allBots": "Tous les bots",
-      "templates": "Partir d’un modèle",
       "emptyTitle": "Aucun bot pour l’instant",
       "emptyBody": "Un bot est un assistant IA avec son propre nom, son âme et ses compétences. Créez-en un en une minute.",
       "chat": "Discuter",
@@ -5424,7 +5422,8 @@
         "importLink": "Importer un bot…"
       },
       "chatPersona": {
-        "fallback": "Demandez ce que vous voulez à {{name}}."
+        "fallback": "Demandez ce que vous voulez à {{name}}.",
+        "greeting": "Bonjour, je suis {{name}}"
       },
       "settingsPage": {
         "profile": "Profil",
@@ -5551,6 +5550,16 @@
         "unpin": "Désépingler",
         "hide": "Masquer",
         "show": "Afficher dans la liste"
+      },
+      "call": "Appeler",
+      "home": {
+        "title": "Votre équipe",
+        "mine": "Les miens",
+        "templates": "Modèles",
+        "createFirst": "Créez votre premier bot"
+      },
+      "header": {
+        "changeAi": "Changer d’IA"
       }
     }
   },

@@ -50,3 +50,37 @@ export function deriveBotPresence(thread: SidebarThreadSummary | null): BotPrese
 export function botPresenceLabelKey(presence: BotPresence): string {
   return `bots.presence.${presence}`;
 }
+
+const LIVE_PRESENCE: ReadonlySet<BotPresence> = new Set([
+  "waiting",
+  "blocked",
+  "working",
+  "thinking",
+]);
+
+export interface BotStatus {
+  readonly presence: BotPresence;
+  /** Busy or stuck right now (not idle or done). */
+  readonly live: boolean;
+  /** Waiting on the person: an approval or a question. */
+  readonly attention: boolean;
+  /** A key in the `shell` namespace for the status line. */
+  readonly statusKey: string;
+}
+
+/** The status line for a bot, read from its most recent chat (or none). */
+export function describeBotStatus(thread: SidebarThreadSummary | null): BotStatus {
+  const presence = deriveBotPresence(thread);
+  const attention = presence === "waiting";
+  return {
+    presence,
+    live: LIVE_PRESENCE.has(presence),
+    attention,
+    statusKey:
+      attention && thread?.hasPendingApprovals
+        ? "bots.roster.waitingApproval"
+        : thread
+          ? botPresenceLabelKey(presence)
+          : "bots.roster.noChats",
+  };
+}

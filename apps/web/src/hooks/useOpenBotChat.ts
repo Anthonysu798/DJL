@@ -1,9 +1,9 @@
 // FILE: useOpenBotChat.ts
 // Purpose: Open a DJL Bot: its latest chat, or a new chat in the bot's project when it has
-//          none (or when the caller asks for a fresh one).
+//          none (or when the caller asks for a fresh one). Resolves to the chat it opened.
 // Layer: Web hook
 
-import type { Bot } from "@djl/contracts";
+import type { Bot, ThreadId } from "@djl/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useMemo } from "react";
 
@@ -15,7 +15,10 @@ import { createSidebarThreadSummariesSelector } from "~/storeSelectors";
 
 import { useHandleNewThread } from "./useHandleNewThread";
 
-export function useOpenBotChat(): (bot: Bot, options?: { fresh?: boolean }) => Promise<void> {
+export function useOpenBotChat(): (
+  bot: Bot,
+  options?: { fresh?: boolean },
+) => Promise<ThreadId | null> {
   const navigate = useNavigate();
   const { handleNewThread } = useHandleNewThread();
   const selectThreads = useMemo(() => createSidebarThreadSummariesSelector(), []);
@@ -26,7 +29,7 @@ export function useOpenBotChat(): (bot: Bot, options?: { fresh?: boolean }) => P
       const latest = options?.fresh ? null : pickLatestBotThread(threads, bot.projectId);
       if (latest) {
         await navigate({ to: "/$threadId", params: { threadId: latest } });
-        return;
+        return latest;
       }
       // A just-created bot's project can reach this window after the bot does; without it the
       // new chat would open as a plain folder chat. Ask the server for the projects first.
@@ -41,6 +44,7 @@ export function useOpenBotChat(): (bot: Bot, options?: { fresh?: boolean }) => P
       // A new draft copies the last AI the person used; a bot chat starts on the bot's AI.
       if (threadId)
         useComposerDraftStore.getState().setModelSelection(threadId, bot.modelSelection);
+      return threadId;
     },
     [handleNewThread, navigate, threads],
   );

@@ -443,6 +443,8 @@ import { ChatHeader } from "./chat/ChatHeader";
 import { ChatEmptyStateHero } from "./chat/ChatEmptyStateHero";
 import { useBotForProject } from "~/lib/botsReactQuery";
 import { useOpenBotChat } from "~/hooks/useOpenBotChat";
+import { isBotCallAvailable } from "~/bots/botCallStore";
+import { useBotPresence } from "~/bots/useBotPresence";
 import { dispatchThreadNotes } from "~/pinnedMessages";
 import {
   mergeProjectInstructionsIntoThreadNotes,
@@ -602,6 +604,7 @@ import {
 import {
   buildModelSelection,
   buildNextProviderOptions,
+  formatProviderModelOptionName,
   mergeDynamicModelOptions,
   type ProviderModelOption,
 } from "../providerModelOptions";
@@ -1886,6 +1889,7 @@ export default function ChatView({
   // A DJL Bot's chat: its project is the bot's hidden "bot" container.
   const activeBot = useBotForProject(activeProject?.kind === "bot" ? activeProject.id : null);
   const isBotContainer = activeBot !== null;
+  const activeBotPresence = useBotPresence(activeBot);
   const openBotChat = useOpenBotChat();
   const computerChatControl = useComputerChatControl(
     threadId,
@@ -12148,9 +12152,19 @@ export default function ChatView({
                 ? {
                     name: activeBot.name,
                     avatar: activeBot.avatar,
+                    description: activeBot.description,
+                    presence: activeBotPresence,
+                    modelLabel: formatProviderModelOptionName({
+                      provider: activeBot.modelSelection.provider,
+                      slug: activeBot.modelSelection.model,
+                    }),
+                    canCall: isBotCallAvailable(providerStatuses),
                     onOpenSettings: () =>
                       void navigate({ to: "/bots/$botId", params: { botId: activeBot.id } }),
                     onNewChat: () => void openBotChat(activeBot, { fresh: true }),
+                    // The bot's settings page holds its AI until the details pane lands.
+                    onOpenAi: () =>
+                      void navigate({ to: "/bots/$botId", params: { botId: activeBot.id } }),
                   }
                 : null
             }
@@ -12326,6 +12340,7 @@ export default function ChatView({
                           name: activeBot.name,
                           description: activeBot.description,
                           avatar: activeBot.avatar,
+                          presence: activeBotPresence,
                           starters: activeBot.starters,
                           onStarter: (starter) => setComposerPromptValue(starter),
                         }}
@@ -12502,6 +12517,7 @@ export default function ChatView({
                               name: activeBot.name,
                               description: activeBot.description,
                               avatar: activeBot.avatar,
+                              presence: activeBotPresence,
                               starters: activeBot.starters,
                               onStarter: (starter) => setComposerPromptValue(starter),
                             }}

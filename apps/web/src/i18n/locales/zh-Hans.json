@@ -5359,9 +5359,7 @@
       "title": "机器人",
       "newBot": "新建机器人",
       "import": "导入",
-      "myBots": "我的机器人",
       "allBots": "全部机器人",
-      "templates": "从模板开始",
       "emptyTitle": "还没有机器人",
       "emptyBody": "机器人是有自己名字、灵魂和技能的 AI 助手。一分钟就能做一个。",
       "chat": "聊天",
@@ -5424,7 +5422,8 @@
         "importLink": "导入机器人…"
       },
       "chatPersona": {
-        "fallback": "有什么都可以问 {{name}}。"
+        "fallback": "有什么都可以问 {{name}}。",
+        "greeting": "你好，我是 {{name}}"
       },
       "settingsPage": {
         "profile": "资料",
@@ -5551,6 +5550,16 @@
         "unpin": "取消置顶",
         "hide": "隐藏",
         "show": "在列表中显示"
+      },
+      "call": "通话",
+      "home": {
+        "title": "你的团队",
+        "mine": "我的",
+        "templates": "模板",
+        "createFirst": "创建你的第一个机器人"
+      },
+      "header": {
+        "changeAi": "更换 AI"
       }
     }
   },

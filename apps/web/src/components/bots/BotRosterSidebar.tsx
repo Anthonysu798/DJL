@@ -11,7 +11,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { orderRoster, pickLatestBotThread } from "~/bots/botLogic";
-import { type BotPresence, botPresenceLabelKey, deriveBotPresence } from "~/bots/botPresence";
+import { type BotPresence, describeBotStatus } from "~/bots/botPresence";
 import { SidebarIconButton } from "~/components/SidebarIconButton";
 import { Button } from "~/components/ui/button";
 import { DisclosureChevron } from "~/components/ui/DisclosureChevron";
@@ -37,13 +37,6 @@ import { BotMenu } from "./BotMenu";
 import { BotPresenceAvatar } from "./BotPresenceAvatar";
 import { ImportBotDialog } from "./ImportBotDialog";
 import { NewBotDialog } from "./NewBotDialog";
-
-const LIVE_PRESENCE: ReadonlySet<BotPresence> = new Set([
-  "waiting",
-  "blocked",
-  "working",
-  "thinking",
-]);
 
 function hasUnreadReply(thread: SidebarThreadSummary): boolean {
   const completedAt = thread.latestTurn?.completedAt;
@@ -105,16 +98,8 @@ export function BotRosterSidebar(
     return (bot: Bot): RowModel => {
       const latestId = pickLatestBotThread(threads, bot.projectId);
       const thread = latestId ? (summaryById.get(latestId) ?? null) : null;
-      const presence = deriveBotPresence(thread);
-      const live = LIVE_PRESENCE.has(presence);
-      const attention = presence === "waiting";
-      const status =
-        attention && thread?.hasPendingApprovals
-          ? t("bots.roster.waitingApproval")
-          : live
-            ? t(botPresenceLabelKey(presence) as never)
-            : bot.description ||
-              (thread ? t(botPresenceLabelKey(presence) as never) : t("bots.roster.noChats"));
+      const { presence, live, attention, statusKey } = describeBotStatus(thread);
+      const status = live ? t(statusKey as never) : bot.description || t(statusKey as never);
       return {
         bot,
         presence,
