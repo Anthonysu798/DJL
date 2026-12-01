@@ -440,6 +440,9 @@ import {
 import { ComposerPromptEditor, type ComposerPromptEditorHandle } from "./ComposerPromptEditor";
 import { PullRequestThreadDialog } from "./PullRequestThreadDialog";
 import { ChatHeader } from "./chat/ChatHeader";
+import { ChatEmptyStateHero } from "./chat/ChatEmptyStateHero";
+import { useBotForProject } from "~/lib/botsReactQuery";
+import { useOpenBotChat } from "~/hooks/useOpenBotChat";
 import { dispatchThreadNotes } from "~/pinnedMessages";
 import {
   mergeProjectInstructionsIntoThreadNotes,
@@ -1161,7 +1164,6 @@ export default function ChatView({
   const setStoreThreadError = useStore((store) => store.setError);
   const setStoreThreadWorkspace = useStore((store) => store.setThreadWorkspace);
   const { settings, updateSettings } = useAppSettings();
-  const computerChatControl = useComputerChatControl(threadId, settings.computerControlEnabled);
   const computerEngineAvailable = window.desktopBridge?.computer?.engine !== "legacy";
   const assistantDeliveryMode = resolveAssistantDeliveryMode(settings);
   const desktopTopBarTrafficLightGutterClassName = useDesktopTopBarTrafficLightGutterClassName();
@@ -1880,6 +1882,14 @@ export default function ChatView({
   const activeProjectId = activeThread?.projectId ?? draftThread?.projectId ?? null;
   const activeProject = useStore(
     useMemo(() => createProjectSelector(activeProjectId), [activeProjectId]),
+  );
+  // A DJL Bot's chat: its project is the bot's hidden "bot" container.
+  const activeBot = useBotForProject(activeProject?.kind === "bot" ? activeProject.id : null);
+  const isBotContainer = activeBot !== null;
+  const openBotChat = useOpenBotChat();
+  const computerChatControl = useComputerChatControl(
+    threadId,
+    activeBot ? activeBot.computerUse : settings.computerControlEnabled,
   );
   const automationProjects = useStore((state) => state.projects);
   const automationThreads = useStore((state) => state.threads);
@@ -12132,6 +12142,16 @@ export default function ChatView({
             activeProvider={activeThread.session?.provider ?? activeThread.modelSelection.provider}
             activeProjectName={isEditorRail ? undefined : activeProjectDisplayName}
             threadBreadcrumbs={threadBreadcrumbs}
+            botPersona={
+              activeBot && !isEditorRail
+                ? {
+                    name: activeBot.name,
+                    avatar: activeBot.avatar,
+                    onOpenSettings: () => void navigate({ to: "/bots" }),
+                    onNewChat: () => void openBotChat(activeBot, { fresh: true }),
+                  }
+                : null
+            }
             {...(isEditorRail
               ? { className: cn(CHAT_SURFACE_HEADER_PADDING_X_CLASS, "h-full") }
               : {})}
@@ -12436,7 +12456,7 @@ export default function ChatView({
                           ? NO_TURN_DIFF_SUMMARIES
                           : turnDiffSummaryByAssistantMessageId
                       }
-                      simpleView={isStudioContainer}
+                      simpleView={isStudioContainer || isBotContainer}
                       {...(workFilesByAssistantMessageId ? { workFilesByAssistantMessageId } : {})}
                       onOpenTurnDiff={onOpenTurnDiff}
                       onOpenThread={onNavigateToThread}
@@ -12454,7 +12474,22 @@ export default function ChatView({
                       chatFontSizePx={settings.chatFontSizePx}
                       timestampFormat={timestampFormat}
                       workspaceRoot={activeProject?.cwd ?? undefined}
-                      emptyStateContent={isEditorRail ? <span aria-hidden="true" /> : undefined}
+                      emptyStateContent={
+                        isEditorRail ? (
+                          <span aria-hidden="true" />
+                        ) : activeBot ? (
+                          <ChatEmptyStateHero
+                            projectName={undefined}
+                            persona={{
+                              name: activeBot.name,
+                              description: activeBot.description,
+                              avatar: activeBot.avatar,
+                              starters: activeBot.starters,
+                              onStarter: (starter) => setComposerPromptValue(starter),
+                            }}
+                          />
+                        ) : undefined
+                      }
                       emptyStateProjectName={activeProjectDisplayName}
                       terminalWorkspaceTerminalTabActive={terminalWorkspaceTerminalTabActive}
                       onMessagesScroll={onMessagesScroll}

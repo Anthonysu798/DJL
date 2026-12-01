@@ -5,6 +5,7 @@
 
 import {
   type EditorId,
+  type BotAvatar,
   type ProjectId,
   type ProjectScript,
   PROVIDER_DISPLAY_NAMES,
@@ -34,6 +35,7 @@ import { formatRelativeTime } from "~/lib/relativeTime";
 import { useSelectedLocale } from "~/i18n/intl";
 import { ChatHeaderButton, ChatHeaderIconButton, SurfaceTabChip } from "./chatHeaderControls";
 import { IconButton } from "../ui/icon-button";
+import { ChatHeaderBotPersona } from "./ChatHeaderBotPersona";
 import { Badge } from "../ui/badge";
 import { Menu, MenuItem, MenuTrigger } from "../ui/menu";
 import { ComposerPickerMenuPopup } from "./ComposerPickerMenuPopup";
@@ -73,6 +75,13 @@ interface ChatHeaderProps {
   activeThreadEntryPoint: ThreadPrimarySurface;
   activeProvider: ProviderKind;
   activeProjectName: string | undefined;
+  /** Set in a DJL Bot's chat: the bot's picture and name, and a "New chat" button. */
+  botPersona?: {
+    name: string;
+    avatar: BotAvatar;
+    onOpenSettings: () => void;
+    onNewChat: () => void;
+  } | null;
   threadBreadcrumbs: ReadonlyArray<{
     threadId: ThreadId;
     title: string;
@@ -566,6 +575,7 @@ export const ChatHeader = memo(function ChatHeader({
   activeThreadEntryPoint,
   activeProvider,
   activeProjectName,
+  botPersona = null,
   threadBreadcrumbs,
   className,
   hideSidebarControls = false,
@@ -701,6 +711,7 @@ export const ChatHeader = memo(function ChatHeader({
                     "rounded-lg bg-secondary py-1 pl-2 pr-1 text-secondary-foreground",
                 )}
               >
+                {botPersona ? <ChatHeaderBotPersona {...botPersona} /> : null}
                 {threadIconKind === "terminal" ? (
                   <span
                     className="inline-flex size-3.5 shrink-0 items-center justify-center"
