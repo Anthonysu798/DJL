@@ -7,8 +7,10 @@ import type { GitBranch, GitStashInfoResult, GitStatusResult, NativeApi } from "
 import type { TFunction } from "i18next";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { ChevronDownIcon, PlusIcon } from "~/lib/icons";
+import { ChevronDownIcon, PlusIcon, SearchIcon } from "~/lib/icons";
+import { ComposerOptionCheck } from "./chat/ComposerOptionRow";
 import { CentralIcon } from "~/lib/central-icons";
+import { cn } from "~/lib/utils";
 import {
   type CSSProperties,
   useCallback,
@@ -801,27 +803,30 @@ export function BranchToolbarBranchSelector({
           : branch.isDefault
             ? t("branch.badges.default")
             : null;
+    const selected = itemValue === resolvedActiveBranch;
     return (
       <ComboboxItem
         hideIndicator
         key={itemValue}
         index={index}
         value={itemValue}
-        className={
-          itemValue === resolvedActiveBranch
-            ? "bg-[var(--color-background-elevated-secondary)] text-[var(--color-text-foreground)]"
-            : undefined
-        }
+        className={cn(
+          "px-2",
+          selected && "bg-[color-mix(in_srgb,var(--foreground)_6%,transparent)]",
+        )}
         style={style}
         onClick={() => selectBranch(branch)}
       >
-        <div className="flex w-full items-start justify-between gap-3">
+        <div className="flex w-full items-start gap-2 py-0.5">
+          <CentralIcon
+            name="branch"
+            className="mt-px size-3.5 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
           <div className="min-w-0 flex-1">
-            <div className="flex items-center justify-between gap-2">
-              <span className="truncate">{itemValue}</span>
-              {badge && (
-                <span className="shrink-0 text-[10px] text-muted-foreground/45">{badge}</span>
-              )}
+            <div className="flex min-w-0 items-center gap-1.5">
+              <span className="truncate text-[12.5px]">{itemValue}</span>
+              {badge && <span className="composer-account-tag">{badge}</span>}
             </div>
             {currentBranchChangeSummary ? (
               <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] leading-4">
@@ -839,6 +844,7 @@ export function BranchToolbarBranchSelector({
               </div>
             ) : null}
           </div>
+          <ComposerOptionCheck selected={selected} />
         </div>
       </ComboboxItem>
     );
@@ -880,10 +886,16 @@ export function BranchToolbarBranchSelector({
           </>
         )}
       </ComboboxTrigger>
-      <ComboboxPopup align="end" side={isPanel ? "bottom" : "top"} className="w-80">
-        <div className="border-b p-1">
+      <ComboboxPopup
+        align="end"
+        side={isPanel ? "bottom" : "top"}
+        sideOffset={6}
+        className="w-[min(19rem,calc(100vw-2rem))] rounded-[0.75rem]"
+      >
+        <div className="flex h-9 items-center gap-2 border-b border-[color:var(--color-border)] px-3">
+          <SearchIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
           <ComboboxInput
-            className="rounded-xl border-[color:var(--color-border)] bg-[var(--color-background-control-opaque)] shadow-none before:hidden has-focus-visible:border-[color:var(--color-border-focus)] has-focus-visible:ring-0 [&_input]:font-sans"
+            className="flex-1 rounded-none border-0 bg-transparent shadow-none before:hidden has-focus-visible:ring-0 [&_input]:px-0 [&_input]:font-sans [&_input]:text-[12.5px]"
             inputClassName="ring-0"
             placeholder={t("branch.searchPlaceholder")}
             showTrigger={false}
@@ -892,9 +904,13 @@ export function BranchToolbarBranchSelector({
             onChange={(event) => setBranchQuery(event.target.value)}
           />
         </div>
-        <ComboboxEmpty>{t("branch.noBranches")}</ComboboxEmpty>
+        <ComboboxEmpty className="not-empty:px-3 not-empty:py-5 text-center text-[12px] text-muted-foreground">
+          {trimmedBranchQuery
+            ? t("branch.noBranchesMatch", { query: trimmedBranchQuery })
+            : t("branch.noBranches")}
+        </ComboboxEmpty>
 
-        <ComboboxList ref={setBranchListRef} className="max-h-56">
+        <ComboboxList ref={setBranchListRef} className="max-h-64 p-1">
           {shouldVirtualizeBranchList ? (
             <div
               className="relative"
@@ -919,14 +935,14 @@ export function BranchToolbarBranchSelector({
           )}
         </ComboboxList>
         {!isSelectingWorktreeBase ? (
-          <div className="border-t border-[color:var(--color-border-light)] p-1">
+          <div className="border-t border-[color:var(--color-border)] p-1">
             <button
               type="button"
-              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-[var(--color-text-foreground)] transition-colors hover:bg-[var(--color-background-elevated-secondary)] disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex h-8 w-full items-center gap-2 rounded-[0.5rem] px-2 text-left text-[12.5px] text-[var(--color-text-foreground)] transition-colors hover:bg-[color-mix(in_srgb,var(--foreground)_5%,transparent)] disabled:cursor-not-allowed disabled:opacity-50"
               disabled={isBranchActionPending}
               onClick={openCreateBranchDialog}
             >
-              <PlusIcon className="size-3.5 shrink-0" />
+              <PlusIcon className="size-3.5 shrink-0 text-muted-foreground" />
               <span className="truncate">{getCreateBranchActionLabel(t, trimmedBranchQuery)}</span>
             </button>
           </div>
