@@ -94,8 +94,8 @@ export const WHISPER_RUNTIMES: Readonly<Record<WhisperRuntimePlatform, WhisperRu
   "darwin-arm64": {
     platform: "darwin-arm64",
     url: `${DARWIN_RUNTIME_RELEASE}/whisper-cli-darwin-arm64.zip`,
-    sha256: null,
-    sizeBytes: null,
+    sha256: "ba1102854167f86dd22e12bb9ba79a1548c48b868ab39d9c42b535f29295117f",
+    sizeBytes: 2_100_504,
     archive: "zip",
     executable: "whisper-cli",
     keepFiles: ["whisper-cli"],
@@ -103,8 +103,8 @@ export const WHISPER_RUNTIMES: Readonly<Record<WhisperRuntimePlatform, WhisperRu
   "darwin-x64": {
     platform: "darwin-x64",
     url: `${DARWIN_RUNTIME_RELEASE}/whisper-cli-darwin-x64.zip`,
-    sha256: null,
-    sizeBytes: null,
+    sha256: "87731d88adb51ebf1d174d9972e4089258e075848c1747754e5870086efa605b",
+    sizeBytes: 1_346_790,
     archive: "zip",
     executable: "whisper-cli",
     keepFiles: ["whisper-cli"],

@@ -59,9 +59,10 @@ describe("whisper runtime catalog", () => {
     }
   });
 
-  it("publishes a verified Windows runtime", () => {
-    const windows = WHISPER_RUNTIMES["win32-x64"];
-    expect(windows.sha256).toMatch(SHA256);
-    expect(windows.sizeBytes).toBeGreaterThan(0);
+  it("publishes a verified runtime for every platform", () => {
+    for (const entry of Object.values(WHISPER_RUNTIMES)) {
+      expect(entry.sha256).toMatch(SHA256);
+      expect(entry.sizeBytes).toBeGreaterThan(0);
+    }
   });
 });
