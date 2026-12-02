@@ -5202,7 +5202,7 @@ describe("ChatView timeline estimator parity (full app)", () => {
       const text = header.textContent ?? "";
       const order = ["project", "main", "Temporary", "Worktree"].map((part) => text.indexOf(part));
       expect(order.every((index) => index >= 0)).toBe(true);
-      expect([...order].sort((a, b) => a - b)).toEqual(order);
+      expect(order.toSorted((a, b) => a - b)).toEqual(order);
       // The old tray under the input is gone.
       expect(
         document.querySelector('form[data-chat-composer-form="true"] + .chat-composer-shell'),

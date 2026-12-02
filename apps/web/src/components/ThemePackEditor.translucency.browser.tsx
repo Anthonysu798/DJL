@@ -32,6 +32,10 @@ function storedDarkTranslucency() {
   return parseStoredThemeState(localStorage.getItem(STORAGE_KEY)).translucency.dark;
 }
 
+function bodyBackgroundAlpha() {
+  return Number(getComputedStyle(document.body).backgroundColor.match(/[\d.]+(?=\)$)/)?.[0]);
+}
+
 // Playwright cannot fill range inputs; drive them the way a drag does, through React's
 // value tracker and a native input event.
 function setSliderValue(label: string, value: number) {
@@ -106,9 +110,7 @@ it("paints the opacity as one coat on the window body", async () => {
   await expect
     .poll(() => root.style.getPropertyValue("--app-window-background"))
     .toMatch(/ 50%, transparent\)$/);
-  const bodyAlpha = () =>
-    Number(getComputedStyle(document.body).backgroundColor.match(/[\d.]+(?=\)$)/)?.[0]);
-  await expect.poll(bodyAlpha).toBeCloseTo(0.5, 2);
+  await expect.poll(bodyBackgroundAlpha).toBeCloseTo(0.5, 2);
   expect(storedDarkTranslucency().opacity).toBe(50);
 });
 
