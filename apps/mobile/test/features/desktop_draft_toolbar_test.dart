@@ -6,7 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:djl_mobile/core/design/djl_tokens.dart';
 import '../core/cloud_client_test.dart' show TestCredentials;
 import 'desktop_conversation_fidelity_test.dart' show showConversation;
-import 'desktop_draft_git_test.dart' show DraftGitTransport;
+import 'desktop_draft_git_test.dart'
+    show DraftGitTransport, gitMenuItem, openGitFromMenu;
 import 'desktop_new_chat_draft_test.dart' show draftDesktop, finishDraft;
 
 class UninitializedDraftGit extends DraftGitTransport {
@@ -56,17 +57,11 @@ void main() {
       final draft = desktop.beginNewChatDraft(cwd: '/repo/Status folder')!;
       await showConversation(tester, desktop, draft: draft);
       final semantics = tester.ensureSemantics();
-      await tester.tap(find.byTooltip('Git actions'));
+      await openGitFromMenu(tester);
       await tester.pumpAndSettle();
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(
-        tester
-            .getSemantics(find.byTooltip('Git actions'))
-            .getSemanticsData()
-            .value,
-        'Repository up to date',
-      );
+      expect((await gitMenuItem(tester))!.status, 'Repository up to date');
       remote.state = 'behind_only';
       await tester.tap(find.byTooltip('Thread actions'));
       await tester.pumpAndSettle();
@@ -75,10 +70,7 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(
-        tester
-            .getSemantics(find.byTooltip('Git actions'))
-            .getSemanticsData()
-            .value,
+        (await gitMenuItem(tester))!.status,
         'Remote branch ahead of local branch',
       );
       expect(remote.calls.map((call) => call['method']), [
@@ -102,32 +94,17 @@ void main() {
       final draft = desktop.beginNewChatDraft(cwd: '/repo/First folder')!;
       await showConversation(tester, desktop, draft: draft);
       final semantics = tester.ensureSemantics();
+      expect(await gitMenuItem(tester), isNotNull);
       expect(
-        tester
-            .getSemantics(find.byTooltip('Git actions'))
-            .getSemanticsData()
-            .label,
-        'Git actions',
-      );
-      expect(
-        tester
-            .getSemantics(find.byTooltip('Git actions'))
-            .getSemanticsData()
-            .value,
+        (await gitMenuItem(tester))!.status,
         'Repository status unavailable',
       );
       expect(find.byKey(const Key('git.toolbar.status-dot')), findsNothing);
-      await tester.tap(find.byTooltip('Git actions'));
+      await openGitFromMenu(tester);
       await tester.pumpAndSettle();
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(
-        tester
-            .getSemantics(find.byTooltip('Git actions'))
-            .getSemanticsData()
-            .value,
-        'Git is not initialized',
-      );
+      expect((await gitMenuItem(tester))!.status, 'Git is not initialized');
       final dot = tester.widget<Container>(
         find.byKey(const Key('git.toolbar.status-dot')),
       );
@@ -138,10 +115,7 @@ void main() {
       desktop.updateNewChatDraftCwd(draft, '/repo/Second folder');
       await tester.pumpAndSettle();
       expect(
-        tester
-            .getSemantics(find.byTooltip('Git actions'))
-            .getSemanticsData()
-            .value,
+        (await gitMenuItem(tester))!.status,
         'Repository status unavailable',
       );
       expect(find.byKey(const Key('git.toolbar.status-dot')), findsNothing);
@@ -168,7 +142,7 @@ void main() {
     );
     expect(find.byTooltip('Continue on desktop'), findsNothing);
     expect(find.byTooltip('Refresh from desktop'), findsNothing);
-    await tester.tap(find.byTooltip('Git actions'));
+    await openGitFromMenu(tester);
     await tester.pumpAndSettle();
     expect(find.byType(GitPage), findsOneWidget);
     expect(remote.calls.map((c) => c['method']), [

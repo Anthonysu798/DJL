@@ -7,10 +7,66 @@ import '../../../l10n/l10n.dart';
 
 /// The drawer owns the leading edge on these routes; ordinary route Back is
 /// still handled by the Navigator and the page's draft/subagent PopScope.
-class DesktopPhoneRoute<T> extends MaterialPageRoute<T> {
-  DesktopPhoneRoute({required super.builder});
+///
+/// A chat rises a little and fades in over the page that opened it, which
+/// stays still (no sideways slide); it sinks back the same way. No motion
+/// when the system asks for reduced motion.
+class DesktopPhoneRoute<T> extends PageRoute<T> {
+  DesktopPhoneRoute({required this.builder});
+  final WidgetBuilder builder;
+
   @override
   bool get popGestureEnabled => false;
+  @override
+  bool get maintainState => true;
+  @override
+  Color? get barrierColor => null;
+  @override
+  String? get barrierLabel => null;
+  @override
+  Duration get transitionDuration => const Duration(milliseconds: 420);
+  @override
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 300);
+
+  @override
+  Widget buildPage(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+  ) => builder(context);
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    final motion = CurvedAnimation(
+      parent: animation,
+      curve: Curves.easeOutQuint,
+      reverseCurve: Curves.easeInCubic,
+    );
+    final fade = CurvedAnimation(
+      parent: animation,
+      curve: const Interval(0, .55, curve: Curves.easeOut),
+      reverseCurve: const Interval(.2, 1, curve: Curves.easeIn),
+    );
+    return FadeTransition(
+      opacity: fade,
+      child: SlideTransition(
+        position: Tween(
+          begin: const Offset(0, .045),
+          end: Offset.zero,
+        ).animate(motion),
+        child: ScaleTransition(
+          scale: Tween(begin: .97, end: 1.0).animate(motion),
+          child: child,
+        ),
+      ),
+    );
+  }
 }
 
 class DesktopPhoneDrawer extends StatefulWidget {

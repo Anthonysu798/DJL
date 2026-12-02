@@ -168,6 +168,8 @@ class _DesktopChatPageState extends State<DesktopChatPage>
   Object? _draftToolbarOwner;
   Key _draftToolbarKey = UniqueKey();
   final _drawer = GlobalKey<DesktopPhoneDrawerState>();
+  // The chat menu button: the Git panel opens anchored to it.
+  final _threadMenuAnchor = GlobalKey();
   // The page body, and the room the floating header and composer cover at
   // its top and bottom, measured from the gap left between them.
   final _bodyStack = GlobalKey();
@@ -1973,6 +1975,28 @@ class _DesktopChatPageState extends State<DesktopChatPage>
           systemOverlayStyle: Theme.of(context).brightness == Brightness.dark
               ? SystemUiOverlayStyle.light
               : SystemUiOverlayStyle.dark,
+          // The page fades out under the header, so the plain title reads
+          // over messages scrolling behind it.
+          flexibleSpace: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Theme.of(context).scaffoldBackgroundColor,
+                    Theme.of(
+                      context,
+                    ).scaffoldBackgroundColor.withValues(alpha: .88),
+                    Theme.of(
+                      context,
+                    ).scaffoldBackgroundColor.withValues(alpha: 0),
+                  ],
+                  stops: const [0, .7, 1],
+                ),
+              ),
+            ),
+          ),
           centerTitle: false,
           titleSpacing: 4,
           clipBehavior: Clip.none,
@@ -2124,30 +2148,30 @@ class _DesktopChatPageState extends State<DesktopChatPage>
               )
             else
               DesktopToolbarActions(
-                onNewChat: desktop.runtimeReady && desktop.thread != null
-                    ? () => _newMenuChat()
-                    : null,
-                showGit: savedPath != null,
                 gitStatus: _gitContextReady && _gitStatusOwner == _gitOwner
                     ? _gitStatus
                     : null,
                 gitBusy: _gitStatusOwner == _gitOwner && _gitBusy,
-                onGit: _gitContextReady && savedPath != null && ownsToolbar()
-                    ? (buttonContext) {
-                        if (ownsToolbar()) {
-                          unawaited(
-                            _openGit(buttonContext, toolbarCwd as String),
-                          );
-                        }
-                      }
-                    : null,
                 threadActions: DesktopThreadMenu(
+                  key: _threadMenuAnchor,
                   enabled: toolbarThread != null,
                   isCurrent: ownsToolbar,
                   onSelected: (action) async {
                     if (!ownsToolbar()) return;
                     final selected = toolbarThread;
                     if (selected == null) return;
+                    if (action == 'git') {
+                      // Opens from the ⋯ button, where the item was.
+                      if (_gitContextReady && savedPath != null) {
+                        unawaited(
+                          _openGit(
+                            _threadMenuAnchor.currentContext ?? context,
+                            toolbarCwd as String,
+                          ),
+                        );
+                      }
+                      return;
+                    }
                     if (action == 'worktree-handoff' ||
                         action == 'worktree-fork') {
                       await _openWorktreeFlow(
@@ -2237,6 +2261,29 @@ class _DesktopChatPageState extends State<DesktopChatPage>
                   },
                   primaryBuilder: (menuContext) => [
                     PopupMenuItem(
+                      value: 'new-chat',
+                      enabled: ownsToolbar() && desktop.runtimeReady,
+                      child: DesktopThreadMenuLabel(
+                        title: menuContext.l10n.chatUiNewChat,
+                        icon: DjlIcons.compose,
+                      ),
+                    ),
+                    if (savedPath != null)
+                      PopupMenuItem(
+                        value: 'git',
+                        enabled:
+                            ownsToolbar() &&
+                            _gitContextReady &&
+                            !(_gitStatusOwner == _gitOwner && _gitBusy),
+                        child: DesktopGitMenuLabel(
+                          status:
+                              _gitContextReady && _gitStatusOwner == _gitOwner
+                              ? _gitStatus
+                              : null,
+                          busy: _gitStatusOwner == _gitOwner && _gitBusy,
+                        ),
+                      ),
+                    PopupMenuItem(
                       value: 'handoff',
                       enabled: ownsToolbar() && desktop.host.canHandoff,
                       child: DesktopThreadMenuLabel(
@@ -2258,14 +2305,6 @@ class _DesktopChatPageState extends State<DesktopChatPage>
                         title: isManagedWorktreePath(toolbarCwd)
                             ? menuContext.l10n.chatUiHandOffToLocal
                             : menuContext.l10n.chatUiHandOffToWorktree,
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: 'new-chat',
-                      enabled: ownsToolbar() && desktop.runtimeReady,
-                      child: DesktopThreadMenuLabel(
-                        title: menuContext.l10n.chatUiNewChat,
-                        icon: DjlIcons.compose,
                       ),
                     ),
                   ],

@@ -42,12 +42,14 @@ class BotsList extends StatefulWidget {
     Future<void> Function(String threadId) onOpen,
     Bot bot, {
     required bool fresh,
+    VoidCallback? onStarted,
   }) async {
     final existing = fresh ? null : bot.latestThreadId;
     final String threadId;
     try {
       threadId = existing ?? await controller.newChat(bot);
     } catch (failure) {
+      onStarted?.call();
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(BotsController.message(failure))),
@@ -55,6 +57,7 @@ class BotsList extends StatefulWidget {
       }
       return;
     }
+    onStarted?.call();
     if (!context.mounted) return;
     await onOpen(threadId);
     // Back from the chat: its status has likely moved on.
@@ -67,6 +70,9 @@ class BotsList extends StatefulWidget {
 
 class _BotsListState extends State<BotsList> {
   bool _opening = false;
+  // The bot whose new chat the computer is making, and which button asked
+  // (true: New chat, false: Chat); its button spins until the chat opens.
+  (String, bool)? _starting;
   // Cards that already played their entrance.
   final _entered = <String>{};
   BotsController get controller => widget.controller;
@@ -74,6 +80,14 @@ class _BotsListState extends State<BotsList> {
   Future<void> _open(Bot bot, {bool fresh = false}) async {
     if (_opening) return;
     _opening = true;
+    // Only a new chat waits on the computer; the latest one opens at once.
+    if (fresh || bot.latestThreadId == null) {
+      setState(() => _starting = (bot.id, fresh));
+    }
+    void started() {
+      if (mounted && _starting != null) setState(() => _starting = null);
+    }
+
     try {
       await BotsList._start(
         context,
@@ -81,9 +95,11 @@ class _BotsListState extends State<BotsList> {
         widget.onOpen,
         bot,
         fresh: fresh,
+        onStarted: started,
       );
     } finally {
       _opening = false;
+      started();
     }
   }
 
@@ -220,6 +236,7 @@ class _BotsListState extends State<BotsList> {
                   child: BotCard(
                     bot: bot,
                     status: controller.status(bot),
+                    starting: _starting?.$1 == bot.id ? _starting!.$2 : null,
                     onChat: () => _open(bot),
                     onNewChat: () => _open(bot, fresh: true),
                     onSettings: () => _settings(bot),

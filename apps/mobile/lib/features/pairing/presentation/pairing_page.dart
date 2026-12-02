@@ -411,27 +411,37 @@ class _PairingPageState extends State<PairingPage> {
         revision = controller.navigationRevision,
         selection = controller.selectionRevision,
         data = controller.threadList.data;
-    bool current() =>
+    // Still the same computer, navigation and selection: the history read
+    // may land. It runs while the chat page is on top, so it cannot also
+    // require this page's route to be current.
+    bool selected() =>
         mounted &&
-        ModalRoute.of(context)?.isCurrent == true &&
         controller.active?.macDeviceId == pair?.macDeviceId &&
         controller.active?.data['macIdentityPublicKey'] ==
             pair?.data['macIdentityPublicKey'] &&
         controller.navigationRevision == revision &&
         controller.selectionRevision == selection &&
         identical(data, controller.threadList.data);
+    bool current() => selected() && ModalRoute.of(context)?.isCurrent == true;
     try {
       DesktopNewChatDraft? draft;
       if (thread == null) {
         draft = controller.beginNewChatDraft(cwd: cwd, source: source);
         if (draft == null) return;
       } else {
-        await controller.openThread(thread, isCurrent: current);
+        // openThread switches to the chat (with what the list already knows)
+        // before it reads the history, so the page opens at once and the
+        // history fills in; it presents its own read failures.
+        unawaited(
+          controller
+              .openThread(thread, isCurrent: selected)
+              .catchError((Object _) {}),
+        );
       }
       if (mounted &&
           (draft != null
               ? controller.isCurrentNewChatDraft(draft)
-              : current() && controller.thread != null)) {
+              : current() && controller.thread?['id'] == thread?['id'])) {
         await _showChat(controller, draft: draft);
       }
     } finally {

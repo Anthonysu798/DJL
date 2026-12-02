@@ -8,7 +8,8 @@ import 'package:djl_mobile/features/git/presentation/git_page.dart';
 import 'package:djl_mobile/features/pairing/data/pairing_repository.dart';
 import '../core/cloud_client_test.dart' show TestCredentials;
 import 'desktop_conversation_fidelity_test.dart' show showConversation;
-import 'desktop_draft_git_test.dart' show DraftGitTransport;
+import 'desktop_draft_git_test.dart'
+    show DraftGitTransport, capturedSavedGit, gitMenuItem, openGitFromMenu;
 import 'desktop_new_chat_draft_test.dart' show draftDesktop, finishDraft;
 import 'desktop_root_routing_test.dart' show savedPair;
 import 'git_branch_picker_widget_test.dart'
@@ -453,7 +454,7 @@ void main() {
       if (running == 'busy') desktop.busy = true;
       if (running == 'active-turn') desktop.turnId = 'running-qa';
       await showConversation(tester, desktop);
-      await tester.tap(find.byTooltip('Git actions'));
+      await openGitFromMenu(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('git.menu.action.commit')));
       await tester.pumpAndSettle();
@@ -482,7 +483,7 @@ void main() {
       if (state == 'wrong-socket') remote.host = 'mac-b';
       if (state == 'untrusted') desktop.trusted = [];
       await showConversation(tester, desktop);
-      await tester.tap(find.byTooltip('Git actions'));
+      await openGitFromMenu(tester);
       await tester.pumpAndSettle();
       expect(find.byType(GitPage), findsNothing);
       expect(
@@ -508,7 +509,7 @@ void main() {
       ),
       isEmpty,
     );
-    await tester.tap(find.byTooltip('Git actions'));
+    await openGitFromMenu(tester);
     await tester.pumpAndSettle();
     expect(tester.widget<GitPage>(find.byType(GitPage)).toolbarMenu, isTrue);
     expect(find.text('Write'), findsOneWidget);
@@ -608,7 +609,7 @@ void main() {
         find.byKey(const Key('desktop_composer')),
         'Keep this saved-chat draft',
       );
-      await tester.tap(find.byTooltip('Git actions'));
+      await openGitFromMenu(tester);
       await tester.pumpAndSettle();
       expect(find.byType(GitPage), findsOneWidget);
       expect(remote.calls.skip(before).map((call) => call['method']), [
@@ -643,13 +644,7 @@ void main() {
       final desktop = await draftDesktop(remote);
       desktop.thread = {'id': 'saved', 'cwd': '/repo/Saved folder/'};
       await showConversation(tester, desktop);
-      final callback = tester
-          .widget<IconButton>(
-            find.byWidgetPredicate(
-              (w) => w is IconButton && w.tooltip == 'Git actions',
-            ),
-          )
-          .onPressed!;
+      final callback = capturedSavedGit(tester);
       if (change == 'thread') {
         await desktop.openThread({'id': 'other', 'cwd': '/repo/Other'});
       } else if (change == 'host') {
@@ -682,15 +677,11 @@ void main() {
       };
       if (gate == 'offline') remote.online = false;
       await showConversation(tester, desktop);
+      final git = await gitMenuItem(tester);
       if (gate == 'rootless') {
-        expect(find.byTooltip('Git actions'), findsNothing);
+        expect(git, isNull);
       } else {
-        final button = tester.widget<IconButton>(
-          find.byWidgetPredicate(
-            (w) => w is IconButton && w.tooltip == 'Git actions',
-          ),
-        );
-        expect(button.onPressed, isNull);
+        expect(git!.enabled, isFalse);
       }
       expect(
         remote.calls.where(

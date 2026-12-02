@@ -52,6 +52,24 @@ class PhoneHistoryTransport extends DraftTransport {
   }
 }
 
+/// Holds the history read until [release], like a slow relay.
+class SlowHistoryTransport extends PhoneHistoryTransport {
+  SlowHistoryTransport(super.pairings);
+  final _gate = Completer<void>();
+  void release() => _gate.complete();
+  @override
+  Future<RemoteJson> request(
+    String method,
+    RemoteJson params, {
+    Duration timeout = const Duration(seconds: 30),
+  }) async {
+    if (method == 'thread/resume' || method == 'thread/read') {
+      await _gate.future;
+    }
+    return super.request(method, params, timeout: timeout);
+  }
+}
+
 void main() {
   setUp(useAsciiNativeSearch);
   tearDown(clearNativeSearchFixture);
@@ -460,6 +478,26 @@ void main() {
       await finishDraft(tester, desktop);
     },
   );
+
+  testWidgets('a chat opens at once and its history fills in', (tester) async {
+    final remote = SlowHistoryTransport(PairingRepository(TestCredentials()));
+    final desktop = await draftDesktop(remote);
+    desktop.threadList.data.upsert({'id': 'history', 'title': 'History'});
+    await tester.pumpWidget(
+      MaterialApp(home: PairingPage(controller: desktop)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('History'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    // The page is up while the computer has not answered yet.
+    expect(find.byType(DesktopChatPage), findsOneWidget);
+    expect(find.text('History message 79'), findsNothing);
+    remote.release();
+    await tester.pumpAndSettle();
+    expect(find.text('History message 79'), findsOneWidget);
+    await finishDraft(tester, desktop);
+  });
 
   testWidgets(
     'iOS edge opens drawer without route pop and retains timeline scroll',

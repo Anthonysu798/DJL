@@ -31,10 +31,15 @@ class BotCard extends StatelessWidget {
     required this.onChat,
     required this.onNewChat,
     required this.onSettings,
+    this.starting,
   });
   final Bot bot;
   final BotStatus status;
   final VoidCallback onChat, onNewChat, onSettings;
+
+  /// The computer is making a new chat for this bot: true when New chat
+  /// asked, false when Chat did (the bot had none). That button spins.
+  final bool? starting;
 
   // The card is drawn in white on the bot's colour in either theme.
   static const _onCard = Colors.white;
@@ -181,10 +186,14 @@ class BotCard extends StatelessWidget {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Icon(
-                                DjlIcons.chatFill,
-                                size: 16,
+                              _Swap(
+                                busy: starting == false,
                                 color: _onCard,
+                                child: const Icon(
+                                  DjlIcons.chatFill,
+                                  size: 16,
+                                  color: _onCard,
+                                ),
                               ),
                               const SizedBox(width: 6),
                               Flexible(
@@ -212,10 +221,14 @@ class BotCard extends StatelessWidget {
                       child: _Disc(
                         color: _onCard,
                         size: 36,
-                        child: Icon(
-                          DjlIcons.add,
-                          size: 20,
+                        child: _Swap(
+                          busy: starting == true,
                           color: gradient.last,
+                          child: Icon(
+                            DjlIcons.add,
+                            size: 20,
+                            color: gradient.last,
+                          ),
                         ),
                       ),
                     ),
@@ -443,6 +456,30 @@ class _OvalShadePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_OvalShadePainter old) => old.alpha != alpha;
+}
+
+/// An icon that turns into a small spinner while [busy].
+class _Swap extends StatelessWidget {
+  const _Swap({required this.busy, required this.color, required this.child});
+  final bool busy;
+  final Color color;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+    duration: DjlMotion.of(context, DjlMotion.fast),
+    transitionBuilder: (child, animation) => ScaleTransition(
+      scale: animation,
+      child: FadeTransition(opacity: animation, child: child),
+    ),
+    child: busy
+        ? SizedBox.square(
+            key: const ValueKey('busy'),
+            dimension: 16,
+            child: CircularProgressIndicator(strokeWidth: 2, color: color),
+          )
+        : KeyedSubtree(key: const ValueKey('idle'), child: child),
+  );
 }
 
 class _Disc extends StatelessWidget {

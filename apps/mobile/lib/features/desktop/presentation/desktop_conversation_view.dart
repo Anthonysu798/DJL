@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../../core/design/djl_tokens.dart';
-import '../../../core/presentation/djl_control_surface.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:markdown/markdown.dart' as md;
 import '../../pairing/data/pairing_repository.dart';
@@ -31,9 +30,10 @@ class DesktopConversationTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final titleStyle = theme.textTheme.bodyMedium!.copyWith(
-      fontSize: 16,
+      fontSize: 17,
       fontWeight: FontWeight.w600,
       height: 1.2,
+      letterSpacing: -.2,
     );
     final subtitleStyle = theme.textTheme.bodyMedium!.copyWith(
       fontSize: 12,
@@ -43,7 +43,7 @@ class DesktopConversationTitle extends StatelessWidget {
     );
     return Align(
       alignment: AlignmentDirectional.centerStart,
-      // Hug the pill, so the title's own box is exactly what can be tapped.
+      // Hug the words, so the title's own box is exactly what can be tapped.
       widthFactor: 1,
       heightFactor: 1,
       child: Semantics(
@@ -52,65 +52,64 @@ class DesktopConversationTitle extends StatelessWidget {
         button: onTap != null,
         onTap: onTap,
         excludeSemantics: true,
-        // A pill like the buttons beside it, so the title stays legible
-        // while the conversation scrolls behind the floating header.
-        child: DjlControlSurface(
-          child: GestureDetector(
-            onTap: onTap,
-            excludeFromSemantics: true,
-            behavior: HitTestBehavior.opaque,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: titleStyle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (subtitle != null) ...[
-                    const SizedBox(height: 1),
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        final scaler = MediaQuery.textScalerOf(context);
-                        bool fits(String value) =>
-                            (TextPainter(
-                              text: TextSpan(text: value, style: subtitleStyle),
-                              textDirection: Directionality.of(context),
-                              textScaler: scaler,
-                            )..layout()).width <=
-                            constraints.maxWidth;
-                        var displayed = subtitle!;
-                        if (!fits(displayed)) {
-                          final chars = displayed.characters.toList();
-                          var low = 0, high = chars.length;
-                          while (low < high) {
-                            final count = (low + high + 1) ~/ 2;
-                            final candidate =
-                                '${chars.take((count + 1) ~/ 2).join()}…${chars.skip(chars.length - count ~/ 2).join()}';
-                            if (fits(candidate)) {
-                              low = count;
-                            } else {
-                              high = count - 1;
-                            }
+        // Plain words, no pill: the page fades out under the header (see
+        // the chat page's app bar), which keeps them legible over the
+        // conversation scrolling behind.
+        child: GestureDetector(
+          onTap: onTap,
+          excludeFromSemantics: true,
+          behavior: HitTestBehavior.opaque,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: titleStyle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 1),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final scaler = MediaQuery.textScalerOf(context);
+                      bool fits(String value) =>
+                          (TextPainter(
+                            text: TextSpan(text: value, style: subtitleStyle),
+                            textDirection: Directionality.of(context),
+                            textScaler: scaler,
+                          )..layout()).width <=
+                          constraints.maxWidth;
+                      var displayed = subtitle!;
+                      if (!fits(displayed)) {
+                        final chars = displayed.characters.toList();
+                        var low = 0, high = chars.length;
+                        while (low < high) {
+                          final count = (low + high + 1) ~/ 2;
+                          final candidate =
+                              '${chars.take((count + 1) ~/ 2).join()}…${chars.skip(chars.length - count ~/ 2).join()}';
+                          if (fits(candidate)) {
+                            low = count;
+                          } else {
+                            high = count - 1;
                           }
-                          displayed =
-                              '${chars.take((low + 1) ~/ 2).join()}…${chars.skip(chars.length - low ~/ 2).join()}';
                         }
-                        return Text(
-                          displayed,
-                          style: subtitleStyle,
-                          maxLines: 1,
-                          overflow: TextOverflow.clip,
-                        );
-                      },
-                    ),
-                  ],
+                        displayed =
+                            '${chars.take((low + 1) ~/ 2).join()}…${chars.skip(chars.length - low ~/ 2).join()}';
+                      }
+                      return Text(
+                        displayed,
+                        style: subtitleStyle,
+                        maxLines: 1,
+                        overflow: TextOverflow.clip,
+                      );
+                    },
+                  ),
                 ],
-              ),
+              ],
             ),
           ),
         ),
