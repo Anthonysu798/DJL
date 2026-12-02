@@ -2242,14 +2242,18 @@
         "aria": {
           "accentColor": "{{variant}}のアクセントカラー",
           "backgroundColor": "{{variant}}の背景色",
+          "blur": "{{variant}}の背景ぼかし",
+          "blurAuto": "{{variant}}の背景ぼかしを自動に",
           "codeFont": "{{variant}}のコードフォント",
           "codeTheme": "{{variant}}のコードテーマ",
           "contrast": "{{variant}}のコントラスト",
           "foregroundColor": "{{variant}}の前景色",
           "hexValue": "{{label}}の 16 進数値",
+          "opacity": "{{variant}}のウィンドウ不透明度",
           "resetColor": "{{label}}をリセット",
-          "translucentSidebar": "{{variant}}の半透明サイドバー",
-          "uiFont": "{{variant}}の UI フォント"
+          "sidebarOnly": "{{variant}}の半透明をサイドバーのみに適用",
+          "uiFont": "{{variant}}の UI フォント",
+          "window": "{{variant}}のウィンドウ"
         },
         "dialog": {
           "description": "{{prefix}} 共有文字列を貼り付けます。含まれるバリアントがこのテーマと一致し、選択したコードテーマが利用できる必要があります。",
@@ -2266,11 +2270,17 @@
         "rows": {
           "accent": "アクセント",
           "background": "背景",
+          "blur": "ぼかし",
+          "blurAuto": "自動",
           "codeFont": "コードフォント",
           "contrast": "コントラスト",
           "foreground": "前景",
-          "translucentSidebar": "半透明サイドバー",
-          "uiFont": "UI フォント"
+          "opacity": "不透明度",
+          "sidebarOnly": "サイドバーのみ",
+          "solid": "不透明",
+          "translucent": "半透明",
+          "uiFont": "UI フォント",
+          "window": "ウィンドウ"
         },
         "status": {
           "active": "現在使用中のテーマです。",

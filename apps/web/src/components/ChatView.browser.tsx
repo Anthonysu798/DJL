@@ -73,6 +73,11 @@ import {
 } from "../test/effectRpcWebSocketMock";
 import { useTemporaryThreadStore } from "../temporaryThreadStore";
 import { useTerminalStateStore } from "../terminalStateStore";
+import {
+  buildThemeCssVariables,
+  DEFAULT_THEME_STATE,
+  resolveThemePack,
+} from "../theme/theme.logic";
 import { resetRetainedThreadDetailSubscriptionsForTests } from "../threadDetailSubscriptionRetention";
 import { resetWsNativeApiForTest } from "../wsNativeApi";
 import { estimateTimelineMessageHeight } from "./timelineHeight";
@@ -105,6 +110,8 @@ interface TestFixture {
   serverConfig: ServerConfig;
   welcome: WsWelcomePayload;
   gitBranchByCwd: Record<string, string>;
+  /** Folders the git fixture reports as not being repositories. */
+  nonRepoCwds?: ReadonlyArray<string>;
   providerModels?: Record<string, ReadonlyArray<ProviderModelDescriptor>>;
 }
 
@@ -1171,6 +1178,9 @@ function resolveWsRpc(body: WsRequestEnvelope["body"]): unknown {
   if (tag === WS_METHODS.gitListBranches) {
     const cwd = typeof body.cwd === "string" ? body.cwd : null;
     const branchName = cwd ? (fixture.gitBranchByCwd[cwd] ?? "main") : "main";
+    if (cwd && fixture.nonRepoCwds?.includes(cwd)) {
+      return { isRepo: false, hasOriginRemote: false, branches: [] };
+    }
     return {
       isRepo: true,
       hasOriginRemote: true,
@@ -1842,6 +1852,16 @@ async function measureUserRowAtViewport(options: {
   } finally {
     await mounted.cleanup();
   }
+}
+
+// What a color looks like painted over a gray backdrop, as the 0–255 red channel.
+function paintedOver(backdrop: number, color: string): number {
+  const context = document.createElement("canvas").getContext("2d")!;
+  context.fillStyle = `rgb(${backdrop}, ${backdrop}, ${backdrop})`;
+  context.fillRect(0, 0, 1, 1);
+  context.fillStyle = color;
+  context.fillRect(0, 0, 1, 1);
+  return context.getImageData(0, 0, 1, 1).data[0]!;
 }
 
 describe("ChatView timeline estimator parity (full app)", () => {
@@ -2754,7 +2774,10 @@ describe("ChatView timeline estimator parity (full app)", () => {
 
     try {
       await expect.element(page.getByText("What should we do in")).toBeInTheDocument();
-      await expect.element(page.getByRole("button", { name: "Local" })).toBeInTheDocument();
+      // The new-chat header offers a Worktree checkbox instead of the Local / worktree menu.
+      await expect
+        .element(page.getByRole("checkbox", { name: "Worktree" }))
+        .toHaveAttribute("aria-checked", "false");
       expect(document.body.textContent).toContain("main");
     } finally {
       await mounted.cleanup();
@@ -5145,6 +5168,265 @@ describe("ChatView timeline estimator parity (full app)", () => {
     }
   });
 
+  function seedLocalDraft(projectId: ProjectId) {
+    useComposerDraftStore.setState({
+      draftThreadsByThreadId: {
+        [THREAD_ID]: {
+          projectId,
+          createdAt: NOW_ISO,
+          runtimeMode: "full-access",
+          interactionMode: "default",
+          entryPoint: "chat",
+          branch: null,
+          worktreePath: null,
+          envMode: "local",
+        },
+      },
+      projectDraftThreadIdByProjectId: {
+        [projectId]: THREAD_ID,
+      },
+    });
+  }
+
+  async function waitForComposerHeader(): Promise<HTMLElement> {
+    return waitForElement(
+      () => document.querySelector<HTMLElement>("[data-composer-tray] [data-composer-header]"),
+      "Unable to find the composer header strip.",
+    );
+  }
+
+  it("new chat in a git project shows the header strip above the input", async () => {
+    seedLocalDraft(PROJECT_ID);
+    const mounted = await mountChatView({
+      viewport: DEFAULT_VIEWPORT,
+      snapshot: createDraftOnlySnapshot(),
+    });
+
+    try {
+      const header = await waitForComposerHeader();
+      const tray = header.closest<HTMLElement>("[data-composer-tray]")!;
+      const surface = tray.querySelector<HTMLElement>("[data-chat-composer-surface]");
+      expect(surface).not.toBeNull();
+      expect(header.compareDocumentPosition(surface!) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      await vi.waitFor(() => expect(header.textContent).toContain("main"), {
+        timeout: 8_000,
+        interval: 16,
+      });
+      const text = header.textContent ?? "";
+      const order = ["project", "main", "Temporary", "Worktree"].map((part) => text.indexOf(part));
+      expect(order.every((index) => index >= 0)).toBe(true);
+      expect(order.toSorted((a, b) => a - b)).toEqual(order);
+      // The old tray under the input is gone.
+      expect(
+        document.querySelector('form[data-chat-composer-form="true"] + .chat-composer-shell'),
+      ).toBeNull();
+
+      const worktree = header.querySelector<HTMLElement>('[role="checkbox"]');
+      expect(worktree?.textContent).toContain("Worktree");
+      expect(worktree).toHaveAttribute("aria-checked", "false");
+      worktree!.click();
+      await vi.waitFor(
+        () => {
+          expect(useComposerDraftStore.getState().getDraftThread(THREAD_ID)?.envMode).toBe(
+            "worktree",
+          );
+          expect(header.querySelector('[role="checkbox"]')).toHaveAttribute("aria-checked", "true");
+          // A worktree branches off the current branch.
+          expect(header.textContent).toContain("From main");
+        },
+        { timeout: 8_000, interval: 16 },
+      );
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it("on light whole-window glass the new-chat tray is whiter than the window, not grey", async () => {
+    seedLocalDraft(PROJECT_ID);
+    const mounted = await mountChatView({
+      viewport: DEFAULT_VIEWPORT,
+      snapshot: createDraftOnlySnapshot(),
+    });
+
+    try {
+      const tray = (await waitForComposerHeader()).closest<HTMLElement>("[data-composer-tray]")!;
+      document.documentElement.classList.remove("dark");
+      document.documentElement.dataset.windowTranslucency = "window";
+      // The theme sets the raised tint together with the attribute (default opacity 90).
+      const raised = buildThemeCssVariables(
+        resolveThemePack(DEFAULT_THEME_STATE, "light"),
+        "light",
+        {
+          windowTranslucency: "native",
+          translucency: { opacity: 90, blur: 64, sidebarOnly: false },
+        },
+      ).variables["--app-glass-raised-surface"]!;
+      document.documentElement.style.setProperty("--app-glass-raised-surface", raised);
+      // The tray eases its color change; measure where it lands.
+      await Promise.all(
+        tray.getAnimations({ subtree: true }).map((animation) => animation.finished),
+      );
+      // The window's 90% white coat over a desktop reads about 249.
+      const windowGray = 249;
+
+      expect(paintedOver(windowGray, getComputedStyle(tray).backgroundColor)).toBeGreaterThan(
+        windowGray,
+      );
+      const card = tray.querySelector<HTMLElement>("[data-chat-composer-surface]")!;
+      const cardGray = paintedOver(windowGray, getComputedStyle(card).backgroundColor);
+      const plus = tray.querySelector<HTMLElement>('[aria-label="Composer extras"]')!;
+      // A faint tint like the reference (about 245 on white), not a grey disc.
+      expect(paintedOver(cardGray, getComputedStyle(plus).backgroundColor)).toBeGreaterThanOrEqual(
+        244,
+      );
+    } finally {
+      delete document.documentElement.dataset.windowTranslucency;
+      document.documentElement.style.removeProperty("--app-glass-raised-surface");
+      await mounted.cleanup();
+    }
+  });
+
+  it("a profile with no saved theme starts in Light, and resetting the theme returns to Light", async () => {
+    localStorage.setItem(
+      SETTINGS_TOUR_STORAGE_KEY,
+      JSON.stringify({ seenVersion: SETTINGS_TOUR_VERSION }),
+    );
+    const mounted = await mountChatView({
+      viewport: { ...DEFAULT_VIEWPORT, width: 1280, height: 1000 },
+      snapshot: withHomeChatProject(
+        createSnapshotForTargetUser({
+          targetMessageId: MessageId.makeUnsafe("theme-default-fixture"),
+          targetText: "Theme default fixture",
+        }),
+      ),
+      initialEntry: "/settings?section=appearance",
+      configureFixture: (next) => {
+        next.welcome = {
+          ...next.welcome,
+          homeDir: "/Users/tester",
+          chatWorkspaceRoot: "/Users/tester",
+        };
+      },
+    });
+
+    try {
+      const themeGroup = page.getByRole("radiogroup", { name: "Theme preference" });
+      await expect
+        .element(themeGroup.getByRole("radio", { name: "Light" }))
+        .toHaveAttribute("aria-checked", "true");
+      expect(document.documentElement.classList.contains("dark")).toBe(false);
+      const reset = page.getByRole("button", { name: "Reset theme to default" });
+      await expect.element(reset).not.toBeInTheDocument();
+
+      await themeGroup.getByRole("radio", { name: "System" }).click();
+      await expect.element(reset).toBeVisible();
+      await reset.click();
+      await expect
+        .element(themeGroup.getByRole("radio", { name: "Light" }))
+        .toHaveAttribute("aria-checked", "true");
+      await expect.element(reset).not.toBeInTheDocument();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it("permissions control sits in the input footer next to +", async () => {
+    seedLocalDraft(PROJECT_ID);
+    const mounted = await mountChatView({
+      viewport: DEFAULT_VIEWPORT,
+      snapshot: createDraftOnlySnapshot(),
+    });
+
+    try {
+      const header = await waitForComposerHeader();
+      const permissions = await waitForElement(
+        () =>
+          Array.from(document.querySelectorAll<HTMLButtonElement>("button")).find(
+            (button) => button.textContent?.trim() === "Full access",
+          ) ?? null,
+        "Unable to find the permissions control.",
+      );
+      expect(permissions.closest("[data-chat-composer-surface]")).not.toBeNull();
+      expect(header.contains(permissions)).toBe(false);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it("non-git project header has no branch or worktree", async () => {
+    seedLocalDraft(PROJECT_ID);
+    const mounted = await mountChatView({
+      viewport: DEFAULT_VIEWPORT,
+      snapshot: createDraftOnlySnapshot(),
+      configureFixture: (nextFixture) => {
+        nextFixture.nonRepoCwds = ["/repo/project"];
+      },
+    });
+
+    try {
+      const header = await waitForComposerHeader();
+      await vi.waitFor(
+        () => {
+          expect(header.textContent).toContain("project");
+          expect(header.textContent).toContain("Temporary");
+        },
+        { timeout: 8_000, interval: 16 },
+      );
+      await waitForLayout();
+      expect(header.textContent).not.toContain("From ");
+      expect(header.querySelector('[role="checkbox"]')).toBeNull();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it("home new chat shows Work in a project in the header", async () => {
+    seedLocalDraft(HOME_PROJECT_ID);
+    const mounted = await mountChatView({
+      viewport: DEFAULT_VIEWPORT,
+      snapshot: withStudioProject(withHomeChatProject(createDraftOnlySnapshot())),
+      configureFixture: (nextFixture) => {
+        nextFixture.welcome = {
+          ...nextFixture.welcome,
+          homeDir: "/Users/tester",
+          chatWorkspaceRoot: "/Users/tester/Documents/DJL",
+        };
+      },
+    });
+
+    try {
+      const header = await waitForComposerHeader();
+      const trigger = header.querySelector<HTMLElement>('[data-testid="workspace-picker-trigger"]');
+      expect(trigger?.textContent).toContain("Work in a project");
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it("started chat has no tray", async () => {
+    const mounted = await mountChatView({
+      viewport: DEFAULT_VIEWPORT,
+      snapshot: createSnapshotForTargetUser({
+        targetMessageId: "msg-user-started-tray" as MessageId,
+        targetText: "started chat",
+      }),
+    });
+
+    try {
+      await waitForServerConfigToApply();
+      await waitForElement(
+        () => document.querySelector<HTMLElement>("[data-chat-composer-surface]"),
+        "Unable to find the composer surface.",
+      );
+      expect(document.querySelector("[data-composer-tray]")).toBeNull();
+      expect(document.querySelector("[data-composer-header]")).toBeNull();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it("moves a home draft into an existing project from the home picker without carrying branch", async () => {
     useComposerDraftStore.setState({
       draftThreadsByThreadId: {
@@ -5184,7 +5466,7 @@ describe("ChatView timeline estimator parity (full app)", () => {
       const workspacePickerTrigger = page.getByTestId("workspace-picker-trigger");
       await expect.element(workspacePickerTrigger).toBeInTheDocument();
       const controlsBefore = document.querySelector<HTMLElement>(
-        'form[data-chat-composer-form="true"] + .chat-composer-shell',
+        "[data-composer-tray] [data-composer-header]",
       );
       const composerBlockBefore = document.querySelector<HTMLElement>(
         '[data-empty-landing-composer-block="true"]',
@@ -5216,12 +5498,12 @@ describe("ChatView timeline estimator parity (full app)", () => {
         { timeout: 8_000, interval: 16 },
       );
       await expect.element(page.getByTestId("project-picker-trigger")).toBeInTheDocument();
-      await expect.element(page.getByRole("button", { name: "Local" })).toBeInTheDocument();
+      await expect.element(page.getByRole("checkbox", { name: "Worktree" })).toBeInTheDocument();
       await new Promise<void>((resolve) => {
         requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
       });
       const controlsAfter = document.querySelector<HTMLElement>(
-        'form[data-chat-composer-form="true"] + .chat-composer-shell',
+        "[data-composer-tray] [data-composer-header]",
       );
       const composerBlockAfter = document.querySelector<HTMLElement>(
         '[data-empty-landing-composer-block="true"]',

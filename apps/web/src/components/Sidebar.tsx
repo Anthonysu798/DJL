@@ -6755,6 +6755,7 @@ export default function Sidebar() {
             titleProvider={activeChatTabProviders?.current ?? null}
             titlePreviousProvider={activeChatTabProviders?.previous ?? null}
             titleIsDraft={activeChatTabIsDraft}
+            titleOpensTab={isOnChatTabRoute}
             newChatLabel={t("sidebar.actions.newThread", { ns: "shell" })}
             onNewChat={handlePrimaryNewThread}
             items={[

@@ -926,3 +926,194 @@ describe("provider /goal on the native adapter", () => {
     );
   });
 });
+
+describe("sessions warmed while the first message is typed", () => {
+  const counting = () => {
+    const started: string[] = [];
+    const closed: string[] = [];
+    const sinks: NativeSink[] = [];
+    const sent: string[] = [];
+    let failNext = false;
+    const factory: NativeDriverFactory = async (_input, sink) => {
+      const id = `warm-${started.length + 1}`;
+      started.push(id);
+      sinks.push(sink);
+      if (failNext) {
+        failNext = false;
+        throw new Error("Claude could not start");
+      }
+      return {
+        id,
+        send: async (turn) => {
+          sent.push(`${id}:${turn.input}`);
+        },
+        interrupt: async () => {},
+        close: () => {
+          closed.push(id);
+        },
+        models: async () => ({ models: [{ slug: "claude-sonnet-4-6", name: "Sonnet" }] }),
+        commands: async () => [{ name: "goal", description: "Set a goal" }],
+      };
+    };
+    return {
+      started,
+      closed,
+      sinks,
+      sent,
+      factory,
+      failNextStart: () => {
+        failNext = true;
+      },
+    };
+  };
+
+  it("starts the chat on the warmed session and routes its events and questions to the chat", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const cli = counting();
+          const events: ProviderRuntimeEvent[] = [];
+          const adapter = yield* makeNativeAdapter("claudeAgent", cli.factory);
+          yield* Stream.runForEach(adapter.streamEvents, (event) =>
+            Effect.sync(() => {
+              events.push(event);
+            }),
+          ).pipe(Effect.forkChild);
+          yield* adapter.prewarmSession!(start);
+          yield* Effect.promise(tick);
+          expect(cli.started).toEqual(["warm-1"]);
+          // Nothing is asked before the chat exists.
+          expect(yield* Effect.promise(() => cli.sinks[0]!.request("file_read_approval", {}))).toBe(
+            "cancel",
+          );
+
+          const session = yield* adapter.startSession(start);
+          expect(cli.started).toEqual(["warm-1"]);
+          expect((session.resumeCursor as { nativeSessionId: string }).nativeSessionId).toBe(
+            "warm-1",
+          );
+          const turn = yield* adapter.sendTurn({ threadId, input: "hello" });
+          expect(cli.sent).toEqual(["warm-1:hello"]);
+          cli.sinks[0]!.emit({
+            type: "content.delta",
+            itemId: "a",
+            payload: { streamKind: "assistant_text", delta: "Hi" },
+          });
+          void cli.sinks[0]!.request("command_execution_approval", { command: "ls" });
+          yield* Effect.promise(tick);
+          expect(
+            events.some((event) => event.type === "content.delta" && event.turnId === turn.turnId),
+          ).toBe(true);
+          expect(events.some((event) => event.type === "request.opened")).toBe(true);
+        }),
+      ),
+    );
+  });
+
+  it("starts fresh, closing the warmed session, when the chat starts with other settings", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const cli = counting();
+          const adapter = yield* makeNativeAdapter("claudeAgent", cli.factory);
+          yield* adapter.prewarmSession!({
+            ...start,
+            modelSelection: { provider: "claudeAgent", model: "claude-sonnet-4-6" },
+          });
+          yield* Effect.promise(tick);
+          const session = yield* adapter.startSession({
+            ...start,
+            modelSelection: { provider: "claudeAgent", model: "claude-opus-4-7" },
+          });
+          yield* Effect.promise(tick);
+          expect(cli.started).toEqual(["warm-1", "warm-2"]);
+          expect(cli.closed).toEqual(["warm-1"]);
+          expect((session.resumeCursor as { nativeSessionId: string }).nativeSessionId).toBe(
+            "warm-2",
+          );
+        }),
+      ),
+    );
+  });
+
+  it("starts fresh when the warmed session failed to start or died before the chat began", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const cli = counting();
+          const adapter = yield* makeNativeAdapter("claudeAgent", cli.factory);
+          cli.failNextStart();
+          yield* adapter.prewarmSession!(start);
+          yield* Effect.promise(tick);
+          const afterFailure = yield* adapter.startSession(start);
+          expect((afterFailure.resumeCursor as { nativeSessionId: string }).nativeSessionId).toBe(
+            "warm-2",
+          );
+          yield* adapter.stopSession(threadId);
+
+          yield* adapter.prewarmSession!(start);
+          yield* Effect.promise(tick);
+          cli.sinks[2]!.fail(new Error("Claude exited"));
+          const afterDeath = yield* adapter.startSession(start);
+          expect((afterDeath.resumeCursor as { nativeSessionId: string }).nativeSessionId).toBe(
+            "warm-4",
+          );
+        }),
+      ),
+    );
+  });
+
+  it("keeps one warmed session per chat, replacing it only when the folder or settings change", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const cli = counting();
+          const adapter = yield* makeNativeAdapter("claudeAgent", cli.factory);
+          yield* adapter.prewarmSession!(start);
+          yield* adapter.prewarmSession!(start);
+          yield* Effect.promise(tick);
+          expect(cli.started).toEqual(["warm-1"]);
+          const folder = mkdtempSync(join(tmpdir(), "djl-warm-"));
+          yield* adapter.prewarmSession!({ ...start, cwd: folder });
+          yield* Effect.promise(tick);
+          expect(cli.started).toEqual(["warm-1", "warm-2"]);
+          expect(cli.closed).toEqual(["warm-1"]);
+          // A chat that already runs is never warmed again.
+          yield* adapter.startSession({ ...start, cwd: folder });
+          yield* adapter.prewarmSession!({ ...start, cwd: folder });
+          yield* Effect.promise(tick);
+          expect(cli.started).toEqual(["warm-1", "warm-2"]);
+          // Stopping everything closes warmed sessions too.
+          yield* adapter.prewarmSession!({ ...start, threadId: ThreadId.makeUnsafe("other") });
+          yield* Effect.promise(tick);
+          yield* adapter.stopAll();
+          yield* Effect.promise(tick);
+          expect(cli.closed).toEqual(["warm-1", "warm-2", "warm-3"]);
+        }),
+      ),
+    );
+  });
+
+  it("answers model and command lists from one discovery, whatever the folder", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const cli = counting();
+          const adapter = yield* makeNativeAdapter("claudeAgent", cli.factory);
+          const other = mkdtempSync(join(tmpdir(), "djl-discovery-"));
+          for (const cwd of ["/tmp", other]) {
+            expect(
+              (yield* adapter.listModels!({ provider: "claudeAgent", cwd })).models.map(
+                (model) => model.slug,
+              ),
+            ).toEqual(["claude-sonnet-4-6"]);
+            expect(
+              (yield* adapter.listCommands!({ provider: "claudeAgent", cwd })).commands,
+            ).toEqual([{ name: "goal", description: "Set a goal" }]);
+          }
+          expect(cli.started).toEqual(["warm-1", "warm-2"]);
+        }),
+      ),
+    );
+  });
+});

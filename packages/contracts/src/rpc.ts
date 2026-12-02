@@ -244,7 +244,7 @@ import {
   ProjectMemoryRenameInput,
   ProjectMemorySaveInput,
 } from "./orchestration";
-import { ProviderCompactThreadInput } from "./provider";
+import { ProviderCompactThreadInput, ProviderSessionStartInput } from "./provider";
 import {
   ProviderGetComposerCapabilitiesInput,
   ProviderComposerCapabilities,
@@ -1314,6 +1314,12 @@ export const WsProviderCompactThreadRpc = Rpc.make(WS_METHODS.providerCompactThr
   error: WsRpcError,
 });
 
+export const WsProviderPrewarmSessionRpc = Rpc.make(WS_METHODS.providerPrewarmSession, {
+  payload: ProviderSessionStartInput,
+  success: Schema.Void,
+  error: WsRpcError,
+});
+
 export const WsProviderListCommandsRpc = Rpc.make(WS_METHODS.providerListCommands, {
   payload: ProviderListCommandsInput,
   success: ProviderListCommandsResult,
@@ -2142,6 +2148,7 @@ const WsCoreRpcGroup = RpcGroup.make(
   WsProviderGetComposerCapabilitiesRpc,
   WsProviderCompactThreadRpc,
   WsProviderListCommandsRpc,
+  WsProviderPrewarmSessionRpc,
   WsProviderListSkillsRpc,
   WsProviderListSkillsCatalogRpc,
   WsProviderListPluginsRpc,

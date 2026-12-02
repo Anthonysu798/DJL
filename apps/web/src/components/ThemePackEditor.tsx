@@ -25,6 +25,9 @@ import { Switch } from "./ui/switch";
 import { Textarea } from "./ui/textarea";
 import { toastManager } from "./ui/toast";
 import { SettingsSelectPopup } from "./settings/SettingsPanelPrimitives";
+import { SettingsSegmentedControl } from "./settings/SettingControls";
+import { DisclosureRegion } from "./ui/DisclosureRegion";
+import { readDesktopWindowTranslucency } from "../lib/desktopWindowTranslucency";
 import { copyTextToClipboard } from "../hooks/useCopyToClipboard";
 import { type ChromeTheme, type ThemeMode, type ThemeVariant, useTheme } from "../hooks/useTheme";
 import { cn } from "../lib/utils";
@@ -36,10 +39,12 @@ import {
 import {
   CODE_THEME_OPTIONS,
   DEFAULT_THEME_STATE,
+  WINDOW_TRANSLUCENCY_OPACITY_MIN,
   getAvailableCodeThemes,
   getCodeThemeSeed,
   resolveThemePack,
 } from "../theme/theme.logic";
+import { DESKTOP_WINDOW_BLUR_RADIUS_MAX, DESKTOP_WINDOW_BLUR_RADIUS_MIN } from "@djl/contracts";
 
 type ThemePackEditorProps = {
   isActive?: boolean;
@@ -49,6 +54,8 @@ type ThemePackEditorProps = {
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 const COLOR_PICKER_COMMIT_DELAY_MS = 220;
+/** Where the blur slider rests while Auto (the macOS vibrancy material) is in use. */
+const VIBRANCY_EQUIVALENT_BLUR_RADIUS = 30;
 
 export function getThemePackEditorCopy(
   t: TFunction<"settings">,
@@ -81,9 +88,11 @@ export function getThemePackEditorCopy(
     }),
     uiFont: translate("appearance.themeEditor.aria.uiFont", { variant: variantLabel }),
     codeFont: translate("appearance.themeEditor.aria.codeFont", { variant: variantLabel }),
-    translucentSidebar: translate("appearance.themeEditor.aria.translucentSidebar", {
-      variant: variantLabel,
-    }),
+    window: translate("appearance.themeEditor.aria.window", { variant: variantLabel }),
+    sidebarOnly: translate("appearance.themeEditor.aria.sidebarOnly", { variant: variantLabel }),
+    opacity: translate("appearance.themeEditor.aria.opacity", { variant: variantLabel }),
+    blur: translate("appearance.themeEditor.aria.blur", { variant: variantLabel }),
+    blurAuto: translate("appearance.themeEditor.aria.blurAuto", { variant: variantLabel }),
     contrast: translate("appearance.themeEditor.aria.contrast", { variant: variantLabel }),
     resetColor: (label: string) => translate("appearance.themeEditor.aria.resetColor", { label }),
     hexValue: (label: string) => translate("appearance.themeEditor.aria.hexValue", { label }),
@@ -103,7 +112,13 @@ export function getThemePackEditorCopy(
       foreground: translate("appearance.themeEditor.rows.foreground"),
       uiFont: translate("appearance.themeEditor.rows.uiFont"),
       codeFont: translate("appearance.themeEditor.rows.codeFont"),
-      translucentSidebar: translate("appearance.themeEditor.rows.translucentSidebar"),
+      window: translate("appearance.themeEditor.rows.window"),
+      solid: translate("appearance.themeEditor.rows.solid"),
+      translucent: translate("appearance.themeEditor.rows.translucent"),
+      sidebarOnly: translate("appearance.themeEditor.rows.sidebarOnly"),
+      opacity: translate("appearance.themeEditor.rows.opacity"),
+      blur: translate("appearance.themeEditor.rows.blur"),
+      blurAuto: translate("appearance.themeEditor.rows.blurAuto"),
       contrast: translate("appearance.themeEditor.rows.contrast"),
     },
     aria,
@@ -149,12 +164,17 @@ export function ThemePackEditor({
     isDefaultThemePack,
     resetThemeVariant,
     setCodeThemeId,
+    setWindowTranslucency,
+    translucency: translucencyByVariant,
     updateThemePack,
     updateThemeFonts,
   } = useTheme();
 
   const pack = variant === "dark" ? darkTheme : lightTheme;
   const theme = pack.theme;
+  const translucency = translucencyByVariant[variant];
+  // Only a see-through desktop window (macOS) has glass to tune.
+  const hasWindowGlass = readDesktopWindowTranslucency() !== null;
   const defaultTheme = resolveThemePack(DEFAULT_THEME_STATE, variant).theme;
   const codeThemes = useMemo(() => {
     const options = getAvailableCodeThemes(variant);
@@ -333,17 +353,71 @@ export function ThemePackEditor({
           </div>
         </ThemeRow>
 
-        <ThemeRow label={copy.rows.translucentSidebar}>
-          <Switch
-            checked={!theme.opaqueWindows}
-            onCheckedChange={(checked) => updateThemePack(variant, { opaqueWindows: !checked })}
-            aria-label={copy.aria.translucentSidebar}
-          />
-        </ThemeRow>
+        {hasWindowGlass ? (
+          <div>
+            <ThemeRow label={copy.rows.window}>
+              <SettingsSegmentedControl
+                value={theme.opaqueWindows ? "solid" : "translucent"}
+                onValueChange={(value) =>
+                  updateThemePack(variant, { opaqueWindows: value === "solid" })
+                }
+                ariaLabel={copy.aria.window}
+                options={[
+                  { value: "solid", label: copy.rows.solid },
+                  { value: "translucent", label: copy.rows.translucent },
+                ]}
+              />
+            </ThemeRow>
+            <DisclosureRegion open={!theme.opaqueWindows}>
+              <div className="divide-y divide-[color:var(--color-border)] border-t border-[color:var(--color-border)]">
+                <ThemeRow label={copy.rows.sidebarOnly}>
+                  <Switch
+                    checked={translucency.sidebarOnly}
+                    onCheckedChange={(checked) =>
+                      setWindowTranslucency(variant, { sidebarOnly: checked })
+                    }
+                    aria-label={copy.aria.sidebarOnly}
+                  />
+                </ThemeRow>
+                <ThemeRow label={copy.rows.opacity}>
+                  <ThemeSlider
+                    value={translucency.opacity}
+                    min={WINDOW_TRANSLUCENCY_OPACITY_MIN}
+                    max={100}
+                    suffix="%"
+                    onChange={(next) => setWindowTranslucency(variant, { opacity: next })}
+                    ariaLabel={copy.aria.opacity}
+                  />
+                </ThemeRow>
+                <ThemeRow label={copy.rows.blur}>
+                  {translucency.blur !== null ? (
+                    <Button
+                      variant="outline"
+                      size="xs"
+                      onClick={() => setWindowTranslucency(variant, { blur: null })}
+                      aria-label={copy.aria.blurAuto}
+                    >
+                      {copy.rows.blurAuto}
+                    </Button>
+                  ) : null}
+                  <ThemeSlider
+                    value={translucency.blur ?? VIBRANCY_EQUIVALENT_BLUR_RADIUS}
+                    {...(translucency.blur === null ? { valueLabel: copy.rows.blurAuto } : {})}
+                    min={DESKTOP_WINDOW_BLUR_RADIUS_MIN}
+                    max={DESKTOP_WINDOW_BLUR_RADIUS_MAX}
+                    onChange={(next) => setWindowTranslucency(variant, { blur: next })}
+                    ariaLabel={copy.aria.blur}
+                  />
+                </ThemeRow>
+              </div>
+            </DisclosureRegion>
+          </div>
+        ) : null}
 
         <ThemeRow label={copy.rows.contrast}>
-          <ContrastSlider
+          <ThemeSlider
             value={theme.contrast}
+            max={100}
             onChange={(next) => updateThemePack(variant, { contrast: next })}
             ariaLabel={copy.aria.contrast}
           />
@@ -603,24 +677,33 @@ function FontInput({
 
 // ── Slider ────────────────────────────────────────────────────────────────
 
-function ContrastSlider({
+function ThemeSlider({
   value,
+  min = 0,
+  max,
+  suffix = "",
+  valueLabel,
   onChange,
   ariaLabel,
 }: {
   value: number;
+  min?: number;
+  max: number;
+  suffix?: string;
+  /** Shown instead of the number, e.g. while the value is still the automatic default. */
+  valueLabel?: string;
   onChange: (next: number) => void;
   ariaLabel: string;
 }) {
   const id = useId();
-  const fillPct = Math.max(0, Math.min(100, value));
+  const fillPct = Math.max(0, Math.min(100, ((value - min) / (max - min)) * 100));
   return (
     <div className="flex items-center gap-3">
       <input
         id={id}
         type="range"
-        min={0}
-        max={100}
+        min={min}
+        max={max}
         step={1}
         value={value}
         onChange={(event) => onChange(Number(event.target.value))}
@@ -630,8 +713,8 @@ function ContrastSlider({
           background: `linear-gradient(to right, var(--primary) 0%, var(--primary) ${fillPct}%, var(--input) ${fillPct}%, var(--input) 100%)`,
         }}
       />
-      <span className="w-7 text-right font-chat-code text-xs text-muted-foreground tabular-nums">
-        {value}
+      <span className="min-w-9 whitespace-nowrap text-right font-chat-code text-xs text-muted-foreground tabular-nums">
+        {valueLabel ?? `${value}${suffix}`}
       </span>
     </div>
   );

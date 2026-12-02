@@ -131,6 +131,8 @@ export interface BranchToolbarProps {
   variant?: BranchSelectorVariant;
   // Keeps the Local/Worktree control visible while hiding Git-only branch UI for non-repo cwd.
   showBranchSelector?: boolean;
+  // The new-chat header shows a Worktree checkbox instead of the Local / New worktree menu.
+  showEnvironmentPicker?: boolean;
 }
 
 export interface RuntimeUsageControlsProps {
@@ -329,6 +331,7 @@ export default function BranchToolbar({
   onComposerFocusRequest,
   variant = "toolbar",
   showBranchSelector = true,
+  showEnvironmentPicker = true,
 }: BranchToolbarProps) {
   const { t, i18n } = useTranslation("workspace");
   const isPanel = variant === "panel";
@@ -500,7 +503,7 @@ export default function BranchToolbar({
       )}
     >
       <div className={isPanel ? "flex flex-col gap-0.5" : "flex items-center gap-2"}>
-        {showEnvPicker ? (
+        {!showEnvironmentPicker ? null : showEnvPicker ? (
           <Menu open={envPickerOpen} onOpenChange={setEnvPickerOpen}>
             <MenuTrigger
               render={

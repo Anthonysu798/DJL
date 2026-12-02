@@ -616,6 +616,7 @@ describe("public desktop release preparation", () => {
     assert.match(ciWorkflow, /scripts\/verify-macos-app-bundle\.sh "\$mount_point\/DJL\.app"/);
     assert.match(bundleVerifier, /onnxruntime-node\/package\.json/);
     assert.match(bundleVerifier, /app-update\.yml/);
+    assert.match(bundleVerifier, /Contents\/Frameworks\/djl-window-material\.node/);
     // file -b, never file: the path must not be able to satisfy an architecture match.
     assert.match(bundleVerifier, /file -b/);
     assert.equal(/\bfile "\$/.test(bundleVerifier), false);

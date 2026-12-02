@@ -51,6 +51,18 @@ done < <(find "$app" -type f -name '*.node' -print0)
   exit 1
 }
 
+# The main process loads this addon for the adjustable window blur (Settings > Appearance > Blur).
+window_material_addon="$app/Contents/Frameworks/djl-window-material.node"
+[[ -f "$window_material_addon" ]] || {
+  echo "The window-material addon is missing from $window_material_addon." >&2
+  exit 1
+}
+window_material_description="$(file -b "$window_material_addon")"
+grep -qF "$expected_arch" <<<"$window_material_description" || {
+  echo "The window-material addon is not $expected_arch: $window_material_description" >&2
+  exit 1
+}
+
 # The server spawns this helper for Apple on-device voice dictation. `status` only queries the
 # Speech framework, so it runs unattended on a CI runner without prompting for permission.
 dictation_helper="$app/Contents/Helpers/djl-dictation-helper"

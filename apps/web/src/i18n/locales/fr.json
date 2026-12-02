@@ -2242,14 +2242,18 @@
         "aria": {
           "accentColor": "Couleur d’accentuation du {{variant}}",
           "backgroundColor": "Couleur d’arrière-plan du {{variant}}",
+          "blur": "Flou d’arrière-plan du {{variant}}",
+          "blurAuto": "Flou d’arrière-plan automatique du {{variant}}",
           "codeFont": "Police de code du {{variant}}",
           "codeTheme": "Thème de code du {{variant}}",
           "contrast": "Contraste du {{variant}}",
           "foregroundColor": "Couleur de premier plan du {{variant}}",
           "hexValue": "Valeur hexadécimale de {{label}}",
+          "opacity": "Opacité de la fenêtre du {{variant}}",
           "resetColor": "Réinitialiser {{label}}",
-          "translucentSidebar": "Barre latérale translucide du {{variant}}",
-          "uiFont": "Police d’interface du {{variant}}"
+          "sidebarOnly": "Barre latérale translucide uniquement du {{variant}}",
+          "uiFont": "Police d’interface du {{variant}}",
+          "window": "Fenêtre du {{variant}}"
         },
         "dialog": {
           "description": "Collez une chaîne de partage {{prefix}}. La variante intégrée doit correspondre à ce thème et le thème de code sélectionné doit être disponible.",
@@ -2266,11 +2270,17 @@
         "rows": {
           "accent": "Accentuation",
           "background": "Arrière-plan",
+          "blur": "Flou",
+          "blurAuto": "Automatique",
           "codeFont": "Police du code",
           "contrast": "Contraste",
           "foreground": "Premier plan",
-          "translucentSidebar": "Barre latérale translucide",
-          "uiFont": "Police de l’interface"
+          "opacity": "Opacité",
+          "sidebarOnly": "Barre latérale uniquement",
+          "solid": "Opaque",
+          "translucent": "Translucide",
+          "uiFont": "Police de l’interface",
+          "window": "Fenêtre"
         },
         "status": {
           "active": "C’est le thème actif.",

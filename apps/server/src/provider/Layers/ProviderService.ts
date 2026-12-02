@@ -26,10 +26,14 @@ import {
   ProviderStartOptions,
   type ProviderRuntimeEvent,
   type ProviderSession,
+  effectiveRuntimeMode,
 } from "@djl/contracts";
+import { workspaceRootsEqual } from "@djl/shared/threadWorkspace";
 import { Cause, Effect, Exit, Layer, Option, PubSub, Schema, SchemaIssue, Stream } from "effect";
 import * as Semaphore from "effect/Semaphore";
 
+import { ServerConfig } from "../../config.ts";
+import { makeChatFolderPrewarms } from "../chatFolderPrewarm.ts";
 import { ProviderValidationError } from "../Errors.ts";
 import { ProviderAdapterRegistry } from "../Services/ProviderAdapterRegistry.ts";
 import { ProviderService, type ProviderServiceShape } from "../Services/ProviderService.ts";
@@ -251,6 +255,25 @@ const makeProviderService = (options?: ProviderServiceLiveOptions) =>
 
     const registry = yield* ProviderAdapterRegistry;
     const directory = yield* ProviderSessionDirectory;
+    const serverConfig = yield* Effect.serviceOption(ServerConfig);
+    // A draft warmed in a new chat folder keeps it for half an hour; an unsent one is removed.
+    const chatFolders = Option.isSome(serverConfig)
+      ? makeChatFolderPrewarms({
+          chatRoot: serverConfig.value.chatWorkspaceRoot,
+          inUse: (folder) =>
+            Effect.runPromise(
+              listSessions().pipe(
+                Effect.map((sessions) =>
+                  sessions.some(
+                    (session) =>
+                      session.cwd !== undefined && workspaceRootsEqual(session.cwd, folder),
+                  ),
+                ),
+              ),
+            ),
+          idleMs: 30 * 60_000,
+        })
+      : undefined;
     const runtimeEventPubSub = yield* PubSub.unbounded<ProviderRuntimeEvent>();
     const runtimeIdleTimers = new Map<ThreadId, ReturnType<typeof setTimeout>>();
     // Fired idle callbacks outlive their timer map entry, so use generations to
@@ -773,8 +796,40 @@ const makeProviderService = (options?: ProviderServiceLiveOptions) =>
           modelSelection: input.modelSelection,
           providerOptions: effectiveProviderOptions,
         });
+        if (chatFolders) void chatFolders.started(threadId, session.cwd ?? input.cwd);
 
         return session;
+      });
+
+    const prewarmSession: NonNullable<ProviderServiceShape["prewarmSession"]> = (rawInput) =>
+      Effect.gen(function* () {
+        const parsed = yield* decodeInputOrValidationError({
+          operation: "ProviderService.prewarmSession",
+          schema: ProviderSessionStartInput,
+          payload: rawInput,
+        });
+        const provider = parsed.provider ?? "codex";
+        const cwd = parsed.cwd;
+        const adapter = yield* registry.getByProvider(provider);
+        if (!adapter.prewarmSession || !cwd) return;
+        // A chat that already ran resumes its own session instead.
+        if (Option.isSome(yield* directory.getBinding(parsed.threadId))) return;
+        if (chatFolders)
+          yield* Effect.tryPromise({
+            try: () => chatFolders.prepare(parsed.threadId, cwd),
+            catch: (cause) =>
+              toValidationError(
+                "ProviderService.prewarmSession",
+                `Could not create the chat folder ${cwd}`,
+                cause,
+              ),
+          });
+        // Started exactly as the chat's first turn will start it (see ensureSessionForThread).
+        yield* adapter.prewarmSession({
+          ...parsed,
+          provider,
+          runtimeMode: effectiveRuntimeMode(provider, parsed.runtimeMode),
+        });
       });
 
     const forkThread: NonNullable<ProviderServiceShape["forkThread"]> = (rawInput) =>
@@ -1442,6 +1497,7 @@ const makeProviderService = (options?: ProviderServiceLiveOptions) =>
 
     return {
       startSession,
+      prewarmSession,
       forkThread,
       sendTurn,
       steerTurn,

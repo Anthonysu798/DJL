@@ -9,7 +9,7 @@ import {
 } from "@tanstack/react-router";
 import { act, useState } from "react";
 import { render } from "vitest-browser-react";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { describe, expect, it, vi } from "vitest";
 import {
   DesktopWorkspaceTabs,
@@ -17,6 +17,33 @@ import {
   replaceActiveDesktopTabOnNextNavigation,
 } from "./DesktopWorkspaceTabs";
 import "../index.css";
+
+const tabTitles = () =>
+  [...document.querySelectorAll(".djl-desktop-tab")].map((tab) => tab.textContent?.trim());
+const tabFor = (title: string) =>
+  page.getByRole("link", { name: title }).element().closest<HTMLElement>(".djl-desktop-tab")!;
+const tabPart = (tab: HTMLElement, part: "close" | "grip" | "icon") =>
+  tab.querySelector<HTMLElement>(`.djl-desktop-tab-${part}`)!;
+const settled = async (element: Element) => {
+  await Promise.all(
+    element.getAnimations({ subtree: true }).map((animation) => animation.finished),
+  );
+};
+const pointer = (type: string, target: EventTarget, x: number, y: number) =>
+  target.dispatchEvent(
+    new PointerEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+      clientX: x,
+      clientY: y,
+      pointerId: 1,
+      pointerType: "mouse",
+      isPrimary: true,
+      button: 0,
+      buttons: type === "pointerup" ? 0 : 1,
+    }),
+  );
 
 describe("Desktop workspace tabs", () => {
   it("opens visited routes, returns to an earlier tab, and closes the active tab", async () => {
@@ -28,7 +55,12 @@ describe("Desktop workspace tabs", () => {
       return (
         <>
           <div style={{ width: 270 }}>
-            <DesktopWorkspaceTabs title={title} onNewChat={onNewChat} newChatLabel="New chat" />
+            <DesktopWorkspaceTabs
+              opensTab
+              title={title}
+              onNewChat={onNewChat}
+              newChatLabel="New chat"
+            />
           </div>
           <Outlet />
         </>
@@ -81,6 +113,7 @@ describe("Desktop workspace tabs", () => {
       return (
         <div style={{ width: 600 }}>
           <DesktopWorkspaceTabs
+            opensTab
             title={title}
             isDraft={isDraft}
             onNewChat={() => {}}
@@ -125,6 +158,7 @@ describe("Desktop workspace tabs", () => {
       return (
         <div style={{ width: 600 }}>
           <DesktopWorkspaceTabs
+            opensTab
             title="New chat"
             isDraft={isDraft}
             onNewChat={() => {}}
@@ -155,6 +189,7 @@ describe("Desktop workspace tabs", () => {
       component: () => (
         <div style={{ width: 600 }}>
           <DesktopWorkspaceTabs
+            opensTab
             title="New chat"
             isDraft
             onNewChat={() => {}}
@@ -184,7 +219,12 @@ describe("Desktop workspace tabs", () => {
       const title = useLocation({ select: (location) => `Draft ${location.pathname}` });
       return (
         <div style={{ width: 600 }}>
-          <DesktopWorkspaceTabs title={title} onNewChat={() => {}} newChatLabel="New chat" />
+          <DesktopWorkspaceTabs
+            opensTab
+            title={title}
+            onNewChat={() => {}}
+            newChatLabel="New chat"
+          />
           <Outlet />
         </div>
       );
@@ -211,11 +251,170 @@ describe("Desktop workspace tabs", () => {
     history.destroy();
   });
 
+  function mountRoutePagesShell(onNewChat: () => void = () => {}) {
+    function Shell() {
+      const pathname = useLocation({ select: (location) => location.pathname });
+      const opensTab = pathname.startsWith("/chat-");
+      return (
+        <div style={{ width: 600 }}>
+          <DesktopWorkspaceTabs
+            title={opensTab ? "Chat A" : pathname === "/settings" ? "Settings" : "Plugins"}
+            opensTab={opensTab}
+            onNewChat={onNewChat}
+            newChatLabel="New thread"
+          />
+          <Outlet />
+        </div>
+      );
+    }
+    const root = createRootRoute({ component: Shell });
+    const routes = ["/chat-a", "/settings", "/plugins"].map((path) =>
+      createRoute({ getParentRoute: () => root, path, component: () => <h1>{path}</h1> }),
+    );
+    const history = createHashHistory();
+    history.replace("/chat-a");
+    const router = createRouter({ routeTree: root.addChildren(routes), history });
+    render(<RouterProvider router={router} />);
+    return { history, router };
+  }
+
+  it("route pages never open tabs and leave chat tabs unhighlighted", async () => {
+    const { history, router } = mountRoutePagesShell();
+    await expect.element(page.getByRole("link", { name: "Chat A" })).toBeVisible();
+    history.push("/settings");
+    await expect.element(page.getByRole("heading", { name: "/settings" })).toBeVisible();
+    history.push("/plugins");
+    await expect.element(page.getByRole("heading", { name: "/plugins" })).toBeVisible();
+
+    const tabs = document.querySelectorAll(".djl-desktop-tab");
+    expect(tabs).toHaveLength(1);
+    expect(tabs[0]?.textContent).toContain("Chat A");
+    expect(document.querySelectorAll('.djl-desktop-tab[data-active="true"]')).toHaveLength(0);
+
+    await page.getByRole("link", { name: "Chat A" }).click();
+    await expect.element(page.getByRole("heading", { name: "/chat-a" })).toBeVisible();
+    expect(router.state.location.pathname).toBe("/chat-a");
+    await expect
+      .element(page.getByRole("link", { name: "Chat A" }))
+      .toHaveAttribute("aria-current", "page");
+    expect(document.querySelector(".djl-desktop-tab")).toHaveAttribute("data-active", "true");
+    history.destroy();
+  });
+
+  it("closing a tab on a route page does not navigate", async () => {
+    const onNewChat = vi.fn();
+    const { history, router } = mountRoutePagesShell(onNewChat);
+    await expect.element(page.getByRole("link", { name: "Chat A" })).toBeVisible();
+    history.push("/plugins");
+    await expect.element(page.getByRole("heading", { name: "/plugins" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Close: Chat A" }).click();
+    await expect.element(page.getByRole("link", { name: "Chat A" })).not.toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/plugins");
+    expect(document.querySelectorAll(".djl-desktop-tab")).toHaveLength(0);
+    expect(onNewChat).not.toHaveBeenCalled();
+    history.destroy();
+  });
+
+  async function mountChatTabs(paths: string[]) {
+    function Shell() {
+      const pathname = useLocation({ select: (location) => location.pathname });
+      return (
+        <div style={{ width: 1100 }}>
+          <DesktopWorkspaceTabs
+            opensTab
+            title={`Chat ${pathname.slice(1).toUpperCase()}`}
+            onNewChat={() => {}}
+            newChatLabel="New thread"
+          />
+          <Outlet />
+        </div>
+      );
+    }
+    const root = createRootRoute({ component: Shell });
+    const routes = paths.map((path) =>
+      createRoute({ getParentRoute: () => root, path, component: () => <h1>{path}</h1> }),
+    );
+    const history = createHashHistory();
+    history.replace(paths[0]!);
+    const router = createRouter({ routeTree: root.addChildren(routes), history });
+    render(<RouterProvider router={router} />);
+    await expect.element(page.getByRole("heading", { name: paths[0]! })).toBeVisible();
+    return { history };
+  }
+
+  async function openTabs(history: ReturnType<typeof createHashHistory>, paths: string[]) {
+    for (const path of paths) {
+      history.push(path);
+      await expect.element(page.getByRole("heading", { name: path })).toBeVisible();
+    }
+    await expect
+      .element(page.getByRole("link", { name: `Chat ${paths.at(-1)!.slice(1).toUpperCase()}` }))
+      .toBeVisible();
+  }
+
+  it("drags a tab to the front of the bar", async () => {
+    const { history } = await mountChatTabs(["/a", "/b", "/c"]);
+    await openTabs(history, ["/b", "/c"]);
+    expect(tabTitles()).toEqual(["Chat A", "Chat B", "Chat C"]);
+
+    const from = tabFor("Chat C").getBoundingClientRect();
+    const to = tabFor("Chat A").getBoundingClientRect();
+    const y = from.y + from.height / 2;
+    const startX = from.x + from.width / 2;
+    const endX = to.x + 10;
+    pointer("pointerdown", page.getByRole("link", { name: "Chat C" }).element(), startX, y);
+    for (let step = 1; step <= 12; step++) {
+      pointer("pointermove", document, startX + ((endX - startX) * step) / 12, y);
+      await new Promise(requestAnimationFrame);
+    }
+    pointer("pointerup", document, endX, y);
+
+    await expect.poll(tabTitles).toEqual(["Chat C", "Chat A", "Chat B"]);
+    history.destroy();
+  });
+
+  it("shows close on the active tab only, and a drag grip in place of the icon on hover", async () => {
+    const { history } = await mountChatTabs(["/a", "/b"]);
+    await openTabs(history, ["/b"]);
+    const inactive = tabFor("Chat A");
+    const active = tabFor("Chat B");
+    await settled(inactive.parentElement!);
+    expect(getComputedStyle(tabPart(active, "close")).opacity).toBe("1");
+    expect(getComputedStyle(tabPart(inactive, "close")).opacity).toBe("0");
+    expect(getComputedStyle(tabPart(inactive, "grip")).opacity).toBe("0");
+
+    await userEvent.hover(inactive);
+    await settled(inactive);
+    expect(getComputedStyle(tabPart(inactive, "grip")).opacity).toBe("1");
+    expect(getComputedStyle(tabPart(inactive, "icon")).opacity).toBe("0");
+    expect(getComputedStyle(tabPart(inactive, "close")).opacity).toBe("1");
+    history.destroy();
+  });
+
+  it("separates inactive tabs with a hairline that steps aside for the active tab", async () => {
+    const { history } = await mountChatTabs(["/a", "/b", "/c", "/d"]);
+    await openTabs(history, ["/b", "/c", "/d"]);
+    await page.getByRole("link", { name: "Chat B" }).click();
+    await expect.element(page.getByRole("heading", { name: "/b" })).toBeVisible();
+    await userEvent.unhover(tabFor("Chat B"));
+    await settled(tabFor("Chat A").parentElement!);
+    const separator = (title: string) => getComputedStyle(tabFor(title), "::before");
+
+    expect(separator("Chat A").content).toBe("none");
+    expect(separator("Chat B").opacity).toBe("0");
+    expect(separator("Chat C").opacity).toBe("0");
+    expect(separator("Chat D").opacity).toBe("1");
+    expect(separator("Chat D").width).toBe("1px");
+    history.destroy();
+  });
+
   it("stacks a switched chat's current provider logo in front of the previous one", async () => {
     function Shell() {
       return (
         <div style={{ width: 600 }}>
           <DesktopWorkspaceTabs
+            opensTab
             title="Switched chat"
             provider="claudeAgent"
             previousProvider="codex"

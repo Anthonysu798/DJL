@@ -2037,6 +2037,11 @@ export const makeWsRpcLayer = () =>
           ),
         [WS_METHODS.providerCompactThread]: (input) =>
           rpcEffect(providerService.compactThread(input), "Failed to compact thread"),
+        [WS_METHODS.providerPrewarmSession]: (input) =>
+          rpcEffect(
+            providerService.prewarmSession?.(input) ?? Effect.void,
+            "Failed to prewarm session",
+          ),
         [WS_METHODS.providerListCommands]: (input) =>
           rpcEffect(providerDiscoveryService.listCommands(input), "Failed to list commands"),
         [WS_METHODS.providerListSkills]: (input) =>

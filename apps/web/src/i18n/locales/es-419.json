@@ -2242,14 +2242,18 @@
         "aria": {
           "accentColor": "Color de acento del {{variant}}",
           "backgroundColor": "Color de fondo del {{variant}}",
+          "blur": "Desenfoque del fondo del {{variant}}",
+          "blurAuto": "Desenfoque automático del fondo del {{variant}}",
           "codeFont": "Fuente de código del {{variant}}",
           "codeTheme": "Tema de código del {{variant}}",
           "contrast": "Contraste del {{variant}}",
           "foregroundColor": "Color de primer plano del {{variant}}",
           "hexValue": "Valor hexadecimal de {{label}}",
+          "opacity": "Opacidad de la ventana del {{variant}}",
           "resetColor": "Restablecer {{label}}",
-          "translucentSidebar": "Barra lateral translúcida del {{variant}}",
-          "uiFont": "Fuente de interfaz del {{variant}}"
+          "sidebarOnly": "Solo barra lateral translúcida del {{variant}}",
+          "uiFont": "Fuente de interfaz del {{variant}}",
+          "window": "Ventana del {{variant}}"
         },
         "dialog": {
           "description": "Pega una cadena para compartir {{prefix}}. La variante incluida debe coincidir con este tema y el tema de código seleccionado debe estar disponible.",
@@ -2266,11 +2270,17 @@
         "rows": {
           "accent": "Acento",
           "background": "Fondo",
+          "blur": "Desenfoque",
+          "blurAuto": "Automático",
           "codeFont": "Fuente del código",
           "contrast": "Contraste",
           "foreground": "Primer plano",
-          "translucentSidebar": "Barra lateral translúcida",
-          "uiFont": "Fuente de la interfaz"
+          "opacity": "Opacidad",
+          "sidebarOnly": "Solo barra lateral",
+          "solid": "Sólida",
+          "translucent": "Translúcida",
+          "uiFont": "Fuente de la interfaz",
+          "window": "Ventana"
         },
         "status": {
           "active": "Este es el tema activo.",

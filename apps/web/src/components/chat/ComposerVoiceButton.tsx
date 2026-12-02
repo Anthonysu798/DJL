@@ -27,7 +27,7 @@ export const ComposerVoiceButton = memo(function ComposerVoiceButton(props: {
     <Button
       size="icon-sm"
       variant="ghost"
-      className="shrink-0 rounded-md"
+      className="shrink-0 rounded-full bg-[var(--glass-control-fill)] transition-[background-color,color,scale] duration-150 active:scale-[0.96] [:hover,[data-pressed]]:bg-[var(--glass-control-fill-hover)] data-pressed:bg-[var(--glass-control-fill-pressed)]"
       disabled={props.disabled || props.isTranscribing}
       aria-label={label}
       title={label}

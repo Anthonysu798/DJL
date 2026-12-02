@@ -835,6 +835,18 @@ const buildDesktopArtifact = Effect.fn("buildDesktopArtifact")(function* (
         ...commandOutputOptions(options.verbose),
       })`node ${dictationHelperBuilder} --arch ${options.arch} --output ${dictationHelper}`,
     );
+    const windowMaterialBuilder = path.join(
+      repoRoot,
+      "apps/desktop/scripts/build-window-material-addon.mjs",
+    );
+    const windowMaterialAddon = path.join(stageRoot, "window-material/djl-window-material.node");
+    yield* fs.makeDirectory(path.dirname(windowMaterialAddon), { recursive: true });
+    yield* runCommand(
+      ChildProcess.make({
+        cwd: repoRoot,
+        ...commandOutputOptions(options.verbose),
+      })`node ${windowMaterialBuilder} --arch ${options.arch} --output ${windowMaterialAddon}`,
+    );
   }
 
   // electron-builder is filtering out stageResourcesDir directory in the AppImage for production
@@ -883,6 +895,11 @@ const buildDesktopArtifact = Effect.fn("buildDesktopArtifact")(function* (
       {
         from: path.join(stageRoot, "dictation/djl-dictation-helper"),
         to: "Helpers/djl-dictation-helper",
+      },
+      // Loaded in-process by the main process (see loadWindowMaterialAddon).
+      {
+        from: path.join(stageRoot, "window-material/djl-window-material.node"),
+        to: "Frameworks/djl-window-material.node",
       },
     ];
   }

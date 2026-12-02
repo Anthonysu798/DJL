@@ -3,6 +3,7 @@ import { watch } from "node:fs";
 import { join } from "node:path";
 import waitOn from "wait-on";
 
+import { buildWindowMaterialAddon } from "./build-window-material-addon.mjs";
 import { desktopDir, resolveElectronPath } from "./electron-launcher.mjs";
 
 const port = Number(process.env.ELECTRON_RENDERER_PORT ?? 5733);
@@ -21,6 +22,15 @@ const forcedShutdownTimeoutMs = 1_500;
 const restartDebounceMs = 120;
 const childTreeGracePeriodMs = 1_200;
 const staleComputerUseGracePeriodMs = 300;
+
+if (process.platform === "darwin") {
+  try {
+    buildWindowMaterialAddon({ arch: process.arch });
+  } catch (error) {
+    // The app falls back to plain vibrancy without the addon.
+    console.warn(`[window-material] Addon build failed, blur slider disabled: ${error}`);
+  }
+}
 
 await waitOn({
   resources: [`tcp:${port}`, ...requiredFiles.map((filePath) => `file:${filePath}`)],
