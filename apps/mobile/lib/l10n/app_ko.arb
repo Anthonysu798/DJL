@@ -1656,5 +1656,16 @@
   "botsMemoryChangedBody": "편집하는 동안 {name}이(가) 메모리에 내용을 썼습니다. 내 버전을 저장하면 그 내용이 바뀝니다.",
   "botsMemoryOverwrite": "덮어쓰기",
   "botsMemoryKeepTheirs": "봇의 버전 유지",
-  "botsMemorySaveFailed": "메모리를 저장하지 못했습니다. 다시 시도해 주세요."
+  "botsMemorySaveFailed": "메모리를 저장하지 못했습니다. 다시 시도해 주세요.",
+  "botsRoutineIdeas": "아이디어",
+  "botsRoutineIdeaSeoCheck": "주간 SEO 점검",
+  "botsRoutineIdeaSeoCheckPrompt": "내 웹사이트 SEO를 점검해 줘: 페이지 제목, 설명, 깨진 링크, 속도. 가장 중요한 수정 5가지를 쉬운 것부터 알려 줘.",
+  "botsRoutineIdeaSalesDigest": "매일 매출 요약",
+  "botsRoutineIdeaSalesDigestPrompt": "어제 매출과 결제를 요약해 줘. 환불, 실패한 결제, 평소와 다른 점을 짚고 지난주 같은 요일과 비교해 줘.",
+  "botsRoutineIdeaFollowUps": "후속 연락",
+  "botsRoutineIdeaFollowUpsPrompt": "오늘 다시 연락해야 할 잠재 고객과 고객을 정리하고, 각자에게 보낼 짧은 메시지 초안을 써 줘. 아무것도 보내지 마.",
+  "botsRoutineIdeaWeeklyPosts": "이번 주 게시물 아이디어",
+  "botsRoutineIdeaWeeklyPostsPrompt": "이번 주 SNS 게시물을 계획해 줘: 아이디어 3개, 각각 첫 문장, 본문, 올리기 좋은 요일을 포함해서.",
+  "botsRoutineIdeaCompetitors": "경쟁사 관찰",
+  "botsRoutineIdeaCompetitorsPrompt": "이번 주 경쟁사의 웹사이트, 가격, 발표에 바뀐 점이 있는지 확인하고 대응할 만한 것을 알려 줘."
 }

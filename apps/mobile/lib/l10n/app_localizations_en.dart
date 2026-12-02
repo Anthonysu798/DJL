@@ -6247,4 +6247,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get botsMemorySaveFailed => 'Couldn\'t save the memory. Try again.';
+
+  @override
+  String get botsRoutineIdeas => 'Ideas';
+
+  @override
+  String get botsRoutineIdeaSeoCheck => 'Weekly SEO check';
+
+  @override
+  String get botsRoutineIdeaSeoCheckPrompt =>
+      'Check my website\'s SEO: page titles, descriptions, broken links and speed. List the five fixes that matter most, easiest first.';
+
+  @override
+  String get botsRoutineIdeaSalesDigest => 'Daily sales digest';
+
+  @override
+  String get botsRoutineIdeaSalesDigestPrompt =>
+      'Sum up yesterday\'s sales and payments. Flag refunds, failed payments and anything unusual, and compare with the same day last week.';
+
+  @override
+  String get botsRoutineIdeaFollowUps => 'Follow-ups';
+
+  @override
+  String get botsRoutineIdeaFollowUpsPrompt =>
+      'List the leads and customers I should get back to today, with a short draft message for each. Don\'t send anything.';
+
+  @override
+  String get botsRoutineIdeaWeeklyPosts => 'Post ideas for the week';
+
+  @override
+  String get botsRoutineIdeaWeeklyPostsPrompt =>
+      'Plan this week\'s social posts: three ideas, each with a hook, the post text and the best day to publish.';
+
+  @override
+  String get botsRoutineIdeaCompetitors => 'Competitor watch';
+
+  @override
+  String get botsRoutineIdeaCompetitorsPrompt =>
+      'Check my competitors\' websites, prices and announcements for changes this week, and tell me what\'s worth reacting to.';
 }

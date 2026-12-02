@@ -1761,5 +1761,16 @@
   "botsMemoryChangedBody": "你编辑时 {name} 写入了它的记忆。保存你的版本会替换它写的内容。",
   "botsMemoryOverwrite": "覆盖",
   "botsMemoryKeepTheirs": "保留它的版本",
-  "botsMemorySaveFailed": "无法保存记忆，请重试。"
+  "botsMemorySaveFailed": "无法保存记忆，请重试。",
+  "botsRoutineIdeas": "灵感",
+  "botsRoutineIdeaSeoCheck": "每周 SEO 检查",
+  "botsRoutineIdeaSeoCheckPrompt": "检查我网站的 SEO：页面标题、描述、失效链接和加载速度。列出最重要的五项修改，先易后难。",
+  "botsRoutineIdeaSalesDigest": "每日销售简报",
+  "botsRoutineIdeaSalesDigestPrompt": "总结昨天的销售和收款。标出退款、失败的付款和任何异常，并与上周同一天对比。",
+  "botsRoutineIdeaFollowUps": "跟进提醒",
+  "botsRoutineIdeaFollowUpsPrompt": "列出我今天该回复的潜在客户和客户，并为每人起草一条简短消息。不要发送任何内容。",
+  "botsRoutineIdeaWeeklyPosts": "本周帖子灵感",
+  "botsRoutineIdeaWeeklyPostsPrompt": "规划本周的社交媒体帖子：三个想法，每个都包含开头钩子、正文和最佳发布日。",
+  "botsRoutineIdeaCompetitors": "竞品观察",
+  "botsRoutineIdeaCompetitorsPrompt": "查看竞争对手本周的网站、价格和公告有什么变化，告诉我哪些值得应对。"
 }

@@ -10688,6 +10688,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t save the memory. Try again.'**
   String get botsMemorySaveFailed;
+
+  /// No description provided for @botsRoutineIdeas.
+  ///
+  /// In en, this message translates to:
+  /// **'Ideas'**
+  String get botsRoutineIdeas;
+
+  /// No description provided for @botsRoutineIdeaSeoCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly SEO check'**
+  String get botsRoutineIdeaSeoCheck;
+
+  /// No description provided for @botsRoutineIdeaSeoCheckPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Check my website\'s SEO: page titles, descriptions, broken links and speed. List the five fixes that matter most, easiest first.'**
+  String get botsRoutineIdeaSeoCheckPrompt;
+
+  /// No description provided for @botsRoutineIdeaSalesDigest.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily sales digest'**
+  String get botsRoutineIdeaSalesDigest;
+
+  /// No description provided for @botsRoutineIdeaSalesDigestPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Sum up yesterday\'s sales and payments. Flag refunds, failed payments and anything unusual, and compare with the same day last week.'**
+  String get botsRoutineIdeaSalesDigestPrompt;
+
+  /// No description provided for @botsRoutineIdeaFollowUps.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow-ups'**
+  String get botsRoutineIdeaFollowUps;
+
+  /// No description provided for @botsRoutineIdeaFollowUpsPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'List the leads and customers I should get back to today, with a short draft message for each. Don\'t send anything.'**
+  String get botsRoutineIdeaFollowUpsPrompt;
+
+  /// No description provided for @botsRoutineIdeaWeeklyPosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Post ideas for the week'**
+  String get botsRoutineIdeaWeeklyPosts;
+
+  /// No description provided for @botsRoutineIdeaWeeklyPostsPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan this week\'s social posts: three ideas, each with a hook, the post text and the best day to publish.'**
+  String get botsRoutineIdeaWeeklyPostsPrompt;
+
+  /// No description provided for @botsRoutineIdeaCompetitors.
+  ///
+  /// In en, this message translates to:
+  /// **'Competitor watch'**
+  String get botsRoutineIdeaCompetitors;
+
+  /// No description provided for @botsRoutineIdeaCompetitorsPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Check my competitors\' websites, prices and announcements for changes this week, and tell me what\'s worth reacting to.'**
+  String get botsRoutineIdeaCompetitorsPrompt;
 }
 
 class _AppLocalizationsDelegate

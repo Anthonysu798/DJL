@@ -1656,5 +1656,16 @@
   "botsMemoryChangedBody": "{name} escribió en su memoria mientras editabas. Si guardas la tuya, reemplazas lo que escribió.",
   "botsMemoryOverwrite": "Sobrescribir",
   "botsMemoryKeepTheirs": "Conservar la suya",
-  "botsMemorySaveFailed": "No se pudo guardar la memoria. Vuelve a intentarlo."
+  "botsMemorySaveFailed": "No se pudo guardar la memoria. Vuelve a intentarlo.",
+  "botsRoutineIdeas": "Ideas",
+  "botsRoutineIdeaSeoCheck": "Revisión SEO semanal",
+  "botsRoutineIdeaSeoCheckPrompt": "Revisa el SEO de mi sitio: títulos, descripciones, enlaces rotos y velocidad. Enumera las cinco correcciones más importantes, de la más fácil a la más difícil.",
+  "botsRoutineIdeaSalesDigest": "Resumen diario de ventas",
+  "botsRoutineIdeaSalesDigestPrompt": "Resume las ventas y los pagos de ayer. Señala reembolsos, pagos fallidos y cualquier cosa inusual, y compara con el mismo día de la semana pasada.",
+  "botsRoutineIdeaFollowUps": "Seguimientos",
+  "botsRoutineIdeaFollowUpsPrompt": "Enumera los prospectos y clientes a los que debo responder hoy, con un borrador de mensaje breve para cada uno. No envíes nada.",
+  "botsRoutineIdeaWeeklyPosts": "Ideas de publicaciones de la semana",
+  "botsRoutineIdeaWeeklyPostsPrompt": "Planea las publicaciones de esta semana en redes: tres ideas, cada una con un gancho, el texto y el mejor día para publicar.",
+  "botsRoutineIdeaCompetitors": "Vigilar a la competencia",
+  "botsRoutineIdeaCompetitorsPrompt": "Revisa si cambiaron esta semana los sitios, precios y anuncios de mi competencia, y dime qué vale la pena responder."
 }

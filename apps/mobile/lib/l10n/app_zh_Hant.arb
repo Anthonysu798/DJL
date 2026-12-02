@@ -1761,5 +1761,16 @@
   "botsMemoryChangedBody": "你編輯時 {name} 寫入了它的記憶。儲存你的版本會取代它寫的內容。",
   "botsMemoryOverwrite": "覆寫",
   "botsMemoryKeepTheirs": "保留它的版本",
-  "botsMemorySaveFailed": "無法儲存記憶，請再試一次。"
+  "botsMemorySaveFailed": "無法儲存記憶，請再試一次。",
+  "botsRoutineIdeas": "靈感",
+  "botsRoutineIdeaSeoCheck": "每週 SEO 檢查",
+  "botsRoutineIdeaSeoCheckPrompt": "檢查我網站的 SEO：頁面標題、描述、失效連結和載入速度。列出最重要的五項修改，先易後難。",
+  "botsRoutineIdeaSalesDigest": "每日銷售簡報",
+  "botsRoutineIdeaSalesDigestPrompt": "總結昨天的銷售和收款。標出退款、失敗的付款和任何異常，並與上週同一天比較。",
+  "botsRoutineIdeaFollowUps": "跟進提醒",
+  "botsRoutineIdeaFollowUpsPrompt": "列出我今天該回覆的潛在客戶和客戶，並為每人起草一則簡短訊息。不要傳送任何內容。",
+  "botsRoutineIdeaWeeklyPosts": "本週貼文靈感",
+  "botsRoutineIdeaWeeklyPostsPrompt": "規劃本週的社群貼文：三個想法，每個都包含開頭鉤子、內文和最佳發布日。",
+  "botsRoutineIdeaCompetitors": "競品觀察",
+  "botsRoutineIdeaCompetitorsPrompt": "查看競爭對手本週的網站、價格和公告有什麼變化，告訴我哪些值得因應。"
 }

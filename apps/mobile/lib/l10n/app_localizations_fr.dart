@@ -6349,4 +6349,42 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get botsMemorySaveFailed =>
       'Impossible d’enregistrer la mémoire. Réessayez.';
+
+  @override
+  String get botsRoutineIdeas => 'Idées';
+
+  @override
+  String get botsRoutineIdeaSeoCheck => 'Contrôle SEO hebdomadaire';
+
+  @override
+  String get botsRoutineIdeaSeoCheckPrompt =>
+      'Vérifie le SEO de mon site : titres, descriptions, liens cassés et vitesse. Liste les cinq corrections qui comptent le plus, de la plus simple à la plus difficile.';
+
+  @override
+  String get botsRoutineIdeaSalesDigest => 'Point ventes du jour';
+
+  @override
+  String get botsRoutineIdeaSalesDigestPrompt =>
+      'Résume les ventes et les paiements d\'hier. Signale les remboursements, les paiements échoués et tout ce qui sort de l\'ordinaire, et compare avec le même jour la semaine dernière.';
+
+  @override
+  String get botsRoutineIdeaFollowUps => 'Relances';
+
+  @override
+  String get botsRoutineIdeaFollowUpsPrompt =>
+      'Liste les prospects et clients à recontacter aujourd\'hui, avec un court brouillon de message pour chacun. N\'envoie rien.';
+
+  @override
+  String get botsRoutineIdeaWeeklyPosts => 'Idées de posts de la semaine';
+
+  @override
+  String get botsRoutineIdeaWeeklyPostsPrompt =>
+      'Planifie les posts de la semaine : trois idées, chacune avec une accroche, le texte et le meilleur jour pour publier.';
+
+  @override
+  String get botsRoutineIdeaCompetitors => 'Veille concurrentielle';
+
+  @override
+  String get botsRoutineIdeaCompetitorsPrompt =>
+      'Vérifie ce qui a changé cette semaine sur les sites, prix et annonces de mes concurrents, et dis-moi à quoi il vaut la peine de réagir.';
 }

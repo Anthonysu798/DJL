@@ -291,6 +291,60 @@ class _StatusPill extends StatelessWidget {
 
 enum RoutineKind { once, daily, weekdays, weekly, every }
 
+/// A ready-made routine for everyday business work. Tapping it fills in the
+/// form, to edit before adding.
+typedef BotRoutineIdea = ({
+  String id,
+  String Function(AppLocalizations) label,
+  String Function(AppLocalizations) prompt,
+  RoutineKind kind,
+  TimeOfDay time,
+  int day,
+});
+
+final List<BotRoutineIdea> botRoutineIdeas = [
+  (
+    id: 'seoCheck',
+    label: (l10n) => l10n.botsRoutineIdeaSeoCheck,
+    prompt: (l10n) => l10n.botsRoutineIdeaSeoCheckPrompt,
+    kind: RoutineKind.weekly,
+    time: const TimeOfDay(hour: 9, minute: 0),
+    day: 1,
+  ),
+  (
+    id: 'salesDigest',
+    label: (l10n) => l10n.botsRoutineIdeaSalesDigest,
+    prompt: (l10n) => l10n.botsRoutineIdeaSalesDigestPrompt,
+    kind: RoutineKind.daily,
+    time: const TimeOfDay(hour: 8, minute: 0),
+    day: 1,
+  ),
+  (
+    id: 'followUps',
+    label: (l10n) => l10n.botsRoutineIdeaFollowUps,
+    prompt: (l10n) => l10n.botsRoutineIdeaFollowUpsPrompt,
+    kind: RoutineKind.weekdays,
+    time: const TimeOfDay(hour: 8, minute: 30),
+    day: 1,
+  ),
+  (
+    id: 'weeklyPosts',
+    label: (l10n) => l10n.botsRoutineIdeaWeeklyPosts,
+    prompt: (l10n) => l10n.botsRoutineIdeaWeeklyPostsPrompt,
+    kind: RoutineKind.weekly,
+    time: const TimeOfDay(hour: 10, minute: 0),
+    day: 1,
+  ),
+  (
+    id: 'competitors',
+    label: (l10n) => l10n.botsRoutineIdeaCompetitors,
+    prompt: (l10n) => l10n.botsRoutineIdeaCompetitorsPrompt,
+    kind: RoutineKind.weekly,
+    time: const TimeOfDay(hour: 16, minute: 0),
+    day: 5,
+  ),
+];
+
 /// The New routine form (Grok's New Task): what the bot should do, then
 /// when. A bot that acts on its own warns first and needs a second tap.
 class BotRoutineForm extends StatefulWidget {
@@ -420,6 +474,20 @@ class _BotRoutineFormState extends State<BotRoutineForm> {
         }
       });
     }
+  }
+
+  void _useIdea(BotRoutineIdea idea) {
+    final prompt = idea.prompt(context.l10n);
+    _instruction.value = TextEditingValue(
+      text: prompt,
+      selection: TextSelection.collapsed(offset: prompt.length),
+    );
+    setState(() {
+      _kind = idea.kind;
+      _time = idea.time;
+      _day = idea.day;
+      _error = null;
+    });
   }
 
   Future<void> _pickKind(BuildContext anchor) async {
@@ -697,6 +765,25 @@ class _BotRoutineFormState extends State<BotRoutineForm> {
                 MediaQuery.viewInsetsOf(context).bottom + DjlSpace.xxxl,
               ),
               children: [
+                BotSectionTitle(l10n.botsRoutineIdeas),
+                // One row that scrolls sideways, edge to edge.
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  clipBehavior: Clip.none,
+                  child: Row(
+                    children: [
+                      for (final idea in botRoutineIdeas)
+                        Padding(
+                          padding: const EdgeInsets.only(right: DjlSpace.sm),
+                          child: _IdeaChip(
+                            key: Key('bots.routine.idea.${idea.id}'),
+                            label: idea.label(l10n),
+                            onTap: () => _useIdea(idea),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
                 BotSectionTitle(l10n.botsRoutineWhat(name)),
                 Container(
                   decoration: ShapeDecoration(
@@ -817,6 +904,45 @@ class _BotRoutineFormState extends State<BotRoutineForm> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _IdeaChip extends StatelessWidget {
+  const _IdeaChip({super.key, required this.label, required this.onTap});
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = DjlColors.of(context);
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          DjlHaptics.selection();
+          onTap();
+        },
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 40),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: ShapeDecoration(
+            color: botIsLight(context) ? colors.surface : colors.surfaceSunken,
+            shape: StadiumBorder(side: botOutline(context)),
+          ),
+          child: Text(
+            label,
+            maxLines: 1,
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
+          ),
+        ),
       ),
     );
   }

@@ -5947,4 +5947,42 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get botsMemorySaveFailed => 'メモリーを保存できませんでした。もう一度お試しください。';
+
+  @override
+  String get botsRoutineIdeas => 'アイデア';
+
+  @override
+  String get botsRoutineIdeaSeoCheck => '週次 SEO チェック';
+
+  @override
+  String get botsRoutineIdeaSeoCheckPrompt =>
+      'サイトの SEO を確認して：ページタイトル、説明文、リンク切れ、表示速度。効果の大きい修正を 5 つ、簡単な順に挙げて。';
+
+  @override
+  String get botsRoutineIdeaSalesDigest => '毎日の売上まとめ';
+
+  @override
+  String get botsRoutineIdeaSalesDigestPrompt =>
+      '昨日の売上と入金をまとめて。返金、失敗した決済、いつもと違う点を挙げ、先週の同じ曜日と比べて。';
+
+  @override
+  String get botsRoutineIdeaFollowUps => 'フォローアップ';
+
+  @override
+  String get botsRoutineIdeaFollowUpsPrompt =>
+      '今日連絡すべき見込み客と顧客を挙げ、それぞれに短いメッセージの下書きを書いて。何も送信しないで。';
+
+  @override
+  String get botsRoutineIdeaWeeklyPosts => '今週の投稿アイデア';
+
+  @override
+  String get botsRoutineIdeaWeeklyPostsPrompt =>
+      '今週の SNS 投稿を計画して：アイデア 3 つ、それぞれに書き出し、本文、投稿に最適な曜日を添えて。';
+
+  @override
+  String get botsRoutineIdeaCompetitors => '競合ウォッチ';
+
+  @override
+  String get botsRoutineIdeaCompetitorsPrompt =>
+      '今週、競合のサイト、価格、発表に変化がないか確認し、対応すべきことを教えて。';
 }

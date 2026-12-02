@@ -6329,4 +6329,43 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get botsMemorySaveFailed =>
       'No se pudo guardar la memoria. Vuelve a intentarlo.';
+
+  @override
+  String get botsRoutineIdeas => 'Ideas';
+
+  @override
+  String get botsRoutineIdeaSeoCheck => 'Revisión SEO semanal';
+
+  @override
+  String get botsRoutineIdeaSeoCheckPrompt =>
+      'Revisa el SEO de mi sitio: títulos, descripciones, enlaces rotos y velocidad. Enumera las cinco correcciones más importantes, de la más fácil a la más difícil.';
+
+  @override
+  String get botsRoutineIdeaSalesDigest => 'Resumen diario de ventas';
+
+  @override
+  String get botsRoutineIdeaSalesDigestPrompt =>
+      'Resume las ventas y los pagos de ayer. Señala reembolsos, pagos fallidos y cualquier cosa inusual, y compara con el mismo día de la semana pasada.';
+
+  @override
+  String get botsRoutineIdeaFollowUps => 'Seguimientos';
+
+  @override
+  String get botsRoutineIdeaFollowUpsPrompt =>
+      'Enumera los prospectos y clientes a los que debo responder hoy, con un borrador de mensaje breve para cada uno. No envíes nada.';
+
+  @override
+  String get botsRoutineIdeaWeeklyPosts =>
+      'Ideas de publicaciones de la semana';
+
+  @override
+  String get botsRoutineIdeaWeeklyPostsPrompt =>
+      'Planea las publicaciones de esta semana en redes: tres ideas, cada una con un gancho, el texto y el mejor día para publicar.';
+
+  @override
+  String get botsRoutineIdeaCompetitors => 'Vigilar a la competencia';
+
+  @override
+  String get botsRoutineIdeaCompetitorsPrompt =>
+      'Revisa si cambiaron esta semana los sitios, precios y anuncios de mi competencia, y dime qué vale la pena responder.';
 }

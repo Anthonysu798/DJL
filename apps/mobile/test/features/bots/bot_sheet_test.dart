@@ -708,6 +708,42 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    testWidgets('an idea fills in what to do and when', (tester) async {
+      final link = await mountSheet(tester);
+      await openForm(tester);
+      await tester.tap(find.byKey(const Key('bots.routine.idea.seoCheck')));
+      await tester.pumpAndSettle();
+      final instruction = tester.widget<TextField>(
+        find.byKey(const Key('bots.routine.instruction')),
+      );
+      expect(instruction.controller!.text, contains('SEO'));
+      // Weekly on Monday: the day row shows with Monday picked.
+      expect(find.byKey(const Key('bots.routine.day.1')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('bots.routine.create')));
+      await tester.pumpAndSettle();
+      expect(link.calls('djl/bots/routines/create').single['when'], {
+        'kind': 'weekly',
+        'day': 1,
+        'time': '09:00',
+      });
+    });
+
+    testWidgets('the sales idea runs every morning at 8', (tester) async {
+      final link = await mountSheet(tester);
+      await openForm(tester);
+      await tester.ensureVisible(
+        find.byKey(const Key('bots.routine.idea.salesDigest')),
+      );
+      await tester.tap(find.byKey(const Key('bots.routine.idea.salesDigest')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('bots.routine.create')));
+      await tester.pumpAndSettle();
+      expect(link.calls('djl/bots/routines/create').single['when'], {
+        'kind': 'daily',
+        'time': '08:00',
+      });
+    });
+
     testWidgets('a daily routine is created and listed', (tester) async {
       final link = await mountSheet(tester);
       await openForm(tester);

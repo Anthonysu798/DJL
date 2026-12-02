@@ -5798,6 +5798,44 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get botsMemorySaveFailed => '无法保存记忆，请重试。';
+
+  @override
+  String get botsRoutineIdeas => '灵感';
+
+  @override
+  String get botsRoutineIdeaSeoCheck => '每周 SEO 检查';
+
+  @override
+  String get botsRoutineIdeaSeoCheckPrompt =>
+      '检查我网站的 SEO：页面标题、描述、失效链接和加载速度。列出最重要的五项修改，先易后难。';
+
+  @override
+  String get botsRoutineIdeaSalesDigest => '每日销售简报';
+
+  @override
+  String get botsRoutineIdeaSalesDigestPrompt =>
+      '总结昨天的销售和收款。标出退款、失败的付款和任何异常，并与上周同一天对比。';
+
+  @override
+  String get botsRoutineIdeaFollowUps => '跟进提醒';
+
+  @override
+  String get botsRoutineIdeaFollowUpsPrompt =>
+      '列出我今天该回复的潜在客户和客户，并为每人起草一条简短消息。不要发送任何内容。';
+
+  @override
+  String get botsRoutineIdeaWeeklyPosts => '本周帖子灵感';
+
+  @override
+  String get botsRoutineIdeaWeeklyPostsPrompt =>
+      '规划本周的社交媒体帖子：三个想法，每个都包含开头钩子、正文和最佳发布日。';
+
+  @override
+  String get botsRoutineIdeaCompetitors => '竞品观察';
+
+  @override
+  String get botsRoutineIdeaCompetitorsPrompt =>
+      '查看竞争对手本周的网站、价格和公告有什么变化，告诉我哪些值得应对。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -11595,4 +11633,42 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get botsMemorySaveFailed => '無法儲存記憶，請再試一次。';
+
+  @override
+  String get botsRoutineIdeas => '靈感';
+
+  @override
+  String get botsRoutineIdeaSeoCheck => '每週 SEO 檢查';
+
+  @override
+  String get botsRoutineIdeaSeoCheckPrompt =>
+      '檢查我網站的 SEO：頁面標題、描述、失效連結和載入速度。列出最重要的五項修改，先易後難。';
+
+  @override
+  String get botsRoutineIdeaSalesDigest => '每日銷售簡報';
+
+  @override
+  String get botsRoutineIdeaSalesDigestPrompt =>
+      '總結昨天的銷售和收款。標出退款、失敗的付款和任何異常，並與上週同一天比較。';
+
+  @override
+  String get botsRoutineIdeaFollowUps => '跟進提醒';
+
+  @override
+  String get botsRoutineIdeaFollowUpsPrompt =>
+      '列出我今天該回覆的潛在客戶和客戶，並為每人起草一則簡短訊息。不要傳送任何內容。';
+
+  @override
+  String get botsRoutineIdeaWeeklyPosts => '本週貼文靈感';
+
+  @override
+  String get botsRoutineIdeaWeeklyPostsPrompt =>
+      '規劃本週的社群貼文：三個想法，每個都包含開頭鉤子、內文和最佳發布日。';
+
+  @override
+  String get botsRoutineIdeaCompetitors => '競品觀察';
+
+  @override
+  String get botsRoutineIdeaCompetitorsPrompt =>
+      '查看競爭對手本週的網站、價格和公告有什麼變化，告訴我哪些值得因應。';
 }

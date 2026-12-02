@@ -1656,5 +1656,16 @@
   "botsMemoryChangedBody": "{name} a écrit dans sa mémoire pendant votre modification. Enregistrer la vôtre remplace ce qu’il a écrit.",
   "botsMemoryOverwrite": "Écraser",
   "botsMemoryKeepTheirs": "Garder la sienne",
-  "botsMemorySaveFailed": "Impossible d’enregistrer la mémoire. Réessayez."
+  "botsMemorySaveFailed": "Impossible d’enregistrer la mémoire. Réessayez.",
+  "botsRoutineIdeas": "Idées",
+  "botsRoutineIdeaSeoCheck": "Contrôle SEO hebdomadaire",
+  "botsRoutineIdeaSeoCheckPrompt": "Vérifie le SEO de mon site : titres, descriptions, liens cassés et vitesse. Liste les cinq corrections qui comptent le plus, de la plus simple à la plus difficile.",
+  "botsRoutineIdeaSalesDigest": "Point ventes du jour",
+  "botsRoutineIdeaSalesDigestPrompt": "Résume les ventes et les paiements d'hier. Signale les remboursements, les paiements échoués et tout ce qui sort de l'ordinaire, et compare avec le même jour la semaine dernière.",
+  "botsRoutineIdeaFollowUps": "Relances",
+  "botsRoutineIdeaFollowUpsPrompt": "Liste les prospects et clients à recontacter aujourd'hui, avec un court brouillon de message pour chacun. N'envoie rien.",
+  "botsRoutineIdeaWeeklyPosts": "Idées de posts de la semaine",
+  "botsRoutineIdeaWeeklyPostsPrompt": "Planifie les posts de la semaine : trois idées, chacune avec une accroche, le texte et le meilleur jour pour publier.",
+  "botsRoutineIdeaCompetitors": "Veille concurrentielle",
+  "botsRoutineIdeaCompetitorsPrompt": "Vérifie ce qui a changé cette semaine sur les sites, prix et annonces de mes concurrents, et dis-moi à quoi il vaut la peine de réagir."
 }
