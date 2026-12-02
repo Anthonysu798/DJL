@@ -565,6 +565,29 @@ describe("window translucency", () => {
     expect(build.variables["--app-sidebar-surface"]).toBe("transparent");
   });
 
+  it("does not blur the sidebar again on whole-window glass, so it matches the window", () => {
+    // The body's coat is the glass. A backdrop blur on the clear sidebar composites that
+    // coat a second time (90% becomes 99%), so the panel reads whiter than the window.
+    for (const variant of ["light", "dark"] as const) {
+      const build = buildThemeCssVariables(
+        resolveThemePack(DEFAULT_THEME_STATE, variant),
+        variant,
+        {
+          windowTranslucency: "native",
+          translucency: { opacity: 90, blur: 64, sidebarOnly: false },
+        },
+      );
+      expect(build.translucencyScope).toBe("window");
+      expect(build.variables["--app-sidebar-backdrop-filter"]).toBe("none");
+    }
+
+    const sidebarOnly = buildThemeCssVariables(darkPack(), "dark", {
+      windowTranslucency: "native",
+      translucency: { opacity: 70, blur: 64, sidebarOnly: true },
+    });
+    expect(sidebarOnly.variables["--app-sidebar-backdrop-filter"]).toContain("blur(");
+  });
+
   it("limits the glass to the sidebar when sidebar only is on", () => {
     const build = buildThemeCssVariables(darkPack(), "dark", {
       windowTranslucency: "native",

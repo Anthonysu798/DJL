@@ -1849,6 +1849,16 @@ async function measureUserRowAtViewport(options: {
   }
 }
 
+// What a color looks like painted over a gray backdrop, as the 0–255 red channel.
+function paintedOver(backdrop: number, color: string): number {
+  const context = document.createElement("canvas").getContext("2d")!;
+  context.fillStyle = `rgb(${backdrop}, ${backdrop}, ${backdrop})`;
+  context.fillRect(0, 0, 1, 1);
+  context.fillStyle = color;
+  context.fillRect(0, 0, 1, 1);
+  return context.getImageData(0, 0, 1, 1).data[0]!;
+}
+
 describe("ChatView timeline estimator parity (full app)", () => {
   beforeAll(async () => {
     fixture = buildFixture(
@@ -5224,6 +5234,40 @@ describe("ChatView timeline estimator parity (full app)", () => {
         { timeout: 8_000, interval: 16 },
       );
     } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it("on light whole-window glass the new-chat tray is whiter than the window, not grey", async () => {
+    seedLocalDraft(PROJECT_ID);
+    const mounted = await mountChatView({
+      viewport: DEFAULT_VIEWPORT,
+      snapshot: createDraftOnlySnapshot(),
+    });
+
+    try {
+      const tray = (await waitForComposerHeader()).closest<HTMLElement>("[data-composer-tray]")!;
+      document.documentElement.classList.remove("dark");
+      document.documentElement.dataset.windowTranslucency = "window";
+      // The tray eases its color change; measure where it lands.
+      await Promise.all(
+        tray.getAnimations({ subtree: true }).map((animation) => animation.finished),
+      );
+      // The window's 90% white coat over a desktop reads about 249.
+      const windowGray = 249;
+
+      expect(paintedOver(windowGray, getComputedStyle(tray).backgroundColor)).toBeGreaterThan(
+        windowGray,
+      );
+      const card = tray.querySelector<HTMLElement>("[data-chat-composer-surface]")!;
+      const cardGray = paintedOver(windowGray, getComputedStyle(card).backgroundColor);
+      const plus = tray.querySelector<HTMLElement>('[aria-label="Composer extras"]')!;
+      // A faint tint like the reference (about 245 on white), not a grey disc.
+      expect(paintedOver(cardGray, getComputedStyle(plus).backgroundColor)).toBeGreaterThanOrEqual(
+        244,
+      );
+    } finally {
+      delete document.documentElement.dataset.windowTranslucency;
       await mounted.cleanup();
     }
   });

@@ -2732,6 +2732,10 @@ diffs-container {
 .dark .chat-composer-shell[data-composer-tray] {
   --composer-tray-tone: color-mix(in oklab, var(--foreground) 4%, var(--background));
 }
+/* Light: the composer's round controls ("+", mic) are a faint tint on the white card. */
+:root:not(.dark) .chat-composer-surface {
+  --glass-control-fill: color-mix(in oklab, var(--foreground) 3%, transparent);
+}
 /* Dark: the card sits a step above the tray, defined by its hairline rather than a lighter
    fill; its round controls take a matching softer tint. */
 .dark .chat-composer-shell[data-composer-tray] .chat-composer-surface {
@@ -3427,8 +3431,12 @@ diffs-container {
   --djl-navigation: var(--app-sidebar-surface);
   background: transparent;
 }
-/* The new-chat tray would sit on the coat as a solid slab; keep it a faint tint instead. */
+/* The new-chat tray would sit on the coat as a solid slab, so it goes translucent: in light a
+   white wash a step whiter than the window (a dark tint read grey), in dark a faint tint. */
 :root[data-window-translucency="window"] .chat-composer-shell[data-composer-tray] {
+  --composer-tray-tone: color-mix(in srgb, var(--card) 60%, transparent);
+}
+:root.dark[data-window-translucency="window"] .chat-composer-shell[data-composer-tray] {
   --composer-tray-tone: color-mix(in srgb, var(--foreground) 4%, transparent);
 }
 .djl-desktop-topbar {
