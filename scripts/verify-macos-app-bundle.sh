@@ -97,6 +97,22 @@ grep -Eq "\"version\"[[:space:]]*:[[:space:]]*\"${expected_onnx//./\\.}\"" "$onn
   exit 1
 }
 
+# The build removes what this target never loads (scripts/lib/desktop-stage-native-dependencies.ts):
+# the Claude Agent SDK's own claude binary and onnxruntime-node binaries for other platforms. Either
+# coming back means the prune stopped working. `find` sees only unpacked files, where native binaries
+# live. onnxruntime-web stays as a manifest-only stub inside app.asar (electron-builder requires the
+# dependency to exist); the build's stage verification checks that before anything is packed.
+unused="$(
+  find "$app" -type d -name 'claude-agent-sdk-*' -prune -print
+  find "$app" -type d -path '*/onnxruntime-node/bin/napi-v*/*/*' -prune \
+    ! -path "*/onnxruntime-node/bin/napi-v*/darwin/$arch" -print
+)"
+[[ -z "$unused" ]] || {
+  echo "The bundle carries files this target never loads:" >&2
+  echo "$unused" >&2
+  exit 1
+}
+
 grep -qF "provider: generic" "$app/Contents/Resources/app-update.yml"
 grep -qF \
   "url: https://djl-china-releases.oss-accelerate.aliyuncs.com/stable" \
