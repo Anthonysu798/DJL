@@ -8,6 +8,8 @@ export function buildSmokeEnvironment(baseEnvironment, smokeRoot, portOffset) {
     USERPROFILE: join(smokeRoot, "home"),
     DJL_HOME: join(smokeRoot, "state"),
     DJL_DESKTOP_USER_DATA_DIR: join(smokeRoot, "profile"),
+    // A disposable profile must not overwrite the real remote-device identity in the Keychain.
+    DJL_DEVICE_STATE_KEYCHAIN_MOCK_FILE: join(smokeRoot, "state", "remote-keychain.json"),
     DJL_DESKTOP_SMOKE_TEST: "1",
     DJL_PORT_OFFSET: portOffset,
     DJL_NO_BROWSER: "1",

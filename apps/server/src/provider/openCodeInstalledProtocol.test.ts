@@ -1,6 +1,7 @@
 import * as childProcess from "node:child_process";
 import { EventEmitter } from "node:events";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { guardAgainstOrphan } from "../orphanGuard";
 import {
   assertOpenCodeServerCompatibility,
   inspectInstalledOpenCodeProtocol,
@@ -12,6 +13,8 @@ vi.mock("node:child_process", async (importOriginal) => {
   const original = await importOriginal<typeof import("node:child_process")>();
   return { ...original, spawn: vi.fn(original.spawn) };
 });
+// The fixture's pid is made up: a real guard must never be pointed at it.
+vi.mock("../orphanGuard", () => ({ guardAgainstOrphan: vi.fn() }));
 
 function document() {
   return {
@@ -73,6 +76,8 @@ describe("installed OpenCode protocol", () => {
       const spawn = vi
         .mocked(childProcess.spawn)
         .mockReturnValue(child as unknown as childProcess.ChildProcessWithoutNullStreams);
+      const disarmOrphanGuard = vi.fn();
+      vi.mocked(guardAgainstOrphan).mockReturnValue(disarmOrphanGuard);
       const result = inspectInstalledOpenCodeProtocol(process.execPath, "1.18.29-timeout-fixture");
       await vi.waitFor(() => expect(spawn).toHaveBeenCalled());
       await vi.advanceTimersByTimeAsync(15_001);
@@ -81,6 +86,8 @@ describe("installed OpenCode protocol", () => {
         compatibilityMessage: expect.stringContaining("timed out"),
       });
       expect(child.kill).toHaveBeenCalledWith("SIGTERM");
+      expect(guardAgainstOrphan).toHaveBeenCalledWith(123);
+      expect(disarmOrphanGuard).toHaveBeenCalledTimes(1);
     },
   );
 

@@ -34,6 +34,7 @@ describe("desktop smoke process isolation", () => {
       USERPROFILE: join(smokeRoot, "home"),
       DJL_HOME: join(smokeRoot, "state"),
       DJL_DESKTOP_USER_DATA_DIR: join(smokeRoot, "profile"),
+      DJL_DEVICE_STATE_KEYCHAIN_MOCK_FILE: join(smokeRoot, "state", "remote-keychain.json"),
       DJL_PORT_OFFSET: "4317",
       DJL_NO_BROWSER: "1",
       DJL_DISABLE_AUTO_UPDATE: "1",

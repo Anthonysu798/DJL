@@ -8,6 +8,7 @@ import { toastManager } from "../components/ui/toast";
 import { copyTextToClipboard } from "../hooks/useCopyToClipboard";
 import { getStartupSession } from "./session";
 import { getStartupCopy } from "./copy";
+import { markStartup } from "./timeline";
 import type { StartupSurface } from "./types";
 
 interface StartupBridgeInput {
@@ -128,7 +129,7 @@ export function useStartupDraftBridge(input: StartupBridgeInput): void {
       }
       transferred.current = true;
       session.finishPreview();
-      performance.mark("djl.startup.full-composer-ready");
+      markStartup("full-composer-ready");
       if (focused) {
         if (editor.focusRange) editor.focusRange(selection.start, selection.end);
         else editor.focusAt(selection.start);
