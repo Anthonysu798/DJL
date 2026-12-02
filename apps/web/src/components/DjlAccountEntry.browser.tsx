@@ -75,17 +75,20 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("DjlAccountEntry avatar menu", () => {
+describe("DjlAccountEntry account menu", () => {
   it("lists identity, usage, account, settings, tutorial and sign out when signed in", async () => {
     api.cloud.getStatus.mockResolvedValue(signedIn);
     const { onSettings, trigger } = renderRailEntry();
 
     await expect.element(trigger).toHaveAttribute("aria-label", "me@test.invalid");
     await expect.element(trigger).toHaveAttribute("data-onboarding-target", "tutorial-replay");
+    // A plain person icon, like the other rail buttons; no gradient avatar.
+    expect(trigger.element().querySelector("[data-slot='central-icon']")).not.toBeNull();
+    expect(trigger.element().textContent).toBe("");
     await trigger.click();
     await expect.element(page.getByRole("menuitem", { name: "Sign out" })).toBeVisible();
     expect(menuRows()).toEqual([
-      "MEme@test.invalidstarter",
+      "me@test.invalidstarter",
       "Usage2000.00",
       "Your DJL account",
       "Settings⌘,",
@@ -98,13 +101,11 @@ describe("DjlAccountEntry avatar menu", () => {
     expect(separators[2]?.nextElementSibling?.textContent).toBe("Sign out");
     const settings = page.getByRole("menuitem", { name: "Settings", exact: true });
     await expect.element(settings).toHaveAttribute("data-onboarding-target", "settings");
-    // The liquid glass panel: see-through fill with the blur on its own layer behind the text.
+    // A regular menu panel, not liquid glass.
     const popup = document.querySelector<HTMLElement>(
       ".djl-desktop-account-menu [data-slot='menu-popup']",
     );
-    expect(popup?.classList.contains("liquid-glass")).toBe(true);
-    expect(popup && getComputedStyle(popup, "::before").backdropFilter).toContain("blur");
-    expect(popup && getComputedStyle(popup).backgroundImage).toContain("gradient");
+    expect(popup?.classList.contains("liquid-glass")).toBe(false);
 
     await page.getByRole("menuitem", { name: "Usage 2000.00" }).click();
     expect(onSettings).toHaveBeenLastCalledWith("usage");

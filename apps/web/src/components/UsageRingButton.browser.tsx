@@ -97,8 +97,19 @@ function renderRing(onManageUsage = vi.fn()) {
       </div>
     </QueryClientProvider>,
   );
-  return { client, onManageUsage, ring: page.getByTestId("usage-ring-button") };
+  const rings = page.getByTestId("usage-ring-button");
+  return { client, onManageUsage, ring: rings.first(), rings };
 }
+
+function ringLabels() {
+  return page
+    .getByTestId("usage-ring-button")
+    .elements()
+    .map((ring) => ring.getAttribute("aria-label"));
+}
+
+// A provider's card in the popover; its accounts are regions inside it.
+const card = (name: string) => page.getByRole("group", { name, exact: true });
 
 function setTurn(provider: string, orchestrationStatus: string) {
   useStore.setState({
@@ -113,22 +124,35 @@ afterEach(() => {
 });
 
 describe("UsageRingButton", () => {
-  it("shows the lowest remaining limit and lists every subscription", async () => {
+  it("shows one ring per provider and lists every subscription", async () => {
     api.cloud.getStatus.mockResolvedValue(signedIn);
     api.server.listProviderUsage.mockResolvedValue(connected);
     api.server.getConfig.mockResolvedValue({
       providers: [providerStatus("codex"), providerStatus("opencode")],
     });
-    const { ring, onManageUsage } = renderRing();
+    const { onManageUsage } = renderRing();
 
-    await expect.element(ring).toHaveAttribute("aria-label", "Claude · Weekly · 12% left");
-    const svg = ring.element().querySelector("svg");
-    expect(svg?.classList.contains("text-amber-500")).toBe(true);
+    // DJL Cloud, Codex and Claude report limits; Cursor is signed out and Gemini failed.
+    await expect
+      .poll(ringLabels)
+      .toEqual([
+        "DJL Cloud · Weekly · 50% left",
+        "Codex · 5h · 60% left",
+        "Claude · Weekly · 12% left",
+      ]);
+    const claude = page.getByRole("button", { name: "Claude · Weekly · 12% left" });
+    // The provider's logo inside a track and a gradient arc in its tone.
+    const svg = claude.element().querySelector("svg");
     expect(svg?.querySelectorAll("circle")).toHaveLength(2);
-    await ring.hover();
-    await expect.element(page.getByText("Claude · Weekly · 12% left")).toBeVisible();
+    expect(svg?.querySelector("stop")?.getAttribute("style")).toContain(
+      "--usage-ring-warning-from",
+    );
+    expect(claude.element().querySelectorAll("svg")).toHaveLength(2);
 
-    await ring.click();
+    // Hovering a ring opens the card with every provider.
+    await claude.hover();
+    await expect.element(page.getByRole("button", { name: "Manage usage" })).toBeVisible();
+    await expect.element(page.getByRole("dialog").getByText("Claude · 12% left")).toBeVisible();
     const block = (name: string) => page.getByRole("region", { name, exact: true });
     await expect
       .element(block("DJL Cloud").getByRole("progressbar", { name: "5h: 75% left" }))
@@ -136,19 +160,20 @@ describe("UsageRingButton", () => {
     await expect
       .element(block("DJL Cloud").getByRole("progressbar", { name: "Weekly: 50% left" }))
       .toBeVisible();
-    await expect.element(block("DJL Cloud").getByText("starter")).toBeVisible();
+    await expect.element(card("DJL Cloud").getByText("starter")).toBeVisible();
     await expect.element(block("DJL Cloud").getByText("2000.00 credits available")).toBeVisible();
     await expect
       .element(block("Codex").getByRole("progressbar", { name: "Weekly: 70% left" }))
       .toBeVisible();
-    await expect.element(block("Codex").getByText("Pro")).toBeVisible();
-    await expect.element(block("Codex").getByText("12.50")).toBeVisible();
-    await expect.element(block("Codex").getByText("Usage source: codex-source")).toBeVisible();
+    await expect.element(card("Codex").getByText("Pro")).toBeVisible();
+    // Token totals, credits lines and the source stay in Settings → Usage.
+    expect(block("Codex").getByText("12.50").elements()).toHaveLength(0);
+    expect(page.getByText(/Usage source/).elements()).toHaveLength(0);
     await expect
       .element(block("Claude").getByRole("progressbar", { name: "Weekly: 12% left" }))
       .toHaveAttribute("aria-valuenow", "12");
-    await expect.element(block("Cursor").getByText("Not signed in")).toBeVisible();
-    await expect.element(block("Gemini").getByText("Unavailable")).toBeVisible();
+    await expect.element(card("Cursor").getByText("Not signed in")).toBeVisible();
+    await expect.element(card("Gemini").getByText("Unavailable")).toBeVisible();
     await expect.element(block("DJL").getByText("No limit data")).toBeVisible();
     expect(block("Cursor").getByRole("progressbar").elements()).toHaveLength(0);
 
@@ -163,8 +188,8 @@ describe("UsageRingButton", () => {
     api.cloud.getStatus.mockResolvedValue(signedOut);
     api.server.listProviderUsage.mockResolvedValue(connected);
     api.server.getConfig.mockResolvedValue({ providers: [] });
-    const { ring } = renderRing();
-    await expect.element(ring).toHaveAttribute("aria-label", "Claude · Weekly · 12% left");
+    renderRing();
+    await expect.poll(ringLabels).toEqual(["Codex · 5h · 60% left", "Claude · Weekly · 12% left"]);
 
     useStore.setState({
       activityByThreadId: {
@@ -188,7 +213,7 @@ describe("UsageRingButton", () => {
       },
     } as never);
 
-    await expect.element(ring).toHaveAttribute("aria-label", "Codex · 5h · 3% left");
+    await expect.poll(ringLabels).toEqual(["Codex · 5h · 3% left", "Claude · Weekly · 12% left"]);
   });
 
   it("keeps a muted track while usage is loading", async () => {
@@ -198,9 +223,9 @@ describe("UsageRingButton", () => {
     const { ring } = renderRing();
 
     await expect.element(ring).toHaveAttribute("aria-label", "Loading provider usage…");
+    expect(ringLabels()).toHaveLength(1);
     const svg = ring.element().querySelector("svg");
     expect(svg?.querySelectorAll("circle")).toHaveLength(1);
-    expect(svg?.getAttribute("class")).not.toMatch(/text-(emerald|amber|red)-500/);
     await ring.click();
     await expect
       .element(page.getByRole("dialog").getByText("Loading provider usage…"))
@@ -218,9 +243,7 @@ describe("UsageRingButton", () => {
     await expect.element(ring).toHaveAttribute("aria-label", "No limit data");
     expect(ring.element().querySelectorAll("circle")).toHaveLength(1);
     await ring.click();
-    await expect
-      .element(page.getByRole("region", { name: "Codex" }).getByText("Not signed in"))
-      .toBeVisible();
+    await expect.element(card("Codex").getByText("Not signed in")).toBeVisible();
     expect(page.getByRole("region", { name: "DJL Cloud" }).elements()).toHaveLength(0);
     expect(page.getByRole("progressbar").elements()).toHaveLength(0);
   });
@@ -232,7 +255,7 @@ describe("UsageRingButton", () => {
     const { client, ring } = renderRing();
     const key = serverQueryKeys.allProviderUsage();
 
-    await expect.element(ring).toHaveAttribute("aria-label", "Claude · Weekly · 12% left");
+    await expect.poll(ringLabels).toContain("Claude · Weekly · 12% left");
     const pace = () =>
       client
         .getQueryCache()
@@ -307,14 +330,14 @@ describe("UsageRingButton", () => {
     api.server.listProviderUsage.mockResolvedValue(connected);
     api.server.getConfig.mockResolvedValue({ providers: [] });
     setTurn("pi", "running");
-    const { client, ring } = renderRing();
+    const { client } = renderRing();
     const pace = () =>
       client
         .getQueryCache()
         .find({ queryKey: serverQueryKeys.allProviderUsage() })
         ?.observers.map((observer) => (observer.options.refetchInterval as () => number)());
 
-    await expect.element(ring).toHaveAttribute("aria-label", "Claude · Weekly · 12% left");
+    await expect.poll(ringLabels).toContain("Claude · Weekly · 12% left");
     expect(pace()).toEqual([60_000]);
     setTurn("pi", "ready");
     await expect.poll(() => api.server.listProviderUsage.mock.calls.length).toBe(2);

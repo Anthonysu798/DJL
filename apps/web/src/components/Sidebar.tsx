@@ -6818,6 +6818,8 @@ export default function Sidebar() {
                   void navigate({ to: "/settings", search: { section: "remote" } });
                 },
               },
+            ]}
+            bottomItems={[
               {
                 label: t("sidebar.settings", { ns: "shell" }),
                 icon: "settings-gear-1",

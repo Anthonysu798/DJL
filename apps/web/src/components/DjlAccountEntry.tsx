@@ -23,7 +23,6 @@ import {
   MenuSeparator,
   MenuShortcut,
 } from "./ui/menu";
-import { UserAvatar } from "./UserAvatar";
 import { requestFirstRunTourReplay } from "~/onboarding/firstRunTour";
 import { SettingsIcon, CircleQuestionIcon } from "~/lib/icons";
 import type { SettingsSectionId } from "~/settingsNavigation";
@@ -85,7 +84,6 @@ export function DjlAccountEntry(
   const identity = signedIn
     ? (status.data?.email ?? t("cloud.accountTitle"))
     : t("cloud.signInToDjl");
-  const email = signedIn ? status.data?.email : undefined;
 
   useEffect(() => {
     if (signedIn && !previouslySignedIn.current) changeOpen(false);
@@ -109,21 +107,20 @@ export function DjlAccountEntry(
             className="djl-desktop-rail-button djl-desktop-account-trigger"
             aria-label={identity}
           >
-            <UserAvatar email={email} size={30} />
+            <CentralIcon name="user" className="size-5" />
           </MenuTrigger>
-          <MenuPopup
-            surface="liquid"
-            side="right"
-            align="end"
-            sideOffset={10}
-            className="djl-desktop-account-menu"
-          >
+          <MenuPopup side="right" align="end" sideOffset={10} className="djl-desktop-account-menu">
             <MenuItem
               onClick={() => setOpen(true)}
               className="djl-account-menu-header"
               data-testid="djl-account-menu-header"
             >
-              <UserAvatar email={email} size={38} />
+              <span
+                aria-hidden
+                className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground/8 text-foreground/80"
+              >
+                <CentralIcon name="user" className="size-[18px]" />
+              </span>
               <div className="min-w-0 flex-1">
                 <div className="truncate text-sm font-semibold text-foreground">{identity}</div>
                 <div className="truncate text-[13px] text-foreground/65 capitalize">

@@ -8,8 +8,10 @@ import { describe, expect, it } from "vitest";
 import {
   deriveUsageRingEntries,
   finishedTurnProviders,
+  groupUsageRingEntries,
   runningTurnsKey,
   selectLowestUsageRow,
+  selectUsageRings,
 } from "./usageRing";
 
 const AT = "2099-04-08T18:00:00.000Z";
@@ -356,6 +358,31 @@ describe("AI accounts in the usage ring", () => {
     expect(entries.map((entry) => [entry.key, entry.name, entry.inUse])).toEqual([
       ["claudeAgent", "Claude · Main account", false],
       ["claudeAgent:claude-work", "Claude · Work", true],
+    ]);
+  });
+
+  it("gives each provider one ring, from the account in use, and groups its accounts", () => {
+    const entries = deriveUsageRingEntries({
+      snapshots: [snapshot("codex", limit(10)), snapshot("claudeAgent", limit(20))],
+      providerStatuses: [providerStatus("claudeAgent")],
+      cloud: null,
+      aiAccounts: aiAccounts("claude-work"),
+    });
+    expect(
+      selectUsageRings(entries).map((ring) => [ring.provider, ring.entry.key, ring.row.leftText]),
+    ).toEqual([
+      ["codex", "codex", "90% left"],
+      ["claudeAgent", "claudeAgent:claude-work", "5% left"],
+    ]);
+    expect(selectUsageRings(entries, 1).map((ring) => ring.provider)).toEqual(["codex"]);
+    expect(
+      groupUsageRingEntries(entries).map((group) => [
+        group.provider,
+        group.entries.map((entry) => entry.accountName),
+      ]),
+    ).toEqual([
+      ["codex", [null]],
+      ["claudeAgent", ["Main account", "Work"]],
     ]);
   });
 

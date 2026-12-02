@@ -39,6 +39,8 @@ export interface UsageRingEntry {
   key: string;
   provider: ProviderKind;
   name: string;
+  /** The account's own name ("Main account", "work") when the provider has extra AI accounts. */
+  accountName: string | null;
   /**
    * Set only when the provider has extra AI accounts: whether new chats use this one. Spare
    * accounts are listed but never drive the ring.
@@ -101,6 +103,7 @@ function cloudEntry(cloud: CloudAccountStatus, options: DisplayOptions): UsageRi
   return {
     key: "djlCloud",
     provider: "djlCloud",
+    accountName: null,
     inUse: null,
     name: PROVIDER_DISPLAY_NAMES.djlCloud,
     planName: usage?.planId ?? null,
@@ -147,6 +150,7 @@ function snapshotEntry(
   return {
     key: snapshot.provider,
     provider: snapshot.provider,
+    accountName: null,
     inUse: null,
     name: PROVIDER_DISPLAY_NAMES[snapshot.provider],
     planName: status === "ok" ? (snapshot.planName ?? null) : null,
@@ -228,6 +232,7 @@ export function deriveUsageRingEntries(
       );
       if (extras.length > 0 && input.aiAccounts) {
         entry.name = `${entry.name} · ${input.aiAccounts.mainLabel}`;
+        entry.accountName = input.aiAccounts.mainLabel;
         entry.inUse = mainInUse;
       }
       entries.push(entry);
@@ -246,6 +251,7 @@ export function deriveUsageRingEntries(
       );
       entry.key = `${provider}:${account.id}`;
       entry.name = `${PROVIDER_DISPLAY_NAMES[provider]} · ${account.name}`;
+      entry.accountName = account.name;
       entry.inUse = inUse;
       if (row.sameLoginAs) {
         entry.sameLoginAs =
@@ -269,6 +275,7 @@ export function deriveUsageRingEntries(
     entries.push({
       key: status.provider,
       provider: status.provider,
+      accountName: null,
       inUse: null,
       name: PROVIDER_DISPLAY_NAMES[status.provider],
       planName: null,
@@ -298,6 +305,40 @@ export function selectLowestUsageRow(
     }
   }
   return lowest;
+}
+
+export interface UsageRing {
+  provider: ProviderKind;
+  entry: UsageRingEntry;
+  row: ProviderUsageDisplayRow;
+}
+
+/**
+ * One ring per provider that reports a limit, in the popover's order: the account new chats use
+ * (spare accounts never drive a ring) and its primary limit. At most `max`, so the rail fits.
+ */
+export function selectUsageRings(entries: ReadonlyArray<UsageRingEntry>, max = 3): UsageRing[] {
+  const rings: UsageRing[] = [];
+  for (const entry of entries) {
+    if (rings.length >= max) break;
+    if (entry.inUse === false || rings.some((ring) => ring.provider === entry.provider)) continue;
+    const row = selectPrimaryProviderUsageDisplayRow(entry.rows);
+    if (row) rings.push({ provider: entry.provider, entry, row });
+  }
+  return rings;
+}
+
+/** Consecutive entries of one provider, so its accounts sit under one heading. */
+export function groupUsageRingEntries(
+  entries: ReadonlyArray<UsageRingEntry>,
+): Array<{ provider: ProviderKind; entries: UsageRingEntry[] }> {
+  const groups: Array<{ provider: ProviderKind; entries: UsageRingEntry[] }> = [];
+  for (const entry of entries) {
+    const last = groups.at(-1);
+    if (last?.provider === entry.provider) last.entries.push(entry);
+    else groups.push({ provider: entry.provider, entries: [entry] });
+  }
+  return groups;
 }
 
 /**

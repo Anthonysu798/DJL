@@ -1,11 +1,12 @@
 // FILE: UsageRingButton.tsx
-// Purpose: Sidebar ring showing the lowest remaining limit across every connected
-// subscription. Hover names that limit; click lists each subscription's usage.
+// Purpose: Sidebar usage rings: one per connected provider, its logo inside a ring that fills
+// with what the account new chats use has left. Hovering or clicking any ring opens one card
+// listing every provider and account.
 
-import type { ProviderKind } from "@djl/contracts";
+import { PROVIDER_DISPLAY_NAMES, type ProviderKind } from "@djl/contracts";
 import { PROVIDER_USAGE_PROVIDERS } from "@djl/shared/providerUsage";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useId, useMemo, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { SameLoginNote } from "~/components/settings/CliAccountUsage";
@@ -25,8 +26,10 @@ import {
 import {
   deriveUsageRingEntries,
   finishedTurnProviders,
+  groupUsageRingEntries,
   runningTurnsKey,
   selectLowestUsageRow,
+  selectUsageRings,
   type UsageRingEntry,
 } from "~/lib/usageRing";
 import { cn } from "~/lib/utils";
@@ -37,7 +40,6 @@ import { ProviderIcon } from "./ProviderIcon";
 import { ProviderUsageLimitRows } from "./ProviderUsageLimitRows";
 import { ProviderUsageLineList } from "./ProviderUsageLineList";
 import { Popover, PopoverClose, PopoverPopup, PopoverTrigger } from "./ui/popover";
-import { Tooltip, TooltipPopup, TooltipTrigger } from "./ui/tooltip";
 
 // The ring is always mounted, so with no chat working it polls far less often than
 // Settings → Usage. While a turn runs, and for a short while after, it keeps the server's
@@ -49,49 +51,101 @@ const OPEN_REFETCH_AGE_MS = 60_000;
 // Vendors throttle their usage endpoints, so quick back-to-back turns share one forced read.
 const FORCED_REFRESH_GAP_MS = 20_000;
 
-const RING_RADIUS = 8;
+const RING_RADIUS = 16;
+const RING_STROKE = 2.75;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
-const RING_TONE_CLASS_NAME: Record<ProviderUsageTone, string> = {
-  healthy: "text-emerald-500",
-  warning: "text-amber-500",
-  danger: "text-red-500",
-};
+
+/** A provider's logo inside a ring that fills with what its in-use account has left. */
+export function UsageRingGlyph(props: {
+  provider: ProviderKind | null;
+  percent: number | null;
+  tone: ProviderUsageTone;
+  className?: string;
+}) {
+  // useId may contain characters that break `url(#…)`.
+  const gradientId = `usage-ring-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const percent = props.percent === null ? 0 : Math.min(100, Math.max(0, props.percent));
+  return (
+    <span className={cn("relative flex size-[34px] items-center justify-center", props.className)}>
+      <svg viewBox="0 0 36 36" className="absolute inset-0 size-full -rotate-90" aria-hidden="true">
+        <defs>
+          <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" style={{ stopColor: `var(--usage-ring-${props.tone}-from)` }} />
+            <stop offset="100%" style={{ stopColor: `var(--usage-ring-${props.tone}-to)` }} />
+          </linearGradient>
+        </defs>
+        <circle
+          cx="18"
+          cy="18"
+          r={RING_RADIUS}
+          fill="none"
+          stroke="var(--usage-ring-track)"
+          strokeWidth={RING_STROKE}
+        />
+        {percent > 0 ? (
+          <circle
+            cx="18"
+            cy="18"
+            r={RING_RADIUS}
+            fill="none"
+            stroke={`url(#${gradientId})`}
+            strokeWidth={RING_STROKE}
+            strokeLinecap="round"
+            strokeDasharray={RING_CIRCUMFERENCE}
+            strokeDashoffset={RING_CIRCUMFERENCE * (1 - percent / 100)}
+            className="transition-[stroke-dashoffset] duration-700 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none"
+          />
+        ) : null}
+      </svg>
+      {props.provider ? (
+        <ProviderIcon provider={props.provider} className="relative size-4" />
+      ) : (
+        <CentralIcon name="gauge" className="relative size-4" />
+      )}
+    </span>
+  );
+}
+
+function InUseBadge() {
+  const { t } = useTranslation("settings");
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/12 px-1.5 text-[10px] leading-4 font-medium text-emerald-600 dark:text-emerald-300">
+      <span className="size-1 rounded-full bg-emerald-400" />
+      {t("aiAccounts.inUse")}
+    </span>
+  );
+}
 
 function UsageRingEntryBlock({ entry }: { entry: UsageRingEntry }) {
   const { t } = useTranslation("settings");
   const pill = statusPill(entry.status, t, entry.cliSignedIn);
-  const hasUsage = entry.rows.length > 0 || entry.usageLines.length > 0 || entry.credits !== null;
+  const hasRows = entry.rows.length > 0;
+  const hasUsage = hasRows || entry.usageLines.length > 0 || entry.credits !== null;
 
   return (
-    <section aria-label={entry.name} className="space-y-2 py-3 first:pt-0">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <ProviderIcon provider={entry.provider} className="size-4 shrink-0" />
-          <span className="truncate text-xs font-semibold text-foreground">{entry.name}</span>
-          {entry.inUse ? (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/12 px-1.5 text-[10px] leading-4 font-medium text-emerald-600 dark:text-emerald-300">
-              <span className="size-1 rounded-full bg-emerald-400" />
-              {t("aiAccounts.inUse")}
+    <section aria-label={entry.name} className="space-y-2">
+      {entry.accountName !== null ? (
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate text-xs font-medium text-foreground">
+              {entry.accountName}
             </span>
-          ) : null}
+            {entry.inUse ? <InUseBadge /> : null}
+          </div>
+          {pill ? <span className={cn(PILL_CLASS_NAME, pill.className)}>{pill.label}</span> : null}
         </div>
-        {pill ? (
-          <span className={cn(PILL_CLASS_NAME, pill.className)}>{pill.label}</span>
-        ) : entry.planName ? (
-          <span className={cn(PILL_CLASS_NAME, "bg-muted text-muted-foreground capitalize")}>
-            {entry.planName}
-          </span>
-        ) : null}
-      </div>
+      ) : null}
       {entry.sameLoginAs ? (
         <SameLoginNote provider={entry.provider} name={entry.sameLoginAs} />
       ) : null}
       <ProviderUsageLimitRows rows={entry.rows} surface="popover" />
-      {entry.usageLines.length > 0 ? (
+      {/* Token totals and other lines live in Settings → Usage; here they only stand in when
+          the provider reports no limit at all. */}
+      {!hasRows && entry.usageLines.length > 0 ? (
         <ProviderUsageLineList lines={entry.usageLines} surface="popover" />
       ) : null}
       {entry.credits !== null ? (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-[11px] text-muted-foreground tabular-nums">
           {t("cloud.credits", { credits: entry.credits })}
         </p>
       ) : null}
@@ -101,12 +155,47 @@ function UsageRingEntryBlock({ entry }: { entry: UsageRingEntry }) {
       {entry.status === "needs-auth" && entry.cliSignedIn ? (
         <p className="text-[11px] text-muted-foreground">{t("aiAccounts.idleUsage")}</p>
       ) : null}
-      {entry.source ? (
-        <p className="text-[10px] text-muted-foreground/80">
-          {t("usage.source", { source: entry.source })}
-        </p>
-      ) : null}
     </section>
+  );
+}
+
+function UsageRingProviderCard({
+  provider,
+  entries,
+}: {
+  provider: ProviderKind;
+  entries: UsageRingEntry[];
+}) {
+  const { t } = useTranslation("settings");
+  const first = entries[0]!;
+  const single = entries.length === 1 && first.accountName === null;
+  const pill = single ? statusPill(first.status, t, first.cliSignedIn) : null;
+  const planName = entries.find((entry) => entry.planName)?.planName ?? null;
+  return (
+    <div
+      role="group"
+      aria-label={PROVIDER_DISPLAY_NAMES[provider]}
+      className="space-y-2.5 rounded-xl bg-foreground/[0.035] p-3 dark:bg-foreground/[0.045]"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <ProviderIcon provider={provider} className="size-4 shrink-0" />
+          <span className="truncate text-[13px] font-semibold text-foreground">
+            {PROVIDER_DISPLAY_NAMES[provider]}
+          </span>
+        </div>
+        {pill ? (
+          <span className={cn(PILL_CLASS_NAME, pill.className)}>{pill.label}</span>
+        ) : planName ? (
+          <span className={cn(PILL_CLASS_NAME, "bg-foreground/6 text-muted-foreground capitalize")}>
+            {planName}
+          </span>
+        ) : null}
+      </div>
+      {entries.map((entry) => (
+        <UsageRingEntryBlock key={entry.key} entry={entry} />
+      ))}
+    </div>
   );
 }
 
@@ -206,13 +295,33 @@ export function UsageRingButton(props: { rail?: boolean; onManageUsage: () => vo
     ],
   );
   const lowest = useMemo(() => selectLowestUsageRow(entries), [entries]);
+  const rings = useMemo(() => selectUsageRings(entries), [entries]);
+  const groups = useMemo(() => groupUsageRingEntries(entries), [entries]);
   const loading = !lowest && (usage.isPending || cloud.isPending);
-  const summary = lowest
-    ? `${lowest.entry.name} · ${lowest.row.label} · ${lowest.row.leftText}`
-    : loading
-      ? t("usage.loading")
-      : t("usage.noLimitData");
+  const emptySummary = loading ? t("usage.loading") : t("usage.noLimitData");
   const side = props.rail ? "right" : "top";
+  const triggerClassName = props.rail
+    ? "djl-desktop-rail-button djl-usage-ring-button"
+    : "flex size-9 shrink-0 items-center justify-center rounded-full text-foreground/85 transition-[background-color,scale] duration-150 hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-ring active:scale-[0.96]";
+  // Hovering a ring previews every account's usage; a click keeps the card open.
+  const trigger = (key: string, label: string, glyph: ReactNode) => (
+    <PopoverTrigger
+      key={key}
+      openOnHover
+      delay={120}
+      closeDelay={160}
+      render={
+        <button
+          type="button"
+          data-testid="usage-ring-button"
+          aria-label={label}
+          className={triggerClassName}
+        />
+      }
+    >
+      {glyph}
+    </PopoverTrigger>
+  );
 
   return (
     <Popover
@@ -226,71 +335,51 @@ export function UsageRingButton(props: { rail?: boolean; onManageUsage: () => vo
         }
       }}
     >
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <PopoverTrigger
-              render={
-                <button
-                  type="button"
-                  data-testid="usage-ring-button"
-                  aria-label={summary}
-                  className={
-                    props.rail
-                      ? "djl-desktop-rail-button"
-                      : "sidebar-icon-button flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-sidebar-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-                  }
-                />
-              }
-            >
-              <svg
-                viewBox="0 0 20 20"
-                className={cn(
-                  "size-5 -rotate-90",
-                  lowest && RING_TONE_CLASS_NAME[lowest.row.remainingTone],
-                )}
-                aria-hidden="true"
-              >
-                <circle
-                  cx="10"
-                  cy="10"
-                  r={RING_RADIUS}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                  className="opacity-25"
-                />
-                {lowest && lowest.row.remainingPercent > 0 ? (
-                  <circle
-                    cx="10"
-                    cy="10"
-                    r={RING_RADIUS}
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeDasharray={RING_CIRCUMFERENCE}
-                    strokeDashoffset={RING_CIRCUMFERENCE * (1 - lowest.row.remainingPercent / 100)}
-                    className="transition-[stroke-dashoffset] duration-500 ease-out motion-reduce:transition-none"
-                  />
-                ) : null}
-              </svg>
-            </PopoverTrigger>
-          }
-        />
-        <TooltipPopup side={side}>{summary}</TooltipPopup>
-      </Tooltip>
-      <PopoverPopup side={side} align="end" sideOffset={10} className="w-80">
-        <div className="text-sm font-semibold text-foreground">
-          {t("navigation.items.usage.label")}
+      <div
+        role="group"
+        aria-label={t("navigation.items.usage.label")}
+        className={cn("flex items-center gap-1.5", props.rail && "flex-col")}
+      >
+        {rings.length === 0
+          ? trigger(
+              "empty",
+              emptySummary,
+              <UsageRingGlyph provider={null} percent={null} tone="healthy" />,
+            )
+          : rings.map((ring) =>
+              trigger(
+                ring.provider,
+                `${ring.entry.name} · ${ring.row.label} · ${ring.row.leftText}`,
+                <UsageRingGlyph
+                  provider={ring.provider}
+                  percent={ring.row.remainingPercent}
+                  tone={ring.row.remainingTone}
+                />,
+              ),
+            )}
+      </div>
+      <PopoverPopup side={side} align="end" sideOffset={10} className="w-[22rem]">
+        <div className="flex items-baseline justify-between gap-2">
+          <div className="text-sm font-semibold text-foreground">
+            {t("navigation.items.usage.label")}
+          </div>
+          {lowest ? (
+            <div className="truncate text-[11px] text-muted-foreground tabular-nums">
+              {lowest.entry.name} · {lowest.row.leftText}
+            </div>
+          ) : null}
         </div>
-        <div className="mt-3 divide-y divide-border border-b border-border">
-          {entries.length === 0 ? (
-            <p className="pb-3 text-xs text-muted-foreground">
-              {loading ? t("usage.loading") : t("usage.noLimitData")}
-            </p>
+        <div className="mt-3 space-y-2">
+          {groups.length === 0 ? (
+            <p className="text-xs text-muted-foreground">{emptySummary}</p>
           ) : (
-            entries.map((entry) => <UsageRingEntryBlock key={entry.key} entry={entry} />)
+            groups.map((group) => (
+              <UsageRingProviderCard
+                key={group.entries[0]!.key}
+                provider={group.provider}
+                entries={group.entries}
+              />
+            ))
           )}
         </div>
         <PopoverClose

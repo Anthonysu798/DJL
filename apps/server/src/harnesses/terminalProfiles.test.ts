@@ -118,6 +118,45 @@ describe("workspace subscription profiles", () => {
     expect(launch("opencode").env.XDG_DATA_HOME).toBe(`${launch("opencode").directory}/data`);
     expect(launch("claudeAgent", "account-a", "login").command.args).toEqual(["auth", "login"]);
   });
+  it("uses an AI account's saved folder, the one its chats and usage read", () => {
+    const settings = {
+      ...DEFAULT_SERVER_SETTINGS,
+      cliAccounts: {
+        ...DEFAULT_SERVER_SETTINGS.cliAccounts,
+        accounts: [
+          {
+            id: "claude-work",
+            provider: "claudeAgent" as const,
+            name: "work",
+            dir: "/home/me/.djl/userdata/terminal-accounts/claudeAgent/claude-work",
+          },
+        ],
+      },
+    };
+    const work = (action: "login" | "status") =>
+      buildProfileTerminalLaunch(
+        { provider: "claudeAgent", profileId: "claude-work", action },
+        settings,
+        "/other-home/userdata/terminal-accounts",
+        baseEnv,
+      );
+    for (const action of ["login", "status"] as const) {
+      expect(work(action).directory).toBe(
+        "/home/me/.djl/userdata/terminal-accounts/claudeAgent/claude-work",
+      );
+      expect(work(action).env.CLAUDE_CONFIG_DIR).toBe(work(action).directory);
+      expect(work(action).env.CLAUDE_SECURESTORAGE_CONFIG_DIR).toBe(work(action).directory);
+    }
+    // Same id under another provider is a workspace profile, not that account.
+    expect(
+      buildProfileTerminalLaunch(
+        { provider: "codex", profileId: "claude-work", action: "run" },
+        settings,
+        "/other-home/userdata/terminal-accounts",
+        baseEnv,
+      ).directory,
+    ).toBe("/other-home/userdata/terminal-accounts/codex/claude-work");
+  });
   it.each(["../escape", "/tmp/escape", "a/b", "", "a.b"])("rejects unsafe profile id %s", (id) => {
     expect(() => launch("codex", id)).toThrow();
   });

@@ -3442,26 +3442,56 @@ diffs-container {
   padding-top: 10px;
   background: var(--djl-chrome);
 }
+/* Rail buttons: plain outline icons. Hover lays a soft tile under the icon; the current page
+   (or an open menu) keeps a slightly stronger tile and a full-strength icon. No glass rim. */
 .djl-desktop-rail-button {
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 12px;
+  border-radius: 11px;
   color: var(--muted-foreground);
   cursor: pointer;
+  transition-property: background-color, color, scale;
+  transition-duration: 150ms;
+  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
-.djl-desktop-rail-button:hover,
-.djl-desktop-rail-button[aria-current="page"] {
-  background: var(--glass-control-fill-hover);
-  box-shadow:
-    var(--glass-highlight),
-    inset 0 0 0 1px var(--glass-border);
+.djl-desktop-rail-button:hover {
+  background: color-mix(in oklab, var(--foreground) 6%, transparent);
+  color: color-mix(in oklab, var(--foreground) 90%, transparent);
+}
+.djl-desktop-rail-button[aria-current="page"],
+.djl-desktop-rail-button[data-popup-open] {
+  background: color-mix(in oklab, var(--foreground) 9%, transparent);
   color: var(--foreground);
 }
 .djl-desktop-rail-button:active {
-  background: var(--glass-control-fill-pressed);
+  scale: 0.96;
+}
+/* Usage rings sit on a round tile, so the ring and its hover tile stay concentric. */
+.djl-desktop-rail-button.djl-usage-ring-button {
+  border-radius: 999px;
+  color: color-mix(in oklab, var(--foreground) 88%, transparent);
+}
+/* Ring colors: soft gradients that stay quiet on the black chrome and read on the light one. */
+:root {
+  --usage-ring-track: color-mix(in oklab, var(--foreground) 10%, transparent);
+  --usage-ring-healthy-from: #34d399;
+  --usage-ring-healthy-to: #059669;
+  --usage-ring-warning-from: #fbbf24;
+  --usage-ring-warning-to: #d97706;
+  --usage-ring-danger-from: #fb7185;
+  --usage-ring-danger-to: #e11d48;
+
+  @variant dark {
+    --usage-ring-healthy-from: #a7f3d0;
+    --usage-ring-healthy-to: #10b981;
+    --usage-ring-warning-from: #fde68a;
+    --usage-ring-warning-to: #f59e0b;
+    --usage-ring-danger-from: #fecdd3;
+    --usage-ring-danger-to: #f43f5e;
+  }
 }
 .djl-desktop-rail-button:focus-visible,
 .djl-desktop-tab-add:focus-visible,
