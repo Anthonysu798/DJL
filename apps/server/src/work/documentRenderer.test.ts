@@ -1,4 +1,4 @@
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import JSZip from "jszip";
@@ -12,6 +12,15 @@ import {
 } from "./documentRenderer";
 
 const roots: string[] = [];
+const managers: DocumentRenderManager[] = [];
+
+function createManager(
+  options: ConstructorParameters<typeof DocumentRenderManager>[0],
+): DocumentRenderManager {
+  const manager = new DocumentRenderManager(options);
+  managers.push(manager);
+  return manager;
+}
 
 async function temporaryRoot(): Promise<string> {
   const root = path.join(
@@ -59,16 +68,48 @@ async function waitUntilReady(manager: DocumentRenderManager, threadId: string, 
 }
 
 afterEach(async () => {
+  // A render keeps cleaning up its temp folder and cache after it reports "ready"; removing the
+  // state root while that runs fails with ENOTEMPTY.
+  await Promise.all(managers.splice(0).map((manager) => manager.whenIdle()));
   await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
 });
 
 describe("DocumentRenderManager", () => {
+  it("finishes its own cleanup before whenIdle resolves", async () => {
+    const root = await temporaryRoot();
+    const sourcePath = path.join(root, "source.pdf");
+    await writeFile(sourcePath, await pdfBytes(1));
+    // Hold the render at its "ready" event: the job already reads as ready, but the render has
+    // not removed its temp folder yet. That is the window the afterEach cleanup used to race.
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const manager = createManager({
+      stateRoot: path.join(root, "state"),
+      renderer: async () => ({ binaryPath: "/unused/soffice", version: "test-1" }),
+      runCommand: vi.fn<LibreOfficeCommandRunner>(),
+      onEvent: (event) => (event.state === "ready" ? held : undefined),
+    });
+
+    const requested = await manager.requestRender({
+      threadId: "thread-1" as never,
+      filePath: sourcePath,
+    });
+    expect((await waitUntilReady(manager, "thread-1", requested.renderId)).state).toBe("ready");
+    expect(await readdir(path.join(root, "state", "tmp"))).toHaveLength(1);
+
+    const idle = manager.whenIdle();
+    release();
+    await idle;
+
+    expect(await readdir(path.join(root, "state", "tmp"))).toEqual([]);
+  });
+
   it("registers a native PDF without invoking LibreOffice", async () => {
     const root = await temporaryRoot();
     const sourcePath = path.join(root, "source.pdf");
     await writeFile(sourcePath, await pdfBytes(3));
     const runCommand = vi.fn<LibreOfficeCommandRunner>();
-    const manager = new DocumentRenderManager({
+    const manager = createManager({
       stateRoot: path.join(root, "state"),
       renderer: async () => ({ binaryPath: "/unused/soffice", version: "test-1" }),
       runCommand,
@@ -99,7 +140,7 @@ describe("DocumentRenderManager", () => {
       await writeFile(path.join(outputDir, `${path.parse(inputPath).name}.pdf`), await pdfBytes(2));
       return { code: 0, stdout: "", stderr: "" };
     };
-    const manager = new DocumentRenderManager({
+    const manager = createManager({
       stateRoot: path.join(root, "state"),
       renderer: async () => ({ binaryPath: "/test/soffice", version: "test-1" }),
       runCommand,
@@ -133,7 +174,7 @@ describe("DocumentRenderManager", () => {
       renderer: async () => ({ binaryPath: "/test/soffice", version: "test-1" }),
       runCommand,
     };
-    const first = new DocumentRenderManager(options);
+    const first = createManager(options);
     const requested = await first.requestRender({
       threadId: "thread-1" as never,
       filePath: sourcePath,
@@ -141,7 +182,7 @@ describe("DocumentRenderManager", () => {
     const result = await waitUntilReady(first, "thread-1", requested.renderId);
     expect(result.preview?.presentationMode).toBe("slides");
 
-    const restarted = new DocumentRenderManager(options);
+    const restarted = createManager(options);
     const restored = await restarted.getRender({
       threadId: "thread-1" as never,
       renderId: requested.renderId,
@@ -177,7 +218,7 @@ describe("DocumentRenderManager", () => {
       return { code: 0, stdout: "", stderr: "" };
     });
     const stateRoot = path.join(root, "state");
-    const first = new DocumentRenderManager({
+    const first = createManager({
       stateRoot,
       renderer: async () => ({ binaryPath: "/test/soffice", version: "test-1" }),
       runCommand: originalRunCommand,
@@ -201,7 +242,7 @@ describe("DocumentRenderManager", () => {
     const resumedReady = new Promise<void>((resolve) => {
       resolveResumedReady = resolve;
     });
-    const restarted = new DocumentRenderManager({
+    const restarted = createManager({
       stateRoot,
       renderer: async () => ({ binaryPath: "/test/soffice", version: "test-1" }),
       runCommand: resumedRunCommand,
@@ -228,7 +269,7 @@ describe("DocumentRenderManager", () => {
     const root = await temporaryRoot();
     const sourcePath = path.join(root, "unsafe.docx");
     await writeFile(sourcePath, await docxBytes({ macro: true }));
-    const manager = new DocumentRenderManager({
+    const manager = createManager({
       stateRoot: path.join(root, "state"),
       renderer: async () => ({ binaryPath: "/test/soffice", version: "test-1" }),
       runCommand: vi.fn(),
@@ -248,7 +289,7 @@ describe("DocumentRenderManager", () => {
     const root = await temporaryRoot();
     const sourcePath = path.join(root, "source.pdf");
     await writeFile(sourcePath, await pdfBytes(1));
-    const manager = new DocumentRenderManager({
+    const manager = createManager({
       stateRoot: path.join(root, "state"),
       renderer: async () => ({ binaryPath: "/unused/soffice", version: "test-1" }),
     });
