@@ -35,8 +35,8 @@ class BotEmoji extends StatelessWidget {
 }
 
 /// The mascots that also come as a looping idle animation, a 320 px
-/// animated WebP in `assets/mascots/animated/`.
-const botAnimatedMascots = {'panda', 'fox', 'owl', 'robot'};
+/// animated WebP in `assets/mascots/animated/`: all of them.
+final botAnimatedMascots = botMascots.toSet();
 
 /// Whether [id] plays its animation here: it has one and the system has not
 /// asked for reduced motion.

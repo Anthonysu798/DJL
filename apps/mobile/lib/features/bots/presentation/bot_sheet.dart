@@ -916,7 +916,8 @@ class _Field extends StatelessWidget {
   }
 }
 
-/// The bot's picture: a row of mascots, a row of emoji and a row of colours.
+/// The bot's picture: a row of mascots (emoji instead on an older computer
+/// without them) and a row of colours.
 class _Look extends StatelessWidget {
   const _Look({
     required this.emoji,
@@ -972,7 +973,7 @@ class _Look extends StatelessWidget {
           const SizedBox(height: DjlSpace.sm),
           if (mascots) ...[
             SizedBox(
-              height: 60,
+              height: 72,
               child: ListView(
                 key: const Key('bots.sheet.mascots'),
                 scrollDirection: Axis.horizontal,
@@ -985,8 +986,8 @@ class _Look extends StatelessWidget {
                       selected: choice == mascot,
                       onTap: () => onMascot(choice),
                       child: Container(
-                        width: 54,
-                        height: 54,
+                        width: 66,
+                        height: 66,
                         alignment: Alignment.center,
                         decoration: ShapeDecoration(
                           color: botIsLight(context)
@@ -1006,7 +1007,48 @@ class _Look extends StatelessWidget {
                             ),
                           ),
                         ),
-                        child: BotMascot(choice, size: 46),
+                        child: BotMascot(choice, size: 56),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: DjlSpace.sm),
+          ] else ...[
+            // Only an older computer without mascots offers emoji.
+            SizedBox(
+              height: 48,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: DjlSpace.md),
+                children: [
+                  for (final choice in emojis)
+                    _Choice(
+                      key: Key('bots.sheet.emoji.$choice'),
+                      label: '${l10n.botsEmoji} $choice',
+                      selected: choice == face,
+                      onTap: () => onEmoji(choice),
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: botIsLight(context)
+                              ? colors.surface
+                              : choice == face
+                              ? colors.surfaceSunken
+                              : djlTileColor(context),
+                          border: Border.all(
+                            color: choice == face
+                                ? colors.ink
+                                : botIsLight(context)
+                                ? colors.hairline
+                                : colors.ink.withValues(alpha: 0),
+                            width: choice == face ? 1.5 : 1,
+                          ),
+                        ),
+                        child: BotEmoji(choice, size: 24),
                       ),
                     ),
                 ],
@@ -1014,45 +1056,6 @@ class _Look extends StatelessWidget {
             ),
             const SizedBox(height: DjlSpace.sm),
           ],
-          SizedBox(
-            height: 48,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: DjlSpace.md),
-              children: [
-                for (final choice in emojis)
-                  _Choice(
-                    key: Key('bots.sheet.emoji.$choice'),
-                    label: '${l10n.botsEmoji} $choice',
-                    selected: choice == face,
-                    onTap: () => onEmoji(choice),
-                    child: Container(
-                      width: 44,
-                      height: 44,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: botIsLight(context)
-                            ? colors.surface
-                            : choice == face
-                            ? colors.surfaceSunken
-                            : djlTileColor(context),
-                        border: Border.all(
-                          color: choice == face
-                              ? colors.ink
-                              : botIsLight(context)
-                              ? colors.hairline
-                              : colors.ink.withValues(alpha: 0),
-                          width: choice == face ? 1.5 : 1,
-                        ),
-                      ),
-                      child: BotEmoji(choice, size: 24),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: DjlSpace.sm),
           SizedBox(
             height: 44,
             child: ListView(

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:djl_mobile/features/bots/data/bots_repository.dart';
 import 'package:djl_mobile/features/bots/presentation/bot_avatar.dart';
 import 'package:djl_mobile/features/bots/presentation/bot_motion.dart';
@@ -155,13 +157,26 @@ void main() {
         await tester.pumpWidget(const SizedBox());
       });
 
-      testWidgets('a mascot without an animation keeps its still picture', (
+      test('every mascot ships an animation', () {
+        for (final id in botMascots) {
+          expect(botAnimatedMascots, contains(id));
+          expect(
+            File('assets/mascots/animated/$id.webp').existsSync(),
+            isTrue,
+            reason: id,
+          );
+        }
+      });
+
+      testWidgets('every mascot plays, stands on a shadow and hops', (
         tester,
       ) async {
         await mountList(tester, team(), reduceMotion: false, settle: false);
         await tester.pump(const Duration(seconds: 1));
-        expect(asset(tester, 'hedgehog'), 'assets/mascots/hedgehog.webp');
-        // It still stands on its shadow and hops like the animated ones.
+        expect(
+          asset(tester, 'hedgehog'),
+          'assets/mascots/animated/hedgehog.webp',
+        );
         final art = find.byKey(const Key('bots.mascot.hedgehog'));
         expect(
           find.ancestor(of: art, matching: find.byType(BotHop)),
@@ -314,25 +329,28 @@ void main() {
       );
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('bots.sheet.emoji.🔭')));
+      await tester.tap(find.byKey(const Key('bots.sheet.mascot.fox')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('bots.sheet.color.#059669')));
       await tester.pumpAndSettle();
       expect(updates(link), [
         {'name': 'Scribe'},
         {'description': 'Writes posts'},
-        {'emoji': '🔭'},
+        {'mascot': 'fox'},
         {'color': '#059669'},
       ]);
       // The hero shows the new face at once.
-      expect(find.text('🔭'), findsWidgets);
+      expect(
+        find.byKey(const Key('bots.sheet.hero.mascot.fox')),
+        findsOneWidget,
+      );
       await tester.tap(find.byKey(const Key('bots.sheet.close')));
       await tester.pumpAndSettle();
       expect(find.text('Scribe'), findsOneWidget);
       expect(find.text('Writes posts'), findsOneWidget);
     });
 
-    testWidgets('mascots come first; a pick reaches the computer and hero', (
+    testWidgets('mascots replace emoji; a pick reaches the computer and hero', (
       tester,
     ) async {
       final link = await mountSheet(tester);
@@ -344,13 +362,8 @@ void main() {
         for (final id in botMascots) Key('bots.sheet.mascot.$id'),
       ]);
       expect(tiles, hasLength(16));
-      // Above the emoji row.
-      expect(
-        tester.getTopLeft(find.byKey(const Key('bots.sheet.mascot.fox'))).dy,
-        lessThan(
-          tester.getTopLeft(find.byKey(const Key('bots.sheet.emoji.🔭'))).dy,
-        ),
-      );
+      // With mascots there is no emoji row to pick from.
+      expect(find.byKey(const Key('bots.sheet.emoji.🔭')), findsNothing);
       expect(find.bySemanticsLabel('Fox mascot'), findsOneWidget);
       // The emoji is the face until a mascot is picked.
       expect(find.text('🤖'), findsWidgets);
@@ -381,16 +394,10 @@ void main() {
         ),
       );
 
-      // An emoji takes the mascot off, on the computer too.
-      await tester.tap(find.byKey(const Key('bots.sheet.emoji.🔭')));
-      await tester.pumpAndSettle();
-      expect(updates(link).last, {'emoji': '🔭', 'mascot': null});
-      expect(hero, findsNothing);
-      expect((link.detailsOf('w')['bot'] as RemoteJson)['mascot'], isNull);
+      expect((link.detailsOf('w')['bot'] as RemoteJson)['mascot'], 'panda');
       await tester.tap(find.byKey(const Key('bots.sheet.close')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('bots.mascot.panda')), findsNothing);
-      expect(find.text('🔭'), findsOneWidget);
+      expect(find.byKey(const Key('bots.mascot.panda')), findsOneWidget);
     });
 
     testWidgets('a colour keeps the mascot', (tester) async {
