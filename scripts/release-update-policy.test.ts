@@ -4,6 +4,8 @@ import {
   assertReleaseVersionIsNewer,
   compareReleaseVersions,
   highestReleaseVersion,
+  DEFAULT_RELEASE_BUMP_LEVEL,
+  displayReleaseVersion,
   nextReleaseVersion,
   selectBridgeVersion,
 } from "./lib/release-update-policy";
@@ -25,15 +27,29 @@ describe("ship version selection", () => {
     ["0.5.6", "patch", "0.5.7"],
     ["0.5.6", "minor", "0.6.0"],
     ["0.5.6", "major", "1.0.0"],
-    ["0.5.6", "rc", "0.5.7-rc.1"],
+    ["0.5.6", "rc", "0.6.0-rc.1"],
     ["v0.5.6", "patch", "0.5.7"],
+    // Decimal releases: one step per release, and .9 rolls over to the next whole number.
+    ["0.5.16", "minor", "0.6.0"],
+    ["0.6.0", "minor", "0.7.0"],
+    ["0.9.0", "minor", "1.0.0"],
+    ["0.9.2", "minor", "1.0.0"],
+    ["1.9.0", "minor", "2.0.0"],
+    ["0.6.0", "patch", "0.6.1"],
+    ["0.6.0", "major", "1.0.0"],
+    ["0.9.0", "rc", "1.0.0-rc.1"],
   ] as const)("bumps %s by %s to %s", (current, level, expected) => {
     expect(nextReleaseVersion(current, level)).toBe(expected);
   });
 
   it("promotes a release candidate to the version it was testing", () => {
     expect(nextReleaseVersion("0.6.0-rc.2", "patch")).toBe("0.6.0");
+    expect(nextReleaseVersion("0.6.0-rc.2", "minor")).toBe("0.6.0");
     expect(nextReleaseVersion("0.6.0-rc.2", "rc")).toBe("0.6.0-rc.3");
+  });
+
+  it("makes the next decimal the default release", () => {
+    expect(DEFAULT_RELEASE_BUMP_LEVEL).toBe("minor");
   });
 
   it("always produces a version newer than the one it bumped from", () => {
@@ -82,5 +98,16 @@ describe("release update policy", () => {
     for (const invalid of ["v1.2", "1.2.3+build", "01.2.3", "1.2.3-01"]) {
       expect(() => compareReleaseVersions(invalid, "1.0.0")).toThrow("Invalid release version");
     }
+  });
+});
+
+describe("displayReleaseVersion", () => {
+  it.each([
+    ["0.6.0", "0.6"],
+    ["1.0.0", "1.0"],
+    ["0.6.1", "0.6.1"],
+    ["0.7.0-rc.1", "0.7.0-rc.1"],
+  ])("shows %s as %s", (version, expected) => {
+    expect(displayReleaseVersion(version)).toBe(expected);
   });
 });

@@ -160,6 +160,7 @@ import { requestFirstRunTourReplay, requestSettingsTourReplay } from "../onboard
 import { changeRendererLocale } from "../i18n";
 import { APP_LANGUAGE_NATIVE_LABELS, selectableLanguageOptions } from "../i18n/appLocaleOptions";
 import { getVisibleProviderUpdateStatuses } from "../providerUpdates";
+import { formatReleaseVersion } from "~/lib/releaseVersion";
 
 // ── Settings taxonomy ──────────────────────────────────────────────────────
 
@@ -2447,7 +2448,7 @@ function SettingsRouteView() {
                 rel="noreferrer"
                 className="text-xs font-medium text-primary hover:underline"
               >
-                v{releaseFeed.latestStable.version}
+                v{formatReleaseVersion(releaseFeed.latestStable.version)}
               </a>
             ) : releaseFeed.status === "loading" ? (
               <span className="text-xs text-muted-foreground">
