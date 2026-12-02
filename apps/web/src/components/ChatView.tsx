@@ -148,6 +148,7 @@ import { ensureHomeChatProject, isHomeChatContainerProject } from "../lib/chatPr
 import { ensureStudioProject, isStudioContainerProject } from "../lib/studioProjects";
 import { workDraftRuntimeMode } from "../lib/workDraftRuntimeMode";
 import { resolveFirstSendTarget } from "../lib/chatFirstSend";
+import { forgetChatFolderPrewarm, warmedChatFolderFor } from "../lib/nativeSessionPrewarm";
 import {
   createOrRecoverProjectFromPath,
   PROJECT_CREATE_EXISTING_SYNC_ERROR,
@@ -275,6 +276,7 @@ import {
 } from "../pendingUserInput";
 import { selectRightDockState, useRightDockStore } from "../rightDockStore";
 import { useStore } from "../store";
+import { useNativeSessionPrewarm } from "../hooks/useNativeSessionPrewarm";
 import { RenameThreadDialog } from "./RenameThreadDialog";
 import { getThreadFromState } from "../threadDerivation";
 import { useWorkspaceStore } from "../workspaceStore";
@@ -6576,6 +6578,30 @@ export default function ChatView({
     envMode: resolvedThreadEnvMode,
     worktreePath: resolvedThreadWorktreePath,
   });
+  // Start the chat's CLI while its first message is typed, in the folder it will run in.
+  useNativeSessionPrewarm({
+    threadId: activeThread?.id ?? null,
+    provider: selectedProvider,
+    isFirstMessage: !isServerThread || !hasNativeUserMessages,
+    prompt,
+    workspace: isStudioContainer
+      ? null
+      : isHomeChatContainer
+        ? chatWorkspaceRoot && !resolvedThreadWorktreePath
+          ? { kind: "new-chat", chatWorkspaceRoot }
+          : null
+        : activeProject && activeProject.kind !== "studio"
+          ? envMode === "worktree"
+            ? activeWorktreePath
+              ? { kind: "folder", cwd: activeWorktreePath }
+              : null
+            : { kind: "folder", cwd: activeProject.cwd }
+          : null,
+    modelSelection: selectedModelSelection,
+    providerOptions: providerOptionsForDispatch,
+    runtimeMode,
+    sending: isSendBusy,
+  });
 
   const beginLocalDispatch = useCallback(
     (options?: WorktreeSetupDispatchOptions) => {
@@ -8518,6 +8544,7 @@ export default function ChatView({
     }
     // Keep the optimistic label short while the server asks Codex for a better summary.
     const title = buildPromptThreadTitleFallback(titleSeed);
+    const projectsForSend = useStore.getState().projects;
     const firstSendTarget = resolveFirstSendTarget({
       activeProject,
       chatWorkspaceRoot,
@@ -8525,13 +8552,21 @@ export default function ChatView({
       isFirstMessage,
       isHomeChatContainer,
       isStudioContainer,
-      projects: useStore.getState().projects,
+      prewarmedChatFolder: isFirstMessage
+        ? warmedChatFolderFor(
+            threadIdForSend,
+            titleSeed,
+            projectsForSend.map((project) => project.cwd),
+          )
+        : null,
+      projects: projectsForSend,
       selectedWorkspaceRoot: isContainerLandingProject
         ? (resolvedThreadWorktreePath ?? null)
         : null,
       title,
       titleSeed,
     });
+    if (isFirstMessage) forgetChatFolderPrewarm(threadIdForSend);
     let {
       targetProjectId: targetProjectIdForSend,
       targetProjectKind: targetProjectKindForSend,
@@ -8547,6 +8582,7 @@ export default function ChatView({
           targetProjectDefaultModelSelection: activeProject.defaultModelSelection ?? null,
         }
       : firstSendTarget.target;
+    let createdProjectWithTitle = false;
     let nextRuntimeModeForSend = runtimeModeForSend;
     let nextThreadEnvMode = envModeForSend;
     let nextThreadBranch = activeThread.branch;
@@ -8569,6 +8605,7 @@ export default function ChatView({
             createdAt,
           });
           targetProjectIdForSend = projectId;
+          createdProjectWithTitle = firstSendTarget.creation.title === title;
           targetProjectKindForSend = firstSendTarget.creation.kind;
           targetProjectCwdForSend = firstSendTarget.creation.workspaceRoot;
           targetProjectScriptsForSend = [];
@@ -8879,7 +8916,8 @@ export default function ChatView({
             // into the notepad manually from the Environment panel.
           }
         }
-        if (targetProjectKindForSend === "chat") {
+        // A chat project this send just created already carries the title.
+        if (targetProjectKindForSend === "chat" && !createdProjectWithTitle) {
           await api.orchestration.dispatchCommand({
             type: "project.meta.update",
             commandId: newCommandId(),

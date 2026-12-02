@@ -49,6 +49,27 @@ describe("resolveFirstSendTarget", () => {
     });
   });
 
+  it("starts a general chat in the folder warmed while its message was typed", () => {
+    const result = resolveFirstSendTarget({
+      activeProject: makeProject(),
+      chatWorkspaceRoot: "/Users/tester/Documents/DJL",
+      createdAt: new Date(2026, 5, 12, 0, 0, 5),
+      isFirstMessage: true,
+      isHomeChatContainer: true,
+      isStudioContainer: false,
+      prewarmedChatFolder: "/Users/tester/Documents/DJL/2026-06-11/yes-it-takes",
+      projects: [makeProject()],
+      selectedWorkspaceRoot: null,
+      title: "Yes it takes",
+      titleSeed: "Yes, it takes all the skills!",
+    });
+
+    expect(result).toMatchObject({
+      kind: "create-project",
+      creation: { workspaceRoot: "/Users/tester/Documents/DJL/2026-06-11/yes-it-takes" },
+    });
+  });
+
   it("keeps folder mentions as ordinary projects", () => {
     const result = resolveFirstSendTarget({
       activeProject: makeProject(),

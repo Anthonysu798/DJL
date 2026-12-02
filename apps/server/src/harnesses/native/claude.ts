@@ -616,16 +616,17 @@ const startClaudeDriver = async (
             (modelUsages.length === 1 ? modelUsages[0] : undefined);
           if (usageModel?.contextWindow && usageModel.contextWindow > 0)
             contextLimit = usageModel.contextWindow;
-          // Before the turn finishes (events after it are dropped), add Claude's /context
-          // breakdown; one slow answer turns it off for the session.
-          const breakdown = await readContextBreakdown();
-          if (breakdown) {
-            const base = claudeContextUsage(lastCallUsage, contextLimit);
-            sink.emit({
-              type: "thread.token-usage.updated",
-              payload: { usage: { compactsAutomatically: true, ...base, ...breakdown } },
-            });
-          } else emitUsage();
+          emitUsage();
+          // Claude's /context breakdown follows for the chat once it answers, so the reply never
+          // waits on it; one slow answer turns it off for the session.
+          const base = claudeContextUsage(lastCallUsage, contextLimit);
+          void readContextBreakdown().then((breakdown) => {
+            if (breakdown && !closed)
+              sink.emitThreadEvent?.({
+                type: "thread.token-usage.updated",
+                payload: { usage: { compactsAutomatically: true, ...base, ...breakdown } },
+              });
+          });
           const succeeded = !message.is_error && message.subtype === "success";
           // A local command (`/goal clear`) may answer only in the result.
           if (succeeded && !textInTurn && "result" in message) emitText(message.result);

@@ -88,6 +88,12 @@ export interface ProviderAdapterShape<TError> {
   readonly capabilities: ProviderAdapterCapabilities;
 
   /**
+   * Starts the runtime a new chat will use while its first message is still being written, so
+   * the chat can start on it. Adapters without it start every chat cold.
+   */
+  readonly prewarmSession?: (input: ProviderSessionStartInput) => Effect.Effect<void, TError>;
+
+  /**
    * Start a provider-backed session.
    */
   readonly startSession: (

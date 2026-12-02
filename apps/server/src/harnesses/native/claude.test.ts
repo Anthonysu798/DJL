@@ -7,6 +7,8 @@ const state = vi.hoisted(() => ({
   multipleMessages: false,
   reportUsage: false,
   contextUsage: undefined as Record<string, unknown> | undefined,
+  /** Holds Claude's /context answer until released. */
+  contextUsageGate: undefined as Promise<void> | undefined,
   rateLimit: undefined as Record<string, unknown> | undefined,
   actualMode: "",
   permissionDenied: false,
@@ -139,6 +141,7 @@ vi.mock("@anthropic-ai/claude-agent-sdk", () => ({
       supportedModels: async () => [{ value: "native", displayName: "Native" }],
       supportedCommands: async () => state.commands,
       getContextUsage: async () => {
+        await state.contextUsageGate;
         if (!state.contextUsage) throw new Error("unsupported");
         return state.contextUsage;
       },
@@ -224,7 +227,7 @@ describe("fresh Claude SDK bridge", () => {
       plain.close();
     }
   });
-  it("adds Claude's context breakdown to the usage it reports at the end of a turn", async () => {
+  it("ends a turn without waiting for Claude's context breakdown, which follows for the chat", async () => {
     state.reportUsage = true;
     state.contextUsage = {
       totalTokens: 54_700,
@@ -235,28 +238,40 @@ describe("fresh Claude SDK bridge", () => {
         { name: "MCP tools", tokens: 132_500, color: "x", isDeferred: true },
       ],
     };
-    const events: Record<string, unknown>[] = [];
+    let release!: () => void;
+    state.contextUsageGate = new Promise((resolve) => {
+      release = resolve;
+    });
+    const chatEvents: Record<string, unknown>[] = [];
     const driver = await createClaudeDriver(input, {
-      emit: (event) => events.push(event),
+      emit: () => {},
+      emitThreadEvent: (event) => chatEvents.push(event),
       request: async () => "cancel",
       fail: () => {},
     });
     try {
+      // The turn is over before Claude answers /context.
       await driver.send({ threadId: input.threadId, input: "hello" });
-      expect(events).toContainEqual({
-        type: "thread.token-usage.updated",
-        payload: {
-          usage: expect.objectContaining({
-            usedTokens: 54_700,
-            maxTokens: 1_000_000,
-            categories: [
-              { name: "Messages", tokens: 22_000 },
-              { name: "MCP tools", tokens: 132_500, deferred: true },
-            ],
-          }),
-        },
-      });
+      expect(chatEvents).toEqual([]);
+      release();
+      await vi.waitFor(() =>
+        expect(chatEvents).toContainEqual({
+          type: "thread.token-usage.updated",
+          payload: {
+            usage: expect.objectContaining({
+              usedTokens: 54_700,
+              maxTokens: 1_000_000,
+              categories: [
+                { name: "Messages", tokens: 22_000 },
+                { name: "MCP tools", tokens: 132_500, deferred: true },
+              ],
+            }),
+          },
+        }),
+      );
     } finally {
+      release();
+      state.contextUsageGate = undefined;
       state.reportUsage = false;
       state.contextUsage = undefined;
       driver.close();

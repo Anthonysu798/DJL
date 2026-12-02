@@ -46,6 +46,8 @@ export function resolveFirstSendTarget(input: {
   isFirstMessage: boolean;
   isHomeChatContainer: boolean;
   isStudioContainer: boolean;
+  /** The new chat folder warmed for this draft (see warmedChatFolderFor). */
+  prewarmedChatFolder?: string | null;
   projects: readonly Project[];
   selectedWorkspaceRoot: string | null;
   title: string;
@@ -58,6 +60,7 @@ export function resolveFirstSendTarget(input: {
     isFirstMessage,
     isHomeChatContainer,
     isStudioContainer,
+    prewarmedChatFolder,
     projects,
     selectedWorkspaceRoot,
     title,
@@ -94,12 +97,15 @@ export function resolveFirstSendTarget(input: {
     return {
       kind: "create-project",
       creation: {
-        workspaceRoot: buildChatWorkspaceFolderPath({
-          chatWorkspaceRoot,
-          createdAt,
-          existingWorkspaceRoots: projects.map((project) => project.cwd),
-          titleSeed,
-        }),
+        // The draft's CLI may already be running in a folder named after its first words.
+        workspaceRoot:
+          prewarmedChatFolder ??
+          buildChatWorkspaceFolderPath({
+            chatWorkspaceRoot,
+            createdAt,
+            existingWorkspaceRoots: projects.map((project) => project.cwd),
+            titleSeed,
+          }),
         title,
         kind: "chat",
         createWorkspaceRootIfMissing: true,
