@@ -153,6 +153,8 @@ describe("ProviderCommandReactor", () => {
     readonly projectKind?: "project" | "studio" | "chat";
     readonly projectWorkspaceRoot?: string;
     readonly servers?: ReadonlyArray<ServerRecord>;
+    readonly nativeTurnCommands?: readonly "goal"[];
+    readonly nativeTurnCommandContext?: boolean;
   }) {
     const now = new Date().toISOString();
     const baseDir = input?.baseDir ?? fs.mkdtempSync(path.join(os.tmpdir(), "djl-reactor-"));
@@ -412,6 +414,10 @@ describe("ProviderCommandReactor", () => {
           sessionModelSwitch: input?.sessionModelSwitch ?? "in-session",
           ...(input?.conversationRollback
             ? { conversationRollback: input.conversationRollback }
+            : {}),
+          ...(input?.nativeTurnCommands ? { nativeTurnCommands: input.nativeTurnCommands } : {}),
+          ...(input?.nativeTurnCommandContext !== undefined
+            ? { nativeTurnCommandContext: input.nativeTurnCommandContext }
             : {}),
         }),
       rollbackConversation,
@@ -3603,6 +3609,188 @@ describe("ProviderCommandReactor", () => {
     expect(third?.input).toContain("<thread_context>");
     expect(third?.input).toContain("First question on Personal");
     expect(third?.input).toContain("Continue on Work");
+  });
+
+  describe("provider /goal", () => {
+    const turnStart = (
+      harness: Awaited<ReturnType<typeof createHarness>>,
+      id: string,
+      text: string,
+      extra: Record<string, unknown> = {},
+      message: Record<string, unknown> = {},
+    ) =>
+      Effect.runPromise(
+        harness.engine.dispatch({
+          type: "thread.turn.start",
+          commandId: CommandId.makeUnsafe(`cmd-goal-${id}`),
+          threadId: ThreadId.makeUnsafe("thread-1"),
+          message: {
+            messageId: asMessageId(`goal-${id}`),
+            role: "user",
+            text,
+            attachments: [],
+            ...message,
+          },
+          runtimeMode: "approval-required",
+          interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
+          createdAt: new Date().toISOString(),
+          ...extra,
+        } as never),
+      );
+    const failures = async (harness: Awaited<ReturnType<typeof createHarness>>) =>
+      (await Effect.runPromise(harness.engine.getReadModel())).threads
+        .find((thread) => thread.id === ThreadId.makeUnsafe("thread-1"))
+        ?.activities.filter((activity) => activity.kind === "provider.turn.start.failed") ?? [];
+
+    it("sends /goal unwrapped, carrying pending chat context beside it", async () => {
+      const harness = await createHarness({
+        nativeTurnCommands: ["goal"],
+        nativeTurnCommandContext: true,
+      });
+      await turnStart(harness, "1", "First question on Personal", {
+        providerOptions: { codex: { cliAccountId: "codex-personal" } },
+      });
+      await waitFor(() => harness.sendTurn.mock.calls.length === 1);
+      // Moving to another account leaves the earlier chat pending for the new session.
+      await turnStart(harness, "2", "/goal ship the release", {
+        providerOptions: { codex: { cliAccountId: "codex-work" } },
+      });
+      await waitFor(() => harness.sendTurn.mock.calls.length === 2);
+      const goal = harness.sendTurn.mock.calls[1]?.[0] as {
+        input?: string;
+        nativeCommand?: { name: string; args?: string; context?: string };
+      };
+      expect(goal.input).toBe("/goal ship the release");
+      expect(goal.nativeCommand?.name).toBe("goal");
+      expect(goal.nativeCommand?.args).toBe("ship the release");
+      expect(goal.nativeCommand?.context).toMatch(
+        /^<thread_context>\n[\s\S]*\n<\/thread_context>$/,
+      );
+      expect(goal.nativeCommand?.context).toContain("First question on Personal");
+      // The context went with the goal, so the next message does not carry it again.
+      await turnStart(harness, "3", "and the changelog", {
+        providerOptions: { codex: { cliAccountId: "codex-work" } },
+      });
+      await waitFor(() => harness.sendTurn.mock.calls.length === 3);
+      const next = harness.sendTurn.mock.calls[2]?.[0] as { input?: string };
+      expect(next.input).not.toContain("<thread_context>");
+    });
+
+    it("sends /goal as a new turn even in steer mode", async () => {
+      const harness = await createHarness({ nativeTurnCommands: ["goal"] });
+      const now = new Date().toISOString();
+      await Effect.runPromise(
+        harness.engine.dispatch({
+          type: "thread.session.set",
+          commandId: CommandId.makeUnsafe("cmd-goal-session-running"),
+          threadId: ThreadId.makeUnsafe("thread-1"),
+          session: {
+            threadId: ThreadId.makeUnsafe("thread-1"),
+            status: "running",
+            providerName: "codex",
+            runtimeMode: "approval-required",
+            activeTurnId: asTurnId("turn-running"),
+            lastError: null,
+            updatedAt: now,
+          },
+          createdAt: now,
+        }),
+      );
+      harness.sendTurn.mockClear();
+      harness.steerTurn.mockClear();
+      await turnStart(harness, "steer", "/goal pause", { dispatchMode: "steer" });
+      await waitFor(() => harness.sendTurn.mock.calls.length === 1);
+      expect(harness.steerTurn).not.toHaveBeenCalled();
+      expect(harness.sendTurn.mock.calls[0]?.[0]).toMatchObject({
+        input: "/goal pause",
+        nativeCommand: { name: "goal", args: "pause" },
+      });
+    });
+
+    it("refuses /goal with mentions or without room for pending context, and leaves other providers alone", async () => {
+      const harness = await createHarness({ nativeTurnCommands: ["goal"] });
+      await turnStart(
+        harness,
+        "mention",
+        "/goal fix it",
+        {},
+        {
+          mentions: [{ name: "README.md", path: "/tmp/project/README.md" }],
+        },
+      );
+      await waitFor(async () => (await failures(harness)).length === 1);
+      expect(harness.sendTurn).not.toHaveBeenCalled();
+      expect(JSON.stringify((await failures(harness))[0]?.payload)).toContain("text only");
+
+      const cursorLike = await createHarness({
+        nativeTurnCommands: ["goal"],
+        nativeTurnCommandContext: false,
+      });
+      await turnStart(cursorLike, "a", "First question", {
+        providerOptions: { codex: { cliAccountId: "codex-personal" } },
+      });
+      await waitFor(() => cursorLike.sendTurn.mock.calls.length === 1);
+      await turnStart(cursorLike, "b", "/goal ship it", {
+        providerOptions: { codex: { cliAccountId: "codex-work" } },
+      });
+      await waitFor(async () => (await failures(cursorLike)).length === 1);
+      expect(cursorLike.sendTurn.mock.calls).toHaveLength(1);
+
+      const plain = await createHarness();
+      await turnStart(plain, "plain", "/goal ship it");
+      await waitFor(() => plain.sendTurn.mock.calls.length === 1);
+      const sent = plain.sendTurn.mock.calls[0]?.[0] as { input?: string; nativeCommand?: unknown };
+      expect(sent.input).toBe("/goal ship it");
+      expect(sent.nativeCommand).toBeUndefined();
+    });
+
+    it("refuses /goal in a sidechat", async () => {
+      const harness = await createHarness({ nativeTurnCommands: ["goal"] });
+      const now = new Date().toISOString();
+      await Effect.runPromise(
+        harness.engine.dispatch({
+          type: "thread.fork.create",
+          commandId: CommandId.makeUnsafe("cmd-goal-sidechat"),
+          threadId: ThreadId.makeUnsafe("thread-goal-side"),
+          sourceThreadId: ThreadId.makeUnsafe("thread-1"),
+          sidechatSourceThreadId: ThreadId.makeUnsafe("thread-1"),
+          projectId: asProjectId("project-1"),
+          title: "Sidechat: Thread",
+          modelSelection: { provider: "codex", model: "gpt-5-codex" },
+          runtimeMode: "approval-required",
+          interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
+          envMode: "local",
+          branch: null,
+          worktreePath: null,
+          importedMessages: [],
+          createdAt: now,
+        }),
+      );
+      await Effect.runPromise(
+        harness.engine.dispatch({
+          type: "thread.turn.start",
+          commandId: CommandId.makeUnsafe("cmd-goal-sidechat-turn"),
+          threadId: ThreadId.makeUnsafe("thread-goal-side"),
+          message: {
+            messageId: asMessageId("goal-side"),
+            role: "user",
+            text: "/goal ship it",
+            attachments: [],
+          },
+          runtimeMode: "approval-required",
+          interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
+          createdAt: now,
+        }),
+      );
+      await waitFor(
+        async () =>
+          (await Effect.runPromise(harness.engine.getReadModel())).threads
+            .find((thread) => thread.id === ThreadId.makeUnsafe("thread-goal-side"))
+            ?.activities.some((activity) => activity.kind === "provider.turn.start.failed") ===
+          true,
+      );
+      expect(harness.sendTurn).not.toHaveBeenCalled();
+    });
   });
 
   it("queues a follow-up turn while the current turn is still running", async () => {

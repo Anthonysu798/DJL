@@ -617,6 +617,7 @@ describe("new official protocol drivers", () => {
       if(m.method==='initialize') reply(m,{});
       if(m.method==='thread/resume') {if(m.params.threadId!=='resume-me'||m.params.approvalPolicy!=='on-request'||m.params.sandbox!=='read-only') throw Error('bad start');reply(m,{thread:{id:'resume-me'}})}
       if(m.method==='model/list') reply(m,{data:[{model:'native-model',displayName:'Native Model'}],nextCursor:null});
+      if(m.method==='thread/goal/get') reply(m,{goal:null});
       if(m.method==='turn/start') {note('turn/started',{threadId:'resume-me',turn:{id:'turn-native'}});reply(m,{turn:{id:'turn-native'}});note('item/agentMessage/delta',{threadId:'resume-me',itemId:'assistant',delta:'hello'});note('item/started',{threadId:'resume-me',item:{id:'tool',type:'commandExecution'}});send({id:901,method:'item/commandExecution/requestApproval',params:{threadId:'resume-me',turnId:'turn-native',itemId:'tool',command:'echo test'}})}
       if(m.id===901&&!m.method){if(m.result.decision!=='decline')throw Error('wrong decision');note('item/completed',{threadId:'resume-me',item:{id:'tool',type:'commandExecution',status:'declined'}});note('turn/completed',{threadId:'resume-me',turn:{id:'turn-native',status:'completed'}})}
     `);
@@ -748,6 +749,7 @@ describe("new official protocol drivers", () => {
     async (resume) => {
       const binary = fixture(`
       if(m.method==='initialize') reply(m,{});
+      if(m.method==='thread/goal/get') reply(m,{goal:null});
       if(m.method==='configRequirements/read') reply(m,{requirements:null});
       if(m.method==='thread/start'||m.method==='thread/resume') {
         if(m.params.approvalsReviewer!=='auto_review'||m.params.approvalPolicy!=='on-request'||m.params.sandbox!=='workspace-write')throw Error('Wrong review profile');
@@ -1098,5 +1100,282 @@ describe("Codex conversation-scoped marketing MCP", () => {
     );
     expect(driver.id).toBe("qa-plugins");
     driver.close();
+  });
+});
+
+describe("Codex /goal", () => {
+  const goalSink = (
+    events: Record<string, unknown>[],
+    turns: string[],
+    request: NativeSink["request"] = async () => "accept",
+  ): NativeSink => ({
+    emit: (event) => events.push(event),
+    emitThreadEvent: (event) => events.push({ ...event, thread: true }),
+    providerTurnStarted: () => turns.push("started"),
+    providerTurnCompleted: (status) => turns.push(status),
+    request,
+    fail: () => {},
+  });
+  const goal = (status: string, tokensUsed = 0) =>
+    `{threadId:'goal-thread',objective:'ship it',status:'${status}',tokenBudget:null,tokensUsed:${tokensUsed},timeUsedSeconds:1,createdAt:1,updatedAt:1}`;
+  const goalEvents = (events: Record<string, unknown>[]) =>
+    events
+      .filter((event) => event.type === "thread.goal.updated")
+      .map((event) => (event.payload as { status: string }).status);
+
+  it("treats the turn Codex starts for a new goal as this message's turn and shows its continuation", async () => {
+    const binary = fixture(`
+      if(m.method==='initialize')reply(m,{});
+      if(m.method==='thread/start')reply(m,{thread:{id:'goal-thread'}});
+      if(m.method==='thread/goal/set'){
+        if(m.params.objective!=='ship it'||m.params.status!=='active'||m.params.origin!=='user')throw Error('bad set '+JSON.stringify(m.params));
+        reply(m,{goal:${goal("active")}});
+        note('thread/goal/updated',{threadId:'goal-thread',turnId:null,goal:${goal("active")}});
+        note('turn/started',{threadId:'goal-thread',turn:{id:'t1'}});
+        note('item/agentMessage/delta',{threadId:'goal-thread',itemId:'a1',delta:'working'});
+        note('thread/goal/updated',{threadId:'goal-thread',turnId:'t1',goal:${goal("active", 500)}});
+        note('turn/completed',{threadId:'goal-thread',turn:{id:'t1',status:'completed'}});
+        // The continuation starts in the same breath: its approval must not be refused.
+        note('turn/started',{threadId:'goal-thread',turn:{id:'t2'}});
+        send({id:902,method:'item/commandExecution/requestApproval',params:{threadId:'goal-thread',turnId:'t2',itemId:'cmd',command:'ls'}});
+      }
+      if(m.id===902&&!m.method){
+        if(m.result.decision!=='accept')throw Error('continuation approval refused');
+        note('thread/goal/updated',{threadId:'goal-thread',turnId:'t2',goal:${goal("complete", 900)}});
+        note('turn/completed',{threadId:'goal-thread',turn:{id:'t2',status:'completed'}});
+      }
+    `);
+    const events: Record<string, unknown>[] = [];
+    const turns: string[] = [];
+    let approved!: () => void;
+    const approval = new Promise<void>((resolve) => {
+      approved = resolve;
+    });
+    const driver = await createCodexDriver(
+      { ...input, providerOptions: { codex: { binaryPath: binary } } },
+      goalSink(events, turns, async () => {
+        approved();
+        return "accept";
+      }),
+    );
+    try {
+      await driver.send({
+        threadId: input.threadId,
+        input: "/goal ship it",
+        nativeCommand: { name: "goal", args: "ship it" },
+      });
+      expect(events.some((event) => event.type === "content.delta")).toBe(true);
+      await approval;
+      await vi.waitFor(() => expect(turns).toEqual(["started", "completed"]));
+      // Token ticks with the same status stay quiet.
+      expect(goalEvents(events)).toEqual(["active", "complete"]);
+      expect(events.filter((event) => event.type === "thread.goal.updated")[0]).toMatchObject({
+        thread: true,
+        payload: { status: "active", objective: "ship it", tokenBudget: null },
+      });
+    } finally {
+      driver.close();
+    }
+  });
+
+  it("runs view, clear, pause, resume and edit the way the TUI does", async () => {
+    const log = join(mkdtempSync(join(tmpdir(), "djl-goal-log-")), "log");
+    dirs.push(log.slice(0, -4));
+    const binary = fixture(`
+      const record=(entry)=>require('fs').appendFileSync(${JSON.stringify(log)},entry+'\\n');
+      if(m.method==='initialize')reply(m,{});
+      if(m.method==='thread/start')reply(m,{thread:{id:'goal-thread'}});
+      if(m.method==='thread/goal/get'){record('get');reply(m,{goal:null});}
+      if(m.method==='thread/goal/clear'){record('clear:'+m.params.origin);reply(m,{cleared:false});}
+      if(m.method==='thread/goal/set'){
+        record('set:'+m.params.status+':'+(m.params.objective??''));
+        reply(m,{goal:${goal("paused")}});
+        note('thread/goal/updated',{threadId:'goal-thread',turnId:null,goal:{...${goal("paused")},status:m.params.status}});
+        if(m.params.status==='active'){
+          note('turn/started',{threadId:'goal-thread',turn:{id:'r1'}});
+          note('turn/completed',{threadId:'goal-thread',turn:{id:'r1',status:'completed'}});
+        }
+      }
+    `);
+    const events: Record<string, unknown>[] = [];
+    const turns: string[] = [];
+    const driver = await createCodexDriver(
+      { ...input, providerOptions: { codex: { binaryPath: binary } } },
+      goalSink(events, turns),
+    );
+    const run = (args?: string) =>
+      driver.send({
+        threadId: input.threadId,
+        input: args ? `/goal ${args}` : "/goal",
+        nativeCommand: args ? { name: "goal", args } : { name: "goal" },
+      });
+    const notices = () =>
+      events
+        .filter((event) => event.type === "content.delta")
+        .map((event) => (event.payload as { delta: string }).delta);
+    try {
+      await run();
+      await run("clear");
+      expect(notices()).toEqual(["No goal is currently set.", "No goal is currently set."]);
+      await run("pause");
+      await run("resume");
+      await run("edit");
+      expect(notices()[2]).toContain("/goal");
+      expect(readFileSync(log, "utf8").trim().split("\n")).toEqual([
+        "get",
+        "clear:user",
+        "set:paused:",
+        "set:active:",
+      ]);
+      expect(goalEvents(events)).toEqual(["paused", "active"]);
+      // Resume's turn belonged to the message, not to Codex.
+      expect(turns).toEqual([]);
+    } finally {
+      driver.close();
+    }
+  });
+
+  it("offers /goal only when Codex answers the goal probe, and pauses an active goal before interrupting", async () => {
+    const log = join(mkdtempSync(join(tmpdir(), "djl-goal-log-")), "log");
+    dirs.push(log.slice(0, -4));
+    const binary = fixture(`
+      const record=(entry)=>require('fs').appendFileSync(${JSON.stringify(log)},entry+'\\n');
+      if(m.method==='initialize')reply(m,{});
+      if(m.method==='thread/start')reply(m,{thread:{id:'goal-thread'}});
+      if(m.method==='thread/goal/get')reply(m,{goal:null});
+      if(m.method==='turn/start'){
+        reply(m,{turn:{id:'t'}});
+        note('turn/started',{threadId:'goal-thread',turn:{id:'t'}});
+        note('thread/goal/updated',{threadId:'goal-thread',turnId:'t',goal:${goal("active")}});
+      }
+      if(m.method==='turn/steer'){record('steer:'+m.params.expectedTurnId+':'+m.params.input[0].text);reply(m,{turnId:'t'});}
+      if(m.method==='thread/goal/set'){record('set:'+m.params.status);reply(m,{goal:${goal("paused")}});}
+      if(m.method==='turn/interrupt'){
+        record('interrupt:'+m.params.turnId);
+        reply(m,{});
+        note('turn/completed',{threadId:'goal-thread',turn:{id:'t',status:'interrupted'}});
+      }
+    `);
+    const events: Record<string, unknown>[] = [];
+    const driver = await createCodexDriver(
+      { ...input, providerOptions: { codex: { binaryPath: binary } } },
+      goalSink(events, []),
+    );
+    try {
+      expect(await driver.commands!()).toEqual([
+        {
+          name: "goal",
+          description: "set or view the goal for a long-running task",
+          argumentHint: "[<objective>|clear|pause|resume]",
+        },
+      ]);
+      const turn = driver.send({ threadId: input.threadId, input: "work" });
+      await vi.waitFor(() => expect(goalEvents(events)).toEqual(["active"]));
+      expect(await driver.steer!({ threadId: input.threadId, input: "also this" })).toBe(true);
+      await driver.interrupt();
+      await turn;
+      expect(readFileSync(log, "utf8").trim().split("\n")).toEqual([
+        "steer:t:also this",
+        "set:paused",
+        "interrupt:t",
+      ]);
+    } finally {
+      driver.close();
+    }
+  });
+
+  it("hides /goal in Computer chats and when Codex has no goals", async () => {
+    const binary = fixture(`
+      if(m.method==='initialize')reply(m,{});
+      if(m.method==='thread/start')reply(m,{thread:{id:'goal-thread'}});
+      if(m.method==='thread/name/set')reply(m,{});
+      if(m.method==='thread/goal/get')send({id:m.id,error:{code:-32601,message:'Method not found'}});
+    `);
+    const plain = await createCodexDriver(
+      { ...input, providerOptions: { codex: { binaryPath: binary } } },
+      sink([]),
+    );
+    const computer = await createCodexDriver(
+      { ...input, providerOptions: { codex: { binaryPath: binary } } },
+      sink([]),
+      {
+        name: "djl_test",
+        url: "http://127.0.0.1:12345/mcp",
+        bearerToken: "fixture-token",
+        computer: {
+          begin: async () => undefined,
+          end: async () => {},
+          toolNames: () => [],
+          requestHeaders: () => ({}),
+        },
+      },
+    );
+    try {
+      expect(await plain.commands!()).toEqual([]);
+      expect(await computer.commands!()).toEqual([]);
+    } finally {
+      plain.close();
+      computer.close();
+    }
+  });
+
+  it("says a resumed chat's goal is still active", async () => {
+    const binary = fixture(`
+      if(m.method==='initialize')reply(m,{});
+      if(m.method==='thread/resume')reply(m,{thread:{id:'goal-thread'}});
+      if(m.method==='thread/goal/get')reply(m,{goal:${goal("active")}});
+    `);
+    const events: Record<string, unknown>[] = [];
+    const driver = await createCodexDriver(
+      {
+        ...input,
+        resumeCursor: { nativeSessionId: "goal-thread" },
+        providerOptions: { codex: { binaryPath: binary } },
+      },
+      goalSink(events, []),
+    );
+    driver.close();
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: "thread.goal.updated",
+        thread: true,
+        payload: expect.objectContaining({ status: "active", snapshot: true }),
+      }),
+    );
+  });
+});
+
+describe("Cursor /goal", () => {
+  it("offers the commands cursor-agent advertises and sends /goal as the bare prompt", async () => {
+    const binary = fixture(`
+      if(m.method==='initialize')reply(m,{protocolVersion:1,agentCapabilities:{}});
+      if(m.method==='session/new'){
+        // cursor-agent advertises its commands just after the session opens.
+        reply(m,{sessionId:'cursor-goal',models:{availableModels:[{modelId:'auto',name:'Auto'}]}});
+        setTimeout(()=>note('session/update',{sessionId:'cursor-goal',update:{sessionUpdate:'available_commands_update',availableCommands:[{name:'goal',description:'Set a goal'},{name:'simplify',description:'Simplify'}]}}),50);
+      }
+      if(m.method==='session/set_model'||m.method==='session/set_mode')reply(m,{});
+      if(m.method==='session/prompt'){
+        if(JSON.stringify(m.params.prompt)!=='[{"type":"text","text":"/goal create hello.txt"}]')throw Error('wrapped goal '+JSON.stringify(m.params.prompt));
+        reply(m,{stopReason:'end_turn'});
+      }
+    `);
+    const driver = await createCursorDriver(
+      { ...input, providerOptions: { cursor: { binaryPath: binary } } },
+      sink([]),
+    );
+    try {
+      expect(await driver.commands!()).toEqual([
+        { name: "goal", description: "Set a goal" },
+        { name: "simplify", description: "Simplify" },
+      ]);
+      await driver.send({
+        threadId: input.threadId,
+        input: "/goal create hello.txt",
+        nativeCommand: { name: "goal", args: "create hello.txt" },
+      });
+    } finally {
+      driver.close();
+    }
   });
 });
