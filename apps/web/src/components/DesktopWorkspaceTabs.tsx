@@ -72,6 +72,8 @@ export function DesktopWorkspaceTabs(props: {
   previousProvider?: ProviderKind | null;
   /** The route is an unsent draft chat: it gets no tab until its first message is sent. */
   isDraft?: boolean;
+  /** Only chats get tabs; route pages (Settings, Plugins, ...) leave the tab bar untouched. */
+  opensTab: boolean;
   onNewChat: () => void;
   newChatLabel: string;
 }) {
@@ -85,6 +87,7 @@ export function DesktopWorkspaceTabs(props: {
     if (location.pathname === "/") return;
     const previousPath = activePathRef.current;
     activePathRef.current = location.pathname;
+    if (!props.opensTab) return;
     let replacePath: string | null = null;
     if (previousPath !== location.pathname && Date.now() <= replaceActiveTabUntil) {
       replaceActiveTabUntil = 0;
@@ -116,6 +119,7 @@ export function DesktopWorkspaceTabs(props: {
     props.provider,
     props.previousProvider,
     props.isDraft,
+    props.opensTab,
   ]);
 
   useEffect(() => {
@@ -123,7 +127,7 @@ export function DesktopWorkspaceTabs(props: {
   }, [tabs, location.pathname]);
 
   const displayedTabs =
-    tabs.length > 0 || props.isDraft
+    tabs.length > 0 || props.isDraft || !props.opensTab
       ? tabs
       : [
           {

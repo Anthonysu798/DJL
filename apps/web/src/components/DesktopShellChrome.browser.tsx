@@ -32,6 +32,7 @@ describe("Desktop window chrome", () => {
             }}
           >
             <DesktopShellChrome
+              titleOpensTab
               title="Test chat"
               newChatLabel="New chat"
               onNewChat={vi.fn()}

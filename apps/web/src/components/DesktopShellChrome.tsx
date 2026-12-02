@@ -53,6 +53,8 @@ export function DesktopShellChrome(props: {
   titlePreviousProvider?: ProviderKind | null;
   /** The active route is an unsent draft chat, which gets no tab. */
   titleIsDraft?: boolean;
+  /** The active route is a chat; route pages (Settings, Plugins, ...) never open a tab. */
+  titleOpensTab: boolean;
   items: DesktopRailItem[];
   /** Pinned to the bottom of the rail, between usage and the account button. */
   bottomItems?: DesktopRailItem[];
@@ -80,6 +82,7 @@ export function DesktopShellChrome(props: {
           provider={props.titleProvider ?? null}
           previousProvider={props.titlePreviousProvider ?? null}
           isDraft={props.titleIsDraft ?? false}
+          opensTab={props.titleOpensTab}
           onNewChat={props.onNewChat}
           newChatLabel={props.newChatLabel}
         />
