@@ -210,6 +210,42 @@ describe("Desktop workspace tabs", () => {
     expect(page.getByRole("link").elements()).toHaveLength(2);
     history.destroy();
   });
+
+  it("stacks a switched chat's current provider logo in front of the previous one", async () => {
+    function Shell() {
+      return (
+        <div style={{ width: 600 }}>
+          <DesktopWorkspaceTabs
+            title="Switched chat"
+            provider="claudeAgent"
+            previousProvider="codex"
+            onNewChat={() => {}}
+            newChatLabel="New chat"
+          />
+          <Outlet />
+        </div>
+      );
+    }
+    const root = createRootRoute({ component: Shell });
+    const chat = createRoute({
+      getParentRoute: () => root,
+      path: "/switched",
+      component: () => <h1>Switched</h1>,
+    });
+    const history = createHashHistory();
+    history.replace("/switched");
+    const router = createRouter({ routeTree: root.addChildren([chat]), history });
+    render(<RouterProvider router={router} />);
+    const link = page.getByRole("link", { name: "Switched chat" });
+    await expect.element(link).toBeVisible();
+    const stack = link.element().querySelector("[data-slot=stacked-provider-icon]");
+    expect(
+      [...(stack?.querySelectorAll<HTMLElement>(":scope > span") ?? [])].map(
+        (circle) => circle.dataset.provider,
+      ),
+    ).toEqual(["codex", "claudeAgent"]);
+    history.destroy();
+  });
 });
 
 const tab = (path: string) => ({ path, href: path, title: path, provider: null });

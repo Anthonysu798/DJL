@@ -5,7 +5,13 @@
 
 import { STUDIO_OUTPUTS_ACTIVITY_KIND, type MessageId, type TurnId } from "@djl/contracts";
 import { isProviderProtocolOnlyText } from "@djl/shared/chatThreads";
-import { type TimelineEntry, type WorkLogEntry, formatElapsed } from "../../session-logic";
+import {
+  type ProviderHandoffMarker,
+  type TimelineEntry,
+  type WorkLogEntry,
+  formatElapsed,
+  isProviderGoalProgress,
+} from "../../session-logic";
 import { normalizeCompactToolLabel as normalizeCompactToolLabelValue } from "../../lib/toolCallLabel";
 import {
   type ChatMessage,
@@ -71,6 +77,13 @@ export type MessagesTimelineRow =
       id: string;
       createdAt: string;
       proposedPlan: ProposedPlan;
+    }
+  | {
+      // Divider where the chat moved to another provider in place.
+      kind: "provider-handoff";
+      id: string;
+      createdAt: string;
+      handoff: ProviderHandoffMarker;
     }
   // `status` is set only in the simple view, where this row is the whole live turn.
   | { kind: "working"; id: string; createdAt: string | null; status?: WorkStatusKind }
@@ -481,6 +494,18 @@ export function deriveMessagesTimelineRows(input: {
       continue;
     }
 
+    if (timelineEntry.kind === "provider-handoff") {
+      // Earlier work still belongs to the answer before the switch.
+      flushPendingWorkGroup();
+      nextRows.push({
+        kind: "provider-handoff",
+        id: timelineEntry.id,
+        createdAt: timelineEntry.createdAt,
+        handoff: timelineEntry.handoff,
+      });
+      continue;
+    }
+
     if (timelineEntry.kind === "proposed-plan") {
       // A plan card is a visible mid-turn artifact. Keep adjacent work as its
       // own row so final turn collapse can preserve the true chronology.
@@ -721,6 +746,7 @@ function collapseSettledTurns(
       Boolean(
         item.entry.siteReady ||
         item.entry.accountSwitch ||
+        (item.entry.providerGoal && !isProviderGoalProgress(item.entry.providerGoal)) ||
         (options.simpleView && isSimpleViewResultEntry(item.entry)),
       );
     const pinned = collapsedItems.flatMap((item) =>
@@ -929,6 +955,7 @@ function workLogEntryContentEqual(a: WorkLogEntry, b: WorkLogEntry): boolean {
     workLogSubagentsEqual(a.subagents, b.subagents) &&
     workLogAutomationsEqual(a.automation, b.automation) &&
     JSON.stringify(a.siteReady) === JSON.stringify(b.siteReady) &&
+    JSON.stringify(a.providerGoal) === JSON.stringify(b.providerGoal) &&
     workLogToolDetailsEqual(a.toolDetails, b.toolDetails)
   );
 }
@@ -987,6 +1014,9 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
 
     case "proposed-plan":
       return a.proposedPlan === (b as typeof a).proposedPlan;
+
+    case "provider-handoff":
+      return a.handoff === (b as typeof a).handoff;
 
     case "work":
       return (

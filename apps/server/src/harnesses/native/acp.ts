@@ -4,7 +4,11 @@ import { withDjlThreadId } from "./driverEnv";
 import { NativeRpc, object, string, type JsonObject } from "./protocol";
 import type { NativeDriverFactory } from "./types";
 import type { PluginGatewaySession } from "../../plugins/PluginGateway";
-import type { ProviderSendTurnInput, ProviderSessionStartInput } from "@djl/contracts";
+import type {
+  ProviderNativeCommandDescriptor,
+  ProviderSendTurnInput,
+  ProviderSessionStartInput,
+} from "@djl/contracts";
 import { nonNegativeInteger, positiveInteger } from "../../provider/tokenUsage";
 import { selectAcpFullAccessPermissionOptionId } from "../../provider/acp/AcpAdapterSupport";
 
@@ -48,6 +52,25 @@ export function readAcpModels(session: JsonObject): Array<{ slug: string; name: 
  * The user's plugins as ACP tool servers. An agent only gets them when it says it can reach a
  * tool server over HTTP; otherwise it starts without plugins rather than failing.
  */
+/** An ACP `available_commands_update` as DJL command descriptors. */
+export function readAcpCommands(update: JsonObject): ProviderNativeCommandDescriptor[] {
+  const entries = Array.isArray(update.availableCommands) ? update.availableCommands : [];
+  return entries.flatMap((entry) => {
+    const command = object(entry);
+    const name = typeof command.name === "string" ? command.name.trim() : "";
+    if (!name) return [];
+    const description = typeof command.description === "string" ? command.description.trim() : "";
+    const hint = object(command.input ?? {}).hint;
+    return [
+      Object.assign(
+        { name },
+        description ? { description } : {},
+        typeof hint === "string" && hint.trim() ? { argumentHint: hint.trim() } : {},
+      ),
+    ];
+  });
+}
+
 export function acpPluginServers(init: JsonObject, plugins: PluginGatewaySession | undefined) {
   if (!plugins) return [];
   const capabilities = object(object(init.agentCapabilities ?? {}).mcpCapabilities ?? {});
@@ -76,6 +99,8 @@ export function createNativeAcpDriver(config: {
   /** Maps a DJL model slug to the exact value the runtime advertises; undefined keeps its own. */
   resolveModelId?: (session: JsonObject, model: string) => string | undefined;
   modeId: (session: JsonObject, turn: ProviderSendTurnInput) => string | undefined;
+  /** Offer the runtime's advertised slash commands (Cursor's `/goal`). */
+  commands?: boolean;
 }): NativeDriverFactory {
   return async (input, sink, _workTools, plugins) => {
     if (input.approvalPolicy)
@@ -97,6 +122,12 @@ export function createNativeAcpDriver(config: {
     let replaying = true;
     let assistantMessageId = randomUUID();
     let assistantOpen = false;
+    // The runtime advertises its commands right after the session opens.
+    let advertised: ProviderNativeCommandDescriptor[] | undefined;
+    let onAdvertised: (() => void) | undefined;
+    const commandsAdvertised = new Promise<void>((resolve) => {
+      onAdvertised = resolve;
+    });
     rpc.onClose = sink.fail;
     rpc.onMessage = (method, params, requestId) => {
       if (requestId !== undefined) {
@@ -141,8 +172,18 @@ export function createNativeAcpDriver(config: {
           });
         return;
       }
-      if (method !== "session/update" || params.sessionId !== id) return;
+      if (method !== "session/update") return;
       const update = object(params.update);
+      // It can arrive before session/new answers with the id.
+      if (
+        update.sessionUpdate === "available_commands_update" &&
+        (params.sessionId === id || !id)
+      ) {
+        advertised = readAcpCommands(update);
+        onAdvertised?.();
+        return;
+      }
+      if (params.sessionId !== id) return;
       if (update.sessionUpdate === "usage_update") {
         const usedTokens = nonNegativeInteger(update.used);
         const maxTokens = positiveInteger(update.size);
@@ -266,7 +307,13 @@ export function createNativeAcpDriver(config: {
               {
                 sessionId: id,
                 prompt: [
-                  { type: "text", text: turn.input! },
+                  {
+                    type: "text",
+                    // A forwarded `/goal` goes exactly as the runtime parses it.
+                    text: turn.nativeCommand
+                      ? `/${turn.nativeCommand.name}${turn.nativeCommand.args ? ` ${turn.nativeCommand.args}` : ""}`
+                      : turn.input!,
+                  },
                   ...images.map(({ data, mimeType }) => ({ type: "image", data, mimeType })),
                 ],
               },
@@ -286,6 +333,21 @@ export function createNativeAcpDriver(config: {
           rpc.notify("session/cancel", { sessionId: id });
         },
         close: () => rpc.close(),
+        ...(config.commands
+          ? {
+              async commands() {
+                let timer: ReturnType<typeof setTimeout> | undefined;
+                await Promise.race([
+                  commandsAdvertised,
+                  new Promise<void>((resolve) => {
+                    timer = setTimeout(resolve, 3000);
+                  }),
+                ]);
+                clearTimeout(timer);
+                return advertised ?? [];
+              },
+            }
+          : {}),
         async models() {
           return {
             models: readAcpModels(session).filter(

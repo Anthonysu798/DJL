@@ -1156,6 +1156,39 @@ function runtimeEventToActivities(
       ];
     }
 
+    // What the provider's own `/goal` reported; thread-scoped, so it may carry no turn id.
+    case "thread.goal.updated": {
+      const goal = event.payload;
+      const stalled =
+        goal.status === "blocked" ||
+        goal.status === "usageLimited" ||
+        goal.status === "budgetLimited";
+      return [
+        {
+          id: event.eventId,
+          createdAt: event.createdAt,
+          tone: stalled ? "error" : "info",
+          kind: "provider.goal",
+          summary: `Goal ${goal.status}`,
+          payload: toActivityPayload({
+            provider: event.provider,
+            status: goal.status,
+            ...(goal.objective ? { objective: truncateDetail(goal.objective, 500) } : {}),
+            ...(goal.iterations !== undefined ? { iterations: goal.iterations } : {}),
+            ...(goal.lastReason ? { lastReason: truncateDetail(goal.lastReason, 500) } : {}),
+            ...(goal.tokensUsed !== undefined ? { tokensUsed: goal.tokensUsed } : {}),
+            ...(goal.tokenBudget !== undefined ? { tokenBudget: goal.tokenBudget } : {}),
+            ...(goal.timeUsedSeconds !== undefined
+              ? { timeUsedSeconds: goal.timeUsedSeconds }
+              : {}),
+            ...(goal.snapshot ? { snapshot: true } : {}),
+          }),
+          turnId: toTurnId(event.turnId) ?? null,
+          ...maybeSequence,
+        },
+      ];
+    }
+
     case "model.rerouted": {
       return [
         {
@@ -2794,7 +2827,16 @@ const make = Effect.gen(function* () {
         activeTurnId !== null && eventTurnId !== undefined && !sameId(activeTurnId, eventTurnId);
       const missingTurnForActiveTurn = activeTurnId !== null && eventTurnId === undefined;
 
+      // After an in-place provider switch the previous provider's stop can still report
+      // lifecycle events; they must not overwrite the new provider's session state.
+      const isFromProviderSwitchedAway =
+        !isChildThreadEvent &&
+        thread.handoff?.mode === "in-place" &&
+        event.provider !== thread.modelSelection.provider;
       const shouldApplyThreadLifecycle = (() => {
+        if (isFromProviderSwitchedAway) {
+          return false;
+        }
         if (!STRICT_PROVIDER_LIFECYCLE_GUARD) {
           return true;
         }

@@ -4,6 +4,8 @@ import type {
   CanonicalRequestType,
   ProviderApprovalDecision,
   ProviderListModelsResult,
+  ProviderNativeCommandDescriptor,
+  ProviderNativeTurnCommand,
   ProviderSendTurnInput,
   ProviderSessionStartInput,
   ProviderUserInputAnswers,
@@ -57,7 +59,30 @@ export interface NativeSink {
     signal?: AbortSignal,
   ): Promise<ProviderApprovalDecision | ProviderUserInputAnswers>;
   fail(error: Error): void;
+  /** The CLI started a turn on its own (a goal continuing); the chat shows it as a turn. */
+  providerTurnStarted?(): void;
+  /** Ends a turn the CLI started on its own. It never stops the session. */
+  providerTurnCompleted?(
+    status: "completed" | "failed" | "interrupted",
+    errorMessage?: string,
+  ): void;
+  /** An event about the chat rather than a turn (a goal changing between turns). */
+  emitThreadEvent?(event: Record<string, unknown>): void;
 }
+
+/**
+ * Providers whose CLI runs `/goal` itself, and whether their harness can deliver pending DJL
+ * context ahead of the command without starting a reply.
+ */
+const NATIVE_TURN_COMMANDS: Partial<
+  Record<NativeProvider, { readonly names: readonly "goal"[]; readonly context: boolean }>
+> = {
+  codex: { names: ["goal"], context: true },
+  claudeAgent: { names: ["goal"], context: true },
+  cursor: { names: ["goal"], context: false },
+};
+export const nativeTurnCommandsOf = (provider: NativeProvider) =>
+  NATIVE_TURN_COMMANDS[provider] ?? { names: [] as const, context: false };
 /** An attachment at its saved path. */
 export interface NativeTurnFile {
   readonly path: string;
@@ -81,6 +106,10 @@ export interface NativeDriver {
   interrupt(): Promise<void>;
   close(): void;
   models(): Promise<ProviderListModelsResult>;
+  /** The CLI's own slash commands (the adapter keeps only the ones DJL forwards). */
+  commands?(): Promise<ReadonlyArray<ProviderNativeCommandDescriptor>>;
+  /** Runs a native command beside a running turn (Codex's `/goal pause` mid-turn). */
+  command?(command: ProviderNativeTurnCommand): Promise<void>;
 }
 export type NativeDriverFactory = (
   input: ProviderSessionStartInput,

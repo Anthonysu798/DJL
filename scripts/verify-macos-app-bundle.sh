@@ -51,6 +51,34 @@ done < <(find "$app" -type f -name '*.node' -print0)
   exit 1
 }
 
+# The server spawns this helper for Apple on-device voice dictation. `status` only queries the
+# Speech framework, so it runs unattended on a CI runner without prompting for permission.
+dictation_helper="$app/Contents/Helpers/djl-dictation-helper"
+[[ -x "$dictation_helper" ]] || {
+  echo "The dictation helper is missing from $dictation_helper." >&2
+  exit 1
+}
+dictation_description="$(file -b "$dictation_helper")"
+grep -qF "$expected_arch" <<<"$dictation_description" || {
+  echo "The dictation helper is not $expected_arch: $dictation_description" >&2
+  exit 1
+}
+codesign --verify --strict "$dictation_helper" || {
+  echo "The dictation helper's code signature is invalid." >&2
+  exit 1
+}
+dictation_status="$("$dictation_helper" status --locale en-US)" || {
+  echo "The dictation helper status command failed: $dictation_status" >&2
+  exit 1
+}
+node -e '
+  const line = JSON.parse(process.argv[1]);
+  if (line.type !== "status") throw new Error(`Expected a status line, got ${process.argv[1]}`);
+' "$dictation_status" || {
+  echo "The dictation helper printed an unexpected status: $dictation_status" >&2
+  exit 1
+}
+
 expected_onnx="$(
   sed -nE 's/.*"onnxruntime-node":[[:space:]]*"([^"]+)".*/\1/p' \
     "$repo_root/scripts/lib/desktop-stage-dependency-overrides.ts" | head -1

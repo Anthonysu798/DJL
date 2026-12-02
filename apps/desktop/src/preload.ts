@@ -9,6 +9,7 @@ import type {
   DesktopGroupGuestLink,
 } from "@djl/contracts";
 import { RENDERER_READY_CHANNEL } from "./windowReveal";
+import { STARTUP_MARK_CHANNEL } from "./startupTimeline";
 import { BROWSER_IPC_CHANNELS } from "./browserIpcChannels";
 import { DESKTOP_BUILD_INFO_CHANNEL } from "./desktopBuildInfo";
 import {
@@ -17,7 +18,6 @@ import {
   normalizeDesktopWsUrl,
   resolveDesktopWsUrlFromEnv,
 } from "./desktopWsBridge";
-import { SERVER_TRANSCRIBE_VOICE_CHANNEL } from "./voiceTranscription";
 import { createMenuActionDelivery } from "./menuActionDelivery";
 import {
   CLOUD_AUTH_CALLBACK_CHANNEL,
@@ -103,6 +103,7 @@ let computerPreviewListenerCount = 0;
 
 contextBridge.exposeInMainWorld("desktopBridge", {
   notifyReady: () => ipcRenderer.send(RENDERER_READY_CHANNEL),
+  markStartup: (name) => ipcRenderer.send(STARTUP_MARK_CHANNEL, name, Date.now()),
   getWsUrl: getDesktopWsUrl,
   getStartupScope: () => ipcRenderer.sendSync(DESKTOP_STARTUP_SCOPE_CHANNEL) as string,
   getBuildInfo: () => ipcRenderer.sendSync(DESKTOP_BUILD_INFO_CHANNEL) as DesktopBuildInfo,
@@ -304,9 +305,6 @@ contextBridge.exposeInMainWorld("desktopBridge", {
   storageMigration: {
     readSnapshot: () => ipcRenderer.sendSync(STORAGE_MIGRATION_IPC_CHANNELS.read),
     acknowledgeSnapshot: () => ipcRenderer.invoke(STORAGE_MIGRATION_IPC_CHANNELS.acknowledge),
-  },
-  server: {
-    transcribeVoice: (input) => ipcRenderer.invoke(SERVER_TRANSCRIBE_VOICE_CHANNEL, input),
   },
   computerPreview: {
     onFrame: (listener) => {

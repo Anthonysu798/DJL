@@ -1,8 +1,11 @@
 import {
   ApprovalRequestId,
   isToolLifecycleItemType,
+  PROVIDER_HANDOFF_ACTIVITY_KIND,
+  ProviderHandoffActivityPayload,
   SITE_READY_ACTIVITY_KIND,
   STUDIO_OUTPUTS_ACTIVITY_KIND,
+  type ModelSelection,
   type OrchestrationLatestTurn,
   type OrchestrationThreadActivity,
   type OrchestrationProposedPlanId,
@@ -13,6 +16,7 @@ import {
   type ThreadId,
   type TurnId,
 } from "@djl/contracts";
+import { Schema } from "effect";
 import {
   decodeSubagentAgentStates,
   extractSubagentIdentityHints,
@@ -79,6 +83,7 @@ export interface WorkLogEntry {
   automation?: WorkLogAutomation;
   siteReady?: WorkLogSiteReady;
   accountSwitch?: WorkLogAccountSwitch;
+  providerGoal?: WorkLogProviderGoal;
   // Source activity kind, kept so the timeline can pick a kind-specific icon
   // (e.g. user-input.requested -> question glyph) instead of the generic
   // tone fallback. Same rationale as `toolName` below.
@@ -94,6 +99,29 @@ export interface WorkLogAccountSwitch {
   toName: string;
   toEmail: string | null;
   resetsAt: string | null;
+}
+
+/** What the provider's own `/goal` reported (Codex, Claude Code). */
+export interface WorkLogProviderGoal {
+  provider: string;
+  status: string;
+  objective: string | null;
+  iterations: number | null;
+  lastReason: string | null;
+  tokensUsed: number | null;
+  tokenBudget: number | null;
+  timeUsedSeconds: number | null;
+  /** A read of the goal (`/goal`, or a resumed chat), not a change. */
+  snapshot: boolean;
+}
+
+/** An active goal's "not met yet" check, as opposed to a change of status. */
+export function isProviderGoalProgress(goal: WorkLogProviderGoal): boolean {
+  return (
+    goal.status === "active" &&
+    !goal.snapshot &&
+    (goal.iterations !== null || goal.lastReason !== null)
+  );
 }
 
 export interface WorkLogAutomation {
@@ -218,7 +246,42 @@ export type TimelineEntry =
       kind: "work";
       createdAt: string;
       entry: WorkLogEntry;
+    }
+  | {
+      id: string;
+      kind: "provider-handoff";
+      createdAt: string;
+      handoff: ProviderHandoffMarker;
     };
+
+/** Where a thread moved to another provider in place (a `provider.handoff` activity). */
+export interface ProviderHandoffMarker {
+  id: string;
+  createdAt: string;
+  from: ModelSelection;
+  to: ModelSelection;
+  messageId: string;
+}
+
+const isProviderHandoffPayload = Schema.is(ProviderHandoffActivityPayload);
+
+export function deriveProviderHandoffMarkers(
+  activities: ReadonlyArray<OrchestrationThreadActivity>,
+): ProviderHandoffMarker[] {
+  return activities.flatMap((activity) =>
+    activity.kind === PROVIDER_HANDOFF_ACTIVITY_KIND && isProviderHandoffPayload(activity.payload)
+      ? [
+          {
+            id: activity.id,
+            createdAt: activity.createdAt,
+            from: activity.payload.from,
+            to: activity.payload.to,
+            messageId: activity.payload.messageId,
+          },
+        ]
+      : [],
+  );
+}
 
 const orderedActivitiesCache = new WeakMap<
   ReadonlyArray<OrchestrationThreadActivity>,
@@ -839,6 +902,8 @@ export function deriveWorkLogEntries(
     .filter((activity) => activity.summary !== "Checkpoint captured")
     // Server-side Studio output attribution is environment-panel data, not transcript work.
     .filter((activity) => activity.kind !== STUDIO_OUTPUTS_ACTIVITY_KIND)
+    // Provider switches render as their own timeline divider, not as work.
+    .filter((activity) => activity.kind !== PROVIDER_HANDOFF_ACTIVITY_KIND)
     .filter((activity) => !isPlanBoundaryToolActivity(activity))
     .filter((activity) => !isUninformativeCommandStartActivity(activity))
     .map(toDerivedWorkLogEntry);
@@ -872,7 +937,11 @@ function shouldKeepActivityForWorkLog(
 
   // Created-automation milestones are thread-scoped and carry no provider turn id;
   // keep them so the transcript card survives once the thread has turn-stamped messages.
-  if (activity.kind === "automation.created" || activity.kind === "account.switched") {
+  if (
+    activity.kind === "automation.created" ||
+    activity.kind === "account.switched" ||
+    activity.kind === "provider.goal"
+  ) {
     return true;
   }
   // The Website tool's Publish card has no turn id either (it comes from a tool server).
@@ -1048,6 +1117,23 @@ function toDerivedWorkLogEntry(activity: OrchestrationThreadActivity): DerivedWo
       resetsAt: typeof payload.resetsAt === "string" ? payload.resetsAt : null,
     };
   }
+  if (activity.kind === "provider.goal" && payload) {
+    const text = (value: unknown) =>
+      typeof value === "string" && value.trim() ? value.trim() : null;
+    const count = (value: unknown) =>
+      typeof value === "number" && Number.isFinite(value) ? value : null;
+    entry.providerGoal = {
+      provider: typeof payload.provider === "string" ? payload.provider : "",
+      status: typeof payload.status === "string" ? payload.status : "",
+      objective: text(payload.objective),
+      iterations: count(payload.iterations),
+      lastReason: text(payload.lastReason),
+      tokensUsed: count(payload.tokensUsed),
+      tokenBudget: count(payload.tokenBudget),
+      timeUsedSeconds: count(payload.timeUsedSeconds),
+      snapshot: payload.snapshot === true,
+    };
+  }
   if (activity.kind === "automation.created") {
     const automation = extractWorkLogAutomation(payload);
     if (automation) {
@@ -1210,6 +1296,17 @@ function collapseDerivedWorkLogEntries(
   const stableToolIndexByKey = new Map<string, number>();
   for (const entry of entries) {
     const previous = collapsed.at(-1);
+    // Repeated "not met yet" checks of one goal show as the latest one.
+    if (
+      previous?.providerGoal &&
+      entry.providerGoal &&
+      isProviderGoalProgress(previous.providerGoal) &&
+      isProviderGoalProgress(entry.providerGoal) &&
+      previous.providerGoal.objective === entry.providerGoal.objective
+    ) {
+      collapsed[collapsed.length - 1] = entry;
+      continue;
+    }
     if (previous && shouldCollapseRuntimeWarningEntries(previous, entry)) {
       collapsed[collapsed.length - 1] = mergeRuntimeWarningEntries(previous, entry);
       continue;
@@ -2255,6 +2352,7 @@ export function deriveTimelineEntries(
   messages: ChatMessage[],
   proposedPlans: ProposedPlan[],
   workEntries: WorkLogEntry[],
+  providerHandoffs: ReadonlyArray<ProviderHandoffMarker> = [],
 ): TimelineEntry[] {
   const proposedPlanTurnIds = new Set(
     proposedPlans.flatMap((proposedPlan) => (proposedPlan.turnId ? [proposedPlan.turnId] : [])),
@@ -2294,13 +2392,25 @@ export function deriveTimelineEntries(
     entry,
   }));
 
-  return mergeTimelineEntries(
+  const handoffRows: TimelineEntry[] = providerHandoffs.map((handoff) => ({
+    id: handoff.id,
+    kind: "provider-handoff",
+    createdAt: handoff.createdAt,
+    handoff,
+  }));
+
+  const merged = mergeTimelineEntries(
     mergeTimelineEntries(
       sortedTimelineEntries(messageRows),
       sortedTimelineEntries(proposedPlanRows),
     ),
     sortedTimelineEntries(workRows),
   );
+  // A divider shares its timestamp with the message that performed the switch; the left side
+  // of a merge wins ties, so it lands just above that message.
+  return handoffRows.length === 0
+    ? merged
+    : mergeTimelineEntries(sortedTimelineEntries(handoffRows), merged);
 }
 
 export function inferCheckpointTurnCountByTurnId(

@@ -1,4 +1,5 @@
 import { StartupStorage, createStartupDraft } from "./storage";
+import { markStartup } from "./timeline";
 import type {
   StartupDraft,
   StartupModel,
@@ -214,9 +215,11 @@ export class StartupSession {
   finishPreview(): void {
     if (!this.previewActive) return;
     this.previewActive = false;
+    markStartup("reveal-requested");
     const root = globalThis.document?.getElementById("root");
     const activate = () => {
       if (root) root.inert = false;
+      markStartup("interactive");
     };
     if (this.shell?.reveal) this.shell.reveal(activate);
     else {

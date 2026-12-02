@@ -12,6 +12,23 @@ import { APP_DISPLAY_NAME } from "./branding";
 import { isElectron } from "./env";
 import { initializeRendererI18n } from "./i18n";
 import { prewarmThreadRoute } from "./startup/prewarmThreadRoute";
+import { markStartup } from "./startup/timeline";
+import { useStore } from "./store";
+import { addWsTransportStateListener } from "./wsTransportEvents";
+
+// The application graph has been fetched and evaluated by the time this line runs.
+markStartup("app-loaded");
+addWsTransportStateListener(
+  (state) => {
+    if (state === "open") markStartup("ws-open");
+  },
+  { replayCurrent: true },
+);
+const stopWatchingHydration = useStore.subscribe((state) => {
+  if (!state.threadsHydrated) return;
+  markStartup("snapshot-applied");
+  stopWatchingHydration();
+});
 
 const router = getRouter(appHistory);
 

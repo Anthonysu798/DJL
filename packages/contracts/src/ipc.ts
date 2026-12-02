@@ -356,6 +356,14 @@ import type {
   AiDetectorRemoveModelInput,
   AiDetectorState,
 } from "./aiDetector";
+import type {
+  DictationEvent,
+  DictationInstallInput,
+  DictationRemoveModelInput,
+  DictationStatus,
+  DictationTranscribeInput,
+  DictationTranscribeResult,
+} from "./dictation";
 
 export interface ContextMenuItem<T extends string = string> {
   id: T;
@@ -692,6 +700,8 @@ export interface DesktopBridge {
     onState: (listener: (state: DesktopAppSnapState) => void) => () => void;
   };
   notifyReady?: () => void;
+  /** Reports a startup stage for the desktop startup timeline. */
+  markStartup?: (name: string) => void;
   getWsUrl: () => string | null;
   /** Opaque backend-profile identity for small local startup drafts and snapshots. */
   getStartupScope?: () => string;
@@ -799,11 +809,6 @@ export interface DesktopBridge {
   storageMigration: {
     readSnapshot: () => DjlStorageSnapshot | null;
     acknowledgeSnapshot: () => Promise<void>;
-  };
-  server?: {
-    transcribeVoice: (
-      input: ServerVoiceTranscriptionInput,
-    ) => Promise<ServerVoiceTranscriptionResult>;
   };
   computer?:
     | {
@@ -930,6 +935,14 @@ export interface NativeApi {
     save: (input: ProjectMemorySaveInput) => Promise<ProjectMemoryItem>;
     rename: (input: ProjectMemoryRenameInput) => Promise<ProjectMemoryItem>;
     delete: (input: ProjectMemoryDeleteInput) => Promise<void>;
+  };
+  dictation: {
+    getStatus: () => Promise<DictationStatus>;
+    transcribe: (input: DictationTranscribeInput) => Promise<DictationTranscribeResult>;
+    install: (input: DictationInstallInput) => Promise<DictationStatus>;
+    cancelInstall: (input: DictationInstallInput) => Promise<DictationStatus>;
+    removeModel: (input: DictationRemoveModelInput) => Promise<DictationStatus>;
+    onEvent: (callback: (event: DictationEvent) => void) => () => void;
   };
   aiDetector: {
     getState: () => Promise<AiDetectorState>;

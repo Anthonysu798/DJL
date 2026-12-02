@@ -2,6 +2,7 @@ import { getStartupCopy } from "./copy";
 import { mountStartupParticles } from "./particles";
 import { mountStartupBackground } from "./background";
 import { remainingSplashDuration } from "./timing";
+import { markStartup } from "./timeline";
 import type { StartupDraft, StartupShellHandle, StartupShellOptions, StartupStatus } from "./types";
 import "./shell.css";
 
@@ -124,6 +125,7 @@ export function mountStartupShell(options: StartupShellOptions): StartupShellHan
     background.destroy();
     unsubscribe?.();
     root.remove();
+    if (revealRequested) markStartup("splash-removed");
   }
   render();
   document.body.append(root);

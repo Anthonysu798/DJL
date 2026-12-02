@@ -45,6 +45,7 @@ import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
 
 import { NetService } from "@djl/shared/Net";
 import { prepareWindowsSafeProcess } from "@djl/shared/windowsProcess";
+import { guardAgainstOrphan } from "../orphanGuard.ts";
 import { isWindowsShellCommandMissingResult } from "../shell-command-detection.ts";
 
 const DEFAULT_OPENCODE_SERVER_TIMEOUT_MS = 20_000;
@@ -1140,6 +1141,10 @@ const makeOpenCodeRuntime = Effect.gen(function* () {
               }),
           ),
         );
+      // The finalizer below never runs if this process is killed outright or crashes. Finalizers
+      // run last-added first, so the guard is disarmed after the kill.
+      const disarmOrphanGuard = guardAgainstOrphan(Number(child.pid));
+      yield* Scope.addFinalizer(runtimeScope, Effect.sync(disarmOrphanGuard));
       yield* Scope.addFinalizer(
         runtimeScope,
         child.kill({ killSignal: "SIGKILL", forceKillAfter: "1500 millis" }).pipe(Effect.ignore),

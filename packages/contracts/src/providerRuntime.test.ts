@@ -6,6 +6,37 @@ import { ProviderRuntimeEvent } from "./providerRuntime";
 const decodeRuntimeEvent = Schema.decodeUnknownSync(ProviderRuntimeEvent);
 
 describe("ProviderRuntimeEvent", () => {
+  it("decodes thread.goal.updated outside a turn", () => {
+    const parsed = decodeRuntimeEvent({
+      type: "thread.goal.updated",
+      eventId: "event-goal",
+      provider: "codex",
+      createdAt: "2026-12-01T00:00:00.000Z",
+      threadId: "thread-1",
+      payload: {
+        status: "budgetLimited",
+        objective: "Ship the release",
+        tokensUsed: 120,
+        tokenBudget: null,
+        timeUsedSeconds: 30,
+      },
+    });
+    expect(parsed.type).toBe("thread.goal.updated");
+    if (parsed.type !== "thread.goal.updated") throw new Error("expected thread.goal.updated");
+    expect(parsed.payload.status).toBe("budgetLimited");
+    expect(parsed.payload.tokenBudget).toBeNull();
+    expect(() =>
+      decodeRuntimeEvent({
+        type: "thread.goal.updated",
+        eventId: "event-goal-2",
+        provider: "codex",
+        createdAt: "2026-12-01T00:00:00.000Z",
+        threadId: "thread-1",
+        payload: { status: "done" },
+      }),
+    ).toThrow();
+  });
+
   it("decodes turn.tasks.updated for task-list rendering", () => {
     const parsed = decodeRuntimeEvent({
       type: "turn.tasks.updated",

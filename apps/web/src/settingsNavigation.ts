@@ -17,6 +17,7 @@ export const SETTINGS_SECTION_IDS = [
   "accounts",
   "ai-accounts",
   "local-models",
+  "dictation",
   "servers",
   "plugins",
   "skills",
@@ -184,6 +185,14 @@ export const SETTINGS_NAV_ITEMS: readonly SettingsNavItem[] = [
     icon: "chip",
     eyebrowKey: "navigation.items.localModels.eyebrow",
     desktopOnly: true,
+  },
+  {
+    id: "dictation",
+    group: "djl",
+    labelKey: "navigation.items.dictation.label",
+    descriptionKey: "navigation.items.dictation.description",
+    icon: "microphone",
+    eyebrowKey: "navigation.items.dictation.eyebrow",
   },
   {
     id: "servers",

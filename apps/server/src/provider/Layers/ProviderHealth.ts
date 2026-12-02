@@ -55,6 +55,7 @@ import {
   parseCodexCliVersion,
 } from "../codexCliVersion";
 import { ServerConfig } from "../../config";
+import { ServerRuntimeStartup } from "../../serverRuntimeStartup";
 import { ServerSettingsService } from "../../serverSettings";
 import { isWindowsShellCommandMissingResult } from "../../shell-command-detection";
 import {
@@ -2735,8 +2736,18 @@ export const ProviderHealthLive = Layer.effect(
 
     // A fresh installed CLI has no cached readiness. Start the single-flight
     // probe without blocking boot, so the first composer does not mistake it
-    // for a missing local model and launch local-model setup.
-    yield* ensureRefreshFiber;
+    // for a missing local model and launch local-model setup. Spawning every
+    // CLI holds the main thread for about 100 ms, so wait until the server is serving.
+    const runtimeStartup = yield* Effect.serviceOption(ServerRuntimeStartup);
+    if (Option.isSome(runtimeStartup)) {
+      yield* runtimeStartup.value.awaitCommandReady.pipe(
+        Effect.ignore,
+        Effect.andThen(ensureRefreshFiber),
+        Effect.forkIn(refreshScope),
+      );
+    } else {
+      yield* ensureRefreshFiber;
+    }
 
     return {
       // Reads consume the latest stable

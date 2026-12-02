@@ -97,7 +97,6 @@
     },
     "commandMenu": {
       "browseFolders": "Explorar carpetas",
-      "continueTask": "Continúa esta tarea desde donde la dejó el agente anterior.",
       "continueWithContext": "Continuar con el contexto",
       "files": "Archivos",
       "fork": {
@@ -123,9 +122,6 @@
         "subagents": "Subagentes",
         "suggestedSkills": "Para {{provider}}"
       },
-      "handoffReady": "Agente listo",
-      "handoffReadyDescription": "Se conservaron la conversación, las notas y el borrador. Envía tu siguiente instrucción para continuar.",
-      "handoffWait": "Termina el turno actual antes de transferir",
       "loadingCommands": "Cargando comandos...",
       "loadingSkills": "Cargando habilidades...",
       "mcpServerDescription": "Servidor MCP de {{plugin}}",
@@ -582,7 +578,7 @@
     },
     "handoff": {
       "actionCreate": "Crear hilo de mano",
-      "actionExisting": "Mano fuera del hilo"
+      "actionExisting": "Continuar con otro agente"
     },
     "header": {
       "changeThread": "Cambiar hilo",
@@ -594,7 +590,7 @@
       "expandChat": "Ampliar este chat",
       "gitRepositoryRequired": "Repositorio Git requerido",
       "handoff": "Transferir",
-      "handoffTo": "Transferir a {{provider}}",
+      "handoffTo": "Continuar con {{provider}}",
       "history": "Historial de chats",
       "new": "Nuevo",
       "newChat": "Nuevo chat",
@@ -1560,14 +1556,15 @@
       "microphoneBlocked": "DJL no tiene permiso para usar el micrófono. Actívalo para DJL en la configuración de privacidad del sistema, en Micrófono, y vuelve a intentarlo.",
       "microphoneBlockedTitle": "El acceso al micrófono está desactivado",
       "noAudio": "No se capturó ningún audio.",
+      "openDictationSettings": "Abrir configuración de dictado",
       "openMicrophoneSettings": "Abrir configuración",
       "record": "Nota de voz grabada",
       "refreshStatus": "Actualizar estado",
       "send": "Enviar nota de voz",
       "sessionRejected": "La transcripción de voz utiliza su sesión ChatGPT en Codex. Esa sesión fue rechazada, así que inicie sesión nuevamente allí y vuelva a intentarlo.",
-      "sessionRequired": "Las notas de voz requieren una sesión de Codex autenticada por ChatGPT.",
+      "setupRequired": "Elige cómo DJL convierte tu voz en texto: tu inicio de sesión de Codex (ChatGPT), el reconocimiento de voz de Apple en el dispositivo o un modelo Whisper en esta computadora.",
+      "setupRequiredTitle": "Configura el dictado",
       "signInAgain": "Inicia sesión en ChatGPT nuevamente",
-      "signInRequired": "Inicie sesión en ChatGPT en Codex antes de usar notas de voz.",
       "startFailed": "No se pudo iniciar la grabación",
       "stop": "Detener nota de voz ({{duration}})",
       "transcribing": "Transcribiendo la nota de voz",
@@ -1919,6 +1916,30 @@
       "switched": "Se cambió a {{to}}: {{from}} alcanzó su límite de uso.",
       "resets": "Se restablece a las {{time}}.",
       "mainAccount": "cuenta principal"
+    },
+    "providerGoal": {
+      "set": "Objetivo definido",
+      "stillActive": "El objetivo sigue activo",
+      "notMet": "Objetivo aún no cumplido",
+      "notMetCount_one": "Objetivo aún no cumplido (revisión {{count}})",
+      "notMetCount_other": "Objetivo aún no cumplido (revisión {{count}})",
+      "paused": "Objetivo en pausa",
+      "blocked": "Objetivo bloqueado",
+      "usageLimited": "El objetivo se detuvo al llegar al límite de uso",
+      "budgetLimited": "El objetivo alcanzó su presupuesto de tokens",
+      "complete": "Objetivo cumplido",
+      "cleared": "Objetivo borrado",
+      "ended": "El objetivo terminó al cerrarse la sesión",
+      "usage": "{{tokens}} tokens usados en {{time}}"
+    },
+    "providerHandoff": {
+      "divider": "Traspaso de contexto",
+      "ariaLabel": "Traspaso de contexto de {{from}} a {{to}}",
+      "pending": "Tu próximo mensaje traspasa la conversación",
+      "keep": "Mantener {{provider}}",
+      "busy": "Termina el turno actual antes de cambiar de agente",
+      "tooLong": "Acorta este mensaje para que el siguiente agente tenga espacio para la conversación anterior",
+      "currentTab": "{{provider}} (este chat)"
     }
   },
   "common": {
@@ -2762,6 +2783,11 @@
           "eyebrow": "Escritorio",
           "label": "Uso del equipo"
         },
+        "dictation": {
+          "description": "Convierte notas de voz en texto con Codex, el reconocimiento de voz de Apple en el dispositivo o un modelo Whisper.",
+          "eyebrow": "Voz",
+          "label": "Dictado"
+        },
         "general": {
           "description": "Modo de hilos y organización de la barra lateral.",
           "eyebrow": "Valores predeterminados",
@@ -3526,6 +3552,24 @@
             "title": "Confirmación de cierre de terminal"
           }
         },
+        "dictation": {
+          "engine": {
+            "keywords": "voz micrófono transcripción codex apple whisper",
+            "title": "Motor de dictado"
+          },
+          "language": {
+            "keywords": "voz idioma transcripción",
+            "title": "Idioma del dictado"
+          },
+          "test": {
+            "keywords": "voz micrófono prueba grabar",
+            "title": "Probar micrófono"
+          },
+          "whisper-models": {
+            "keywords": "whisper local sin conexión voz modelo descargar",
+            "title": "Modelos Whisper"
+          }
+        },
         "general": {
           "chats-section": {
             "keywords": "chats independientes barra lateral sección",
@@ -4084,7 +4128,110 @@
     "computerControl": "Control del ordenador",
     "permissionGranted": "Permiso concedido",
     "nav_advanced": "Avanzado",
-    "stock": "Original"
+    "stock": "Original",
+    "dictation": {
+      "actionFailed": "Algo salió mal. Inténtalo de nuevo.",
+      "cancel": "Cancelar",
+      "downloading": "Descargando…",
+      "engine": {
+        "current": "Usando {{engine}}",
+        "description": "El motor que convierte tus notas de voz en texto. Automático usa Codex si iniciaste sesión con ChatGPT, luego el reconocimiento de voz de Apple en el dispositivo y luego un modelo Whisper descargado.",
+        "notReady": "Todavía no hay ningún motor listo; configura uno abajo.",
+        "title": "Motor de dictado"
+      },
+      "engines": {
+        "apple": {
+          "download": "Descargar",
+          "label": "Apple en el dispositivo",
+          "state": {
+            "installing": "Descargando el modelo de voz para {{locale}}…",
+            "localeUnsupported": "La voz de Apple no admite {{locale}}. Elige otro idioma.",
+            "needsAssets": "Descarga una vez el modelo de voz para {{locale}} (descarga de Apple).",
+            "permissionNeeded": "Permite el reconocimiento de voz para DJL en Configuración del Sistema › Privacidad y seguridad.",
+            "ready": "Reconocimiento de voz privado en esta Mac. Nada sale de tu computadora.",
+            "unavailable": "La voz de Apple no responde.",
+            "unsupported": "No disponible en esta computadora."
+          }
+        },
+        "auto": {
+          "label": "Automático"
+        },
+        "codex": {
+          "label": "Codex (con ChatGPT)",
+          "openAccounts": "Cuentas de IA",
+          "state": {
+            "apiKeyOnly": "Codex inició sesión con una clave de API, que no puede transcribir voz. Inicia sesión con ChatGPT.",
+            "ready": "Usa tu inicio de sesión de ChatGPT en Codex. El audio se envía a OpenAI.",
+            "signedOut": "Inicia sesión en Codex con ChatGPT para usarlo.",
+            "unavailable": "Codex no está instalado o no responde."
+          }
+        },
+        "title": "Motores",
+        "whisper": {
+          "label": "Whisper (en este equipo)",
+          "state": {
+            "noModel": "Descarga un modelo abajo para usar Whisper.",
+            "ready": "Funciona en esta computadora, sin conexión.",
+            "runtimeDownload": "Descarga un modelo abajo; el motor de voz ({{size}}) se descarga con él.",
+            "runtimeMissing": "Descarga un modelo abajo; el motor de voz se descarga con él.",
+            "runtimeUnavailable": "El motor de voz Whisper todavía no está disponible para esta computadora.",
+            "unsupported": "No disponible en esta computadora."
+          }
+        }
+      },
+      "language": {
+        "description": "Automático deja que el motor decida. Elige un idioma si tus notas se entienden mal a menudo.",
+        "options": {
+          "auto": "Automático",
+          "en-US": "Inglés (EE. UU.)",
+          "es-MX": "Español",
+          "fr-FR": "Francés",
+          "ja-JP": "Japonés",
+          "ko-KR": "Coreano",
+          "zh-CN": "Chino (simplificado)",
+          "zh-TW": "Chino (tradicional)"
+        },
+        "title": "Idioma hablado"
+      },
+      "loadFailed": "No se pudo cargar el estado del dictado.",
+      "loading": "Cargando dictado…",
+      "models": {
+        "delete": "Eliminar",
+        "download": "Descargar",
+        "inUse": "En uso",
+        "names": {
+          "base": "Base",
+          "large-v3-turbo": "Large v3 Turbo",
+          "large-v3-turbo-q5_0": "Large v3 Turbo (compacto)",
+          "small": "Small",
+          "tiny": "Tiny"
+        },
+        "notes": {
+          "base": "rápido y suficientemente preciso para la mayoría de las notas",
+          "large-v3-turbo": "el más preciso, la descarga más grande",
+          "large-v3-turbo-q5_0": "muy preciso, necesita una computadora rápida",
+          "small": "más preciso, más lento",
+          "tiny": "el más rápido, menos preciso"
+        },
+        "recommended": "Recomendado",
+        "retry": "Reintentar",
+        "runtimeDownloading": "Descargando el motor de voz… {{percent}} %",
+        "title": "Modelos Whisper",
+        "use": "Usar"
+      },
+      "ready": "Listo",
+      "test": {
+        "description": "Graba 4 segundos y los transcribe con el motor actual.",
+        "heard": "Se escuchó “{{text}}” ({{engine}})",
+        "listening": "Escuchando…",
+        "noAudio": "No se grabó audio.",
+        "start": "Probar",
+        "title": "Probar micrófono",
+        "transcribing": "Transcribiendo…"
+      },
+      "title": "Dictado",
+      "voiceNotes": "Notas de voz"
+    }
   },
   "shell": {
     "error": {
@@ -5043,7 +5190,7 @@
         "copyPath": "Copiar ruta",
         "copyThreadId": "Copiar ID del hilo",
         "deleteCount": "Eliminar ({{count}})",
-        "handoffTo": "Transferencia a {{provider}}",
+        "handoffTo": "Continuar con {{provider}}",
         "markUnread": "Marcar como no leído",
         "markUnreadCount": "Marcar como no leído ({{count}})",
         "openPathInTerminal": "Abrir ruta en la terminal",
