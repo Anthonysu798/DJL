@@ -36,6 +36,7 @@ import {
 } from "./lib/desktop-stage-lockfile.ts";
 import {
   ensureDesktopStageExecutableHelpers,
+  pruneDesktopStageUnusedPaths,
   omitDesktopSigningSecrets,
   resolveDesktopStageInstallArgs,
   verifyDesktopStageNativeDependencies,
@@ -1003,6 +1004,23 @@ const buildDesktopArtifact = Effect.fn("buildDesktopArtifact")(function* (
       platform: options.platform,
       arch: options.arch,
     }),
+  );
+
+  const { removedBytes } = yield* Effect.try({
+    try: () =>
+      pruneDesktopStageUnusedPaths({
+        stageAppDir,
+        platform: options.platform,
+        arch: options.arch,
+      }),
+    catch: (cause) =>
+      new BuildScriptError({
+        message: "Could not remove files the target never loads from the staged app.",
+        cause,
+      }),
+  });
+  yield* Effect.log(
+    `[desktop-artifact] Removed ${Math.round(removedBytes / 1_000_000)} MB the target never loads.`,
   );
 
   yield* Effect.try({

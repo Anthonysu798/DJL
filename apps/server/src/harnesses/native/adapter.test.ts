@@ -696,3 +696,233 @@ describe("fresh native adapter lifecycle", () => {
     );
   });
 });
+
+describe("provider /goal on the native adapter", () => {
+  const collect = (adapter: { streamEvents: Stream.Stream<ProviderRuntimeEvent> }) =>
+    Effect.gen(function* () {
+      const events: ProviderRuntimeEvent[] = [];
+      yield* Stream.runForEach(adapter.streamEvents, (event) =>
+        Effect.sync(() => {
+          events.push(event);
+        }),
+      ).pipe(Effect.forkChild);
+      return events;
+    });
+
+  it("shows turns the CLI starts itself, keeps the session, and starts a queued one after DJL's turn", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          let sink!: NativeSink;
+          let release!: () => void;
+          const adapter = yield* makeNativeAdapter("codex", async (_input, nativeSink) => {
+            sink = nativeSink;
+            return {
+              id: "goal-session",
+              send: () =>
+                new Promise<void>((resolve) => {
+                  release = resolve;
+                }),
+              interrupt: async () => {},
+              close: () => {},
+              models: async () => ({ models: [] }),
+            };
+          });
+          const events = yield* collect(adapter);
+          yield* adapter.startSession(start);
+          const own = yield* adapter.sendTurn({ threadId, input: "/goal ship it" });
+          // Codex starts its continuation before DJL's turn has finished settling.
+          release();
+          sink.providerTurnStarted!();
+          yield* Effect.promise(tick);
+          const continuation = (yield* adapter.listSessions())[0]?.activeTurnId;
+          expect(continuation).toBeDefined();
+          expect(continuation).not.toBe(own.turnId);
+          sink.emit({
+            type: "content.delta",
+            itemId: "a",
+            payload: { streamKind: "assistant_text", delta: "more" },
+          });
+          let approved: unknown;
+          void sink.request("command_execution_approval", { command: "ls" }).then((answer) => {
+            approved = answer;
+          });
+          yield* Effect.promise(tick);
+          const opened = events.find((event) => event.type === "request.opened");
+          expect(opened?.turnId).toBe(continuation);
+          yield* adapter.respondToRequest(
+            threadId,
+            ApprovalRequestId.makeUnsafe(String(opened?.requestId)),
+            "accept",
+          );
+          yield* Effect.promise(tick);
+          expect(approved).toBe("accept");
+          sink.providerTurnCompleted!("failed", "usage limit");
+          yield* Effect.promise(tick);
+          const session = (yield* adapter.listSessions())[0];
+          expect(session?.activeTurnId).toBeUndefined();
+          expect(session?.status).toBe("error");
+          expect(yield* adapter.hasSession(threadId)).toBe(true);
+          expect(events.filter((event) => event.type === "turn.started")).toHaveLength(2);
+          expect(
+            events
+              .filter((event) => event.type === "turn.completed")
+              .map((event) => [event.turnId, (event.payload as { state: string }).state]),
+          ).toEqual([
+            [own.turnId, "completed"],
+            [continuation, "failed"],
+          ]);
+          expect(events.some((event) => event.type === "session.exited")).toBe(false);
+        }),
+      ),
+    );
+  });
+
+  it("runs /goal beside a running turn, steers a message into the CLI's own turn, and says a stopped goal ended", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          let sink!: NativeSink;
+          const commands: unknown[] = [];
+          const steered: unknown[] = [];
+          const adapter = yield* makeNativeAdapter("codex", async (_input, nativeSink) => {
+            sink = nativeSink;
+            return {
+              id: "goal-session",
+              send: () => new Promise<void>(() => {}),
+              steer: async (input) => {
+                steered.push(input.input);
+              },
+              command: async (command) => {
+                commands.push(command);
+              },
+              interrupt: async () => {},
+              close: () => {},
+              models: async () => ({ models: [] }),
+            };
+          });
+          expect(adapter.capabilities.nativeTurnCommands).toEqual(["goal"]);
+          const events = yield* collect(adapter);
+          yield* adapter.startSession(start);
+          sink.emitThreadEvent!({
+            type: "thread.goal.updated",
+            payload: { status: "active", objective: "ship it" },
+          });
+          sink.providerTurnStarted!();
+          const running = (yield* adapter.listSessions())[0]!.activeTurnId!;
+          const paused = yield* adapter.sendTurn({
+            threadId,
+            input: "/goal pause",
+            nativeCommand: { name: "goal", args: "pause" },
+          });
+          expect(paused.turnId).toBe(running);
+          expect(commands).toEqual([{ name: "goal", args: "pause" }]);
+          const steer = yield* adapter.sendTurn({ threadId, input: "also check the docs" });
+          expect(steer.turnId).toBe(running);
+          expect(steered).toEqual(["also check the docs"]);
+          yield* adapter.stopSession(threadId);
+          yield* Effect.promise(tick);
+          const goals = events.filter((event) => event.type === "thread.goal.updated");
+          expect(goals.map((event) => (event.payload as { status: string }).status)).toEqual([
+            "active",
+            "ended",
+          ]);
+          expect(goals[1]?.payload).toMatchObject({ objective: "ship it" });
+        }),
+      ),
+    );
+  });
+
+  it("offers only /goal from the CLI's commands, caches it per folder, and answers for a live chat", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          let started = 0;
+          const adapter = yield* makeNativeAdapter("claudeAgent", async () => {
+            started += 1;
+            return {
+              id: `commands-${started}`,
+              send: () => new Promise<void>(() => {}),
+              interrupt: async () => {},
+              close: () => {},
+              models: async () => ({ models: [] }),
+              commands: async () => [
+                { name: "goal", description: "Set a goal" },
+                { name: "review", description: "Review" },
+              ],
+            };
+          });
+          expect(
+            (yield* adapter.getComposerCapabilities!()).supportsNativeSlashCommandDiscovery,
+          ).toBe(true);
+          const first = yield* adapter.listCommands!({ provider: "claudeAgent", cwd: "/tmp" });
+          expect(first).toEqual({
+            commands: [{ name: "goal", description: "Set a goal" }],
+            source: "claudeAgent.native",
+            cached: false,
+          });
+          expect(
+            (yield* adapter.listCommands!({ provider: "claudeAgent", cwd: "/tmp" })).cached,
+          ).toBe(true);
+          expect(started).toBe(1);
+          yield* adapter.listCommands!({ provider: "claudeAgent", cwd: "/tmp", forceReload: true });
+          expect(started).toBe(2);
+          yield* adapter.startSession(start);
+          const live = yield* adapter.listCommands!({
+            provider: "claudeAgent",
+            cwd: "/tmp",
+            threadId,
+          });
+          expect(live.cached).toBe(false);
+          expect(started).toBe(3);
+          const none = yield* makeNativeAdapter("gemini", resumeFactory);
+          expect((yield* none.listCommands!({ provider: "gemini", cwd: "/tmp" })).commands).toEqual(
+            [],
+          );
+          expect(none.capabilities.supportsNativeSlashCommandDiscovery).toBe(false);
+          expect(
+            (yield* Effect.exit(
+              none.sendTurn({
+                threadId,
+                input: "/goal x",
+                nativeCommand: { name: "goal", args: "x" },
+              }),
+            ))._tag,
+          ).toBe("Failure");
+        }),
+      ),
+    );
+  });
+
+  it("does not let a late result complete a turn that began after it", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          let sink!: NativeSink;
+          const releases: Array<() => void> = [];
+          const adapter = yield* makeNativeAdapter("codex", async (_input, nativeSink) => {
+            sink = nativeSink;
+            return {
+              id: "late-session",
+              send: () =>
+                new Promise<void>((resolve) => {
+                  releases.push(resolve);
+                }),
+              interrupt: async () => {},
+              close: () => {},
+              models: async () => ({ models: [] }),
+            };
+          });
+          yield* adapter.startSession(start);
+          yield* adapter.sendTurn({ threadId, input: "first" });
+          sink.emit({ type: "turn.completed", payload: { state: "interrupted" } });
+          yield* Effect.promise(tick);
+          const second = yield* adapter.sendTurn({ threadId, input: "second" });
+          releases[0]!();
+          yield* Effect.promise(tick);
+          expect((yield* adapter.listSessions())[0]?.activeTurnId).toBe(second.turnId);
+        }),
+      ),
+    );
+  });
+});

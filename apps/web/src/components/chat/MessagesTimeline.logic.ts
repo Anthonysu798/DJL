@@ -10,6 +10,7 @@ import {
   type TimelineEntry,
   type WorkLogEntry,
   formatElapsed,
+  isProviderGoalProgress,
 } from "../../session-logic";
 import { normalizeCompactToolLabel as normalizeCompactToolLabelValue } from "../../lib/toolCallLabel";
 import {
@@ -745,6 +746,7 @@ function collapseSettledTurns(
       Boolean(
         item.entry.siteReady ||
         item.entry.accountSwitch ||
+        (item.entry.providerGoal && !isProviderGoalProgress(item.entry.providerGoal)) ||
         (options.simpleView && isSimpleViewResultEntry(item.entry)),
       );
     const pinned = collapsedItems.flatMap((item) =>
@@ -953,6 +955,7 @@ function workLogEntryContentEqual(a: WorkLogEntry, b: WorkLogEntry): boolean {
     workLogSubagentsEqual(a.subagents, b.subagents) &&
     workLogAutomationsEqual(a.automation, b.automation) &&
     JSON.stringify(a.siteReady) === JSON.stringify(b.siteReady) &&
+    JSON.stringify(a.providerGoal) === JSON.stringify(b.providerGoal) &&
     workLogToolDetailsEqual(a.toolDetails, b.toolDetails)
   );
 }

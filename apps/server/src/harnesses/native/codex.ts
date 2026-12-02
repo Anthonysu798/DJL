@@ -1,8 +1,12 @@
+import { randomUUID } from "node:crypto";
 import type {
   CanonicalItemType,
+  ProviderNativeTurnCommand,
   ProviderSessionStartInput,
   ProviderModelDescriptor,
 } from "@djl/contracts";
+import { ThreadGoalStatus } from "@djl/contracts";
+import { Schema } from "effect";
 import { withDjlThreadId } from "./driverEnv";
 import { bounded, NativeRpc, object, string } from "./protocol";
 import type { NativeDriverFactory } from "./types";
@@ -10,6 +14,11 @@ import { parseModelBackend } from "../../codingPlans/backend";
 import { codexContextUsage } from "./usage";
 import { nativePermissionModes } from "./permissionCapabilities";
 import { execFileSync } from "node:child_process";
+import { CODEX_GOAL_COMMAND, codexGoalPayload, parseCodexGoalArgs } from "./codexGoal";
+
+const isGoalStatus = Schema.is(ThreadGoalStatus);
+// The Codex TUI's own words when there is no goal.
+const NO_GOAL = "No goal is currently set.";
 
 /** Read connector names through the CLI; never inspect its credential store. */
 function codexQaMcpOverrides(binary: string, cwd: string, env: NodeJS.ProcessEnv) {
@@ -231,7 +240,41 @@ export const createCodexDriver: NativeDriverFactory = async (input, sink, workTo
   };
   let rpc = createRpc();
   let id = "";
+  // The Codex turn running now, whoever started it.
   let activeTurn = "";
+  // A turn Codex started on its own (a goal continuing); the chat shows it as its own turn.
+  let providerTurn = "";
+  // A DJL message is starting a turn (turn/start, or a goal Codex then starts by itself).
+  let djlStarting = false;
+  // The last goal status and objective reported, so per-turn token ticks stay quiet.
+  let goalKey = "";
+  let goalActive = false;
+  let goalProbe: Promise<boolean> | undefined;
+  const goalsUnavailable = computerQa || Boolean(workTools?.computer);
+  const reportGoal = (goal: unknown, snapshot = false) => {
+    const payload = codexGoalPayload(goal, snapshot);
+    if (!isGoalStatus(payload.status)) return;
+    const key = `${payload.status}\n${payload.objective ?? ""}`;
+    if (!snapshot && key === goalKey) return;
+    goalKey = key;
+    goalActive = payload.status === "active";
+    (sink.emitThreadEvent ?? sink.emit)({ type: "thread.goal.updated", payload });
+  };
+  const reportCleared = () => {
+    if (goalKey === "cleared") return;
+    goalKey = "cleared";
+    goalActive = false;
+    (sink.emitThreadEvent ?? sink.emit)({
+      type: "thread.goal.updated",
+      payload: { status: "cleared" },
+    });
+  };
+  const notice = (text: string) =>
+    sink.emit({
+      type: "content.delta",
+      itemId: `goal-notice-${randomUUID()}`,
+      payload: { streamKind: "assistant_text", delta: text },
+    });
   const items = new Map<string, Record<string, unknown>>();
   let finish: (() => void) | undefined;
   let fail: ((error: Error) => void) | undefined;
@@ -337,7 +380,16 @@ export const createCodexDriver: NativeDriverFactory = async (input, sink, workTo
         });
       return;
     }
-    if (method === "turn/started") activeTurn = string(object(params.turn).id);
+    if (method === "turn/started") {
+      activeTurn = string(object(params.turn).id);
+      if (djlStarting) djlStarting = false;
+      else {
+        providerTurn = activeTurn;
+        sink.providerTurnStarted?.();
+      }
+    }
+    if (method === "thread/goal/updated") reportGoal(params.goal);
+    if (method === "thread/goal/cleared") reportCleared();
     if (
       method === "item/autoApprovalReview/started" ||
       method === "item/autoApprovalReview/completed"
@@ -369,8 +421,20 @@ export const createCodexDriver: NativeDriverFactory = async (input, sink, workTo
       sink.emit({ type: "account.rate-limits.updated", payload: { rateLimits: params } });
     if (method === "turn/completed") {
       const turn = object(params.turn);
-      if (turn.status === "failed")
-        fail?.(new Error(String(object(turn.error ?? {}).message ?? "Codex turn failed")));
+      const turnId = typeof turn.id === "string" ? turn.id : "";
+      if (turnId && activeTurn === turnId) activeTurn = "";
+      const failure = String(object(turn.error ?? {}).message ?? "Codex turn failed");
+      if (turnId && turnId === providerTurn) {
+        providerTurn = "";
+        sink.providerTurnCompleted?.(
+          turn.status === "failed"
+            ? "failed"
+            : turn.status === "interrupted"
+              ? "interrupted"
+              : "completed",
+          turn.status === "failed" ? failure : undefined,
+        );
+      } else if (turn.status === "failed") fail?.(new Error(failure));
       else {
         if (turn.status === "interrupted")
           sink.emit({ type: "turn.completed", payload: { state: "interrupted" } });
@@ -467,15 +531,121 @@ export const createCodexDriver: NativeDriverFactory = async (input, sink, workTo
         "Codex automatic review is unavailable: the CLI did not activate the requested reviewer and sandbox",
       );
     id = string(object(result.thread).id);
+    // A resumed chat may still have a goal Codex is pursuing; say so once.
+    if (resume && !goalsUnavailable) {
+      const current = await rpc
+        .request("thread/goal/get", { threadId: id })
+        .then((response) => object(response).goal)
+        .catch(() => undefined);
+      if (current && object(current).status === "active") reportGoal(current, true);
+    }
     if (!resume && workTools?.computer) {
       // Codex persists a new empty rollout on this metadata write, allowing
       // the first turn to refresh MCP without creating a replacement thread.
       await rpc.request("thread/name/set", { threadId: id, name: "DJL Computer Use" });
     }
+    /** Runs `/goal` the way the Codex TUI does; resolves false when Codex refused it. */
+    const runGoal = async (command: ProviderNativeTurnCommand) => {
+      if (goalsUnavailable) {
+        notice("/goal is not available in Computer chats.");
+        return false;
+      }
+      if (command.context)
+        await rpc
+          .request("thread/inject_items", {
+            threadId: id,
+            items: [
+              {
+                type: "message",
+                role: "user",
+                content: [{ type: "input_text", text: command.context }],
+              },
+            ],
+          })
+          .catch(() =>
+            sink.emit({
+              type: "runtime.warning",
+              payload: { message: "Codex could not take the earlier conversation before /goal" },
+            }),
+          );
+      const action = parseCodexGoalArgs(command.args);
+      try {
+        switch (action.kind) {
+          case "view": {
+            const goal = object(await rpc.request("thread/goal/get", { threadId: id })).goal;
+            if (goal) reportGoal(goal, true);
+            else notice(NO_GOAL);
+            return true;
+          }
+          case "clear": {
+            const response = object(
+              await rpc.request("thread/goal/clear", { threadId: id, origin: "user" }),
+            );
+            if (response.cleared !== true) notice(NO_GOAL);
+            return true;
+          }
+          case "edit":
+            notice("To change the goal, send /goal followed by the new objective.");
+            return true;
+          case "pause":
+          case "resume":
+            await rpc.request("thread/goal/set", {
+              threadId: id,
+              origin: "user",
+              status: action.kind === "pause" ? "paused" : "active",
+            });
+            return true;
+          case "set":
+            await rpc.request("thread/goal/set", {
+              threadId: id,
+              origin: "user",
+              objective: action.objective,
+              status: "active",
+            });
+            return true;
+        }
+      } catch (error) {
+        sink.emit({
+          type: "runtime.warning",
+          payload: { message: error instanceof Error ? error.message : "Codex refused /goal" },
+        });
+        return false;
+      }
+    };
     return {
       id,
       async send(turn) {
         items.clear();
+        if (turn.nativeCommand) {
+          const action = parseCodexGoalArgs(turn.nativeCommand.args).kind;
+          if (action !== "set" && action !== "resume") {
+            await runGoal(turn.nativeCommand);
+            return;
+          }
+          // Codex starts the goal's first turn by itself; this message's turn is that one.
+          const completed = new Promise<void>((resolve, reject) => {
+            finish = resolve;
+            fail = reject;
+          });
+          djlStarting = true;
+          let timer: ReturnType<typeof setTimeout> | undefined;
+          try {
+            if (!(await runGoal(turn.nativeCommand))) return;
+            // A goal that cannot run (a usage limit) never starts a turn.
+            const unstarted = new Promise<void>((resolve) => {
+              timer = setTimeout(() => {
+                if (djlStarting) resolve();
+              }, 10_000);
+            });
+            await Promise.race([completed, unstarted]);
+          } finally {
+            clearTimeout(timer);
+            finish = undefined;
+            fail = undefined;
+            djlStarting = false;
+          }
+          return;
+        }
         if (workTools?.computer) {
           // Loaded Codex threads retain their MCP connection configuration.
           // Reopen the same persisted thread in a fresh client for this turn's
@@ -521,6 +691,7 @@ export const createCodexDriver: NativeDriverFactory = async (input, sink, workTo
           finish = resolve;
           fail = reject;
         });
+        djlStarting = true;
         // Attach the completion handler before submitting: notifications can precede the response.
         const result = Promise.all([
           bounded(completed, 30 * 60_000),
@@ -550,15 +721,49 @@ export const createCodexDriver: NativeDriverFactory = async (input, sink, workTo
           }),
         ]);
         try {
-          const [, started] = await result;
-          activeTurn = string(object(object(started).turn).id);
+          await result;
         } finally {
+          // Codex may already be running a turn of its own (a goal continuing): keep its id.
           finish = undefined;
           fail = undefined;
-          activeTurn = "";
+          djlStarting = false;
         }
       },
+      async steer(turn) {
+        if (!activeTurn) return false;
+        try {
+          await rpc.request("turn/steer", {
+            threadId: id,
+            expectedTurnId: activeTurn,
+            input: [
+              { type: "text", text: turn.input! },
+              ...(turn.files ?? [])
+                .filter((file) => file.image)
+                .map((file) => ({ type: "localImage", path: file.path })),
+            ],
+          });
+          return true;
+        } catch {
+          return false;
+        }
+      },
+      async command(command) {
+        await runGoal(command);
+      },
+      async commands() {
+        if (goalsUnavailable) return [];
+        goalProbe ??= rpc.request("thread/goal/get", { threadId: id }).then(
+          () => true,
+          () => false,
+        );
+        return (await goalProbe) ? [CODEX_GOAL_COMMAND] : [];
+      },
       async interrupt() {
+        // Stopping a turn leaves Codex's goal active; pause it so Codex does not carry on.
+        if (goalActive)
+          await rpc
+            .request("thread/goal/set", { threadId: id, origin: "user", status: "paused" })
+            .catch(() => undefined);
         if (activeTurn) await rpc.request("turn/interrupt", { threadId: id, turnId: activeTurn });
       },
       close: () => rpc.close(),

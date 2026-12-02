@@ -1919,6 +1919,21 @@
       "resets": "{{time}} にリセットされます。",
       "mainAccount": "メインアカウント"
     },
+    "providerGoal": {
+      "set": "目標を設定しました",
+      "stillActive": "目標は進行中です",
+      "notMet": "目標はまだ達成されていません",
+      "notMetCount_one": "目標はまだ達成されていません（{{count}} 回目の確認）",
+      "notMetCount_other": "目標はまだ達成されていません（{{count}} 回目の確認）",
+      "paused": "目標を一時停止しました",
+      "blocked": "目標が行き詰まっています",
+      "usageLimited": "使用上限に達したため目標を停止しました",
+      "budgetLimited": "目標がトークン予算に達しました",
+      "complete": "目標を達成しました",
+      "cleared": "目標をクリアしました",
+      "ended": "セッションの終了とともに目標も終了しました",
+      "usage": "{{time}} で {{tokens}} トークンを使用"
+    },
     "providerHandoff": {
       "divider": "コンテキストの引き継ぎ",
       "ariaLabel": "{{from}} から {{to}} へのコンテキストの引き継ぎ",
