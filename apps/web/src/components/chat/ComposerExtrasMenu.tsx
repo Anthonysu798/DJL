@@ -65,7 +65,7 @@ export const ComposerExtrasMenu = memo(function ComposerExtrasMenu(props: {
             <Button
               size="icon-sm"
               variant="chrome"
-              className="shrink-0 rounded-md"
+              className="shrink-0 rounded-full bg-[var(--glass-control-fill)] transition-[background-color,color,scale] duration-150 active:scale-[0.96] [:hover,[data-pressed]]:bg-[var(--glass-control-fill-hover)] data-pressed:bg-[var(--glass-control-fill-pressed)]"
               aria-label={t("composer.extras")}
             />
           }

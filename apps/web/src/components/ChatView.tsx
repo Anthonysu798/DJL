@@ -325,6 +325,7 @@ import {
   TemporaryThreadIcon,
   XIcon,
 } from "~/lib/icons";
+import { CentralIcon } from "~/lib/central-icons";
 import { ComposerQueuedHeader } from "./chat/ComposerQueuedHeader";
 import { ComposerLiveChangesHeader } from "./chat/ComposerLiveChangesHeader";
 import { ZeroConfigLocalAiCard } from "./chat/ZeroConfigLocalAiCard";
@@ -11291,11 +11292,7 @@ export default function ChatView({
   // the branch-toolbar row below the input instead of getting clipped; the
   // relocated variant is icon-only since relocation means space is minimal.
   const relocateComposerLeadingControls = composerFooterControlsPlan.relocateLeadingControls;
-  // On the new-chat screen the permission choice sits in the tray under the input instead.
-  const renderComposerLeadingControls = (options: {
-    iconOnly: boolean;
-    withPermissions?: boolean;
-  }) => (
+  const renderComposerLeadingControls = (options: { iconOnly: boolean }) => (
     <>
       <ComposerExtrasMenu
         interactionMode={interactionMode}
@@ -11318,7 +11315,7 @@ export default function ChatView({
       {computerEngineAvailable ? (
         <ComputerChatControlButton control={computerChatControl} iconOnly={options.iconOnly} />
       ) : null}
-      {options.withPermissions !== false && !isVoiceRecording && !isVoiceTranscribing ? (
+      {!isVoiceRecording && !isVoiceTranscribing ? (
         <RuntimeUsageControls
           {...runtimeUsageControlsProps}
           className="shrink-0"
@@ -11369,17 +11366,11 @@ export default function ChatView({
       emptyLandingProjectChip !== null ||
       showEmptyLandingBranchToolbar);
   const emptyLandingControls = showEmptyLandingControls ? (
+    // Header strip of the new-chat tray: where the chat works (project, branch) and how it is
+    // kept (Temporary, Worktree), above the input card. Permissions live in the input footer.
     <div
-      className={cn(
-        // Full-width tray under the composer that reads as UNITED but not fused: it carries extra
-        // top height (pt-6) and is pulled up by that amount (-mt-5 = 20px, just past the
-        // --composer-radius ~19px corner). That hidden top slice sits BEHIND the composer's rounded
-        // bottom corners (z-0), so its tint fills those corner notches and its straight full-width
-        // top edge stays covered by the composer's solid sides — no gap/poke at the sides. The
-        // composer keeps its own rounded shape; the tray keeps its tint + rounded bottom.
-        "chat-composer-shell relative z-0 -mt-5 flex min-h-8 min-w-0 flex-nowrap items-center gap-x-1.5 overflow-hidden !rounded-t-none !rounded-b-[var(--composer-radius)] bg-[color-mix(in_srgb,var(--color-background-elevated-secondary)_76%,var(--color-background-surface)_24%)] px-2 pb-1.5 pt-6 transition-colors duration-150 ease-out motion-reduce:transition-none sm:min-h-7",
-        COMPOSER_COLUMN_FRAME_CLASS_NAME,
-      )}
+      data-composer-header=""
+      className="flex min-h-9 w-full min-w-0 flex-nowrap items-center gap-x-1 overflow-hidden px-1 pb-1 pt-0.5"
     >
       {isEmptyChatLanding ? (
         <span data-onboarding-target="project-mode" className="contents">
@@ -11420,10 +11411,6 @@ export default function ChatView({
       ) : (
         emptyLandingProjectChip
       )}
-      {/* Who approves what the AI does, next to where it works. */}
-      {!isVoiceRecording && !isVoiceTranscribing ? (
-        <RuntimeUsageControls {...runtimeUsageControlsProps} className="shrink-0" />
-      ) : null}
       {/* Reserve the Local/branch slot so project selection fades controls in without resizing. */}
       <div
         aria-hidden={showEmptyLandingBranchToolbar ? undefined : true}
@@ -11439,6 +11426,7 @@ export default function ChatView({
             {...branchToolbarProps}
             className="mx-0 min-w-0 flex-1 !justify-start !px-0 !pb-0 !pt-0"
             showBranchSelector={isGitRepo}
+            showEnvironmentPicker={false}
           />
         ) : null}
       </div>
@@ -11460,6 +11448,30 @@ export default function ChatView({
         >
           <TemporaryThreadIcon className="size-3.5" />
           <span className="sr-only sm:not-sr-only">{t("temporary.label")}</span>
+        </Button>
+      ) : null}
+      {showEmptyLandingBranchToolbar && (isGitRepo || envMode === "worktree") ? (
+        // Local is the default; ticking this is the same as picking "New worktree".
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          role="checkbox"
+          aria-checked={envMode === "worktree"}
+          onClick={() => onEnvModeChange(envMode === "worktree" ? "local" : "worktree")}
+          // A checkbox, not a button: hover only brightens the label, it draws no pill.
+          className="shrink-0 gap-1.5 whitespace-nowrap px-2 text-[length:var(--app-font-size-ui-sm,11px)] font-normal text-[var(--color-text-foreground-secondary)] transition-colors data-pressed:bg-transparent sm:px-2.5 [:hover,[data-pressed]]:bg-transparent [:hover,[data-pressed]]:text-[var(--color-text-foreground)]"
+        >
+          {t("environmentCopy.worktree")}
+          <CentralIcon
+            name={envMode === "worktree" ? "square-check" : "square-placeholder"}
+            className={cn(
+              "size-4",
+              envMode === "worktree"
+                ? "text-[var(--color-text-foreground)]"
+                : "text-[var(--color-text-foreground-tertiary)]",
+            )}
+          />
         </Button>
       ) : null}
     </div>
@@ -11632,6 +11644,8 @@ export default function ChatView({
             </div>
             <div
               data-top-effort={isTopEffort ? "" : undefined}
+              // A tray holds the new-chat header strip above the input card.
+              data-composer-tray={emptyLandingControls ? "" : undefined}
               className={cn(
                 COMPOSER_INPUT_SHELL_CLASS_NAME,
                 composerProviderState.composerFrameClassName ??
@@ -11639,7 +11653,9 @@ export default function ChatView({
                 composerMenuOpen && !isComposerApprovalState && "overflow-visible",
               )}
             >
+              {emptyLandingControls}
               <div
+                data-chat-composer-surface=""
                 className={cn(
                   COMPOSER_INPUT_SURFACE_CLASS_NAME,
                   composerProviderState.composerSurfaceClassName,
@@ -11828,10 +11844,7 @@ export default function ChatView({
                       >
                         {relocateComposerLeadingControls
                           ? null
-                          : renderComposerLeadingControls({
-                              iconOnly: false,
-                              withPermissions: !showEmptyLandingControls,
-                            })}
+                          : renderComposerLeadingControls({ iconOnly: false })}
 
                         {!isVoiceRecording && !isVoiceTranscribing ? (
                           <>
@@ -12106,7 +12119,6 @@ export default function ChatView({
             />
           </div>
         ) : null}
-        {emptyLandingControls}
       </div>
     ) : (
       <div

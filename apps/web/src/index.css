@@ -2712,6 +2712,27 @@ diffs-container {
   -webkit-backdrop-filter: var(--app-composer-backdrop-filter, none);
 }
 
+/* New-chat tray: the header strip (project, branch, Temporary, Worktree) and the input card
+   share one rounded tray. Its radius is the card's plus the 4px padding and 1px border, so
+   the corners stay concentric. */
+.chat-composer-shell[data-composer-tray] {
+  --composer-tray-tone: color-mix(in oklab, var(--foreground) 2%, var(--background));
+  --composer-tray-border: color-mix(in srgb, var(--foreground) 7%, transparent);
+  border-radius: calc(var(--composer-radius) + 0.25rem + 1px);
+  padding: 0.25rem;
+  border: 1px solid var(--composer-tray-border);
+  background: var(--composer-tray-tone);
+}
+.dark .chat-composer-shell[data-composer-tray] {
+  --composer-tray-tone: color-mix(in oklab, var(--foreground) 4%, var(--background));
+}
+/* Dark: the card sits a step above the tray, defined by its hairline rather than a lighter
+   fill; its round controls take a matching softer tint. */
+.dark .chat-composer-shell[data-composer-tray] .chat-composer-surface {
+  background: color-mix(in oklab, var(--foreground) 5%, var(--background));
+  --glass-control-fill: color-mix(in oklab, var(--foreground) 4%, transparent);
+}
+
 /* Recessed track: a hairline border + faint inner shadow read the base as a sunken
    well, so the raised selected thumb appears to protrude out of it (macOS style). */
 .sidebar-segmented-picker {
