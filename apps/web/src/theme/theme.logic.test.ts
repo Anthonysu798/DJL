@@ -21,6 +21,7 @@ import {
   parseThemeShareStringForVariant,
   resolveGlassMode,
   resolveThemePack,
+  resolveThemeVariant,
   setThemeCodeThemeId,
   updateThemePackFromShareString,
 } from "./theme.logic";
@@ -468,6 +469,22 @@ describe("resolveGlassMode", () => {
     ).toBe("blur");
     expect(resolveGlassMode({ ...macTranslucent, override: "frosted" })).toBe("blur");
     expect(resolveGlassMode({ ...macTranslucent, isMac: false, override: null })).toBe("tint");
+  });
+});
+
+describe("default theme mode", () => {
+  it("starts in Light, so a DJL with no saved choice is white even on a dark Mac", () => {
+    expect(DEFAULT_THEME_STATE.mode).toBe("light");
+    const fresh = parseStoredThemeState(null);
+    expect(fresh.mode).toBe("light");
+    expect(resolveThemeVariant(fresh.mode, true)).toBe("light");
+  });
+
+  it("keeps a mode that was already saved", () => {
+    for (const mode of ["system", "dark", "light"] as const) {
+      expect(normalizeThemeState({ mode }).mode).toBe(mode);
+    }
+    expect(resolveThemeVariant("system", true)).toBe("dark");
   });
 });
 

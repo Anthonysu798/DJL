@@ -298,7 +298,8 @@ export const DEFAULT_WINDOW_TRANSLUCENCY_BY_VARIANT: Record<ThemeVariant, Window
 /** Thinnest glass fill: below this the window reads as see-through rather than as glass. */
 export const WINDOW_TRANSLUCENCY_OPACITY_MIN = 15;
 
-// The default theme keeps the Codex seed's colors but starts at contrast 0.
+// The default theme keeps the Codex seed's colors but starts at contrast 0, in Light: a DJL with
+// no saved choice is white even on a Mac set to Dark. Anyone who picked a mode keeps it.
 export const DEFAULT_THEME_STATE: ThemeState = {
   chromeThemes: {
     dark: { ...getCodeThemeSeed("codex", "dark"), contrast: 0 },
@@ -308,7 +309,7 @@ export const DEFAULT_THEME_STATE: ThemeState = {
     dark: "codex",
     light: "codex",
   },
-  mode: "system",
+  mode: "light",
   translucency: DEFAULT_WINDOW_TRANSLUCENCY_BY_VARIANT,
 };
 

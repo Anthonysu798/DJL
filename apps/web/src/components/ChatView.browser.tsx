@@ -5228,6 +5228,50 @@ describe("ChatView timeline estimator parity (full app)", () => {
     }
   });
 
+  it("a profile with no saved theme starts in Light, and resetting the theme returns to Light", async () => {
+    localStorage.setItem(
+      SETTINGS_TOUR_STORAGE_KEY,
+      JSON.stringify({ seenVersion: SETTINGS_TOUR_VERSION }),
+    );
+    const mounted = await mountChatView({
+      viewport: { ...DEFAULT_VIEWPORT, width: 1280, height: 1000 },
+      snapshot: withHomeChatProject(
+        createSnapshotForTargetUser({
+          targetMessageId: MessageId.makeUnsafe("theme-default-fixture"),
+          targetText: "Theme default fixture",
+        }),
+      ),
+      initialEntry: "/settings?section=appearance",
+      configureFixture: (next) => {
+        next.welcome = {
+          ...next.welcome,
+          homeDir: "/Users/tester",
+          chatWorkspaceRoot: "/Users/tester",
+        };
+      },
+    });
+
+    try {
+      const themeGroup = page.getByRole("radiogroup", { name: "Theme preference" });
+      await expect
+        .element(themeGroup.getByRole("radio", { name: "Light" }))
+        .toHaveAttribute("aria-checked", "true");
+      expect(document.documentElement.classList.contains("dark")).toBe(false);
+      const reset = page.getByRole("button", { name: "Reset theme to default" });
+      await expect.element(reset).not.toBeInTheDocument();
+
+      await themeGroup.getByRole("radio", { name: "System" }).click();
+      await expect.element(reset).toBeVisible();
+      await reset.click();
+      await expect
+        .element(themeGroup.getByRole("radio", { name: "Light" }))
+        .toHaveAttribute("aria-checked", "true");
+      await expect.element(reset).not.toBeInTheDocument();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it("permissions control sits in the input footer next to +", async () => {
     seedLocalDraft(PROJECT_ID);
     const mounted = await mountChatView({

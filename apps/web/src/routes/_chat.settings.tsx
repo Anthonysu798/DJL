@@ -102,6 +102,7 @@ import { RouteInsetSurface } from "../components/RouteInsetSurface";
 import { resolveAndPersistPreferredEditor } from "../editorPreferences";
 import { isElectron } from "../env";
 import { useTheme } from "../hooks/useTheme";
+import { DEFAULT_THEME_STATE } from "../theme/theme.logic";
 import { isUiDensity } from "../lib/appDensity";
 
 import { gitRemoveWorktreeMutationOptions } from "../lib/gitReactQuery";
@@ -664,7 +665,7 @@ function SettingsRouteView() {
     settings.piAgentDir !== defaults.piAgentDir;
   const changedSettingLabels = [
     ...(settings.language !== defaults.language ? [t("appearance.language.title")] : []),
-    ...(theme !== "system" ? [t("appearance.theme.title")] : []),
+    ...(theme !== DEFAULT_THEME_STATE.mode ? [t("appearance.theme.title")] : []),
     ...(!isDefaultActiveTheme
       ? [
           t("route.changedSettings.themePack", {
@@ -861,7 +862,7 @@ function SettingsRouteView() {
     );
     if (!confirmed) return;
 
-    setTheme("system");
+    setTheme(DEFAULT_THEME_STATE.mode);
     resetAllThemes();
     resetSettings();
     await changeRendererLocale(defaults.language);
@@ -1655,10 +1656,10 @@ function SettingsRouteView() {
             title={t("appearance.theme.title")}
             description={t("appearance.theme.description")}
             resetAction={
-              theme !== "system" ? (
+              theme !== DEFAULT_THEME_STATE.mode ? (
                 <SettingResetButton
                   label={t("appearance.theme.resetLabel")}
-                  onClick={() => setTheme("system")}
+                  onClick={() => setTheme(DEFAULT_THEME_STATE.mode)}
                 />
               ) : null
             }
