@@ -123,6 +123,93 @@ describe("MessagesTimeline", () => {
     expect(markup).toContain('data-timeline-row-kind="message"');
   }, 10_000);
 
+  it("keeps a goal's status above a folded turn's answer", async () => {
+    const goal = (id: string, createdAt: string, status: string, extra = {}) => ({
+      id,
+      kind: "work" as const,
+      createdAt,
+      entry: {
+        id,
+        createdAt,
+        label: "Goal",
+        tone: "info" as const,
+        activityKind: "provider.goal",
+        providerGoal: {
+          provider: "codex",
+          status,
+          objective: "ship the release",
+          iterations: null,
+          lastReason: null,
+          tokensUsed: 1200,
+          tokenBudget: null,
+          timeUsedSeconds: 90,
+          snapshot: false,
+          ...extra,
+        },
+      },
+    });
+    const markup = renderToStaticMarkup(
+      <MessagesTimeline
+        hasMessages
+        isWorking={false}
+        activeTurnInProgress={false}
+        activeTurnStartedAt={null}
+        timelineEntries={[
+          {
+            id: "entry-user",
+            kind: "message",
+            createdAt: "2026-03-17T19:12:00.000Z",
+            message: {
+              id: MessageId.makeUnsafe("user-goal"),
+              role: "user",
+              text: "/goal ship the release",
+              createdAt: "2026-03-17T19:12:00.000Z",
+              streaming: false,
+            },
+          },
+          goal("goal-check", "2026-03-17T19:12:01.000Z", "active", {
+            iterations: 1,
+            lastReason: "tests still fail",
+          }),
+          goal("goal-limit", "2026-03-17T19:12:02.000Z", "usageLimited"),
+          {
+            id: "entry-answer",
+            kind: "message",
+            createdAt: "2026-03-17T19:12:03.000Z",
+            message: {
+              id: MessageId.makeUnsafe("assistant-goal"),
+              role: "assistant",
+              text: "stopped at the limit",
+              turnId: TurnId.makeUnsafe("turn-goal"),
+              createdAt: "2026-03-17T19:12:03.000Z",
+              completedAt: "2026-03-17T19:12:04.000Z",
+              streaming: false,
+            },
+          },
+        ]}
+        turnDiffSummaryByAssistantMessageId={new Map()}
+        nowIso="2026-03-17T19:12:30.000Z"
+        expandedWorkGroups={{}}
+        onToggleWorkGroup={() => {}}
+        onOpenTurnDiff={() => {}}
+        revertTurnCountByUserMessageId={new Map()}
+        onRevertUserMessage={() => {}}
+        isRevertingCheckpoint={false}
+        onImageExpand={() => {}}
+        markdownCwd={undefined}
+        resolvedTheme="light"
+        timestampFormat="locale"
+        workspaceRoot={undefined}
+      />,
+    );
+
+    expect(markup).toContain("Goal stopped at the usage limit");
+    expect(markup).toContain("ship the release");
+    expect(markup).toContain("1.2K tokens used in 2 min");
+    // The not-met-yet check folds into the turn's details.
+    expect(markup).not.toContain("tests still fail");
+  }, 10_000);
+
   it("renders assistant math through the shared markdown renderer", async () => {
     const markup = renderToStaticMarkup(
       <MessagesTimeline

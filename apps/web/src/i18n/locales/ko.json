@@ -1917,6 +1917,21 @@
       "resets": "{{time}}에 초기화됩니다.",
       "mainAccount": "기본 계정"
     },
+    "providerGoal": {
+      "set": "목표를 설정했습니다",
+      "stillActive": "목표가 아직 진행 중입니다",
+      "notMet": "목표를 아직 달성하지 못했습니다",
+      "notMetCount_one": "목표를 아직 달성하지 못했습니다({{count}}번째 확인)",
+      "notMetCount_other": "목표를 아직 달성하지 못했습니다({{count}}번째 확인)",
+      "paused": "목표를 일시 중지했습니다",
+      "blocked": "목표가 막혔습니다",
+      "usageLimited": "사용 한도에 도달해 목표가 중지되었습니다",
+      "budgetLimited": "목표가 토큰 예산에 도달했습니다",
+      "complete": "목표를 달성했습니다",
+      "cleared": "목표를 지웠습니다",
+      "ended": "세션이 종료되어 목표도 종료되었습니다",
+      "usage": "{{time}} 동안 {{tokens}} 토큰 사용"
+    },
     "providerHandoff": {
       "divider": "컨텍스트 인계",
       "ariaLabel": "{{from}}에서 {{to}}(으)로 컨텍스트 인계",

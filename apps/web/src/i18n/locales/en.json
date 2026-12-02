@@ -1917,6 +1917,21 @@
       "resets": "It resets at {{time}}.",
       "mainAccount": "main account"
     },
+    "providerGoal": {
+      "set": "Goal set",
+      "stillActive": "Goal still active",
+      "notMet": "Goal not met yet",
+      "notMetCount_one": "Goal not met yet (check {{count}})",
+      "notMetCount_other": "Goal not met yet (check {{count}})",
+      "paused": "Goal paused",
+      "blocked": "Goal blocked",
+      "usageLimited": "Goal stopped at the usage limit",
+      "budgetLimited": "Goal reached its token budget",
+      "complete": "Goal complete",
+      "cleared": "Goal cleared",
+      "ended": "Goal ended when the session stopped",
+      "usage": "{{tokens}} tokens used in {{time}}"
+    },
     "providerHandoff": {
       "divider": "Context handoff",
       "ariaLabel": "Context handoff from {{from}} to {{to}}",

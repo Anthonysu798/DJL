@@ -85,6 +85,22 @@ export const WorkTurnPolicy = Schema.Struct({
 });
 export type WorkTurnPolicy = typeof WorkTurnPolicy.Type;
 
+/**
+ * A command the provider's own CLI runs (today only `/goal`), forwarded as typed rather than
+ * wrapped in DJL's context blocks. `context` is pending DJL context (a handoff or transcript)
+ * that the harness delivers ahead of the command without starting a reply.
+ */
+export const ProviderNativeTurnCommand = Schema.Struct({
+  name: Schema.Literal("goal"),
+  args: Schema.optional(
+    Schema.String.check(Schema.isMaxLength(PROVIDER_SEND_TURN_MAX_INPUT_CHARS)),
+  ),
+  context: Schema.optional(
+    TrimmedNonEmptyString.check(Schema.isMaxLength(PROVIDER_SEND_TURN_MAX_INPUT_CHARS)),
+  ),
+});
+export type ProviderNativeTurnCommand = typeof ProviderNativeTurnCommand.Type;
+
 export const ProviderSendTurnInput = Schema.Struct({
   computerControl: Schema.optional(ComputerTurnControl),
   computerActivityHistory: Schema.optional(Schema.Boolean),
@@ -104,6 +120,7 @@ export const ProviderSendTurnInput = Schema.Struct({
   modelSelection: Schema.optional(ModelSelection),
   interactionMode: Schema.optional(ProviderInteractionMode),
   workTurnPolicy: Schema.optional(WorkTurnPolicy),
+  nativeCommand: Schema.optional(ProviderNativeTurnCommand),
 });
 export type ProviderSendTurnInput = typeof ProviderSendTurnInput.Type;
 export const ProviderSteerTurnInput = ProviderSendTurnInput;

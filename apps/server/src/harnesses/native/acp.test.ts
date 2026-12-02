@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acpPluginServers, readAcpModels } from "./acp";
+import { acpPluginServers, readAcpCommands, readAcpModels } from "./acp";
 
 describe("ACP plugin servers", () => {
   const plugins = {
@@ -67,5 +67,23 @@ describe("ACP model discovery", () => {
   });
   it("does not invent models when the runtime advertises no model controls", () => {
     expect(() => readAcpModels({})).toThrow("did not advertise models");
+  });
+});
+
+describe("ACP command discovery", () => {
+  it("reads advertised commands with their input hint", () => {
+    expect(
+      readAcpCommands({
+        sessionUpdate: "available_commands_update",
+        availableCommands: [
+          { name: "goal", description: "Set a goal", input: { hint: "<objective>" } },
+          { name: "simplify", description: "" },
+          { name: "" },
+        ],
+      }),
+    ).toEqual([
+      { name: "goal", description: "Set a goal", argumentHint: "<objective>" },
+      { name: "simplify" },
+    ]);
   });
 });
