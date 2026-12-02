@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../../core/design/djl_haptics.dart';
 import '../../../core/design/djl_tokens.dart';
@@ -27,12 +28,19 @@ class BotPressScale extends StatefulWidget {
 }
 
 class _BotPressScaleState extends State<BotPressScale> {
-  bool _pressed = false;
+  // Shared with a [BotHop] inside, so the art reacts to the same press.
+  final _pressed = ValueNotifier(false);
 
   void _set(bool pressed) {
-    if (_pressed == pressed) return;
+    if (_pressed.value == pressed) return;
     if (pressed && widget.haptic) DjlHaptics.selection();
-    setState(() => _pressed = pressed);
+    setState(() => _pressed.value = pressed);
+  }
+
+  @override
+  void dispose() {
+    _pressed.dispose();
+    super.dispose();
   }
 
   @override
@@ -41,15 +49,258 @@ class _BotPressScaleState extends State<BotPressScale> {
     onPointerUp: (_) => _set(false),
     onPointerCancel: (_) => _set(false),
     child: AnimatedScale(
-      scale: _pressed ? widget.scale : 1,
+      scale: _pressed.value ? widget.scale : 1,
       duration: DjlMotion.of(
         context,
-        _pressed ? DjlMotion.fast : const Duration(milliseconds: 420),
+        _pressed.value ? DjlMotion.fast : const Duration(milliseconds: 420),
       ),
-      curve: _pressed ? DjlMotion.curve : Curves.easeOutBack,
+      curve: _pressed.value ? DjlMotion.curve : Curves.easeOutBack,
+      child: _BotPressed(pressed: _pressed, child: widget.child),
+    ),
+  );
+}
+
+class _BotPressed extends InheritedWidget {
+  const _BotPressed({required this.pressed, required super.child});
+  final ValueListenable<bool> pressed;
+
+  @override
+  bool updateShouldNotify(_BotPressed old) => pressed != old.pressed;
+}
+
+/// A character's reaction to its card being pressed: it squashes while
+/// held and springs up in a small hop when let go, over a [shadow] that
+/// shrinks as it rises. Still when motion is reduced or there is no
+/// [BotPressScale] above.
+class BotHop extends StatefulWidget {
+  const BotHop({super.key, required this.child, this.shadow});
+  final Widget child;
+
+  /// Drawn under the character, given its height off the ground (0 to 1).
+  final Widget Function(double lift)? shadow;
+
+  /// How far the hop rises, in points.
+  static const height = 10.0;
+
+  @override
+  State<BotHop> createState() => _BotHopState();
+}
+
+class _BotHopState extends State<BotHop> with TickerProviderStateMixin {
+  late final _squash = AnimationController(
+    vsync: this,
+    duration: DjlMotion.fast,
+  );
+  late final _hop = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 560),
+  );
+  late final _both = Listenable.merge([_squash, _hop]);
+  ValueListenable<bool>? _pressed;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final pressed = context
+        .dependOnInheritedWidgetOfExactType<_BotPressed>()
+        ?.pressed;
+    if (pressed == _pressed) return;
+    _pressed?.removeListener(_onPress);
+    _pressed = pressed?..addListener(_onPress);
+  }
+
+  void _onPress() {
+    if (botReduceMotion(context)) return;
+    if (_pressed!.value) {
+      _squash.forward();
+    } else {
+      _squash.reverse();
+      _hop.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pressed?.removeListener(_onPress);
+    _squash.dispose();
+    _hop.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _both,
+    builder: (context, child) {
+      final squash = Curves.easeOut.transform(_squash.value);
+      // The first 60% is the jump, the rest a small landing squash.
+      final t = _hop.value;
+      final lift = t < .6 ? math.sin(math.pi * t / .6) : 0.0;
+      final land = t < .6 ? 0.0 : math.sin(math.pi * (t - .6) / .4) * .5;
+      final down = squash + land;
+      return Stack(
+        alignment: Alignment.bottomCenter,
+        children: [
+          ?widget.shadow?.call(lift),
+          Transform.translate(
+            offset: Offset(0, -BotHop.height * lift),
+            child: Transform.scale(
+              alignment: Alignment.bottomCenter,
+              scaleX: 1 + .06 * down - .03 * lift,
+              scaleY: 1 - .08 * down + .05 * lift,
+              child: child,
+            ),
+          ),
+        ],
+      );
+    },
+    child: widget.child,
+  );
+}
+
+/// A character's happy reaction to being tapped itself: a bump of haptics,
+/// a jump with a pop and a wiggle, and a burst of sparkles around its head.
+/// The tap stays with the character (the card around it does not open).
+/// Only the haptic plays when motion is reduced.
+class BotCheer extends StatefulWidget {
+  const BotCheer({super.key, required this.child});
+  final Widget child;
+
+  /// How high the jump goes, in points.
+  static const height = 26.0;
+
+  @override
+  State<BotCheer> createState() => _BotCheerState();
+}
+
+class _BotCheerState extends State<BotCheer>
+    with SingleTickerProviderStateMixin {
+  late final _cheer = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
+  var _seed = 0;
+
+  void _onTap() {
+    DjlHaptics.impact();
+    if (botReduceMotion(context)) return;
+    setState(() => _seed++);
+    _cheer.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _cheer.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: _onTap,
+    excludeFromSemantics: true,
+    child: AnimatedBuilder(
+      animation: _cheer,
+      builder: (context, child) {
+        final t = _cheer.value;
+        final running = _cheer.isAnimating;
+        // The first 55% is the jump; a wiggle and a pop fade out over it all.
+        final lift = t < .55 ? math.sin(math.pi * t / .55) : 0.0;
+        final wiggle = running
+            ? math.sin(t * math.pi * 5) * (1 - t) * .14
+            : 0.0;
+        final pop = running
+            ? math.sin(math.pi * math.min(t / .3, 1)) * .08
+            : 0.0;
+        return Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: [
+            Transform.translate(
+              offset: Offset(0, -BotCheer.height * lift),
+              child: Transform.rotate(
+                angle: wiggle,
+                child: Transform.scale(scale: 1 + pop, child: child),
+              ),
+            ),
+            if (running)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: CustomPaint(
+                    painter: _SparklePainter(progress: t, seed: _seed),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
       child: widget.child,
     ),
   );
+}
+
+/// Sparkles and dots flying out from a character's head and fading.
+class _SparklePainter extends CustomPainter {
+  const _SparklePainter({required this.progress, required this.seed});
+  final double progress;
+  final int seed;
+
+  static const _colors = [Colors.white, Color(0xFFFFE27A), Color(0xFFFFB3D1)];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final random = math.Random(seed);
+    final origin = Offset(size.width / 2, size.height * .32);
+    final travel = Curves.easeOutCubic.transform(progress);
+    final fade = 1 - Curves.easeIn.transform(progress);
+    for (var i = 0; i < 9; i++) {
+      // Spread over the upper half, a little past level on each side.
+      final angle =
+          -math.pi - .25 + (math.pi + .5) * (i + random.nextDouble() * .8) / 9;
+      final distance = size.width * (.34 + random.nextDouble() * .26) * travel;
+      final center =
+          origin + Offset(math.cos(angle), math.sin(angle)) * distance;
+      final paint = Paint()
+        ..color = _colors[i % _colors.length].withValues(alpha: fade);
+      final r =
+          size.width * (.035 + random.nextDouble() * .03) * (1 - .4 * progress);
+      if (i.isEven) {
+        // A four-point star.
+        final path = Path()
+          ..moveTo(center.dx, center.dy - r * 1.6)
+          ..quadraticBezierTo(
+            center.dx,
+            center.dy,
+            center.dx + r * 1.6,
+            center.dy,
+          )
+          ..quadraticBezierTo(
+            center.dx,
+            center.dy,
+            center.dx,
+            center.dy + r * 1.6,
+          )
+          ..quadraticBezierTo(
+            center.dx,
+            center.dy,
+            center.dx - r * 1.6,
+            center.dy,
+          )
+          ..quadraticBezierTo(
+            center.dx,
+            center.dy,
+            center.dx,
+            center.dy - r * 1.6,
+          )
+          ..close();
+        canvas.drawPath(path, paint);
+      } else {
+        canvas.drawCircle(center, r * .55, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SparklePainter old) =>
+      old.progress != progress || old.seed != seed;
 }
 
 /// Fades in and rises 12 pt when it first appears, [index] × 40 ms after

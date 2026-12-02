@@ -66,70 +66,40 @@ class BotCard extends StatelessWidget {
       ),
       child: Stack(
         children: [
-          // The illustration: a soft light behind the emoji.
+          // The illustration: a soft light behind the character.
           Positioned.fill(
             child: IgnorePointer(
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: RadialGradient(
-                    center: const Alignment(0, -.38),
-                    radius: .62,
+                    center: const Alignment(0, -.3),
+                    radius: .72,
                     colors: [
-                      _onCard.withValues(alpha: .34),
+                      _onCard.withValues(alpha: .36),
+                      _onCard.withValues(alpha: .08),
                       _onCard.withValues(alpha: 0),
                     ],
+                    stops: const [0, .55, 1],
                   ),
                 ),
               ),
             ),
           ),
           Padding(
+            // From just under the pin and ⋯, so they never sit on the
+            // character's ears.
             padding: const EdgeInsets.fromLTRB(
               DjlSpace.md,
-              DjlSpace.xs,
+              DjlSpace.xxxl,
               DjlSpace.xs,
               DjlSpace.sm,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SizedBox(
-                  height: 44,
-                  child: Row(
-                    children: [
-                      if (bot.pinned)
-                        Semantics(
-                          label: l10n.botsPinned,
-                          child: _Disc(
-                            color: _glass,
-                            size: 28,
-                            child: const Icon(
-                              DjlIcons.pinFill,
-                              size: 14,
-                              color: _onCard,
-                            ),
-                          ),
-                        ),
-                      const Spacer(),
-                      _IconTap(
-                        key: Key('bots.more.${bot.id}'),
-                        label: l10n.botsOpenSettings(bot.name),
-                        onTap: onSettings,
-                        child: _Disc(
-                          color: _glass,
-                          size: 32,
-                          child: const Icon(
-                            DjlIcons.more,
-                            size: 20,
-                            color: _onCard,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                // The art and the status share what room is left, and shrink
-                // together on a short card rather than overflow it.
+                // The character is the card: it takes every point above the
+                // name (the pin and ⋯ float over its corners), and it and the
+                // status shrink together on a short card rather than overflow.
                 Expanded(
                   child: bot.mascot != null
                       ? _MascotArt(
@@ -150,13 +120,13 @@ class BotCard extends StatelessWidget {
                                     child: bot.emoji.isEmpty
                                         ? const Icon(
                                             DjlIcons.bot,
-                                            size: 56,
+                                            size: 64,
                                             color: _onCard,
                                           )
                                         : ExcludeSemantics(
                                             child: BotEmoji(
                                               bot.emoji,
-                                              size: 64,
+                                              size: 84,
                                             ),
                                           ),
                                   ),
@@ -176,10 +146,10 @@ class BotCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleMedium?.copyWith(
                     color: _onCard,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
                     height: 1.2,
-                    letterSpacing: -.2,
+                    letterSpacing: -.3,
                   ),
                 ),
                 if (bot.description.isNotEmpty) ...[
@@ -252,6 +222,47 @@ class BotCard extends StatelessWidget {
                   ],
                 ),
               ],
+            ),
+          ),
+          // Pin and ⋯ float over the art's top corners.
+          Positioned(
+            left: DjlSpace.md,
+            right: DjlSpace.xs,
+            top: DjlSpace.xs,
+            child: SizedBox(
+              height: 44,
+              child: Row(
+                children: [
+                  if (bot.pinned)
+                    Semantics(
+                      label: l10n.botsPinned,
+                      child: _Disc(
+                        color: _glass,
+                        size: 28,
+                        child: const Icon(
+                          DjlIcons.pinFill,
+                          size: 14,
+                          color: _onCard,
+                        ),
+                      ),
+                    ),
+                  const Spacer(),
+                  _IconTap(
+                    key: Key('bots.more.${bot.id}'),
+                    label: l10n.botsOpenSettings(bot.name),
+                    onTap: onSettings,
+                    child: _Disc(
+                      color: _glass,
+                      size: 32,
+                      child: const Icon(
+                        DjlIcons.more,
+                        size: 20,
+                        color: _onCard,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -331,8 +342,10 @@ class BotStatusChip extends StatelessWidget {
 }
 
 /// A mascot as the card's illustration: as big as the room above the name
-/// allows (to 128 pt), floating while the bot works, with the status chip
-/// laid over its feet so the chip keeps its size on a short card.
+/// allows (to 176 pt), floating while the bot works, with the status chip
+/// laid over its feet so the chip keeps its size on a short card. It stands
+/// on a soft ground shadow, hops when the card is pressed, cheers when it is
+/// tapped itself, and plays its idle animation when it has one.
 class _MascotArt extends StatelessWidget {
   const _MascotArt({
     required this.id,
@@ -346,13 +359,24 @@ class _MascotArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      final side = [box.maxWidth, box.maxHeight, 128.0].reduce(math.min);
+      final side = [box.maxWidth, box.maxHeight, 176.0].reduce(math.min);
       return Stack(
         alignment: Alignment.center,
         children: [
-          BotLoop(
-            active: working,
-            child: BotMascot(id, key: Key('bots.mascot.$id'), size: side),
+          BotHop(
+            shadow: (lift) => _GroundShadow(width: side * .58, lift: lift),
+            child: BotCheer(
+              key: Key('bots.cheer.$id'),
+              child: BotLoop(
+                active: working,
+                child: BotMascot(
+                  id,
+                  key: Key('bots.mascot.$id'),
+                  size: side,
+                  animate: true,
+                ),
+              ),
+            ),
           ),
           if (status != null)
             Positioned(
@@ -365,6 +389,60 @@ class _MascotArt extends StatelessWidget {
       );
     },
   );
+}
+
+/// A soft oval of shade under a character's feet that shrinks and fades as
+/// it rises ([lift] 0 to 1).
+class _GroundShadow extends StatelessWidget {
+  const _GroundShadow({required this.width, required this.lift});
+  final double width, lift;
+
+  @override
+  Widget build(BuildContext context) => Transform.translate(
+    // Just below the feet, so it shows past them.
+    offset: Offset(0, width * .1),
+    child: Transform.scale(
+      scale: 1 - .3 * lift,
+      child: CustomPaint(
+        size: Size(width, width * .24),
+        painter: _OvalShadePainter(alpha: .38 * (1 - .5 * lift)),
+      ),
+    ),
+  );
+}
+
+/// A radial fade stretched to fill its oval. (A [RadialGradient] in a
+/// decoration is sized to the short side, so on a flat oval it shrinks to
+/// a dot.)
+class _OvalShadePainter extends CustomPainter {
+  const _OvalShadePainter({required this.alpha});
+  final double alpha;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final radius = size.width / 2;
+    canvas
+      ..save()
+      ..translate(radius, size.height / 2)
+      ..scale(1, size.height / size.width)
+      ..drawCircle(
+        Offset.zero,
+        radius,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              Colors.black.withValues(alpha: alpha),
+              Colors.black.withValues(alpha: alpha * .45),
+              Colors.black.withValues(alpha: 0),
+            ],
+            stops: const [0, .5, 1],
+          ).createShader(Rect.fromCircle(center: Offset.zero, radius: radius)),
+      )
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(_OvalShadePainter old) => old.alpha != alpha;
 }
 
 class _Disc extends StatelessWidget {

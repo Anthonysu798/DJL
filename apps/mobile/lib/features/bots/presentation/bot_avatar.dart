@@ -34,29 +34,52 @@ class BotEmoji extends StatelessWidget {
   );
 }
 
+/// The mascots that also come as a looping idle animation, a 320 px
+/// animated WebP in `assets/mascots/animated/`.
+const botAnimatedMascots = {'panda', 'fox', 'owl', 'robot'};
+
+/// Whether [id] plays its animation here: it has one and the system has not
+/// asked for reduced motion.
+bool botMascotAnimates(BuildContext context, String id) =>
+    botAnimatedMascots.contains(id) && !MediaQuery.disableAnimationsOf(context);
+
 /// A mascot picture (one of [botMascots]) in a fixed square, never
-/// stretched, decoded at the size it is drawn.
+/// stretched, decoded at the size it is drawn. With [animate], a mascot in
+/// [botAnimatedMascots] plays its idle loop unless motion is reduced.
 class BotMascot extends StatelessWidget {
-  const BotMascot(this.id, {super.key, required this.size});
+  const BotMascot(
+    this.id, {
+    super.key,
+    required this.size,
+    this.animate = false,
+  });
   final String id;
   final double size;
+  final bool animate;
 
-  /// The pictures are 384 px squares; a bigger decode only costs memory.
-  static const _source = 384;
+  /// The pictures are 384 px squares and the animations 320 px; a bigger
+  /// decode only costs memory.
+  static const _source = 384, _animatedSource = 320;
 
   @override
   Widget build(BuildContext context) {
+    final animated = animate && botMascotAnimates(context, id);
     final pixels = (size * MediaQuery.devicePixelRatioOf(context)).round();
-    return Image.asset(
-      'assets/mascots/$id.webp',
+    final image = Image.asset(
+      animated ? 'assets/mascots/animated/$id.webp' : 'assets/mascots/$id.webp',
       width: size,
       height: size,
       fit: BoxFit.contain,
-      cacheWidth: math.min(math.max(pixels, 1), _source),
+      cacheWidth: math.min(
+        math.max(pixels, 1),
+        animated ? _animatedSource : _source,
+      ),
       filterQuality: FilterQuality.medium,
       gaplessPlayback: true,
       excludeFromSemantics: true,
     );
+    // Each new frame repaints only the picture, not the card around it.
+    return animated ? RepaintBoundary(child: image) : image;
   }
 }
 

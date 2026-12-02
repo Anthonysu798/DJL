@@ -393,6 +393,7 @@ class _BotSheetState extends State<BotSheet>
                       bot.mascot!,
                       key: Key('bots.sheet.hero.mascot.${bot.mascot}'),
                       size: 78,
+                      animate: true,
                     )
                   : bot.emoji.isEmpty
                   ? const Icon(DjlIcons.bot, size: 40, color: Colors.white)

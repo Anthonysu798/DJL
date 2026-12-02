@@ -89,6 +89,119 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
+    group('animated mascots', () {
+      String asset(WidgetTester tester, String id) {
+        final image = tester.widget<Image>(
+          find.descendant(
+            of: find.byKey(Key('bots.mascot.$id')),
+            matching: find.byType(Image),
+          ),
+        );
+        return ((image.image as ResizeImage).imageProvider as AssetImage)
+            .assetName;
+      }
+
+      FakeBotsLink team() => FakeBotsLink()
+        ..bots.addAll([
+          fakeBot('p', 'Planner', mascot: 'panda'),
+          fakeBot('h', 'Helper', mascot: 'hedgehog'),
+        ]);
+
+      testWidgets('an animated mascot plays its loop and hops on press', (
+        tester,
+      ) async {
+        await mountList(tester, team(), reduceMotion: false, settle: false);
+        await tester.pump(const Duration(seconds: 1));
+        expect(asset(tester, 'panda'), 'assets/mascots/animated/panda.webp');
+        final art = find.byKey(const Key('bots.mascot.panda'));
+        expect(
+          find.ancestor(of: art, matching: find.byType(BotHop)),
+          findsOneWidget,
+        );
+        // The picture decodes no bigger than the 320 px animation.
+        final image = tester.widget<Image>(
+          find.descendant(of: art, matching: find.byType(Image)),
+        );
+        expect((image.image as ResizeImage).width, 320);
+
+        // Held: the character squashes; let go: it rises off the ground.
+        final rest = tester.getRect(art);
+        final press = await tester.startGesture(tester.getCenter(art));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(tester.getRect(art).height, lessThan(rest.height));
+        await press.up();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 170));
+        expect(tester.getRect(art).bottom, lessThan(rest.bottom));
+        await tester.pump(const Duration(seconds: 1));
+        expect(tester.getRect(art), rest);
+        await tester.pumpWidget(const SizedBox());
+      });
+
+      testWidgets('reduced motion shows the still picture', (tester) async {
+        await mountList(tester, team(), settle: false);
+        expect(asset(tester, 'panda'), 'assets/mascots/panda.webp');
+        final art = find.byKey(const Key('bots.mascot.panda'));
+        final rest = tester.getRect(art);
+        final press = await tester.startGesture(tester.getCenter(art));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+        await press.up();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 170));
+        // No hop either; only the card's own press scale moved it.
+        expect(tester.getRect(art).bottom, closeTo(rest.bottom, 2));
+        await tester.pumpWidget(const SizedBox());
+      });
+
+      testWidgets('a mascot without an animation keeps its still picture', (
+        tester,
+      ) async {
+        await mountList(tester, team(), reduceMotion: false, settle: false);
+        await tester.pump(const Duration(seconds: 1));
+        expect(asset(tester, 'hedgehog'), 'assets/mascots/hedgehog.webp');
+        // It still stands on its shadow and hops like the animated ones.
+        final art = find.byKey(const Key('bots.mascot.hedgehog'));
+        expect(
+          find.ancestor(of: art, matching: find.byType(BotHop)),
+          findsOneWidget,
+        );
+        await tester.pumpWidget(const SizedBox());
+      });
+
+      testWidgets('tapping the character cheers instead of opening the chat', (
+        tester,
+      ) async {
+        final link = FakeBotsLink()
+          ..bots.add(
+            fakeBot('p', 'Planner', mascot: 'panda', latestThreadId: 't-p'),
+          );
+        final (:opened, controller: _) = await mountList(
+          tester,
+          link,
+          reduceMotion: false,
+          settle: false,
+        );
+        await tester.pump(const Duration(seconds: 1));
+        final art = find.byKey(const Key('bots.mascot.panda'));
+        final rest = tester.getRect(art);
+        await tester.tap(art);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 240));
+        // Higher than the card's own press hop (10 pt) can lift it.
+        expect(rest.bottom - tester.getRect(art).bottom, greaterThan(18));
+        await tester.pump(const Duration(seconds: 1));
+        expect(tester.getRect(art), rest);
+        expect(opened, isEmpty);
+        // The rest of the card still opens the chat.
+        await tester.tap(find.text('Planner'));
+        await tester.pump(const Duration(seconds: 1));
+        expect(opened, ['t-p']);
+        await tester.pumpWidget(const SizedBox());
+      });
+    });
+
     testWidgets('a working bot floats unless motion is reduced', (
       tester,
     ) async {

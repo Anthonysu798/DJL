@@ -197,7 +197,8 @@ class _BotsListState extends State<BotsList> {
           (width - DjlSpace.lg * 2 - DjlSpace.md * (columns - 1)) / columns;
       // Large text needs a taller card; the art gives up the room first.
       final scale = MediaQuery.textScalerOf(context).scale(1);
-      final extent = cardWidth / .74 + (scale - 1).clamp(0, 1.5) * 90;
+      // Tall enough that the character, not the text, is the card.
+      final extent = cardWidth / .6 + (scale - 1).clamp(0, 1.5) * 90;
       return SliverPadding(
         padding: const EdgeInsets.symmetric(horizontal: DjlSpace.lg),
         sliver: SliverGrid(
