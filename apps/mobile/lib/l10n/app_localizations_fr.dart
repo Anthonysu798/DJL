@@ -6365,7 +6365,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get botsRoutineIdeaSalesDigestPrompt =>
-      'Résume les ventes et les paiements d\'hier depuis mon outil de paiement connecté (Stripe, Square ou PayPal). Signale les remboursements, les paiements échoués et tout ce qui sort de l\'ordinaire, et compare avec le même jour la semaine dernière. Si aucun n\'est connecté, dis-moi lequel connecter.';
+      'Résume les ventes et les paiements d\'hier depuis mon outil de paiement connecté (Stripe, Square ou PayPal). Signale les remboursements, les paiements échoués et tout ce qui sort de l\'ordinaire, et compare avec le même jour la semaine dernière. Si aucun n\'est connecté, dis-moi lequel connecter. Liste les paiements échoués, mais ne les relance jamais.';
 
   @override
   String get botsRoutineIdeaFollowUps => 'Relances';
@@ -6386,7 +6386,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get botsRoutineIdeaCompetitorsPrompt =>
-      'Vérifie ce qui a changé cette semaine sur les sites, prix et annonces de mes concurrents, et dis-moi à quoi il vaut la peine de réagir.';
+      'Vérifie ce qui a changé cette semaine sur les sites, prix et annonces de mes concurrents, et dis-moi à quoi il vaut la peine de réagir. Mes concurrents sont dans ta mémoire ; sinon, demande-les-moi une fois et retiens-les.';
 
   @override
   String get botsRoutineIdeaReplaceTitle =>

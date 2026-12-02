@@ -251,6 +251,7 @@ class BotSettingsController extends ChangeNotifier {
     required String instruction,
     required RoutineWhen when,
     required bool confirmFullAccess,
+    String? name,
   }) {
     final done = Completer<void>();
     _queue = _queue.then((_) async {
@@ -260,6 +261,7 @@ class BotSettingsController extends ChangeNotifier {
           instruction: instruction,
           when: when,
           confirmFullAccess: confirmFullAccess,
+          name: name,
         );
         final confirmed = _confirmed;
         if (confirmed != null) {

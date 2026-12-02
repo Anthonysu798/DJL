@@ -743,4 +743,47 @@ void main() {
     await gesture.up();
     await tester.pumpAndSettle();
   });
+
+  // Tapping the composer at the latest message: as the keyboard rises the
+  // page shrinks a little every frame, and the newest line must stay just
+  // above the composer on every one of those frames, not catch up later.
+  for (final rows in [40, 3]) {
+    testWidgets(
+      'the latest row stays in place as the keyboard rises ($rows rows)',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 700);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: DesktopFocusTimeline(
+                count: rows,
+                itemBuilder: (_, i) => SizedBox(
+                  height: rows == 3 ? [200.0, 60.0, 900.0][i] : 100,
+                  child: Align(
+                    alignment: Alignment.bottomLeft,
+                    child: Text('K $i'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final latest = find.text('K ${rows - 1}');
+        final settled = 700 - tester.getBottomLeft(latest).dy;
+        for (var height = 670.0; height >= 400; height -= 30) {
+          tester.view.physicalSize = Size(360, height);
+          await tester.pump(const Duration(milliseconds: 16));
+          expect(
+            height - tester.getBottomLeft(latest).dy,
+            moreOrLessEquals(settled, epsilon: 1),
+            reason: 'at a $height pt page',
+          );
+        }
+        await tester.pumpAndSettle();
+      },
+    );
+  }
 }

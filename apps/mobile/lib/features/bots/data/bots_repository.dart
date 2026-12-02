@@ -215,10 +215,14 @@ class BotsRepository {
     required String instruction,
     required RoutineWhen when,
     required bool confirmFullAccess,
+    String? name,
   }) async {
     final result = await link.request('djl/bots/routines/create', {
       'botId': botId,
       'instruction': instruction,
+      // Its own short name (a routine idea's); otherwise the computer names
+      // it after the instruction.
+      'name': ?name,
       'when': when.toJson(),
       'confirmFullAccess': confirmFullAccess,
     });

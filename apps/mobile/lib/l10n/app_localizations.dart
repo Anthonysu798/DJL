@@ -10716,7 +10716,7 @@ abstract class AppLocalizations {
   /// No description provided for @botsRoutineIdeaSalesDigestPrompt.
   ///
   /// In en, this message translates to:
-  /// **'Sum up yesterday\'s sales and payments from my connected payments app (Stripe, Square or PayPal). Flag refunds, failed payments and anything unusual, and compare with the same day last week. If none is connected, tell me which one to connect.'**
+  /// **'Sum up yesterday\'s sales and payments from my connected payments app (Stripe, Square or PayPal). Flag refunds, failed payments and anything unusual, and compare with the same day last week. If none is connected, tell me which one to connect. List failed payments, but never retry them.'**
   String get botsRoutineIdeaSalesDigestPrompt;
 
   /// No description provided for @botsRoutineIdeaFollowUps.
@@ -10752,7 +10752,7 @@ abstract class AppLocalizations {
   /// No description provided for @botsRoutineIdeaCompetitorsPrompt.
   ///
   /// In en, this message translates to:
-  /// **'Check my competitors\' websites, prices and announcements for changes this week, and tell me what\'s worth reacting to.'**
+  /// **'Check my competitors\' websites, prices and announcements for changes this week, and tell me what\'s worth reacting to. My competitors are in your memory; if they aren\'t, ask me once and remember them.'**
   String get botsRoutineIdeaCompetitorsPrompt;
 
   /// No description provided for @botsRoutineIdeaReplaceTitle.

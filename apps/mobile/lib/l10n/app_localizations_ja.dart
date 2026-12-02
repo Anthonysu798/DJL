@@ -5963,7 +5963,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get botsRoutineIdeaSalesDigestPrompt =>
-      '接続済みの決済サービス（Stripe、Square、PayPal）から昨日の売上と入金をまとめて。返金、失敗した決済、いつもと違う点を挙げ、先週の同じ曜日と比べて。どれも接続されていなければ、どれを接続すればよいか教えて。';
+      '接続済みの決済サービス（Stripe、Square、PayPal）から昨日の売上と入金をまとめて。返金、失敗した決済、いつもと違う点を挙げ、先週の同じ曜日と比べて。どれも接続されていなければ、どれを接続すればよいか教えて。失敗した決済は挙げるだけで、再試行はしないで。';
 
   @override
   String get botsRoutineIdeaFollowUps => 'フォローアップ';
@@ -5984,7 +5984,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get botsRoutineIdeaCompetitorsPrompt =>
-      '今週、競合のサイト、価格、発表に変化がないか確認し、対応すべきことを教えて。';
+      '今週、競合のサイト、価格、発表に変化がないか確認し、対応すべきことを教えて。競合はあなたの記憶にあります。なければ一度だけ聞いて覚えて。';
 
   @override
   String get botsRoutineIdeaReplaceTitle => '入力した内容を置き換えますか？';

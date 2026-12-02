@@ -698,7 +698,7 @@ test("routines/create builds the web's routine into the bot's latest home chat",
     {
       projectId: "project-idle",
       sourceThreadId: null,
-      name: "Check the news and send me the top three stories every morni",
+      name: "Check the news and send me the top three stories every…",
       prompt: "Check the news\n  and   send me the top three stories every morning, please, thanks",
       schedule: { type: "daily", timeOfDay: "09:30", timezone: "Asia/Shanghai" },
       enabled: true,
@@ -716,13 +716,28 @@ test("routines/create builds the web's routine into the bot's latest home chat",
   ]);
   assert.deepEqual(response.result.routine, {
     id: "auto-new-1",
-    name: "Check the news and send me the top three stories every morni",
+    name: "Check the news and send me the top three stories every…",
     prompt: "Check the news\n  and   send me the top three stories every morning, please, thanks",
     schedule: { type: "daily", timeOfDay: "09:30", timezone: "Asia/Shanghai" },
     enabled: true,
     nextRunAt: "2026-12-02T03:00:00.000Z",
   });
   assert.equal(fake.backendCalls("orchestration.dispatchCommand").length, 0);
+});
+
+test("routines/create keeps a name the phone sends (a routine idea's)", async () => {
+  const asking = bot("idle", { permission: "ask" });
+  const fake = createBotsBackend({ bots: [asking] });
+  const response = await fake.call("djl/bots/routines/create", {
+    botId: "idle",
+    instruction: "Check my website's SEO (the address is in your memory; if it isn't, ask me).",
+    name: "  Weekly SEO check ",
+    when: { kind: "weekly", day: 1, time: "09:00" },
+    timezone: "Asia/Shanghai",
+    confirmFullAccess: false,
+  });
+  assert.equal(fake.backendCalls("automation.create")[0].name, "Weekly SEO check");
+  assert.equal(response.result.routine.name, "Weekly SEO check");
 });
 
 test("routines/create turns every kind of when into the web's schedule", async () => {

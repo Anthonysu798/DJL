@@ -5454,7 +5454,9 @@
         "createWithRoutines_one": "建立機器人和 {{count}} 個例行任務",
         "createWithRoutines_other": "建立機器人和 {{count}} 個例行任務",
         "routinesFailed_one": "有 {{count}} 個例行任務沒有設定成功，請在機器人的例行任務裡新增。",
-        "routinesFailed_other": "有 {{count}} 個例行任務沒有設定成功，請在機器人的例行任務裡新增。"
+        "routinesFailed_other": "有 {{count}} 個例行任務沒有設定成功，請在機器人的例行任務裡新增。",
+        "connectFailed": "無法連接 {{name}}。請再試一次，或在外掛程式裡開啟它。",
+        "onlyThesePlugins": "這個機器人只能使用這些外掛程式。可以在它的詳細資料裡修改。"
       },
       "chatPersona": {
         "fallback": "有什麼都可以問 {{name}}。",

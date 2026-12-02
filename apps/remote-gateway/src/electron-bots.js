@@ -292,6 +292,17 @@ function createElectronBots({ request, readThreads, dispatchCommand, now, effort
     return { ok: true };
   }
 
+  // The web's routineName: one line, up to 60 characters; a longer one is cut at the last word
+  // that fits (or at 59 when there's no space to cut at) and ends in "…".
+  function routineName(text) {
+    const line = text.replace(/\s+/g, " ").trim();
+    if (line.length <= ROUTINE_NAME_MAX) return line;
+    const cut = line.slice(0, ROUTINE_NAME_MAX - 1);
+    const space = cut.lastIndexOf(" ");
+    const head = space >= ROUTINE_NAME_MAX / 2 ? cut.slice(0, space) : cut;
+    return `${head.replace(/[\s,.;:]+$/, "")}…`;
+  }
+
   async function createRoutine(params, mutation) {
     const bot = await findBot(params.botId);
     const instruction = typeof params.instruction === "string" ? params.instruction.trim() : "";
@@ -299,7 +310,9 @@ function createElectronBots({ request, readThreads, dispatchCommand, now, effort
     const schedule = routineSchedule(params.when, params.timezone);
     const automations = await projectAutomations(bot.projectId);
     const routine = await createBotAutomation(bot, automations, mutation, {
-      name: instruction.replace(/\s+/g, " ").trim().slice(0, ROUTINE_NAME_MAX).trim(),
+      name: routineName(
+        typeof params.name === "string" && params.name.trim() ? params.name : instruction,
+      ),
       prompt: instruction,
       schedule,
       confirmFullAccess: params.confirmFullAccess === true,

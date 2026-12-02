@@ -135,6 +135,31 @@ describe("NewBotDialog", () => {
     expect(api.plugins.install).toHaveBeenCalledWith({ pluginId: "semrush" });
   });
 
+  it("a plugin that can't connect says so in plain words", async () => {
+    api.plugins.install.mockRejectedValueOnce(new Error("RpcError: install failed (500)"));
+    await renderDialog();
+    await page.getByRole("button", { name: /^SEO coach/ }).click();
+    await page.getByRole("button", { name: "Connect Semrush" }).click();
+    await expect
+      .element(page.getByRole("alert"))
+      .toHaveTextContent("Couldn't connect Semrush. Try again, or open it in Plugins.");
+  });
+
+  it("a money bot says it can use only its own plugins", async () => {
+    api.plugins.getSnapshot.mockResolvedValueOnce({
+      sources: [{ plugins: [catalogEntry("stripe", "Stripe")] }],
+      installed: [],
+      connections: [],
+    });
+    await renderDialog();
+    await page.getByRole("button", { name: /^Money manager/ }).click();
+    await expect
+      .element(
+        page.getByText("This bot can use only these plugins. You can change that in its details."),
+      )
+      .toBeVisible();
+  });
+
   it("Create sets up the checked routines in the new bot's chat", async () => {
     const onCreated = vi.fn();
     await renderDialog({ onCreated });

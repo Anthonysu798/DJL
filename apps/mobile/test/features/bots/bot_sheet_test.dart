@@ -698,11 +698,10 @@ void main() {
       expect(find.byKey(const Key('bots.routine.day.1')), findsOneWidget);
       await tester.tap(find.byKey(const Key('bots.routine.create')));
       await tester.pumpAndSettle();
-      expect(link.calls('djl/bots/routines/create').single['when'], {
-        'kind': 'weekly',
-        'day': 1,
-        'time': '09:00',
-      });
+      final call = link.calls('djl/bots/routines/create').single;
+      expect(call['when'], {'kind': 'weekly', 'day': 1, 'time': '09:00'});
+      // The idea's short name, not the start of its long instruction.
+      expect(call['name'], 'Weekly SEO check');
     });
 
     testWidgets('a screen reader can use an idea', (tester) async {

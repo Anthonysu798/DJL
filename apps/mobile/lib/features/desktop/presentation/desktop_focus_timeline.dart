@@ -170,8 +170,9 @@ class _DesktopFocusTimelineState extends State<DesktopFocusTimeline> {
           // Move the offset in the same frame as the anchor, so no row moves.
           // The whole scroll range moves with the anchor, so the offset is
           // set as is: clamping it to the old range moved the rows.
-          if (!_following &&
-              !_focused &&
+          // Also while following: the newest row stays where it is instead
+          // of waiting a frame for the follow jump.
+          if (!_focused &&
               !short &&
               _anchorPixels != null &&
               (next - previous).abs() > .5) {
@@ -369,6 +370,7 @@ class _DesktopFocusTimelineState extends State<DesktopFocusTimeline> {
               center: _center,
               semanticChildCount: widget.count,
               anchor: _focused || _short ? 0 : _anchor,
+              following: () => _following,
               physics: _short ? const NeverScrollableScrollPhysics() : null,
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               slivers: _rows(),
@@ -428,7 +430,11 @@ class _TimelineScrollView extends CustomScrollView {
     super.physics,
     super.keyboardDismissBehavior,
     super.slivers,
+    required this.following,
   });
+
+  /// Whether the newest message is being kept in view (read during layout).
+  final bool Function() following;
 
   @override
   Widget buildViewport(
@@ -442,6 +448,7 @@ class _TimelineScrollView extends CustomScrollView {
     center: center,
     anchor: anchor,
     slivers: slivers,
+    following: following,
   );
 }
 
@@ -452,7 +459,16 @@ class _TimelineViewport extends Viewport {
     required super.center,
     required super.anchor,
     required super.slivers,
+    required this.following,
   });
+
+  final bool Function() following;
+
+  @override
+  void updateRenderObject(BuildContext context, RenderViewport renderObject) {
+    super.updateRenderObject(context, renderObject);
+    (renderObject as _TimelineRenderViewport).following = following;
+  }
 
   @override
   RenderViewport createRenderObject(BuildContext context) =>
@@ -464,6 +480,7 @@ class _TimelineViewport extends Viewport {
         ),
         anchor: anchor,
         offset: offset,
+        following: following,
       );
 }
 
@@ -473,20 +490,25 @@ class _TimelineRenderViewport extends RenderViewport {
     required super.crossAxisDirection,
     required super.anchor,
     required super.offset,
+    required this.following,
   });
 
+  bool Function() following;
   double? _laidOutHeight;
 
   /// When the viewport's height changes (the keyboard showing or going
-  /// away), the centre moves by `anchor` times the change; the offset moves
-  /// with it, in the same layout, so no row moves. Done here, it also holds
-  /// mid-drag, where a jump would cancel the drag.
+  /// away), the offset moves in the same layout: by `anchor` times the change,
+  /// so no row moves, or, while the newest message is kept in view, so that
+  /// the bottom stays put and the newest line stays above the composer. Done
+  /// here, it also holds mid-drag, where a jump would cancel the drag.
   @override
   void performLayout() {
     final previous = _laidOutHeight;
     _laidOutHeight = size.height;
-    if (previous != null && previous != size.height && anchor != 0) {
-      offset.correctBy(anchor * (size.height - previous));
+    if (previous != null && previous != size.height) {
+      final change = size.height - previous;
+      final correction = following() ? (anchor - 1) * change : anchor * change;
+      if (correction != 0) offset.correctBy(correction);
     }
     super.performLayout();
   }

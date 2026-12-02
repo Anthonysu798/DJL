@@ -5814,7 +5814,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get botsRoutineIdeaSalesDigestPrompt =>
-      '根据已连接的支付工具（Stripe、Square 或 PayPal）总结昨天的销售和收款。标出退款、失败的付款和任何异常，并与上周同一天对比。如果还没有连接，告诉我该连接哪一个。';
+      '根据已连接的支付工具（Stripe、Square 或 PayPal）总结昨天的销售和收款。标出退款、失败的付款和任何异常，并与上周同一天对比。如果还没有连接，告诉我该连接哪一个。列出失败的付款，但绝不重试。';
 
   @override
   String get botsRoutineIdeaFollowUps => '跟进提醒';
@@ -5835,7 +5835,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get botsRoutineIdeaCompetitorsPrompt =>
-      '查看竞争对手本周的网站、价格和公告有什么变化，告诉我哪些值得应对。';
+      '查看竞争对手本周的网站、价格和公告有什么变化，告诉我哪些值得应对。竞争对手记在你的记忆里；没有的话先问我一次并记住。';
 
   @override
   String get botsRoutineIdeaReplaceTitle => '要替换你写的内容吗？';
@@ -11658,7 +11658,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get botsRoutineIdeaSalesDigestPrompt =>
-      '根據已連接的付款工具（Stripe、Square 或 PayPal）總結昨天的銷售和收款。標出退款、失敗的付款和任何異常，並與上週同一天比較。如果還沒有連接，告訴我該連接哪一個。';
+      '根據已連接的付款工具（Stripe、Square 或 PayPal）總結昨天的銷售和收款。標出退款、失敗的付款和任何異常，並與上週同一天比較。如果還沒有連接，告訴我該連接哪一個。列出失敗的付款，但絕不重試。';
 
   @override
   String get botsRoutineIdeaFollowUps => '跟進提醒';
@@ -11679,7 +11679,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get botsRoutineIdeaCompetitorsPrompt =>
-      '查看競爭對手本週的網站、價格和公告有什麼變化，告訴我哪些值得因應。';
+      '查看競爭對手本週的網站、價格和公告有什麼變化，告訴我哪些值得因應。競爭對手記在你的記憶裡；沒有的話先問我一次並記住。';
 
   @override
   String get botsRoutineIdeaReplaceTitle => '要取代你寫的內容嗎？';

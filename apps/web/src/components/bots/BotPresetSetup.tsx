@@ -64,7 +64,15 @@ export function BotPresetSetup(props: {
       })
     : [];
   const routines = props.preset.routines;
-  const failure = (install.error ?? connect.error)?.message;
+  // Which plugin a failed add or sign-in was for, named in plain words.
+  const failedId = install.error
+    ? install.variables
+    : connect.error
+      ? connect.variables?.pluginId
+      : undefined;
+  const failedName = failedId
+    ? (plugins.find(({ entry }) => entry.id === failedId)?.entry.displayName ?? failedId)
+    : null;
   const toggle = (id: string, checked: boolean) => {
     const next = new Set(props.routineIds);
     if (checked) next.add(id);
@@ -98,7 +106,7 @@ export function BotPresetSetup(props: {
             size="sm"
             variant="outline"
             aria-label={`${label} ${entry.displayName}`}
-            disabled={connect.isPending}
+            disabled={connect.isPending && connect.variables?.pluginId === entry.id}
             onClick={() => connectApp({ pluginId: entry.id, appId: status.app.id })}
           >
             {label}
@@ -139,9 +147,14 @@ export function BotPresetSetup(props: {
               </li>
             ))}
           </ul>
-          {failure ? (
+          {props.preset.onlyRecommendedApps ? (
+            <p className="text-[11px] leading-snug text-muted-foreground">
+              {t("bots.dialog.onlyThesePlugins")}
+            </p>
+          ) : null}
+          {failedName ? (
             <p role="alert" className="text-[12px] text-destructive">
-              {failure}
+              {t("bots.dialog.connectFailed", { name: failedName })}
             </p>
           ) : null}
         </section>

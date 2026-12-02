@@ -5454,7 +5454,9 @@
         "createWithRoutines_one": "Crear bot y {{count}} rutina",
         "createWithRoutines_other": "Crear bot y {{count}} rutinas",
         "routinesFailed_one": "No se pudo configurar {{count}} rutina. Agrégala en las rutinas del bot.",
-        "routinesFailed_other": "No se pudieron configurar {{count}} rutinas. Agrégalas en las rutinas del bot."
+        "routinesFailed_other": "No se pudieron configurar {{count}} rutinas. Agrégalas en las rutinas del bot.",
+        "connectFailed": "No se pudo conectar {{name}}. Vuelve a intentarlo o ábrelo en Plugins.",
+        "onlyThesePlugins": "Este bot solo puede usar estos plugins. Puedes cambiarlo en sus detalles."
       },
       "chatPersona": {
         "fallback": "Pregúntale lo que quieras a {{name}}.",

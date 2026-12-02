@@ -6263,7 +6263,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get botsRoutineIdeaSalesDigestPrompt =>
-      'Sum up yesterday\'s sales and payments from my connected payments app (Stripe, Square or PayPal). Flag refunds, failed payments and anything unusual, and compare with the same day last week. If none is connected, tell me which one to connect.';
+      'Sum up yesterday\'s sales and payments from my connected payments app (Stripe, Square or PayPal). Flag refunds, failed payments and anything unusual, and compare with the same day last week. If none is connected, tell me which one to connect. List failed payments, but never retry them.';
 
   @override
   String get botsRoutineIdeaFollowUps => 'Follow-ups';
@@ -6284,7 +6284,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get botsRoutineIdeaCompetitorsPrompt =>
-      'Check my competitors\' websites, prices and announcements for changes this week, and tell me what\'s worth reacting to.';
+      'Check my competitors\' websites, prices and announcements for changes this week, and tell me what\'s worth reacting to. My competitors are in your memory; if they aren\'t, ask me once and remember them.';
 
   @override
   String get botsRoutineIdeaReplaceTitle => 'Replace what you wrote?';

@@ -446,10 +446,16 @@ class _BotRoutineFormState extends State<BotRoutineForm> {
       _error = null;
     });
     try {
+      final l10n = context.l10n;
+      // Still an idea's own words: it keeps the idea's short name.
+      final idea = botRoutineIdeas
+          .where((idea) => idea.prompt(l10n) == instruction)
+          .firstOrNull;
       await settings.createRoutine(
         instruction: instruction,
         when: when,
         confirmFullAccess: _fullAccess,
+        name: idea?.label(l10n),
       );
       DjlHaptics.success();
       if (mounted) Navigator.pop(context, true);

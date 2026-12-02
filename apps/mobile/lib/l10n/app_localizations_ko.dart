@@ -6032,7 +6032,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get botsRoutineIdeaSalesDigestPrompt =>
-      '연결된 결제 서비스(Stripe, Square, PayPal)에서 어제 매출과 결제를 요약해 줘. 환불, 실패한 결제, 평소와 다른 점을 짚고 지난주 같은 요일과 비교해 줘. 연결된 게 없으면 무엇을 연결해야 하는지 알려 줘.';
+      '연결된 결제 서비스(Stripe, Square, PayPal)에서 어제 매출과 결제를 요약해 줘. 환불, 실패한 결제, 평소와 다른 점을 짚고 지난주 같은 요일과 비교해 줘. 연결된 게 없으면 무엇을 연결해야 하는지 알려 줘. 실패한 결제는 정리만 하고 절대 다시 시도하지 마.';
 
   @override
   String get botsRoutineIdeaFollowUps => '후속 연락';
@@ -6053,7 +6053,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get botsRoutineIdeaCompetitorsPrompt =>
-      '이번 주 경쟁사의 웹사이트, 가격, 발표에 바뀐 점이 있는지 확인하고 대응할 만한 것을 알려 줘.';
+      '이번 주 경쟁사의 웹사이트, 가격, 발표에 바뀐 점이 있는지 확인하고 대응할 만한 것을 알려 줘. 경쟁사는 네 기억에 있어. 없으면 한 번만 물어보고 기억해.';
 
   @override
   String get botsRoutineIdeaReplaceTitle => '작성한 내용을 바꿀까요?';

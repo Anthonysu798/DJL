@@ -6345,7 +6345,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get botsRoutineIdeaSalesDigestPrompt =>
-      'Resume las ventas y los pagos de ayer desde mi app de pagos conectada (Stripe, Square o PayPal). Señala reembolsos, pagos fallidos y cualquier cosa inusual, y compara con el mismo día de la semana pasada. Si no hay ninguna conectada, dime cuál conectar.';
+      'Resume las ventas y los pagos de ayer desde mi app de pagos conectada (Stripe, Square o PayPal). Señala reembolsos, pagos fallidos y cualquier cosa inusual, y compara con el mismo día de la semana pasada. Si no hay ninguna conectada, dime cuál conectar. Enumera los pagos fallidos, pero nunca los reintentes.';
 
   @override
   String get botsRoutineIdeaFollowUps => 'Seguimientos';
@@ -6367,7 +6367,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get botsRoutineIdeaCompetitorsPrompt =>
-      'Revisa si cambiaron esta semana los sitios, precios y anuncios de mi competencia, y dime qué vale la pena responder.';
+      'Revisa si cambiaron esta semana los sitios, precios y anuncios de mi competencia, y dime qué vale la pena responder. Mis competidores están en tu memoria; si no, pregúntame una vez y recuérdalos.';
 
   @override
   String get botsRoutineIdeaReplaceTitle => '¿Reemplazar lo que escribiste?';

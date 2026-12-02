@@ -5454,7 +5454,9 @@
         "createWithRoutines_one": "봇과 루틴 {{count}}개 만들기",
         "createWithRoutines_other": "봇과 루틴 {{count}}개 만들기",
         "routinesFailed_one": "루틴 {{count}}개를 설정하지 못했습니다. 봇의 루틴에서 추가하세요.",
-        "routinesFailed_other": "루틴 {{count}}개를 설정하지 못했습니다. 봇의 루틴에서 추가하세요."
+        "routinesFailed_other": "루틴 {{count}}개를 설정하지 못했습니다. 봇의 루틴에서 추가하세요.",
+        "connectFailed": "{{name}}에 연결하지 못했습니다. 다시 시도하거나 플러그인에서 여세요.",
+        "onlyThesePlugins": "이 봇은 이 플러그인만 사용할 수 있습니다. 세부 정보에서 바꿀 수 있습니다."
       },
       "chatPersona": {
         "fallback": "{{name}}에게 무엇이든 물어보세요.",
