@@ -87,6 +87,8 @@
       "createdSummary": "Created automation: {{name}} - {{cadence}}",
       "createFailed": "Could not create automation",
       "createFailedFallback": "DJL could not save the automation.",
+      "localStopCondition": "Local chats can’t use a stop condition",
+      "localStopConditionDescription": "Only the writing model can check “until …”, and a Local chat’s text stays on this computer. Remove the stop condition and try again.",
       "needsDetail": "Automation needs a bit more detail",
       "needsDetailFallback": "Add what it should do and how often, for example: ‘Every weekday at 9am, summarize my PRs.’",
       "open": "Open",
@@ -2581,11 +2583,8 @@
       "agenticTools": "Agentic tools",
       "assistedTools": "Assisted tools",
       "chatOnly": "Chat only",
+      "checkAgain": "Check again",
       "checking": "Checking local model runtimes…",
-      "codingTools": {
-        "tooShort": "Holds only {{window}} tokens, too few for Claude Code and Codex",
-        "works": "Works with Claude Code and Codex"
-      },
       "connectedOn": "Connected securely on {{endpoint}}",
       "contextLoaded": "Loaded context: {{loaded}}K / model maximum: {{maximum}}K",
       "contextTooSmallForTools": "Chat only at the current {{loaded}}K context. Reload the model with at least {{required}}K to use tools.",
@@ -2607,11 +2606,20 @@
       "installHint": "Use an Ollama tag, an LM Studio catalog ID, or an exact Hugging Face model URL.",
       "installingOllama": "Installing Ollama…",
       "installingOllamaProgress": "Installing Ollama {{progress}}%",
-      "installingRuntime": "Installing {{runtime}}…",
-      "installingRuntimeProgress": "Installing {{runtime}} {{progress}}%",
       "installModel": "Install model",
       "installOllama": "Install & start Ollama",
-      "installRuntime": "Install & start {{runtime}}",
+      "installRuntimeLink": "Install {{runtime}}",
+      "legacy": {
+        "confirm": "Remove DJL’s old copy of Ollama and the models it downloaded? This frees {{size}}. Your own Ollama and its models are not touched.",
+        "description": "Older versions of DJL installed their own Ollama and downloaded models into it. They take up {{size}}. Your own Ollama can’t see these models, and DJL no longer uses them.",
+        "remove": "Remove",
+        "removeAriaLabel": "Remove DJL’s old copy of Ollama",
+        "removed": "Removed DJL’s old copy of Ollama",
+        "removing": "Removing…",
+        "running": "It is still running in the background. Removing it stops it first.",
+        "sectionTitle": "Left over from older versions",
+        "title": "DJL’s old copy of Ollama"
+      },
       "list": {
         "install": "Install",
         "meta": "{{size}} download · needs {{memory}} memory",
@@ -2650,7 +2658,6 @@
       "removeConfirmation": "Delete {{model}} from Ollama?",
       "removing": "Deleting…",
       "rerunCapabilityCheck": "Check tools",
-      "retryInstall": "Retry install",
       "runtimeAriaLabel": "Local model runtime",
       "runtimeDetails": {
         "error": "{{runtime}} needs attention. Check the details below.",
@@ -2687,7 +2694,7 @@
         "freeMemory": "There isn’t enough free memory right now. Close some apps, then come back to this page.",
         "install": "Install {{model}}",
         "installedLabel": "Installed",
-        "installsOllama": "DJL also installs Ollama, the free app that runs models on your computer. No password needed.",
+        "needsOllama": "Install Ollama, the free app that runs models on your computer, then check again. DJL downloads the model through it.",
         "ollamaAttention": "Ollama, the app that runs local models, needs attention. Open Advanced below to fix it.",
         "privacy": "It works without the internet, and what you type never leaves this computer.",
         "progressLabel": "Installing {{model}}",
@@ -2729,17 +2736,10 @@
         "downloadStarted": "Model download started",
         "openLinkFailed": "Could not open link",
         "removed": "Local model removed",
-        "runtimeReady": "{{runtime}} is installed and running",
         "runtimeRejected": "The local runtime rejected the request."
       },
       "tokensPerSecond": "about {{count}} tokens/sec",
-      "updateRuntime": "Update",
-      "useWith": {
-        "description": "Downloaded Ollama models appear in the model picker under each harness you switch on. They run on this computer.",
-        "saveFailed": "Couldn’t save this setting. Try again.",
-        "title": "Use local models with",
-        "toggle": "Use local models with {{harness}}"
-      }
+      "updateRuntime": "Update"
     },
     "localModelsStatusUnavailableDetail": "No local runtime diagnostic detail was provided.",
     "navigation": {

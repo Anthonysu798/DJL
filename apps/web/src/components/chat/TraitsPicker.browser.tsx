@@ -60,6 +60,7 @@ function ClaudeTraitsPickerHarness(props: {
       pi: [],
       muse: [],
       djlCloud: [],
+      localChat: [],
       group: [],
     },
   });
@@ -652,6 +653,7 @@ function OpenCodeTraitsPickerHarness(props: {
       pi: [],
       muse: [],
       djlCloud: [],
+      localChat: [],
       group: [],
     },
   });

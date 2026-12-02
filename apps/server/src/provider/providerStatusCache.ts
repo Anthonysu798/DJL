@@ -28,6 +28,7 @@ const PROVIDER_STATUS_CACHE_IDS = [
   "doubao",
   "deepseek",
   "djlCloud",
+  "localChat",
 ] as const satisfies ReadonlyArray<ServerProviderStatus["provider"]>;
 
 const decodeProviderStatusCache = Schema.decodeUnknownEffect(

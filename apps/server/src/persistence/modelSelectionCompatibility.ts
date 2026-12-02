@@ -18,6 +18,7 @@ type ModelProviderKind =
   | "opencode"
   | "pi"
   | "djlCloud"
+  | "localChat"
   | "group";
 
 const NON_DROID_MODEL_SLUGS = new Set(
@@ -89,6 +90,7 @@ function inferLegacyModelProvider(provider: unknown, model: string): ModelProvid
     provider === "opencode" ||
     provider === "pi" ||
     provider === "djlCloud" ||
+    provider === "localChat" ||
     provider === "group"
   ) {
     return provider;

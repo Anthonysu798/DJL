@@ -91,8 +91,16 @@ const COMPOSER_PROVIDER_KINDS = [
   "opencode",
   "pi",
   "djlCloud",
+  "localChat",
 ] as const satisfies readonly ProviderKind[];
 const isProviderKind = Schema.is(ProviderKind);
+// Stands in for "no local model chosen yet". The Local driver refuses it as not a local model, so
+// such a chat never reaches a remote model.
+const LOCAL_CHAT_UNCHOSEN_MODEL = "local";
+
+function isLocalModelSlug(model: string): boolean {
+  return model.startsWith("ollama/") || model.startsWith("lmstudio/");
+}
 const GROK_REASONING_EFFORT_SET = new Set<string>(GROK_REASONING_EFFORT_OPTIONS);
 const DROID_REASONING_EFFORT_SET = new Set<string>(DROID_REASONING_EFFORT_OPTIONS);
 
@@ -1247,6 +1255,7 @@ function makeModelSelection(
     case "deepseek":
     case "muse":
     case "djlCloud":
+    case "localChat":
     case "group":
       return { provider, model };
     case "codex":
@@ -1798,6 +1807,12 @@ export function deriveEffectiveComposerModelState(input: {
       )
     : null;
   const unlistedDraftModel = input.selectedProvider === "pi" ? selectedDraftModel : null;
+  // A chat that ran a local model keeps it even when this provider no longer lists it: sending
+  // then fails with a clear message instead of quietly moving the chat to a remote model.
+  const savedLocalModel =
+    [activeSelection?.model, persistedThreadModel, persistedProjectModel].find(
+      (model) => model !== undefined && model !== null && isLocalModelSlug(model),
+    ) ?? null;
   const deterministicOpenCodeFallback =
     input.selectedProvider === "opencode"
       ? input.availableModelOptionsByProvider?.opencode?.[0]?.slug
@@ -1815,6 +1830,7 @@ export function deriveEffectiveComposerModelState(input: {
         : null,
     ) ??
     resolveAvailableModel(selectedDraftModel) ??
+    savedLocalModel ??
     deterministicOpenCodeFallback ??
     persistedThreadModel ??
     persistedProjectModel ??
@@ -1861,10 +1877,14 @@ export function resolvePreferredComposerModelSelection(input: {
       : null) ??
     (input.projectModelSelection?.provider === preferredProvider
       ? input.projectModelSelection
-      : null) ?? {
-      provider: preferredProvider === "pi" ? "codex" : preferredProvider,
-      model: getDefaultModel(preferredProvider === "pi" ? "codex" : preferredProvider),
-    }
+      : null) ??
+    // Local has no default model, and a Local preference must never become a remote model.
+    (preferredProvider === "localChat"
+      ? { provider: "localChat", model: LOCAL_CHAT_UNCHOSEN_MODEL }
+      : {
+          provider: preferredProvider === "pi" ? "codex" : preferredProvider,
+          model: getDefaultModel(preferredProvider === "pi" ? "codex" : preferredProvider),
+        })
   );
 }
 

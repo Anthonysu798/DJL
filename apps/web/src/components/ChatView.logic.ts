@@ -679,6 +679,33 @@ export function describeVoiceRecordingStartError(error: unknown): string {
   return "The microphone could not be opened.";
 }
 
+/**
+ * What sending does when no model can take the message. A new desktop chat prepares local AI
+ * and sends once it is ready. Work needs tools that Local chat lacks, so Work (and everything
+ * outside that start screen) goes to Settings › Accounts to connect a provider.
+ */
+export function resolveNoUsableModelSendAction(input: {
+  isElectron: boolean;
+  isZeroConfigEntry: boolean;
+  isWork: boolean;
+  hasSendableContent: boolean;
+}): "prepare-local-ai" | "open-accounts" | "none" {
+  if (!input.isElectron || !input.isZeroConfigEntry || input.isWork) return "open-accounts";
+  return input.hasSendableContent ? "prepare-local-ai" : "none";
+}
+
+/** The start screen hides send while the local-AI card leads; Work has no card, so it keeps send. */
+export function shouldHideZeroConfigSendButton(input: {
+  isElectron: boolean;
+  isZeroConfigEntry: boolean;
+  hasUsableZeroConfigModel: boolean;
+  isWork: boolean;
+}): boolean {
+  return (
+    input.isElectron && input.isZeroConfigEntry && !input.hasUsableZeroConfigModel && !input.isWork
+  );
+}
+
 export function shouldShowComposerModelBootstrapSkeleton(input: {
   selectedProvider: ProviderKind;
   selectedModel: string | null | undefined;

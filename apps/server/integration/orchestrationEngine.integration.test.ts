@@ -109,8 +109,10 @@ const seedProjectAndThread = (harness: OrchestrationIntegrationHarness) =>
   Effect.gen(function* () {
     const createdAt = nowIso();
     const provider = harness.adapterHarness?.provider ?? "codex";
-    if (provider === "pi" || provider === "djlCloud") {
-      throw new Error("Pi and DJL Cloud integration tests require an explicit model selection.");
+    if (provider === "pi" || provider === "djlCloud" || provider === "localChat") {
+      throw new Error(
+        "Pi, DJL Cloud and Local chat integration tests require an explicit model selection.",
+      );
     }
     const defaultModel = DEFAULT_MODEL_BY_PROVIDER[provider];
 

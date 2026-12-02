@@ -77,10 +77,10 @@ function serverSettings(overrides: Partial<ServerSettings["providers"]> = {}): S
       },
       pi: { ...provider, binaryPath: "pi", agentDir: "" },
       djlCloud: { enabled: true, region: "auto" },
+      localChat: { enabled: true },
       ...overrides,
     },
     skills: { disabled: [] },
-    localModels: { harnesses: { claudeAgent: true, codex: true, opencode: true } },
     dictation: { engine: "auto", whisperModel: "base", language: "auto" },
     cliAccounts: { accounts: [], active: {}, autoSwitch: true },
   };

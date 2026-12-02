@@ -8,7 +8,7 @@ import {
 } from "./openCodeInstalledEnvironment";
 
 describe("installed OpenCode process environment", () => {
-  it("adds DJL compatibility and local models without moving shared credentials or mutating config", async () => {
+  it("adds DJL compatibility without local models, moved credentials, or mutated config", async () => {
     const root = await mkdtemp(join(tmpdir(), "djl-installed-env-"));
     try {
       const configDir = join(root, "config", "opencode");
@@ -38,7 +38,9 @@ describe("installed OpenCode process environment", () => {
       const config = JSON.parse(env.OPENCODE_CONFIG_CONTENT!);
       expect(config.plugin[0]).toBe("user-plugin");
       expect(config.plugin[1]).toMatch(/^file:/);
-      expect(config.provider.ollama.models.qwen.name).toBe("Qwen");
+      // DJL's old generated local providers and its local agent are no longer handed to OpenCode.
+      expect(config.provider.ollama).toBeUndefined();
+      expect(config.agent?.["djl-local"]).toBeUndefined();
       expect(config.provider.openai.options).toEqual({ baseURL: "https://example.test" });
       expect(baseEnv.OPENCODE_CONFIG_CONTENT).not.toContain("file:");
     } finally {

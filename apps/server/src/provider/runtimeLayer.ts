@@ -55,9 +55,7 @@ export function makeServerProviderLayer(): Layer.Layer<
     const openCodeAdapterLayer = makeOpenCodeAdapterLive({
       ...(nativeEventLogger ? { nativeEventLogger } : {}),
       workMcpServer,
-      ensureLocalRuntime: localModels.ensureRuntimeForModel,
       localToolSupport: localModels.toolSupportForModel,
-      localModelInventory: () => localModels.refresh,
     }).pipe(Layer.provide(ServerSettingsLive));
     const adapterRegistryLayer = ProviderAdapterRegistryLive.pipe(
       Layer.provide(openCodeAdapterLayer),

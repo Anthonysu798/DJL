@@ -50,12 +50,9 @@ function ollama(): LocalModelRuntimeStatus {
   return {
     runtime: "ollama",
     name: "Ollama",
-    state: "not_installed",
-    version: null,
+    state: "running",
+    version: "0.12.0",
     endpoint: "http://127.0.0.1:11434",
-    installerUrl: "https://ollama.com/download",
-    installationKind: null,
-    estimatedDownloadBytes: 300 * 1024 ** 2,
     detail: null,
     capabilities: {
       canStart: false,
@@ -75,7 +72,6 @@ function snapshot(overrides: Partial<LocalModelsSnapshot> = {}): LocalModelsSnap
     runtimes: [ollama()],
     recommendations,
     installedModels: [],
-    runtimeInstallJobs: [],
     installJobs: [],
     setupJobs: [],
     ...overrides,
@@ -89,6 +85,8 @@ async function mount(
     onRetrySetup?: (jobId: string) => void;
     onCancelSetup?: (jobId: string) => void;
     onStartChat?: () => void;
+    onOpenRuntimeDownload?: (runtime: "ollama" | "lmstudio") => void;
+    onRecheck?: () => void;
     onUseCaseChange?: (useCase: LocalModelUseCase) => void;
     useCase?: LocalModelUseCase;
     catalog?: boolean;
@@ -110,6 +108,8 @@ async function mount(
     onCancelSetup: callbacks.onCancelSetup ?? (() => undefined),
     onRuntimeAttention: () => undefined,
     onStartChat: callbacks.onStartChat ?? (() => undefined),
+    onOpenRuntimeDownload: callbacks.onOpenRuntimeDownload ?? (() => undefined),
+    onRecheck: callbacks.onRecheck ?? (() => undefined),
   };
   const useCase = callbacks.useCase ?? "general";
   return render(
@@ -150,8 +150,6 @@ describe("LocalModelSetupCard", () => {
     await expect
       .element(page.getByText("Needs about 8 GB of memory. This computer has 8 GB."))
       .toBeVisible();
-    // Ollama is not installed yet, so the card says DJL will take care of it.
-    await expect.element(page.getByText(/DJL also installs Ollama/)).toBeVisible();
     // No jargon from the old page.
     await expect.element(page.getByText(/champion/i)).not.toBeInTheDocument();
 
@@ -361,17 +359,34 @@ describe("LocalModelCatalog", () => {
     await screen.unmount();
   });
 
-  it("says which models are long enough for Claude Code and Codex", async () => {
+  it("asks the person to install Ollama, then check again, before any download", async () => {
+    const onOpenRuntimeDownload = vi.fn();
+    const onRecheck = vi.fn();
+    const onStartSetup = vi.fn();
+    const screen = await mount(
+      snapshot({ runtimes: [{ ...ollama(), state: "not_installed", version: null }] }),
+      { onOpenRuntimeDownload, onRecheck, onStartSetup },
+    );
+
+    await expect.element(page.getByText(/Install Ollama, the free app/)).toBeVisible();
+    await expect
+      .element(page.getByRole("button", { name: "Install Qwen3.5 2B" }))
+      .not.toBeInTheDocument();
+    await page.getByRole("button", { name: "Install Ollama" }).click();
+    expect(onOpenRuntimeDownload).toHaveBeenCalledWith("ollama");
+    await page.getByRole("button", { name: "Check again" }).click();
+    expect(onRecheck).toHaveBeenCalled();
+    expect(onStartSetup).not.toHaveBeenCalled();
+
+    await screen.unmount();
+  });
+
+  it("no longer says models work in Claude Code or Codex", async () => {
     const screen = await mount(snapshot(), { catalog: true });
 
-    const row = (name: string) =>
-      page.getByText(name, { exact: true }).element().closest("[data-fit]")!;
-    expect(row("Granite 4.1 3B").textContent).toContain("Works with Claude Code and Codex");
-    expect(row("Qwen2.5 Coder 7B").textContent).toContain(
-      "Holds only 32k tokens, too few for Claude Code and Codex",
-    );
-    // Chat-only models already say so; they get no coding-tools note.
-    expect(row("Qwen3 1.7B").querySelector("[data-coding-tools]")).toBeNull();
+    await expect.element(page.getByText("Granite 4.1 3B", { exact: true })).toBeVisible();
+    expect(document.body.textContent).not.toContain("Claude Code");
+    expect(document.body.textContent).not.toContain("Codex");
 
     await screen.unmount();
   });

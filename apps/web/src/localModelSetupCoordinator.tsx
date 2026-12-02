@@ -7,6 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useComposerDraftStore } from "./composerDraftStore";
 import { isElectron } from "./env";
 import { useFocusedChatContext } from "./focusedChatContext";
+import { isStudioContainerProject } from "./lib/studioProjects";
 import { providerDiscoveryQueryKeys } from "./lib/providerDiscoveryReactQuery";
 import { writeLocalModelsBrowserCache } from "./lib/localModelsBrowserCache";
 import {
@@ -14,6 +15,8 @@ import {
   localModelSetupContinuationStore,
 } from "./localModelSetupContinuationStore";
 import { ensureNativeApi } from "./nativeApi";
+import { useStore } from "./store";
+import { useWorkspaceStore } from "./workspaceStore";
 
 type AutoSelectThread = {
   readonly messages: ReadonlyArray<unknown>;
@@ -88,6 +91,8 @@ type CoordinateReadyJobsInput = {
   readonly state: LocalModelSetupCoordinatorState;
   readonly continuation: LocalModelSetupContinuation | null;
   readonly focusedThreadId: ThreadId | null;
+  /** Work needs tools, so a Work thread is never switched to Local. */
+  readonly isWorkThread?: (threadId: string) => boolean;
   readonly activeThread: AutoSelectThread | null;
   readonly draft: ComposerThreadDraftState | undefined;
   readonly refreshProviderDiscovery: () => Promise<void>;
@@ -111,6 +116,8 @@ export function coordinateReadyLocalModelSetupJobs(
     if (matchesWaitingContinuation) {
       if (input.state.processingContinuationJobs.has(job.id)) continue;
       input.state.seenReadyJobs.add(job.id);
+      // The send path never starts setup for Work; this guards a continuation from elsewhere.
+      if (input.isWorkThread?.(continuation.threadId)) continue;
       input.state.processingContinuationJobs.add(job.id);
       tasks.push(
         (async () => {
@@ -118,7 +125,7 @@ export function coordinateReadyLocalModelSetupJobs(
             await input.refreshProviderDiscovery();
             const readyModelSlug = `${job.runtime}/${job.modelId}`;
             input.setModelSelectionAndSticky(ThreadId.makeUnsafe(continuation.threadId), {
-              provider: "opencode",
+              provider: "localChat",
               model: readyModelSlug,
             });
             input.markContinuationReady(job.id, readyModelSlug);
@@ -141,10 +148,11 @@ export function coordinateReadyLocalModelSetupJobs(
         await input.refreshProviderDiscovery();
         if (
           input.focusedThreadId &&
+          !input.isWorkThread?.(input.focusedThreadId) &&
           isLocalModelAutoSelectEligible({ thread: input.activeThread, draft: input.draft })
         ) {
           input.setModelSelectionAndSticky(input.focusedThreadId, {
-            provider: "opencode",
+            provider: "localChat",
             model: `${job.runtime}/${job.modelId}`,
           });
         }
@@ -153,6 +161,17 @@ export function coordinateReadyLocalModelSetupJobs(
   }
 
   return tasks;
+}
+
+// Whether a thread (saved or draft) lives in a Work/Studio project, read from the stores now.
+function isWorkThreadNow(threadId: string): boolean {
+  const { threads, projects } = useStore.getState();
+  const projectId =
+    useComposerDraftStore.getState().draftThreadsByThreadId[ThreadId.makeUnsafe(threadId)]
+      ?.projectId ?? threads.find((thread) => thread.id === threadId)?.projectId;
+  const project = projects.find((candidate) => candidate.id === projectId);
+  const { homeDir, chatWorkspaceRoot, studioWorkspaceRoot } = useWorkspaceStore.getState();
+  return isStudioContainerProject(project, { homeDir, chatWorkspaceRoot, studioWorkspaceRoot });
 }
 
 export function LocalModelSetupCoordinator() {
@@ -176,7 +195,7 @@ export function LocalModelSetupCoordinator() {
       if (modelCatalogFingerprint.current !== nextCatalogFingerprint) {
         modelCatalogFingerprint.current = nextCatalogFingerprint;
         void queryClient.invalidateQueries({
-          queryKey: ["provider-discovery", "models", "opencode"],
+          queryKey: ["provider-discovery", "models", "localChat"],
         });
       }
       const tasks = coordinateReadyLocalModelSetupJobs({
@@ -184,6 +203,7 @@ export function LocalModelSetupCoordinator() {
         state: coordinatorState.current,
         continuation: localModelSetupContinuationStore.getSnapshot(),
         focusedThreadId,
+        isWorkThread: isWorkThreadNow,
         activeThread,
         draft,
         refreshProviderDiscovery: async () => {

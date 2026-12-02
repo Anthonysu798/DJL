@@ -327,9 +327,9 @@ describe("wsNativeApi", () => {
           },
           pi: { enabled: true, binaryPath: "pi", agentDir: "", customModels: [] },
           djlCloud: { enabled: true, region: "auto" },
+          localChat: { enabled: true },
         },
         skills: { disabled: [] },
-        localModels: { harnesses: { claudeAgent: true, codex: true, opencode: true } },
         dictation: { engine: "auto", whisperModel: "base", language: "auto" },
         cliAccounts: { accounts: [], active: {}, autoSwitch: true },
       },
@@ -741,7 +741,6 @@ describe("wsNativeApi", () => {
       runtimes: [],
       recommendations: [],
       installedModels: [],
-      runtimeInstallJobs: [],
       installJobs: [],
       setupJobs: [],
     } as const;
@@ -752,7 +751,7 @@ describe("wsNativeApi", () => {
     const unsubscribe = api.localModels.onEvent(listener);
 
     await api.localModels.getSnapshot();
-    await api.localModels.installRuntime({ runtime: "ollama" });
+    await api.localModels.removeLegacyRuntime();
     await api.localModels.installModel({ runtime: "ollama", modelId: "granite4.1:3b" });
     await api.localModels.startSetup({ runtime: "ollama" });
     await api.localModels.retrySetup({ jobId: "setup-1" });
@@ -762,9 +761,7 @@ describe("wsNativeApi", () => {
     expect(requestMock).toHaveBeenNthCalledWith(1, WS_METHODS.localModelsGetSnapshot, undefined, {
       timeoutMs: 8_000,
     });
-    expect(requestMock).toHaveBeenNthCalledWith(2, WS_METHODS.localModelsInstallRuntime, {
-      runtime: "ollama",
-    });
+    expect(requestMock).toHaveBeenNthCalledWith(2, WS_METHODS.localModelsRemoveLegacyRuntime, {});
     expect(requestMock).toHaveBeenNthCalledWith(3, WS_METHODS.localModelsInstallModel, {
       runtime: "ollama",
       modelId: "granite4.1:3b",

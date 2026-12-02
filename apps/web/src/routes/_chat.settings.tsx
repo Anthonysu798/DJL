@@ -461,6 +461,7 @@ function SettingsRouteView() {
     pi: Boolean(settings.piBinaryPath || settings.piAgentDir),
     muse: Boolean(settings.museBinaryPath),
     djlCloud: false,
+    localChat: false,
     group: false,
   });
   const [updatingProviders, setUpdatingProviders] = useState<ReadonlySet<ProviderKind>>(
@@ -486,6 +487,7 @@ function SettingsRouteView() {
     pi: "",
     muse: "",
     djlCloud: "",
+    localChat: "",
     group: "",
   });
   const [, setCustomModelErrorByProvider] = useState<
@@ -881,6 +883,7 @@ function SettingsRouteView() {
       pi: false,
       muse: false,
       djlCloud: false,
+      localChat: false,
       group: false,
     });
     setSelectedCustomModelProvider("codex");
@@ -903,6 +906,7 @@ function SettingsRouteView() {
       pi: "",
       muse: "",
       djlCloud: "",
+      localChat: "",
       group: "",
     });
     setCustomModelErrorByProvider({});

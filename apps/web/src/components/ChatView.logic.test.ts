@@ -2,6 +2,8 @@ import { CheckpointRef, EventId, ThreadId, TurnId, type ModelSlug } from "@djl/c
 import { describe, expect, it } from "vitest";
 
 import {
+  resolveNoUsableModelSendAction,
+  shouldHideZeroConfigSendButton,
   appendVoiceTranscriptToPrompt,
   buildComposerMenuSelectionKey,
   createLocalDispatchSnapshot,
@@ -1854,5 +1856,47 @@ describe("resolveQueuedSteerGateTransition", () => {
         now,
       }),
     ).toEqual({ kind: "clear" });
+  });
+});
+
+describe("sending with no usable model", () => {
+  const base = {
+    isElectron: true,
+    isZeroConfigEntry: true,
+    isWork: false,
+    hasSendableContent: true,
+  };
+
+  it("prepares local AI for a new chat on the desktop", () => {
+    expect(resolveNoUsableModelSendAction(base)).toBe("prepare-local-ai");
+    expect(resolveNoUsableModelSendAction({ ...base, hasSendableContent: false })).toBe("none");
+  });
+
+  it("sends Work to Settings › Accounts instead of preparing local AI", () => {
+    expect(resolveNoUsableModelSendAction({ ...base, isWork: true })).toBe("open-accounts");
+    expect(
+      resolveNoUsableModelSendAction({ ...base, isWork: true, hasSendableContent: false }),
+    ).toBe("open-accounts");
+  });
+
+  it("sends everything outside the desktop zero-config start to Settings › Accounts", () => {
+    expect(resolveNoUsableModelSendAction({ ...base, isElectron: false })).toBe("open-accounts");
+    expect(resolveNoUsableModelSendAction({ ...base, isZeroConfigEntry: false })).toBe(
+      "open-accounts",
+    );
+  });
+
+  it("keeps the send button in Work so it can lead to Settings › Accounts", () => {
+    const button = {
+      isElectron: true,
+      isZeroConfigEntry: true,
+      hasUsableZeroConfigModel: false,
+      isWork: false,
+    };
+    expect(shouldHideZeroConfigSendButton(button)).toBe(true);
+    expect(shouldHideZeroConfigSendButton({ ...button, isWork: true })).toBe(false);
+    expect(shouldHideZeroConfigSendButton({ ...button, hasUsableZeroConfigModel: true })).toBe(
+      false,
+    );
   });
 });

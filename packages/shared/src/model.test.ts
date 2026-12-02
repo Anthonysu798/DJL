@@ -104,6 +104,15 @@ describe("resolveModelSlug", () => {
     );
   });
 
+  it("keeps Local chat model ids as given and has no default for it", () => {
+    expect(resolveModelSlugForProvider("localChat", "ollama/qwen3:1.7b")).toBe("ollama/qwen3:1.7b");
+    expect(resolveModelSlugForProvider("localChat", "lmstudio/google/gemma-3-4b")).toBe(
+      "lmstudio/google/gemma-3-4b",
+    );
+    expect(resolveModelSlugForProvider("localChat", undefined)).toBeNull();
+    expect(getDefaultModel("localChat")).toBeNull();
+  });
+
   it("keeps codex defaults for backward compatibility", () => {
     expect(getDefaultModel()).toBe(DEFAULT_MODEL);
     expect(getModelOptions()).toEqual(MODEL_OPTIONS);

@@ -1,5 +1,5 @@
 import { resolveDjlComputerIntent } from "./computer/djlComputerIntent";
-import { resolveTextGenerationInputForSelection } from "./git/textGenerationSelection";
+import { resolveChatTextGenerationInput } from "./git/textGenerationSelection";
 import * as RpcMiddleware from "effect/unstable/rpc/RpcMiddleware";
 import { COMPUTER_WS_METHODS, type ComputerEvent } from "@djl/contracts";
 import { ComputerService } from "./computer/Services/ComputerService";
@@ -1422,8 +1422,6 @@ export const makeWsRpcLayer = () =>
           rpcEffect(localModels.getSnapshot, "Failed to load local models"),
         [WS_METHODS.localModelsRefresh]: () =>
           rpcEffect(localModels.refresh, "Failed to refresh local models"),
-        [WS_METHODS.localModelsInstallRuntime]: (input) =>
-          rpcEffect(localModels.installRuntime(input), "Failed to install local model runtime"),
         [WS_METHODS.localModelsStartRuntime]: (input) =>
           rpcEffect(localModels.startRuntime(input), "Failed to start local model runtime"),
         [WS_METHODS.localModelsInstallModel]: (input) =>
@@ -1443,6 +1441,8 @@ export const makeWsRpcLayer = () =>
           ),
         [WS_METHODS.localModelsRemoveModel]: (input) =>
           rpcEffect(localModels.removeModel(input), "Failed to remove local model"),
+        [WS_METHODS.localModelsRemoveLegacyRuntime]: () =>
+          rpcEffect(localModels.removeLegacyRuntime, "Failed to remove DJL's old local AI"),
         [WS_METHODS.subscribeLocalModelEvents]: () =>
           // Local models exist only in the desktop app. Every client subscribes, so outside it
           // the stream stays silent: failing it made web clients reconnect in a loop.
@@ -1898,17 +1898,13 @@ export const makeWsRpcLayer = () =>
           rpcEffect(
             Effect.gen(function* () {
               // Same rule as AI thread titles: the chat's own model when its provider can
-              // write text, otherwise the configured writing model.
+              // write text, otherwise the configured writing model; none for Local chat.
               const settings = yield* serverSettings.getSettings;
-              const selection =
-                resolveTextGenerationInputForSelection(
-                  input.threadModelSelection,
-                  input.providerOptions,
-                ) ??
-                resolveTextGenerationInputForSelection(
-                  settings.textGenerationModelSelection,
-                  input.providerOptions,
-                );
+              const selection = resolveChatTextGenerationInput(
+                input.threadModelSelection,
+                settings.textGenerationModelSelection,
+                input.providerOptions,
+              );
               if (!selection) {
                 return { suggestion: "" };
               }

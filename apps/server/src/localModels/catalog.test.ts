@@ -15,7 +15,6 @@ import {
   recommendLocalModelsByUseCase,
   toolCallSupportForParameterSize,
 } from "./catalog";
-import { buildOpenCodeLocalProviderConfig } from "./openCodeConfig";
 
 const GIB = 1024 ** 3;
 
@@ -869,131 +868,6 @@ describe("curated model membership", () => {
     expect(isCuratedLocalModel("lmstudio", "qwen/qwen2.5-coder-14b")).toBe(true);
     expect(isCuratedLocalModel("ollama", "qwen3-coder:30b")).toBe(true);
     expect(isCuratedLocalModel("lmstudio", "publisher/custom-model")).toBe(false);
-  });
-});
-
-describe("OpenCode local provider config", () => {
-  it("preserves unrelated config and projects installed models by runtime", () => {
-    const config = buildOpenCodeLocalProviderConfig(
-      { theme: "djl", provider: { openai: { name: "OpenAI" } } },
-      [
-        {
-          runtime: "ollama",
-          modelId: "granite4.1:3b",
-          name: "Granite 4.1 3B",
-          sizeBytes: 2_000,
-          contextWindowTokens: null,
-          supportsToolCalls: true,
-        },
-      ],
-    );
-
-    expect(config.theme).toBe("djl");
-    expect(config.provider.openai).toEqual({ name: "OpenAI" });
-    const ollama = config.provider.ollama as {
-      options: { baseURL: string };
-      models: Record<string, { tool_call: boolean }>;
-    };
-    expect(ollama.options.baseURL).toBe("http://127.0.0.1:11434/v1");
-    expect(ollama.models["granite4.1:3b"]?.tool_call).toBe(true);
-    expect(config.provider.lmstudio).toBeUndefined();
-  });
-
-  it("tells OpenCode a too-small model cannot take tool calls", () => {
-    const config = buildOpenCodeLocalProviderConfig({}, [
-      {
-        runtime: "ollama",
-        modelId: "llama3.2:1b",
-        name: "llama3.2:1b",
-        sizeBytes: 1_200,
-        contextWindowTokens: null,
-        supportsToolCalls: false,
-      },
-    ]);
-
-    const ollama = config.provider.ollama as {
-      name: string;
-      models: Record<string, { tool_call?: boolean }>;
-    };
-    // Without this, OpenCode's `tool_call ?? true` default hands the agent a model that stalls.
-    expect(ollama.models["llama3.2:1b"]?.tool_call).toBe(false);
-    expect(ollama.name).toBe("Ollama");
-  });
-
-  it("uses the effective LM Studio context while reserving response headroom", () => {
-    const config = buildOpenCodeLocalProviderConfig({}, [
-      {
-        runtime: "lmstudio",
-        modelId: "ibm/granite-4.1-3b",
-        name: "Granite 4.1 3B",
-        sizeBytes: 2_099_546_710,
-        contextWindowTokens: 16_384,
-        maxContextWindowTokens: 131_072,
-        loadedContextWindowTokens: 16_384,
-        toolContextWindowReady: true,
-        supportsToolCalls: true,
-      },
-    ]);
-    const lmstudio = config.provider.lmstudio as {
-      name: string;
-      models: Record<string, { limit?: { context: number; output: number }; tool_call?: boolean }>;
-    };
-
-    expect(lmstudio.name).toBe("LM Studio");
-    expect(lmstudio.models["ibm/granite-4.1-3b"]).toMatchObject({
-      limit: { context: 16_384, output: 4_096 },
-      tool_call: true,
-    });
-  });
-
-  it("caps local output at 8192 for larger effective contexts", () => {
-    const config = buildOpenCodeLocalProviderConfig({}, [
-      {
-        runtime: "lmstudio",
-        modelId: "ibm/granite-4.1-3b",
-        name: "Granite 4.1 3B",
-        sizeBytes: 2_099_546_710,
-        contextWindowTokens: 32_768,
-        supportsToolCalls: true,
-      },
-    ]);
-    const lmstudio = config.provider.lmstudio as {
-      models: Record<string, { limit?: { context: number; output: number } }>;
-    };
-
-    expect(lmstudio.models["ibm/granite-4.1-3b"]?.limit).toEqual({
-      context: 32_768,
-      output: 8_192,
-    });
-  });
-
-  it("omits limits when the runtime has no effective context", () => {
-    const config = buildOpenCodeLocalProviderConfig({}, [
-      {
-        runtime: "lmstudio",
-        modelId: "qwen/qwen3-1.7b",
-        name: "Qwen3 1.7B",
-        sizeBytes: 1_400_000_000,
-        contextWindowTokens: null,
-        supportsToolCalls: false,
-      },
-    ]);
-    const lmstudio = config.provider.lmstudio as {
-      models: Record<string, { limit?: { context: number; output: number } }>;
-    };
-
-    expect(lmstudio.models["qwen/qwen3-1.7b"]?.limit).toBeUndefined();
-  });
-
-  it("preserves a stopped runtime that was not inventoried", () => {
-    const current = {
-      provider: {
-        lmstudio: { name: "LM Studio (local)", models: { "saved/model": {} } },
-      },
-    };
-    const config = buildOpenCodeLocalProviderConfig(current, [], new Set(["ollama"]));
-
-    expect(config.provider.lmstudio).toEqual(current.provider.lmstudio);
   });
 });
 

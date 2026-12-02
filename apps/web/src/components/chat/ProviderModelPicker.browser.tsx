@@ -6,6 +6,9 @@ import { render } from "vitest-browser-react";
 import { ProviderModelPicker } from "./ProviderModelPicker";
 import type { ProviderModelOption } from "../../providerModelOptions";
 
+// The desktop app is where local AI setup is offered.
+vi.mock("~/env", () => ({ isElectron: true }));
+
 const MODEL_OPTIONS_BY_PROVIDER = {
   claudeAgent: [
     { slug: "claude-opus-4-6", name: "Claude Opus 4.6" },
@@ -81,6 +84,7 @@ const MODEL_OPTIONS_BY_PROVIDER = {
     { slug: "claude-sonnet-5", name: "Claude Sonnet 5" },
     { slug: "gpt-5", name: "GPT-5" },
   ],
+  localChat: [],
   group: [],
 } as const satisfies Record<ProviderKind, ReadonlyArray<ProviderModelOption & { slug: ModelSlug }>>;
 
@@ -212,6 +216,76 @@ describe("ProviderModelPicker", () => {
   afterEach(() => {
     document.body.innerHTML = "";
     localStorage.clear();
+  });
+
+  it("offers local AI setup under Local, even before Ollama or LM Studio runs", async () => {
+    const mounted = await mountPicker({
+      provider: "codex",
+      model: "gpt-5",
+      lockedProvider: null,
+      providers: [
+        {
+          provider: "localChat",
+          status: "warning",
+          available: false,
+          authStatus: "unknown",
+          checkedAt: "2026-12-01T00:00:00Z",
+        },
+        {
+          provider: "opencode",
+          status: "ready",
+          available: true,
+          authStatus: "authenticated",
+          checkedAt: "2026-12-01T00:00:00Z",
+        },
+      ],
+    });
+    try {
+      await page.getByRole("button").click();
+      await page.getByRole("menuitem", { name: "Local", exact: true }).hover();
+      await expect.element(page.getByRole("menuitem", { name: "Set up local AI…" })).toBeVisible();
+      // Setup moved off the OpenCode tab with local models.
+      await page.getByRole("menuitem", { name: "OpenCode", exact: true }).hover();
+      await expect.element(page.getByRole("menuitemradio", { name: "GPT-5" })).toBeVisible();
+      expect(document.body.textContent).not.toContain("Set up local AI…");
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it("selects a Local model from the Local submenu", async () => {
+    const mounted = await mountPicker({
+      provider: "codex",
+      model: "gpt-5",
+      lockedProvider: null,
+      providers: [
+        {
+          provider: "localChat",
+          status: "ready",
+          available: true,
+          authStatus: "unknown",
+          checkedAt: "2026-12-01T00:00:00Z",
+        },
+      ],
+      modelOptionsByProvider: {
+        ...MODEL_OPTIONS_BY_PROVIDER,
+        localChat: [
+          {
+            slug: "ollama/qwen3:0.6b",
+            name: "qwen3:0.6b",
+            processingLocality: "local",
+          },
+        ],
+      },
+    });
+    try {
+      await page.getByRole("button").click();
+      await page.getByRole("menuitem", { name: "Local", exact: true }).hover();
+      await page.getByRole("menuitemradio", { name: /qwen3:0\.6b/ }).click();
+      expect(mounted.onProviderModelChange).toHaveBeenCalledWith("localChat", "ollama/qwen3:0.6b");
+    } finally {
+      await mounted.cleanup();
+    }
   });
 
   it("opens the authenticated OpenCode catalog from its harness submenu", async () => {

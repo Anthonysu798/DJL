@@ -128,7 +128,8 @@ export function useComposerCommandMenuItems(input: {
       const seenProviders = new Set<ProviderKind>();
 
       const handoffItems: ComposerCommandItem[] = rankProviderDiscoveryItems(
-        agentModelOptions ?? [],
+        // Local chat has no tools, so it is never an @-mention target.
+        (agentModelOptions ?? []).filter((option) => option.provider !== "localChat"),
         query,
         (option) => [
           { value: option.name },
