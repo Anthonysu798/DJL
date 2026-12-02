@@ -912,6 +912,7 @@ class _DjlAppState extends State<DjlApp> with WidgetsBindingObserver {
               controller: _desktop,
               settings: (context, showHome) =>
                   _localSettingsPage(context, onMyMacs: showHome),
+              newChatsInCode: () => _settingsController.newChatsInCode,
               onCloud: widget.cloudAccounts ? _desktopCloud : null,
               runStatus: _runStatus,
             ),

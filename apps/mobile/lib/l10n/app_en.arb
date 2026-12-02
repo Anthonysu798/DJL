@@ -1208,6 +1208,8 @@
   "settingsFont": "Font",
   "settingsLiquidGlass": "Liquid Glass",
   "settingsHaptics": "Haptic feedback",
+  "settingsNewChats": "New chats",
+  "settingsNewChatMode": "Start in",
   "settingsHapticsDetail": "Gentle taps when you press, pick and send.",
   "settingsTheme": "Theme",
   "settingsNotifications": "Notifications",

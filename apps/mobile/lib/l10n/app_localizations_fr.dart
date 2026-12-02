@@ -2388,6 +2388,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsHaptics => 'Retour haptique';
 
   @override
+  String get settingsNewChats => 'Nouvelles discussions';
+
+  @override
+  String get settingsNewChatMode => 'Commencer en';
+
+  @override
   String get settingsHapticsDetail =>
       'De légères vibrations quand vous appuyez, choisissez et envoyez.';
 

@@ -241,6 +241,11 @@ void main() {
       final remote = DraftTransport(PairingRepository(TestCredentials()));
       final desktop = await draftDesktop(remote);
       await enterDraft(tester, desktop);
+      // With words in it, a touch on the draft's middle cannot close it.
+      await tester.enterText(
+        find.byKey(const Key('desktop_composer')),
+        'Keep this draft',
+      );
       final page = tester.state(find.byType(DesktopChatPage));
       await tester.dragFrom(const Offset(8, 250), const Offset(8, 0));
       await tester.pumpAndSettle();
@@ -487,7 +492,7 @@ void main() {
       MaterialApp(home: PairingPage(controller: desktop)),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('History'));
+    await tapDrawerChat(tester, 'history');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     // The page is up while the computer has not answered yet.
@@ -514,7 +519,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('History'));
+      await tapDrawerChat(tester, 'history');
       await tester.pumpAndSettle();
       final page = tester.state(find.byType(DesktopChatPage));
       final scroll = find

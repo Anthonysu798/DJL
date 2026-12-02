@@ -2142,6 +2142,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsHaptics => '触感反馈';
 
   @override
+  String get settingsNewChats => '新对话';
+
+  @override
+  String get settingsNewChatMode => '默认模式';
+
+  @override
   String get settingsHapticsDetail => '按下、选择和发送时的轻微震动。';
 
   @override
@@ -7931,6 +7937,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get settingsHaptics => '觸覺回饋';
+
+  @override
+  String get settingsNewChats => '新對話';
+
+  @override
+  String get settingsNewChatMode => '預設模式';
 
   @override
   String get settingsHapticsDetail => '按下、選擇和傳送時的輕微震動。';

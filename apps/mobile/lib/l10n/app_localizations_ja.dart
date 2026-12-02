@@ -2229,6 +2229,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsHaptics => '触覚フィードバック';
 
   @override
+  String get settingsNewChats => '新しいチャット';
+
+  @override
+  String get settingsNewChatMode => '開始モード';
+
+  @override
   String get settingsHapticsDetail => '押す・選ぶ・送信するときに軽く振動します。';
 
   @override

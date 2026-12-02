@@ -341,6 +341,63 @@ void main() {
       },
     );
   }
+  testWidgets('the New chats row saves Work or Code for Ask DJL', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(402, 874);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final store = MemorySettingsStore();
+    final settings = SettingsController(store);
+    await settings.load();
+    expect(settings.newChatsInCode, isTrue);
+    final transport = SubagentTransport();
+    final desktop = DesktopController(
+      transport.pairings,
+      connection: transport,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: djlTheme(Brightness.light),
+        home: LocalSettingsPage(
+          controller: settings,
+          desktop: desktop,
+          signedIn: false,
+          onCloud: () {},
+          taskStatus: const SizedBox.shrink(),
+          onMyMacs: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final row = find.byKey(const Key('new-chat-mode-setting'));
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: row, matching: find.text('Code')),
+      findsOneWidget,
+    );
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Work').last);
+    await tester.pumpAndSettle();
+    expect(settings.newChatsInCode, isFalse);
+    expect(store.values[SettingsController.newChatsInCodeKey], isFalse);
+    expect(
+      find.descendant(of: row, matching: find.text('Work')),
+      findsOneWidget,
+    );
+    // The choice outlives the app.
+    final reloaded = SettingsController(store);
+    await reloaded.load();
+    expect(reloaded.newChatsInCode, isFalse);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    desktop.dispose();
+    settings.dispose();
+    reloaded.dispose();
+  });
   testWidgets(
     'the app stays visible when inactive; a required unlock covers routes, modals, hit tests and semantics',
     (tester) async {

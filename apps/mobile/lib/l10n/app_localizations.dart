@@ -4059,6 +4059,18 @@ abstract class AppLocalizations {
   /// **'Haptic feedback'**
   String get settingsHaptics;
 
+  /// No description provided for @settingsNewChats.
+  ///
+  /// In en, this message translates to:
+  /// **'New chats'**
+  String get settingsNewChats;
+
+  /// No description provided for @settingsNewChatMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Start in'**
+  String get settingsNewChatMode;
+
   /// No description provided for @settingsHapticsDetail.
   ///
   /// In en, this message translates to:

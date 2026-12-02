@@ -3,8 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:djl_mobile/app/djl_theme.dart';
 import 'package:djl_mobile/core/presentation/djl_tab_bar.dart';
 import 'package:djl_mobile/features/desktop/presentation/desktop_controller.dart';
+import 'package:djl_mobile/features/desktop/presentation/desktop_conversation_view.dart';
 import 'package:djl_mobile/features/pairing/data/pairing_repository.dart';
 import 'package:djl_mobile/features/pairing/presentation/pairing_page.dart';
+import 'package:djl_mobile/features/settings/presentation/archived_chats_page.dart';
 import '../core/cloud_client_test.dart' show TestCredentials;
 import 'desktop_activity_test.dart' show ActivityCacheStore;
 import 'desktop_new_chat_draft_test.dart'
@@ -61,14 +63,19 @@ Future<DesktopController> mountHome(
 
 Finder tab(String name) => find.byKey(Key('home.tab.$name'));
 
+/// The bar's selected tab; Chats is the first.
+int selectedTab(WidgetTester tester) =>
+    tester.widget<DjlTabBar>(find.byType(DjlTabBar)).index;
+
 void main() {
   testWidgets(
     'the bar switches between Chats, Groups, Attention and Settings',
     (tester) async {
       final desktop = await mountHome(tester);
       expect(find.byType(DjlTabBar), findsOneWidget);
-      expect(find.byKey(const Key('home.newChat')), findsOneWidget);
-      expect(find.byTooltip('New chat'), findsOneWidget);
+      expect(selectedTab(tester), 0);
+      // Chats starts a chat from Ask DJL, not from the header.
+      expect(find.byKey(const Key('home.newChat')), findsNothing);
       expect(find.byKey(const Key('home.newGroup')), findsNothing);
       expect(find.byTooltip('More actions'), findsOneWidget);
       expect(find.byKey(const Key('home.scope')), findsNothing);
@@ -103,14 +110,14 @@ void main() {
       await tester.tap(find.text('settings body'));
       await tester.pumpAndSettle();
       expect(find.text('settings body'), findsNothing);
-      expect(find.byKey(const Key('home.newChat')), findsOneWidget);
+      expect(selectedTab(tester), 0);
 
       await tester.tap(tab('settings'));
       await tester.pumpAndSettle();
       await tester.tap(tab('chats'));
       await tester.pumpAndSettle();
       expect(find.text('settings body'), findsNothing);
-      expect(find.byKey(const Key('home.newChat')), findsOneWidget);
+      expect(selectedTab(tester), 0);
       expect(tester.takeException(), isNull);
       await finish(tester, desktop);
     },
@@ -148,10 +155,44 @@ void main() {
       await tester.tap(tab('chats'));
       await tester.pumpAndSettle();
       expect(ask, findsOneWidget);
-      expect(find.byKey(const Key('home.scope')), findsOneWidget);
       await finishDraft(tester, paired);
     },
   );
+
+  testWidgets('the Chats home is the greeting, the composer and the bar', (
+    tester,
+  ) async {
+    final remote = DraftTransport(PairingRepository(TestCredentials()));
+    final paired = await draftDesktop(remote);
+    await mountHome(tester, controller: paired);
+    // No chat list, no Work | Code switch, no second new-chat button.
+    expect(find.byKey(const Key('home.scope')), findsNothing);
+    expect(find.byKey(const Key('home.newChat')), findsNothing);
+    final hero = find.byKey(const Key('home.hero'));
+    expect(hero, findsOneWidget);
+    // In the middle of the room between the header and the composer.
+    final ask = tester.getRect(find.byKey(const Key('home.ask')));
+    final header = tester.getRect(find.byTooltip('More actions')).bottom;
+    final middle = tester.getCenter(find.byType(DesktopConversationHero)).dy;
+    expect(middle, closeTo((header + ask.top) / 2, 40));
+    await finishDraft(tester, paired);
+  });
+
+  testWidgets('Archived chats in the home menu opens the archive page', (
+    tester,
+  ) async {
+    final remote = DraftTransport(PairingRepository(TestCredentials()));
+    final paired = await draftDesktop(remote);
+    await mountHome(tester, controller: paired);
+    await tester.tap(find.byTooltip('More actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Archived chats'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ArchivedChatsPage), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await finishDraft(tester, paired);
+  });
 
   testWidgets('system Back on another tab returns to Chats, not out of home', (
     tester,
@@ -173,7 +214,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(PairingPage), findsOneWidget, reason: name);
       expect(tester.getSemantics(tab('chats')), chatsSelected, reason: name);
-      expect(find.byKey(const Key('home.newChat')), findsOneWidget);
+      expect(selectedTab(tester), 0, reason: name);
       expect(find.text('settings body'), findsNothing);
       expect(find.byKey(const Key('home.attention')), findsNothing);
     }
@@ -255,9 +296,9 @@ void main() {
       expect(rect.right, lessThanOrEqualTo(320));
       expect(rect.top, greaterThanOrEqualTo(bar.top));
     }
-    final chat = tester.getRect(find.byKey(const Key('home.newChat')));
-    expect(chat.left, greaterThanOrEqualTo(0));
-    expect(chat.right, lessThanOrEqualTo(320));
+    final more = tester.getRect(find.byTooltip('More actions'));
+    expect(more.left, greaterThanOrEqualTo(0));
+    expect(more.right, lessThanOrEqualTo(320));
     for (final name in ['groups', 'attention', 'settings', 'chats']) {
       await tester.tap(tab(name));
       await tester.pumpAndSettle();

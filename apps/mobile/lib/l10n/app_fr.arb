@@ -656,6 +656,8 @@
   "settingsFont": "Police",
   "settingsLiquidGlass": "Liquid Glass",
   "settingsHaptics": "Retour haptique",
+  "settingsNewChats": "Nouvelles discussions",
+  "settingsNewChatMode": "Commencer en",
   "settingsHapticsDetail": "De légères vibrations quand vous appuyez, choisissez et envoyez.",
   "settingsTheme": "Thème",
   "settingsNotifications": "Notifications",

@@ -267,8 +267,13 @@ class PairingPage extends StatefulWidget {
     this.onCloud,
     this.settings,
     this.runStatus,
+    this.newChatsInCode,
   });
   final DesktopController controller;
+
+  /// Whether the home composer starts chats in Code (a project folder)
+  /// rather than Work; read when a chat starts. Code when absent.
+  final bool Function()? newChatsInCode;
 
   /// Builds the home's Settings tab; `showHome` returns to the chats.
   final Widget Function(BuildContext context, VoidCallback showHome)? settings;
@@ -398,6 +403,7 @@ class _PairingPageState extends State<PairingPage> {
     Map<String, dynamic>? thread, {
     String? cwd,
     DesktopDraftSource? source,
+    bool fromComposer = false,
   }) async {
     if (_openingChat ||
         ModalRoute.of(context)?.isCurrent != true ||
@@ -442,7 +448,11 @@ class _PairingPageState extends State<PairingPage> {
           (draft != null
               ? controller.isCurrentNewChatDraft(draft)
               : current() && controller.thread?['id'] == thread?['id'])) {
-        await _showChat(controller, draft: draft);
+        await _showChat(
+          controller,
+          draft: draft,
+          fromComposer: fromComposer && draft != null,
+        );
       }
     } finally {
       _openingChat = false;
@@ -452,12 +462,17 @@ class _PairingPageState extends State<PairingPage> {
   Future<void> _showChat(
     DesktopController controller, {
     DesktopNewChatDraft? draft,
+    bool fromComposer = false,
   }) => Navigator.push<void>(
     context,
     DesktopPhoneRoute(
+      // From the home composer the pages only cross-fade while the
+      // composer itself grows into place.
+      fade: fromComposer,
       builder: (_) => DesktopChatPage(
         controller: controller,
         draft: draft,
+        fromComposer: fromComposer,
         onCloud: widget.onCloud,
         runStatus: widget.runStatus,
       ),
@@ -880,6 +895,7 @@ class _PairingPageState extends State<PairingPage> {
           onProject: _project,
           onQuickChat: _startChat,
           onChat: _chat,
+          newChatsInCode: widget.newChatsInCode,
           settings: widget.settings,
           groups: _groups,
           bots: _bots,

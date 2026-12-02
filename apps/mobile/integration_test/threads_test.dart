@@ -160,25 +160,24 @@ Future<void> overviewAction(WidgetTester tester, String label) async {
   await tester.pumpAndSettle();
 }
 
-// Folder drafts belong to the existing project's compose control. New Project
+// Project drafts start from Ask DJL, in the latest project. New Project
 // creates a saved conversation immediately.
 Future<void> projectDraftPicker(WidgetTester tester, String cwd) async {
   expect(cwd, isNotEmpty);
-  // Work and Code are the two segments of the home's mode toggle.
-  await reveal(tester, find.byKey(const Key('home.scope.projects')));
-  await tester.tap(find.byKey(const Key('home.scope.projects')));
-  await tester.pumpAndSettle();
-  final folder = desktopConversationPathLabel(cwd);
-  final compose = find.byTooltip('New chat in $folder');
-  await reveal(tester, compose);
-  await tester.tap(compose);
+  // Ask DJL starts in Code, in the latest project; the draft's folder
+  // menu then browses for the folder explicitly.
+  final ask = find.byKey(const Key('home.ask'));
+  await reveal(tester, ask);
+  await tester.tap(ask);
   await waitFor(
     tester,
     () => find.byType(DesktopChatPage).evaluate().isNotEmpty,
   );
-  final title = find.bySemanticsLabel('New thread, $folder');
-  await reveal(tester, title);
-  await tester.tap(title);
+  final folder = find.byTooltip('Select folder');
+  await reveal(tester, folder);
+  await tester.tap(folder);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Browse local folders…'));
   await waitFor(
     tester,
     () => find.byType(ProjectPickerPage).evaluate().isNotEmpty,
@@ -393,7 +392,7 @@ void main() {
             desktop.newChatDraft?.cwd == cwd &&
             desktop.thread == null,
       );
-      expect(desktop.newChatDraft?.source.name, 'folderChat');
+      expect(desktop.newChatDraft?.source.name, 'generalChat');
       final title =
           'Native history ${Platform.operatingSystem} ${DateTime.now().millisecondsSinceEpoch}';
       await type(

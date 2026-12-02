@@ -123,6 +123,35 @@ class LocalSettingsPage extends StatelessWidget {
                             ],
                           ),
                         ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: ListenableBuilder(
+                            listenable: controller,
+                            builder: (context, _) => SettingsGroup(
+                              title: l10n.settingsNewChats,
+                              children: [
+                                // Which mode the home composer starts a chat
+                                // in: Code (a project folder) or Work.
+                                SettingsMenuRow<bool>(
+                                  key: const Key('new-chat-mode-setting'),
+                                  label: l10n.settingsNewChatMode,
+                                  valueLabel: controller.newChatsInCode
+                                      ? l10n.desktopScopeProjects
+                                      : l10n.desktopScopeStudio,
+                                  value: controller.newChatsInCode,
+                                  options: {
+                                    true: l10n.desktopScopeProjects,
+                                    false: l10n.desktopScopeStudio,
+                                  },
+                                  onChanged:
+                                      controller.ready && !controller.saving
+                                      ? controller.setNewChatsInCode
+                                      : null,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                         if (onCloud case final onCloud?)
                           Padding(
                             padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),

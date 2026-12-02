@@ -18,7 +18,8 @@ class SettingsController extends ChangeNotifier {
       lockKey = 'djl.security.biometricLockEnabled',
       inAppAlertsKey = 'djl.notifications.inApp',
       spokenRepliesKey = 'djl.voice.spokenReplies',
-      hapticsKey = 'djl.feedback.haptics';
+      hapticsKey = 'djl.feedback.haptics',
+      newChatsInCodeKey = 'djl.home.newChatsInCode';
   ThemeMode theme = ThemeMode.system;
   // Geist is the app's own face on every platform; System stays a choice.
   AppFontStyle font = AppFontStyle.geist;
@@ -27,6 +28,10 @@ class SettingsController extends ChangeNotifier {
   bool inAppAlerts = true, spokenReplies = false;
   bool liquidGlass = true;
   bool haptics = true;
+
+  /// A chat started from the home composer opens in Code (in a project
+  /// folder) unless this is turned off, when it opens in Work.
+  bool newChatsInCode = true;
   String? error;
   RuntimeDefaults _runtimeDefaults = const RuntimeDefaults();
   RuntimeDefaults? _runtimeRetry;
@@ -164,6 +169,9 @@ class SettingsController extends ChangeNotifier {
           ? values[spokenRepliesKey] as bool
           : false;
       haptics = values[hapticsKey] is bool ? values[hapticsKey] as bool : true;
+      newChatsInCode = values[newChatsInCodeKey] is bool
+          ? values[newChatsInCodeKey] as bool
+          : true;
       DjlHaptics.enabled = haptics;
       ready = true;
       error = null;
@@ -217,6 +225,8 @@ class SettingsController extends ChangeNotifier {
       _save(inAppAlertsKey, value, () => inAppAlerts = value);
   Future<bool> setSpokenReplies(bool value) =>
       _save(spokenRepliesKey, value, () => spokenReplies = value);
+  Future<bool> setNewChatsInCode(bool value) =>
+      _save(newChatsInCodeKey, value, () => newChatsInCode = value);
   Future<bool> setHaptics(bool value) => _save(hapticsKey, value, () {
     haptics = value;
     DjlHaptics.enabled = value;

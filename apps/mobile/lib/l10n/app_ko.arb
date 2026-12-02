@@ -656,6 +656,8 @@
   "settingsFont": "글꼴",
   "settingsLiquidGlass": "Liquid Glass",
   "settingsHaptics": "햅틱 피드백",
+  "settingsNewChats": "새 채팅",
+  "settingsNewChatMode": "시작 모드",
   "settingsHapticsDetail": "누르고, 고르고, 보낼 때 가볍게 진동해요.",
   "settingsTheme": "테마",
   "settingsNotifications": "알림",

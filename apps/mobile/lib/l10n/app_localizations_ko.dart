@@ -2246,6 +2246,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsHaptics => '햅틱 피드백';
 
   @override
+  String get settingsNewChats => '새 채팅';
+
+  @override
+  String get settingsNewChatMode => '시작 모드';
+
+  @override
   String get settingsHapticsDetail => '누르고, 고르고, 보낼 때 가볍게 진동해요.';
 
   @override

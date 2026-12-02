@@ -512,7 +512,7 @@ void main() {
         );
         expect(requests(remote, 'thread/start'), isEmpty);
         if (destination == 'My computers') {
-          expect(find.byKey(const Key('home.newChat')), findsOneWidget);
+          expect(find.byKey(const Key('home.ask')), findsOneWidget);
           await tester.tap(find.byTooltip('Open navigation'));
           await tester.pumpAndSettle();
           await tester.tap(
@@ -576,7 +576,7 @@ void main() {
       await tester.tap(find.text('My computers'));
       await tester.pumpAndSettle();
       expect(find.byType(LocalSettingsPage), findsNothing);
-      expect(find.byKey(const Key('home.newChat')), findsOneWidget);
+      expect(find.byKey(const Key('home.ask')), findsOneWidget);
       expect(tester.takeException(), isNull);
       expect(requests(remote, 'thread/start'), isEmpty);
       await finishDraft(tester, desktop);

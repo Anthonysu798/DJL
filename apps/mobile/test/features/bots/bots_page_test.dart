@@ -17,8 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/cloud_client_test.dart' show TestCredentials;
 import '../desktop_new_chat_draft_test.dart'
     show draftDesktop, finishDraft, requests;
-import '../desktop_overview_test.dart'
-    show OverviewTransport, chooseOverviewScope, showOverview;
+import '../desktop_overview_test.dart' show OverviewTransport, showOverview;
 import '../desktop_reasoning_controller_test.dart' show reasoningDesktop;
 import '../settings/usage_accounts_wiring_test.dart' show UsageTransport;
 import 'fake_bots_link.dart';
@@ -111,6 +110,17 @@ Future<({List<String> opened, BotsController controller})> mountList(
 }
 
 Finder botsTab() => find.byKey(const Key('home.tab.bots'));
+
+/// Opens the ☰ drawer, where the phone lists its chats.
+Future<void> openChats(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('Open navigation'));
+  await tester.pumpAndSettle();
+}
+
+Finder chatRow(String name) => find.descendant(
+  of: find.byKey(const Key('navigation.list')),
+  matching: find.text(name),
+);
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -310,12 +320,11 @@ void main() {
       desktop.threadList.data.upsert(row);
     }
     await showOverview(tester, desktop);
-    expect(find.text('Studio chat'), findsOneWidget);
-    expect(find.text('Bot chat'), findsNothing);
-    await chooseOverviewScope(tester, 'Code');
-    expect(find.text('Plain chat'), findsOneWidget);
-    expect(find.text('Bot chat'), findsNothing);
-    expect(find.text('Bot chat read'), findsNothing);
+    await openChats(tester);
+    expect(chatRow('Studio chat'), findsOneWidget);
+    expect(chatRow('Plain chat'), findsOneWidget);
+    expect(chatRow('Bot chat'), findsNothing);
+    expect(chatRow('Bot chat read'), findsNothing);
     await finishDraft(tester, desktop);
   });
 
@@ -371,9 +380,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('home.tab.chats')));
     await tester.pumpAndSettle();
-    expect(find.text('Fresh chat'), findsNothing);
-    await chooseOverviewScope(tester, 'Code');
-    expect(find.text('Fresh chat'), findsNothing);
+    await openChats(tester);
+    expect(find.byKey(const Key('navigation.list')), findsOneWidget);
+    expect(chatRow('Fresh chat'), findsNothing);
     expect(desktopPhoneThreads(desktop.threadList.data), isEmpty);
     await finishDraft(tester, desktop);
   });
@@ -392,8 +401,9 @@ void main() {
       'djlScope': 'project',
     });
     await showOverview(tester, desktop);
-    await chooseOverviewScope(tester, 'Code');
-    expect(find.text('Known bot chat'), findsNothing);
+    await openChats(tester);
+    expect(find.byKey(const Key('navigation.list')), findsOneWidget);
+    expect(chatRow('Known bot chat'), findsNothing);
     await finishDraft(tester, desktop);
   });
 
@@ -414,20 +424,21 @@ void main() {
     await showOverview(tester, desktop);
     await tester.tap(botsTab());
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('home.newChat')), findsNothing);
+    // Ask DJL shows on Chats only.
+    expect(find.byKey(const Key('home.ask')), findsNothing);
     desktop.supportsBots = false;
     // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
     desktop.notifyListeners();
     await tester.pumpAndSettle();
     expect(botsTab(), findsNothing);
-    expect(find.byKey(const Key('home.newChat')), findsOneWidget);
+    expect(find.byKey(const Key('home.ask')), findsOneWidget);
     // Bots coming back does not reopen the tab on its own.
     desktop.supportsBots = true;
     // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
     desktop.notifyListeners();
     await tester.pumpAndSettle();
     expect(botsTab(), findsOneWidget);
-    expect(find.byKey(const Key('home.newChat')), findsOneWidget);
+    expect(find.byKey(const Key('home.ask')), findsOneWidget);
     await finishDraft(tester, desktop);
   });
 

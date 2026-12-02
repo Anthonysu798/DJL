@@ -2343,6 +2343,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsHaptics => 'Haptic feedback';
 
   @override
+  String get settingsNewChats => 'New chats';
+
+  @override
+  String get settingsNewChatMode => 'Start in';
+
+  @override
   String get settingsHapticsDetail =>
       'Gentle taps when you press, pick and send.';
 

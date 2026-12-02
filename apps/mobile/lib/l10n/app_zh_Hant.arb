@@ -657,6 +657,8 @@
   "settingsFont": "字體",
   "settingsLiquidGlass": "液態玻璃",
   "settingsHaptics": "觸覺回饋",
+  "settingsNewChats": "新對話",
+  "settingsNewChatMode": "預設模式",
   "settingsHapticsDetail": "按下、選擇和傳送時的輕微震動。",
   "settingsTheme": "主題",
   "settingsNotifications": "通知",

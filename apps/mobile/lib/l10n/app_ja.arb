@@ -656,6 +656,8 @@
   "settingsFont": "フォント",
   "settingsLiquidGlass": "Liquid Glass",
   "settingsHaptics": "触覚フィードバック",
+  "settingsNewChats": "新しいチャット",
+  "settingsNewChatMode": "開始モード",
   "settingsHapticsDetail": "押す・選ぶ・送信するときに軽く振動します。",
   "settingsTheme": "テーマ",
   "settingsNotifications": "通知",

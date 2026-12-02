@@ -12,8 +12,13 @@ import '../../../l10n/l10n.dart';
 /// stays still (no sideways slide); it sinks back the same way. No motion
 /// when the system asks for reduced motion.
 class DesktopPhoneRoute<T> extends PageRoute<T> {
-  DesktopPhoneRoute({required this.builder});
+  DesktopPhoneRoute({required this.builder, this.fade = false});
   final WidgetBuilder builder;
+
+  /// Only cross-fade, no rise: for a chat started from the home composer,
+  /// where the two pages look alike and the composer itself flies into
+  /// place (see [DesktopComposerHero]).
+  final bool fade;
 
   @override
   bool get popGestureEnabled => false;
@@ -24,7 +29,8 @@ class DesktopPhoneRoute<T> extends PageRoute<T> {
   @override
   String? get barrierLabel => null;
   @override
-  Duration get transitionDuration => const Duration(milliseconds: 420);
+  Duration get transitionDuration =>
+      Duration(milliseconds: fade ? 340 : 420);
   @override
   Duration get reverseTransitionDuration => const Duration(milliseconds: 300);
 
@@ -43,18 +49,28 @@ class DesktopPhoneRoute<T> extends PageRoute<T> {
     Widget child,
   ) {
     if (MediaQuery.disableAnimationsOf(context)) return child;
+    if (fade) {
+      return FadeTransition(
+        opacity: CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
+        ),
+        child: child,
+      );
+    }
     final motion = CurvedAnimation(
       parent: animation,
       curve: Curves.easeOutQuint,
       reverseCurve: Curves.easeInCubic,
     );
-    final fade = CurvedAnimation(
+    final appear = CurvedAnimation(
       parent: animation,
       curve: const Interval(0, .55, curve: Curves.easeOut),
       reverseCurve: const Interval(.2, 1, curve: Curves.easeIn),
     );
     return FadeTransition(
-      opacity: fade,
+      opacity: appear,
       child: SlideTransition(
         position: Tween(
           begin: const Offset(0, .045),
@@ -390,4 +406,39 @@ class _DrawerDrag extends OneSequenceGestureRecognizer {
   void didStopTrackingLastPointer(int pointer) {}
   @override
   String get debugDescription => 'desktop phone navigation';
+}
+
+/// The home composer and a chat page's composer, joined by one flight: the
+/// small "Ask DJL" bar grows into the full composer (and back) as a plain
+/// glass shape, so nothing inside either composer is rebuilt mid-flight.
+class DesktopComposerHero extends StatelessWidget {
+  const DesktopComposerHero({super.key, required this.child});
+  final Widget child;
+
+  static const tag = 'djl.home.composer';
+  // The home bar's padding around its glass, and the composer's.
+  static const _bar = EdgeInsets.fromLTRB(16, 6, 16, 10);
+  static const _panel = EdgeInsets.fromLTRB(12, 4, 12, 8);
+
+  @override
+  Widget build(BuildContext context) => Hero(
+    tag: tag,
+    flightShuttleBuilder: (_, animation, direction, _, _) => AnimatedBuilder(
+      animation: animation,
+      builder: (context, _) {
+        // 0 is the home bar, 1 the composer, whichever way it flies.
+        final t = Curves.easeOutCubic.transform(animation.value);
+        return Padding(
+          padding: EdgeInsets.lerp(_bar, _panel, t)!,
+          child: DjlControlSurface(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(25 + t),
+            ),
+            child: const SizedBox.expand(),
+          ),
+        );
+      },
+    ),
+    child: child,
+  );
 }

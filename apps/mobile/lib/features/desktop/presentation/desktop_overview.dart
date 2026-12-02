@@ -7,10 +7,6 @@ import '../../pairing/data/pairing_repository.dart';
 import '../data/desktop_overview_repository.dart';
 import '../domain/desktop_overview.dart';
 import 'desktop_controller.dart';
-import 'desktop_composer_options_menu.dart';
-import 'desktop_thread_actions.dart';
-import 'desktop_thread_menu.dart';
-import 'desktop_thread_time.dart';
 import '../../groups/presentation/groups_controller.dart';
 import '../../groups/presentation/groups_page.dart';
 import '../../bots/presentation/bots_controller.dart';
@@ -18,6 +14,9 @@ import '../../bots/presentation/bots_page.dart';
 import '../../../app/desktop_deep_link.dart';
 import '../domain/desktop_attention.dart';
 import 'desktop_attention_list.dart';
+import '../../settings/presentation/archived_chats_page.dart';
+import 'desktop_conversation_view.dart' show DesktopConversationHero;
+import 'desktop_phone_drawer.dart' show DesktopComposerHero;
 
 import '../../../core/presentation/djl_control_surface.dart';
 import '../../../core/design/djl_icons.dart';
@@ -46,8 +45,13 @@ class DesktopOverview extends StatefulWidget {
     this.groups,
     this.bots,
     this.settings,
+    this.newChatsInCode,
   });
   final DesktopController desktop;
+
+  /// Whether the home composer starts chats in Code (the latest project
+  /// folder) rather than Work; Code when absent.
+  final bool Function()? newChatsInCode;
   final VoidCallback onNavigation,
       onConnections,
       onSecureDetails,
@@ -58,6 +62,7 @@ class DesktopOverview extends StatefulWidget {
     RemoteJson? thread, {
     String? cwd,
     DesktopDraftSource? source,
+    bool fromComposer,
   })
   onChat;
   final Widget emptyPanel, feedback;
@@ -77,10 +82,8 @@ class DesktopOverview extends StatefulWidget {
 }
 
 class _DesktopOverviewState extends State<DesktopOverview> {
-  DesktopOverviewScope _scope = DesktopOverviewScope.studio;
   _HomeTab _tab = _HomeTab.chats;
   bool get _groupsScope => _tab == _HomeTab.groups && widget.groups != null;
-  final _expandedChildren = <String>{};
   Object? _binding;
   Object? _identity;
   int _metadataRevision = 0;
@@ -150,7 +153,6 @@ class _DesktopOverviewState extends State<DesktopOverview> {
     );
     if (_identity != identity) {
       _identity = identity;
-      _expandedChildren.clear();
     }
     final revision = ++_metadataRevision;
     _roots = List.of(desktop.threadList.data.projectlessChatRoots);
@@ -186,40 +188,6 @@ class _DesktopOverviewState extends State<DesktopOverview> {
   void dispose() {
     desktop.removeListener(_observeBinding);
     super.dispose();
-  }
-
-  List<DesktopOverviewGroup> _groups(DesktopOverviewScope scope) =>
-      projectDesktopOverview(
-        desktop.threadList.data.visible(
-          archived: desktop.threadList.showArchived,
-        ),
-        scope: scope,
-        pinned: desktop.threadList.data.pinned,
-        projectlessRoots: _roots,
-      );
-  void _chooseScope(DesktopOverviewScope scope) {
-    setState(() => _scope = scope);
-  }
-
-  void _toggleProject(String path) {
-    final collapsed = desktop.threadList.data.overviewCollapsedProjects;
-    setState(() {
-      if (!collapsed.remove(path)) collapsed.add(path);
-    });
-    desktop.threadList.scheduleSave();
-  }
-
-  void _toggleAll(List<DesktopOverviewGroup> groups) {
-    final paths = groups.where((g) => g.project).map((g) => g.id).toSet();
-    final collapsed = desktop.threadList.data.overviewCollapsedProjects;
-    setState(() {
-      if (paths.every(collapsed.contains)) {
-        collapsed.removeAll(paths);
-      } else {
-        collapsed.addAll(paths);
-      }
-    });
-    desktop.threadList.scheduleSave();
   }
 
   Color get _secondary => Theme.of(context).colorScheme.onSurfaceVariant;
@@ -335,12 +303,8 @@ class _DesktopOverviewState extends State<DesktopOverview> {
           [
             DjlMenuItem(
               'archive',
-              desktop.threadList.showArchived
-                  ? context.l10n.chatUiMenuActiveChats
-                  : context.l10n.chatUiArchivedChats,
-              desktop.threadList.showArchived
-                  ? DjlIcons.chats
-                  : DjlIcons.archive,
+              context.l10n.chatUiArchivedChats,
+              DjlIcons.archive,
             ),
             DjlMenuItem(
               'refresh',
@@ -373,7 +337,9 @@ class _DesktopOverviewState extends State<DesktopOverview> {
       case 'chat':
         widget.onChat(
           null,
-          cwd: _defaultProjectPath,
+          cwd: (widget.newChatsInCode?.call() ?? true)
+              ? _defaultProjectPath
+              : null,
           source: DesktopDraftSource.generalChat,
         );
       case 'quick-chat':
@@ -381,7 +347,16 @@ class _DesktopOverviewState extends State<DesktopOverview> {
       case 'disconnect':
         desktop.disconnect();
       case 'archive':
-        desktop.threadList.filter(archived: !desktop.threadList.showArchived);
+        // The home no longer lists chats; archived ones open on their own
+        // page, where they can be restored.
+        unawaited(
+          Navigator.push<void>(
+            context,
+            MaterialPageRoute(
+              builder: (_) => ArchivedChatsPage(desktop: desktop),
+            ),
+          ),
+        );
       case 'refresh':
         desktop.refreshThreads();
       case 'bot-chat':
@@ -422,12 +397,6 @@ class _DesktopOverviewState extends State<DesktopOverview> {
     final label = _statusLabel;
     final groupsTab = _tab == _HomeTab.groups && widget.groups != null;
     final create = switch (_tab) {
-      _HomeTab.chats => (
-        const Key('home.newChat'),
-        context.l10n.chatUiNewChat,
-        DjlIcons.compose,
-        desktop.runtimeReady ? _owned(_newChat) : null,
-      ),
       _HomeTab.groups when groupsTab => (
         const Key('home.newGroup'),
         context.l10n.chatUiNewGroup,
@@ -564,481 +533,14 @@ class _DesktopOverviewState extends State<DesktopOverview> {
     _startNewChat();
   }
 
+  // The home composer grows into the new chat's composer, in the mode the
+  // settings choose.
   void _startNewChat() => widget.onChat(
     null,
-    cwd: _scope == DesktopOverviewScope.projects ? _defaultProjectPath : null,
+    cwd: (widget.newChatsInCode?.call() ?? true) ? _defaultProjectPath : null,
     source: DesktopDraftSource.generalChat,
+    fromComposer: true,
   );
-
-  /// A large, quiet greeting that opens the home, like the first line of a
-  /// letter: the time of day, then what DJL is for.
-  Widget _greeting() {
-    final hour = DateTime.now().hour;
-    final l10n = context.l10n;
-    final hello = hour < 12
-        ? l10n.homeGreetingMorning
-        : hour < 18
-        ? l10n.homeGreetingAfternoon
-        : l10n.homeGreetingEvening;
-    final theme = Theme.of(context).textTheme;
-    final label = _statusLabel;
-    return Padding(
-      key: const Key('home.greeting'),
-      padding: const EdgeInsets.fromLTRB(20, 6, 20, 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(
-              hello,
-              style: theme.headlineLarge!.copyWith(
-                fontSize: 32,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -.9,
-                height: 1.1,
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          // Which computer the chats come from, and whether it is there.
-          Semantics(
-            label: l10n.chatUiConnectionStatus(label),
-            excludeSemantics: true,
-            child: Row(
-              children: [
-                Container(
-                  width: 7,
-                  height: 7,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: desktop.connected
-                        ? Theme.of(context).colorScheme.onSurface
-                        : _secondary.withValues(alpha: .45),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.bodyMedium!.copyWith(
-                      fontSize: 15,
-                      color: _secondary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _scopes(List<DesktopOverviewGroup> groups) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 12, 0),
-      child: Row(
-        children: [
-          // The desktop's two modes, Work and Code, as one quiet toggle.
-          Flexible(
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: _ModeToggle(
-                key: const Key('home.scope'),
-                value: _scope,
-                onChanged: _chooseScope,
-              ),
-            ),
-          ),
-          const Spacer(),
-          if (_scope == DesktopOverviewScope.projects &&
-              groups.any((g) => g.project))
-            IconButton(
-              tooltip:
-                  groups
-                      .where((g) => g.project)
-                      .every(
-                        (g) => desktop.threadList.data.overviewCollapsedProjects
-                            .contains(g.id),
-                      )
-                  ? context.l10n.chatUiExpandAll
-                  : context.l10n.chatUiCollapseAll,
-              iconSize: 15,
-              color: _secondary,
-              onPressed: _owned(() => _toggleAll(groups)),
-              icon: const Icon(DjlIcons.expand),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _threadRows(
-    List<RemoteJson> rows, {
-    String? parent,
-    int depth = 0,
-    Set<String> ancestors = const {},
-  }) {
-    final ids = rows.map((r) => r['id']).toSet();
-    final visible = rows.where(
-      (row) => parent == null
-          ? row['parentThreadId'] == null ||
-                !ids.contains(row['parentThreadId'])
-          : row['parentThreadId'] == parent,
-    );
-    final ordered = visible.toList();
-    return Column(
-      children: [
-        for (final thread in ordered) ...[
-          if (depth == 0 && thread != ordered.first)
-            Divider(
-              height: .5,
-              thickness: .5,
-              indent: 60,
-              color: DjlColors.of(context).hairline,
-            ),
-          _threadRow(thread, rows, depth),
-          if (_expandedChildren.contains(thread['id']) &&
-              !ancestors.contains(thread['id']))
-            _threadRows(
-              rows,
-              parent: thread['id'] as String,
-              depth: depth + 1,
-              ancestors: {...ancestors, thread['id'] as String},
-            ),
-        ],
-      ],
-    );
-  }
-
-  Widget _threadRow(RemoteJson thread, List<RemoteJson> rows, int depth) {
-    final id = thread['id'] as String, title = desktop.titleOf(thread);
-    final owner = _currentBinding;
-    final children = rows.any((row) => row['parentThreadId'] == id);
-    void toggleChildren() {
-      if (_currentBinding != owner) return;
-      setState(() {
-        if (!_expandedChildren.remove(id)) _expandedChildren.add(id);
-      });
-    }
-
-    final colors = DjlColors.of(context);
-    return Padding(
-      key: ValueKey('desktop.thread.$id'),
-      padding: EdgeInsets.only(left: depth * 14.0),
-      child: Material(
-        color: desktop.thread?['id'] == id
-            ? djlTileColor(context)
-            : Colors.transparent,
-        child: InkWell(
-          onTap: () {
-            if (_currentBinding == owner) widget.onChat(thread);
-          },
-          child: Padding(
-            padding: const EdgeInsets.only(left: 14, right: 4),
-            child: Row(
-              children: [
-                // A small tile gives every chat the same clear anchor.
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: djlTileColor(context),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(
-                    depth == 0 ? DjlIcons.chat : DjlIcons.branch,
-                    size: 16,
-                    color: colors.inkMuted,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 15),
-                    child: Text(
-                      title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w500,
-                        letterSpacing: -.1,
-                      ),
-                    ),
-                  ),
-                ),
-                // At very large text the title needs the whole row.
-                if (MediaQuery.textScalerOf(context).scale(1) <= 1.5)
-                  if (desktopThreadTime(thread) case final time?)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 8),
-                      child: Text(
-                        desktopThreadTimeLabel(context, time),
-                        style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                          fontSize: 12,
-                          color: _secondary,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    ),
-                if (children)
-                  Semantics(
-                    container: true,
-                    excludeSemantics: true,
-                    button: true,
-                    label: _expandedChildren.contains(id)
-                        ? context.l10n.chatUiCollapseChildChats(title)
-                        : context.l10n.chatUiExpandChildChats(title),
-                    onTap: toggleChildren,
-                    child: IconButton(
-                      tooltip: _expandedChildren.contains(id)
-                          ? context.l10n.chatUiCollapseChildChats(title)
-                          : context.l10n.chatUiExpandChildChats(title),
-                      iconSize: 12,
-                      visualDensity: VisualDensity.compact,
-                      icon: Icon(
-                        _expandedChildren.contains(id)
-                            ? DjlIcons.chevronDown
-                            : DjlIcons.chevronRight,
-                      ),
-                      onPressed: toggleChildren,
-                    ),
-                  ),
-                DjlGlassMenuButton<String>(
-                  tooltip: context.l10n.chatUiDesktopChatActions,
-                  padding: EdgeInsets.zero,
-                  icon: Icon(DjlIcons.more, size: 15, color: _secondary),
-                  itemBuilder: (menuContext) =>
-                      desktopThreadActions(menuContext, desktop, thread),
-                  onSelected: (action) {
-                    if (_currentBinding == owner) {
-                      performDesktopThreadAction(
-                        context,
-                        desktop,
-                        thread,
-                        action,
-                        isCurrent: () => mounted && _currentBinding == owner,
-                      );
-                    }
-                  },
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Object get _projectActionOwner =>
-      (_currentBinding, desktop.transport.connectionRevision);
-
-  Future<void> _projectActions(
-    BuildContext anchor,
-    DesktopOverviewGroup group,
-    Object owner,
-  ) async {
-    if (!mounted || !anchor.mounted || !group.project) return;
-    final pageContext = context;
-    bool current() =>
-        mounted &&
-        pageContext.mounted &&
-        _projectActionOwner == owner &&
-        ModalRoute.of(pageContext)?.isCurrent == true;
-    if (!current()) return;
-    final action = await showDesktopComposerMenu(
-      context: anchor,
-      allowBelow: true,
-      items: [
-        PopupMenuItem(
-          value: 'archive',
-          child: DesktopThreadMenuLabel(
-            title: anchor.l10n.chatUiArchiveProject,
-            icon: DjlIcons.archive,
-          ),
-        ),
-        PopupMenuItem(
-          value: 'remove',
-          child: DefaultTextStyle.merge(
-            style: TextStyle(color: DjlColors.of(anchor).danger),
-            child: DesktopThreadMenuLabel(
-              title: anchor.l10n.chatUiRemoveFromPhone,
-              icon: DjlIcons.delete,
-            ),
-          ),
-        ),
-      ],
-    );
-    if (action == null || !pageContext.mounted || !current()) return;
-    final archive = action == 'archive';
-    final title = archive
-        ? pageContext.l10n.chatUiArchiveProject
-        : pageContext.l10n.chatUiRemoveFromPhone;
-    if (!pageContext.mounted) return;
-    final review = archive
-        ? showCupertinoModalPopup<bool>(
-            context: pageContext,
-            builder: (dialog) => Padding(
-              padding: MediaQuery.viewInsetsOf(dialog),
-              child: CupertinoActionSheet(
-                title: Text(dialog.l10n.chatUiArchiveProjectTitle(group.label)),
-                message: Text(dialog.l10n.chatUiArchiveProjectBody),
-                actions: [
-                  CupertinoActionSheetAction(
-                    onPressed: () => Navigator.pop(dialog, true),
-                    child: Text(title),
-                  ),
-                ],
-                cancelButton: CupertinoActionSheetAction(
-                  onPressed: () => Navigator.pop(dialog, false),
-                  child: Text(dialog.l10n.commonCancel),
-                ),
-              ),
-            ),
-          )
-        : showCupertinoDialog<bool>(
-            context: pageContext,
-            builder: (dialog) => CupertinoAlertDialog(
-              title: Text(dialog.l10n.chatUiRemoveProjectTitle(group.label)),
-              content: Text(dialog.l10n.chatUiRemoveProjectBody),
-              actions: [
-                CupertinoDialogAction(
-                  onPressed: () => Navigator.pop(dialog, false),
-                  child: Text(dialog.l10n.commonCancel),
-                ),
-                CupertinoDialogAction(
-                  isDestructiveAction: true,
-                  onPressed: () => Navigator.pop(dialog, true),
-                  child: Text(title),
-                ),
-              ],
-            ),
-          );
-    final accepted = await review;
-    if (accepted != true || !current()) return;
-    final ids = desktopProjectThreadIds(
-      desktop.threadList.data,
-      group,
-      liveOnly: archive,
-    );
-    final affected = archive
-        ? await desktop.threadList.archiveGroup(ids)
-        : await desktop.threadList.removeGroupLocally(ids);
-    if (!current()) return;
-    final selected = desktop.thread?['id'];
-    if (selected is String && affected.contains(selected)) {
-      desktop.closeThread(selected);
-    }
-  }
-
-  Widget _group(DesktopOverviewGroup group) {
-    final path = group.path, label = group.label;
-    final owner = _projectActionOwner;
-    final toggle = !group.project
-        ? null
-        : _owned(() => _toggleProject(group.id));
-    final collapsed =
-        group.project &&
-        desktop.threadList.data.overviewCollapsedProjects.contains(group.id);
-    return Padding(
-      key: ValueKey('desktop.overview.group.${group.id}'),
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (group.project || group.pinned)
-            Row(
-              children: [
-                Expanded(
-                  child: Builder(
-                    builder: (anchor) => Semantics(
-                      container: true,
-                      button: group.project,
-                      excludeSemantics: true,
-                      onTap: toggle,
-                      onLongPress: group.project
-                          ? () => _projectActions(anchor, group, owner)
-                          : null,
-                      label: !group.project
-                          ? label
-                          : collapsed
-                          ? context.l10n.chatUiExpandProject(label)
-                          : context.l10n.chatUiCollapseProject(label),
-                      child: InkWell(
-                        onTap: toggle,
-                        onLongPress: group.project
-                            ? () => _projectActions(anchor, group, owner)
-                            : null,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 4,
-                            vertical: 9,
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                group.pinned ? DjlIcons.pin : DjlIcons.folder,
-                                size: 17,
-                              ),
-                              const SizedBox(width: 8),
-                              Flexible(
-                                child: Text(
-                                  label,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(context).textTheme.bodyMedium!
-                                      .copyWith(fontWeight: FontWeight.w500),
-                                ),
-                              ),
-                              if (group.project) ...[
-                                const SizedBox(width: 6),
-                                Icon(
-                                  collapsed
-                                      ? DjlIcons.chevronRight
-                                      : DjlIcons.chevronDown,
-                                  size: 12,
-                                  color: _secondary,
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                if (group.project)
-                  IconButton(
-                    tooltip: context.l10n.chatUiNewChatIn(label),
-                    iconSize: 18,
-                    icon: const Icon(DjlIcons.compose),
-                    onPressed: desktop.runtimeReady
-                        ? _owned(
-                            () => widget.onChat(
-                              null,
-                              cwd: path,
-                              source: DesktopDraftSource.folderChat,
-                            ),
-                          )
-                        : null,
-                  ),
-              ],
-            ),
-          if (!collapsed && group.threads.isNotEmpty)
-            DjlControlSurface.card(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: _threadRows(group.threads),
-            ),
-        ],
-      ),
-    );
-  }
 
   /// Opens the chat an attention item points at, if it still waits on the
   /// paired Mac.
@@ -1149,41 +651,42 @@ class _DesktopOverviewState extends State<DesktopOverview> {
   Widget _askBar() {
     final colors = DjlColors.of(context);
     final ready = desktop.runtimeReady;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
-      child: Semantics(
-        button: true,
-        enabled: ready,
-        label: context.l10n.chatUiNewChat,
-        excludeSemantics: true,
-        onTap: ready ? _owned(_newChat) : null,
-        child: DjlControlSurface(
-          key: const Key('home.ask'),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(DjlRadius.pill),
-            onTap: ready ? _owned(_newChat) : null,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 50),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  children: [
-                    Icon(DjlIcons.mic, size: 20, color: colors.inkMuted),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        context.l10n.chatUiAskDjl,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                          fontSize: 15,
-                          color: colors.inkMuted,
+    // The same composer the new chat shows, flown up into place on a tap.
+    return DesktopComposerHero(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+        child: Semantics(
+          button: true,
+          enabled: ready,
+          label: context.l10n.chatUiNewChat,
+          excludeSemantics: true,
+          onTap: ready ? _owned(_newChat) : null,
+          child: DjlControlSurface(
+            key: const Key('home.ask'),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(DjlRadius.pill),
+              onTap: ready ? _owned(_newChat) : null,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 50),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    children: [
+                      Icon(DjlIcons.mic, size: 20, color: colors.inkMuted),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          context.l10n.chatUiAskDjl,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodyMedium!
+                              .copyWith(fontSize: 15, color: colors.inkMuted),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Icon(DjlIcons.add, size: 22, color: colors.ink),
-                  ],
+                      const SizedBox(width: 12),
+                      Icon(DjlIcons.add, size: 22, color: colors.ink),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1204,15 +707,10 @@ class _DesktopOverviewState extends State<DesktopOverview> {
           desktop.connected ||
           desktop.active != null &&
               desktop.threadList.data.snapshots.isNotEmpty;
-      final groups = _groups(_scope);
       // Read above the Scaffold, which hides the keyboard from its body.
       final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
       // The greeting opens the chats when there is room; it then carries the
       // connection status that the header shows otherwise.
-      final greeting =
-          (_tabs.contains(_tab) ? _tab : _HomeTab.chats) == _HomeTab.chats &&
-          history &&
-          !keyboard;
       const reserve = 12.0;
       final tab = _tabs.contains(_tab) ? _tab : _HomeTab.chats;
       final bottomBar = keyboard
@@ -1259,15 +757,7 @@ class _DesktopOverviewState extends State<DesktopOverview> {
         await desktop.refreshThreads();
       }
 
-      // Before the first list arrives the page shows its own shape, not a
-      // spinner: placeholder rows where the chats will be.
-      final loadingFirst =
-          groups.isEmpty &&
-          (desktop.threadList.loading ||
-              desktop.state == 'connecting' ||
-              desktop.state == 'resolving');
-
-      List<Widget> content(double height) => [
+      List<Widget> content(double height, {double covered = 0}) => [
         if (widget.navigationNotice != null) widget.navigationNotice!,
         if (desktop.switchNotice != null &&
             ModalRoute.of(context)?.isCurrent == true)
@@ -1363,31 +853,20 @@ class _DesktopOverviewState extends State<DesktopOverview> {
             Text(desktop.threadList.localError!),
           if (desktop.threadList.syncWarning != null)
             Text(desktop.threadList.syncWarning!),
-          if (desktop.threadList.showArchived)
-            Text(context.l10n.chatUiArchivedChats),
-          if (loadingFirst) const DesktopHomeSkeleton(),
-          if (groups.isEmpty && !loadingFirst)
-            Padding(
-              padding: const EdgeInsets.only(top: 72),
-              child: Column(
-                children: [
-                  Icon(
-                    DjlIcons.chats,
-                    size: 28,
-                    color: DjlColors.of(context).inkFaint,
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    _scope == DesktopOverviewScope.studio
-                        ? context.l10n.chatUiNoStudioThreads
-                        : context.l10n.chatUiNoProjectChats,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 14, color: _secondary),
-                  ),
-                ],
-              ),
+          // What the home is for, in the middle of the room left; the chats
+          // themselves are in the menu.
+          // Centred over the room above the composer and tab bar ([covered]:
+          // the body runs under them), where a new chat's page shows the same
+          // words.
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: (height - 24 - covered).clamp(0, double.infinity),
             ),
-          for (final group in groups) _group(group),
+            child: const Center(
+              key: Key('home.hero'),
+              child: DesktopConversationHero(draft: true, generalDraft: true),
+            ),
+          ),
         ],
       ];
       // The title and the status line under it, each at its own height.
@@ -1412,7 +891,9 @@ class _DesktopOverviewState extends State<DesktopOverview> {
                     : SystemUiOverlayStyle.dark,
                 child: SafeArea(
                   bottom: false,
-                  child: _header(titled: !greeting),
+                  // The Chats home is the greeting in the middle, the composer
+                  // and the tab bar; the header keeps DJL and the status.
+                  child: _header(),
                 ),
               ),
             ),
@@ -1430,14 +911,6 @@ class _DesktopOverviewState extends State<DesktopOverview> {
                   // less room than the pinned chrome needs.
                   final chats = tab == _HomeTab.chats;
                   final compact = chats && constraints.maxHeight < 260 * scale;
-                  final header = [
-                    if (chats && history) ...[
-                      // The greeting steps aside when the keyboard or very
-                      // large type leaves little room, so the list stays usable.
-                      if (greeting) _greeting(),
-                      _scopes(groups),
-                    ],
-                  ];
                   if (widget.switchOverlay != null) {
                     return widget.switchOverlay!;
                   }
@@ -1447,7 +920,6 @@ class _DesktopOverviewState extends State<DesktopOverview> {
                         _PullToRefresh(
                           onRefresh: refresh,
                           children: [
-                            ...header,
                             Padding(
                               padding: const EdgeInsets.fromLTRB(
                                 16,
@@ -1467,7 +939,6 @@ class _DesktopOverviewState extends State<DesktopOverview> {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            ...header,
                             if (tab == _HomeTab.attention)
                               Expanded(child: _attention(reserve))
                             else if (_groupsScope)
@@ -1498,6 +969,10 @@ class _DesktopOverviewState extends State<DesktopOverview> {
                                     // Centre the empty panel above the bar.
                                     children: content(
                                       body.maxHeight - reserve + 12,
+                                      // Read here: the list below consumes it.
+                                      covered: MediaQuery.paddingOf(
+                                        context,
+                                      ).bottom,
                                     ),
                                   ),
                                 ),
@@ -1564,193 +1039,6 @@ class _PullToRefresh extends StatelessWidget {
       ),
     ],
   );
-}
-
-/// Placeholder chats in the exact shape of the real list (a card of rows
-/// with an icon tile, a title and a date), breathing softly until the
-/// chats arrive.
-class DesktopHomeSkeleton extends StatefulWidget {
-  const DesktopHomeSkeleton({super.key});
-
-  @override
-  State<DesktopHomeSkeleton> createState() => _DesktopHomeSkeletonState();
-}
-
-class _DesktopHomeSkeletonState extends State<DesktopHomeSkeleton>
-    with SingleTickerProviderStateMixin {
-  late final _pulse = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1100),
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _pulse
-        ..stop()
-        ..value = .5;
-    } else if (!_pulse.isAnimating) {
-      _pulse.repeat(reverse: true);
-    }
-  }
-
-  @override
-  void dispose() {
-    _pulse.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = DjlColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    Widget bone(double width, double height, double radius) => Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: colors.ink.withValues(alpha: dark ? .10 : .07),
-        borderRadius: BorderRadius.circular(radius),
-      ),
-    );
-    // Title widths vary like real chat names do.
-    const titles = [.62, .48, .7, .4];
-    return Semantics(
-      label: MaterialLocalizations.of(context).refreshIndicatorSemanticLabel,
-      child: ExcludeSemantics(
-        child: FadeTransition(
-          opacity: Tween(
-            begin: .45,
-            end: 1.0,
-          ).animate(CurvedAnimation(parent: _pulse, curve: Curves.easeInOut)),
-          child: DjlControlSurface.card(
-            key: const Key('home.skeleton'),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: LayoutBuilder(
-              builder: (context, box) => Column(
-                children: [
-                  for (final title in titles)
-                    // Same paddings as a chat row: 14 in, a 32 tile, a 14
-                    // gap, 15 above and below the title.
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 0, 18, 0),
-                      child: SizedBox(
-                        height: 52,
-                        child: Row(
-                          children: [
-                            bone(32, 32, 10),
-                            const SizedBox(width: 14),
-                            bone((box.maxWidth - 120) * title, 12, 6),
-                            const Spacer(),
-                            bone(28, 10, 5),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Work | Code: a two-option toggle whose ink thumb slides to the choice.
-class _ModeToggle extends StatelessWidget {
-  const _ModeToggle({super.key, required this.value, required this.onChanged});
-  final DesktopOverviewScope value;
-  final ValueChanged<DesktopOverviewScope> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = DjlColors.of(context);
-    final duration = DjlMotion.of(context, const Duration(milliseconds: 240));
-    const modes = DesktopOverviewScope.values;
-    // A glass capsule with a lens that slides to the choice, like the tab
-    // bar.
-    return DjlControlSurface(
-      clear: true,
-      child: Padding(
-        padding: const EdgeInsets.all(3),
-        child: IntrinsicWidth(
-          child: Stack(
-            children: [
-              // The thumb slides under the selected label.
-              Positioned.fill(
-                child: AnimatedAlign(
-                  duration: duration,
-                  curve: Curves.easeInOutCubic,
-                  alignment: value == modes.first
-                      ? AlignmentDirectional.centerStart
-                      : AlignmentDirectional.centerEnd,
-                  child: FractionallySizedBox(
-                    widthFactor: 1 / modes.length,
-                    heightFactor: 1,
-                    child: const DjlLens(),
-                  ),
-                ),
-              ),
-              Row(
-                children: [
-                  for (final mode in modes)
-                    Expanded(
-                      child: Semantics(
-                        button: true,
-                        selected: mode == value,
-                        label: mode.title,
-                        excludeSemantics: true,
-                        onTap: () => onChanged(mode),
-                        child: GestureDetector(
-                          key: Key('home.scope.${mode.name}'),
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () {
-                            if (mode == value) return;
-                            DjlHaptics.selection();
-                            onChanged(mode);
-                          },
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 36),
-                            child: Center(
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 18,
-                                ),
-                                child: AnimatedDefaultTextStyle(
-                                  duration: duration,
-                                  style: Theme.of(context).textTheme.bodyMedium!
-                                      .copyWith(
-                                        fontSize: 14,
-                                        fontWeight: mode == value
-                                            ? FontWeight.w600
-                                            : FontWeight.w500,
-                                        color: mode == value
-                                            ? colors.ink
-                                            : colors.inkMuted,
-                                      ),
-                                  child: Text(
-                                    mode.title,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 /// Shrinks a control slightly while it is pressed, for a tactile response.
