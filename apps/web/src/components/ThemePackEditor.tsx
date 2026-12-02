@@ -713,7 +713,7 @@ function ThemeSlider({
           background: `linear-gradient(to right, var(--primary) 0%, var(--primary) ${fillPct}%, var(--input) ${fillPct}%, var(--input) 100%)`,
         }}
       />
-      <span className="w-9 text-right font-chat-code text-xs text-muted-foreground tabular-nums">
+      <span className="min-w-9 whitespace-nowrap text-right font-chat-code text-xs text-muted-foreground tabular-nums">
         {valueLabel ?? `${value}${suffix}`}
       </span>
     </div>

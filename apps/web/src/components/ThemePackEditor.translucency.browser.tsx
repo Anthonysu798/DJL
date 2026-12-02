@@ -5,6 +5,8 @@ import { afterEach, beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import { render } from "vitest-browser-react";
 
 import { ThemePackEditor } from "./ThemePackEditor";
+import { rendererI18n } from "~/i18n";
+import frCatalog from "~/i18n/locales/fr.json";
 import { DEFAULT_THEME_STATE, parseStoredThemeState } from "~/theme/theme.logic";
 
 const STORAGE_KEY = "djl:theme";
@@ -82,9 +84,7 @@ it("shows Window, Sidebar only, Opacity, Blur and Contrast at 90% / 64 / 0", asy
   await expect
     .element(page.getByRole("slider", { name: "dark theme background blur" }))
     .toHaveValue("64");
-  await expect
-    .element(page.getByRole("slider", { name: "dark theme contrast" }))
-    .toHaveValue("0");
+  await expect.element(page.getByRole("slider", { name: "dark theme contrast" })).toHaveValue("0");
   await expect
     .poll(() => setWindowMaterial.mock.lastCall)
     .toEqual([{ material: "translucent", blurRadius: 64 }]);
@@ -184,4 +184,32 @@ it("has no glass rows and sends nothing without a see-through desktop window", a
     .element(page.getByRole("slider", { name: "dark theme contrast" }))
     .toBeInTheDocument();
   expect(setWindowMaterial).not.toHaveBeenCalled();
+});
+
+it("fits a long localized Auto readout beside the blur slider", async () => {
+  installDesktopBridge("native");
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify({
+      ...DEFAULT_THEME_STATE,
+      mode: "dark",
+      translucency: {
+        ...DEFAULT_THEME_STATE.translucency,
+        dark: { opacity: 90, blur: null, sidebarOnly: false },
+      },
+    }),
+  );
+  window.dispatchEvent(new StorageEvent("storage", { key: STORAGE_KEY }));
+  // The test i18n instance ships English only; add the French settings copy for this case.
+  rendererI18n.addResourceBundle("fr", "settings", frCatalog.settings, true, true);
+  await rendererI18n.changeLanguage("fr");
+  onTestFinished(async () => {
+    await rendererI18n.changeLanguage("en");
+  });
+  await render(<ThemePackEditor variant="dark" mode="dark" isActive />);
+
+  const readout = page.getByText("Automatique", { exact: true });
+  await expect.element(readout).toBeInTheDocument();
+  const element = readout.element() as HTMLElement;
+  expect(element.scrollWidth).toBeLessThanOrEqual(element.clientWidth);
 });
