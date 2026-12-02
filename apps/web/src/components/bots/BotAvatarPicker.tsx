@@ -1,13 +1,13 @@
 // FILE: BotAvatarPicker.tsx
-// Purpose: Pick a DJL Bot's picture: an emoji, a tile color, or an uploaded photo that is
-//          compressed on this device (photos are never shared).
+// Purpose: Pick a DJL Bot's picture: a mascot or an emoji, a tile color, or an uploaded photo
+//          that is compressed on this device (photos are never shared).
 // Layer: UI component
 
-import type { BotAvatar } from "@djl/contracts";
+import { BOT_MASCOTS, type BotAvatar } from "@djl/contracts";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { BOT_AVATAR_COLORS, BOT_AVATAR_EMOJIS } from "~/bots/botAvatar";
+import { BOT_AVATAR_COLORS, BOT_AVATAR_EMOJIS, botMascotSrc } from "~/bots/botAvatar";
 import { compressAvatarImage } from "~/components/profile/avatarImage";
 import { Button } from "~/components/ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
@@ -39,22 +39,57 @@ export function BotAvatarPicker(props: {
       </PopoverTrigger>
       <PopoverPopup side="bottom" align="start" sideOffset={8}>
         <div className="flex w-64 flex-col gap-3">
-          <div className="grid grid-cols-8 gap-1">
-            {BOT_AVATAR_EMOJIS.map((emoji) => (
-              <button
-                key={emoji}
-                type="button"
-                aria-label={emoji}
-                aria-pressed={!value.image && value.emoji === emoji}
-                onClick={() => onChange({ ...value, emoji, image: null })}
-                className={cn(
-                  "flex size-7 items-center justify-center rounded-md text-[16px] hover:bg-accent",
-                  !value.image && value.emoji === emoji && "bg-accent",
-                )}
-              >
-                {emoji}
-              </button>
-            ))}
+          <div className="flex flex-col gap-1.5">
+            <p className="text-xs font-medium text-muted-foreground">{t("bots.form.mascots")}</p>
+            <div className="grid grid-cols-8 gap-1">
+              {BOT_MASCOTS.map((mascot) => {
+                const selected = !value.image && value.mascot === mascot;
+                return (
+                  <button
+                    key={mascot}
+                    type="button"
+                    aria-label={t(`bots.form.mascotLabels.${mascot}`)}
+                    aria-pressed={selected}
+                    onClick={() => onChange({ ...value, mascot, image: null })}
+                    className={cn(
+                      "flex size-7 items-center justify-center overflow-hidden rounded-md ring-offset-1 ring-offset-popover transition-transform hover:scale-105",
+                      selected && "ring-2 ring-foreground/60",
+                    )}
+                    style={{ backgroundColor: value.color }}
+                  >
+                    <img
+                      src={botMascotSrc(mascot)}
+                      alt=""
+                      className="size-full object-contain p-[8%]"
+                      draggable={false}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <p className="text-xs font-medium text-muted-foreground">{t("bots.form.emoji")}</p>
+            <div className="grid grid-cols-8 gap-1">
+              {BOT_AVATAR_EMOJIS.map((emoji) => {
+                const selected = !value.image && !value.mascot && value.emoji === emoji;
+                return (
+                  <button
+                    key={emoji}
+                    type="button"
+                    aria-label={emoji}
+                    aria-pressed={selected}
+                    onClick={() => onChange({ ...value, emoji, image: null, mascot: null })}
+                    className={cn(
+                      "flex size-7 items-center justify-center rounded-md text-[16px] hover:bg-accent",
+                      selected && "bg-accent",
+                    )}
+                  >
+                    {emoji}
+                  </button>
+                );
+              })}
+            </div>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {BOT_AVATAR_COLORS.map((color) => (
@@ -92,7 +127,7 @@ export function BotAvatarPicker(props: {
               event.target.value = "";
               if (!file) return;
               try {
-                onChange({ ...value, image: await compressAvatarImage(file) });
+                onChange({ ...value, image: await compressAvatarImage(file), mascot: null });
               } catch {
                 // An unreadable image leaves the picture as it was.
               }

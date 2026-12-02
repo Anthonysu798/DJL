@@ -638,6 +638,70 @@ describe("BotService", () => {
     expect(ids[0]).not.toBe(ids[1]);
   });
 
+  it("a mascot clears the photo, and a new photo or emoji clears the mascot", async () => {
+    const photo = "data:image/jpeg;base64,AAAA";
+    const steps = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        const created = yield* service.create({
+          ...valid,
+          avatar: { ...valid.avatar, image: photo, mascot: "fox" },
+        });
+        const id = created.id;
+        // An older app sends the avatar without `mascot`: a color change keeps it.
+        const recolored = yield* service.update({
+          botId: id,
+          avatar: { emoji: "🔭", color: "#D97706", image: null },
+        });
+        const newEmoji = yield* service.update({
+          botId: id,
+          avatar: { ...recolored.avatar, emoji: "🦉" },
+        });
+        const owl = yield* service.update({
+          botId: id,
+          avatar: { ...newEmoji.avatar, mascot: "owl", image: photo },
+        });
+        const uploaded = yield* service.update({
+          botId: id,
+          avatar: { ...owl.avatar, image: photo },
+        });
+        const stored = (yield* service.list()).bots[0];
+        return { created, recolored, newEmoji, owl, uploaded, stored };
+      }),
+    );
+    expect(steps.created.avatar).toEqual({
+      emoji: "🔭",
+      color: "#2563EB",
+      image: null,
+      mascot: "fox",
+    });
+    expect(steps.recolored.avatar).toEqual({
+      emoji: "🔭",
+      color: "#D97706",
+      image: null,
+      mascot: "fox",
+    });
+    expect(steps.newEmoji.avatar.mascot).toBeNull();
+    expect(steps.owl.avatar).toMatchObject({ image: null, mascot: "owl" });
+    expect(steps.uploaded.avatar).toMatchObject({ image: photo, mascot: null });
+    expect(steps.stored?.avatar).toEqual(steps.uploaded.avatar);
+  });
+
+  it("export shares the mascot id, never the photo", async () => {
+    const exported = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        const bot = yield* service.create({
+          ...valid,
+          avatar: { ...valid.avatar, mascot: "otter" },
+        });
+        return yield* service.exportBot({ botId: bot.id });
+      }),
+    );
+    expect(exported.text).toContain("mascot: otter\n");
+    expect(exported.text).not.toContain("data:image");
+  });
+
   it("export flags a key in the soul", async () => {
     const exported = await run(
       Effect.gen(function* () {

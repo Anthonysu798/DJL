@@ -96,11 +96,38 @@ const BotAppIds = Schema.NullOr(
   ),
 );
 
-/** An emoji on a colored tile, or an uploaded photo (kept on this computer, never shared). */
+/** The built-in mascot pictures, in display order. Apps ship each as `<id>.webp`. */
+export const BOT_MASCOTS = [
+  "fox",
+  "owl",
+  "panda",
+  "bunny",
+  "cat",
+  "penguin",
+  "bear",
+  "octopus",
+  "bee",
+  "frog",
+  "koala",
+  "dragon",
+  "robot",
+  "unicorn",
+  "hedgehog",
+  "otter",
+] as const;
+export const BotMascotId = Schema.Literals(BOT_MASCOTS);
+export type BotMascotId = typeof BotMascotId.Type;
+
+/**
+ * An uploaded photo (kept on this computer, never shared), else a mascot on the color tile, else
+ * the emoji on it. `emoji` stays filled so apps without mascots still show something. `mascot`
+ * is optional so avatars saved before mascots, and older apps, still decode.
+ */
 export const BotAvatar = Schema.Struct({
   emoji: BotEmoji,
   color: BotColor,
   image: Schema.NullOr(BotAvatarImage),
+  mascot: Schema.optional(Schema.NullOr(BotMascotId)),
 });
 export type BotAvatar = typeof BotAvatar.Type;
 
@@ -250,7 +277,11 @@ export type BotExportResult = typeof BotExportResult.Type;
 export const BotPackageData = Schema.Struct({
   name: BotName,
   description: BotDescription,
-  avatar: Schema.Struct({ emoji: BotEmoji, color: BotColor }),
+  avatar: Schema.Struct({
+    emoji: BotEmoji,
+    color: BotColor,
+    mascot: Schema.optional(BotMascotId),
+  }),
   soul: BotSoul,
   modelSelection: Schema.NullOr(NewTaskModelSelection),
   computerUse: Schema.Boolean,

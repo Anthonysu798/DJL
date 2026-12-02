@@ -5,6 +5,7 @@
 
 import {
   type Bot,
+  type BotAvatar,
   BOT_CATALOG_MAX_ENTRIES,
   BOT_CATALOG_URL,
   BOT_LIMITS,
@@ -110,6 +111,24 @@ function parseBotCatalog(text: string): BotCatalog | null {
 }
 
 const newId = () => randomUUID().replaceAll("-", "");
+
+// One picture shows: a photo, else a mascot, else the emoji. Picking a mascot drops the photo; a
+// new photo or a new emoji drops the mascot. An avatar sent without `mascot` (an older app)
+// keeps the current one.
+function nextAvatar(input: BotAvatar, current?: BotAvatar): BotAvatar {
+  const currentMascot = current?.mascot ?? null;
+  const requested = input.mascot === undefined ? currentMascot : input.mascot;
+  const mascotPicked = requested !== null && requested !== currentMascot;
+  const photoAdded = input.image !== null && input.image !== (current?.image ?? null);
+  const emojiChanged = current !== undefined && input.emoji !== current.emoji;
+  const mascot = !mascotPicked && (photoAdded || emojiChanged) ? null : requested;
+  return {
+    emoji: input.emoji,
+    color: input.color,
+    image: mascot === null ? input.image : null,
+    mascot,
+  };
+}
 
 /** Its own git repository gives the bot's chats checkpoints, as group folders have; a missing git is not fatal. */
 const gitInit = (folder: string) =>
@@ -236,7 +255,7 @@ export const makeBotServiceLive = (
             homePath: botHomePath(config.stateDir, id),
             name: input.name,
             description: input.description,
-            avatar: input.avatar,
+            avatar: nextAvatar(input.avatar),
             modelSelection: input.modelSelection,
             computerUse: input.computerUse,
             skills: input.skills,
@@ -284,7 +303,7 @@ export const makeBotServiceLive = (
             ...current,
             name: input.name ?? current.name,
             description: input.description ?? current.description,
-            avatar: input.avatar ?? current.avatar,
+            avatar: input.avatar ? nextAvatar(input.avatar, current.avatar) : current.avatar,
             modelSelection: input.modelSelection ?? current.modelSelection,
             computerUse: input.computerUse ?? current.computerUse,
             skills: input.skills ?? current.skills,
@@ -420,7 +439,11 @@ export const makeBotServiceLive = (
           const text = serializeBotPackage({
             name: bot.name,
             description: bot.description,
-            avatar: { emoji: bot.avatar.emoji, color: bot.avatar.color },
+            avatar: {
+              emoji: bot.avatar.emoji,
+              color: bot.avatar.color,
+              ...(bot.avatar.mascot ? { mascot: bot.avatar.mascot } : {}),
+            },
             soul,
             modelSelection: bot.modelSelection,
             computerUse: bot.computerUse,

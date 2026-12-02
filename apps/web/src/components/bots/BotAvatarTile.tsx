@@ -1,10 +1,11 @@
 // FILE: BotAvatarTile.tsx
-// Purpose: A DJL Bot's picture: its photo, or its emoji on its color, as a rounded square.
-//          Named "Tile" so it never collides with the BotAvatar type.
+// Purpose: A DJL Bot's picture: its photo, else its mascot on its color, else its emoji on its
+//          color, as a rounded square. Named "Tile" so it never collides with the BotAvatar type.
 // Layer: UI component
 
 import type { BotAvatar } from "@djl/contracts";
 
+import { botMascotSrc } from "~/bots/botAvatar";
 import { cn } from "~/lib/utils";
 
 const SIZES = {
@@ -32,6 +33,14 @@ export function BotAvatarTile(props: {
     >
       {avatar.image ? (
         <img src={avatar.image} alt="" className="size-full object-cover" draggable={false} />
+      ) : avatar.mascot ? (
+        // The inset keeps ears and tails off the rounded corners.
+        <img
+          src={botMascotSrc(avatar.mascot)}
+          alt=""
+          className="size-full object-contain p-[8%]"
+          draggable={false}
+        />
       ) : (
         avatar.emoji
       )}

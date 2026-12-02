@@ -1,8 +1,11 @@
 // FILE: botAvatar.ts
-// Purpose: The emoji and color choices for a DJL Bot's picture.
+// Purpose: The emoji and color choices for a DJL Bot's picture, and where its mascots live.
 // Layer: Web bots data
 
-import type { BotAvatar } from "@djl/contracts";
+import type { BotAvatar, BotMascotId } from "@djl/contracts";
+
+/** Mascot pictures are static files in `public/bots/mascots`, served from the app root. */
+export const botMascotSrc = (mascot: BotMascotId) => `/bots/mascots/${mascot}.webp`;
 
 export const BOT_AVATAR_COLORS = [
   "#6366F1",

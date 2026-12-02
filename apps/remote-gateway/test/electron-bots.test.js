@@ -233,6 +233,7 @@ function row(id, latestThreadId, status, extra = {}) {
     description: `About ${id}`,
     emoji: "🤖",
     color: "#112233",
+    mascot: null,
     projectId: `project-${id}`,
     latestThreadId,
     status,
@@ -524,7 +525,7 @@ test("update maps the phone's fields onto bots.update", async () => {
   // The color stays and an uploaded photo goes, so the new emoji shows.
   assert.deepEqual(fake.backendCalls("bots.update")[0], {
     botId: "idle",
-    avatar: { emoji: "🦊", color: "#112233", image: null },
+    avatar: { emoji: "🦊", color: "#112233", image: null, mascot: null },
   });
   assert.equal(emoji.result.bot.emoji, "🦊");
   assert.equal(emoji.result.bot.latestThreadId, "idle-new");
@@ -535,6 +536,7 @@ test("update maps the phone's fields onto bots.update", async () => {
     emoji: "🦊",
     color: "#AABBCC",
     image: null,
+    mascot: null,
   });
 
   // Voice settings merge into the current voice, the rate kept to 0.5–2.
@@ -597,6 +599,41 @@ test("update maps the phone's fields onto bots.update", async () => {
   });
 });
 
+test("update picks a mascot and keeps it until a new emoji is picked", async () => {
+  const fake = createBotsBackend();
+  // A mascot replaces the uploaded photo; the emoji and color stay underneath.
+  const fox = await fake.call("djl/bots/update", { botId: "idle", mascot: "fox" });
+  assert.deepEqual(fake.backendCalls("bots.update")[0].avatar, {
+    emoji: "🤖",
+    color: "#112233",
+    image: null,
+    mascot: "fox",
+  });
+  assert.equal(fox.result.bot.mascot, "fox");
+  assert.equal((await fake.call("djl/bots/get", { botId: "idle" })).result.bot.mascot, "fox");
+  const listed = (await fake.call("djl/bots/list", {})).result.bots;
+  assert.equal(listed.find((entry) => entry.id === "idle").mascot, "fox");
+
+  // A color, or the same emoji again, keeps the mascot on its new tile.
+  await fake.call("djl/bots/update", { botId: "idle", color: "#AABBCC", emoji: "🤖" });
+  assert.equal(fake.backendCalls("bots.update")[1].avatar.mascot, "fox");
+  // A different emoji means the person picked an emoji.
+  const emoji = await fake.call("djl/bots/update", { botId: "idle", emoji: "🦉" });
+  assert.equal(fake.backendCalls("bots.update")[2].avatar.mascot, null);
+  assert.equal(emoji.result.bot.mascot, null);
+
+  // Null clears it outright, and a mascot sent with an emoji wins.
+  await fake.call("djl/bots/update", { botId: "idle", mascot: "owl", emoji: "🐼" });
+  assert.deepEqual(fake.backendCalls("bots.update")[3].avatar, {
+    emoji: "🐼",
+    color: "#AABBCC",
+    image: null,
+    mascot: "owl",
+  });
+  await fake.call("djl/bots/update", { botId: "idle", mascot: null });
+  assert.equal(fake.backendCalls("bots.update")[4].avatar.mascot, null);
+});
+
 test("update refuses bad input before it reaches the computer", async () => {
   const fake = createBotsBackend();
   for (const params of [
@@ -606,6 +643,8 @@ test("update refuses bad input before it reaches the computer", async () => {
     { description: 5 },
     { emoji: "" },
     { color: "red" },
+    { mascot: "griffin" },
+    { mascot: 3 },
     { pinned: "yes" },
     { permission: "maybe" },
     { computerUse: 1 },

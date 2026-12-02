@@ -32,6 +32,25 @@ const MEMORY_MAX = 50_000;
 // oxlint-disable-next-line no-control-regex -- Names and descriptions stay on one line.
 const SINGLE_LINE = /^[^\u0000-\u001F\u007F\u2028\u2029]*$/;
 const COLOR = /^#[0-9A-Fa-f]{6}$/;
+// BOT_MASCOTS in packages/contracts/src/bots.ts.
+const MASCOTS = new Set([
+  "fox",
+  "owl",
+  "panda",
+  "bunny",
+  "cat",
+  "penguin",
+  "bear",
+  "octopus",
+  "bee",
+  "frog",
+  "koala",
+  "dragon",
+  "robot",
+  "unicorn",
+  "hedgehog",
+  "otter",
+]);
 // The web's routine form (NewRoutineDialog.tsx, automationForm.ts).
 const TIME_OF_DAY = /^([01]\d|2[0-3]):[0-5]\d$/;
 const EVERY_HOURS_MAX = 168;
@@ -90,7 +109,7 @@ function createElectronBots({ request, readThreads, dispatchCommand, now, effort
   }
 
   // The roster as the desktop orders it: pinned, then the rest, then hidden; each by its latest
-  // chat. Only the emoji and color travel: an uploaded photo is a large data URL.
+  // chat. Only the emoji, color and mascot id travel: an uploaded photo is a large data URL.
   async function list() {
     const [bots, threads] = await Promise.all([listBots(), readThreads()]);
     const latest = latestThreadByProject(threads);
@@ -203,15 +222,20 @@ function createElectronBots({ request, readThreads, dispatchCommand, now, effort
         throw new Error(`What a bot does is up to ${DESCRIPTION_MAX} characters on one line.`);
       input.description = description;
     }
-    if (has("emoji") || has("color")) {
+    if (has("emoji") || has("color") || has("mascot")) {
       const emoji = has("emoji") && typeof params.emoji === "string" ? params.emoji.trim() : "";
       if (has("emoji") && (!emoji || emoji.length > EMOJI_MAX)) throw new Error("Pick an emoji.");
       if (has("color") && !COLOR.test(params.color)) throw new Error("Pick a color like #3366FF.");
-      // A new emoji or color replaces an uploaded photo, or the change would not show.
+      if (has("mascot") && params.mascot !== null && !MASCOTS.has(params.mascot))
+        throw new Error("Pick one of the mascots.");
+      // A new emoji means the person picked an emoji, so the mascot goes; a color keeps it.
+      const emojiChanged = has("emoji") && emoji !== bot.avatar?.emoji;
+      // A new look replaces an uploaded photo, or the change would not show.
       input.avatar = {
         emoji: has("emoji") ? emoji : bot.avatar?.emoji,
         color: has("color") ? params.color : bot.avatar?.color,
         image: null,
+        mascot: has("mascot") ? params.mascot : emojiChanged ? null : (bot.avatar?.mascot ?? null),
       };
     }
     for (const key of ["pinned", "hidden", "computerUse", "autoRead"]) {
@@ -450,6 +474,7 @@ function rowOf(bot, thread) {
     description: bot.description,
     emoji: bot.avatar?.emoji,
     color: bot.avatar?.color,
+    mascot: bot.avatar?.mascot ?? null,
     projectId: bot.projectId,
     latestThreadId: thread?.id ?? null,
     status: botStatus(thread),

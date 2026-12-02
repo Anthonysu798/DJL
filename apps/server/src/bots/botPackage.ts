@@ -10,6 +10,7 @@ import {
   BOT_SKILLS_MAX,
   BOT_SOUL_MAX_CHARS,
   BOT_STARTERS_MAX,
+  BotMascotId,
   type BotPackageData,
   BotPackageData as BotPackageDataSchema,
   BotPermission,
@@ -48,7 +49,12 @@ export function serializeBotPackage(pkg: BotPackageData): string {
     "djl-bot": BOT_PACKAGE_FORMAT_VERSION,
     name: pkg.name,
     description: pkg.description,
-    avatar: { emoji: pkg.avatar.emoji, color: pkg.avatar.color },
+    // A mascot travels as its id; a photo never does.
+    avatar: {
+      emoji: pkg.avatar.emoji,
+      color: pkg.avatar.color,
+      ...(pkg.avatar.mascot ? { mascot: pkg.avatar.mascot } : {}),
+    },
     ...(pkg.modelSelection ? { model: pkg.modelSelection } : {}),
     "computer-use": pkg.computerUse,
     skills: [...pkg.skillNames],
@@ -63,6 +69,7 @@ export function serializeBotPackage(pkg: BotPackageData): string {
 const decodeModel = Schema.decodeUnknownOption(NewTaskModelSelection);
 const decodePackage = Schema.decodeUnknownOption(BotPackageDataSchema);
 const isPermission = Schema.is(BotPermission);
+const isMascot = Schema.is(BotMascotId);
 const isVoiceRate = Schema.is(BotPackageDataSchema.fields.voiceRate);
 
 const invalid = (detail: string): BotPackageParseResult => ({
@@ -124,7 +131,12 @@ export function parseBotPackage(text: string): BotPackageParseResult {
   const avatarField = fields.avatar as Record<string, unknown> | undefined;
   const avatar =
     avatarField && typeof avatarField === "object"
-      ? { emoji: avatarField.emoji, color: avatarField.color }
+      ? {
+          emoji: avatarField.emoji,
+          color: avatarField.color,
+          // A mascot this version doesn't know is dropped rather than refusing the file.
+          ...(isMascot(avatarField.mascot) ? { mascot: avatarField.mascot } : {}),
+        }
       : DEFAULT_PACKAGE_AVATAR;
 
   const candidate = {

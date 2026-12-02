@@ -146,4 +146,21 @@ describe("bot package", () => {
     const result = parseBotPackage(text);
     expect(result.ok && result.package).toEqual(pkg);
   });
+
+  it("carries a mascot id and drops an unknown one instead of refusing the file", () => {
+    const withMascot = { ...pkg, avatar: { ...pkg.avatar, mascot: "panda" as const } };
+    const text = serializeBotPackage(withMascot);
+    expect(text).toContain("mascot: panda\n");
+    expect(parseBotPackage(text)).toEqual({ ok: true, package: withMascot, ignoredKeys: [] });
+
+    const unknown = parseBotPackage(text.replace("mascot: panda", "mascot: griffin"));
+    expect(unknown.ok && unknown.package).toEqual(pkg);
+    const photo = parseBotPackage(text.replace("mascot: panda", "image: data:image/png;base64,AA"));
+    expect(photo.ok && photo.package).toEqual(pkg);
+  });
+
+  it("never writes a photo into the file", () => {
+    const leaky = { ...pkg, avatar: { ...pkg.avatar, image: "data:image/png;base64,AAAA" } };
+    expect(serializeBotPackage(leaky as BotPackageData)).not.toContain("data:image");
+  });
 });

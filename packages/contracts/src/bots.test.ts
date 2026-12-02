@@ -2,6 +2,7 @@ import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
 import {
   BOT_CATALOG_URL,
+  BOT_MASCOTS,
   BOT_COMMUNITY_REPO,
   BOT_SOUL_MAX_CHARS,
   BotCatalog,
@@ -45,6 +46,19 @@ describe("bot contracts", () => {
 
   it("rejects a soul over BOT_SOUL_MAX_CHARS", () => {
     expect(() => decode({ ...valid, soul: "a".repeat(BOT_SOUL_MAX_CHARS + 1) })).toThrow();
+  });
+
+  it("accepts a mascot id, null or none, and refuses an unknown mascot", () => {
+    expect(BOT_MASCOTS).toHaveLength(16);
+    expect(BOT_MASCOTS[0]).toBe("fox");
+    expect(decode({ ...valid, avatar: { ...valid.avatar, mascot: "owl" } }).avatar.mascot).toBe(
+      "owl",
+    );
+    expect(decode({ ...valid, avatar: { ...valid.avatar, mascot: null } }).avatar.mascot).toBe(
+      null,
+    );
+    expect("mascot" in decode(valid).avatar).toBe(false);
+    expect(() => decode({ ...valid, avatar: { ...valid.avatar, mascot: "griffin" } })).toThrow();
   });
 
   it("rejects an avatar color that is not #RRGGBB", () => {
