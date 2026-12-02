@@ -3361,6 +3361,8 @@ diffs-container {
   --djl-sidebar-hairline: color-mix(in srgb, var(--foreground) 10%, transparent);
   --app-settings-card: var(--card);
   --app-content-card-radius: 0px;
+  /* Where the content (and its left seam) begins: past the rail and the open sidebar. */
+  --djl-content-left: calc(52px + var(--sidebar-width));
   height: 100svh;
   min-height: 0;
   padding: 46px 0 0 52px;
@@ -3498,6 +3500,33 @@ diffs-container {
   align-items: center;
   background: var(--djl-chrome);
 }
+/* A hairline under the bar continues the sidebar card's top outline across the content, and a
+   seam continues the content's left edge (the sidebar's right outline) up through the bar. */
+.djl-desktop-topbar::before,
+.djl-desktop-topbar::after {
+  content: "";
+  position: absolute;
+  left: var(--djl-content-left);
+  background: var(--djl-sidebar-hairline);
+  pointer-events: none;
+}
+.djl-desktop-topbar::before {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+.djl-desktop-topbar::after {
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+}
+.djl-desktop-shell:has(> [data-slot="sidebar"][data-state="collapsed"]) {
+  --djl-content-left: 52px;
+}
+.djl-desktop-shell:has(> [data-slot="sidebar"][data-state="collapsed"])
+  .djl-desktop-topbar::before {
+  display: none;
+}
 .djl-desktop-window-navigation {
   width: calc(52px + var(--sidebar-width));
   min-width: 220px;
@@ -3518,11 +3547,11 @@ diffs-container {
   display: flex;
   align-items: center;
   gap: 8px;
-  width: 160px;
-  height: 34px;
+  width: 216px;
+  height: 32px;
   padding: 0 12px;
   border: 1px solid var(--border);
-  border-radius: 9px;
+  border-radius: 10px;
   background: var(--secondary);
   font-size: 13px;
 }
@@ -3807,30 +3836,102 @@ diffs-container {
 .djl-desktop-tab-list {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   overflow-x: auto;
   min-width: 0;
+  padding-left: 8px;
   scrollbar-width: none;
 }
+/* Fixed-width tabs whose titles fade out, a soft fill on hover, and a lighter outlined pill
+   for the active tab. Drag any tab to move it; on hover a grip stands in for its icon. */
 .djl-desktop-tab {
+  position: relative;
   flex-shrink: 0;
   background: transparent;
   border-color: transparent;
   color: var(--muted-foreground);
-  padding: 0 8px 0 10px;
+  padding: 0 6px 0 10px;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+.djl-desktop-tab:hover,
+.djl-desktop-tab[data-dragging="true"] {
+  background: var(--glass-control-fill-hover);
+}
+.djl-desktop-tab[data-dragging="true"] {
+  z-index: 1;
 }
 .djl-desktop-tab[data-active="true"] {
   background: var(--secondary);
   border-color: var(--border);
   color: var(--foreground);
 }
+:root[data-window-translucency="window"] .djl-desktop-tab[data-active="true"] {
+  background: var(--app-glass-raised-surface);
+}
+/* Hairline separators between resting tabs; they step aside for the active, hovered or
+   dragged tab so a pill never sits between two lines. */
+.djl-desktop-tab + .djl-desktop-tab::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -3px;
+  width: 1px;
+  height: 18px;
+  margin-top: -9px;
+  background: var(--djl-sidebar-hairline);
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+.djl-desktop-tab:is([data-active="true"], :hover, [data-dragging="true"])::before,
+.djl-desktop-tab:is([data-active="true"], :hover, [data-dragging="true"])
+  + .djl-desktop-tab::before {
+  opacity: 0;
+}
 .djl-desktop-tab a {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex: 1;
   min-width: 0;
   height: 100%;
+}
+.djl-desktop-tab-lead {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+}
+.djl-desktop-tab-lead > .djl-desktop-tab-icon {
+  transition: opacity 120ms ease;
+}
+.djl-desktop-tab-grip {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted-foreground);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.djl-desktop-tab[data-draggable="true"]:is(:hover, [data-dragging="true"]) .djl-desktop-tab-grip {
+  opacity: 1;
+}
+.djl-desktop-tab[data-draggable="true"]:is(:hover, [data-dragging="true"]) .djl-desktop-tab-icon {
+  opacity: 0;
+}
+.djl-desktop-tab-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
 }
 /* The live turn's provider logo beside "Thinking": it arrives with a short settle, then
    breathes slowly while the agent works. Opacity and scale only, never layout. */
@@ -3874,7 +3975,8 @@ diffs-container {
 .djl-desktop-tab-icon {
   display: inline-flex;
   flex-shrink: 0;
-  animation: djl-desktop-tab-icon-enter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  /* Backwards only: a held end state would override the hover swap to the grip. */
+  animation: djl-desktop-tab-icon-enter 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 @keyframes djl-desktop-tab-icon-enter {
   from {
@@ -3895,12 +3997,18 @@ diffs-container {
 }
 .djl-desktop-tab-close {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
   width: 18px;
   height: 18px;
   border-radius: 4px;
   color: var(--muted-foreground);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.djl-desktop-tab:is([data-active="true"], :hover, :focus-within) .djl-desktop-tab-close {
+  opacity: 1;
 }
 .djl-desktop-tab-close:hover {
   background: var(--secondary);
