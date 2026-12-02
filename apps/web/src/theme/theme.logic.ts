@@ -295,6 +295,15 @@ export const DEFAULT_WINDOW_TRANSLUCENCY_BY_VARIANT: Record<ThemeVariant, Window
   light: { opacity: 90, blur: 64, sidebarOnly: false },
 };
 
+// Whole-window glass: raised surfaces (composer, cards, menus, dialogs) are a denser pane of
+// the popover tone over the body's coat. The fill tracks the window's opacity from a floor,
+// so they stay linked to the Opacity slider. Light runs whiter so the composer and cards
+// stay white at the default opacity.
+const RAISED_GLASS_OPACITY_BY_VARIANT: Record<ThemeVariant, { floor: number; ratio: number }> = {
+  dark: { floor: 10, ratio: 0.5 },
+  light: { floor: 4, ratio: 0.9 },
+};
+
 /** Thinnest glass fill: below this the window reads as see-through rather than as glass. */
 export const WINDOW_TRANSLUCENCY_OPACITY_MIN = 15;
 
@@ -824,6 +833,8 @@ export function buildThemeCssVariables(
   // token by 5% in oklab over the existing backdrop blur. Light vs dark is already
   // handled by --color-background-control-opaque (white in light, dark control in dark).
   const composerPickerMenuSurface = "color-mix(in oklab, var(--popover) 70%, transparent)";
+  const raisedGlass = RAISED_GLASS_OPACITY_BY_VARIANT[variant];
+  const raisedGlassSurface = `color-mix(in srgb, var(--popover) ${Math.round(raisedGlass.floor + translucency.opacity * raisedGlass.ratio)}%, transparent)`;
   const composerFocusBorder = buildComposerFocusBorder(
     pack,
     variant,
@@ -851,6 +862,9 @@ export function buildThemeCssVariables(
     // Route content surfaces (chat column, route pages, settings); see index.css.
     "--app-content-surface": wholeWindowGlass ? "transparent" : contentSurface,
     "--app-composer-focus-border": composerFocusBorder,
+    // Raised-surface fill over the body's coat when the whole window is glass. Empty elsewhere,
+    // which leaves each surface's own fill in charge (see `.app-glass-raised` in index.css).
+    "--app-glass-raised-surface": wholeWindowGlass ? raisedGlassSurface : "",
     // Frosted blur only when the shell is translucent (macOS). On an opaque
     // shell these promote the surface to a GPU layer that Chromium rasterizes at
     // the wrong scale on fractional DPI (Windows), so text reads blurry until a

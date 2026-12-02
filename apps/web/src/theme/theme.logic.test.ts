@@ -588,6 +588,28 @@ describe("window translucency", () => {
     expect(sidebarOnly.variables["--app-sidebar-backdrop-filter"]).toContain("blur(");
   });
 
+  it("tints raised surfaces by the window's opacity on whole-window glass", () => {
+    // Composer, settings cards, menus and dialogs all read this tint, so moving the Opacity
+    // slider changes them with the window instead of leaving fixed slabs on the glass.
+    const raised = (variant: "light" | "dark", opacity: number, sidebarOnly = false) =>
+      buildThemeCssVariables(resolveThemePack(DEFAULT_THEME_STATE, variant), variant, {
+        windowTranslucency: "native",
+        translucency: { opacity, blur: 64, sidebarOnly },
+      }).variables["--app-glass-raised-surface"];
+
+    expect(raised("dark", 90)).toBe("color-mix(in srgb, var(--popover) 55%, transparent)");
+    expect(raised("dark", 15)).toBe("color-mix(in srgb, var(--popover) 18%, transparent)");
+    // Light stays white at the default opacity, as the composer was asked to be.
+    expect(raised("light", 90)).toBe("color-mix(in srgb, var(--popover) 85%, transparent)");
+    expect(raised("light", 15)).toBe("color-mix(in srgb, var(--popover) 18%, transparent)");
+
+    // Elsewhere each surface keeps its own fill.
+    expect(raised("dark", 90, true)).toBe("");
+    expect(buildThemeCssVariables(darkPack(), "dark").variables["--app-glass-raised-surface"]).toBe(
+      "",
+    );
+  });
+
   it("limits the glass to the sidebar when sidebar only is on", () => {
     const build = buildThemeCssVariables(darkPack(), "dark", {
       windowTranslucency: "native",

@@ -11,6 +11,7 @@ import { getRouter } from "./router";
 import { APP_DISPLAY_NAME } from "./branding";
 import { isElectron } from "./env";
 import { initializeRendererI18n } from "./i18n";
+import { installGlassOverlayCutout } from "./lib/glassOverlayCutout";
 import { prewarmThreadRoute } from "./startup/prewarmThreadRoute";
 import { markStartup } from "./startup/timeline";
 import { useStore } from "./store";
@@ -36,6 +37,12 @@ document.title = APP_DISPLAY_NAME;
 
 if (isElectron) {
   document.documentElement.dataset.runtime = "electron";
+  // On whole-window glass a backdrop blur cannot hide the page behind a translucent menu or
+  // dialog, so the page is cut out from under each overlay instead. Idle unless one is open.
+  const disposeGlassOverlayCutout = installGlassOverlayCutout(
+    document.getElementById("root") as HTMLElement,
+  );
+  if (import.meta.hot) import.meta.hot.dispose(disposeGlassOverlayCutout);
 }
 
 async function renderApp(): Promise<void> {

@@ -3424,6 +3424,7 @@ diffs-container {
 :root[data-window-translucency="window"] .djl-desktop-shell {
   --djl-chrome: transparent;
   --djl-navigation: transparent;
+  --app-settings-card: var(--app-glass-raised-surface);
 }
 /* Sidebar-only glass: the sidebar paints the glass fill itself, so the shell behind it goes
    clear while the top bar and rail keep their solid chrome. */
@@ -3431,13 +3432,62 @@ diffs-container {
   --djl-navigation: var(--app-sidebar-surface);
   background: transparent;
 }
-/* The new-chat tray would sit on the coat as a solid slab, so it goes translucent: in light a
-   white wash a step whiter than the window (a dark tint read grey), in dark a faint tint. */
-:root[data-window-translucency="window"] .chat-composer-shell[data-composer-tray] {
-  --composer-tray-tone: color-mix(in srgb, var(--card) 60%, transparent);
+/* ─── Raised surfaces on whole-window glass ──────────────────────────────────────
+   The window's fill is the body's coat at the Opacity setting, with the desktop blurred
+   natively behind it. Raised surfaces (the composer, settings cards, and any card that opts in
+   with `.app-glass-raised`) take one denser tint that tracks that opacity
+   (`--app-glass-raised-surface`, theme.logic) and no backdrop blur: over a see-through window
+   Chromium lays the blurred copy of the coat under the surface, painting the coat twice, so the
+   surface reads as a solid slab whatever the slider says. Unlayered, so it beats the surfaces'
+   own Tailwind fills only while the window is glass. */
+:root[data-window-translucency="window"] :is(.chat-composer-surface, .app-glass-raised),
+:root.dark[data-window-translucency="window"]
+  .chat-composer-shell[data-composer-tray]
+  .chat-composer-surface {
+  background: var(--app-glass-raised-surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
-:root.dark[data-window-translucency="window"] .chat-composer-shell[data-composer-tray] {
-  --composer-tray-tone: color-mix(in srgb, var(--foreground) 4%, transparent);
+/* The new-chat tray is the lighter continuation of the composer's tint. */
+:root[data-window-translucency="window"] .chat-composer-shell[data-composer-tray] {
+  --composer-tray-tone: color-mix(in srgb, var(--app-glass-raised-surface) 50%, transparent);
+}
+/* Liquid glass cards (Accounts, workspaces) keep their grain and rim; the fill becomes the
+   raised tint. */
+:root[data-window-translucency="window"] :is(.liquid-glass, .liquid-glass-fill) {
+  background:
+    var(--liquid-grain) padding-box,
+    linear-gradient(var(--app-glass-raised-surface), var(--app-glass-raised-surface)) padding-box;
+}
+/* Floating overlays (menus, pickers, popovers, dialogs, toasts) take the same tint. A blur
+   cannot hide the page behind them on a see-through window, so glassOverlayCutout.ts cuts the
+   page out from under each one instead, leaving only the coat and the blurred desktop. The
+   fill is a gradient so the cutout reads an overlay as a painted layer when another overlay
+   opens on top of it. */
+:root[data-window-translucency="window"]
+  :is(.glass-surface, .glass-surface-strong, .composer-picker-menu-surface) {
+  background: linear-gradient(var(--app-glass-raised-surface), var(--app-glass-raised-surface));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root[data-window-translucency="window"]
+  :is(.glass-surface, .glass-surface-strong, .liquid-glass, .liquid-glass-fill)::before {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* Nothing is cut out from under an overlay that sits on another overlay (a select inside a
+   dialog), a hover card (re-clipping the app on every row crossing would churn), or a panel
+   floating inside the page. The page would read through a thin fill, so these go dense. */
+:root[data-window-translucency="window"]
+  :is(.glass-surface, .glass-surface-strong, .composer-picker-menu-surface, .liquid-glass):is(
+    [data-glass-backed],
+    [data-slot="tooltip-popup"],
+    [data-slot="preview-card-popup"]
+  ),
+:root[data-window-translucency="window"]
+  #root
+  :is(.glass-surface, .glass-surface-strong, .composer-picker-menu-surface) {
+  background: color-mix(in srgb, var(--popover) 96%, transparent);
 }
 .djl-desktop-topbar {
   position: fixed;

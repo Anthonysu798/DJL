@@ -366,7 +366,7 @@ function AutoSwitchToggle() {
     onError: () => queryClient.invalidateQueries({ queryKey: serverQueryKeys.settings() }),
   });
   return (
-    <label className="flex items-start justify-between gap-4 rounded-2xl border border-border/60 bg-card/40 p-3.5">
+    <label className="app-glass-raised flex items-start justify-between gap-4 rounded-2xl border border-border/60 bg-card/40 p-3.5">
       <span className="min-w-0">
         <span className="block text-sm font-medium">{t("aiAccounts.autoSwitch")}</span>
         <span className="mt-0.5 block text-xs leading-5 text-muted-foreground text-pretty">

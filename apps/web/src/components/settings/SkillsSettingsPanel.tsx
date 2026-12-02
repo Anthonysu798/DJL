@@ -166,7 +166,7 @@ export function SkillsSettingsPanel() {
               return (
                 <li
                   key={group.key}
-                  className="flex min-w-0 flex-col gap-2 rounded-2xl border border-border/60 bg-card/40 p-3.5 transition-[border-color,background-color,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-border hover:bg-card/70 data-[enabled=false]:opacity-70"
+                  className="app-glass-raised flex min-w-0 flex-col gap-2 rounded-2xl border border-border/60 bg-card/40 p-3.5 transition-[border-color,background-color,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-border hover:bg-card/70 data-[enabled=false]:opacity-70"
                   data-enabled={enabled}
                 >
                   <div className="flex min-w-0 items-start gap-3">

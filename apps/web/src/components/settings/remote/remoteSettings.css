@@ -733,3 +733,18 @@
     transition: none !important;
   }
 }
+
+/* Whole-window glass: the solid fills would sit on the window as slabs, so they take the
+   raised tint that follows the Opacity setting (`--app-glass-raised-surface`, index.css). */
+:root[data-window-translucency="window"]
+  :is(.remote-mode-option, .remote-access-symbol, .remote-tailscale) {
+  background: var(--app-glass-raised-surface);
+}
+:root[data-window-translucency="window"] .remote-mode-option.is-selected {
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--foreground) 6%, transparent),
+      color-mix(in srgb, var(--foreground) 6%, transparent)
+    ),
+    var(--app-glass-raised-surface);
+}

@@ -73,6 +73,11 @@ import {
 } from "../test/effectRpcWebSocketMock";
 import { useTemporaryThreadStore } from "../temporaryThreadStore";
 import { useTerminalStateStore } from "../terminalStateStore";
+import {
+  buildThemeCssVariables,
+  DEFAULT_THEME_STATE,
+  resolveThemePack,
+} from "../theme/theme.logic";
 import { resetRetainedThreadDetailSubscriptionsForTests } from "../threadDetailSubscriptionRetention";
 import { resetWsNativeApiForTest } from "../wsNativeApi";
 import { estimateTimelineMessageHeight } from "./timelineHeight";
@@ -5249,6 +5254,16 @@ describe("ChatView timeline estimator parity (full app)", () => {
       const tray = (await waitForComposerHeader()).closest<HTMLElement>("[data-composer-tray]")!;
       document.documentElement.classList.remove("dark");
       document.documentElement.dataset.windowTranslucency = "window";
+      // The theme sets the raised tint together with the attribute (default opacity 90).
+      const raised = buildThemeCssVariables(
+        resolveThemePack(DEFAULT_THEME_STATE, "light"),
+        "light",
+        {
+          windowTranslucency: "native",
+          translucency: { opacity: 90, blur: 64, sidebarOnly: false },
+        },
+      ).variables["--app-glass-raised-surface"]!;
+      document.documentElement.style.setProperty("--app-glass-raised-surface", raised);
       // The tray eases its color change; measure where it lands.
       await Promise.all(
         tray.getAnimations({ subtree: true }).map((animation) => animation.finished),
@@ -5268,6 +5283,7 @@ describe("ChatView timeline estimator parity (full app)", () => {
       );
     } finally {
       delete document.documentElement.dataset.windowTranslucency;
+      document.documentElement.style.removeProperty("--app-glass-raised-surface");
       await mounted.cleanup();
     }
   });
