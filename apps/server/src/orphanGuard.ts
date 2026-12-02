@@ -12,8 +12,8 @@ import type { Socket } from "node:net";
 //
 // The guard is a tiny shell process holding the read end of a pipe from this process. The pipe
 // closes when this process ends for any reason; the guard's read then reaches end of input and
-// it kills the child. It ignores the signals that are normally sent to a whole process group so
-// that it outlives them and still does its job.
+// it kills the child. It runs in its own process group and also ignores the usual termination
+// signals, so a signal sent to this process's whole group never stops it.
 //
 // It must never kill anything else. It arms only if the pid has the same parent as the guard:
 // the process that started them both or, if that has already died, the process that adopted
@@ -40,6 +40,9 @@ export function guardAgainstOrphan(pid: number): () => void {
 
   const guard = spawn("/bin/sh", ["-c", GUARD_SCRIPT, "sh", String(pid)], {
     stdio: ["pipe", "ignore", "ignore"],
+    // Its own process group, so a signal sent to this process's group never reaches it, even
+    // before the shell has set its trap.
+    detached: true,
   });
   // Without a guard the child is no worse off than before; never let that take this process down.
   guard.on("error", () => {});
