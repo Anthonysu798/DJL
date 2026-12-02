@@ -139,3 +139,33 @@ it("offers a Sign in button instead of a terminal command when an account is sig
     .poll(() => (router.state.location.search as Record<string, unknown>).section)
     .toBe("accounts");
 });
+
+it("calls a signed-out extra account Not signed in, with no numbers", async () => {
+  const router = await mount(
+    {
+      accounts: [{ id: "codex-work", provider: "codex", name: "Work", dir: "/tmp/codex-work" }],
+      active: {},
+    },
+    undefined,
+    [
+      { accountId: "default", provider: "codex", snapshot: snapshot("codex", 40) },
+      {
+        accountId: "codex-work",
+        provider: "codex",
+        snapshot: { ...snapshot("codex", 0), status: "needs-auth", limits: [] },
+        signedIn: false,
+      },
+    ],
+  );
+  const title = page.getByText("Codex · Work", { exact: true });
+  await expect.element(title).toBeVisible();
+  await expect.element(page.getByText("Sign in to Codex to see what you have left.")).toBeVisible();
+  const workCard = title.element().closest(".p-4");
+  expect(workCard?.textContent).toContain("Not signed in");
+  expect(workCard?.textContent).not.toContain("isn't available");
+  expect(workCard?.querySelector("[role='progressbar']")).toBeNull();
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect
+    .poll(() => (router.state.location.search as Record<string, unknown>).section)
+    .toBe("accounts");
+});

@@ -16,6 +16,35 @@ export type DesktopRailItem = {
   onClick: () => void;
 };
 
+function DesktopRailButton({ item }: { item: DesktopRailItem }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <button
+            type="button"
+            className="djl-desktop-rail-button relative"
+            aria-label={item.label}
+            aria-current={item.active ? "page" : undefined}
+            data-onboarding-target={item.onboardingTarget}
+            onClick={item.onClick}
+          />
+        }
+      >
+        <CentralIcon name={item.icon} className="size-5" />
+        {item.badge ? (
+          <span className="pointer-events-none absolute -bottom-1 left-1/2 -translate-x-1/2 rounded bg-primary px-1 text-[8px] leading-3 font-semibold text-primary-foreground">
+            {item.badge}
+          </span>
+        ) : null}
+      </TooltipTrigger>
+      <TooltipPopup side="right">
+        {item.badge ? `${item.label} · ${item.badge}` : item.label}
+      </TooltipPopup>
+    </Tooltip>
+  );
+}
+
 export function DesktopShellChrome(props: {
   title: string;
   /** The active chat's provider once a message was sent; its logo replaces the chat icon. */
@@ -25,6 +54,8 @@ export function DesktopShellChrome(props: {
   /** The active route is an unsent draft chat, which gets no tab. */
   titleIsDraft?: boolean;
   items: DesktopRailItem[];
+  /** Pinned to the bottom of the rail, between usage and the account button. */
+  bottomItems?: DesktopRailItem[];
   onNewChat: () => void;
   newChatLabel: string;
   account: ReactNode;
@@ -55,41 +86,17 @@ export function DesktopShellChrome(props: {
         <div id="djl-desktop-toolbar" className="djl-desktop-toolbar no-drag" />
       </div>
       <nav className="djl-desktop-rail no-drag" aria-label="DJL">
-        <div className="flex flex-col items-center gap-2">
+        <div className="flex flex-col items-center gap-1.5">
           {props.items.map((item) => (
-            <Tooltip key={item.label}>
-              <TooltipTrigger
-                render={
-                  <button
-                    type="button"
-                    className="djl-desktop-rail-button relative"
-                    aria-label={item.label}
-                    aria-current={item.active ? "page" : undefined}
-                    data-onboarding-target={item.onboardingTarget}
-                    onClick={item.onClick}
-                  />
-                }
-              >
-                <CentralIcon
-                  name={item.icon}
-                  variant={item.icon === "home" && item.active ? "fill" : "reversed"}
-                  className="size-5"
-                />
-                {item.badge ? (
-                  <span className="pointer-events-none absolute -bottom-1 left-1/2 -translate-x-1/2 rounded bg-primary px-1 text-[8px] leading-3 font-semibold text-primary-foreground">
-                    {item.badge}
-                  </span>
-                ) : null}
-              </TooltipTrigger>
-              <TooltipPopup side="right">
-                {item.badge ? `${item.label} · ${item.badge}` : item.label}
-              </TooltipPopup>
-            </Tooltip>
+            <DesktopRailButton key={item.label} item={item} />
           ))}
         </div>
-        <div className="mt-auto flex flex-col items-center gap-3 pb-2">
+        <div className="mt-auto flex flex-col items-center gap-1.5 pb-3">
           {props.update}
           {props.usage}
+          {props.bottomItems?.map((item) => (
+            <DesktopRailButton key={item.label} item={item} />
+          ))}
           {props.account}
         </div>
       </nav>
