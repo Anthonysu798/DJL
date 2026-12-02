@@ -116,3 +116,25 @@ web's builder, tidy find/create/delete, project guard on routine methods). Phone
 tests with a fake link; widget tests for the grid (sections, hidden fold, status chip), the sheet (each
 setting round-trips through the controller, read-only without the capability), the New routine form
 (full-access confirm), the ⋯ menu items on the Bots tab, and reduced motion.
+
+## Addendum 2026-12-02: mascots and Hugeicons
+
+**M1. Mascots.** 16 clay-style animal mascots with transparent backgrounds, generated with Codex image
+generation: fox, owl, panda, bunny, cat, penguin, bear, octopus, bee, frog, koala, dragon, robot, unicorn,
+hedgehog, otter. Each is trimmed to its bounds, padded to a square with 6% margin, and shipped as a 384 px
+WebP in both apps (`apps/mobile/assets/mascots/<id>.webp`, `apps/web/public/bots/mascots/<id>.webp`).
+
+**M2. Contract.** `BotAvatar` gains `mascot: optional NullOr(BotMascotId)` where `BotMascotId` is one of the
+16 ids (`BOT_MASCOTS` in `packages/contracts/src/bots.ts`). Precedence when drawing: uploaded `image`, then
+`mascot` (on the bot's color tile), then `emoji`. Setting a mascot clears `image`; setting an emoji clears
+`mascot`; the emoji field stays filled (required by the schema) so older apps still show something. Share
+files carry `mascot` (an id, never a picture); imports keep it when valid.
+
+**M3. Wire.** The gateway's `djl/bots/list` and `get` rows carry `mascot`; `djl/bots/update` accepts
+`mascot` (an id or null) with the same clearing rules.
+
+**M4. Pickers.** Phone sheet Look: a row of mascot tiles first (the default choice), then the emoji row, then
+colors. Desktop `BotAvatarPicker`: a Mascots section above the emoji. New-bot templates keep their emoji.
+
+**M5. Icons.** The phone's icon set moves from Phosphor to Hugeicons (free stroke-rounded set, MIT) via a
+generated icon font, so `DjlIcons` call sites are unchanged; selected states use a heavier stroke.
