@@ -3326,6 +3326,8 @@ diffs-container {
     var(--background)
   );
   --djl-settings-font-size: calc(var(--app-font-size-ui, 12px) * 1.1666667);
+  /* One hairline for the sidebar panel's outline and the content seam beside it. */
+  --djl-sidebar-hairline: color-mix(in srgb, var(--foreground) 10%, transparent);
   --app-settings-card: var(--card);
   --app-content-card-radius: 0px;
   height: 100svh;
@@ -3345,6 +3347,15 @@ diffs-container {
   > [data-slot="sidebar-inner"] {
   border-radius: 16px 0 0 16px;
   overflow: hidden;
+  /* The content card's left seam draws the right edge, so the line is never doubled. */
+  border: 1px solid var(--djl-sidebar-hairline);
+  border-right-width: 0;
+}
+.djl-desktop-shell
+  > [data-slot="sidebar"][data-state="collapsed"]
+  > [data-slot="sidebar-container"]
+  > [data-slot="sidebar-inner"] {
+  border-color: transparent;
 }
 .djl-desktop-shell
   > [data-slot="sidebar"][data-state="collapsed"]
@@ -3361,7 +3372,11 @@ diffs-container {
 }
 .djl-desktop-shell .chat-content-card {
   --seam-shadow-x: 0px;
+  --seam-line: var(--djl-sidebar-hairline);
   box-shadow: none;
+}
+.djl-desktop-shell:has([data-placement="content-seam"]:hover) .chat-content-card {
+  --seam-line: color-mix(in srgb, var(--foreground) 30%, transparent);
 }
 .djl-desktop-shell .chat-content-card::before {
   clip-path: inset(0 calc(100% - 1px) 0 0);
