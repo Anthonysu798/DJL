@@ -16,6 +16,12 @@ import {
   computerQaBackendEnvironment,
 } from "@djl/shared/desktopComputerBuild";
 import { DesktopComputerRuntime } from "./desktopComputerRuntime";
+import {
+  MAC_WINDOW_VIBRANCY,
+  createWindowMaterialApplier,
+  parseDesktopWindowMaterial,
+  type WindowMaterialAddon,
+} from "./windowMaterial";
 import { DESKTOP_IPC_CHANNELS as COMPUTER_IPC } from "./ipcChannels";
 import {
   APP_SNAP_SETTINGS_PANE_URLS,
@@ -4321,6 +4327,14 @@ function registerIpcHandlers(): void {
     nativeTheme.themeSource = theme;
   });
 
+  ipcMain.removeHandler(COMPUTER_IPC.setWindowMaterial);
+  ipcMain.handle(COMPUTER_IPC.setWindowMaterial, (event, rawInput: unknown) => {
+    const input = parseDesktopWindowMaterial(rawInput);
+    const window = BrowserWindow.fromWebContents(event.sender);
+    if (process.platform !== "darwin" || !input || !window) return false;
+    return applyWindowMaterial(window, input);
+  });
+
   ipcMain.removeHandler(CONTEXT_MENU_CHANNEL);
   ipcMain.handle(
     CONTEXT_MENU_CHANNEL,
@@ -4712,12 +4726,37 @@ function getIconOption(): { icon: string } | Record<string, never> {
 // macOS-only options. The background tracks the OS light/dark appearance purely to avoid
 // a bright flash before the renderer paints — the window is shown only after first paint
 // (`show: false`), so this color is not expected to match a custom in-app theme exactly.
+function loadWindowMaterialAddon(): WindowMaterialAddon | null {
+  const addonPath = app.isPackaged
+    ? Path.resolve(process.resourcesPath, "..", "Frameworks", "djl-window-material.node")
+    : Path.join(
+        ROOT_DIR,
+        "apps/desktop/.electron-runtime/window-material/djl-window-material.node",
+      );
+  try {
+    const addonModule: { exports: Partial<WindowMaterialAddon> } = { exports: {} };
+    process.dlopen(addonModule, addonPath);
+    const { setBackgroundBlurRadius } = addonModule.exports;
+    if (typeof setBackgroundBlurRadius !== "function") {
+      throw new Error("setBackgroundBlurRadius export is missing");
+    }
+    return { setBackgroundBlurRadius };
+  } catch (error) {
+    console.warn(
+      `[desktop] Window blur addon unavailable, keeping vibrancy: ${formatErrorMessage(error)}`,
+    );
+    return null;
+  }
+}
+
+const applyWindowMaterial = createWindowMaterialApplier(loadWindowMaterialAddon);
+
 function getWindowMaterialOptions(): BrowserWindowConstructorOptions {
   if (process.platform !== "darwin") {
     return { backgroundColor: nativeTheme.shouldUseDarkColors ? "#181818" : "#ffffff" };
   }
   return {
-    vibrancy: "under-window",
+    vibrancy: MAC_WINDOW_VIBRANCY,
     // "followWindow" lets macOS drop vibrancy blending to inactive when the
     // window is backgrounded, so WindowServer stops continuously recompositing
     // it. "active" forced full-cost blending even when the app was unfocused.

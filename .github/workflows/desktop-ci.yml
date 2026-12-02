@@ -360,6 +360,8 @@ jobs:
           RUSTUP_TOOLCHAIN=1.97.1 node apps/desktop/scripts/provision-cua-driver.mjs --platform darwin --arch "${{ matrix.arch }}" --destination "$RUNNER_TEMP/djl-cua-smoke"
           echo "DJL_CUA_ARTIFACT_DIR=$RUNNER_TEMP/djl-cua-smoke" >> "$GITHUB_ENV"
           node apps/desktop/scripts/build-appsnap-helper.mjs --arch "${{ matrix.arch }}" --output "$RUNNER_TEMP/djl-appsnap-smoke"
+          node apps/desktop/scripts/build-window-material-addon.mjs --arch "${{ matrix.arch }}" --output "$RUNNER_TEMP/djl-window-material-smoke/djl-window-material.node"
+          file -b "$RUNNER_TEMP/djl-window-material-smoke/djl-window-material.node" | grep -qF "${{ matrix.arch == 'x64' && 'x86_64' || 'arm64' }}"
           bun run --cwd apps/desktop test -- scripts/cua-artifact-provenance.test.mjs scripts/cua-cache-key.test.mjs src/cuaDriverHost.test.ts src/cuaHostSocket.test.ts src/cuaRuntimeOwnership.test.ts src/computerDesktopLifecycle.test.ts src/computerStopPresentation.test.ts src/computerUseProviderInterrupt.test.ts
 
       - name: Verify native computer-use helper

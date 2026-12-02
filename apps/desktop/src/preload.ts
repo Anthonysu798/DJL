@@ -122,6 +122,9 @@ contextBridge.exposeInMainWorld("desktopBridge", {
   saveFile: (input) => ipcRenderer.invoke(SAVE_FILE_CHANNEL, input),
   confirm: (message) => ipcRenderer.invoke(CONFIRM_CHANNEL, message),
   setTheme: (theme) => ipcRenderer.invoke(SET_THEME_CHANNEL, theme),
+  setWindowMaterial: (input) => ipcRenderer.invoke(IPC.setWindowMaterial, input),
+  // macOS windows are created see-through over vibrancy (see getWindowMaterialOptions).
+  ...(process.platform === "darwin" ? { windowTranslucency: "native" as const } : {}),
   showContextMenu: (items, position) => ipcRenderer.invoke(CONTEXT_MENU_CHANNEL, items, position),
   openExternal: (url: string) => ipcRenderer.invoke(OPEN_EXTERNAL_CHANNEL, url),
   openMicrophoneSettings: () => ipcRenderer.invoke(OPEN_MICROPHONE_SETTINGS_CHANNEL),
