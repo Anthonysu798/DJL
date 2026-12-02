@@ -115,7 +115,7 @@ corrects its offset in layout whenever its height changes. Tests cover both.
 - Not tested: a real sign-in to Semrush/Stripe (needs the owner's accounts), and a routine
   actually running at its time.
 
-## 5. Two fresh reviewers until both score 9.5 or higher: in progress
+## 5. Two fresh reviewers until both score 9.5 or higher: done
 
 Round 1: performance 7.6, bots 7.4. Everything they marked "must fix" is fixed (`49f50bc81` and
 the next commit). Google Analytics and Search Console have no plugin in the catalog; the SEO bot
@@ -131,3 +131,19 @@ they find and re-review until both give 9.5+.
 - 2026-12-02: phase 1 done (`f3d075ff6`). Home redesign `639e6b2c0`. Plan written.
 - 2026-12-02: pets pause on hidden pages (`0f901e4d5`). Desktop templates (`884d371df`). Frequent
   streamed events no longer redraw the chat page for each one; phone routine ideas.
+- 2026-12-02: review round 2 (perf 8.6, bots 8.8): fixed the keyboard-follow regression (bottom held
+  while following, per-frame test) and phone routine names (gateway takes a name, cuts at a word).
+  Round 3: **performance 9.5, bots 9.5**, no must-fix left (`506f91989`).
+
+## Known limits and next steps
+
+- No Google Analytics or Search Console plugin in the catalog; the SEO bot works from Semrush or an
+  uploaded export and says so.
+- zh-Hant gets Simplified Chinese souls and routine prompts (names and UI are Traditional).
+- Phone routine ideas aren't ordered by template: the phone's bot list has no `presetId`.
+- Biggest frame costs left: the chat's 4–6 separate glass backdrops (`BackdropGroup`), and the
+  header and composer rebuilding with the whole chat page. No profile-build timings on a real
+  Android phone yet.
+- A plugin error in the New bot dialog stays until the next Connect, even if sign-in finished in
+  Settings. Typed Chinese/Japanese routine names are cut at 59 characters.
+
