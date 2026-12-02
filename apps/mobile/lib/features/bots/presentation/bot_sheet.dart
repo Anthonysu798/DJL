@@ -387,7 +387,14 @@ class _BotSheetState extends State<BotSheet>
               duration: DjlMotion.of(context),
               transitionBuilder: (child, animation) =>
                   ScaleTransition(scale: animation, child: child),
-              child: bot.emoji.isEmpty
+              child: bot.mascot != null
+                  // Inset a little, so ears and fins stay inside the tile.
+                  ? BotMascot(
+                      bot.mascot!,
+                      key: Key('bots.sheet.hero.mascot.${bot.mascot}'),
+                      size: 78,
+                    )
+                  : bot.emoji.isEmpty
                   ? const Icon(DjlIcons.bot, size: 40, color: Colors.white)
                   : ExcludeSemantics(
                       key: ValueKey(bot.emoji),
@@ -566,6 +573,9 @@ class _BotSheetState extends State<BotSheet>
           _Look(
             emoji: bot.emoji,
             color: bot.color,
+            mascot: bot.mascot,
+            mascots: bot.mascotsSupported,
+            onMascot: settings.setMascot,
             onEmoji: settings.setEmoji,
             onColor: settings.setColor,
           ),
@@ -905,23 +915,31 @@ class _Field extends StatelessWidget {
   }
 }
 
-/// The bot's picture: a row of emoji and a row of colours.
+/// The bot's picture: a row of mascots, a row of emoji and a row of colours.
 class _Look extends StatelessWidget {
   const _Look({
     required this.emoji,
     required this.color,
+    required this.mascot,
+    required this.mascots,
+    required this.onMascot,
     required this.onEmoji,
     required this.onColor,
   });
   final String emoji;
-  final String? color;
-  final ValueChanged<String> onEmoji, onColor;
+  final String? color, mascot;
+
+  /// The computer knows mascots; an older one gets no mascot row.
+  final bool mascots;
+  final ValueChanged<String> onMascot, onEmoji, onColor;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final colors = DjlColors.of(context);
     final theme = Theme.of(context);
+    // The emoji is the face only while no mascot is worn.
+    final face = mascot == null ? emoji : null;
     final emojis = [
       if (emoji.isNotEmpty && !botEmojiChoices.contains(emoji)) emoji,
       ...botEmojiChoices,
@@ -951,6 +969,50 @@ class _Look extends StatelessWidget {
         children: [
           label(l10n.botsLook),
           const SizedBox(height: DjlSpace.sm),
+          if (mascots) ...[
+            SizedBox(
+              height: 60,
+              child: ListView(
+                key: const Key('bots.sheet.mascots'),
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: DjlSpace.md),
+                children: [
+                  for (final choice in botMascots)
+                    _Choice(
+                      key: Key('bots.sheet.mascot.$choice'),
+                      label: botMascotLabel(l10n, choice),
+                      selected: choice == mascot,
+                      onTap: () => onMascot(choice),
+                      child: Container(
+                        width: 54,
+                        height: 54,
+                        alignment: Alignment.center,
+                        decoration: ShapeDecoration(
+                          color: botIsLight(context)
+                              ? colors.surface
+                              : choice == mascot
+                              ? colors.surfaceSunken
+                              : djlTileColor(context),
+                          shape: RoundedSuperellipseBorder(
+                            borderRadius: BorderRadius.circular(DjlRadius.md),
+                            side: BorderSide(
+                              color: choice == mascot
+                                  ? colors.ink
+                                  : botIsLight(context)
+                                  ? colors.hairline
+                                  : colors.ink.withValues(alpha: 0),
+                              width: choice == mascot ? 1.5 : 1,
+                            ),
+                          ),
+                        ),
+                        child: BotMascot(choice, size: 46),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: DjlSpace.sm),
+          ],
           SizedBox(
             height: 48,
             child: ListView(
@@ -961,7 +1023,7 @@ class _Look extends StatelessWidget {
                   _Choice(
                     key: Key('bots.sheet.emoji.$choice'),
                     label: '${l10n.botsEmoji} $choice',
-                    selected: choice == emoji,
+                    selected: choice == face,
                     onTap: () => onEmoji(choice),
                     child: Container(
                       width: 44,
@@ -971,16 +1033,16 @@ class _Look extends StatelessWidget {
                         shape: BoxShape.circle,
                         color: botIsLight(context)
                             ? colors.surface
-                            : choice == emoji
+                            : choice == face
                             ? colors.surfaceSunken
                             : djlTileColor(context),
                         border: Border.all(
-                          color: choice == emoji
+                          color: choice == face
                               ? colors.ink
                               : botIsLight(context)
                               ? colors.hairline
                               : colors.ink.withValues(alpha: 0),
-                          width: choice == emoji ? 1.5 : 1,
+                          width: choice == face ? 1.5 : 1,
                         ),
                       ),
                       child: BotEmoji(choice, size: 24),

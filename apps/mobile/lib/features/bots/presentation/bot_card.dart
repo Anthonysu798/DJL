@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../core/design/djl_icons.dart';
 import '../../../core/design/djl_tokens.dart';
@@ -19,9 +20,9 @@ String? botStatusLabel(BuildContext context, BotStatus status) {
   };
 }
 
-/// A bot as a tall companion card: its colour as a gradient, its emoji large
-/// on a soft glow, its name and what it does, and a Chat pill and a New chat
-/// button at the bottom.
+/// A bot as a tall companion card: its colour as a gradient, its mascot or
+/// emoji large on a soft glow, its name and what it does, and a Chat pill and
+/// a New chat button at the bottom.
 class BotCard extends StatelessWidget {
   const BotCard({
     super.key,
@@ -45,6 +46,13 @@ class BotCard extends StatelessWidget {
     final theme = Theme.of(context);
     final gradient = botGradient(context, bot.color);
     final label = botStatusLabel(context, status);
+    final chip = label == null
+        ? null
+        : BotStatusChip(
+            key: Key('bots.status.${bot.id}'),
+            label: label,
+            live: status == BotStatus.working,
+          );
     final card = DecoratedBox(
       decoration: ShapeDecoration(
         shape: RoundedSuperellipseBorder(
@@ -123,39 +131,44 @@ class BotCard extends StatelessWidget {
                 // The art and the status share what room is left, and shrink
                 // together on a short card rather than overflow it.
                 Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, box) => FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: SizedBox(
-                        width: box.maxWidth,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            BotLoop(
-                              active: status == BotStatus.working,
-                              child: bot.emoji.isEmpty
-                                  ? const Icon(
-                                      DjlIcons.bot,
-                                      size: 56,
-                                      color: _onCard,
-                                    )
-                                  : ExcludeSemantics(
-                                      child: BotEmoji(bot.emoji, size: 64),
-                                    ),
-                            ),
-                            if (label != null) ...[
-                              const SizedBox(height: DjlSpace.sm),
-                              BotStatusChip(
-                                key: Key('bots.status.${bot.id}'),
-                                label: label,
-                                live: status == BotStatus.working,
+                  child: bot.mascot != null
+                      ? _MascotArt(
+                          id: bot.mascot!,
+                          working: status == BotStatus.working,
+                          status: chip,
+                        )
+                      : LayoutBuilder(
+                          builder: (context, box) => FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: SizedBox(
+                              width: box.maxWidth,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  BotLoop(
+                                    active: status == BotStatus.working,
+                                    child: bot.emoji.isEmpty
+                                        ? const Icon(
+                                            DjlIcons.bot,
+                                            size: 56,
+                                            color: _onCard,
+                                          )
+                                        : ExcludeSemantics(
+                                            child: BotEmoji(
+                                              bot.emoji,
+                                              size: 64,
+                                            ),
+                                          ),
+                                  ),
+                                  if (chip != null) ...[
+                                    const SizedBox(height: DjlSpace.sm),
+                                    chip,
+                                  ],
+                                ],
                               ),
-                            ],
-                          ],
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                  ),
                 ),
                 Text(
                   bot.name,
@@ -315,6 +328,43 @@ class BotStatusChip extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A mascot as the card's illustration: as big as the room above the name
+/// allows (to 128 pt), floating while the bot works, with the status chip
+/// laid over its feet so the chip keeps its size on a short card.
+class _MascotArt extends StatelessWidget {
+  const _MascotArt({
+    required this.id,
+    required this.working,
+    required this.status,
+  });
+  final String id;
+  final bool working;
+  final Widget? status;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final side = [box.maxWidth, box.maxHeight, 128.0].reduce(math.min);
+      return Stack(
+        alignment: Alignment.center,
+        children: [
+          BotLoop(
+            active: working,
+            child: BotMascot(id, key: Key('bots.mascot.$id'), size: side),
+          ),
+          if (status != null)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Center(child: status),
+            ),
+        ],
+      );
+    },
+  );
 }
 
 class _Disc extends StatelessWidget {

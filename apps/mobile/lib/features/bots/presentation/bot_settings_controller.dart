@@ -120,9 +120,20 @@ class BotSettingsController extends ChangeNotifier {
     }, (d) => d.copyWith(bot: d.bot.copyWith(description: description)));
   }
 
-  Future<bool> setEmoji(String emoji) => _update({
-    'emoji': emoji,
-  }, (d) => d.copyWith(bot: d.bot.copyWith(emoji: emoji)));
+  /// An emoji replaces the mascot. The computer keeps the mascot when the
+  /// emoji it is sent is the one it has, so the clear is sent with it.
+  Future<bool> setEmoji(String emoji) => _update(
+    {'emoji': emoji, if (bot.mascot != null) 'mascot': null},
+    (d) => d.copyWith(
+      bot: d.bot.copyWith(emoji: emoji, mascot: () => null),
+    ),
+  );
+
+  /// One of [botMascots]. The colour stays; the emoji stays saved under it
+  /// for computers that have no mascots.
+  Future<bool> setMascot(String id) => _update({
+    'mascot': id,
+  }, (d) => d.copyWith(bot: d.bot.copyWith(mascot: () => id)));
 
   Future<bool> setColor(String color) => _update({
     'color': color,

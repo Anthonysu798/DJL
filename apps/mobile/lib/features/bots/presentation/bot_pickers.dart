@@ -155,7 +155,12 @@ Future<Bot?> showBotPicker(BuildContext context, BotsController controller) {
         for (final bot in bots)
           _PickerRow(
             key: Key('bots.pick.${bot.id}'),
-            leading: BotAvatar(emoji: bot.emoji, color: bot.color, size: 36),
+            leading: BotAvatar(
+              emoji: bot.emoji,
+              color: bot.color,
+              mascot: bot.mascot,
+              size: 36,
+            ),
             title: bot.name,
             subtitle: bot.description,
             onTap: () => Navigator.pop(sheet, bot),

@@ -135,7 +135,121 @@ void main() {
     });
   });
 
+  group('Bot mascot', () {
+    test('a known mascot is read from the row', () {
+      expect(
+        Bot.fromJson(fakeBot('w', 'Writer', mascot: 'otter')).mascot,
+        'otter',
+      );
+      expect(
+        BotDetails.fromJson({
+          'bot': fakeBot('w', 'W', mascot: 'fox'),
+        }).bot.mascot,
+        'fox',
+      );
+    });
+
+    test('no mascot, or one this phone lacks, shows the emoji', () {
+      final none = Bot.fromJson(fakeBot('w', 'Writer', emoji: '🦊'));
+      expect(none.mascot, isNull);
+      final missing = Bot.fromJson({...fakeBot('w', 'W')}..remove('mascot'));
+      expect(missing.mascot, isNull);
+      final unknown = Bot.fromJson(
+        fakeBot('w', 'Writer', emoji: '🦊', mascot: 'griffin'),
+      );
+      expect(unknown.mascot, isNull);
+      expect(unknown.emoji, '🦊');
+      expect(Bot.fromJson({...fakeBot('w', 'W'), 'mascot': 7}).mascot, isNull);
+    });
+
+    test('copyWith keeps, sets and clears it', () {
+      final bot = Bot.fromJson(fakeBot('w', 'Writer', mascot: 'owl'));
+      expect(bot.copyWith(color: '#000000').mascot, 'owl');
+      expect(bot.copyWith(mascot: () => 'bee').mascot, 'bee');
+      expect(bot.copyWith(mascot: () => null).mascot, isNull);
+    });
+  });
+
   group('BotSettingsController', () {
+    test('a mascot is sent and shown; the colour stays', () async {
+      final link = GatedBotsLink()
+        ..bots.add(fakeBot('w', 'Writer', color: '#059669'));
+      final (settings, bots) = await open(link);
+      addTearDown(settings.dispose);
+      addTearDown(bots.dispose);
+      final gate = link.gates['djl/bots/update'] = Completer();
+      final saved = settings.setMascot('panda');
+      expect(settings.details!.bot.mascot, 'panda');
+      expect(bots.bots.single.mascot, 'panda');
+      gate.complete();
+      expect(await saved, isTrue);
+      expect(link.calls('djl/bots/update').single, {
+        'botId': 'w',
+        'mascot': 'panda',
+      });
+      expect(settings.details!.bot.mascot, 'panda');
+      expect(settings.details!.bot.color, '#059669');
+      expect(settings.details!.bot.emoji, '🤖');
+    });
+
+    test('an emoji clears the mascot at once', () async {
+      final link = GatedBotsLink()
+        ..bots.add(fakeBot('w', 'Writer', mascot: 'fox'));
+      final (settings, bots) = await open(link);
+      addTearDown(settings.dispose);
+      addTearDown(bots.dispose);
+      expect(settings.details!.bot.mascot, 'fox');
+      final gate = link.gates['djl/bots/update'] = Completer();
+      final saved = settings.setEmoji('🐙');
+      expect(settings.details!.bot.mascot, isNull);
+      expect(bots.bots.single.mascot, isNull);
+      expect(settings.details!.bot.emoji, '🐙');
+      gate.complete();
+      expect(await saved, isTrue);
+      expect(link.calls('djl/bots/update').single, {
+        'botId': 'w',
+        'emoji': '🐙',
+        'mascot': null,
+      });
+      expect(settings.details!.bot.mascot, isNull);
+    });
+
+    test('the emoji the bot already has still clears the mascot', () async {
+      final link = FakeBotsLink()
+        ..bots.add(fakeBot('w', 'Writer', emoji: '🦊', mascot: 'fox'));
+      final (settings, bots) = await open(link);
+      addTearDown(settings.dispose);
+      addTearDown(bots.dispose);
+      expect(await settings.setEmoji('🦊'), isTrue);
+      expect(link.calls('djl/bots/update').single, {
+        'botId': 'w',
+        'emoji': '🦊',
+        'mascot': null,
+      });
+      // As the computer saved it, not only as the phone guessed.
+      expect((link.detailsOf('w')['bot'] as Map)['mascot'], isNull);
+      expect(settings.details!.bot.mascot, isNull);
+    });
+
+    test('mascot support is read from the rows', () async {
+      expect(Bot.fromJson(fakeBot('w', 'W')).mascotsSupported, isTrue);
+      final older = {...fakeBot('w', 'W')}..remove('mascot');
+      expect(Bot.fromJson(older).mascotsSupported, isFalse);
+      expect(Bot.fromJson(older).copyWith(name: 'X').mascotsSupported, isFalse);
+    });
+
+    test('a refused mascot is taken back', () async {
+      final link = FakeBotsLink()
+        ..bots.add(fakeBot('w', 'Writer', mascot: 'cat'));
+      final (settings, bots) = await open(link);
+      addTearDown(settings.dispose);
+      addTearDown(bots.dispose);
+      link.failures['djl/bots/update'] = Exception('no');
+      expect(await settings.setMascot('frog'), isFalse);
+      expect(settings.details!.bot.mascot, 'cat');
+      expect(bots.bots.single.mascot, 'cat');
+    });
+
     test('a change shows at once and in the list', () async {
       final link = GatedBotsLink()..bots.add(fakeBot('w', 'Writer'));
       final (settings, bots) = await open(link);

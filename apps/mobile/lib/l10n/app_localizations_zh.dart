@@ -5487,6 +5487,59 @@ class AppLocalizationsZh extends AppLocalizations {
   String get botsColor => '颜色';
 
   @override
+  String botsMascot(String name) {
+    return '$name吉祥物';
+  }
+
+  @override
+  String get botsMascotFox => '狐狸';
+
+  @override
+  String get botsMascotOwl => '猫头鹰';
+
+  @override
+  String get botsMascotPanda => '熊猫';
+
+  @override
+  String get botsMascotBunny => '兔子';
+
+  @override
+  String get botsMascotCat => '猫';
+
+  @override
+  String get botsMascotPenguin => '企鹅';
+
+  @override
+  String get botsMascotBear => '熊';
+
+  @override
+  String get botsMascotOctopus => '章鱼';
+
+  @override
+  String get botsMascotBee => '蜜蜂';
+
+  @override
+  String get botsMascotFrog => '青蛙';
+
+  @override
+  String get botsMascotKoala => '考拉';
+
+  @override
+  String get botsMascotDragon => '龙';
+
+  @override
+  String get botsMascotRobot => '机器人';
+
+  @override
+  String get botsMascotUnicorn => '独角兽';
+
+  @override
+  String get botsMascotHedgehog => '刺猬';
+
+  @override
+  String get botsMascotOtter => '水獭';
+
+  @override
   String get botsPersonality => '性格';
 
   @override
@@ -11223,6 +11276,59 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get botsColor => '顏色';
+
+  @override
+  String botsMascot(String name) {
+    return '$name吉祥物';
+  }
+
+  @override
+  String get botsMascotFox => '狐狸';
+
+  @override
+  String get botsMascotOwl => '貓頭鷹';
+
+  @override
+  String get botsMascotPanda => '熊貓';
+
+  @override
+  String get botsMascotBunny => '兔子';
+
+  @override
+  String get botsMascotCat => '貓';
+
+  @override
+  String get botsMascotPenguin => '企鵝';
+
+  @override
+  String get botsMascotBear => '熊';
+
+  @override
+  String get botsMascotOctopus => '章魚';
+
+  @override
+  String get botsMascotBee => '蜜蜂';
+
+  @override
+  String get botsMascotFrog => '青蛙';
+
+  @override
+  String get botsMascotKoala => '無尾熊';
+
+  @override
+  String get botsMascotDragon => '龍';
+
+  @override
+  String get botsMascotRobot => '機器人';
+
+  @override
+  String get botsMascotUnicorn => '獨角獸';
+
+  @override
+  String get botsMascotHedgehog => '刺蝟';
+
+  @override
+  String get botsMascotOtter => '水獺';
 
   @override
   String get botsPersonality => '個性';

@@ -94,6 +94,22 @@ class FakeBotsLink extends ChangeNotifier implements BotsLink {
               entry['soul'] = value;
             case 'autoRead' || 'rate':
               (row['voice'] as RemoteJson)[key] = value;
+            // Like the gateway: a mascot sent is kept as sent; otherwise a
+            // different emoji clears it and anything else keeps it.
+            case 'emoji':
+              if (!params.containsKey('mascot') && value != row['emoji']) {
+                row['mascot'] = null;
+              }
+              row['emoji'] = value;
+            case 'mascot':
+              if (value != null && !botMascots.contains(value)) {
+                throw const RemoteRpcException(
+                  -32000,
+                  'Pick one of the mascots.',
+                  null,
+                );
+              }
+              row['mascot'] = value;
             default:
               row[key] = value;
           }
@@ -187,6 +203,7 @@ RemoteJson fakeBot(
   String description = '',
   String emoji = '🤖',
   String? color = '#3366ff',
+  String? mascot,
   String? latestThreadId,
   String status = 'idle',
   bool pinned = false,
@@ -197,6 +214,7 @@ RemoteJson fakeBot(
   'description': description,
   'emoji': emoji,
   'color': color,
+  'mascot': mascot,
   'projectId': 'project-$id',
   'latestThreadId': latestThreadId,
   'status': status,

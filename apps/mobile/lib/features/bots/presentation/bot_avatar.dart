@@ -1,7 +1,10 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../core/design/djl_icons.dart';
 import '../../../core/design/djl_tokens.dart';
 import '../../../core/presentation/djl_control_surface.dart';
+import '../../../l10n/l10n.dart';
+import '../data/bots_repository.dart';
 
 /// A bot's emoji drawn in a fixed square: one line, no text scaling and no
 /// leading above or below, scaled evenly to fit. No emoji is stretched or
@@ -31,15 +34,67 @@ class BotEmoji extends StatelessWidget {
   );
 }
 
-/// A bot's face: its emoji on a tile of its own colour.
+/// A mascot picture (one of [botMascots]) in a fixed square, never
+/// stretched, decoded at the size it is drawn.
+class BotMascot extends StatelessWidget {
+  const BotMascot(this.id, {super.key, required this.size});
+  final String id;
+  final double size;
+
+  /// The pictures are 384 px squares; a bigger decode only costs memory.
+  static const _source = 384;
+
+  @override
+  Widget build(BuildContext context) {
+    final pixels = (size * MediaQuery.devicePixelRatioOf(context)).round();
+    return Image.asset(
+      'assets/mascots/$id.webp',
+      width: size,
+      height: size,
+      fit: BoxFit.contain,
+      cacheWidth: math.min(math.max(pixels, 1), _source),
+      filterQuality: FilterQuality.medium,
+      gaplessPlayback: true,
+      excludeFromSemantics: true,
+    );
+  }
+}
+
+/// A mascot's name, as a person hears it ("Fox mascot").
+String botMascotLabel(AppLocalizations l10n, String id) =>
+    l10n.botsMascot(switch (id) {
+      'fox' => l10n.botsMascotFox,
+      'owl' => l10n.botsMascotOwl,
+      'panda' => l10n.botsMascotPanda,
+      'bunny' => l10n.botsMascotBunny,
+      'cat' => l10n.botsMascotCat,
+      'penguin' => l10n.botsMascotPenguin,
+      'bear' => l10n.botsMascotBear,
+      'octopus' => l10n.botsMascotOctopus,
+      'bee' => l10n.botsMascotBee,
+      'frog' => l10n.botsMascotFrog,
+      'koala' => l10n.botsMascotKoala,
+      'dragon' => l10n.botsMascotDragon,
+      'robot' => l10n.botsMascotRobot,
+      'unicorn' => l10n.botsMascotUnicorn,
+      'hedgehog' => l10n.botsMascotHedgehog,
+      'otter' => l10n.botsMascotOtter,
+      _ => id,
+    });
+
+/// A bot's face: its mascot or emoji on a tile of its own colour.
 class BotAvatar extends StatelessWidget {
   const BotAvatar({
     super.key,
     required this.emoji,
     required this.color,
+    this.mascot,
     this.size = 40,
   });
   final String emoji;
+
+  /// One of [botMascots], drawn in place of the emoji.
+  final String? mascot;
 
   /// `#rrggbb`; anything else falls back to the app's plain tile.
   final String? color;
@@ -66,7 +121,10 @@ class BotAvatar extends StatelessWidget {
           borderRadius: BorderRadius.circular(size * .3),
           border: tile == null ? Border.all(color: colors.hairline) : null,
         ),
-        child: emoji.isEmpty
+        child: mascot != null && botMascots.contains(mascot)
+            // Inset a little, so ears and fins stay inside the rounding.
+            ? BotMascot(mascot!, size: size * .86)
+            : emoji.isEmpty
             ? Icon(DjlIcons.bot, size: size * .5, color: colors.inkMuted)
             : BotEmoji(emoji, size: size * .56),
       ),

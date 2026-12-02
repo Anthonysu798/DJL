@@ -16,6 +16,13 @@ enum BotStatus {
       values.where((status) => status.name == value).firstOrNull ?? idle;
 }
 
+/// The mascot pictures a bot can wear, in the order the picker shows them
+/// (`BOT_MASCOTS` in the contracts). Each is `assets/mascots/<id>.webp`.
+const botMascots = [
+  'fox', 'owl', 'panda', 'bunny', 'cat', 'penguin', 'bear', 'octopus', //
+  'bee', 'frog', 'koala', 'dragon', 'robot', 'unicorn', 'hedgehog', 'otter',
+];
+
 /// One bot on the paired computer, a row of `djl/bots/list`.
 class Bot {
   const Bot({
@@ -24,6 +31,8 @@ class Bot {
     required this.description,
     required this.emoji,
     required this.color,
+    this.mascot,
+    this.mascotsSupported = false,
     required this.latestThreadId,
     required this.status,
     required this.pinned,
@@ -36,6 +45,11 @@ class Bot {
     description: json['description'] as String? ?? '',
     emoji: json['emoji'] as String? ?? '',
     color: json['color'] as String?,
+    // A mascot this phone does not have falls back to the emoji.
+    mascot: botMascots.contains(json['mascot'])
+        ? json['mascot'] as String
+        : null,
+    mascotsSupported: json.containsKey('mascot'),
     latestThreadId: json['latestThreadId'] as String?,
     status: BotStatus.parse(json['status']),
     pinned: json['pinned'] == true,
@@ -47,6 +61,7 @@ class Bot {
     String? description,
     String? emoji,
     String? color,
+    String? Function()? mascot,
     bool? pinned,
     bool? hidden,
   }) => Bot(
@@ -55,6 +70,8 @@ class Bot {
     description: description ?? this.description,
     emoji: emoji ?? this.emoji,
     color: color ?? this.color,
+    mascot: mascot == null ? this.mascot : mascot(),
+    mascotsSupported: mascotsSupported,
     latestThreadId: latestThreadId,
     status: status,
     pinned: pinned ?? this.pinned,
@@ -65,6 +82,13 @@ class Bot {
 
   /// A `#rrggbb` colour for the avatar tile, when the bot has one.
   final String? color;
+
+  /// One of [botMascots], drawn on the colour tile in place of the emoji;
+  /// null shows the emoji.
+  final String? mascot;
+
+  /// The computer knows mascots: its rows carry a `mascot` key, even null.
+  final bool mascotsSupported;
 
   /// The bot's most recent chat; null when it has none yet.
   final String? latestThreadId;

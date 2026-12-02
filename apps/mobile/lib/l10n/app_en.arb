@@ -3092,6 +3092,30 @@
   "botsLook": "Look",
   "botsEmoji": "Emoji",
   "botsColor": "Color",
+  "botsMascot": "{name} mascot",
+  "@botsMascot": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsMascotFox": "Fox",
+  "botsMascotOwl": "Owl",
+  "botsMascotPanda": "Panda",
+  "botsMascotBunny": "Bunny",
+  "botsMascotCat": "Cat",
+  "botsMascotPenguin": "Penguin",
+  "botsMascotBear": "Bear",
+  "botsMascotOctopus": "Octopus",
+  "botsMascotBee": "Bee",
+  "botsMascotFrog": "Frog",
+  "botsMascotKoala": "Koala",
+  "botsMascotDragon": "Dragon",
+  "botsMascotRobot": "Robot",
+  "botsMascotUnicorn": "Unicorn",
+  "botsMascotHedgehog": "Hedgehog",
+  "botsMascotOtter": "Otter",
   "botsPersonality": "Personality",
   "botsPersonalityHint": "Who {name} is, how it talks, and what it must never do.",
   "@botsPersonalityHint": {

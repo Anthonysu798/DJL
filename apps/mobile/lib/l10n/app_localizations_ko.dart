@@ -5706,6 +5706,59 @@ class AppLocalizationsKo extends AppLocalizations {
   String get botsColor => '색상';
 
   @override
+  String botsMascot(String name) {
+    return '$name 마스코트';
+  }
+
+  @override
+  String get botsMascotFox => '여우';
+
+  @override
+  String get botsMascotOwl => '부엉이';
+
+  @override
+  String get botsMascotPanda => '판다';
+
+  @override
+  String get botsMascotBunny => '토끼';
+
+  @override
+  String get botsMascotCat => '고양이';
+
+  @override
+  String get botsMascotPenguin => '펭귄';
+
+  @override
+  String get botsMascotBear => '곰';
+
+  @override
+  String get botsMascotOctopus => '문어';
+
+  @override
+  String get botsMascotBee => '벌';
+
+  @override
+  String get botsMascotFrog => '개구리';
+
+  @override
+  String get botsMascotKoala => '코알라';
+
+  @override
+  String get botsMascotDragon => '드래곤';
+
+  @override
+  String get botsMascotRobot => '로봇';
+
+  @override
+  String get botsMascotUnicorn => '유니콘';
+
+  @override
+  String get botsMascotHedgehog => '고슴도치';
+
+  @override
+  String get botsMascotOtter => '수달';
+
+  @override
   String get botsPersonality => '성격';
 
   @override

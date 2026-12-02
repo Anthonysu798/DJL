@@ -1,3 +1,5 @@
+import 'package:djl_mobile/features/bots/data/bots_repository.dart';
+import 'package:djl_mobile/features/bots/presentation/bot_avatar.dart';
 import 'package:djl_mobile/features/bots/presentation/bot_motion.dart';
 import 'package:djl_mobile/core/design/djl_tokens.dart';
 import 'package:djl_mobile/features/bots/presentation/bot_pickers.dart';
@@ -51,6 +53,40 @@ void main() {
       expect(find.text('No bots yet'), findsOneWidget);
       expect(find.text('🦊'), findsOneWidget);
       expect(find.text('🔭'), findsOneWidget);
+    });
+
+    testWidgets('a mascot is the card\'s art, floating while it works', (
+      tester,
+    ) async {
+      final link = FakeBotsLink()
+        ..bots.addAll([
+          fakeBot('r', 'Researcher', mascot: 'fox', status: 'working'),
+          fakeBot('g', 'Ghost', emoji: '👻', mascot: 'griffin'),
+        ]);
+      await mountList(tester, link, reduceMotion: false, settle: false);
+      await tester.pump(const Duration(seconds: 1));
+      final art = find.byKey(const Key('bots.mascot.fox'));
+      expect(art, findsOneWidget);
+      expect(
+        find.ancestor(of: art, matching: find.byType(BotLoop)),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<BotLoop>(
+              find.ancestor(of: art, matching: find.byType(BotLoop)),
+            )
+            .active,
+        isTrue,
+      );
+      // Bigger than the 64 pt emoji was, and square.
+      final size = tester.getSize(art);
+      expect(size.width, greaterThan(64));
+      expect(size.width, size.height);
+      expect(find.byKey(const Key('bots.status.r')), findsOneWidget);
+      // A mascot this phone lacks shows the emoji.
+      expect(find.text('👻'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
     });
 
     testWidgets('a working bot floats unless motion is reduced', (
@@ -181,6 +217,95 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Scribe'), findsOneWidget);
       expect(find.text('Writes posts'), findsOneWidget);
+    });
+
+    testWidgets('mascots come first; a pick reaches the computer and hero', (
+      tester,
+    ) async {
+      final link = await mountSheet(tester);
+      final row = tester.widget<ListView>(
+        find.byKey(const Key('bots.sheet.mascots')),
+      );
+      final tiles = (row.childrenDelegate as SliverChildListDelegate).children;
+      expect(tiles.map((tile) => tile.key), [
+        for (final id in botMascots) Key('bots.sheet.mascot.$id'),
+      ]);
+      expect(tiles, hasLength(16));
+      // Above the emoji row.
+      expect(
+        tester.getTopLeft(find.byKey(const Key('bots.sheet.mascot.fox'))).dy,
+        lessThan(
+          tester.getTopLeft(find.byKey(const Key('bots.sheet.emoji.🔭'))).dy,
+        ),
+      );
+      expect(find.bySemanticsLabel('Fox mascot'), findsOneWidget);
+      // The emoji is the face until a mascot is picked.
+      expect(find.text('🤖'), findsWidgets);
+
+      await tester.tap(find.byKey(const Key('bots.sheet.mascot.panda')));
+      await tester.pumpAndSettle();
+      expect(updates(link), [
+        {'mascot': 'panda'},
+      ]);
+      final hero = find.byKey(const Key('bots.sheet.hero.mascot.panda'));
+      expect(hero, findsOneWidget);
+      final image = tester.widget<Image>(
+        find.descendant(of: hero, matching: find.byType(Image)),
+      );
+      expect((image.image as ResizeImage).imageProvider, isA<AssetImage>());
+      expect(
+        ((image.image as ResizeImage).imageProvider as AssetImage).assetName,
+        'assets/mascots/panda.webp',
+      );
+      expect(image.fit, BoxFit.contain);
+      expect(
+        tester.getSemantics(find.byKey(const Key('bots.sheet.mascot.panda'))),
+        matchesSemantics(
+          label: 'Panda mascot',
+          isButton: true,
+          isSelected: true,
+          hasSelectedState: true,
+        ),
+      );
+
+      // An emoji takes the mascot off, on the computer too.
+      await tester.tap(find.byKey(const Key('bots.sheet.emoji.🔭')));
+      await tester.pumpAndSettle();
+      expect(updates(link).last, {'emoji': '🔭', 'mascot': null});
+      expect(hero, findsNothing);
+      expect((link.detailsOf('w')['bot'] as RemoteJson)['mascot'], isNull);
+      await tester.tap(find.byKey(const Key('bots.sheet.close')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('bots.mascot.panda')), findsNothing);
+      expect(find.text('🔭'), findsOneWidget);
+    });
+
+    testWidgets('a colour keeps the mascot', (tester) async {
+      final link = await mountSheet(tester);
+      await tester.tap(find.byKey(const Key('bots.sheet.mascot.owl')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('bots.sheet.color.#059669')));
+      await tester.pumpAndSettle();
+      expect(updates(link), [
+        {'mascot': 'owl'},
+        {'color': '#059669'},
+      ]);
+      expect(
+        find.byKey(const Key('bots.sheet.hero.mascot.owl')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('bots.sheet.close')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('bots.mascot.owl')), findsOneWidget);
+    });
+
+    testWidgets('an older computer gets no mascot row', (tester) async {
+      final link = FakeBotsLink()
+        ..bots.add({...fakeBot('w', 'Writer')}..remove('mascot'));
+      await mountList(tester, link, height: 3200);
+      await openSheet(tester, 'w');
+      expect(find.byKey(const Key('bots.sheet.mascots')), findsNothing);
+      expect(find.byKey(const Key('bots.sheet.emoji.🔭')), findsOneWidget);
     });
 
     testWidgets('closing the sheet keeps a name still being typed', (
@@ -674,7 +799,7 @@ void main() {
     testWidgets('shows bot items and connection items only', (tester) async {
       final remote = BotsTransport(PairingRepository(TestCredentials()))
         ..bots.addAll([
-          fakeBot('writer', 'Writer'),
+          fakeBot('writer', 'Writer', mascot: 'otter'),
           fakeBot('old', 'Old bot', hidden: true),
         ]);
       final desktop = await draftDesktop(remote)
@@ -701,6 +826,21 @@ void main() {
       expect(find.text('Hide hidden bots'), findsOneWidget);
       await tester.tap(find.text('New chat with…'));
       await tester.pumpAndSettle();
+      // Each bot wears its own face in the picker.
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('bots.pick.writer')),
+          matching: find.byType(BotMascot),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('bots.pick.old')),
+          matching: find.text('🤖'),
+        ),
+        findsOneWidget,
+      );
       await tester.tap(find.byKey(const Key('bots.pick.writer')));
       await tester.pumpAndSettle();
       expect(requests(remote, 'djl/bots/newChat').single['params'], {

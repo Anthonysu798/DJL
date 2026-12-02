@@ -6033,6 +6033,59 @@ class AppLocalizationsFr extends AppLocalizations {
   String get botsColor => 'Couleur';
 
   @override
+  String botsMascot(String name) {
+    return 'Mascotte $name';
+  }
+
+  @override
+  String get botsMascotFox => 'Renard';
+
+  @override
+  String get botsMascotOwl => 'Hibou';
+
+  @override
+  String get botsMascotPanda => 'Panda';
+
+  @override
+  String get botsMascotBunny => 'Lapin';
+
+  @override
+  String get botsMascotCat => 'Chat';
+
+  @override
+  String get botsMascotPenguin => 'Manchot';
+
+  @override
+  String get botsMascotBear => 'Ours';
+
+  @override
+  String get botsMascotOctopus => 'Pieuvre';
+
+  @override
+  String get botsMascotBee => 'Abeille';
+
+  @override
+  String get botsMascotFrog => 'Grenouille';
+
+  @override
+  String get botsMascotKoala => 'Koala';
+
+  @override
+  String get botsMascotDragon => 'Dragon';
+
+  @override
+  String get botsMascotRobot => 'Robot';
+
+  @override
+  String get botsMascotUnicorn => 'Licorne';
+
+  @override
+  String get botsMascotHedgehog => 'Hérisson';
+
+  @override
+  String get botsMascotOtter => 'Loutre';
+
+  @override
   String get botsPersonality => 'Personnalité';
 
   @override

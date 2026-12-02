@@ -4,7 +4,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'bots_page_test.dart' show mountList;
 import 'fake_bots_link.dart';
 
-/// Bots with long names, two-line taglines and status chips.
+/// Bots with long names, two-line taglines and status chips; the writer
+/// wears a mascot.
 FakeBotsLink crowded() => FakeBotsLink()
   ..bots.addAll([
     fakeBot(
@@ -19,6 +20,7 @@ FakeBotsLink crowded() => FakeBotsLink()
       'Writer',
       description: 'Drafts and polishes posts, articles and documents.',
       status: 'failed',
+      mascot: 'hedgehog',
     ),
     fakeBot('h', 'Helper', description: 'Everyday help', status: 'working'),
   ]);
@@ -38,6 +40,8 @@ void main() {
         );
         expect(tester.takeException(), isNull);
         expect(find.text('Writer'), findsOneWidget);
+        expect(find.byKey(const Key('bots.mascot.hedgehog')), findsOneWidget);
+        expect(find.byKey(const Key('bots.status.w')), findsOneWidget);
       });
 
       testWidgets('the sheet fits', (tester) async {
@@ -52,6 +56,11 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byKey(const Key('bots.sheet')), findsOneWidget);
         expect(find.byKey(const Key('bots.sheet.speed')), findsOneWidget);
+        expect(find.byKey(const Key('bots.sheet.mascots')), findsOneWidget);
+        expect(
+          find.byKey(const Key('bots.sheet.hero.mascot.hedgehog')),
+          findsOneWidget,
+        );
         expect(tester.takeException(), isNull);
       });
 

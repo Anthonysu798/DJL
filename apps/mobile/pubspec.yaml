@@ -64,6 +64,7 @@ flutter:
     - assets/icons/guide/central-devices-2.svg
     - assets/djl-logo.png
     - assets/agents/
+    - assets/mascots/
     - assets/platforms/
     - assets/icons/command/central-scan-code.svg
     - assets/icons/command/central-folder-2.svg

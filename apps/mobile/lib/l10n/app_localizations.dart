@@ -10155,6 +10155,108 @@ abstract class AppLocalizations {
   /// **'Color'**
   String get botsColor;
 
+  /// No description provided for @botsMascot.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} mascot'**
+  String botsMascot(String name);
+
+  /// No description provided for @botsMascotFox.
+  ///
+  /// In en, this message translates to:
+  /// **'Fox'**
+  String get botsMascotFox;
+
+  /// No description provided for @botsMascotOwl.
+  ///
+  /// In en, this message translates to:
+  /// **'Owl'**
+  String get botsMascotOwl;
+
+  /// No description provided for @botsMascotPanda.
+  ///
+  /// In en, this message translates to:
+  /// **'Panda'**
+  String get botsMascotPanda;
+
+  /// No description provided for @botsMascotBunny.
+  ///
+  /// In en, this message translates to:
+  /// **'Bunny'**
+  String get botsMascotBunny;
+
+  /// No description provided for @botsMascotCat.
+  ///
+  /// In en, this message translates to:
+  /// **'Cat'**
+  String get botsMascotCat;
+
+  /// No description provided for @botsMascotPenguin.
+  ///
+  /// In en, this message translates to:
+  /// **'Penguin'**
+  String get botsMascotPenguin;
+
+  /// No description provided for @botsMascotBear.
+  ///
+  /// In en, this message translates to:
+  /// **'Bear'**
+  String get botsMascotBear;
+
+  /// No description provided for @botsMascotOctopus.
+  ///
+  /// In en, this message translates to:
+  /// **'Octopus'**
+  String get botsMascotOctopus;
+
+  /// No description provided for @botsMascotBee.
+  ///
+  /// In en, this message translates to:
+  /// **'Bee'**
+  String get botsMascotBee;
+
+  /// No description provided for @botsMascotFrog.
+  ///
+  /// In en, this message translates to:
+  /// **'Frog'**
+  String get botsMascotFrog;
+
+  /// No description provided for @botsMascotKoala.
+  ///
+  /// In en, this message translates to:
+  /// **'Koala'**
+  String get botsMascotKoala;
+
+  /// No description provided for @botsMascotDragon.
+  ///
+  /// In en, this message translates to:
+  /// **'Dragon'**
+  String get botsMascotDragon;
+
+  /// No description provided for @botsMascotRobot.
+  ///
+  /// In en, this message translates to:
+  /// **'Robot'**
+  String get botsMascotRobot;
+
+  /// No description provided for @botsMascotUnicorn.
+  ///
+  /// In en, this message translates to:
+  /// **'Unicorn'**
+  String get botsMascotUnicorn;
+
+  /// No description provided for @botsMascotHedgehog.
+  ///
+  /// In en, this message translates to:
+  /// **'Hedgehog'**
+  String get botsMascotHedgehog;
+
+  /// No description provided for @botsMascotOtter.
+  ///
+  /// In en, this message translates to:
+  /// **'Otter'**
+  String get botsMascotOtter;
+
   /// No description provided for @botsPersonality.
   ///
   /// In en, this message translates to:
