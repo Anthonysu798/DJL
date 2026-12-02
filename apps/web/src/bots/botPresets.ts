@@ -6,7 +6,7 @@
 //          bot dialog) and suggest routines that are set up with the bot.
 // Layer: Web bots data
 
-import type { BotCreateInput } from "@djl/contracts";
+import type { BotCreateInput, BotMascotId } from "@djl/contracts";
 
 import { type BotModelSelection, starterSkillRef } from "./botLogic";
 import type { RoutineWhen } from "./botRoutines";
@@ -41,6 +41,8 @@ export interface BotPresetRoutine {
 export interface BotPreset {
   readonly id: BotPresetId;
   readonly emoji: string;
+  /** Its picture on the colour tile; the emoji stays for apps without mascots. */
+  readonly mascot: BotMascotId;
   readonly color: string;
   readonly skills: readonly string[];
   readonly computerUse: boolean;
@@ -60,6 +62,7 @@ export const BOT_PRESETS: readonly BotPreset[] = [
   {
     id: "assistant",
     emoji: "🤖",
+    mascot: "robot",
     color: "#6366F1",
     skills: ["djl-planning", "djl-email"],
     computerUse: false,
@@ -74,6 +77,7 @@ export const BOT_PRESETS: readonly BotPreset[] = [
   {
     id: "researcher",
     emoji: "🔭",
+    mascot: "owl",
     color: "#2563EB",
     skills: ["djl-research"],
     computerUse: false,
@@ -88,6 +92,7 @@ export const BOT_PRESETS: readonly BotPreset[] = [
   {
     id: "writer",
     emoji: "✍️",
+    mascot: "fox",
     color: "#D97706",
     skills: ["copy-editing", "docx"],
     computerUse: false,
@@ -102,6 +107,7 @@ export const BOT_PRESETS: readonly BotPreset[] = [
   {
     id: "developer",
     emoji: "💻",
+    mascot: "octopus",
     color: "#059669",
     skills: ["code-review-and-quality", "systematic-debugging", "frontend-design"],
     computerUse: false,
@@ -116,6 +122,7 @@ export const BOT_PRESETS: readonly BotPreset[] = [
   {
     id: "analyst",
     emoji: "📊",
+    mascot: "penguin",
     color: "#0891B2",
     skills: ["xlsx", "build-dashboard"],
     computerUse: false,
@@ -140,6 +147,7 @@ export const BOT_PRESETS: readonly BotPreset[] = [
   {
     id: "presenter",
     emoji: "🎞️",
+    mascot: "bunny",
     color: "#DB2777",
     skills: ["pptx"],
     computerUse: false,
@@ -154,6 +162,7 @@ export const BOT_PRESETS: readonly BotPreset[] = [
   {
     id: "social",
     emoji: "📣",
+    mascot: "bee",
     color: "#E11D48",
     skills: ["copy-editing"],
     computerUse: false,
@@ -168,6 +177,7 @@ export const BOT_PRESETS: readonly BotPreset[] = [
   {
     id: "computer",
     emoji: "🖱️",
+    mascot: "otter",
     color: "#7C3AED",
     skills: [],
     computerUse: true,
@@ -182,6 +192,7 @@ export const BOT_PRESETS: readonly BotPreset[] = [
   {
     id: "translator",
     emoji: "🌐",
+    mascot: "panda",
     color: "#0D9488",
     skills: ["copy-editing"],
     computerUse: false,
@@ -196,6 +207,7 @@ export const BOT_PRESETS: readonly BotPreset[] = [
   {
     id: "seo",
     emoji: "🔎",
+    mascot: "hedgehog",
     color: "#16A34A",
     skills: ["djl-research", "copy-editing"],
     computerUse: false,
@@ -229,6 +241,7 @@ export const BOT_PRESETS: readonly BotPreset[] = [
   {
     id: "growth",
     emoji: "🚀",
+    mascot: "dragon",
     color: "#EA580C",
     skills: ["copy-editing", "djl-planning"],
     computerUse: false,
@@ -262,6 +275,7 @@ export const BOT_PRESETS: readonly BotPreset[] = [
   {
     id: "sales",
     emoji: "🤝",
+    mascot: "koala",
     color: "#0284C7",
     skills: ["djl-email", "djl-research"],
     computerUse: false,
@@ -286,6 +300,7 @@ export const BOT_PRESETS: readonly BotPreset[] = [
   {
     id: "money",
     emoji: "💰",
+    mascot: "cat",
     color: "#CA8A04",
     skills: ["xlsx", "djl-email"],
     computerUse: false,
@@ -366,7 +381,7 @@ export function presetDraft(input: {
   return {
     name: key("name"),
     description: key("description"),
-    avatar: { emoji: preset.emoji, color: preset.color, image: null },
+    avatar: { emoji: preset.emoji, color: preset.color, image: null, mascot: preset.mascot },
     soul: presetSoul(preset.soul, language),
     modelSelection,
     computerUse: preset.computerUse,

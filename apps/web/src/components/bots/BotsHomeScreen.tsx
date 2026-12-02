@@ -114,7 +114,12 @@ function TemplateGrid(props: { readonly onPick: (preset: BotPreset) => void }) {
           onClick={() => props.onPick(preset)}
         >
           <BotAvatarTile
-            avatar={{ emoji: preset.emoji, color: preset.color, image: null }}
+            avatar={{
+              emoji: preset.emoji,
+              color: preset.color,
+              image: null,
+              mascot: preset.mascot,
+            }}
             size="md"
           />
           <span className="flex min-w-0 flex-col gap-0.5">

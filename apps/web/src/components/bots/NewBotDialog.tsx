@@ -127,7 +127,11 @@ export function NewBotDialog(props: {
         className="flex items-start gap-3 rounded-xl border border-[color:var(--color-border-light)] p-3 text-left transition-[border-color,background-color,transform] duration-150 ease-out hover:border-[color:var(--color-border)] hover:bg-[var(--color-background-button-secondary-hover)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.98]"
       >
         <BotAvatarTile
-          avatar={preset ? { emoji: preset.emoji, color: preset.color, image: null } : BLANK_AVATAR}
+          avatar={
+            preset
+              ? { emoji: preset.emoji, color: preset.color, image: null, mascot: preset.mascot }
+              : BLANK_AVATAR
+          }
           size="md"
         />
         <span className="flex min-w-0 flex-col gap-0.5">

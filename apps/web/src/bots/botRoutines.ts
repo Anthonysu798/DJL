@@ -68,9 +68,18 @@ export function routineSchedule(when: RoutineWhen, timezone: string): Automation
   }
 }
 
-/** The routine's name: its instruction on one line, cut to the first 60 characters. */
+/**
+ * The routine's name: its instruction on one line, up to 60 characters. A longer one is cut at
+ * the last word that fits, or at 59 characters when there's no space to cut at, and ends in "…".
+ */
 export function routineName(instruction: string): string {
-  return instruction.replace(/\s+/g, " ").trim().slice(0, ROUTINE_NAME_MAX).trim();
+  const line = instruction.replace(/\s+/g, " ").trim();
+  if (line.length <= ROUTINE_NAME_MAX) return line;
+  const cut = line.slice(0, ROUTINE_NAME_MAX - 1);
+  const space = cut.lastIndexOf(" ");
+  // A space too early would leave a stub of a name; cut mid-word instead.
+  const head = space >= ROUTINE_NAME_MAX / 2 ? cut.slice(0, space) : cut;
+  return `${head.replace(/[\s,.;:]+$/, "")}…`;
 }
 
 function botAutomationInput(

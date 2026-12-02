@@ -43,12 +43,18 @@ instant chat open plus the rise transition (`18ab5cf28`), all 16 mascots animate
 Found or suspected so far, biggest first. Each item gets measured before and after.
 
 1. **The chat page rebuilds everything on any controller change**: 50–140 ms per rebuild in debug.
-   - The 3,600-line `DesktopChatPage.build` runs again, and so does every visible row's builder.
-   - Fixes:
-     - coalesce controller notifications to at most one per frame;
-     - cache built rows by item identity and text, so unchanged messages are reused;
-     - move small live bits (status, usage) into their own listeners.
-   - Target: a controller update that doesn't touch the timeline rebuilds no message.
+   - Measured (widget-test benchmark, debug): the page's own builder takes under 1 ms. The cost is
+     rebuilding and laying out its ~1,100 widgets, which happens inside the phone drawer's
+     `LayoutBuilder`, so it shows up as a 12–14 ms layout pass (35–40 ms for the whole frame).
+     That's the same with or without messages, so per-row caching would not have helped.
+   - The real problem was how often it happens. A probe counted page updates per streamed event:
+     - command output: one per event (30+ a second while a build runs);
+     - the turn's diff: two per event;
+     - token counts, tool progress, unknown events: one per event, plus a rewrite of the
+       encrypted chat cache. Nothing on the phone reads them.
+   - Fix (done): token counts and tool progress are dropped like the presence heartbeat; command
+     output and diffs go through the 250 ms catch-up that streamed text already used. One second of
+     a busy command went from 60 page updates to at most 5 (`desktop_frequent_events_test.dart`).
 2. **Animated pet cards:** 16 animated WebPs decode frames continuously.
    - Pause them off screen, when the app is in the background, and on another tab.
    - Decode at display size (already capped at 320 px).
@@ -62,7 +68,7 @@ Found or suspected so far, biggest first. Each item gets measured before and aft
 6. **Android specifics:** Impeller on, edge-to-edge insets, predictive back, a release-build check
    on an emulator.
 
-## 3. DJL Bot use cases (phone and desktop): planned
+## 3. DJL Bot use cases (phone and desktop): in progress
 
 Make bots useful on day one with ready-made bots and routines tied to real outcomes. Where a
 plugin or connector is needed, offer to connect it in place.
@@ -77,10 +83,14 @@ plugin or connector is needed, offer to connect it in place.
   - invoice and receivables nudges;
   - leads follow-up drafts.
 - **Research bot:** sources-first briefs, market scans.
-- **Desktop:** a gallery of these templates, each with its routines and the plugins it needs and a
-  "Connect" step.
-- **Phone:** the same templates in a "New bot" flow with routines preset; the bot sheet shows what
-  each bot is connected to.
+- **Desktop (done, `884d371df`):** four new templates (SEO coach, growth marketer, sales assistant,
+  shop and money) plus the analyst's analytics plugins. Each shows "Works best with" with an in-place
+  Connect, and its suggested routines, checked by default and created with the bot. Only plugins
+  in the catalog are shown, so a template never promises one that can't be added. All seven
+  languages.
+- **Phone (done):** the New routine form opens with an Ideas row: weekly SEO check, daily sales
+  digest, follow-ups, weekly post ideas, competitor watch. One tap fills in what to do and when.
+  The phone can't create bots (the computer owns them), so templates stay on the desktop.
 
 First: an audit of what the plugin and connector system on the desktop already supports, so the
 templates only promise what works.
@@ -100,3 +110,5 @@ they find and re-review until both give 9.5+.
 ## Progress log
 
 - 2026-12-02: phase 1 done (`f3d075ff6`). Home redesign `639e6b2c0`. Plan written.
+- 2026-12-02: pets pause on hidden pages (`0f901e4d5`). Desktop templates (`884d371df`). Frequent
+  streamed events no longer redraw the chat page for each one; phone routine ideas.

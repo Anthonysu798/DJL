@@ -136,10 +136,20 @@ describe("buildBotRoutineInput", () => {
     ).toEqual([]);
   });
 
-  it("the name is the first 60 characters of the instruction", () => {
-    const long = "a".repeat(59) + " bcdefgh";
-    expect(routineName(long)).toBe("a".repeat(59));
-    expect(routineName("x".repeat(80))).toHaveLength(60);
+  it("the name is the instruction on one line, up to 60 characters", () => {
+    expect(routineName("  Sum up\n the   news ")).toBe("Sum up the news");
+    expect(routineName("x".repeat(60))).toBe("x".repeat(60));
+  });
+
+  it("a longer instruction is cut at a word, with an ellipsis", () => {
+    expect(
+      routineName(
+        "Run this week's SEO check on my site. With Semrush if it's connected, use its data.",
+      ),
+    ).toBe("Run this week's SEO check on my site. With Semrush if it's…");
+    // No space to cut at (one long word, or Chinese): cut at 59 and add the ellipsis.
+    expect(routineName("x".repeat(80))).toBe(`${"x".repeat(59)}…`);
+    expect(routineName("a".repeat(59) + " bcdefgh")).toBe(`${"a".repeat(59)}…`);
   });
 });
 

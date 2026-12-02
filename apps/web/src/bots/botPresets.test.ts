@@ -1,4 +1,4 @@
-import { BOT_SOUL_MAX_CHARS, BotCreateInput } from "@djl/contracts";
+import { BOT_MASCOTS, BOT_SOUL_MAX_CHARS, BotCreateInput } from "@djl/contracts";
 import { Schema } from "effect";
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -67,6 +67,16 @@ describe("bot templates", () => {
     expect(draft.presetId).toBe("researcher");
     const blank = presetDraft({ preset: null, language: "en", translate, modelSelection });
     expect(blank).toMatchObject({ name: "My bot", description: "", starters: [], presetId: null });
+  });
+
+  it("every preset has its own mascot, which its draft uses", () => {
+    const mascots = BOT_PRESETS.map((preset) => preset.mascot);
+    expect(new Set(mascots).size).toBe(BOT_PRESETS.length);
+    for (const preset of BOT_PRESETS) {
+      expect(BOT_MASCOTS).toContain(preset.mascot);
+      const draft = presetDraft({ preset, language: "en", translate, modelSelection });
+      expect(draft.avatar.mascot, preset.id).toBe(preset.mascot);
+    }
   });
 
   it("every preset has English strings", () => {
