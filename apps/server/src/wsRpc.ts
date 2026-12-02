@@ -15,11 +15,6 @@ import {
   attachmentPrincipalForSession,
   LOCAL_LOOPBACK_ATTACHMENT_PRINCIPAL,
 } from "./managedAttachmentPrincipal";
-import {
-  listLegacyOpenCodeCredentials,
-  transferLegacyOpenCodeCredentials,
-} from "./harnesses/openCodeCredentialTransfer";
-import { resolveDjlOpenCodeBinaryPath } from "./provider/opencodeRuntime";
 import { createAutomaticHarnessUpdater } from "./harnesses/automaticUpdates";
 import { readProfileAccount } from "./harnesses/profileAccounts";
 import {
@@ -528,7 +523,6 @@ export const makeWsRpcLayer = () =>
       const harnessLogin = createHarnessLoginController({
         terminal: terminalManager,
         cwd: config.homeDir,
-        managedRootDir: config.managedOpenCodeRootDir,
       });
       yield* Effect.addFinalizer(() =>
         Effect.promise(() => harnessLogin.dispose()).pipe(Effect.catchCause(() => Effect.void)),
@@ -2219,44 +2213,9 @@ export const makeWsRpcLayer = () =>
         [WS_METHODS.harnessListAccounts]: () =>
           rpcEffect(
             serverSettings.getSettings.pipe(
-              Effect.flatMap((settings) =>
-                Effect.promise(() => listHarnessAccounts(settings, config.managedOpenCodeRootDir)),
-              ),
+              Effect.flatMap((settings) => Effect.promise(() => listHarnessAccounts(settings))),
             ),
             "Failed to check harness accounts",
-          ),
-        [WS_METHODS.harnessListLegacyOpenCodeCredentials]: () =>
-          rpcEffect(
-            serverSettings.getSettings.pipe(
-              Effect.flatMap((settings) =>
-                Effect.tryPromise(() =>
-                  listLegacyOpenCodeCredentials({
-                    legacyRootDir: config.managedOpenCodeRootDir,
-                    binaryPath: resolveDjlOpenCodeBinaryPath(
-                      settings.providers.opencode.binaryPath,
-                    ),
-                  }),
-                ),
-              ),
-            ),
-            "Failed to check legacy OpenCode credentials",
-          ),
-        [WS_METHODS.harnessTransferLegacyOpenCodeCredentials]: () =>
-          rpcEffect(
-            serverSettings.getSettings.pipe(
-              Effect.flatMap((settings) =>
-                Effect.tryPromise(() =>
-                  transferLegacyOpenCodeCredentials({
-                    legacyRootDir: config.managedOpenCodeRootDir,
-                    binaryPath: resolveDjlOpenCodeBinaryPath(
-                      settings.providers.opencode.binaryPath,
-                    ),
-                  }),
-                ),
-              ),
-              Effect.tap(() => providerHealth.refresh),
-            ),
-            "Failed to transfer legacy OpenCode credentials",
           ),
         [WS_METHODS.codingPlansList]: () =>
           rpcEffect(codingPlans.list, "Failed to load coding plans"),

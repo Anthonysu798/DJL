@@ -158,7 +158,7 @@ async function readIdentity(
     const fromFile = await readCodexAuth(codexHome);
     if (fromFile || account) return fromFile ?? { status: "signedOut", email: null };
     // The normal login may live in the system keyring instead of auth.json.
-    const invocation = buildHarnessInvocation("codex", withNormalCliLogin(settings), root);
+    const invocation = buildHarnessInvocation("codex", withNormalCliLogin(settings));
     try {
       return parseProfileAccountOutput(
         "codex",
@@ -182,7 +182,7 @@ async function readIdentity(
     for (const name of launch.command.removeEnv) delete env[name];
     return probeClaude(launch.command.executable, env);
   }
-  const invocation = buildHarnessInvocation("claudeAgent", withNormalCliLogin(settings), root);
+  const invocation = buildHarnessInvocation("claudeAgent", withNormalCliLogin(settings));
   // A Claude.ai login is read from its store: starting `claude` could rotate its token.
   const login = await readClaudeLogin({ configDir: invocation.env.CLAUDE_CONFIG_DIR, homeDir });
   if (login.signedIn) return { status: "signedIn", email: login.email };

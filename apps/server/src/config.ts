@@ -22,7 +22,6 @@ export type RuntimeMode = "web" | "desktop";
  */
 export interface ServerDerivedPaths {
   readonly stateDir: string;
-  readonly managedOpenCodeRootDir: string;
   readonly secretsDir: string;
   readonly dbPath: string;
   readonly settingsPath: string;
@@ -74,7 +73,6 @@ export const deriveServerPaths = Effect.fn(function* (
   const providerLogsDir = join(logsDir, "provider");
   return {
     stateDir,
-    managedOpenCodeRootDir: join(baseDir, "userdata", "opencode"),
     secretsDir,
     dbPath,
     settingsPath: join(stateDir, "settings.json"),

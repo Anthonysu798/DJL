@@ -46,12 +46,12 @@ API key to a runner-temporary file with restricted permissions.
 ARM64 builds run on `macos-14`, Intel on `macos-15-intel`. Both must pass Developer ID authority,
 Team ID `U76N9JSK4M`, notarization, stapling, Gatekeeper, and deep signature verification in the
 release workflow, plus the shared bundle contract in `scripts/verify-macos-app-bundle.sh`:
-architecture, Mach-O native slices, the pinned `onnxruntime-node` and OpenCode versions, and
-canonical updater origin. That script also runs in the CI package smokes, so bundle defects surface
+architecture, Mach-O native slices, the pinned `onnxruntime-node` version, and canonical updater
+origin. That script also runs in the CI package smokes, so bundle defects surface
 on every push to `main` rather than mid-release.
 
-Version pins are read from `scripts/lib/desktop-stage-dependency-overrides.ts` and
-`scripts/lib/vendored-opencode.ts`, never repeated in a workflow or the verifier.
+Version pins are read from `scripts/lib/desktop-stage-dependency-overrides.ts`, never repeated in a
+workflow or the verifier.
 
 ## Hong Kong OSS updater mirror
 

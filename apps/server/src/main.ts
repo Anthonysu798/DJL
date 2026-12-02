@@ -236,11 +236,7 @@ const ServerConfigLive = (input: CliInput) =>
           new StartupError({ message: "Failed to migrate legacy DJL storage", cause }),
       });
       for (const storageMigration of storageMigrations) {
-        if (
-          storageMigration.copiedRelativePaths.length > 0 ||
-          storageMigration.migratedProviderIds.length > 0 ||
-          storageMigration.warnings.length > 0
-        ) {
+        if (storageMigration.copiedRelativePaths.length > 0) {
           yield* Effect.logInfo("DJL storage migration completed", storageMigration);
         }
       }

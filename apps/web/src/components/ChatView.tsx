@@ -359,7 +359,10 @@ import {
   readLocalModelsBrowserCache,
   writeLocalModelsBrowserCache,
 } from "~/lib/localModelsBrowserCache";
-import { selectZeroConfigModel } from "~/lib/zeroConfigModelSelection";
+import {
+  isOpenCodeTheOnlyReadyRemoteProvider,
+  selectZeroConfigModel,
+} from "~/lib/zeroConfigModelSelection";
 import { readLocalModelUseCase, writeLocalModelUseCase } from "~/lib/localModelUseCaseStore";
 import {
   canAutoResumeLocalModelSetup,
@@ -2237,12 +2240,30 @@ export default function ChatView({
       enabled: selectedProvider === "codex" || isModelPickerOpen || isAgentMentionPickerOpen,
     }),
   );
-  const openCodeModelDiscoveryEnabled =
-    !hasThreadStarted ||
-    selectedProvider === "opencode" ||
+  const providerStatuses = useMemo(
+    () =>
+      (serverConfigQuery.data?.providers ?? EMPTY_PROVIDER_STATUSES)
+        .map((status) => {
+          const customBinaryPath = getCustomBinaryPathForProvider(settings, status.provider);
+          return normalizeProviderStatusForLocalConfig({
+            provider: status.provider,
+            status,
+            customBinaryPath,
+            confirmedCustomBinaryPath: confirmedCustomBinaryPathsByProvider[status.provider],
+          });
+        })
+        .flatMap((status) => (status ? [status] : [])),
+    [confirmedCustomBinaryPathsByProvider, serverConfigQuery.data?.providers, settings],
+  );
+  // Asking OpenCode starts an `opencode serve`. Only a chosen OpenCode (a draft, sticky or thread
+  // selection, or a chat bound to it) counts; the settings default alone must not start it at launch.
+  // When OpenCode is the only ready remote provider, the automatic default needs its models.
+  const isOpenCodeChosen =
     boundProvider === "opencode" ||
-    isModelPickerOpen ||
-    isAgentMentionPickerOpen;
+    (selectedProvider === "opencode" && (selectedProviderByThreadId !== null || isServerThread)) ||
+    isOpenCodeTheOnlyReadyRemoteProvider(providerStatuses);
+  const openCodeModelDiscoveryEnabled =
+    isOpenCodeChosen || isModelPickerOpen || isAgentMentionPickerOpen;
   const kiloModelDiscoveryEnabled =
     selectedProvider === "kilo" ||
     boundProvider === "kilo" ||
@@ -4105,24 +4126,11 @@ export default function ChatView({
   useEffect(() => {
     saveConfirmedCustomBinaryPaths(confirmedCustomBinaryPathsByProvider);
   }, [confirmedCustomBinaryPathsByProvider]);
-  const providerStatuses = useMemo(
-    () =>
-      (serverConfigQuery.data?.providers ?? EMPTY_PROVIDER_STATUSES)
-        .map((status) => {
-          const customBinaryPath = getCustomBinaryPathForProvider(settings, status.provider);
-          return normalizeProviderStatusForLocalConfig({
-            provider: status.provider,
-            status,
-            customBinaryPath,
-            confirmedCustomBinaryPath: confirmedCustomBinaryPathsByProvider[status.provider],
-          });
-        })
-        .flatMap((status) => (status ? [status] : [])),
-    [confirmedCustomBinaryPathsByProvider, serverConfigQuery.data?.providers, settings],
-  );
+  // The automatic default reads only the cached catalog unless OpenCode is chosen or the picker
+  // is open.
   const openCodeModelProvidersQuery = useQuery({
     ...openCodeModelProvidersQueryOptions(),
-    enabled: isZeroConfigEntry,
+    enabled: isOpenCodeChosen || isModelPickerOpen,
   });
   // Work needs tools, so its zero-config default never lands on Local chat.
   const zeroConfigExcludedProviders = isStudioContainer ? WORK_EXCLUDED_PROVIDERS : undefined;

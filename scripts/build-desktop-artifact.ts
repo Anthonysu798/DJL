@@ -62,7 +62,6 @@ import { parseBooleanEnvValue } from "./lib/env-bool.ts";
 import { finalizeMacDmgUpdateMetadata } from "./lib/mac-dmg-finalize.ts";
 import { finalizeMacUpdateZip } from "./lib/mac-update-zip-finalize.ts";
 import { resolveCatalogDependencies } from "./lib/resolve-catalog.ts";
-import { assertNoBundledOpenCode } from "./check-no-bundled-opencode.ts";
 import {
   findPackagedMediaRoots,
   smokeDesktopMedia,
@@ -1036,12 +1035,6 @@ const buildDesktopArtifact = Effect.fn("buildDesktopArtifact")(function* (
         message: "Staged production dependencies failed target architecture verification.",
         cause,
       }),
-  });
-
-  yield* Effect.try({
-    try: () => assertNoBundledOpenCode(stageAppDir),
-    catch: (cause) =>
-      new BuildScriptError({ message: "Packaged OpenCode must be externally installed.", cause }),
   });
 
   if (options.platform === "linux") {

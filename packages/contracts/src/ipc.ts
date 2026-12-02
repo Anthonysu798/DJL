@@ -18,7 +18,6 @@ import type {
   HarnessProfileAccountInput,
   HarnessProfileAccount,
   HarnessAccountsResult,
-  HarnessLegacyOpenCodeCredentialsResult,
   HarnessLoginInput,
   HarnessLoginResult,
   HarnessEndLoginInput,
@@ -1084,8 +1083,6 @@ export interface NativeApi {
     listTools: () => Promise<HarnessToolsResult>;
     maintainTool: (input: HarnessMaintainToolInput) => Promise<HarnessTool>;
     listAccounts: () => Promise<HarnessAccountsResult>;
-    listLegacyOpenCodeCredentials: () => Promise<HarnessLegacyOpenCodeCredentialsResult>;
-    transferLegacyOpenCodeCredentials: () => Promise<HarnessLegacyOpenCodeCredentialsResult>;
     startLogin: (input: HarnessLoginInput) => Promise<HarnessLoginResult>;
     endLogin: (input: HarnessEndLoginInput) => Promise<void>;
     listClaudeCompatibleKeys: () => Promise<ClaudeCompatibleKeysResult>;

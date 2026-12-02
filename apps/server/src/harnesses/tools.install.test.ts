@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -6,16 +6,10 @@ import { Effect } from "effect";
 import { DEFAULT_SERVER_SETTINGS, type HarnessToolId } from "@djl/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { createHarnessToolsController, inspectHarnessTool, maintainHarnessTool } from "./tools";
-import { inspectInstalledOpenCodeProtocol } from "../provider/openCodeInstalledProtocol";
-
-// This fixture exercises package-manager subprocesses; real protocol coverage lives separately.
-vi.mock("../provider/openCodeInstalledProtocol", () => ({
-  inspectInstalledOpenCodeProtocol: vi.fn(async () => ({ compatible: true })),
-}));
 
 // Real subprocess/install/detection round trip against an isolated package-manager fixture.
 describe.skipIf(process.platform === "win32")("provider installation round trip", () => {
-  it("installs all three official package IDs and verifies the external OpenCode protocol", async () => {
+  it("installs all three official package IDs and checks OpenCode only by its version", async () => {
     const dir = await mkdtemp(join(tmpdir(), "djl-cli-install-"));
     const bin = join(dir, "bin");
     await mkdir(bin);
@@ -30,6 +24,7 @@ case "$3" in
   *) exit 2 ;;
 esac
 /bin/echo '#!/bin/sh' > "${bin}/$name"
+/bin/echo 'echo "$*" >> "$0.calls"' >> "${bin}/$name"
 /bin/echo 'echo 2.0.0' >> "${bin}/$name"
 /bin/chmod +x "${bin}/$name"
 `,
@@ -64,12 +59,10 @@ esac
           status: "current",
         });
       }
-      expect(inspectInstalledOpenCodeProtocol).toHaveBeenCalledWith("opencode", "2.0.0");
-      expect(await inspect("opencode")).toMatchObject({ installed: true, compatible: true });
-      expect(inspectInstalledOpenCodeProtocol).not.toHaveBeenCalledWith(
-        join(dir, "bundled-must-not-change"),
-        expect.anything(),
-      );
+      await writeFile(join(bin, "opencode.calls"), "");
+      expect(await inspect("opencode")).toMatchObject({ installed: true, currentVersion: "2.0.0" });
+      // No throwaway `opencode serve`: inspecting the installed CLI only asks for its version.
+      expect(await readFile(join(bin, "opencode.calls"), "utf8")).toBe("--version\n");
     } finally {
       vi.unstubAllEnvs();
       vi.unstubAllGlobals();

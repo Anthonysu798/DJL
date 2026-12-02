@@ -58,6 +58,7 @@ import {
   MODEL_GUIDE_VERSION,
 } from "../onboarding/firstRunTour";
 import { resetHomeChatProjectPrewarmStateForTests } from "../lib/chatProjects";
+import { resetProviderCatalogBrowserCacheForTests } from "../lib/providerCatalogBrowserCache";
 import { resetStudioProjectPrewarmStateForTests } from "../lib/studioProjects";
 import { getRouter } from "../router";
 import { useSplitViewStore } from "../splitViewStore";
@@ -3096,6 +3097,233 @@ describe("ChatView timeline estimator parity (full app)", () => {
       dispatchComposerPickerShortcut(composerEditor, "m");
 
       await waitForComposerPickerSurfaceOpen();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it("asks OpenCode for models on the new-chat screen only once the picker opens", async () => {
+    const draftThreadId = "thread-new-chat-codex-draft" as ThreadId;
+    const store = useComposerDraftStore.getState();
+    store.registerDraftThread(draftThreadId, {
+      projectId: PROJECT_ID,
+      createdAt: NOW_ISO,
+      runtimeMode: "full-access",
+      interactionMode: "default",
+      branch: null,
+      worktreePath: null,
+      envMode: "local",
+    });
+    store.setModelSelection(draftThreadId, { provider: "codex", model: "gpt-5.3-codex" });
+    // A fresh launch: no OpenCode catalog cached by an earlier test.
+    resetProviderCatalogBrowserCacheForTests();
+    const isOpenCodeDiscovery = (request: WsRequestEnvelope["body"]) =>
+      request._tag === WS_METHODS.openCodeListModelProviders ||
+      ((request._tag === WS_METHODS.providerListModels ||
+        request._tag === WS_METHODS.providerListAgents) &&
+        "provider" in request &&
+        request.provider === "opencode");
+    const mounted = await mountChatView({
+      viewport: DEFAULT_VIEWPORT,
+      snapshot: createSnapshotForTargetUser({
+        targetMessageId: "msg-user-opencode-launch" as MessageId,
+        targetText: "opencode launch",
+      }),
+      initialEntry: `/${draftThreadId}`,
+      configureFixture: (next) => {
+        next.serverConfig = {
+          ...next.serverConfig,
+          providers: [
+            {
+              provider: "codex",
+              status: "ready",
+              available: true,
+              authStatus: "authenticated",
+              checkedAt: NOW_ISO,
+            },
+            ...next.serverConfig.providers,
+          ],
+        };
+      },
+    });
+
+    try {
+      const composerEditor = await waitForComposerEditor();
+      await waitForServerConfigToApply();
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      expect(wsRequests.filter(isOpenCodeDiscovery)).toEqual([]);
+
+      composerEditor.focus();
+      dispatchComposerPickerShortcut(composerEditor, "m");
+      await vi.waitFor(
+        () => {
+          expect(document.querySelector('[data-slot="composer-model-panel"]')).not.toBeNull();
+          expect(
+            wsRequests.some(
+              (request) =>
+                request._tag === WS_METHODS.providerListModels &&
+                "provider" in request &&
+                request.provider === "opencode",
+            ),
+          ).toBe(true);
+          expect(
+            wsRequests.some((request) => request._tag === WS_METHODS.openCodeListModelProviders),
+          ).toBe(true);
+        },
+        { timeout: 10_000, interval: 16 },
+      );
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it("does not ask OpenCode at a fresh install's first new chat until the picker opens", async () => {
+    // Fresh install: no sticky or draft selection, so the composer falls back to the settings
+    // default, which is OpenCode.
+    const draftThreadId = "thread-new-chat-fresh-install-draft" as ThreadId;
+    useComposerDraftStore.getState().registerDraftThread(draftThreadId, {
+      projectId: PROJECT_ID,
+      createdAt: NOW_ISO,
+      runtimeMode: "full-access",
+      interactionMode: "default",
+      branch: null,
+      worktreePath: null,
+      envMode: "local",
+    });
+    resetProviderCatalogBrowserCacheForTests();
+    const isOpenCodeDiscovery = (request: WsRequestEnvelope["body"]) =>
+      request._tag === WS_METHODS.openCodeListModelProviders ||
+      ((request._tag === WS_METHODS.providerListModels ||
+        request._tag === WS_METHODS.providerListAgents) &&
+        "provider" in request &&
+        request.provider === "opencode");
+    const mounted = await mountChatView({
+      viewport: DEFAULT_VIEWPORT,
+      snapshot: createSnapshotForTargetUser({
+        targetMessageId: "msg-user-opencode-fresh-install" as MessageId,
+        targetText: "opencode fresh install",
+      }),
+      initialEntry: `/${draftThreadId}`,
+      configureFixture: (next) => {
+        next.snapshot = {
+          ...next.snapshot,
+          projects: next.snapshot.projects.map((project) => ({
+            ...project,
+            defaultModelSelection: null,
+          })),
+        };
+        next.serverConfig = {
+          ...next.serverConfig,
+          providers: [
+            {
+              provider: "codex",
+              status: "ready",
+              available: true,
+              authStatus: "authenticated",
+              checkedAt: NOW_ISO,
+            },
+            ...next.serverConfig.providers,
+          ],
+        };
+      },
+    });
+
+    try {
+      const composerEditor = await waitForComposerEditor();
+      await waitForServerConfigToApply();
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      expect(wsRequests.filter(isOpenCodeDiscovery)).toEqual([]);
+
+      composerEditor.focus();
+      dispatchComposerPickerShortcut(composerEditor, "m");
+      await vi.waitFor(
+        () => {
+          expect(document.querySelector('[data-slot="composer-model-panel"]')).not.toBeNull();
+          expect(
+            wsRequests.some(
+              (request) =>
+                request._tag === WS_METHODS.providerListModels &&
+                "provider" in request &&
+                request.provider === "opencode",
+            ),
+          ).toBe(true);
+          expect(
+            wsRequests.some((request) => request._tag === WS_METHODS.openCodeListModelProviders),
+          ).toBe(true);
+        },
+        { timeout: 10_000, interval: 16 },
+      );
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it("asks OpenCode at a fresh install's first new chat when it is the only ready provider", async () => {
+    const draftThreadId = "thread-new-chat-opencode-only-draft" as ThreadId;
+    useComposerDraftStore.getState().registerDraftThread(draftThreadId, {
+      projectId: PROJECT_ID,
+      createdAt: NOW_ISO,
+      runtimeMode: "full-access",
+      interactionMode: "default",
+      branch: null,
+      worktreePath: null,
+      envMode: "local",
+    });
+    resetProviderCatalogBrowserCacheForTests();
+    const mounted = await mountChatView({
+      viewport: DEFAULT_VIEWPORT,
+      snapshot: createSnapshotForTargetUser({
+        targetMessageId: "msg-user-opencode-only-provider" as MessageId,
+        targetText: "opencode only provider",
+      }),
+      initialEntry: `/${draftThreadId}`,
+      configureFixture: (next) => {
+        next.snapshot = {
+          ...next.snapshot,
+          projects: next.snapshot.projects.map((project) => ({
+            ...project,
+            defaultModelSelection: null,
+          })),
+        };
+      },
+    });
+
+    try {
+      await waitForComposerEditor();
+      await waitForServerConfigToApply();
+      await vi.waitFor(
+        () => {
+          expect(
+            wsRequests.some(
+              (request) =>
+                request._tag === WS_METHODS.providerListModels &&
+                "provider" in request &&
+                request.provider === "opencode",
+            ),
+          ).toBe(true);
+          expect(
+            wsRequests.some((request) => request._tag === WS_METHODS.openCodeListModelProviders),
+          ).toBe(true);
+        },
+        { timeout: 10_000, interval: 16 },
+      );
+      // Sending uses OpenCode instead of sending the person to local AI setup.
+      useComposerDraftStore.getState().setPrompt(draftThreadId, "hello from a fresh install");
+      const sendButton = await waitForSendButton();
+      await vi.waitFor(() => expect(sendButton.disabled).toBe(false));
+      sendButton.click();
+      await vi.waitFor(
+        () => {
+          const turn = wsRequests
+            .map(readDispatchedCommand)
+            .find((command) => command?.type === "thread.turn.start");
+          expect(turn?.modelSelection).toMatchObject({
+            provider: "opencode",
+            model: "openai/gpt-5",
+          });
+        },
+        { timeout: 10_000, interval: 16 },
+      );
     } finally {
       await mounted.cleanup();
     }

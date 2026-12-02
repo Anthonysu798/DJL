@@ -56,7 +56,7 @@ describe("resolveStaticDir", () => {
 });
 
 describe("deriveServerPaths", () => {
-  it("isolates dev state while sharing the userdata OpenCode credential root", async () => {
+  it("isolates dev state from packaged userdata", async () => {
     const dev = await Effect.runPromise(
       deriveServerPaths("/Users/tester/.djl", new URL("http://localhost:5733")).pipe(
         Effect.provide(NodeServices.layer),
@@ -68,12 +68,6 @@ describe("deriveServerPaths", () => {
 
     expect(dev.stateDir).toBe(path.join("/Users/tester/.djl", "dev"));
     expect(packaged.stateDir).toBe(path.join("/Users/tester/.djl", "userdata"));
-    expect(dev.managedOpenCodeRootDir).toBe(
-      path.join("/Users/tester/.djl", "userdata", "opencode"),
-    );
-    expect(packaged.managedOpenCodeRootDir).toBe(
-      path.join("/Users/tester/.djl", "userdata", "opencode"),
-    );
   });
 
   it("uses packaged userdata for a shared desktop development runtime", async () => {
@@ -84,9 +78,6 @@ describe("deriveServerPaths", () => {
     );
 
     expect(shared.stateDir).toBe(path.join("/Users/tester/.djl", "userdata"));
-    expect(shared.managedOpenCodeRootDir).toBe(
-      path.join("/Users/tester/.djl", "userdata", "opencode"),
-    );
   });
 });
 

@@ -2470,27 +2470,24 @@ export const ProviderHealthLive = Layer.effect(
                 ),
               ),
               Effect.promise(() =>
-                probeNativeHarnessStatuses(
-                  settings,
-                  serverConfig.managedOpenCodeRootDir,
-                  (binary, args, env) =>
-                    Effect.runPromise(
-                      runProviderCommand(binary, args, env).pipe(
-                        Effect.timeoutOption("10 seconds"),
-                        // A slow CLI is installed, just busy: report it as unknown, not missing.
-                        Effect.map(
-                          Option.getOrElse(() => ({
-                            code: 1,
-                            stdout: "",
-                            stderr: "timed out",
-                          })),
-                        ),
-                        Effect.catch(() =>
-                          Effect.succeed({ code: 1, stdout: "", stderr: "", missing: true }),
-                        ),
-                        Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+                probeNativeHarnessStatuses(settings, (binary, args, env) =>
+                  Effect.runPromise(
+                    runProviderCommand(binary, args, env).pipe(
+                      Effect.timeoutOption("10 seconds"),
+                      // A slow CLI is installed, just busy: report it as unknown, not missing.
+                      Effect.map(
+                        Option.getOrElse(() => ({
+                          code: 1,
+                          stdout: "",
+                          stderr: "timed out",
+                        })),
                       ),
+                      Effect.catch(() =>
+                        Effect.succeed({ code: 1, stdout: "", stderr: "", missing: true }),
+                      ),
+                      Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
                     ),
+                  ),
                 ),
               ).pipe(Effect.map((statuses) => statuses.map(Option.some))),
               checkProviderWhenEnabled(

@@ -112,10 +112,6 @@ export function FirstRunTour() {
     INITIAL_MODEL_GUIDE_STORAGE,
     ModelGuideStorageSchema,
   );
-  const modelProvidersQuery = useQuery({
-    ...openCodeModelProvidersQueryOptions(),
-    enabled: isElectron,
-  });
   const [activeTour, setActiveTour] = useState<ActiveTour | null>(null);
   const [stepIndex, setStepIndex] = useState(0);
   const [pendingStepIndex, setPendingStepIndex] = useState<number | null>(null);
@@ -143,6 +139,11 @@ export function FirstRunTour() {
   const stepTarget = tourTargets[stepIndex] ?? tourTargets[0] ?? null;
   const isLastStep = stepIndex === tourTargets.length - 1;
   const isModelGuideStep = stepTarget === MODEL_GUIDE_TARGET;
+  // Asking OpenCode starts an `opencode serve`, so wait until the model guide is on screen.
+  const modelProvidersQuery = useQuery({
+    ...openCodeModelProvidersQueryOptions(),
+    enabled: isElectron && isOpen && isModelGuideStep,
+  });
 
   const finishTour = useCallback(() => {
     if (activeTour === "settings") {

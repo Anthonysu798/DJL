@@ -95,10 +95,10 @@ export function resolveLiveProviderAvailability(provider: ServerProviderStatus |
   };
 }
 
-// Coding-plan and local Ollama models route Claude Code / Codex to another backend, so they
-// work without the harness's own sign-in.
+// Coding-plan models route Claude Code / Codex to another backend, so they work without the
+// harness's own sign-in.
 function isRoutedModelSlug(slug: string): boolean {
-  return slug.startsWith("plan/") || slug.startsWith("ollama/");
+  return slug.startsWith("plan/");
 }
 
 export const AVAILABLE_PROVIDER_OPTIONS = PROVIDER_OPTIONS.filter(isAvailableProviderOption);
@@ -537,7 +537,7 @@ export const ProviderModelMenuItems = memo(function ProviderModelMenuItems(
         const OptionIcon = PROVIDER_ICON_COMPONENT_BY_PROVIDER[option.value];
         const liveProvider = props.providers?.find((entry) => entry.provider === option.value);
         const availability = resolveLiveProviderAvailability(liveProvider);
-        // Signed out of Claude Code / Codex: plan and local models still work, so list only those.
+        // Signed out of Claude Code / Codex: plan models still work, so list only those.
         const routedOnly =
           availability.disabled &&
           liveProvider?.available === true &&

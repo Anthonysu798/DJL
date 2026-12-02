@@ -19,8 +19,8 @@ env:
   FORCE_COLOR: "1"
 
 jobs:
-  # PRs run the slow macOS/Windows OpenCode and MultiPost lanes only when they
-  # touch those areas; pushes to main and manual runs always run every lane.
+  # PRs run the slow macOS/Windows MultiPost lanes only when they touch that
+  # area; pushes to main and manual runs always run every lane.
   changes:
     name: Changed areas
     runs-on: ubuntu-24.04
@@ -29,7 +29,6 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      opencode-matrix: ${{ steps.areas.outputs.opencode-matrix }}
       multipost: ${{ steps.areas.outputs.multipost }}
     steps:
       - name: Detect changed areas
@@ -46,16 +45,10 @@ jobs:
             files=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename')
             shared='^(\.github/workflows/desktop-ci\.yml|\.github/actions/|bun\.lock$|package\.json$)'
             has() { grep -Eq "$1" <<< "$files" && echo true || echo false; }
-            opencode=$(has "$shared|[Oo]pen[Cc]ode|^apps/server/src/(provider|harnesses)/")
             multipost=$(has "$shared|[Mm]ulti[Pp]ost|^apps/desktop/package\.json$")
           else
-            opencode=true
             multipost=true
           fi
-          linux='{"runner":"ubuntu-24.04","package":"opencode-linux-x64"}'
-          native='{"runner":"macos-15","package":"opencode-darwin-arm64"},{"runner":"macos-15-intel","package":"opencode-darwin-x64"},{"runner":"windows-2022","package":"opencode-windows-x64"}'
-          if [[ "$opencode" == true ]]; then matrix="[$linux,$native]"; else matrix="[$linux]"; fi
-          echo "opencode-matrix=$matrix" | tee -a "$GITHUB_OUTPUT"
           echo "multipost=$multipost" | tee -a "$GITHUB_OUTPUT"
 
   quality:
@@ -217,43 +210,6 @@ jobs:
       - name: Smoke-test Electron
         run: xvfb-run -a bun run test:desktop-smoke
 
-      - name: Verify OpenCode remains externally installed
-        run: bun run ci:desktop:no-bundled-opencode
-
-  installed-opencode:
-    name: Installed OpenCode compatibility (${{ matrix.runner }})
-    needs: changes
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(needs.changes.outputs.opencode-matrix) }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-
-      - name: Install frozen dependencies
-        uses: ./.github/actions/setup-desktop
-
-      # This isolated test dependency is never staged into the DJL application.
-      - name: Install official CLI fixture
-        shell: bash
-        run: |
-          npm install --prefix "$RUNNER_TEMP/djl-installed-opencode" --ignore-scripts --no-save "${{ matrix.package }}@1.18.29"
-          npm install --prefix "$RUNNER_TEMP/djl-opencode-config-deps" --ignore-scripts --save-exact --no-audit --no-fund "@opencode-ai/plugin@1.18.29"
-
-      - name: Verify installed CLI compatibility
-        shell: bash
-        env:
-          OPENCODE_FIXTURE_PACKAGE: ${{ matrix.package }}
-          DJL_TEST_OPENCODE_DEPENDENCIES: ${{ runner.temp }}/djl-opencode-config-deps
-          OPENCODE_DISABLE_MODELS_FETCH: "true"
-        # Shared with the weekly newest-CLI workflow (agent-cli-compat.yml).
-        run: node apps/server/scripts/check-installed-opencode.ts "$RUNNER_TEMP/djl-installed-opencode" "$OPENCODE_FIXTURE_PACKAGE" 1.18.29
-
   multipost-native:
     name: MultiPost native (${{ matrix.runner }})
     needs: changes
@@ -284,7 +240,6 @@ jobs:
       - renderer-tests
       - release-audit
       - runtime-smoke
-      - installed-opencode
       - multipost-native
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -298,7 +253,6 @@ jobs:
           RENDERER_TESTS_RESULT: ${{ needs.renderer-tests.result }}
           RELEASE_AUDIT_RESULT: ${{ needs.release-audit.result }}
           RUNTIME_SMOKE_RESULT: ${{ needs.runtime-smoke.result }}
-          INSTALLED_OPENCODE_RESULT: ${{ needs.installed-opencode.result }}
           MULTIPOST_NATIVE_RESULT: ${{ needs.multipost-native.result }}
         run: |
           set -euo pipefail
@@ -313,7 +267,6 @@ jobs:
             "$RENDERER_TESTS_RESULT" \
             "$RELEASE_AUDIT_RESULT" \
             "$RUNTIME_SMOKE_RESULT" \
-            "$INSTALLED_OPENCODE_RESULT" \
             "$MULTIPOST_NATIVE_RESULT"
           do
             [[ "$result" == "success" ]] || {

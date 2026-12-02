@@ -41,7 +41,7 @@ CodeBuddy Code and Pi also sign in from their own TUIs (`/login`). CodeBuddy's A
 
 Some plans use API keys, while other providers offer OAuth. Existing **Models & API keys** connections remain available. OpenCode installation checks, login, model discovery, chat, and auxiliary generation use the same configured executable (or `opencode` on PATH). DJL shares the installed CLI's normal credentials and configuration. Signing in or removing a saved login affects that CLI too. Existing CLI logins are recognized automatically, including OAuth and custom provider connections.
 
-For older DJL-only logins, Accounts offers **Copy saved DJL logins to OpenCode**. This is an explicit action: existing CLI provider entries win, and the original file and a private backup are retained. Existing conversations migrate on first resume using the official CLI's export/import commands and a consistent SQLite backup; DJL verifies the original session ID and transcript before continuing. A failed migration retains the source and reports an error instead of replacing the conversation.
+DJL no longer reads `<DJL_HOME>/userdata/opencode`, the folder from the bundled OpenCode era. The folder stays on disk, but chats from that era can no longer be resumed.
 
 ## Provider tool updates
 
@@ -49,7 +49,7 @@ Provider tools shows installed/latest versions for Codex, Claude Code, OpenCode,
 
 **Automatically update provider tools** is off by default and saved on the server. When enabled, DJL checks every six hours and defers maintenance while chats are running or terminals are open. Closing Settings does not stop the scheduler. This controls DJL's scheduler; official CLIs can also have their own update policies.
 
-Updates use the detected package manager or vendor installer/updater. Cursor's date-and-build version is compared as a release identifier, not as a semantic-version prerelease hash. Kimi native updates preserve the install root and skip shell-profile changes. Grok uses its official stable feed. The controller verifies the resulting version and reports unknown/offline results or failures rather than claiming success. OpenCode protocol compatibility is checked separately from its version.
+Updates use the detected package manager or vendor installer/updater. Cursor's date-and-build version is compared as a release identifier, not as a semantic-version prerelease hash. Kimi native updates preserve the install root and skip shell-profile changes. Grok uses its official stable feed. The controller verifies the resulting version and reports unknown/offline results or failures rather than claiming success. OpenCode's protocol compatibility is checked when DJL starts OpenCode for a chat; an incompatible version fails with a clear error.
 
 - [OpenCode provider guide](https://opencode.ai/docs/providers/)
 - [Kimi in OpenCode](https://www.kimi.com/code/docs/en/third-party-tools/opencode.html)

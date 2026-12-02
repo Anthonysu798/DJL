@@ -8,7 +8,6 @@ import { statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { delimiter, isAbsolute, join, resolve } from "node:path";
 import { homedir } from "node:os";
-import { prepareInstalledOpenCodeEnvironment } from "./openCodeInstalledEnvironment";
 import { assertOpenCodeServerCompatibility } from "./openCodeInstalledProtocol";
 import { pathToFileURL } from "node:url";
 
@@ -156,11 +155,7 @@ export const runOpenCodeSdk = <A>(
       new OpenCodeRuntimeError({ operation, detail: openCodeRuntimeErrorDetail(cause), cause }),
   }).pipe(Effect.withSpan(`opencode.${operation}`));
 
-export type DjlOpenCodePromptInput = Parameters<OpencodeClient["session"]["prompt"]>[0] & {
-  readonly visibleTools?: ReadonlyArray<string>;
-  readonly requiredToolCall?: boolean;
-  readonly instructionScope?: "default" | "work-isolated" | "authorized-root";
-};
+export type DjlOpenCodePromptInput = Parameters<OpencodeClient["session"]["prompt"]>[0];
 
 type OpenCodeLowLevelClient = {
   readonly post: (input: Record<string, unknown>) => Promise<unknown>;
@@ -172,16 +167,7 @@ function lowLevelOpenCodeClient(client: OpencodeClient): OpenCodeLowLevelClient 
 }
 
 function promptRequest(input: DjlOpenCodePromptInput, async: boolean): Record<string, unknown> {
-  // Work policy is applied by the DJL plugin/permissions, not private fork-only HTTP fields.
-  const {
-    sessionID,
-    directory,
-    workspace,
-    visibleTools: _visibleTools,
-    requiredToolCall: _requiredToolCall,
-    instructionScope: _instructionScope,
-    ...body
-  } = input as DjlOpenCodePromptInput & {
+  const { sessionID, directory, workspace, ...body } = input as DjlOpenCodePromptInput & {
     readonly directory?: string;
     readonly workspace?: string;
   };
@@ -273,7 +259,6 @@ export interface OpenCodeRuntimeShape {
   readonly startOpenCodeServerProcess: (input: {
     readonly binaryPath: string;
     readonly cliSpec?: OpenCodeCompatibleCliSpec;
-    readonly managedRootDir?: string;
     readonly cwd?: string;
     readonly port?: number;
     readonly hostname?: string;
@@ -283,7 +268,6 @@ export interface OpenCodeRuntimeShape {
   readonly connectToOpenCodeServer: (input: {
     readonly binaryPath: string;
     readonly cliSpec?: OpenCodeCompatibleCliSpec;
-    readonly managedRootDir?: string;
     readonly cwd?: string;
     readonly serverUrl?: string | null;
     readonly port?: number;
@@ -314,7 +298,6 @@ export interface OpenCodeRuntimeShape {
   readonly loadOpenCodeCredentialProviderIDs: (
     client: OpencodeClient,
     cliSpec?: OpenCodeCompatibleCliSpec,
-    managedRootDir?: string,
   ) => Effect.Effect<ReadonlyArray<string>, never>;
 }
 
@@ -409,7 +392,6 @@ function installedExecutableRevision(binaryPath: string, cwd?: string): string {
 function pooledOpenCodeServerKey(input: {
   readonly binaryPath: string;
   readonly cliSpec?: OpenCodeCompatibleCliSpec;
-  readonly managedRootDir?: string;
   readonly cwd?: string;
   readonly port?: number;
   readonly hostname?: string;
@@ -419,30 +401,6 @@ function pooledOpenCodeServerKey(input: {
   // Working directory is scoped by createOpenCodeSdkClient() on each caller. It must not split
   // the managed server pool: Settings discovery and the first chat otherwise boot separate
   // OpenCode processes during cold start.
-  // DJL owns this isolated config root. Including the atomic config file's revision in
-  // the pool key lets newly acquired discovery/session servers see local-model changes
-  // immediately without interrupting an active server that still has callers attached.
-  const managedConfigRevision = input.managedRootDir
-    ? (() => {
-        try {
-          return [
-            join(input.managedRootDir, "config", cliSpec.dataDirectoryName, "opencode.json"),
-            join(input.managedRootDir, "custom-providers.json"),
-          ]
-            .map((path) => {
-              try {
-                const stat = statSync(path);
-                return `${stat.mtimeMs}:${stat.size}:${stat.ino}`;
-              } catch {
-                return "missing";
-              }
-            })
-            .join(":");
-        } catch {
-          return null;
-        }
-      })()
-    : null;
   const sharedConfigRoot = process.env.XDG_CONFIG_HOME || join(homedir(), ".config");
   const sharedDataRoot = process.env.XDG_DATA_HOME || join(homedir(), ".local", "share");
   const sharedRevisions = [
@@ -462,11 +420,9 @@ function pooledOpenCodeServerKey(input: {
   return JSON.stringify({
     binaryPath: input.binaryPath,
     executableRevision: installedExecutableRevision(input.binaryPath, input.cwd),
-    managedRootDir: input.managedRootDir ?? null,
     hostname: input.hostname ?? DEFAULT_HOSTNAME,
     port: input.port ?? null,
     experimentalWebSockets: input.experimentalWebSockets === true,
-    managedConfigRevision,
     sharedRevisions,
     configContent: process.env.OPENCODE_CONFIG_CONTENT ?? null,
     cliSpec: {
@@ -942,7 +898,6 @@ export function buildOpenCodePermissionRules(runtimeMode: RuntimeMode): Permissi
 export function buildOpenCodeServerProcessEnv(input: {
   readonly cliSpec?: OpenCodeCompatibleCliSpec;
   readonly experimentalWebSockets?: boolean;
-  readonly managedRootDir?: string;
   readonly baseEnv?: NodeJS.ProcessEnv;
   readonly serverPassword?: string;
 }): NodeJS.ProcessEnv {
@@ -957,8 +912,7 @@ export function buildOpenCodeServerProcessEnv(input: {
       : {}),
   };
 
-  // Keep the installed CLI's home, configuration and credentials. The legacy root
-  // is now used only for DJL's process-local compatibility and local-model overlay.
+  // Keep the installed CLI's home, configuration and credentials.
   delete env.DJL_MANAGED_AUTH;
   delete env.DJL_COMPUTER_USE_BRIDGE_TOKEN;
   delete env.DJL_COMPUTER_USE_BRIDGE_URL;
@@ -1095,25 +1049,13 @@ const makeOpenCodeRuntime = Effect.gen(function* () {
       const args = ["serve", "--hostname", hostname, "--port", String(port)];
       const invocation = buildOpenCodeProcessInvocation(input.binaryPath, args);
 
-      const baseEnv = buildOpenCodeServerProcessEnv({
+      const env = buildOpenCodeServerProcessEnv({
         cliSpec,
         ...(input.experimentalWebSockets !== undefined
           ? { experimentalWebSockets: input.experimentalWebSockets }
           : {}),
         serverPassword,
       });
-      const env =
-        input.managedRootDir && cliSpec.dataDirectoryName === "opencode"
-          ? yield* Effect.tryPromise({
-              try: () => prepareInstalledOpenCodeEnvironment(input.managedRootDir!, baseEnv),
-              catch: (cause) =>
-                new OpenCodeRuntimeError({
-                  operation: "prepareInstalledOpenCodeEnvironment",
-                  detail: "Could not prepare the installed OpenCode compatibility configuration.",
-                  cause,
-                }),
-            })
-          : baseEnv;
       const prepared = prepareWindowsSafeProcess(invocation.command, invocation.args, {
         env,
         ...(input.cwd ? { cwd: input.cwd } : {}),
@@ -1367,7 +1309,6 @@ const makeOpenCodeRuntime = Effect.gen(function* () {
   const acquirePooledServer = (input: {
     readonly binaryPath: string;
     readonly cliSpec?: OpenCodeCompatibleCliSpec;
-    readonly managedRootDir?: string;
     readonly cwd?: string;
     readonly port?: number;
     readonly hostname?: string;
@@ -1471,7 +1412,6 @@ const makeOpenCodeRuntime = Effect.gen(function* () {
       const pooledServer = yield* acquirePooledServer({
         binaryPath: input.binaryPath,
         ...(input.cliSpec !== undefined ? { cliSpec: input.cliSpec } : {}),
-        ...(input.managedRootDir !== undefined ? { managedRootDir: input.managedRootDir } : {}),
         ...(input.cwd !== undefined ? { cwd: input.cwd } : {}),
         ...(input.port !== undefined ? { port: input.port } : {}),
         ...(input.hostname !== undefined ? { hostname: input.hostname } : {}),

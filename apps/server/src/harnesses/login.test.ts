@@ -40,7 +40,6 @@ function fixture() {
     controller: createHarnessLoginController({
       terminal: { open, isRunning, close },
       cwd: "/tmp",
-      managedRootDir: "/tmp/djl-managed",
     }),
   };
 }
@@ -230,19 +229,6 @@ describe("provider-owned sign-in terminals", () => {
       removeEnv: [],
     });
     await controller.dispose();
-  });
-  it("rejects incompatible OpenCode before opening a sign-in terminal", async () => {
-    vi.mocked(probeHarnessAccount).mockResolvedValue({
-      id: "opencode",
-      enabled: true,
-      installed: true,
-      status: "incompatible",
-    });
-    const { controller, open } = fixture();
-    await expect(
-      controller.start({ harness: "opencode" }, DEFAULT_SERVER_SETTINGS),
-    ).rejects.toThrow("provider setup guide");
-    expect(open).not.toHaveBeenCalled();
   });
   it("does not start a shell when the official CLI is missing", async () => {
     vi.mocked(probeHarnessAccount).mockResolvedValue({

@@ -31,7 +31,7 @@ export interface ZeroConfigModelSelectionInput {
     Record<ProviderKind, ReadonlyArray<ZeroConfigModelOption>>
   >;
   readonly providerStatuses: ReadonlyArray<ServerProviderStatus>;
-  /** Authenticated upstream providers exposed by OpenCode discovery. */
+  /** Authenticated upstream providers from OpenCode's catalog, cached unless OpenCode is in use. */
   readonly openCodeProviders?:
     | ReadonlyArray<Pick<OpenCodeModelProviderConnection, "id" | "connected">>
     | undefined;
@@ -188,6 +188,31 @@ function providerIsReady(
   statuses: ReadonlyArray<ServerProviderStatus>,
 ): boolean {
   return isProviderUsable(statuses.find((status) => status.provider === provider));
+}
+
+// Providers that cannot stand in for OpenCode at launch: OpenCode itself, Local (not remote), and
+// Pi and DJL Cloud, which have no models on the new-chat screen until they are chosen.
+const PROVIDERS_NOT_PICKABLE_AT_LAUNCH: ReadonlySet<ProviderKind> = new Set([
+  "opencode",
+  "localChat",
+  "pi",
+  "djlCloud",
+]);
+
+/**
+ * True when OpenCode is ready and no other remote provider the automatic default can pick at launch
+ * is, so the default needs OpenCode's catalog. Local, Pi and DJL Cloud do not count.
+ */
+export function isOpenCodeTheOnlyReadyRemoteProvider(
+  statuses: ReadonlyArray<ServerProviderStatus>,
+): boolean {
+  return (
+    providerIsReady("opencode", statuses) &&
+    !PROVIDER_PRIORITY.some(
+      (provider) =>
+        !PROVIDERS_NOT_PICKABLE_AT_LAUNCH.has(provider) && providerIsReady(provider, statuses),
+    )
+  );
 }
 
 function remoteCandidateIsReady(

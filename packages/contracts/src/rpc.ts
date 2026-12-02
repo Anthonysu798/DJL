@@ -43,7 +43,6 @@ import {
   HarnessProfileAccountInput,
   HarnessProfileAccount,
   HarnessAccountsResult,
-  HarnessLegacyOpenCodeCredentialsResult,
   HarnessLoginInput,
   HarnessLoginResult,
   HarnessEndLoginInput,
@@ -1439,22 +1438,6 @@ export const WsHarnessListAccountsRpc = Rpc.make(WS_METHODS.harnessListAccounts,
   success: HarnessAccountsResult,
   error: WsRpcError,
 });
-export const WsHarnessListLegacyOpenCodeCredentialsRpc = Rpc.make(
-  WS_METHODS.harnessListLegacyOpenCodeCredentials,
-  {
-    payload: Schema.Struct({}),
-    success: HarnessLegacyOpenCodeCredentialsResult,
-    error: WsRpcError,
-  },
-);
-export const WsHarnessTransferLegacyOpenCodeCredentialsRpc = Rpc.make(
-  WS_METHODS.harnessTransferLegacyOpenCodeCredentials,
-  {
-    payload: Schema.Struct({}),
-    success: HarnessLegacyOpenCodeCredentialsResult,
-    error: WsRpcError,
-  },
-);
 export const WsHarnessStartLoginRpc = Rpc.make(WS_METHODS.harnessStartLogin, {
   payload: HarnessLoginInput,
   success: HarnessLoginResult,
@@ -2255,8 +2238,6 @@ const WsAccountsRpcGroup = RpcGroup.make(
   WsCloudSignOutRpc,
   WsCloudStartBrowserSignInRpc,
   WsCloudCompleteBrowserSignInRpc,
-  WsHarnessListLegacyOpenCodeCredentialsRpc,
-  WsHarnessTransferLegacyOpenCodeCredentialsRpc,
   WsHarnessStartLoginRpc,
   WsHarnessEndLoginRpc,
   WsHarnessListClaudeCompatibleKeysRpc,

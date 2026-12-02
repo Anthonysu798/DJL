@@ -22,7 +22,7 @@ describe("fresh harness accounts", () => {
         },
       },
     };
-    expect(buildHarnessInvocation("codex", settings, "/tmp/djl", {})).toMatchObject({
+    expect(buildHarnessInvocation("codex", settings, {})).toMatchObject({
       binary: "/opt/Codex CLI/codex",
       loginArgs: ["login"],
       env: { CODEX_HOME: "/tmp/codex-profile" },
@@ -39,7 +39,7 @@ describe("fresh harness accounts", () => {
         },
       },
     };
-    const invocation = buildHarnessInvocation("opencode", settings, "/tmp/djl", {
+    const invocation = buildHarnessInvocation("opencode", settings, {
       HOME: "/Users/example",
       XDG_DATA_HOME: "/shared/data",
       ANTHROPIC_API_KEY: "shared-key",

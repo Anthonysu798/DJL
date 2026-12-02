@@ -84,3 +84,8 @@ export function writeOpenCodeModelCatalogCache(data: ProviderListModelsResultVal
   modelCatalogMemory = { data, updatedAt: Date.now() };
   writeCachedValue(MODELS_KEY, data);
 }
+
+export function resetProviderCatalogBrowserCacheForTests(): void {
+  providerCatalogMemory = undefined;
+  modelCatalogMemory = undefined;
+}
