@@ -26,6 +26,7 @@ export type NativeProvider =
   | "doubao"
   | "deepseek"
   | "djlCloud"
+  | "localChat"
   | "group";
 const NATIVE_PROVIDERS: Record<NativeProvider, true> = {
   codex: true,
@@ -43,14 +44,16 @@ const NATIVE_PROVIDERS: Record<NativeProvider, true> = {
   doubao: true,
   deepseek: true,
   djlCloud: true,
+  localChat: true,
   group: true,
 };
 /** Whether a native driver in this folder serves the provider (everything but OpenCode). */
 export const isNativeProvider = (provider: string): provider is NativeProvider =>
   Object.hasOwn(NATIVE_PROVIDERS, provider);
 /** Native harnesses that run on this computer and open attached files themselves. */
+// Local chat runs on this computer too, but it only streams text and opens no files.
 export const isLocalHarness = (provider: string): boolean =>
-  isNativeProvider(provider) && provider !== "djlCloud";
+  isNativeProvider(provider) && provider !== "djlCloud" && provider !== "localChat";
 export interface NativeSink {
   emit(event: Record<string, unknown>): void;
   request(

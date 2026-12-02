@@ -120,16 +120,13 @@ export const createCodexDriver: NativeDriverFactory = async (input, sink, workTo
   }
   const options = input.providerOptions?.codex;
   const computerQa = process.env.DJL_COMPUTER_QA_PROFILE === "1";
-  // `ollama/<id>` runs this session on Codex's built-in `ollama` provider (local Ollama).
-  // Verified 2026-11-22: https://learn.chatgpt.com/docs/config-file/config-advanced (reserved
-  // `ollama` provider id) and https://docs.ollama.com/integrations/codex.
+  // An `ollama/<id>` model (a chat from before Local chat) is refused here with a clear message.
   const backend = parseModelBackend(input.modelSelection?.model);
   if (backend.kind === "plan") throw new Error("Coding plans run through Claude Code, not Codex");
   const codexModel = (slug: string | undefined) => {
     const parsed = parseModelBackend(slug);
     return parsed.kind === "default" ? slug : parsed.model;
   };
-  const localProvider = backend.kind === "ollama" && !computerQa ? { modelProvider: "ollama" } : {};
   // The QA profile runs with DJL's own tool server only.
   const pluginServers = computerQa ? [] : (plugins?.servers ?? []);
   const permissions = computerQa
@@ -501,7 +498,7 @@ export const createCodexDriver: NativeDriverFactory = async (input, sink, workTo
         ...(resume ? { threadId: resume } : {}),
         cwd: input.cwd,
         model: codexModel(input.modelSelection?.model),
-        ...(computerQa ? { modelProvider: "openai" } : localProvider),
+        ...(computerQa ? { modelProvider: "openai" } : {}),
         ...permissions,
         ...(workTools || computerQa || pluginServers.length > 0
           ? {
@@ -667,7 +664,7 @@ export const createCodexDriver: NativeDriverFactory = async (input, sink, workTo
             await rpc.request("thread/resume", {
               threadId: id,
               cwd: input.cwd,
-              ...(computerQa ? { modelProvider: "openai" } : localProvider),
+              ...(computerQa ? { modelProvider: "openai" } : {}),
               ...permissions,
               config: workConfig(),
             }),

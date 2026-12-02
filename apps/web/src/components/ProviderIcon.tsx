@@ -26,6 +26,7 @@ import {
   DoubaoIcon,
   type Icon,
   KiloIcon,
+  LocalChatIcon,
   OpenAI,
   MuseIcon,
   OpenCodeIcon,
@@ -92,6 +93,7 @@ export const PROVIDER_ICON_COMPONENT_BY_PROVIDER: Record<ProviderKind, Icon> = {
   pi: PiIcon,
   muse: MuseIcon,
   djlCloud: DjlCloudIcon,
+  localChat: LocalChatIcon,
   group: GroupChatIcon,
 };
 

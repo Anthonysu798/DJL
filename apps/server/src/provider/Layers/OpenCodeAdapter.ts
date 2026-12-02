@@ -42,10 +42,7 @@ import { ServerConfig } from "../../config.ts";
 import { ServerSettingsService } from "../../serverSettings.ts";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import {
-  DJL_LOCAL_OPENCODE_AGENT,
-  writeOpenCodeSessionPolicy,
-} from "../openCodeInstalledEnvironment";
+import { writeOpenCodeSessionPolicy } from "../openCodeInstalledEnvironment";
 import { migrateInstalledOpenCodeSession } from "../openCodeInstalledMigration";
 import { isOpenCodeSessionNotFoundDetail } from "../openCodeSessionRecovery.ts";
 import { type EventNdjsonLogger, makeEventNdjsonLogger } from "./EventNdjsonLogger.ts";
@@ -233,17 +230,6 @@ interface OpenCodeMessageSnapshot {
   readonly parts: ReadonlyArray<Part>;
 }
 
-interface LocalModelCatalogSnapshot {
-  readonly runtimes: ReadonlyArray<{
-    readonly runtime: string;
-    readonly state: string;
-  }>;
-  readonly installedModels: ReadonlyArray<{
-    readonly runtime: string;
-    readonly modelId: string;
-  }>;
-}
-
 export interface OpenCodeAdapterLiveOptions {
   readonly nativeEventLogPath?: string;
   readonly nativeEventLogger?: EventNdjsonLogger;
@@ -253,9 +239,7 @@ export interface OpenCodeAdapterLiveOptions {
   readonly promptAcceptedRecoveryDelaysMs?: ReadonlyArray<number>;
   readonly promptSubmissionInlineWaitMs?: number;
   readonly workMcpServer?: WorkMcpServerShape;
-  readonly ensureLocalRuntime?: (modelSlug: string) => Effect.Effect<void, unknown>;
   readonly localToolSupport?: (modelSlug: string) => Effect.Effect<boolean | null, unknown>;
-  readonly localModelInventory?: () => Effect.Effect<LocalModelCatalogSnapshot, unknown>;
 }
 
 function nowIso(): string {
@@ -1579,7 +1563,6 @@ function resolveOpenCodeContextWindowSupport(
 }
 
 const LOCAL_OPENCODE_PROVIDER_IDS = new Set(["llama.cpp", "lmstudio", "ollama", "vllm"]);
-const DJL_LOCAL_MODEL_PROVIDER_IDS = new Set(["lmstudio", "ollama"]);
 
 const REMOTE_OPENCODE_PROVIDER_IDS = new Set([
   "amazon-bedrock",
@@ -1598,26 +1581,6 @@ const REMOTE_OPENCODE_PROVIDER_IDS = new Set([
   "vercel-ai-gateway",
   "xai",
 ]);
-
-export function reconcileOpenCodeLocalModels(
-  models: ProviderListModelsResult["models"],
-  snapshot: LocalModelCatalogSnapshot,
-): ProviderListModelsResult["models"] {
-  const runningRuntimes = new Set(
-    snapshot.runtimes.filter(({ state }) => state === "running").map(({ runtime }) => runtime),
-  );
-  const availableModelSlugs = new Set(
-    snapshot.installedModels
-      .filter(({ runtime }) => runningRuntimes.has(runtime))
-      .map(({ runtime, modelId }) => `${runtime}/${modelId}`),
-  );
-  return models.filter(({ slug, upstreamProviderId }) => {
-    const providerId = upstreamProviderId?.trim().toLowerCase();
-    return !providerId || !DJL_LOCAL_MODEL_PROVIDER_IDS.has(providerId)
-      ? true
-      : availableModelSlugs.has(slug);
-  });
-}
 
 function resolveOpenCodeProcessingLocality(providerId: string): "local" | "remote" | "unknown" {
   const normalized = providerId.trim().toLowerCase();
@@ -4212,22 +4175,6 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
             sessions.delete(input.threadId);
           }
 
-          if (options?.ensureLocalRuntime && input.modelSelection) {
-            yield* options.ensureLocalRuntime(input.modelSelection.model).pipe(
-              Effect.mapError(
-                (cause) =>
-                  new ProviderAdapterValidationError({
-                    provider,
-                    operation: "startSession",
-                    issue:
-                      cause instanceof Error
-                        ? cause.message
-                        : "The selected local model runtime could not be prepared.",
-                  }),
-              ),
-            );
-          }
-
           const resumedSessionId = extractResumeSessionId(input.resumeCursor);
 
           const started = yield* Effect.gen(function* () {
@@ -4650,21 +4597,6 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
                 "This model is Chat only and cannot safely complete a tool-dependent Work request. Choose an Assisted tools or Agentic tools local model, or an online model, then retry.",
             });
           }
-          if (options?.ensureLocalRuntime && modelSelection) {
-            yield* options.ensureLocalRuntime(modelSelection.model).pipe(
-              Effect.mapError(
-                (cause) =>
-                  new ProviderAdapterValidationError({
-                    provider,
-                    operation: "sendTurn",
-                    issue:
-                      cause instanceof Error
-                        ? cause.message
-                        : "The selected local model runtime could not be started.",
-                  }),
-              ),
-            );
-          }
 
           if (context.workMcpRegistration?.computer) {
             const registration = context.workMcpRegistration;
@@ -4760,7 +4692,7 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
               process.env.DJL_COMPUTER_QA_PROFILE === "1"
                 ? (context.workMcpRegistration?.computer?.toolNames() ?? [])
                 : undefined;
-            const usesAliases = ["ollama", "lmstudio", "deepseek"].includes(parsedModel.providerID);
+            const usesAliases = parsedModel.providerID === "deepseek";
             const nativeTool = (tool: string) =>
               scopedDjlToolName(
                 tool,
@@ -4853,9 +4785,7 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
             agent ??
             (input.interactionMode === "plan"
               ? adapterConfig.planAgent
-              : provider === "opencode" && ["ollama", "lmstudio"].includes(parsedModel.providerID)
-                ? DJL_LOCAL_OPENCODE_AGENT
-                : adapterConfig.defaultAgent);
+              : adapterConfig.defaultAgent);
           context.activeVariant = variant;
           context.activeWorkTurnPolicy = input.workTurnPolicy;
           updateProviderSession(
@@ -4899,20 +4829,21 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
                   : {}),
                 ...(input.workTurnPolicy
                   ? {
-                      system: ["ollama", "lmstudio", "deepseek"].includes(parsedModel.providerID)
-                        ? buildWorkTurnSystemPrompt(input.workTurnPolicy)
-                        : input.workTurnPolicy.visibleTools.reduce(
-                            (text, tool) =>
-                              text.replaceAll(
-                                tool,
-                                scopedDjlToolName(
+                      system:
+                        parsedModel.providerID === "deepseek"
+                          ? buildWorkTurnSystemPrompt(input.workTurnPolicy)
+                          : input.workTurnPolicy.visibleTools.reduce(
+                              (text, tool) =>
+                                text.replaceAll(
                                   tool,
-                                  context.workMcpName,
-                                  context.workMcpRegistration?.multipost?.name,
+                                  scopedDjlToolName(
+                                    tool,
+                                    context.workMcpName,
+                                    context.workMcpRegistration?.multipost?.name,
+                                  ),
                                 ),
-                              ),
-                            buildWorkTurnSystemPrompt(input.workTurnPolicy),
-                          ),
+                              buildWorkTurnSystemPrompt(input.workTurnPolicy),
+                            ),
                       requiredToolCall: input.workTurnPolicy.requireSuccessfulTool,
                     }
                   : {}),
@@ -4949,20 +4880,21 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
                   : {}),
                 ...(input.workTurnPolicy
                   ? {
-                      system: ["ollama", "lmstudio", "deepseek"].includes(parsedModel.providerID)
-                        ? buildWorkTurnSystemPrompt(input.workTurnPolicy)
-                        : input.workTurnPolicy.visibleTools.reduce(
-                            (text, tool) =>
-                              text.replaceAll(
-                                tool,
-                                scopedDjlToolName(
+                      system:
+                        parsedModel.providerID === "deepseek"
+                          ? buildWorkTurnSystemPrompt(input.workTurnPolicy)
+                          : input.workTurnPolicy.visibleTools.reduce(
+                              (text, tool) =>
+                                text.replaceAll(
                                   tool,
-                                  context.workMcpName,
-                                  context.workMcpRegistration?.multipost?.name,
+                                  scopedDjlToolName(
+                                    tool,
+                                    context.workMcpName,
+                                    context.workMcpRegistration?.multipost?.name,
+                                  ),
                                 ),
-                              ),
-                            buildWorkTurnSystemPrompt(input.workTurnPolicy),
-                          ),
+                              buildWorkTurnSystemPrompt(input.workTurnPolicy),
+                            ),
                       requiredToolCall: input.workTurnPolicy.requireSuccessfulTool,
                     }
                   : {}),
@@ -5483,15 +5415,6 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
         const requireCredentials = adapterConfig.provider === "opencode";
         return Effect.gen(function* () {
           const binaryPath = yield* resolveBinaryPath(input.binaryPath);
-          const reconcileLocalModels = (
-            models: ProviderListModelsResult["models"],
-          ): Effect.Effect<ProviderListModelsResult["models"]> =>
-            options?.localModelInventory
-              ? options.localModelInventory().pipe(
-                  Effect.map((snapshot) => reconcileOpenCodeLocalModels(models, snapshot)),
-                  Effect.orElseSucceed(() => models),
-                )
-              : Effect.succeed(models);
           const cliModelsEffect = requireCredentials
             ? Effect.succeed([] as ReadonlyArray<OpenCodeCliModelDescriptor>)
             : openCodeRuntime
@@ -5538,7 +5461,7 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
             const preferredCliModels = cliModels.filter((model) =>
               preferredProviderIDs.has(model.providerID),
             );
-            const discoveredModels = requireCredentials
+            const models = requireCredentials
               ? inventoryModels
               : mergeOpenCodeCliModelDescriptors({
                   inventory,
@@ -5546,7 +5469,6 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
                   cliModels: preferredCliModels.length > 0 ? preferredCliModels : cliModels,
                   ...(freeOnlyProviderID ? { freeOnlyProviderID } : {}),
                 });
-            const models = yield* reconcileLocalModels(discoveredModels);
             yield* Effect.logDebug(`${adapterConfig.displayName} model discovery resolved`, {
               binaryPath,
               connectedProviders: inventory.providerList.connected,
@@ -5569,13 +5491,12 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
           // Keep OpenCode's authoritative CLI list usable even if the local server
           // cannot start; otherwise the web picker falls back to one static model.
           if (cliModels.length > 0) {
-            const discoveredModels = mergeOpenCodeCliModelDescriptors({
+            const models = mergeOpenCodeCliModelDescriptors({
               inventory: emptyOpenCodeModelInventory(),
               models: [],
               cliModels,
               ...(freeOnlyProviderID ? { freeOnlyProviderID } : {}),
             });
-            const models = yield* reconcileLocalModels(discoveredModels);
             yield* Effect.logDebug(
               `${adapterConfig.displayName} model discovery resolved from CLI only`,
               {

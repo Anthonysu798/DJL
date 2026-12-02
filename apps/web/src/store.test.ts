@@ -2322,6 +2322,28 @@ describe("store read model sync", () => {
     expect(next.threads[0]?.session?.provider).toBe("djlCloud");
   });
 
+  it("labels a Local chat session as Local, not Codex", () => {
+    const next = syncServerReadModel(
+      makeState(makeThread()),
+      makeReadModel(
+        makeReadModelThread({
+          modelSelection: { provider: "localChat", model: "ollama/qwen3:0.6b" },
+          session: {
+            threadId: ThreadId.makeUnsafe("thread-1"),
+            status: "ready",
+            providerName: "localChat",
+            runtimeMode: "approval-required",
+            activeTurnId: null,
+            lastError: null,
+            updatedAt: "2026-12-01T00:00:00Z",
+          },
+        }),
+      ),
+    );
+    expect(next.threads[0]?.modelSelection.provider).toBe("localChat");
+    expect(next.threads[0]?.session?.provider).toBe("localChat");
+  });
+
   it("preserves exact OpenCode thread model slugs from the read model", () => {
     const initialState = makeState(makeThread());
     const readModel = makeReadModel(

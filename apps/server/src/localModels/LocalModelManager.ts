@@ -14,9 +14,8 @@ import type {
   LocalModelInstallInput,
   LocalModelInstallJob,
   LocalModelRemoveInput,
+  LocalModelLegacyRuntime,
   LocalModelRuntime,
-  LocalModelRuntimeInstallJob,
-  LocalModelRuntimeInstallationKind,
   LocalModelRuntimeStatus,
   LocalModelSetupInput,
   LocalModelSetupJob,
@@ -28,7 +27,6 @@ import {
   curatedToolSupport,
   inferChampionUseCase,
   isChampionRecommendationForUseCase,
-  LOCAL_MODEL_RUNTIME_STORAGE_RESERVE_BYTES,
   LOCAL_MODEL_RECOMMENDATIONS,
   localModelFallbackChain,
   localModelOperatingSystemSupported,
@@ -39,22 +37,26 @@ import {
   toolCallSupportForParameterSize,
 } from "./catalog";
 import { collectHardwareProfile, detectHardwareProfile } from "./hardwareProfile";
-import { buildOpenCodeLocalProviderConfig } from "./openCodeConfig";
 import {
-  installOllamaRuntime,
-  type LocalModelFetch,
-  type OllamaInstallOptions,
-  type OllamaInstallResult,
-} from "./OllamaInstaller";
-import {
-  installLmStudioRuntime,
-  type LmStudioInstallOptions,
-  type LmStudioInstallResult,
-} from "./LmStudioInstaller";
+  inspectLegacyRuntime,
+  legacyRuntimeOwnsPort,
+  legacyRuntimeRunningMessage,
+  removeLegacyRuntime,
+  type LegacyRuntimeSystem,
+} from "./legacyRuntime";
 import { resolveLmStudioContext } from "./lmStudioContext";
+
+export type LocalModelFetch = (
+  input: string | URL | Request,
+  init?: RequestInit,
+) => Promise<Response>;
 
 const OLLAMA_ENDPOINT = "http://127.0.0.1:11434";
 const LM_STUDIO_ENDPOINT = "http://127.0.0.1:1234";
+const RUNTIME_PORTS = { ollama: 11434, lmstudio: 1234 } as const;
+// Looking for DJL's old runtime shells out, and snapshots are taken several times a second during
+// a download, so the answer is reused for a few seconds.
+const LEGACY_CHECK_TTL_MS = 5_000;
 const REQUEST_TIMEOUT_MS = 2_500;
 const DEFAULT_CANARY_REQUEST_TIMEOUT_MS = 120_000;
 const DEFAULT_CANARY_USABILITY_THRESHOLD_MS = 30_000;
@@ -82,59 +84,10 @@ const UNUSABLE_TOKENS_PER_SECOND = 5;
 const MAX_RETAINED_SETUP_JOBS = 8;
 const GIB = 1024 ** 3;
 
-const MANAGED_OLLAMA_DEVICE_OVERRIDE_KEYS = new Set([
-  "CUDA_VISIBLE_DEVICES",
-  "GGML_VK_VISIBLE_DEVICES",
-  "GPU_DEVICE_ORDINAL",
-  "HIP_VISIBLE_DEVICES",
-  "OLLAMA_GPU_OVERHEAD",
-  "OLLAMA_LLM_LIBRARY",
-  "OLLAMA_VULKAN",
-  "ROCR_VISIBLE_DEVICES",
-  "VK_ADD_DRIVER_FILES",
-  "VK_ADD_IMPLICIT_LAYER_PATH",
-  "VK_ADD_LAYER_PATH",
-  "VK_DRIVER_FILES",
-  "VK_ICD_FILENAMES",
-  "VK_IMPLICIT_LAYER_PATH",
-  "VK_INSTANCE_LAYERS",
-  "VK_LAYER_PATH",
-  "VK_LOADER_DRIVERS_DISABLE",
-  "VK_LOADER_DRIVERS_SELECT",
-  "VK_LOADER_LAYERS_ALLOW",
-  "VK_LOADER_LAYERS_DISABLE",
-  "VK_LOADER_LAYERS_ENABLE",
-]);
-
-function managedOllamaBaseEnvironment(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
-  return Object.fromEntries(
-    Object.entries(source).filter(
-      ([key]) => !MANAGED_OLLAMA_DEVICE_OVERRIDE_KEYS.has(key.toUpperCase()),
-    ),
-  );
-}
-
-/**
- * Window for the Ollama DJL starts itself. Ollama defaults to 4k below 24 GiB of VRAM and 32k up
- * to 48 GiB, while Claude Code's instructions alone take about 22k tokens and Ollama's Claude Code
- * and Codex guides ask for 64k (verified 2026-11-23: https://docs.ollama.com/context-length,
- * https://docs.ollama.com/integrations/codex). Ollama still caps each model at its own trained
- * window, and a larger window costs memory, so machines under 16 GB get 32k. Never lowers Ollama's
- * own default (256k from 48 GiB of VRAM; Apple Silicon gives the GPU about 3/4 of memory) and
- * never overrides a value the user set.
- */
-export function managedOllamaContextLength(
-  profile: LocalModelHardwareProfile,
-  env: NodeJS.ProcessEnv,
-): string | undefined {
-  if (env.OLLAMA_CONTEXT_LENGTH?.trim()) return undefined;
-  const dedicated = Math.max(0, ...profile.gpus.map((gpu) => gpu.dedicatedMemoryBytes ?? 0));
-  const gpuMemory = Math.max(
-    dedicated,
-    profile.platform === "darwin" ? profile.totalMemoryBytes * 0.75 : 0,
-  );
-  if (gpuMemory >= 48 * GIB) return undefined;
-  return profile.totalMemoryBytes < 16 * GIB ? "32768" : "65536";
+interface LegacyCheck {
+  readonly legacyRuntime: LocalModelLegacyRuntime;
+  /** Whether DJL's old copy is the process answering on each runtime's port. */
+  readonly ownsPort: Readonly<Record<LocalModelRuntime, boolean>>;
 }
 
 interface RuntimeProbe {
@@ -144,13 +97,8 @@ interface RuntimeProbe {
 
 interface LmStudioRuntimeModel {
   readonly modelId: string;
-  readonly name: string;
-  readonly managed: boolean;
-  readonly maxContextWindowTokens: number | null;
   readonly loadedInstanceId: string | null;
   readonly loadedInstanceIds: ReadonlyArray<string>;
-  readonly loadedContextWindowTokens: number | null;
-  readonly requiredLoadContextWindowTokens: number | null;
 }
 
 export interface LocalModelInferenceCanaryInput {
@@ -172,9 +120,6 @@ export interface LocalModelCapabilityProbeResult {
 
 export interface LocalModelManagerOptions {
   readonly stateDir: string;
-  readonly managedOpenCodeRootDir?: string;
-  /** Settings › Local Models "Use with: OpenCode"; when false the managed config lists none. */
-  readonly openCodeEnabled?: () => Promise<boolean>;
   readonly fetch?: LocalModelFetch;
   readonly totalMemoryBytes?: number;
   readonly hardwareProfile?: LocalHardwareProfile;
@@ -195,8 +140,8 @@ export interface LocalModelManagerOptions {
   readonly runCapabilityProbe?: (
     input: LocalModelCapabilityProbeInput,
   ) => Promise<LocalModelCapabilityProbeResult>;
-  readonly installOllama?: (options: OllamaInstallOptions) => Promise<OllamaInstallResult>;
-  readonly installLmStudio?: (options: LmStudioInstallOptions) => Promise<LmStudioInstallResult>;
+  /** Process lookups and signals used to find and remove DJL's old runtime. */
+  readonly legacySystem?: Partial<LegacyRuntimeSystem>;
   readonly spawnRuntime?: (
     command: string,
     args: string[],
@@ -217,7 +162,7 @@ export class LocalModelManagerError extends Error {
 
 function assertSupportedSetupPlatform(
   profile: LocalModelHardwareProfile,
-  operation: "startSetup" | "retrySetup" | "installRuntime",
+  operation: "startSetup" | "retrySetup",
   runtime: LocalModelRuntime,
 ): void {
   if (profile.platform === "win32" && !localModelOperatingSystemSupported(profile)) {
@@ -301,21 +246,20 @@ function readyMessage(tokensPerSecond: number | null): string {
   return `Local AI is ready to use in chat at about ${tokensPerSecond} tokens per second.`;
 }
 
+function legacyRuntimeRunningDetail(runtime: LocalModelRuntime): string {
+  return legacyRuntimeRunningMessage(runtimeMetadata(runtime).name);
+}
+
 function runtimeMetadata(runtime: LocalModelRuntime) {
   return runtime === "ollama"
-    ? {
-        name: "Ollama",
-        endpoint: OLLAMA_ENDPOINT,
-        installerUrl: "https://ollama.com/download",
-        estimatedDownloadBytes: 300 * 1024 ** 2,
-      }
-    : {
-        name: "LM Studio",
-        endpoint: LM_STUDIO_ENDPOINT,
-        installerUrl: "https://lmstudio.ai/download",
-        estimatedDownloadBytes: 500 * 1024 ** 2,
-      };
+    ? { name: "Ollama", endpoint: OLLAMA_ENDPOINT }
+    : { name: "LM Studio", endpoint: LM_STUDIO_ENDPOINT };
 }
+
+const RUNTIME_INSTALLER_URLS: Record<LocalModelRuntime, string> = {
+  ollama: "https://ollama.com/download",
+  lmstudio: "https://lmstudio.ai/download",
+};
 
 export class LocalModelManager {
   readonly #fetch: LocalModelFetch;
@@ -337,12 +281,10 @@ export class LocalModelManager {
   readonly #now: () => Date;
   readonly #onSnapshot: ((snapshot: LocalModelsSnapshot) => void | Promise<void>) | undefined;
   readonly #jobs = new Map<string, LocalModelInstallJob>();
-  readonly #runtimeInstallJobs = new Map<LocalModelRuntime, LocalModelRuntimeInstallJob>();
   readonly #setupJobs = new Map<string, LocalModelSetupJob>();
   readonly #setupControllers = new Map<string, AbortController>();
   readonly #jobControllers = new Map<string, AbortController>();
   readonly #knownModels = new Map<LocalModelRuntime, ReadonlyArray<LocalInstalledModel>>();
-  readonly #availableModels = new Map<LocalModelRuntime, ReadonlyArray<LocalInstalledModel>>();
   // Measured tokens per second keyed by `${runtime}:${modelId}`; runtimes cannot report this.
   // Persisted alongside the setup jobs so a restart does not throw the numbers away.
   readonly #measuredSpeeds = new Map<string, number>();
@@ -353,30 +295,22 @@ export class LocalModelManager {
   // Models already attempted this run, so one that cannot be timed is not retried every tick.
   readonly #attemptedSpeedKeys = new Set<string>();
   #residentMeasurement: Promise<void> | null = null;
-  readonly #configPath: string;
-  readonly #openCodeEnabled: (() => Promise<boolean>) | undefined;
   readonly #stateDir: string;
-  readonly #installOllama: (options: OllamaInstallOptions) => Promise<OllamaInstallResult>;
-  readonly #installLmStudio: (options: LmStudioInstallOptions) => Promise<LmStudioInstallResult>;
+  readonly #legacySystem: Partial<LegacyRuntimeSystem>;
+  #legacyCheck: { readonly atMs: number; readonly value: Promise<LegacyCheck> } | null = null;
   readonly #spawnRuntime: NonNullable<LocalModelManagerOptions["spawnRuntime"]>;
-  readonly #runtimeInstalls = new Map<LocalModelRuntime, Promise<LocalModelsSnapshot>>();
   readonly #runtimeStarts = new Map<LocalModelRuntime, Promise<LocalModelsSnapshot>>();
   readonly #lmStudioRuntimeModels = new Map<string, LmStudioRuntimeModel>();
   readonly #lmStudioContextLoads = new Map<string, Promise<void>>();
   readonly #setupStatePath: string;
   #setupStateWrite = Promise.resolve();
   #initializePromise: Promise<void> | null = null;
-  #managedOllamaCommand: string | null = null;
-  #managedLmStudioCommand: string | null = null;
-  #lastSynchronizedInventoryFingerprint: string | null = null;
-  #configWrite = Promise.resolve();
   #hardwareProfilePromise: Promise<LocalModelHardwareProfile> | null = null;
   #hardwareProfileResolved = false;
   #hardwareProfileCollectedAtMs = 0;
 
   constructor(options: LocalModelManagerOptions) {
     this.#fetch = options.fetch ?? fetch;
-    this.#openCodeEnabled = options.openCodeEnabled;
     this.#totalMemoryBytes = options.totalMemoryBytes ?? totalmem();
     this.#hardwareProfileOverride = options.hardwareProfile;
     this.#platform = options.platform ?? process.platform;
@@ -410,8 +344,7 @@ export class LocalModelManager {
     this.#now = options.now ?? (() => new Date());
     this.#onSnapshot = options.onSnapshot;
     this.#stateDir = options.stateDir;
-    this.#installOllama = options.installOllama ?? installOllamaRuntime;
-    this.#installLmStudio = options.installLmStudio ?? installLmStudioRuntime;
+    this.#legacySystem = { platform: this.#platform, ...options.legacySystem };
     this.#spawnRuntime = options.spawnRuntime ?? spawn;
     this.#hardwareProfileProvider =
       options.hardwareProfileProvider ??
@@ -442,12 +375,6 @@ export class LocalModelManager {
       options.runInferenceCanary ?? ((input) => this.#runDefaultInferenceCanary(input));
     this.#runCapabilityProbe =
       options.runCapabilityProbe ?? ((input) => this.#runDefaultCapabilityProbe(input));
-    this.#configPath = join(
-      options.managedOpenCodeRootDir ?? join(options.stateDir, "opencode"),
-      "config",
-      "opencode",
-      "opencode.json",
-    );
     this.#setupStatePath = join(this.#stateDir, "local-models", "setup-state.json");
   }
 
@@ -462,21 +389,13 @@ export class LocalModelManager {
     return this.#hardwareSummaryPromise;
   }
 
-  async getSnapshot(
-    options: { readonly synchronizeConfig?: boolean } = {},
-  ): Promise<LocalModelsSnapshot> {
+  async getSnapshot(): Promise<LocalModelsSnapshot> {
     await this.#ensureInitialized();
     const probes = await Promise.all([this.#probeOllama(), this.#probeLmStudio()]);
     for (const probe of probes) {
       if (probe.models !== null) {
         this.#knownModels.set(probe.status.runtime, probe.models);
-        this.#availableModels.set(probe.status.runtime, probe.models);
-      } else {
-        this.#availableModels.delete(probe.status.runtime);
       }
-    }
-    if (options.synchronizeConfig !== false) {
-      await this.#synchronizeOpenCodeConfig();
     }
     const installedModels = [...this.#knownModels.values()]
       .flat()
@@ -486,6 +405,7 @@ export class LocalModelManager {
       this.#getHardwareProfile(),
     ]);
     const recommendedModelIdsByUseCase = recommendLocalModelsByUseCase(hardwareProfile);
+    const { legacyRuntime } = await this.#legacyState();
     return {
       totalMemoryBytes: hardwareProfile.totalMemoryBytes,
       hardware,
@@ -502,14 +422,60 @@ export class LocalModelManager {
       runtimes: probes.map(({ status }) => status),
       recommendations: [...LOCAL_MODEL_RECOMMENDATIONS],
       installedModels,
-      runtimeInstallJobs: [...this.#runtimeInstallJobs.values()],
       installJobs: [...this.#jobs.values()].toSorted((left, right) =>
         right.startedAt.localeCompare(left.startedAt),
       ),
       setupJobs: [...this.#setupJobs.values()].toSorted((left, right) =>
         right.startedAt.localeCompare(left.startedAt),
       ),
+      legacyRuntime,
     };
+  }
+
+  /** DJL's old runtime and models under the state folder, which the user can remove. */
+  async getLegacyRuntime(): Promise<LocalModelLegacyRuntime> {
+    return (await this.#legacyState()).legacyRuntime;
+  }
+
+  /** Stops DJL's old runtime and deletes its folders. Only ever runs when the user asks. */
+  async removeLegacyRuntime(): Promise<LocalModelsSnapshot> {
+    try {
+      await removeLegacyRuntime(this.#stateDir, this.#legacySystem);
+    } catch (cause) {
+      throw new LocalModelManagerError(
+        "removeLegacyRuntime",
+        cause instanceof Error ? cause.message : "DJL's old local AI could not be removed.",
+        cause,
+      );
+    } finally {
+      this.#legacyCheck = null;
+    }
+    const snapshot = await this.getSnapshot();
+    await this.#emitSnapshot(snapshot);
+    return snapshot;
+  }
+
+  #legacyState(): Promise<LegacyCheck> {
+    const nowMs = Date.now();
+    if (this.#legacyCheck && nowMs - this.#legacyCheck.atMs < LEGACY_CHECK_TTL_MS) {
+      return this.#legacyCheck.value;
+    }
+    const value = Promise.all([
+      inspectLegacyRuntime(this.#stateDir, this.#legacySystem),
+      legacyRuntimeOwnsPort(this.#stateDir, RUNTIME_PORTS.ollama, this.#legacySystem),
+      legacyRuntimeOwnsPort(this.#stateDir, RUNTIME_PORTS.lmstudio, this.#legacySystem),
+    ]).then(
+      ([legacyRuntime, ollama, lmstudio]): LegacyCheck => ({
+        legacyRuntime,
+        ownsPort: { ollama, lmstudio },
+      }),
+      (): LegacyCheck => ({
+        legacyRuntime: { present: false, running: false, bytes: 0 },
+        ownsPort: { ollama: false, lmstudio: false },
+      }),
+    );
+    this.#legacyCheck = { atMs: nowMs, value };
+    return value;
   }
 
   async refresh(): Promise<LocalModelsSnapshot> {
@@ -535,7 +501,7 @@ export class LocalModelManager {
         : null;
     if (!runtime) return null;
     const modelId = modelSlug.slice(runtime.length + 1);
-    const snapshot = await this.getSnapshot({ synchronizeConfig: false });
+    const snapshot = await this.getSnapshot();
     const model = snapshot.installedModels.find(
       (candidate) => candidate.runtime === runtime && candidate.modelId === modelId,
     );
@@ -584,7 +550,7 @@ export class LocalModelManager {
     const modelSlug = `${input.runtime}/${input.modelId}`;
     this.#capabilityProfiles.delete(modelSlug);
     await this.toolSupportForModel(modelSlug);
-    const snapshot = await this.getSnapshot({ synchronizeConfig: false });
+    const snapshot = await this.getSnapshot();
     await this.#emitSnapshot(snapshot);
     return snapshot;
   }
@@ -597,11 +563,16 @@ export class LocalModelManager {
         : null;
     if (!runtime) return;
     const modelId = modelSlug.slice(runtime.length + 1);
-    const snapshot = await this.getSnapshot({ synchronizeConfig: false });
+    const snapshot = await this.getSnapshot();
     const status = snapshot.runtimes.find((candidate) => candidate.runtime === runtime);
     if (!status) return;
     if (status.state === "stopped") {
       await this.startRuntime(runtime);
+    } else if (status.state === "not_installed" && !status.detail) {
+      throw new LocalModelManagerError(
+        "ensureRuntimeForModel",
+        `Install ${status.name} from ${RUNTIME_INSTALLER_URLS[runtime]}, then try again.`,
+      );
     } else if (status.state !== "running") {
       throw new LocalModelManagerError(
         "ensureRuntimeForModel",
@@ -641,99 +612,16 @@ export class LocalModelManager {
         `LM Studio cannot serve requested model '${modelId}'. Refresh models, install or load it in LM Studio, or choose another model.`,
       );
     }
-    const requiredContext = model?.requiredLoadContextWindowTokens ?? null;
-    const exactInstanceLoaded = model.loadedInstanceId === model.modelId;
-    if (!model.managed) {
-      if (!exactInstanceLoaded) {
-        const resolved =
-          model.loadedInstanceIds.length > 0
-            ? `; LM Studio currently exposes '${model.loadedInstanceIds.join("', '")}' instead`
-            : "";
-        throw new LocalModelManagerError(
-          "ensureRuntimeForModel",
-          `LM Studio model '${model.modelId}' is available but not loaded with that API identifier${resolved}. Load it in LM Studio, refresh models, or choose another model.`,
-        );
-      }
-      return;
-    }
-    if (exactInstanceLoaded && requiredContext === null) return;
-    try {
-      for (const loadedInstanceId of model.loadedInstanceIds) {
-        const unload = await this.#request(`${LM_STUDIO_ENDPOINT}/api/v1/models/unload`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ instance_id: loadedInstanceId }),
-        });
-        if (!unload.ok) throw new Error(`LM Studio unload returned HTTP ${unload.status}.`);
-      }
-      const load = await this.#request(
-        `${LM_STUDIO_ENDPOINT}/api/v1/models/load`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            model: model.modelId,
-            ...(requiredContext !== null ? { context_length: requiredContext } : {}),
-            echo_load_config: true,
-          }),
-        },
-        WARM_UP_TIMEOUT_MS,
-      );
-      if (!load.ok) throw new Error(`LM Studio load returned HTTP ${load.status}.`);
-      const body = record(await responseJson(load));
-      const appliedContext = finitePositive(record(body?.load_config)?.context_length);
-      const loadedInstanceId = typeof body?.instance_id === "string" ? body.instance_id.trim() : "";
-      if (
-        body?.status !== "loaded" ||
-        loadedInstanceId !== model.modelId ||
-        (requiredContext !== null && (appliedContext === null || appliedContext < requiredContext))
-      ) {
-        if (loadedInstanceId !== model.modelId) {
-          throw new Error(
-            `LM Studio loaded '${loadedInstanceId || "an unknown instance"}' instead of requested model '${model.modelId}'.`,
-          );
-        }
-        throw new Error(
-          `LM Studio loaded ${model.name} with an ${appliedContext ?? "unknown"}-token context; DJL tools require at least ${requiredContext}.`,
-        );
-      }
-      const probe = await this.#probeLmStudio();
-      if (probe.models === null) {
-        throw new Error(`LM Studio stopped responding after loading '${model.modelId}'.`);
-      }
-      this.#knownModels.set("lmstudio", probe.models);
-      this.#availableModels.set("lmstudio", probe.models);
-      if (this.#lmStudioRuntimeModels.get(model.modelId)?.loadedInstanceId !== model.modelId) {
-        throw new Error(
-          `LM Studio did not expose requested model '${model.modelId}' after loading it.`,
-        );
-      }
-      await this.#synchronizeOpenCodeConfig();
-    } catch (cause) {
-      if (cause instanceof LocalModelManagerError) throw cause;
+    // The user's own LM Studio decides how a model is loaded; DJL only checks it is loaded.
+    if (model.loadedInstanceId !== model.modelId) {
+      const resolved =
+        model.loadedInstanceIds.length > 0
+          ? `; LM Studio currently exposes '${model.loadedInstanceIds.join("', '")}' instead`
+          : "";
       throw new LocalModelManagerError(
         "ensureRuntimeForModel",
-        cause instanceof Error ? cause.message : "LM Studio could not prepare the selected model.",
-        cause,
+        `LM Studio model '${model.modelId}' is available but not loaded with that API identifier${resolved}. Load it in LM Studio, refresh models, or choose another model.`,
       );
-    }
-  }
-
-  // Brings an already-installed Ollama up at launch. A stopped runtime reports no inventory, so
-  // without this the user's installed models are missing from the model picker until they find the
-  // start button in settings — which is exactly the step a non-technical user will not find.
-  //
-  // Only Ollama: it is the runtime DJL installs and manages, it serves on loopback, and it costs
-  // nothing until a model is actually loaded. LM Studio is a user-owned GUI app and is left alone.
-  // Never installs anything, and never rejects — launch must not depend on this succeeding.
-  async startInstalledRuntimes(): Promise<void> {
-    try {
-      const snapshot = await this.getSnapshot({ synchronizeConfig: false });
-      const status = snapshot.runtimes.find(({ runtime }) => runtime === "ollama");
-      if (status?.state !== "stopped") return;
-      await this.startRuntime("ollama");
-    } catch {
-      // Leaves the runtime stopped and the manual start button in settings as the fallback.
     }
   }
 
@@ -880,6 +768,7 @@ export class LocalModelManager {
       recommendationId: recommendation.id,
       modelId: source.modelId,
       state: "detecting",
+      reason: null,
       downloadedBytes: 0,
       totalBytes: finiteNonNegative(source.estimatedDownloadBytes),
       message: "Checking this computer…",
@@ -938,6 +827,20 @@ export class LocalModelManager {
         if (!source) continue;
         const runtimeStatus = snapshot.runtimes.find(({ runtime }) => runtime === initial.runtime);
         if (!runtimeStatus) throw new Error("Local AI setup is no longer available.");
+        if (runtimeStatus.state === "not_installed") {
+          // DJL no longer installs runtimes: the user installs their own, then retries.
+          const { name } = runtimeMetadata(initial.runtime);
+          const installerUrl = RUNTIME_INSTALLER_URLS[initial.runtime];
+          this.#updateSetupJob(jobId, {
+            state: "failed",
+            reason: "runtime_not_installed",
+            message: `Install ${name} from ${installerUrl}, then try again.`,
+            finishedAt: this.#now().toISOString(),
+          });
+          await this.#persistSetupState();
+          await this.#emitLatestSnapshot();
+          return;
+        }
 
         this.#updateSetupJob(jobId, {
           recommendationId: recommendation.id,
@@ -957,14 +860,7 @@ export class LocalModelManager {
           ({ runtime, modelId }) => runtime === initial.runtime && modelId === source.modelId,
         );
         if (!alreadyInstalled) {
-          const runtimeBytes =
-            runtimeStatus.state === "not_installed"
-              ? Math.max(
-                  runtimeStatus.estimatedDownloadBytes,
-                  LOCAL_MODEL_RUNTIME_STORAGE_RESERVE_BYTES,
-                )
-              : 0;
-          const estimatedBytes = finiteNonNegative(source.estimatedDownloadBytes) + runtimeBytes;
+          const estimatedBytes = finiteNonNegative(source.estimatedDownloadBytes);
           const safetyBytes = Math.max(2 * GIB, Math.ceil(estimatedBytes * 0.1));
           if (
             snapshot.freeDiskBytes !== null &&
@@ -976,15 +872,7 @@ export class LocalModelManager {
           }
         }
 
-        if (runtimeStatus.state === "not_installed") {
-          this.#updateSetupJob(jobId, {
-            state: "installing_runtime",
-            message: "Preparing local AI…",
-          });
-          await this.#persistSetupState();
-          await this.#emitLatestSnapshot();
-          snapshot = await this.installRuntime(initial.runtime);
-        } else if (runtimeStatus.state === "stopped") {
+        if (runtimeStatus.state === "stopped") {
           this.#updateSetupJob(jobId, {
             state: "starting_runtime",
             message: "Starting local AI…",
@@ -1216,7 +1104,7 @@ export class LocalModelManager {
     // LM Studio does not currently expose a deletion operation that DJL can use safely.
     if (runtime !== "ollama") return;
     try {
-      let snapshot = await this.getSnapshot({ synchronizeConfig: false });
+      let snapshot = await this.getSnapshot();
       let status = snapshot.runtimes.find((candidate) => candidate.runtime === runtime);
       if (status?.state === "stopped") {
         snapshot = await this.startRuntime(runtime);
@@ -1231,158 +1119,6 @@ export class LocalModelManager {
       if (response.ok) this.#knownModels.delete(runtime);
     } catch {
       // Cleanup is best-effort; fallback setup must continue even when deletion fails.
-    }
-  }
-
-  async installRuntime(runtime: LocalModelRuntime): Promise<LocalModelsSnapshot> {
-    await this.#ensureInitialized();
-    const hardwareProfile = await this.#getHardwareProfile();
-    assertSupportedSetupPlatform(hardwareProfile, "installRuntime", runtime);
-    const existing = this.#runtimeInstalls.get(runtime);
-    if (existing) return existing;
-
-    const operation =
-      runtime === "ollama" ? this.#runOllamaRuntimeInstall() : this.#runLmStudioRuntimeInstall();
-    this.#runtimeInstalls.set(runtime, operation);
-    try {
-      return await operation;
-    } finally {
-      this.#runtimeInstalls.delete(runtime);
-    }
-  }
-
-  async #runLmStudioRuntimeInstall(): Promise<LocalModelsSnapshot> {
-    const startedAt = this.#now().toISOString();
-    this.#runtimeInstallJobs.set("lmstudio", {
-      runtime: "lmstudio",
-      state: "downloading",
-      downloadedBytes: 0,
-      totalBytes: null,
-      message: "Checking the official LM Studio local engine…",
-      startedAt,
-      finishedAt: null,
-    });
-    await this.#emitLatestSnapshot();
-    try {
-      const installed = await this.#installLmStudio({
-        stateDir: this.#stateDir,
-        fetch: this.#fetch,
-        platform: this.#platform,
-        arch: this.#arch,
-        env: this.#env,
-        onProgress: async (progress) => {
-          const current = this.#runtimeInstallJobs.get("lmstudio");
-          if (!current) return;
-          this.#runtimeInstallJobs.set("lmstudio", { ...current, ...progress });
-          await this.#emitLatestSnapshot();
-        },
-      });
-      this.#managedLmStudioCommand = installed.command;
-      const installing = this.#runtimeInstallJobs.get("lmstudio");
-      if (installing) {
-        this.#runtimeInstallJobs.set("lmstudio", {
-          ...installing,
-          state: "starting",
-          message: "Starting the LM Studio local engine privately…",
-        });
-      }
-      await this.#emitLatestSnapshot();
-      await this.startRuntime("lmstudio");
-      const starting = this.#runtimeInstallJobs.get("lmstudio");
-      if (starting) {
-        this.#runtimeInstallJobs.set("lmstudio", {
-          ...starting,
-          state: "completed",
-          message: "The LM Studio local engine is installed and running.",
-          finishedAt: this.#now().toISOString(),
-        });
-      }
-      const snapshot = await this.getSnapshot();
-      await this.#emitSnapshot(snapshot);
-      return snapshot;
-    } catch (cause) {
-      const current = this.#runtimeInstallJobs.get("lmstudio");
-      if (current) {
-        this.#runtimeInstallJobs.set("lmstudio", {
-          ...current,
-          state: "failed",
-          message: cause instanceof Error ? cause.message : String(cause),
-          finishedAt: this.#now().toISOString(),
-        });
-      }
-      await this.#emitLatestSnapshot();
-      throw new LocalModelManagerError(
-        "installRuntime",
-        cause instanceof Error ? cause.message : "LM Studio engine installation failed.",
-        cause,
-      );
-    }
-  }
-
-  async #runOllamaRuntimeInstall(): Promise<LocalModelsSnapshot> {
-    const startedAt = this.#now().toISOString();
-    this.#runtimeInstallJobs.set("ollama", {
-      runtime: "ollama",
-      state: "downloading",
-      downloadedBytes: 0,
-      totalBytes: null,
-      message: "Checking the latest official Ollama release…",
-      startedAt,
-      finishedAt: null,
-    });
-    await this.#emitLatestSnapshot();
-    try {
-      const installed = await this.#installOllama({
-        stateDir: this.#stateDir,
-        fetch: this.#fetch,
-        platform: this.#platform,
-        arch: this.#arch,
-        onProgress: async (progress) => {
-          const current = this.#runtimeInstallJobs.get("ollama");
-          if (!current) return;
-          this.#runtimeInstallJobs.set("ollama", { ...current, ...progress });
-          await this.#emitLatestSnapshot();
-        },
-      });
-      this.#managedOllamaCommand = installed.command;
-      const installing = this.#runtimeInstallJobs.get("ollama");
-      if (installing) {
-        this.#runtimeInstallJobs.set("ollama", {
-          ...installing,
-          state: "starting",
-          message: "Starting Ollama privately on this computer…",
-        });
-      }
-      await this.#emitLatestSnapshot();
-      await this.startRuntime("ollama");
-      const starting = this.#runtimeInstallJobs.get("ollama");
-      if (starting) {
-        this.#runtimeInstallJobs.set("ollama", {
-          ...starting,
-          state: "completed",
-          message: "Ollama is installed and running.",
-          finishedAt: this.#now().toISOString(),
-        });
-      }
-      const snapshot = await this.getSnapshot();
-      await this.#emitSnapshot(snapshot);
-      return snapshot;
-    } catch (cause) {
-      const current = this.#runtimeInstallJobs.get("ollama");
-      if (current) {
-        this.#runtimeInstallJobs.set("ollama", {
-          ...current,
-          state: "failed",
-          message: cause instanceof Error ? cause.message : String(cause),
-          finishedAt: this.#now().toISOString(),
-        });
-      }
-      await this.#emitLatestSnapshot();
-      throw new LocalModelManagerError(
-        "installRuntime",
-        cause instanceof Error ? cause.message : "Ollama installation failed.",
-        cause,
-      );
     }
   }
 
@@ -1408,6 +1144,13 @@ export class LocalModelManager {
       await this.#emitSnapshot(snapshot);
       return snapshot;
     }
+    // DJL's old copy holds the port: starting the user's runtime would only fail to bind.
+    if ((await this.#legacyState()).ownsPort[runtime]) {
+      throw new LocalModelManagerError(
+        "startRuntime",
+        initialProbe.status.detail ?? legacyRuntimeRunningDetail(runtime),
+      );
+    }
     const command = await this.#resolveRuntimeCommand(runtime);
     if (!command) {
       throw new LocalModelManagerError(
@@ -1417,40 +1160,11 @@ export class LocalModelManager {
     }
     const spawnState: { error: Error | null } = { error: null };
     try {
-      const managedOllama =
-        runtime === "ollama" && command === (await this.#resolveManagedOllamaCommand());
-      const managedLmStudio =
-        runtime === "lmstudio" && command === (await this.#resolveManagedLmStudioCommand());
-      // DJL owns the model directory. The window is raised only where Ollama's default is too
-      // small for coding tools: an earlier fixed 8192 pin sat below Ollama's 32768 default and
-      // measurably degraded local models, so managedOllamaContextLength never lowers it.
-      const contextLength = managedOllama
-        ? managedOllamaContextLength(await this.#getHardwareProfile(), this.#env)
-        : undefined;
-      const env = managedOllama
-        ? {
-            ...managedOllamaBaseEnvironment(this.#env),
-            ...(contextLength ? { OLLAMA_CONTEXT_LENGTH: contextLength } : {}),
-            OLLAMA_MODELS: join(this.#stateDir, "local-models", "ollama", "models"),
-            // Keep implicit graphics overlays out of the private inference process. Older
-            // Vulkan loaders may ignore this, which is harmless.
-            VK_LOADER_LAYERS_DISABLE: "~implicit~",
-          }
-        : managedLmStudio
-          ? {
-              ...this.#env,
-              HOME: join(this.#stateDir, "local-models", "runtimes", "lmstudio", "current"),
-              USERPROFILE: join(this.#stateDir, "local-models", "runtimes", "lmstudio", "current"),
-            }
-          : this.#env;
-      if (managedOllama && env.OLLAMA_MODELS) {
-        await mkdir(env.OLLAMA_MODELS, { recursive: true, mode: 0o700 });
-      }
       const spawnOptions: SpawnOptions = {
         // A detached Windows console process creates a new visible console.
         // With ignored stdio, unref is sufficient for it to outlive DJL.
         detached: this.#platform !== "win32",
-        env,
+        env: this.#env,
         stdio: "ignore",
         windowsHide: true,
       };
@@ -1621,6 +1335,8 @@ export class LocalModelManager {
         this.#request(`${OLLAMA_ENDPOINT}/api/tags`),
       ]);
       if (!versionResponse.ok || !tagsResponse.ok) throw new Error("Ollama API is unavailable.");
+      if ((await this.#legacyState()).ownsPort.ollama)
+        return await this.#legacyListenerProbe("ollama");
       const versionJson = record(await responseJson(versionResponse));
       const tagsJson = record(await responseJson(tagsResponse));
       const rawModels = Array.isArray(tagsJson?.models) ? tagsJson.models : [];
@@ -1650,7 +1366,6 @@ export class LocalModelManager {
           ...metadata,
           state: "running",
           version: typeof versionJson?.version === "string" ? versionJson.version : null,
-          installationKind: await this.#runtimeInstallationKind("ollama"),
           detail: null,
           capabilities: runtimeCapabilities("ollama", "running"),
         },
@@ -1666,7 +1381,6 @@ export class LocalModelManager {
           ...metadata,
           state,
           version: null,
-          installationKind: command ? this.#installationKindForCommand(command) : null,
           detail: installed ? "Ollama is installed but its local server is stopped." : null,
           capabilities: runtimeCapabilities("ollama", state),
         },
@@ -1679,6 +1393,10 @@ export class LocalModelManager {
     const metadata = runtimeMetadata("lmstudio");
     try {
       const response = await this.#request(`${LM_STUDIO_ENDPOINT}/api/v1/models`);
+      if ((await this.#legacyState()).ownsPort.lmstudio) {
+        this.#lmStudioRuntimeModels.clear();
+        return await this.#legacyListenerProbe("lmstudio");
+      }
       if (response.status === 401 || response.status === 403) {
         return {
           status: {
@@ -1686,7 +1404,6 @@ export class LocalModelManager {
             ...metadata,
             state: "error",
             version: null,
-            installationKind: await this.#runtimeInstallationKind("lmstudio"),
             detail:
               "LM Studio API authentication is enabled. Disable it for this localhost-only integration.",
             capabilities: runtimeCapabilities("lmstudio", "error"),
@@ -1704,7 +1421,6 @@ export class LocalModelManager {
               ...metadata,
               state: "update_required",
               version: null,
-              installationKind: await this.#runtimeInstallationKind("lmstudio"),
               detail: "Update LM Studio to 0.4.0 or newer to install models from DJL.",
               capabilities: runtimeCapabilities("lmstudio", "update_required"),
             },
@@ -1715,8 +1431,6 @@ export class LocalModelManager {
       if (!response.ok) throw new Error(`LM Studio returned HTTP ${response.status}.`);
       const json = record(await responseJson(response));
       const rawModels = Array.isArray(json?.models) ? json.models : [];
-      const installationKind = await this.#runtimeInstallationKind("lmstudio");
-      const managed = installationKind === "managed";
       const runtimeModels: LmStudioRuntimeModel[] = [];
       const models = rawModels.flatMap((value): LocalInstalledModel[] => {
         const model = record(value);
@@ -1744,7 +1458,6 @@ export class LocalModelManager {
             ? reportedToolSupport
             : toolCallSupportForParameterSize(model.params_string));
         const context = resolveLmStudioContext({
-          managed,
           supportsToolCalls: intrinsicToolSupport,
           maxContextWindowTokens,
           loadedContextWindowTokens,
@@ -1754,13 +1467,8 @@ export class LocalModelManager {
           (typeof model.display_name === "string" ? model.display_name : modelId);
         runtimeModels.push({
           modelId,
-          name,
-          managed,
-          maxContextWindowTokens,
           loadedInstanceId: typeof exactInstance?.id === "string" ? exactInstance.id : null,
           loadedInstanceIds,
-          loadedContextWindowTokens,
-          requiredLoadContextWindowTokens: context.requiredLoadContextWindowTokens,
         });
         return [
           {
@@ -1786,7 +1494,6 @@ export class LocalModelManager {
           ...metadata,
           state: "running",
           version: null,
-          installationKind,
           detail: null,
           capabilities: runtimeCapabilities("lmstudio", "running"),
         },
@@ -1803,13 +1510,30 @@ export class LocalModelManager {
           ...metadata,
           state,
           version: null,
-          installationKind: command ? this.#installationKindForCommand(command) : null,
           detail: installed ? "LM Studio is installed but its local server is stopped." : null,
           capabilities: runtimeCapabilities("lmstudio", state),
         },
         models: null,
       };
     }
+  }
+
+  // DJL's old copy answers on the runtime's port. It is not the user's runtime, so its models are
+  // not listed and the runtime counts as not installed (or blocked, when the user's own is too).
+  async #legacyListenerProbe(runtime: LocalModelRuntime): Promise<RuntimeProbe> {
+    const command = await this.#resolveRuntimeCommand(runtime);
+    const state = command ? "error" : "not_installed";
+    return {
+      status: {
+        runtime,
+        ...runtimeMetadata(runtime),
+        state,
+        version: null,
+        detail: legacyRuntimeRunningDetail(runtime),
+        capabilities: runtimeCapabilities(runtime, state),
+      },
+      models: null,
+    };
   }
 
   #parseLegacyLmStudioModels(json: unknown): LocalInstalledModel[] {
@@ -2332,18 +2056,6 @@ export class LocalModelManager {
       : { tier: "assisted", result: "passed", failureReason: null };
   }
 
-  #installationKindForCommand(command: string): LocalModelRuntimeInstallationKind {
-    const managedRoot = join(this.#stateDir, "local-models", "runtimes");
-    return command.startsWith(managedRoot) ? "managed" : "external";
-  }
-
-  async #runtimeInstallationKind(
-    runtime: LocalModelRuntime,
-  ): Promise<LocalModelRuntimeInstallationKind> {
-    const command = await this.#resolveRuntimeCommand(runtime);
-    return command ? this.#installationKindForCommand(command) : "service_only";
-  }
-
   async #emitLatestSnapshot(): Promise<void> {
     await this.#emitSnapshot(await this.getSnapshot());
   }
@@ -2370,14 +2082,7 @@ export class LocalModelManager {
   }
 
   async #resolveRuntimeCommand(runtime: LocalModelRuntime): Promise<string | null> {
-    if (runtime === "ollama") {
-      const managed = await this.#resolveManagedOllamaCommand();
-      if (managed) return managed;
-    } else {
-      const managed = await this.#resolveManagedLmStudioCommand();
-      if (managed) return managed;
-      if (!(await this.#hasExternalLmStudioInstallation())) return null;
-    }
+    if (runtime === "lmstudio" && !(await this.#hasExternalLmStudioInstallation())) return null;
     const command =
       runtime === "ollama"
         ? this.#platform === "win32"
@@ -2448,87 +2153,5 @@ export class LocalModelManager {
       }
     }
     return false;
-  }
-
-  async #resolveManagedOllamaCommand(): Promise<string | null> {
-    if (this.#managedOllamaCommand) return this.#managedOllamaCommand;
-    const command = join(
-      this.#stateDir,
-      "local-models",
-      "runtimes",
-      "ollama",
-      "current",
-      this.#platform === "win32" ? "ollama.exe" : "ollama",
-    );
-    try {
-      await access(command, this.#platform === "win32" ? fsConstants.F_OK : fsConstants.X_OK);
-      this.#managedOllamaCommand = command;
-      return command;
-    } catch {
-      return null;
-    }
-  }
-
-  async #resolveManagedLmStudioCommand(): Promise<string | null> {
-    if (this.#managedLmStudioCommand) return this.#managedLmStudioCommand;
-    const command = join(
-      this.#stateDir,
-      "local-models",
-      "runtimes",
-      "lmstudio",
-      "current",
-      ".lmstudio",
-      "bin",
-      this.#platform === "win32" ? "lms.exe" : "lms",
-    );
-    try {
-      await access(command, this.#platform === "win32" ? fsConstants.F_OK : fsConstants.X_OK);
-      this.#managedLmStudioCommand = command;
-      return command;
-    } catch {
-      return null;
-    }
-  }
-
-  async #synchronizeOpenCodeConfig(): Promise<void> {
-    const openCodeEnabled = (await this.#openCodeEnabled?.().catch(() => true)) ?? true;
-    const models = openCodeEnabled ? [...this.#availableModels.values()].flat() : [];
-    this.#configWrite = this.#configWrite
-      .catch(() => undefined)
-      .then(async () => {
-        const inventoryFingerprint = models
-          .map(({ runtime, modelId, contextWindowTokens, supportsToolCalls }) =>
-            [runtime, modelId, contextWindowTokens ?? "", supportsToolCalls ?? ""].join(":"),
-          )
-          .toSorted()
-          .join("|");
-        if (inventoryFingerprint === this.#lastSynchronizedInventoryFingerprint) return;
-        let current: Record<string, unknown> = {};
-        try {
-          const parsed = JSON.parse(await readFile(this.#configPath, "utf8")) as unknown;
-          const parsedRecord = record(parsed);
-          if (!parsedRecord) throw new Error("DJL model configuration must be an object.");
-          current = parsedRecord;
-        } catch (cause) {
-          if ((cause as NodeJS.ErrnoException).code !== "ENOENT") {
-            throw new LocalModelManagerError(
-              "synchronizeOpenCodeConfig",
-              "DJL's managed model configuration is not valid JSON; local providers were not changed.",
-              cause,
-            );
-          }
-        }
-        const next = buildOpenCodeLocalProviderConfig(
-          current,
-          models,
-          new Set(["ollama", "lmstudio"]),
-        );
-        await mkdir(dirname(this.#configPath), { recursive: true });
-        const temporaryPath = `${this.#configPath}.${process.pid}.${Date.now()}.tmp`;
-        await writeFile(temporaryPath, `${JSON.stringify(next, null, 2)}\n`, { mode: 0o600 });
-        await rename(temporaryPath, this.#configPath);
-        this.#lastSynchronizedInventoryFingerprint = inventoryFingerprint;
-      });
-    await this.#configWrite;
   }
 }

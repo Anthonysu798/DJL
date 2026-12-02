@@ -244,6 +244,7 @@ export function resolvePromptEffortFromModelSelection(
     case "kilo":
     case "opencode":
     case "djlCloud":
+    case "localChat":
     case "group":
       return null;
   }

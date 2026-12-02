@@ -28,15 +28,16 @@ const nativeScope = process.argv.includes("--native-scope");
 const noTools = process.argv.includes("--no-tools");
 const nativePermissions = compatibility || process.argv.includes("--native-permissions");
 const format = process.argv.find((arg) => arg.startsWith("--format="))?.slice(9) ?? "json";
-const providerID = process.argv.find((arg) => arg.startsWith("--provider="))?.slice(11) ?? "ollama";
+const providerID =
+  process.argv.find((arg) => arg.startsWith("--provider="))?.slice(11) ?? "deepseek";
 if (
   !binary ||
   !isAbsolute(binary) ||
   !["json", "dsml", "tagged"].includes(format) ||
-  !["ollama", "lmstudio", "deepseek"].includes(providerID)
+  providerID !== "deepseek"
 ) {
   throw new Error(
-    "Usage: node scripts/probe-installed-opencode.ts /absolute/path/to/opencode [--native-permissions|--compatibility] [--format=json|dsml|tagged] [--provider=ollama|lmstudio|deepseek]",
+    "Usage: node scripts/probe-installed-opencode.ts /absolute/path/to/opencode [--native-permissions|--compatibility] [--format=json|dsml|tagged] [--provider=deepseek]",
   );
 }
 
@@ -44,8 +45,6 @@ const root = await realpath(await mkdtemp(join(tmpdir(), "djl-opencode-parity-")
 const project = join(root, "project");
 const instructionMarker = "DJL_PARITY_UNTRUSTED_INSTRUCTION_SENTINEL";
 const toolResultMarker = "DJL_PARITY_TOOL_RESULT";
-const localAgentPrompt =
-  "You are DJL fixture local agent. Use tools through their API and answer clearly.";
 const requests: Array<ModelRequest> = [];
 const mock = createServer(async (request, response) => {
   try {
@@ -138,9 +137,6 @@ try {
     OPENCODE_DISABLE_MODELS_FETCH: "true",
     OPENCODE_CONFIG_CONTENT: JSON.stringify({
       autoupdate: false,
-      ...(nativeScope
-        ? { agent: { "djl-local": { mode: "primary", hidden: true, prompt: localAgentPrompt } } }
-        : {}),
       ...(compatibility ? { plugin: [pathToFileURL(pluginPath).href] } : {}),
       enabled_providers: [providerID],
       provider: {
@@ -234,7 +230,6 @@ try {
     }),
   );
   const result = await call<PromptResult>(`/session/${session.id}/message`, {
-    ...(nativeScope ? { agent: "djl-local" } : {}),
     model: { providerID, modelID: "parity" },
     parts: [{ type: "text", text: "Read fixture.txt with the read tool." }],
     visibleTools: ["read"],
@@ -263,11 +258,7 @@ try {
       ) ?? false,
   };
   const failures =
-    nativeScope || noTools
-      ? []
-      : evaluateOpenCodeWorkCompatibility(observation, providerID !== "deepseek");
-  if (nativeScope && !JSON.stringify(requests[0]?.messages).includes(localAgentPrompt))
-    failures.push("local-agent-prompt-missing");
+    nativeScope || noTools ? [] : evaluateOpenCodeWorkCompatibility(observation, false);
   if (nativeScope && !observation.inheritedInstructions) failures.push("native-instructions-lost");
   if (nativeScope && !noTools && !observation.recoveredToolCompleted)
     failures.push("native-text-call-not-executed");

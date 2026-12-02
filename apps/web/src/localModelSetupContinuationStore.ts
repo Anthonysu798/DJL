@@ -30,7 +30,7 @@ export function canAutoResumeLocalModelSetup(input: {
   readonly threadId: string;
   readonly selectedProvider: string;
   readonly selectedModel: string;
-  readonly availableOpenCodeModelSlugs: ReadonlyArray<string>;
+  readonly availableLocalChatModelSlugs: ReadonlyArray<string>;
   readonly draftFingerprint: string;
   readonly hasSendableContent: boolean;
   readonly busy: boolean;
@@ -42,9 +42,9 @@ export function canAutoResumeLocalModelSetup(input: {
     continuation.draftFingerprint === input.draftFingerprint &&
     input.hasSendableContent &&
     !input.busy &&
-    input.selectedProvider === "opencode" &&
+    input.selectedProvider === "localChat" &&
     input.selectedModel === continuation.expectedModelSlug &&
-    input.availableOpenCodeModelSlugs.includes(continuation.expectedModelSlug),
+    input.availableLocalChatModelSlugs.includes(continuation.expectedModelSlug),
   );
 }
 

@@ -22,6 +22,7 @@ export const DEFAULT_PROVIDER_ORDER: readonly ProviderKind[] = [
   "muse",
   "doubao",
   "deepseek",
+  "localChat",
 ];
 
 const PROVIDER_KIND_SET: ReadonlySet<ProviderKind> = new Set(DEFAULT_PROVIDER_ORDER);

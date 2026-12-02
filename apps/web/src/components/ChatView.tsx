@@ -218,6 +218,8 @@ import {
   shouldEnableComposerPastedTextCollapse,
   shouldConsumePendingCustomBinaryConfirmation,
   shouldShowComposerModelBootstrapSkeleton,
+  resolveNoUsableModelSendAction,
+  shouldHideZeroConfigSendButton,
 } from "./ChatView.logic";
 import {
   createRelevantWorkLogThreadsSelector,
@@ -820,6 +822,7 @@ function canHandleComposerPickerShortcut(
 const EMPTY_AVAILABLE_EDITORS: EditorId[] = [];
 const EMPTY_PROVIDER_STATUSES: ServerProviderStatus[] = [];
 const EMPTY_PROVIDER_AGENTS: readonly ProviderAgentDescriptor[] = [];
+const WORK_EXCLUDED_PROVIDERS: readonly ProviderKind[] = ["localChat"];
 const EMPTY_PENDING_USER_INPUT_ANSWERS: Record<string, PendingUserInputDraftAnswer> = {};
 const MAX_DISMISSED_PROVIDER_HEALTH_BANNERS = 50;
 
@@ -881,6 +884,7 @@ function getProviderStartOptionsCustomBinaryPath(
     case "muse":
       return normalizeCustomBinaryPath(providerOptions?.muse?.binaryPath);
     case "djlCloud":
+    case "localChat":
     case "group":
       return null;
   }
@@ -2202,6 +2206,7 @@ export default function ChatView({
       pi: resolveHint("pi"),
       muse: resolveHint("muse"),
       djlCloud: resolveHint("djlCloud"),
+      localChat: null,
       group: null,
     };
   }, [
@@ -2248,6 +2253,9 @@ export default function ChatView({
     boundProvider === "pi" ||
     isModelPickerOpen ||
     isAgentMentionPickerOpen;
+  // Local is never an @-mention target, so only the picker or a Local chat needs its models.
+  const localChatModelDiscoveryEnabled =
+    selectedProvider === "localChat" || boundProvider === "localChat" || isModelPickerOpen;
   const djlCloudModelDiscoveryEnabled =
     selectedProvider === "djlCloud" ||
     boundProvider === "djlCloud" ||
@@ -2368,6 +2376,12 @@ export default function ChatView({
       provider: "djlCloud",
       cwd: providerModelDiscoveryCwd,
       enabled: djlCloudModelDiscoveryEnabled,
+    }),
+  );
+  const localChatDynamicModelsQuery = useQuery(
+    providerModelsQueryOptions({
+      provider: "localChat",
+      enabled: localChatModelDiscoveryEnabled,
     }),
   );
   const claudeDynamicAgentsQuery = useQuery(
@@ -2519,6 +2533,7 @@ export default function ChatView({
         composerModelHintByProvider.muse,
       ),
       djlCloud: [],
+      localChat: [],
       group: [],
     };
     const result: Record<
@@ -2549,6 +2564,7 @@ export default function ChatView({
       pi: piDynamicModelsQuery.data,
       muse: museDynamicModelsQuery.data,
       djlCloud: djlCloudDynamicModelsQuery.data,
+      localChat: localChatDynamicModelsQuery.data,
       group: undefined,
     };
 
@@ -2569,11 +2585,12 @@ export default function ChatView({
       "pi",
       "muse",
       "djlCloud",
+      "localChat",
     ] as const) {
       const dynamicModels = dynamicSources[provider]?.models;
       if (dynamicModels && dynamicModels.length > 0) {
         result[provider] =
-          provider === "opencode" || provider === "djlCloud"
+          provider === "opencode" || provider === "djlCloud" || provider === "localChat"
             ? mergeDynamicModelOptions({ provider, staticOptions: [], dynamicModels })
             : mergeDynamicModelOptions({
                 provider,
@@ -2604,6 +2621,7 @@ export default function ChatView({
     piDynamicModelsQuery.data,
     museDynamicModelsQuery.data,
     djlCloudDynamicModelsQuery.data,
+    localChatDynamicModelsQuery.data,
   ]);
   const { modelOptions: composerModelOptions, selectedModel } = useEffectiveComposerModelState({
     threadId,
@@ -2633,6 +2651,7 @@ export default function ChatView({
       pi: piDynamicModelsQuery.data?.models ?? [],
       muse: museDynamicModelsQuery.data?.models ?? [],
       djlCloud: djlCloudDynamicModelsQuery.data?.models ?? [],
+      localChat: localChatDynamicModelsQuery.data?.models ?? [],
       group: [],
     }),
     [
@@ -2652,6 +2671,7 @@ export default function ChatView({
       piDynamicModelsQuery.data?.models,
       museDynamicModelsQuery.data?.models,
       djlCloudDynamicModelsQuery.data?.models,
+      localChatDynamicModelsQuery.data?.models,
     ],
   );
   const providerModelsQueryByProvider = {
@@ -2673,6 +2693,7 @@ export default function ChatView({
     pi: piDynamicModelsQuery,
     muse: museDynamicModelsQuery,
     djlCloud: djlCloudDynamicModelsQuery,
+    localChat: localChatDynamicModelsQuery,
     // Group threads open in the Multi agents view, never here; this disabled query is inert.
     group: djlCloudDynamicModelsQuery,
   } as const;
@@ -2779,9 +2800,15 @@ export default function ChatView({
     providerModelsLoading,
     requiresDiscoveredModels: selectedProviderRequiresRuntimeModels,
   });
+  // Work runs tools and Local chat has none, so Work's pickers leave Local out.
+  const composerHiddenProviders = useMemo<ReadonlyArray<ProviderKind>>(
+    () =>
+      isStudioContainer ? [...settings.hiddenProviders, "localChat"] : settings.hiddenProviders,
+    [isStudioContainer, settings.hiddenProviders],
+  );
   const hiddenProviderSet = useMemo(
-    () => new Set<ProviderKind>(settings.hiddenProviders),
-    [settings.hiddenProviders],
+    () => new Set<ProviderKind>(composerHiddenProviders),
+    [composerHiddenProviders],
   );
   const agentModelOptions = useMemo(
     () =>
@@ -4097,12 +4124,15 @@ export default function ChatView({
     ...openCodeModelProvidersQueryOptions(),
     enabled: isZeroConfigEntry,
   });
+  // Work needs tools, so its zero-config default never lands on Local chat.
+  const zeroConfigExcludedProviders = isStudioContainer ? WORK_EXCLUDED_PROVIDERS : undefined;
   const zeroConfigRemoteSelection = useMemo(
     () =>
       selectZeroConfigModel({
         modelOptionsByProvider,
         providerStatuses,
         openCodeProviders: openCodeModelProvidersQuery.data?.providers,
+        excludedProviders: zeroConfigExcludedProviders,
         localModels: null,
         currentSelection: {
           provider: selectedProvider,
@@ -4115,6 +4145,7 @@ export default function ChatView({
       providerStatuses,
       selectedModel,
       selectedProvider,
+      zeroConfigExcludedProviders,
     ],
   );
   const zeroConfigDiscoverySettled =
@@ -4125,6 +4156,7 @@ export default function ChatView({
   const shouldInspectLocalAi =
     isElectron &&
     isZeroConfigEntry &&
+    !isStudioContainer &&
     zeroConfigDiscoverySettled &&
     zeroConfigRemoteSelection.kind === "no-model";
   const cachedLocalModelsSnapshot = useMemo(() => readLocalModelsBrowserCache(), []);
@@ -4156,6 +4188,7 @@ export default function ChatView({
         modelOptionsByProvider,
         providerStatuses,
         openCodeProviders: openCodeModelProvidersQuery.data?.providers,
+        excludedProviders: zeroConfigExcludedProviders,
         localModels: freshLocalModelsSnapshot ?? null,
         currentSelection: {
           provider: selectedProvider,
@@ -4169,6 +4202,7 @@ export default function ChatView({
       providerStatuses,
       selectedModel,
       selectedProvider,
+      zeroConfigExcludedProviders,
     ],
   );
   const hasUsableZeroConfigModel = zeroConfigModelSelection.kind === "selected";
@@ -4292,16 +4326,14 @@ export default function ChatView({
           : ""
       }`
     : undefined;
-  const localAiRuntime = localModelsSnapshotQuery.data?.runtimes.find(
-    ({ runtime }) => runtime === "ollama",
-  );
   const localAiEstimatedDownloadBytes = recommendedLocalAiSource
-    ? recommendedLocalAiSource.estimatedDownloadBytes +
-      (localAiRuntime?.state === "not_installed" ? localAiRuntime.estimatedDownloadBytes : 0)
+    ? recommendedLocalAiSource.estimatedDownloadBytes
     : null;
+  // Local AI setup ends in a Local chat, which Work cannot use.
   const showZeroConfigLocalAiCard =
     isElectron &&
     isZeroConfigEntry &&
+    !isStudioContainer &&
     zeroConfigDiscoverySettled &&
     zeroConfigRemoteSelection.kind === "no-model" &&
     !hasUsableZeroConfigModel;
@@ -4412,11 +4444,11 @@ export default function ChatView({
         ? resolveProviderSwitchTargets({
             currentProvider: activeThread.modelSelection.provider,
             providerOrder: settings.providerOrder,
-            hiddenProviders: settings.hiddenProviders,
+            hiddenProviders: composerHiddenProviders,
             statuses: providerStatuses,
           })
         : [],
-    [activeThread, providerStatuses, settings.hiddenProviders, settings.providerOrder],
+    [activeThread, composerHiddenProviders, providerStatuses, settings.providerOrder],
   );
   const handoffActionLabel = activeThread ? t("handoff.actionExisting") : t("handoff.actionCreate");
   const activeProviderStatus = useMemo(
@@ -8186,6 +8218,7 @@ export default function ChatView({
         message: messageForAutomation,
         cwd: activeProject.cwd,
         generateIntent: (request) => api.server.generateAutomationIntent(request),
+        provider: selectedProvider,
       });
       // Drop a stale resolve: bail if the user switched threads, or cancelled/changed the
       // setup, while generateAutomationIntent was awaiting.
@@ -8197,6 +8230,15 @@ export default function ChatView({
         return true;
       }
       if (automationRequest.type !== "normal-chat") {
+        // Refused, not sent: the message stays in the composer so the user can edit it.
+        if (automationRequest.type === "local-stop-condition") {
+          toastManager.add({
+            type: "warning",
+            title: t("automation.localStopCondition"),
+            description: t("automation.localStopConditionDescription"),
+          });
+          return true;
+        }
         if (automationRequest.type === "needs-clarification") {
           // Conversational setup only runs for prompt-only sends while no turn is live:
           // clearing the composer would drop attachments/mentions Cancel can't restore,
@@ -8306,9 +8348,15 @@ export default function ChatView({
       ? hasUsableZeroConfigModel
       : hasConfiguredOpenCodeModel;
     if (!hasUsableModelForSend) {
-      if (isElectron && isZeroConfigEntry && (queuedTurn || composerSendState.hasSendableContent)) {
+      const noModelAction = resolveNoUsableModelSendAction({
+        isElectron,
+        isZeroConfigEntry,
+        isWork: isStudioContainer,
+        hasSendableContent: Boolean(queuedTurn) || composerSendState.hasSendableContent,
+      });
+      if (noModelAction === "prepare-local-ai") {
         await prepareLocalAiAndResume(true);
-      } else if (!isElectron || !isZeroConfigEntry) {
+      } else if (noModelAction === "open-accounts") {
         window.location.assign("/settings?section=accounts");
       }
       return false;
@@ -9524,7 +9572,7 @@ export default function ChatView({
         threadId,
         selectedProvider,
         selectedModel,
-        availableOpenCodeModelSlugs: modelOptionsByProvider.opencode.map(({ slug }) => slug),
+        availableLocalChatModelSlugs: modelOptionsByProvider.localChat.map(({ slug }) => slug),
         draftFingerprint: localAiDraftFingerprint,
         hasSendableContent: composerSendState.hasSendableContent,
         busy: isSendBusy || isConnecting || isVoiceTranscribing,
@@ -9565,7 +9613,7 @@ export default function ChatView({
     isVoiceTranscribing,
     localAiDraftFingerprint,
     localAiContinuationForThread,
-    modelOptionsByProvider.opencode,
+    modelOptionsByProvider.localChat,
     selectedModel,
     selectedProvider,
     t,
@@ -9967,7 +10015,7 @@ export default function ChatView({
         opencode: openCodeModelDiscoveryPending,
         pi: piModelDiscoveryPending,
       }}
-      hiddenProviders={settings.hiddenProviders}
+      hiddenProviders={composerHiddenProviders}
       providerOrder={settings.providerOrder}
       threadId={threadId}
       runtimeModel={selectedRuntimeModel}
@@ -11947,7 +11995,12 @@ export default function ChatView({
                               </Menu>
                             </div>
                           )
-                        ) : isElectron && isZeroConfigEntry && !hasUsableZeroConfigModel ? null : (
+                        ) : shouldHideZeroConfigSendButton({
+                            isElectron,
+                            isZeroConfigEntry,
+                            hasUsableZeroConfigModel,
+                            isWork: isStudioContainer,
+                          }) ? null : (
                           <>
                             {showVoiceNotesControl && !isZeroConfigHomeLanding ? (
                               <ComposerVoiceButton

@@ -8,13 +8,6 @@ import {
   type OpenCodeCompatibilityPolicy,
 } from "./opencodeCompatibility";
 
-export const DJL_LOCAL_OPENCODE_AGENT = "djl-local";
-const localPrompt = [
-  "You are DJL, a concise coding assistant running through the OpenCode harness.",
-  "Use the provided tools when needed. Call tools through the tool API; never print tool-call JSON as assistant text.",
-  "After a tool result, inspect it and respond with readable natural language. Do not repeat a completed tool call unless a corrected retry is necessary.",
-].join("\n");
-
 function object(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)
@@ -47,21 +40,7 @@ export async function prepareInstalledOpenCodeEnvironment(
   const current = env.OPENCODE_CONFIG_CONTENT
     ? object(JSON.parse(env.OPENCODE_CONFIG_CONTENT))
     : {};
-  const local = await readObject(join(root, "config", "opencode", "opencode.json"));
-  const localProviders = object(local.provider);
   const provider = { ...object(current.provider) };
-  for (const id of ["ollama", "lmstudio"]) {
-    if (localProviders[id]) {
-      const existing = object(provider[id]);
-      const managed = object(localProviders[id]);
-      provider[id] = {
-        ...existing,
-        ...managed,
-        options: { ...object(existing.options), ...object(managed.options) },
-        models: { ...object(existing.models), ...object(managed.models) },
-      };
-    }
-  }
   for (const custom of await readCustomProviders(root)) {
     provider[custom.providerId] = customProviderConfig(custom);
   }
@@ -74,15 +53,6 @@ export async function prepareInstalledOpenCodeEnvironment(
         ...(Array.isArray(current.plugin) ? current.plugin : []),
         pathToFileURL(pluginPath).href,
       ],
-      agent: {
-        ...object(current.agent),
-        [DJL_LOCAL_OPENCODE_AGENT]: {
-          description: "DJL local model",
-          mode: "primary",
-          hidden: true,
-          prompt: localPrompt,
-        },
-      },
     }),
   };
 }

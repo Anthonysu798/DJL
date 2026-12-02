@@ -97,6 +97,26 @@ describe("formatProviderModelOptionName", () => {
 });
 
 describe("mergeDynamicModelOptions", () => {
+  it("does not mark Local models chat only, since Local chat never uses tools", () => {
+    const [option] = mergeDynamicModelOptions({
+      provider: "localChat",
+      staticOptions: [],
+      dynamicModels: [
+        {
+          slug: "ollama/qwen3:0.6b",
+          name: "qwen3:0.6b",
+          processingLocality: "local",
+          supportsToolCalls: false,
+        },
+      ],
+    });
+    expect(option).toEqual({
+      slug: "ollama/qwen3:0.6b",
+      name: "qwen3:0.6b",
+      processingLocality: "local",
+    });
+  });
+
   it("names the chat's current model the way the runtime does", () => {
     // The composer adds the chat's current model as a static option named from its slug
     // ("Claude Sonnet 5 5"); that placeholder must not hide the runtime's own name, or the

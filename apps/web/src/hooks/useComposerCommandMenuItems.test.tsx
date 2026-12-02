@@ -8,10 +8,10 @@ import { groupCommandItems } from "../components/chat/ComposerCommandMenu";
 function discover(
   query: string,
   kind: "mention" | "skill" | "slash-command" = "mention",
+  providers: ProviderKind[] = ["codex", "claudeAgent", "cursor", "grok"],
   extra: Partial<Parameters<typeof useComposerCommandMenuItems>[0]> = {},
 ) {
   const captured: { items: ReturnType<typeof useComposerCommandMenuItems> } = { items: [] };
-  const providers: ProviderKind[] = ["codex", "claudeAgent", "cursor", "grok"];
   function Probe() {
     captured.items = useComposerCommandMenuItems({
       composerTrigger: { kind, query, rangeStart: 0, rangeEnd: query.length + 1 },
@@ -54,6 +54,15 @@ function discover(
 }
 
 describe("Agent mode mention picker", () => {
+  it("never offers Local chat as an @-mention", () => {
+    const offered = (query: string) =>
+      discover(query, "mention", ["codex", "localChat"]).flatMap((item) =>
+        item.type === "handoff-model" ? [item.provider] : [],
+      );
+    expect(offered("")).toEqual(["codex"]);
+    expect(offered("localChat")).toEqual([]);
+  });
+
   it("offers all providers while the current provider is Codex", () => {
     expect(
       discover("").flatMap((item) => (item.type === "handoff-model" ? [item.provider] : [])),
@@ -121,7 +130,9 @@ describe("provider /goal in the slash menu", () => {
     argumentHint: "[<objective>|clear|pause|resume]",
   };
   it("shows the CLI's own description and argument hint", () => {
-    expect(discover("goal", "slash-command", { providerNativeCommands: [goal] })).toContainEqual(
+    expect(
+      discover("goal", "slash-command", undefined, { providerNativeCommands: [goal] }),
+    ).toContainEqual(
       expect.objectContaining({
         type: "provider-native-command",
         command: "goal",
@@ -132,9 +143,10 @@ describe("provider /goal in the slash menu", () => {
   });
   it("is hidden in a sidechat", () => {
     expect(
-      discover("goal", "slash-command", { providerNativeCommands: [goal], isSidechat: true }).some(
-        (item) => item.type === "provider-native-command",
-      ),
+      discover("goal", "slash-command", undefined, {
+        providerNativeCommands: [goal],
+        isSidechat: true,
+      }).some((item) => item.type === "provider-native-command"),
     ).toBe(false);
   });
 });

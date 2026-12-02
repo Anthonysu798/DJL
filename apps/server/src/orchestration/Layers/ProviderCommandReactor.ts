@@ -96,7 +96,11 @@ import {
   type BranchNameGenerationInput,
   type ThreadTitleGenerationInput,
 } from "../../git/Services/TextGeneration.ts";
-import { resolveTextGenerationInputForSelection } from "../../git/textGenerationSelection.ts";
+import {
+  isLocalModelSelection,
+  resolveChatTextGenerationInput,
+  resolveTextGenerationInputForSelection,
+} from "../../git/textGenerationSelection.ts";
 import { ProviderService } from "../../provider/Services/ProviderService.ts";
 import { ServerSettingsService } from "../../serverSettings.ts";
 import type { WorkPreparationJobRecord } from "../../persistence/Services/WorkPreparationRepository.ts";
@@ -549,6 +553,9 @@ const make = Effect.gen(function* () {
       input.modelSelection ??
       thread?.modelSelection ??
       threadSessionModelSelections.get(input.threadId);
+    // A chat on a local model gets no generated title or branch name, so its text never leaves
+    // this computer, whichever provider it ran under.
+    if (isLocalModelSelection(modelSelection)) return null;
     const providerOptions = input.providerOptions ?? threadProviderOptions.get(input.threadId);
     const threadTextGenerationInput = resolveTextGenerationInputForSelection(
       modelSelection,
@@ -559,9 +566,11 @@ const make = Effect.gen(function* () {
       return threadTextGenerationInput;
     }
 
-    // Non-generating chat providers still get AI titles via the configured git-writing model.
+    // Non-generating chat providers still get AI titles via the configured git-writing model,
+    // except Local chat, whose text stays on this computer.
     const settings = yield* serverSettings.getSettings;
-    return resolveTextGenerationInputForSelection(
+    return resolveChatTextGenerationInput(
+      modelSelection,
       settings.textGenerationModelSelection,
       providerOptions,
     );
@@ -1063,9 +1072,10 @@ const make = Effect.gen(function* () {
       const restartedSession = yield* startProviderSession(
         resumeCursor !== undefined ? { resumeCursor } : undefined,
       );
+      // Droid and Local chat start empty, so a restart replays the conversation so far.
       if (
         shouldRegisterContextBootstrap &&
-        currentProvider === "droid" &&
+        (currentProvider === "droid" || currentProvider === "localChat") &&
         !providerChanged &&
         resumeCursor === undefined
       ) {
@@ -1337,7 +1347,11 @@ const make = Effect.gen(function* () {
       });
     }
     const shouldBootstrapPriorTranscriptContext =
-      (((selectedProvider === "kilo" || selectedProvider === "opencode") &&
+      // Local chat keeps its history in the session, which ends after a failed turn or an
+      // interrupt; like OpenCode and Kilo, a new session is handed the earlier transcript.
+      (((selectedProvider === "kilo" ||
+        selectedProvider === "opencode" ||
+        selectedProvider === "localChat") &&
         activeSessionBeforeEnsure === undefined) ||
         hasPendingPriorTranscriptBootstrap) &&
       !shouldBootstrapHandoff &&

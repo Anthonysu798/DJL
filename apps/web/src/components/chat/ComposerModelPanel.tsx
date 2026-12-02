@@ -284,7 +284,7 @@ export function ComposerModelPanel(props: ComposerModelPanelProps) {
 
   const tabStatus = tab !== "favorites" && !deferredQuery ? availability(tab) : null;
   const showLocalSetup =
-    tab === "opencode" &&
+    tab === "localChat" &&
     !deferredQuery &&
     isElectron &&
     (readLocalModelsBrowserCache()?.data.installedModels.length ?? 0) === 0;

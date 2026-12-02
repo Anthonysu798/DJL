@@ -21,6 +21,7 @@ import {
 } from "@djl/contracts";
 import {
   backendKeyLabel,
+  LOCAL_MODEL_MOVED_MESSAGE,
   modelBackendKey,
   modelBackendLabel,
   parseModelBackend,
@@ -47,11 +48,11 @@ const NativeResumeCursor = Schema.Struct({
   approvalPolicy: Schema.optional(ProviderApprovalPolicy),
   sandboxMode: Schema.optional(ProviderSandboxMode),
   providerOptions: Schema.optional(ProviderStartOptions),
-  /** Coding plan / Ollama backend the native session was started on (absent = default). */
+  /** Coding plan backend the native session was started on (absent = default; `ollama` is old). */
   modelBackend: Schema.optional(Schema.String),
 });
 
-// Only Claude Code and Codex route plan or local models through a model-slug prefix.
+// Only Claude Code and Codex route plan models through a model-slug prefix.
 const backendOf = (provider: NativeProvider, model: string | undefined) =>
   provider === "claudeAgent" || provider === "codex" ? parseModelBackend(model) : undefined;
 
@@ -110,7 +111,7 @@ export const makeNativeAdapter = (
   provider: NativeProvider,
   factory: NativeDriverFactory,
   readProfile: () => Promise<ProviderStartOptions> = async () => ({}),
-  /** Extra picker models (connected coding plans, local Ollama) appended to the live list. */
+  /** Extra picker models (connected coding plans) appended to the live list. */
   extraModels: () => Promise<ReadonlyArray<ProviderModelDescriptor>> = async () => [],
   // Resolves the account a chat chose into its folder (server-owned; see applyChatAccount).
   applyAccount: (options: ProviderStartOptions) => Promise<ProviderStartOptions> = async (
@@ -332,8 +333,8 @@ export const makeNativeAdapter = (
       },
       startSession: (input) =>
         attempt("startSession", async () => {
-          // Hosted chat never reads the local workspace; local runtimes still require it.
-          if (provider !== "djlCloud") {
+          // Hosted and Local chat never read the workspace; agent runtimes still require it.
+          if (provider !== "djlCloud" && provider !== "localChat") {
             if (!input.cwd || !isAbsolute(input.cwd))
               throw new Error("Native sessions require an explicit absolute project directory");
             const directory = await stat(input.cwd).catch(() => null);
@@ -353,6 +354,7 @@ export const makeNativeAdapter = (
             input.resumeCursor === undefined
               ? undefined
               : Schema.decodeUnknownSync(NativeResumeCursor)(input.resumeCursor);
+          if (saved?.modelBackend === "ollama") throw new Error(LOCAL_MODEL_MOVED_MESSAGE);
           const startBackend = backendOf(provider, input.modelSelection?.model);
           const modelBackend = startBackend ? modelBackendKey(startBackend) : "default";
           if (saved && startBackend)
@@ -689,8 +691,8 @@ export const makeNativeAdapter = (
           try {
             return await withExtras(await nativeModels());
           } catch (error) {
-            // A signed-out harness cannot list its own models, but coding-plan and local models
-            // need no harness login, so they stay selectable.
+            // A signed-out harness cannot list its own models, but coding-plan models need no
+            // harness login, so they stay selectable.
             const extras = await extraModels().catch(() => []);
             if (extras.length) return { models: [...extras] };
             throw error;

@@ -87,6 +87,8 @@
       "createdSummary": "创建自动化:{{name}} -{{cadence}}",
       "createFailed": "无法创建自动化",
       "createFailedFallback": "DJL 无法保存自动化。",
+      "localStopCondition": "本地聊天无法使用停止条件",
+      "localStopConditionDescription": "只有写作模型才能判断“直到……”，而本地聊天的内容只留在这台电脑上。请去掉停止条件后重试。",
       "needsDetail": "自动化需要更多细节",
       "needsDetailFallback": "加上它应该做什么, 以及多久一次, 例如:“每个工作日早上9点,",
       "open": "打开",
@@ -2581,11 +2583,8 @@
       "agenticTools": "智能体工具",
       "assistedTools": "辅助工具",
       "chatOnly": "仅聊天",
+      "checkAgain": "重新检查",
       "checking": "正在检查本地模型运行时…",
-      "codingTools": {
-        "tooShort": "最多只能容纳 {{window}} 个 token，不足以运行 Claude Code 和 Codex",
-        "works": "可用于 Claude Code 和 Codex"
-      },
       "connectedOn": "已安全连接到 {{endpoint}}",
       "contextLoaded": "已加载上下文：{{loaded}}K / 模型上限：{{maximum}}K",
       "contextTooSmallForTools": "当前 {{loaded}}K 上下文仅支持聊天。请至少以 {{required}}K 重新加载模型以使用工具。",
@@ -2607,11 +2606,20 @@
       "installHint": "使用 Ollama 标签、LM Studio 目录 ID 或完整 Hugging Face 模型网址。",
       "installingOllama": "正在安装 Ollama…",
       "installingOllamaProgress": "正在安装 Ollama {{progress}}%",
-      "installingRuntime": "正在安装 {{runtime}}…",
-      "installingRuntimeProgress": "正在安装 {{runtime}} {{progress}}%",
       "installModel": "安装模型",
       "installOllama": "安装并启动 Ollama",
-      "installRuntime": "安装并启动 {{runtime}}",
+      "installRuntimeLink": "安装 {{runtime}}",
+      "legacy": {
+        "confirm": "要移除 DJL 旧版自带的 Ollama 及其下载的模型吗？这将释放 {{size}}。你自己安装的 Ollama 及其模型不受影响。",
+        "description": "旧版 DJL 会安装自带的 Ollama，并把模型下载到其中。它们占用 {{size}}。你自己安装的 Ollama 看不到这些模型，DJL 也不再使用它们。",
+        "remove": "移除",
+        "removeAriaLabel": "移除 DJL 旧版自带的 Ollama",
+        "removed": "已移除 DJL 旧版自带的 Ollama",
+        "removing": "正在移除…",
+        "running": "它仍在后台运行。移除时会先停止它。",
+        "sectionTitle": "旧版本遗留",
+        "title": "DJL 旧版自带的 Ollama"
+      },
       "list": {
         "install": "安装",
         "meta": "下载 {{size}} · 需要 {{memory}} 内存",
@@ -2650,7 +2658,6 @@
       "removeConfirmation": "要从 Ollama 中删除 {{model}} 吗？",
       "removing": "正在删除…",
       "rerunCapabilityCheck": "检查工具",
-      "retryInstall": "重试安装",
       "runtimeAriaLabel": "本地模型运行时",
       "runtimeDetails": {
         "error": "{{runtime}} 需要处理。请查看下方详情。",
@@ -2687,7 +2694,7 @@
         "freeMemory": "当前可用内存不足。请关闭一些应用，然后回到此页面。",
         "install": "安装 {{model}}",
         "installedLabel": "已安装",
-        "installsOllama": "DJL 还会安装 Ollama，这是一款在你的电脑上运行模型的免费应用。无需密码。",
+        "needsOllama": "请先安装 Ollama（一款在你的电脑上运行模型的免费应用），然后重新检查。DJL 会通过它下载模型。",
         "ollamaAttention": "运行本地模型的应用 Ollama 需要处理。请打开下方的“高级”进行修复。",
         "privacy": "无需联网即可使用，你输入的内容不会离开这台电脑。",
         "progressLabel": "正在安装 {{model}}",
@@ -2729,17 +2736,10 @@
         "downloadStarted": "模型下载已开始",
         "openLinkFailed": "无法打开链接",
         "removed": "本地模型已移除",
-        "runtimeReady": "{{runtime}} 已安装并运行",
         "runtimeRejected": "本地运行时拒绝了请求。"
       },
       "tokensPerSecond": "约 {{count}} 词元/秒",
-      "updateRuntime": "更新",
-      "useWith": {
-        "description": "已下载的 Ollama 模型会出现在你开启的各个工具的模型选择器中，并在这台电脑上运行。",
-        "saveFailed": "无法保存此设置，请重试。",
-        "title": "在以下工具中使用本地模型",
-        "toggle": "在 {{harness}} 中使用本地模型"
-      }
+      "updateRuntime": "更新"
     },
     "localModelsStatusUnavailableDetail": "本地运行时未提供诊断详情。",
     "navigation": {

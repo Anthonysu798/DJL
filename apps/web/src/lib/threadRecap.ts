@@ -3,7 +3,7 @@
 // Layer: Client utility
 // Exports: recap source derivation plus per-thread localStorage cache helpers.
 
-import type { ThreadId } from "@djl/contracts";
+import type { ProviderKind, ThreadId } from "@djl/contracts";
 import type { Thread, ChatMessage } from "~/types";
 import { isPlainObject, sanitizeStringKeyedRecord } from "~/persistedRecord";
 import { isProviderProtocolOnlyText } from "@djl/shared/chatThreads";
@@ -86,12 +86,15 @@ export function shouldScheduleThreadRecapGeneration(input: {
   readonly hasStreamingAssistant: boolean;
   readonly inFlightSourceSignature?: string | null | undefined;
   readonly latestTurnSettled: boolean;
+  /** The chat's provider. A Local chat gets no recap: its text never goes to a writing model. */
+  readonly provider?: ProviderKind | undefined;
   readonly sourceHasNewMaterial: boolean;
   readonly sourceSignature: string | null | undefined;
   readonly threadId: ThreadId | null | undefined;
 }): boolean {
   if (
     !input.enabled ||
+    input.provider === "localChat" ||
     !input.threadId ||
     !input.cwd ||
     !input.sourceHasNewMaterial ||

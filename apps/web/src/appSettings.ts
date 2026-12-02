@@ -146,6 +146,7 @@ const BUILT_IN_MODEL_SLUGS_BY_PROVIDER: Record<ProviderKind, ReadonlySet<string>
   pi: new Set(getModelOptions("pi").map((option) => option.slug)),
   muse: new Set(getModelOptions("muse").map((option) => option.slug)),
   djlCloud: new Set(getModelOptions("djlCloud").map((option) => option.slug)),
+  localChat: new Set<string>(),
   group: new Set<string>(),
 };
 
@@ -319,9 +320,10 @@ export interface AppModelOption extends ProviderModelOption {
 const DEFAULT_APP_SETTINGS = AppSettingsSchema.makeUnsafe({});
 let serverSettingsMigrationInFlight = false;
 
-// Group threads have no models of their own, so they have no custom-model settings.
+// Group threads have no models of their own, and Local chat lists the models of the user's running
+// runtime, so neither has custom-model settings.
 const PROVIDER_CUSTOM_MODEL_CONFIG: Record<
-  Exclude<ProviderKind, "group">,
+  Exclude<ProviderKind, "group" | "localChat">,
   ProviderCustomModelConfig
 > = {
   codex: {
@@ -537,7 +539,7 @@ export function resolveTerminalFontFamilyStack(value: string | null | undefined)
 }
 
 function normalizeProviderBinaryPathOverride(
-  provider: Exclude<ProviderKind, "djlCloud" | "group">,
+  provider: Exclude<ProviderKind, "djlCloud" | "localChat" | "group">,
   value: string | null | undefined,
 ): string {
   const trimmed = value?.trim() ?? "";
@@ -1025,7 +1027,7 @@ export function getCustomModelsForProvider(
   settings: Pick<AppSettings, CustomModelSettingsKey>,
   provider: ProviderKind,
 ): readonly string[] {
-  if (provider === "group") return [];
+  if (provider === "group" || provider === "localChat") return [];
   return settings[PROVIDER_CUSTOM_MODEL_CONFIG[provider].settingsKey];
 }
 
@@ -1033,7 +1035,7 @@ export function getDefaultCustomModelsForProvider(
   defaults: Pick<AppSettings, CustomModelSettingsKey>,
   provider: ProviderKind,
 ): readonly string[] {
-  if (provider === "group") return [];
+  if (provider === "group" || provider === "localChat") return [];
   return defaults[PROVIDER_CUSTOM_MODEL_CONFIG[provider].defaultSettingsKey];
 }
 
@@ -1041,7 +1043,7 @@ export function patchCustomModels(
   provider: ProviderKind,
   models: string[],
 ): Partial<Pick<AppSettings, CustomModelSettingsKey>> {
-  if (provider === "group") return {};
+  if (provider === "group" || provider === "localChat") return {};
   return {
     [PROVIDER_CUSTOM_MODEL_CONFIG[provider].settingsKey]: models,
   };
@@ -1069,6 +1071,7 @@ export function getCustomModelsByProvider(
     pi: getCustomModelsForProvider(settings, "pi"),
     muse: getCustomModelsForProvider(settings, "muse"),
     djlCloud: getCustomModelsForProvider(settings, "djlCloud"),
+    localChat: [],
     group: [],
   };
 }
@@ -1224,6 +1227,7 @@ export function getCustomModelOptionsByProvider(
     pi: getAppModelOptions("pi", customModelsByProvider.pi),
     muse: getAppModelOptions("muse", customModelsByProvider.muse),
     djlCloud: getAppModelOptions("djlCloud", customModelsByProvider.djlCloud),
+    localChat: [],
     group: [],
   };
 }
@@ -1387,6 +1391,7 @@ export function getCustomBinaryPathForProvider(
     case "muse":
       return normalizeProviderBinaryPathOverride(provider, settings.museBinaryPath);
     case "djlCloud":
+    case "localChat":
     case "group":
       return "";
   }

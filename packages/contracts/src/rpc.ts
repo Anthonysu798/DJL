@@ -688,12 +688,6 @@ export const WsLocalModelsRefreshRpc = Rpc.make(WS_METHODS.localModelsRefresh, {
   error: WsRpcError,
 });
 
-export const WsLocalModelsInstallRuntimeRpc = Rpc.make(WS_METHODS.localModelsInstallRuntime, {
-  payload: LocalModelRuntimeInput,
-  success: LocalModelsSnapshot,
-  error: WsRpcError,
-});
-
 export const WsLocalModelsStartRuntimeRpc = Rpc.make(WS_METHODS.localModelsStartRuntime, {
   payload: LocalModelRuntimeInput,
   success: LocalModelsSnapshot,
@@ -735,6 +729,15 @@ export const WsLocalModelsRemoveModelRpc = Rpc.make(WS_METHODS.localModelsRemove
   success: LocalModelsSnapshot,
   error: WsRpcError,
 });
+
+export const WsLocalModelsRemoveLegacyRuntimeRpc = Rpc.make(
+  WS_METHODS.localModelsRemoveLegacyRuntime,
+  {
+    payload: Schema.Struct({}),
+    success: LocalModelsSnapshot,
+    error: WsRpcError,
+  },
+);
 
 export const WsLocalModelsRerunCapabilityCheckRpc = Rpc.make(
   WS_METHODS.localModelsRerunCapabilityCheck,
@@ -2187,7 +2190,6 @@ const WsPluginSourcesRpcGroup = RpcGroup.make(
 const WsModelAccessRpcGroup = RpcGroup.make(
   WsLocalModelsGetSnapshotRpc,
   WsLocalModelsRefreshRpc,
-  WsLocalModelsInstallRuntimeRpc,
   WsLocalModelsStartRuntimeRpc,
   WsLocalModelsInstallModelRpc,
   WsLocalModelsCancelInstallRpc,
@@ -2196,6 +2198,7 @@ const WsModelAccessRpcGroup = RpcGroup.make(
   WsLocalModelsCancelSetupRpc,
   WsLocalModelsRerunCapabilityCheckRpc,
   WsLocalModelsRemoveModelRpc,
+  WsLocalModelsRemoveLegacyRuntimeRpc,
   WsCodingPlansListRpc,
   WsCodingPlansConnectRpc,
   WsCodingPlansDisconnectRpc,

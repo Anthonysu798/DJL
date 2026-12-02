@@ -3726,7 +3726,10 @@ export default function Sidebar() {
         ? resolveProviderSwitchTargets({
             currentProvider: thread.modelSelection.provider,
             providerOrder: appSettings.providerOrder,
-            hiddenProviders: appSettings.hiddenProviders,
+            // Work runs tools and Local chat has none, so a Work task never switches to Local.
+            hiddenProviders: studioProjectIdSet.has(thread.projectId)
+              ? [...appSettings.hiddenProviders, "localChat"]
+              : appSettings.hiddenProviders,
             statuses: providerStatuses,
           })
         : [];
@@ -3916,6 +3919,7 @@ export default function Sidebar() {
       projectCwdById,
       resolveThreadStatusForSidebar,
       sidebarThreadSummaryById,
+      studioProjectIdSet,
       t,
       toggleThreadPinned,
     ],
