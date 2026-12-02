@@ -66,7 +66,9 @@ export const COMPOSER_MUTED_ACCENT_TEXT_CLASS_NAME = "text-muted-foreground/45";
 
 export const COMPOSER_MAX_WIDTH_CLASS_NAME = "max-w-[46rem]";
 /** Main chat column background — matches the theme Background setting exactly. */
-export const CHAT_BACKGROUND_CLASS_NAME = "bg-[var(--color-background-surface)]";
+/** Main chat column background — the theme Background setting, or clear when the whole
+ *  window is translucent (see `.app-content-surface` in index.css). */
+export const CHAT_BACKGROUND_CLASS_NAME = "app-content-surface";
 
 /** Turns the main content column into a distinct, opaque card that floats over the
  *  (optionally translucent) sidebar instead of sharing one continuous surface with it.

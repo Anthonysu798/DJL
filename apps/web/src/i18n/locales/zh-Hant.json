@@ -2242,14 +2242,18 @@
         "aria": {
           "accentColor": "{{variant}}的強調色",
           "backgroundColor": "{{variant}}的背景色",
+          "blur": "{{variant}}的背景模糊",
+          "blurAuto": "{{variant}}的背景模糊設為自動",
           "codeFont": "{{variant}}的程式碼字型",
           "codeTheme": "{{variant}}的程式碼主題",
           "contrast": "{{variant}}的對比度",
           "foregroundColor": "{{variant}}的前景色",
           "hexValue": "{{label}}的十六進位值",
+          "opacity": "{{variant}}的視窗不透明度",
           "resetColor": "重設{{label}}",
-          "translucentSidebar": "{{variant}}的半透明側邊欄",
-          "uiFont": "{{variant}}的介面字型"
+          "sidebarOnly": "{{variant}}僅側邊欄半透明",
+          "uiFont": "{{variant}}的介面字型",
+          "window": "{{variant}}的視窗"
         },
         "dialog": {
           "description": "貼上 {{prefix}} 分享字串。內含的主題變體必須與目前主題相符，且所選程式碼主題必須可用。",
@@ -2266,11 +2270,17 @@
         "rows": {
           "accent": "強調色",
           "background": "背景色",
+          "blur": "模糊",
+          "blurAuto": "自動",
           "codeFont": "程式碼字型",
           "contrast": "對比度",
           "foreground": "前景色",
-          "translucentSidebar": "半透明側邊欄",
-          "uiFont": "介面字型"
+          "opacity": "不透明度",
+          "sidebarOnly": "僅側邊欄",
+          "solid": "純色",
+          "translucent": "半透明",
+          "uiFont": "介面字型",
+          "window": "視窗"
         },
         "status": {
           "active": "這是目前啟用的主題。",

@@ -2242,14 +2242,18 @@
         "aria": {
           "accentColor": "{{variant}} 강조색",
           "backgroundColor": "{{variant}} 배경색",
+          "blur": "{{variant}} 배경 흐림",
+          "blurAuto": "{{variant}} 배경 흐림 자동",
           "codeFont": "{{variant}} 코드 글꼴",
           "codeTheme": "{{variant}} 코드 테마",
           "contrast": "{{variant}} 대비",
           "foregroundColor": "{{variant}} 전경색",
           "hexValue": "{{label}} 16진수 값",
+          "opacity": "{{variant}} 창 불투명도",
           "resetColor": "{{label}} 재설정",
-          "translucentSidebar": "{{variant}} 반투명 사이드바",
-          "uiFont": "{{variant}} UI 글꼴"
+          "sidebarOnly": "{{variant}} 반투명 사이드바만",
+          "uiFont": "{{variant}} UI 글꼴",
+          "window": "{{variant}} 창"
         },
         "dialog": {
           "description": "{{prefix}} 공유 문자열을 붙여 넣으세요. 포함된 변형이 이 테마와 일치하고 선택한 코드 테마를 사용할 수 있어야 합니다.",
@@ -2266,11 +2270,17 @@
         "rows": {
           "accent": "강조색",
           "background": "배경",
+          "blur": "흐림",
+          "blurAuto": "자동",
           "codeFont": "코드 글꼴",
           "contrast": "대비",
           "foreground": "전경",
-          "translucentSidebar": "반투명 사이드바",
-          "uiFont": "UI 글꼴"
+          "opacity": "불투명도",
+          "sidebarOnly": "사이드바만",
+          "solid": "불투명",
+          "translucent": "반투명",
+          "uiFont": "UI 글꼴",
+          "window": "창"
         },
         "status": {
           "active": "현재 활성 테마입니다.",

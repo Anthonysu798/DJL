@@ -307,6 +307,12 @@
     background-position: right bottom;
   }
 
+  /* Route content surfaces (chat column, workspace, plugins, dock). Clear when the whole
+     window is glass, so the body's one coat shows through (see theme.logic). */
+  .app-content-surface {
+    background: var(--app-content-surface, var(--color-background-surface));
+  }
+
   /* Settings uses a route-level surface so the frosted window material is not
      hidden by nested scroll containers. */
   .app-settings-surface {
@@ -3404,6 +3410,26 @@ diffs-container {
 }
 .djl-desktop-shell [data-slot="sidebar-gap"]::before {
   display: none;
+}
+/* Whole-window glass: the body paints the one coat at the chosen opacity (unlayered, so it
+   beats index.html's transparent body), and the chrome (top bar, rail) and the sidebar go
+   clear; the hairlines keep the panels apart. */
+:root[data-window-translucency="window"] body {
+  background: var(--app-window-background);
+}
+:root[data-window-translucency="window"] .djl-desktop-shell {
+  --djl-chrome: transparent;
+  --djl-navigation: transparent;
+}
+/* Sidebar-only glass: the sidebar paints the glass fill itself, so the shell behind it goes
+   clear while the top bar and rail keep their solid chrome. */
+:root[data-window-translucency="sidebar"] .djl-desktop-shell {
+  --djl-navigation: var(--app-sidebar-surface);
+  background: transparent;
+}
+/* The new-chat tray would sit on the coat as a solid slab; keep it a faint tint instead. */
+:root[data-window-translucency="window"] .chat-composer-shell[data-composer-tray] {
+  --composer-tray-tone: color-mix(in srgb, var(--foreground) 4%, transparent);
 }
 .djl-desktop-topbar {
   position: fixed;

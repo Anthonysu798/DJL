@@ -2242,14 +2242,18 @@
         "aria": {
           "accentColor": "{{variant}} accent color",
           "backgroundColor": "{{variant}} background color",
+          "blur": "{{variant}} background blur",
+          "blurAuto": "{{variant}} automatic background blur",
           "codeFont": "{{variant}} code font",
           "codeTheme": "{{variant}} code theme",
           "contrast": "{{variant}} contrast",
           "foregroundColor": "{{variant}} foreground color",
           "hexValue": "{{label}} hex value",
+          "opacity": "{{variant}} window opacity",
           "resetColor": "Reset {{label}}",
-          "translucentSidebar": "{{variant}} translucent sidebar",
-          "uiFont": "{{variant}} UI font"
+          "sidebarOnly": "{{variant}} translucent sidebar only",
+          "uiFont": "{{variant}} UI font",
+          "window": "{{variant}} window"
         },
         "dialog": {
           "description": "Paste a {{prefix}} share string. The embedded variant must match this theme, and the selected code theme must be available for it.",
@@ -2266,11 +2270,17 @@
         "rows": {
           "accent": "Accent",
           "background": "Background",
+          "blur": "Blur",
+          "blurAuto": "Auto",
           "codeFont": "Code font",
           "contrast": "Contrast",
           "foreground": "Foreground",
-          "translucentSidebar": "Translucent sidebar",
-          "uiFont": "UI font"
+          "opacity": "Opacity",
+          "sidebarOnly": "Sidebar only",
+          "solid": "Solid",
+          "translucent": "Translucent",
+          "uiFont": "UI font",
+          "window": "Window"
         },
         "status": {
           "active": "This is the active theme right now.",

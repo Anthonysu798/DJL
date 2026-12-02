@@ -2242,14 +2242,18 @@
         "aria": {
           "accentColor": "{{variant}}的强调色",
           "backgroundColor": "{{variant}}的背景色",
+          "blur": "{{variant}}的背景模糊",
+          "blurAuto": "{{variant}}的背景模糊设为自动",
           "codeFont": "{{variant}}的代码字体",
           "codeTheme": "{{variant}}的代码主题",
           "contrast": "{{variant}}的对比度",
           "foregroundColor": "{{variant}}的前景色",
           "hexValue": "{{label}}的十六进制值",
+          "opacity": "{{variant}}的窗口不透明度",
           "resetColor": "重置{{label}}",
-          "translucentSidebar": "{{variant}}的半透明侧边栏",
-          "uiFont": "{{variant}}的界面字体"
+          "sidebarOnly": "{{variant}}仅侧边栏半透明",
+          "uiFont": "{{variant}}的界面字体",
+          "window": "{{variant}}的窗口"
         },
         "dialog": {
           "description": "粘贴 {{prefix}} 分享字符串。内含的主题变体必须与当前主题匹配，且所选代码主题必须可用。",
@@ -2266,11 +2270,17 @@
         "rows": {
           "accent": "强调色",
           "background": "背景色",
+          "blur": "模糊",
+          "blurAuto": "自动",
           "codeFont": "代码字体",
           "contrast": "对比度",
           "foreground": "前景色",
-          "translucentSidebar": "半透明侧边栏",
-          "uiFont": "界面字体"
+          "opacity": "不透明度",
+          "sidebarOnly": "仅侧边栏",
+          "solid": "纯色",
+          "translucent": "半透明",
+          "uiFont": "界面字体",
+          "window": "窗口"
         },
         "status": {
           "active": "这是当前启用的主题。",
