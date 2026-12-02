@@ -34,6 +34,9 @@ import { ServerSettingsService } from "./serverSettings";
 import { makeServerReadiness } from "./server/readiness";
 import { websocketRpcRouteLayer } from "./wsRpc";
 
+// This module imports nearly the whole server, so its body runs once the bundle has loaded.
+const modulesLoadedMs = Math.round(process.uptime() * 1000);
+
 export interface ServerShape {
   readonly start: Effect.Effect<
     http.Server,
@@ -139,6 +142,7 @@ export const createEffectServer = Effect.fn(function* () {
   );
   yield* Effect.addFinalizer(() => clearPersistedServerRuntimeState(config.serverRuntimeStatePath));
   yield* readiness.markHttpListening;
+  const listeningMs = Math.round(process.uptime() * 1000);
 
   // Heal turns orphaned by the previous process exit (their in-memory runtimes
   // died, so they can never complete on their own) before recovered preparation
@@ -157,6 +161,12 @@ export const createEffectServer = Effect.fn(function* () {
   yield* readiness.markOrchestrationSubscriptionsReady;
   yield* readiness.markTerminalSubscriptionsReady;
   yield* runtimeStartup.markCommandReady;
+  // Milliseconds since this process started, for diagnosing slow launches.
+  yield* Effect.logInfo("server startup complete", {
+    modulesLoadedMs,
+    listeningMs,
+    readyMs: Math.round(process.uptime() * 1000),
+  });
 
   yield* lifecycleEvents.publish({
     type: "welcome",

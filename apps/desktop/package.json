@@ -13,6 +13,7 @@
     "test": "vitest run --passWithNoTests",
     "test:computer-stop-lifecycle": "node scripts/test-computer-stop-lifecycle.mjs",
     "smoke-test": "node scripts/smoke-test.mjs",
+    "measure:startup": "node scripts/measure-startup.mjs",
     "test:multipost-lifecycle": "node scripts/test-multipost-lifecycle.mjs"
   },
   "dependencies": {

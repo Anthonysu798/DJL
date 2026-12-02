@@ -11,8 +11,6 @@ import {
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
-gsap.registerPlugin(ScrollTrigger);
-
 export type FadeContentEffect = "fade" | "focus" | "develop" | "dissolve" | "mist" | "pixel";
 export type FadeContentStaggerFrom = "start" | "end" | "center" | "edges" | "random";
 
@@ -373,6 +371,10 @@ const FadeContent = ({
         tl.play();
         return;
       }
+
+      // A registered ScrollTrigger requests an animation frame on every frame for as long as
+      // the page lives, so register it only once a scroll-triggered instance exists.
+      gsap.registerPlugin(ScrollTrigger);
 
       const measure = () => {
         const view = scroller

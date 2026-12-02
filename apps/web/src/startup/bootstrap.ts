@@ -2,6 +2,7 @@ import reviewStatus from "../../../../packages/shared/src/localeReviewStatus.jso
 import { StartupStorage, startupSurfaceForPath } from "./storage";
 import { StartupSession, setStartupSession } from "./session";
 import { mountStartupShell } from "./shell";
+import { markStartup } from "./timeline";
 
 function normalizeLocale(value: string): string {
   try {
@@ -81,7 +82,7 @@ export function startLocalInterface(): StartupSession | null {
       }),
     );
   mount();
-  performance.mark("djl.startup.splash-ready");
+  markStartup("splash-ready");
   requestAnimationFrame(() => requestAnimationFrame(() => window.desktopBridge?.notifyReady?.()));
   return session;
 }

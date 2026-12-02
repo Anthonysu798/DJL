@@ -214,6 +214,19 @@ describe("WsTransport", () => {
     }
   });
 
+  it("retries a refused connection quickly while the local backend is still starting", async () => {
+    const transport = new WsTransport();
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      sockets[0]!.failOpen();
+      await vi.waitFor(() => expect(sockets).toHaveLength(2), { timeout: 300, interval: 10 });
+      sockets[1]!.failOpen();
+      await vi.waitFor(() => expect(sockets).toHaveLength(3), { timeout: 300, interval: 10 });
+    } finally {
+      await transport.dispose();
+    }
+  });
+
   it("does not replay a project create whose socket fails after it was sent", async () => {
     const transport = new WsTransport();
     const result = transport
