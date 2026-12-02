@@ -95,8 +95,9 @@ void main() {
       String asset(WidgetTester tester, String id) {
         final image = tester.widget<Image>(
           find.descendant(
-            of: find.byKey(Key('bots.mascot.$id')),
-            matching: find.byType(Image),
+            of: find.byKey(Key('bots.mascot.$id'), skipOffstage: false),
+            matching: find.byType(Image, skipOffstage: false),
+            skipOffstage: false,
           ),
         );
         return ((image.image as ResizeImage).imageProvider as AssetImage)
@@ -138,6 +139,29 @@ void main() {
         expect(tester.getRect(art).bottom, lessThan(rest.bottom));
         await tester.pump(const Duration(seconds: 1));
         expect(tester.getRect(art), rest);
+        await tester.pumpWidget(const SizedBox());
+      });
+
+      testWidgets('a hidden page shows the still picture (no decoding '
+          'behind an open chat)', (tester) async {
+        await mountList(tester, team(), reduceMotion: false, settle: false);
+        await tester.pump(const Duration(seconds: 1));
+        expect(asset(tester, 'panda'), 'assets/mascots/animated/panda.webp');
+        // A page covered by another route has its tickers turned off; the
+        // pets stop with them.
+        final card = tester.element(find.byKey(const Key('bots.mascot.panda')));
+        Navigator.of(
+          card,
+        ).push(MaterialPageRoute<void>(builder: (_) => const Scaffold()));
+        await tester.pumpAndSettle();
+        expect(
+          asset(tester, 'panda'),
+          'assets/mascots/panda.webp',
+          reason: 'covered',
+        );
+        Navigator.of(card).pop();
+        await tester.pumpAndSettle();
+        expect(asset(tester, 'panda'), 'assets/mascots/animated/panda.webp');
         await tester.pumpWidget(const SizedBox());
       });
 
