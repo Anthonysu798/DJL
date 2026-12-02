@@ -23,4 +23,6 @@ export const createCursorDriver = createNativeAcpDriver({
       model,
     ),
   modeId: (_session, turn) => (turn.interactionMode === "plan" ? "plan" : "agent"),
+  // cursor-agent advertises `/goal` and runs it from prompt text (verified 2026.11.22).
+  commands: true,
 });

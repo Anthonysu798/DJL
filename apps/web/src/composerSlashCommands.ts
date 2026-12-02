@@ -83,14 +83,19 @@ function shouldKeepBuiltInSlashCommandDespiteNativeCollision(
 export function shouldHideProviderNativeCommandFromComposerMenu(
   provider: ProviderKind,
   command: string,
-  options: { readonly availableAppCommands?: ReadonlySet<string> } = {},
+  options: {
+    readonly availableAppCommands?: ReadonlySet<string>;
+    /** A sidechat is reference-only, so it never starts the provider's long-running `/goal`. */
+    readonly isSidechat?: boolean;
+  } = {},
 ): boolean {
   const normalizedCommand = normalizeComposerSlashCommandName(command);
   const appCommandIsAvailable = options.availableAppCommands?.has(normalizedCommand) ?? true;
   return (
     normalizedCommand === "automation" ||
     (normalizedCommand === "export" && appCommandIsAvailable) ||
-    (provider === "codex" && normalizedCommand === "review")
+    (provider === "codex" && normalizedCommand === "review") ||
+    (options.isSidechat === true && normalizedCommand === "goal")
   );
 }
 

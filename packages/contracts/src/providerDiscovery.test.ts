@@ -1,9 +1,28 @@
 import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
 
-import { OpenCodeListModelProvidersResult, ProviderListModelsResult } from "./providerDiscovery";
+import {
+  OpenCodeListModelProvidersResult,
+  ProviderListModelsResult,
+  ProviderNativeCommandDescriptor,
+} from "./providerDiscovery";
 
 const decodeProviderListModelsResult = Schema.decodeUnknownSync(ProviderListModelsResult);
+
+describe("ProviderNativeCommandDescriptor", () => {
+  it("keeps the argument hint optional", () => {
+    const decode = Schema.decodeUnknownSync(ProviderNativeCommandDescriptor);
+    expect(decode({ name: "goal" })).toEqual({ name: "goal" });
+    expect(
+      decode({
+        name: "goal",
+        description: "set or view the goal",
+        argumentHint: "[<objective>|clear]",
+      }).argumentHint,
+    ).toBe("[<objective>|clear]");
+    expect(() => decode({ name: "goal", argumentHint: "" })).toThrow();
+  });
+});
 
 describe("ProviderListModelsResult", () => {
   it("preserves optional runtime model descriptions", () => {
