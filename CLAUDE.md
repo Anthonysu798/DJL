@@ -74,15 +74,16 @@ and lint/format configs, but it ships separately from the desktop app.
 
 ## Shipping a production release
 
-When the user says "ship it" (optionally "ship it minor|major|rc"):
+When the user says "ship it" (optionally "ship it patch|major|rc"):
 
 1. Write user-facing release notes to a scratch file from the commits since the last `v*` tag.
    Group as `### Added` / `### Fixed` / `### Changed`, skip internal churn, never invent changes.
    Then write the same notes in Simplified Chinese to a second file, grouped as `### 新增` /
    `### 修复` / `### 变更`, naming features the way the app's Chinese UI does
    (`apps/web/src/i18n/locales/zh-Hans.json`). The Chinese changelog on slcor.com shows these.
-2. Run `bun run ship [minor|major|rc] --notes-file <path> --notes-zh-file <path>` (default bump is
-   patch). Add `--dry-run` first to show the computed version.
+2. Run `bun run ship [patch|major|rc] --notes-file <path> --notes-zh-file <path>`. Versions count in
+   decimals: plain `ship` takes the next one (0.6 → 0.7, 0.9 → 1.0), `patch` is a hotfix (0.7 →
+   0.7.1), `major` jumps to the next whole number. Add `--dry-run` first to show the computed version.
 3. The script fails closed: clean tree, on `main`, synced with `origin/main`, `main` protected, a
    successful full Desktop CI run for that exact commit, and an unused version newer than every live
    feed. Fix the cause of a refusal; never bypass it.

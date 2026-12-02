@@ -14,6 +14,7 @@ import { DisclosureChevron } from "~/components/ui/DisclosureChevron";
 import { cn } from "~/lib/utils";
 
 import { formatReleaseDate, type WhatsNewEntry } from "./logic";
+import { formatReleaseVersion } from "~/lib/releaseVersion";
 
 export interface ChangelogAccordionProps {
   readonly entries: readonly WhatsNewEntry[];
@@ -88,7 +89,7 @@ function ChangelogAccordionRow({
               {formatReleaseDate(entry.publishedAt, locale)}
             </span>
             <span className="text-sm font-semibold text-foreground">
-              {t("history.version", { version: entry.version })}
+              {t("history.version", { version: formatReleaseVersion(entry.version) })}
             </span>
             {entry.prerelease ? (
               <span className="text-xs text-muted-foreground/70">{t("history.prerelease")}</span>

@@ -388,6 +388,7 @@ import {
   createOrRecoverProjectFromPath,
   PROJECT_CREATE_EXISTING_SYNC_ERROR,
 } from "../lib/projectCreation";
+import { formatReleaseVersion } from "~/lib/releaseVersion";
 
 const EMPTY_KEYBINDINGS: ResolvedKeybindingsConfig = [];
 const THREAD_PREVIEW_LIMIT = 5;
@@ -6306,7 +6307,9 @@ export default function Sidebar() {
         description: recommendManualDownload
           ? t("sidebar.update.manualAfterFailures", {
               count: input.state?.installFailureCount ?? 0,
-              version: input.state?.availableVersion ?? t("sidebar.update.theUpdate"),
+              version: input.state?.availableVersion
+                ? formatReleaseVersion(input.state.availableVersion)
+                : t("sidebar.update.theUpdate"),
             })
           : input.description,
         ...fallbackProps,
@@ -6475,7 +6478,9 @@ export default function Sidebar() {
               type: "info",
               title: t("sidebar.update.preparing"),
               description: t("sidebar.update.preparingVersion", {
-                version: nextState.availableVersion ?? t("sidebar.update.available"),
+                version: nextState.availableVersion
+                  ? formatReleaseVersion(nextState.availableVersion)
+                  : t("sidebar.update.available"),
               }),
             });
             return;
@@ -6495,7 +6500,7 @@ export default function Sidebar() {
               type: "info",
               title: t("sidebar.update.current"),
               description: t("sidebar.update.currentDescription", {
-                version: nextState.currentVersion,
+                version: formatReleaseVersion(nextState.currentVersion),
               }),
             });
             return;

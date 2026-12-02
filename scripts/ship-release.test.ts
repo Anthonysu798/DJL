@@ -23,6 +23,10 @@ describe("composeReleaseNotes", () => {
     );
   });
 
+  it("titles a release without a hotfix number by its short version", () => {
+    assert.strictEqual(composeReleaseNotes("1.2.0", ENGLISH, CHINESE).split("\n")[0], "DJL v1.2");
+  });
+
   it("refuses empty notes in either language", () => {
     assert.match(
       refusal(() => composeReleaseNotes("1.2.3", " \n", CHINESE)),

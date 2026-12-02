@@ -156,7 +156,7 @@ describe("desktop update button state", () => {
     expect(isDesktopUpdateButtonDisabled(state)).toBe(false);
     expect(getDesktopUpdateButtonLabel(state)).toBe("Retry");
     expect(getDesktopUpdateButtonTooltip(state)).toBe(
-      "DJL restarted, but update 1.1.0 was not installed. Click to try again.",
+      "DJL restarted, but update 1.1 was not installed. Click to try again.",
     );
   });
 
@@ -438,7 +438,7 @@ describe("getDesktopUpdateAlreadyCurrentNotice", () => {
       },
     };
     expect(getDesktopUpdateAlreadyCurrentNotice(result)).toBe(
-      "You're already on the latest version (1.0.0).",
+      "You're already on the latest version (1.0).",
     );
   });
 

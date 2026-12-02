@@ -303,3 +303,11 @@ describe("fetchChangelogReleases", () => {
     ).toEqual([]);
   });
 });
+
+describe("parseReleaseNotes — decimal versions", () => {
+  it("drops the short title echo of a release without a hotfix number", () => {
+    const parsed = parseReleaseNotes("DJL v0.6\n\n### Added\n\n- Something", "0.6.0");
+    expect(parsed.intro).toEqual([]);
+    expect(parsed.sections.map((section) => section.heading)).toEqual(["Added"]);
+  });
+});

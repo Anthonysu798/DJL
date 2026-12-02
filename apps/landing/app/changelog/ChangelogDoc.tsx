@@ -8,6 +8,7 @@ import { GITHUB_RELEASE_REPOSITORY } from "../lib/githubDesktopDownloads";
 import type { ChangelogRelease } from "../lib/githubReleases";
 import "../home/home.css";
 import "./changelog.css";
+import { formatReleaseVersion } from "../lib/releaseVersion";
 
 const RELEASES_PAGE_URL = `https://github.com/${GITHUB_RELEASE_REPOSITORY}/releases`;
 
@@ -99,7 +100,7 @@ export function ChangelogDoc({
                   className="clg-pill"
                   data-current={release.version === currentVersion || undefined}
                 >
-                  {release.version}
+                  {formatReleaseVersion(release.version)}
                 </a>
               ))}
             </nav>
@@ -118,7 +119,7 @@ export function ChangelogDoc({
             return (
               <article key={release.version} id={`v${release.version}`} className="clg-release">
                 <header className="clg-meta">
-                  <h2 className="clg-version">{release.version}</h2>
+                  <h2 className="clg-version">{formatReleaseVersion(release.version)}</h2>
                   {published ? (
                     <time className="clg-date" dateTime={release.publishedAt ?? undefined}>
                       {published}

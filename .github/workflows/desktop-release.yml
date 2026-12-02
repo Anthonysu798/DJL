@@ -227,11 +227,16 @@ jobs:
           Authenticode signed and timestamped by Anthony Su using Microsoft Artifact Signing.
           Verify `SHA256SUMS` before installing.
           FOOTER
+          # Releases count in decimals, so one without a hotfix number is titled short (DJL v0.6).
+          release_name="DJL v$RELEASE_VERSION"
+          if [[ "$RELEASE_VERSION" =~ ^([0-9]+\.[0-9]+)\.0$ ]]; then
+            release_name="DJL v${BASH_REMATCH[1]}"
+          fi
           payload="$(
             jq -n \
               --arg tag "$RELEASE_TAG" \
               --arg commit "$RELEASE_COMMIT" \
-              --arg name "DJL v$RELEASE_VERSION" \
+              --arg name "$release_name" \
               --rawfile body release-body.md \
               --argjson prerelease "$IS_PRERELEASE" \
               '{

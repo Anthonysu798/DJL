@@ -5,7 +5,8 @@
 // refuses to do is a release that would either fail preflight minutes later or, worse, publish from
 // an unverified commit. Every check below fails closed.
 //
-// Usage: bun run ship [patch|minor|major|rc] --notes-file <path> --notes-zh-file <path> [--dry-run]
+// Usage: bun run ship [minor|patch|major|rc] --notes-file <path> --notes-zh-file <path> [--dry-run]
+// With no level it takes the next decimal (0.6 -> 0.7, 0.9 -> 1.0); patch is for hotfixes.
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -15,6 +16,8 @@ import { fileURLToPath } from "node:url";
 import { validatePublicDesktopReleaseVersion } from "./lib/public-desktop-release.ts";
 import {
   assertReleaseVersionIsNewer,
+  DEFAULT_RELEASE_BUMP_LEVEL,
+  displayReleaseVersion,
   highestReleaseVersion,
   nextReleaseVersion,
   type ObservedReleaseVersion,
@@ -46,7 +49,7 @@ function tryRun(command: string, args: readonly string[]): string | null {
 }
 
 function parseOptions(argv: readonly string[]): ShipOptions {
-  let level: ReleaseBumpLevel = "patch";
+  let level: ReleaseBumpLevel = DEFAULT_RELEASE_BUMP_LEVEL;
   let notesFile: string | null = null;
   let notesZhFile: string | null = null;
   let dryRun = false;
@@ -67,7 +70,7 @@ function parseOptions(argv: readonly string[]): ShipOptions {
       level = argument as ReleaseBumpLevel;
     } else {
       throw new ShipError(
-        `Unknown argument '${argument}'. Usage: ship [patch|minor|major|rc] --notes-file <path> --notes-zh-file <path> [--dry-run]`,
+        `Unknown argument '${argument}'. Usage: ship [minor|patch|major|rc] --notes-file <path> --notes-zh-file <path> [--dry-run]`,
       );
     }
   }
@@ -199,7 +202,7 @@ export function composeReleaseNotes(version: string, english: string, chinese: s
       );
     }
   }
-  return `DJL v${version}\n\n${en}\n\n${CHINESE_NOTES_HEADING}\n\n${zh}\n`;
+  return `DJL v${displayReleaseVersion(version)}\n\n${en}\n\n${CHINESE_NOTES_HEADING}\n\n${zh}\n`;
 }
 
 function buildReleaseNotes(version: string, options: ShipOptions): string {
