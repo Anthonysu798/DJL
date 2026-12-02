@@ -1,4 +1,14 @@
-import { chmodSync, existsSync, readFileSync, statSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 
 export type DesktopStagePlatform = "linux" | "mac" | "win";
@@ -87,12 +97,112 @@ export function verifyDesktopStageNativeDependencies(
     verifyMacNodePty(input.stageAppDir, arches, issues);
   }
   verifyOnnxRuntime(input.stageAppDir, os, arches, issues);
+  for (const path of listDesktopStageUnusedPaths(input)) {
+    issues.push(`${path} must not be packaged`);
+  }
 
   if (issues.length > 0) {
     throw new Error(
       `Staged native dependencies do not support ${os}/${input.arch}: ${issues.join("; ")}`,
     );
   }
+}
+
+/**
+ * What the staged install leaves behind that the target never loads: the Claude Agent SDK's own
+ * `claude` binary (DJL runs the user's installed Claude Code), the browser build of ONNX Runtime
+ * (the Node build of @huggingface/transformers loads only onnxruntime-node), and onnxruntime-node's
+ * binaries for other platforms and architectures. Lists only paths that exist.
+ */
+export function listDesktopStageUnusedPaths(
+  input: DesktopStageTarget & { readonly stageAppDir: string },
+): ReadonlyArray<string> {
+  const nodeModules = join(input.stageAppDir, "node_modules");
+  const os = resolveTargetOs(input.platform);
+  const arches: ReadonlyArray<string> =
+    input.arch === "universal" ? ["arm64", "x64"] : [input.arch];
+  const unused: string[] = [];
+
+  const anthropic = join(nodeModules, "@anthropic-ai");
+  for (const name of listDirectories(anthropic)) {
+    // The platform packages only; `claude-agent-sdk` itself is the library DJL uses.
+    if (name.startsWith("claude-agent-sdk-")) unused.push(join(anthropic, name));
+  }
+
+  const onnxWeb = join(nodeModules, "onnxruntime-web");
+  if (existsSync(onnxWeb) && !isManifestOnlyStub(onnxWeb)) unused.push(onnxWeb);
+
+  const onnxBin = join(nodeModules, "onnxruntime-node", "bin");
+  for (const napi of listDirectories(onnxBin)) {
+    for (const sliceOs of listDirectories(join(onnxBin, napi))) {
+      for (const sliceArch of listDirectories(join(onnxBin, napi, sliceOs))) {
+        if (sliceOs === os && arches.includes(sliceArch)) continue;
+        unused.push(join(onnxBin, napi, sliceOs, sliceArch));
+      }
+    }
+  }
+  return unused;
+}
+
+/**
+ * Deletes everything `listDesktopStageUnusedPaths` returns. onnxruntime-web becomes a stub holding
+ * only its name and version: @huggingface/transformers lists it as a regular dependency, and
+ * electron-builder refuses to package an app whose regular dependency is missing.
+ */
+export function pruneDesktopStageUnusedPaths(
+  input: DesktopStageTarget & { readonly stageAppDir: string },
+): { readonly removedBytes: number } {
+  const onnxWeb = join(input.stageAppDir, "node_modules", "onnxruntime-web");
+  let removedBytes = 0;
+  for (const path of listDesktopStageUnusedPaths(input)) {
+    removedBytes += measureBytes(path);
+    const stub = path === onnxWeb ? readStubManifest(path) : null;
+    rmSync(path, { recursive: true, force: true });
+    if (stub) {
+      mkdirSync(path, { recursive: true });
+      writeFileSync(join(path, "package.json"), `${JSON.stringify(stub, null, 2)}\n`);
+    }
+  }
+  return { removedBytes };
+}
+
+function readStubManifest(packageDir: string): {
+  name: string;
+  version: string;
+  description: string;
+} {
+  const manifest = JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8")) as {
+    readonly name: string;
+    readonly version: string;
+  };
+  return {
+    name: manifest.name,
+    version: manifest.version,
+    description: "Emptied by the DJL desktop build: nothing in the packaged app loads it.",
+  };
+}
+
+function isManifestOnlyStub(packageDir: string): boolean {
+  const entries = readdirSync(packageDir);
+  if (entries.length !== 1 || entries[0] !== "package.json") return false;
+  const manifest = JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8")) as {
+    readonly dependencies?: unknown;
+    readonly main?: unknown;
+  };
+  return manifest.dependencies === undefined && manifest.main === undefined;
+}
+
+function listDirectories(path: string): ReadonlyArray<string> {
+  if (!existsSync(path)) return [];
+  return readdirSync(path, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+}
+
+function measureBytes(path: string): number {
+  const stats = lstatSync(path);
+  if (!stats.isDirectory()) return stats.size;
+  return readdirSync(path).reduce((total, name) => total + measureBytes(join(path, name)), 0);
 }
 
 function resolveTargetOs(platform: DesktopStagePlatform): "darwin" | "linux" | "win32" {
@@ -113,7 +223,6 @@ function resolveRequiredVariantPackages(
         ? `${os}-${arch}-gnu`
         : `${os}-${arch}`;
   return [
-    `@anthropic-ai/claude-agent-sdk-${os}-${arch}`,
     `@img/sharp-${os}-${arch}`,
     ...(platform === "win" ? [] : [`@img/sharp-libvips-${os}-${arch}`]),
     `@mariozechner/clipboard-${clipboardSuffix}`,
