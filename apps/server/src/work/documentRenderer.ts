@@ -212,6 +212,7 @@ export class DocumentRenderManager {
   readonly #onEvent: (event: DocumentRenderEvent) => void | Promise<void>;
   readonly #abortControllers = new Map<string, AbortController>();
   readonly #queue: Array<() => void> = [];
+  readonly #background = new Set<Promise<void>>();
   #activeConversions = 0;
 
   constructor(options: DocumentRenderManagerOptions) {
@@ -223,6 +224,22 @@ export class DocumentRenderManager {
     this.#runCommand = options.runCommand ?? defaultCommandRunner;
     this.#now = options.now ?? (() => new Date());
     this.#onEvent = options.onEvent ?? (() => undefined);
+  }
+
+  /** Runs work the caller does not wait for, so `whenIdle` can still wait for it. */
+  #runInBackground(work: Promise<void>): void {
+    const settled: Promise<void> = work
+      .catch(() => undefined)
+      .finally(() => this.#background.delete(settled));
+    this.#background.add(settled);
+  }
+
+  /**
+   * Resolves once every background render, resume and cache prune has settled, including work
+   * they start. A render reports "ready" before it removes its temp folder.
+   */
+  async whenIdle(): Promise<void> {
+    while (this.#background.size > 0) await Promise.all(this.#background);
   }
 
   async #ensureDirectories(): Promise<void> {
@@ -326,7 +343,7 @@ export class DocumentRenderManager {
     const existing = await this.#readJob(renderId);
     if (existing) {
       if (existing.state === "queued" || existing.state === "rendering") {
-        void this.#resumeJob(existing).catch(() => undefined);
+        this.#runInBackground(this.#resumeJob(existing));
       }
       return { renderId, state: existing.state };
     }
@@ -376,7 +393,7 @@ export class DocumentRenderManager {
     });
     const controller = new AbortController();
     this.#abortControllers.set(renderId, controller);
-    void this.#execute(baseJob, renderer, source, controller.signal).catch(() => undefined);
+    this.#runInBackground(this.#execute(baseJob, renderer, source, controller.signal));
     return { renderId, state: "queued" };
   }
 
@@ -499,7 +516,7 @@ export class DocumentRenderManager {
     } finally {
       this.#abortControllers.delete(job.renderId);
       await rm(jobRoot, { recursive: true, force: true }).catch(() => undefined);
-      void this.#pruneCache().catch(() => undefined);
+      this.#runInBackground(this.#pruneCache());
     }
   }
 
@@ -512,7 +529,7 @@ export class DocumentRenderManager {
       throw new DocumentRendererError("The requested document render was not found.", "not_found");
     }
     if (job.state === "queued" || job.state === "rendering") {
-      void this.#resumeJob(job).catch(() => undefined);
+      this.#runInBackground(this.#resumeJob(job));
     }
     if (job.state !== "ready" || !job.outputPath || !job.pageCount || job.byteSize === undefined) {
       return { state: job.state, ...(job.error ? { error: job.error } : {}) };
