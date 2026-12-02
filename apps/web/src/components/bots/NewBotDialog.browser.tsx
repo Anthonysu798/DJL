@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
 
+import { toastManager } from "~/components/ui/toast";
+
 import { NewBotDialog } from "./NewBotDialog";
 import "../../index.css";
 
@@ -18,14 +20,28 @@ const api = vi.hoisted(() => ({
     })),
   },
   plugins: {
+    connectApp: vi.fn(async () => ({
+      snapshot: { sources: [], installed: [], connections: [] },
+      authorizeUrl: "https://example.com/authorize",
+    })),
     getSnapshot: vi.fn(async () => ({
       sources: [
         {
-          plugins: [catalogEntry("semrush", "Semrush"), catalogEntry("wordpress", "WordPress")],
+          plugins: [
+            catalogEntry("semrush", "Semrush"),
+            catalogEntry("wordpress", "WordPress"),
+            catalogEntry("webflow", "Webflow"),
+          ],
         },
       ],
-      installed: [{ pluginId: "wordpress", enabled: true }],
-      connections: [],
+      installed: [
+        { pluginId: "wordpress", enabled: true },
+        { pluginId: "webflow", enabled: true },
+      ],
+      connections: [
+        { pluginId: "wordpress", appId: "wordpress-app", state: "connected" },
+        { pluginId: "webflow", appId: "webflow-app", state: "expired" },
+      ],
     })),
     install: vi.fn(async () => ({ sources: [], installed: [], connections: [] })),
   },
@@ -60,7 +76,14 @@ function catalogEntry(id: string, displayName: string) {
     version: "1.0.0",
     capabilities: [],
     examplePrompts: [],
-    apps: [],
+    apps: [
+      {
+        id: `${id}-app`,
+        name: displayName,
+        transport: { type: "http", url: `https://${id}.example/mcp` },
+        auth: "oauth",
+      },
+    ],
     skills: [],
   };
 }
@@ -73,6 +96,7 @@ afterEach(() => {
   api.bots.create.mockClear();
   api.plugins.install.mockClear();
   routines.create.mockClear();
+  api.plugins.connectApp.mockClear();
 });
 
 const renderDialog = (props: { onCreated?: () => void; onImport?: () => void } = {}) =>
@@ -98,9 +122,15 @@ describe("NewBotDialog", () => {
     await renderDialog();
     await page.getByRole("button", { name: /^SEO coach/ }).click();
     await expect.element(page.getByText("Works best with")).toBeVisible();
-    // Added already: says so. Webflow is not in this catalog, so it is left out.
+    // Signed in: says so. Added but signed out: offers to sign in again.
     await expect.element(page.getByText("Connected", { exact: true })).toBeVisible();
-    expect(page.getByText("Webflow").elements()).toHaveLength(0);
+    await page.getByRole("button", { name: "Reconnect Webflow" }).click();
+    await vi.waitFor(() =>
+      expect(api.plugins.connectApp).toHaveBeenCalledWith({
+        pluginId: "webflow",
+        appId: "webflow-app",
+      }),
+    );
     await page.getByRole("button", { name: "Connect Semrush" }).click();
     expect(api.plugins.install).toHaveBeenCalledWith({ pluginId: "semrush" });
   });
@@ -111,18 +141,43 @@ describe("NewBotDialog", () => {
     await page.getByRole("button", { name: /^SEO coach/ }).click();
     await expect.element(page.getByText("Set up these routines")).toBeVisible();
     await page.getByRole("checkbox", { name: "Two content briefs, Fridays at 10:00" }).click();
-    await page.getByRole("button", { name: "Create bot" }).click();
+    // The full-access warning sits beside the button that agrees to it.
+    await expect.element(page.getByText("Full access", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Create bot and 1 routine" }).click();
     await vi.waitFor(() => expect(onCreated).toHaveBeenCalled());
     expect(routines.create).toHaveBeenCalledTimes(1);
     expect(routines.create).toHaveBeenCalledWith(
       expect.objectContaining({
         projectId: "project-1",
+        name: "Weekly SEO check",
         targetThreadId: "thread-1",
         schedule: expect.objectContaining({ type: "weekly", dayOfWeek: 1, timeOfDay: "09:00" }),
         // The full-access notice was on screen when the person pressed Create.
         acknowledgedRisks: ["full-access"],
       }),
     );
+  });
+
+  it("a routine that can't be set up says so after the bot is made", async () => {
+    const onCreated = vi.fn();
+    routines.create.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error("limit"));
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const toasted = vi.spyOn(toastManager, "add").mockImplementation(() => "toast");
+    await renderDialog({ onCreated });
+    await page.getByRole("button", { name: /^Money manager/ }).click();
+    await page.getByRole("button", { name: "Create bot and 2 routines" }).click();
+    await vi.waitFor(() => expect(onCreated).toHaveBeenCalled());
+    expect(routines.create).toHaveBeenCalledTimes(2);
+    expect(toasted).toHaveBeenCalledWith({
+      type: "error",
+      title: "Couldn't set up 1 routine. Add it in the bot's Routines.",
+    });
+    toasted.mockRestore();
+    // A bot that handles money may use only its own plugins.
+    expect(api.bots.create).toHaveBeenCalledWith(
+      expect.objectContaining({ appIds: ["stripe", "square", "paypal"] }),
+    );
+    logged.mockRestore();
   });
 
   it("a template without routines creates none", async () => {

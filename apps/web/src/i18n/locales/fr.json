@@ -5445,7 +5445,16 @@
         "connect": "Connecter",
         "connected": "Connecté",
         "suggestedRoutines": "Configurer ces routines",
-        "routinesHint": "Elles s'exécutent selon leur horaire et publient dans la discussion du bot. Vous pourrez les modifier ou les mettre en pause."
+        "routinesHint": "Elles s'exécutent selon leur horaire et publient dans la discussion du bot. Vous pourrez les modifier ou les mettre en pause.",
+        "signIn": "Se connecter",
+        "connecting": "Connexion…",
+        "reconnect": "Reconnecter",
+        "builtIn": "Intégré",
+        "added": "Ajouté",
+        "createWithRoutines_one": "Créer le bot et {{count}} routine",
+        "createWithRoutines_other": "Créer le bot et {{count}} routines",
+        "routinesFailed_one": "Impossible de configurer {{count}} routine. Ajoutez-la dans les routines du bot.",
+        "routinesFailed_other": "Impossible de configurer {{count}} routines. Ajoutez-les dans les routines du bot."
       },
       "chatPersona": {
         "fallback": "Demandez ce que vous voulez à {{name}}.",
@@ -5525,6 +5534,9 @@
           "starter3": "Crée un tableau de bord à partir de ce CSV",
           "routines": {
             "weeklyMetrics": "Bilan hebdomadaire des indicateurs, le lundi à 9 h"
+          },
+          "routineNames": {
+            "weeklyMetrics": "Bilan des indicateurs"
           }
         },
         "presenter": {
@@ -5563,7 +5575,11 @@
           "starter3": "Rédige le brief de mon prochain article",
           "routines": {
             "weeklyAudit": "Contrôle SEO hebdomadaire, le lundi à 9 h",
-            "monthlyBriefs": "Deux briefs de contenu, le vendredi à 10 h"
+            "weeklyBriefs": "Deux briefs de contenu, le vendredi à 10 h"
+          },
+          "routineNames": {
+            "weeklyAudit": "Contrôle SEO hebdomadaire",
+            "weeklyBriefs": "Briefs de contenu"
           }
         },
         "growth": {
@@ -5575,6 +5591,10 @@
           "routines": {
             "weeklyPlan": "Plan marketing de la semaine, le lundi à 10 h",
             "weeklyResults": "Bilan des résultats, le vendredi à 16 h"
+          },
+          "routineNames": {
+            "weeklyPlan": "Plan marketing de la semaine",
+            "weeklyResults": "Bilan des résultats"
           }
         },
         "sales": {
@@ -5585,10 +5605,13 @@
           "starter3": "Qui dois-je relancer aujourd'hui ?",
           "routines": {
             "dailyFollowUps": "Brouillons de relance, en semaine à 8 h 30"
+          },
+          "routineNames": {
+            "dailyFollowUps": "Brouillons de relance"
           }
         },
         "money": {
-          "name": "Boutique et argent",
+          "name": "Suivi des finances",
           "description": "Surveille ventes, paiements et factures, et signale ce qui vous attend.",
           "starter1": "Comment se sont passées les ventes la semaine dernière ?",
           "starter2": "Liste mes factures impayées",
@@ -5596,6 +5619,10 @@
           "routines": {
             "dailyDigest": "Point argent, chaque jour à 8 h",
             "weeklyUnpaid": "Factures impayées, le vendredi à 16 h"
+          },
+          "routineNames": {
+            "dailyDigest": "Point argent",
+            "weeklyUnpaid": "Factures impayées"
           }
         }
       },

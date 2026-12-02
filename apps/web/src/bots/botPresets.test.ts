@@ -69,6 +69,31 @@ describe("bot templates", () => {
     expect(blank).toMatchObject({ name: "My bot", description: "", starters: [], presetId: null });
   });
 
+  it("only the money and sales bots are limited to their own plugins", () => {
+    for (const preset of BOT_PRESETS) {
+      const draft = presetDraft({ preset, language: "en", translate, modelSelection });
+      if (preset.id === "money" || preset.id === "sales") {
+        expect(draft.appIds, preset.id).toEqual(preset.plugins);
+      } else {
+        expect(draft.appIds, preset.id).toBeUndefined();
+      }
+    }
+  });
+
+  it("every routine has a short name in every language", () => {
+    for (const [locale, catalog] of BOT_LOCALES) {
+      const presets = catalog.shell.bots.presets as Record<string, Record<string, unknown>>;
+      for (const preset of BOT_PRESETS) {
+        for (const routine of preset.routines) {
+          const names = presets[preset.id]?.routineNames as Record<string, string> | undefined;
+          const name = names?.[routine.id];
+          expect(name, `${locale} ${preset.id}.${routine.id}`).toBeTruthy();
+          expect(name!.length, `${locale} ${preset.id}.${routine.id}`).toBeLessThanOrEqual(60);
+        }
+      }
+    }
+  });
+
   it("every preset has its own mascot, which its draft uses", () => {
     const mascots = BOT_PRESETS.map((preset) => preset.mascot);
     expect(new Set(mascots).size).toBe(BOT_PRESETS.length);

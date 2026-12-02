@@ -5445,7 +5445,16 @@
         "connect": "Connect",
         "connected": "Connected",
         "suggestedRoutines": "Set up these routines",
-        "routinesHint": "They run on a schedule and post in the bot's chat. You can change or pause them later."
+        "routinesHint": "They run on a schedule and post in the bot's chat. You can change or pause them later.",
+        "signIn": "Sign in",
+        "connecting": "Connecting…",
+        "reconnect": "Reconnect",
+        "builtIn": "Built in",
+        "added": "Added",
+        "createWithRoutines_one": "Create bot and {{count}} routine",
+        "createWithRoutines_other": "Create bot and {{count}} routines",
+        "routinesFailed_one": "Couldn't set up {{count}} routine. Add it in the bot's Routines.",
+        "routinesFailed_other": "Couldn't set up {{count}} routines. Add them in the bot's Routines."
       },
       "chatPersona": {
         "fallback": "Ask {{name}} anything.",
@@ -5525,6 +5534,9 @@
           "starter3": "Build a dashboard from this CSV",
           "routines": {
             "weeklyMetrics": "Weekly metrics recap, Mondays at 9:00"
+          },
+          "routineNames": {
+            "weeklyMetrics": "Weekly metrics recap"
           }
         },
         "presenter": {
@@ -5563,7 +5575,11 @@
           "starter3": "Write a brief for my next blog post",
           "routines": {
             "weeklyAudit": "Weekly SEO check, Mondays at 9:00",
-            "monthlyBriefs": "Two content briefs, Fridays at 10:00"
+            "weeklyBriefs": "Two content briefs, Fridays at 10:00"
+          },
+          "routineNames": {
+            "weeklyAudit": "Weekly SEO check",
+            "weeklyBriefs": "Content briefs"
           }
         },
         "growth": {
@@ -5575,6 +5591,10 @@
           "routines": {
             "weeklyPlan": "Weekly marketing plan, Mondays at 10:00",
             "weeklyResults": "Weekly results recap, Fridays at 16:00"
+          },
+          "routineNames": {
+            "weeklyPlan": "Weekly marketing plan",
+            "weeklyResults": "Weekly results recap"
           }
         },
         "sales": {
@@ -5585,10 +5605,13 @@
           "starter3": "Who should I follow up with today?",
           "routines": {
             "dailyFollowUps": "Follow-up drafts, weekdays at 8:30"
+          },
+          "routineNames": {
+            "dailyFollowUps": "Follow-up drafts"
           }
         },
         "money": {
-          "name": "Shop & money",
+          "name": "Money manager",
           "description": "Watches sales, payments and invoices, and flags what needs you.",
           "starter1": "How were sales last week?",
           "starter2": "List my unpaid invoices",
@@ -5596,6 +5619,10 @@
           "routines": {
             "dailyDigest": "Money digest, daily at 8:00",
             "weeklyUnpaid": "Unpaid invoices, Fridays at 16:00"
+          },
+          "routineNames": {
+            "dailyDigest": "Money digest",
+            "weeklyUnpaid": "Unpaid invoices"
           }
         }
       },

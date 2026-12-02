@@ -6256,14 +6256,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get botsRoutineIdeaSeoCheckPrompt =>
-      'Check my website\'s SEO: page titles, descriptions, broken links and speed. List the five fixes that matter most, easiest first.';
+      'Check my website\'s SEO (the address is in your memory; if it isn\'t, ask me once and remember it): page titles, descriptions, headings, broken links and slow pages. End with the three fixes that will help most, in order. If Semrush is connected, add where my main keywords rank.';
 
   @override
   String get botsRoutineIdeaSalesDigest => 'Daily sales digest';
 
   @override
   String get botsRoutineIdeaSalesDigestPrompt =>
-      'Sum up yesterday\'s sales and payments. Flag refunds, failed payments and anything unusual, and compare with the same day last week.';
+      'Sum up yesterday\'s sales and payments from my connected payments app (Stripe, Square or PayPal). Flag refunds, failed payments and anything unusual, and compare with the same day last week. If none is connected, tell me which one to connect.';
 
   @override
   String get botsRoutineIdeaFollowUps => 'Follow-ups';
@@ -6285,4 +6285,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get botsRoutineIdeaCompetitorsPrompt =>
       'Check my competitors\' websites, prices and announcements for changes this week, and tell me what\'s worth reacting to.';
+
+  @override
+  String get botsRoutineIdeaReplaceTitle => 'Replace what you wrote?';
+
+  @override
+  String get botsRoutineIdeaReplaceBody =>
+      'The idea\'s instructions take the place of yours.';
+
+  @override
+  String get botsRoutineIdeaReplace => 'Replace';
 }

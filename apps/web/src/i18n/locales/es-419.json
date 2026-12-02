@@ -5445,7 +5445,16 @@
         "connect": "Conectar",
         "connected": "Conectado",
         "suggestedRoutines": "Configurar estas rutinas",
-        "routinesHint": "Se ejecutan según su horario y publican en el chat del bot. Puedes cambiarlas o pausarlas después."
+        "routinesHint": "Se ejecutan según su horario y publican en el chat del bot. Puedes cambiarlas o pausarlas después.",
+        "signIn": "Iniciar sesión",
+        "connecting": "Conectando…",
+        "reconnect": "Volver a conectar",
+        "builtIn": "Integrado",
+        "added": "Agregado",
+        "createWithRoutines_one": "Crear bot y {{count}} rutina",
+        "createWithRoutines_other": "Crear bot y {{count}} rutinas",
+        "routinesFailed_one": "No se pudo configurar {{count}} rutina. Agrégala en las rutinas del bot.",
+        "routinesFailed_other": "No se pudieron configurar {{count}} rutinas. Agrégalas en las rutinas del bot."
       },
       "chatPersona": {
         "fallback": "Pregúntale lo que quieras a {{name}}.",
@@ -5525,6 +5534,9 @@
           "starter3": "Crea un panel con este CSV",
           "routines": {
             "weeklyMetrics": "Resumen semanal de métricas, lunes a las 9:00"
+          },
+          "routineNames": {
+            "weeklyMetrics": "Resumen semanal de métricas"
           }
         },
         "presenter": {
@@ -5557,13 +5569,17 @@
         },
         "seo": {
           "name": "Coach de SEO",
-          "description": "Hace crecer tu tráfico de búsqueda con auditorías, palabras clave y guiones.",
+          "description": "Hace crecer tu tráfico de búsqueda con auditorías, palabras clave y briefs.",
           "starter1": "Audita el SEO de mi página de inicio",
           "starter2": "Encuentra 5 palabras clave que pueda ganar",
-          "starter3": "Escribe un guion para mi próximo artículo",
+          "starter3": "Escribe un brief para mi próximo artículo",
           "routines": {
             "weeklyAudit": "Revisión SEO semanal, lunes a las 9:00",
-            "monthlyBriefs": "Dos guiones de contenido, viernes a las 10:00"
+            "weeklyBriefs": "Dos briefs de contenido, viernes a las 10:00"
+          },
+          "routineNames": {
+            "weeklyAudit": "Revisión SEO semanal",
+            "weeklyBriefs": "Briefs de contenido"
           }
         },
         "growth": {
@@ -5575,6 +5591,10 @@
           "routines": {
             "weeklyPlan": "Plan de marketing semanal, lunes a las 10:00",
             "weeklyResults": "Resumen de resultados, viernes a las 16:00"
+          },
+          "routineNames": {
+            "weeklyPlan": "Plan de marketing semanal",
+            "weeklyResults": "Resumen de resultados"
           }
         },
         "sales": {
@@ -5585,10 +5605,13 @@
           "starter3": "¿A quién debo dar seguimiento hoy?",
           "routines": {
             "dailyFollowUps": "Borradores de seguimiento, días hábiles a las 8:30"
+          },
+          "routineNames": {
+            "dailyFollowUps": "Borradores de seguimiento"
           }
         },
         "money": {
-          "name": "Tienda y dinero",
+          "name": "Finanzas del negocio",
           "description": "Vigila ventas, pagos y facturas, y te avisa lo que necesita tu atención.",
           "starter1": "¿Cómo fueron las ventas la semana pasada?",
           "starter2": "Lista mis facturas sin pagar",
@@ -5596,6 +5619,10 @@
           "routines": {
             "dailyDigest": "Resumen de dinero, diario a las 8:00",
             "weeklyUnpaid": "Facturas sin pagar, viernes a las 16:00"
+          },
+          "routineNames": {
+            "dailyDigest": "Resumen de dinero",
+            "weeklyUnpaid": "Facturas sin pagar"
           }
         }
       },

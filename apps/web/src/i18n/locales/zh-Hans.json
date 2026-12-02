@@ -5445,7 +5445,16 @@
         "connect": "连接",
         "connected": "已连接",
         "suggestedRoutines": "设置这些例行任务",
-        "routinesHint": "它们按计划运行，并在机器人的对话里发布结果。之后可以修改或暂停。"
+        "routinesHint": "它们按计划运行，并在机器人的对话里发布结果。之后可以修改或暂停。",
+        "signIn": "登录",
+        "connecting": "正在连接…",
+        "reconnect": "重新连接",
+        "builtIn": "内置",
+        "added": "已添加",
+        "createWithRoutines_one": "创建机器人和 {{count}} 个例行任务",
+        "createWithRoutines_other": "创建机器人和 {{count}} 个例行任务",
+        "routinesFailed_one": "有 {{count}} 个例行任务没有设置成功，请在机器人的例行任务里添加。",
+        "routinesFailed_other": "有 {{count}} 个例行任务没有设置成功，请在机器人的例行任务里添加。"
       },
       "chatPersona": {
         "fallback": "有什么都可以问 {{name}}。",
@@ -5525,6 +5534,9 @@
           "starter3": "用这个 CSV 做一个看板",
           "routines": {
             "weeklyMetrics": "每周数据回顾，周一 9:00"
+          },
+          "routineNames": {
+            "weeklyMetrics": "每周数据回顾"
           }
         },
         "presenter": {
@@ -5563,7 +5575,11 @@
           "starter3": "为我的下一篇博客写简报",
           "routines": {
             "weeklyAudit": "每周 SEO 检查，周一 9:00",
-            "monthlyBriefs": "两份内容简报，周五 10:00"
+            "weeklyBriefs": "两份内容简报，周五 10:00"
+          },
+          "routineNames": {
+            "weeklyAudit": "每周 SEO 检查",
+            "weeklyBriefs": "内容简报"
           }
         },
         "growth": {
@@ -5575,6 +5591,10 @@
           "routines": {
             "weeklyPlan": "每周营销计划，周一 10:00",
             "weeklyResults": "每周效果回顾，周五 16:00"
+          },
+          "routineNames": {
+            "weeklyPlan": "每周营销计划",
+            "weeklyResults": "每周效果回顾"
           }
         },
         "sales": {
@@ -5585,10 +5605,13 @@
           "starter3": "今天该跟进谁？",
           "routines": {
             "dailyFollowUps": "跟进邮件草稿，工作日 8:30"
+          },
+          "routineNames": {
+            "dailyFollowUps": "跟进邮件草稿"
           }
         },
         "money": {
-          "name": "店铺与收支",
+          "name": "收支管家",
           "description": "盯着销售、付款和发票，提醒你需要处理的事。",
           "starter1": "上周销售怎么样？",
           "starter2": "列出未付的发票",
@@ -5596,6 +5619,10 @@
           "routines": {
             "dailyDigest": "收入简报，每天 8:00",
             "weeklyUnpaid": "未付发票，周五 16:00"
+          },
+          "routineNames": {
+            "dailyDigest": "收入简报",
+            "weeklyUnpaid": "未付发票"
           }
         }
       },

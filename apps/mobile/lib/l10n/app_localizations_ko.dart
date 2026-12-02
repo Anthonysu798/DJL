@@ -6025,14 +6025,14 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get botsRoutineIdeaSeoCheckPrompt =>
-      '내 웹사이트 SEO를 점검해 줘: 페이지 제목, 설명, 깨진 링크, 속도. 가장 중요한 수정 5가지를 쉬운 것부터 알려 줘.';
+      '내 웹사이트 SEO를 점검해 줘(주소는 네 기억에 있어. 없으면 한 번만 물어보고 기억해): 페이지 제목, 설명, 제목 구조, 깨진 링크, 느린 페이지. 마지막에 가장 도움이 될 수정 3가지를 순서대로 알려 줘. Semrush가 연결돼 있으면 주요 키워드 순위도 알려 줘.';
 
   @override
   String get botsRoutineIdeaSalesDigest => '매일 매출 요약';
 
   @override
   String get botsRoutineIdeaSalesDigestPrompt =>
-      '어제 매출과 결제를 요약해 줘. 환불, 실패한 결제, 평소와 다른 점을 짚고 지난주 같은 요일과 비교해 줘.';
+      '연결된 결제 서비스(Stripe, Square, PayPal)에서 어제 매출과 결제를 요약해 줘. 환불, 실패한 결제, 평소와 다른 점을 짚고 지난주 같은 요일과 비교해 줘. 연결된 게 없으면 무엇을 연결해야 하는지 알려 줘.';
 
   @override
   String get botsRoutineIdeaFollowUps => '후속 연락';
@@ -6054,4 +6054,13 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get botsRoutineIdeaCompetitorsPrompt =>
       '이번 주 경쟁사의 웹사이트, 가격, 발표에 바뀐 점이 있는지 확인하고 대응할 만한 것을 알려 줘.';
+
+  @override
+  String get botsRoutineIdeaReplaceTitle => '작성한 내용을 바꿀까요?';
+
+  @override
+  String get botsRoutineIdeaReplaceBody => '아이디어의 내용이 작성한 내용을 대신합니다.';
+
+  @override
+  String get botsRoutineIdeaReplace => '바꾸기';
 }

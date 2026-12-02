@@ -10,6 +10,7 @@ import 'package:djl_mobile/features/desktop/data/remote_transport.dart';
 import 'package:djl_mobile/features/desktop/presentation/desktop_chat_page.dart';
 import 'package:djl_mobile/features/pairing/data/pairing_repository.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/cloud_client_test.dart' show TestCredentials;
@@ -726,6 +727,47 @@ void main() {
         'day': 1,
         'time': '09:00',
       });
+    });
+
+    testWidgets('a screen reader can use an idea', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await mountSheet(tester);
+      await openForm(tester);
+      final idea = tester.getSemantics(
+        find.byKey(const Key('bots.routine.idea.seoCheck')),
+      );
+      expect(idea.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+      // Weekly, so the day chips show.
+      await tester.tap(find.byKey(const Key('bots.routine.idea.seoCheck')));
+      await tester.pumpAndSettle();
+      final day = tester.getSemantics(
+        find.byKey(const Key('bots.routine.day.1')),
+      );
+      expect(day.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+      semantics.dispose();
+    });
+
+    testWidgets('an idea asks before replacing what was typed', (tester) async {
+      await mountSheet(tester);
+      await openForm(tester);
+      final field = find.byKey(const Key('bots.routine.instruction'));
+      await tester.enterText(field, 'My own words');
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('bots.routine.idea.seoCheck')));
+      await tester.pumpAndSettle();
+      expect(find.text('Replace what you wrote?'), findsOneWidget);
+      await tester.tap(find.text('Cancel').last);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(field).controller!.text, 'My own words');
+      await tester.tap(find.byKey(const Key('bots.routine.idea.seoCheck')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Replace'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(field).controller!.text, contains('SEO'));
+      // One idea after another needs no question: nothing typed is lost.
+      await tester.tap(find.byKey(const Key('bots.routine.idea.followUps')));
+      await tester.pumpAndSettle();
+      expect(find.text('Replace what you wrote?'), findsNothing);
     });
 
     testWidgets('the sales idea runs every morning at 8', (tester) async {

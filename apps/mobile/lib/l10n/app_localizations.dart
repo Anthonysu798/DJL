@@ -10704,7 +10704,7 @@ abstract class AppLocalizations {
   /// No description provided for @botsRoutineIdeaSeoCheckPrompt.
   ///
   /// In en, this message translates to:
-  /// **'Check my website\'s SEO: page titles, descriptions, broken links and speed. List the five fixes that matter most, easiest first.'**
+  /// **'Check my website\'s SEO (the address is in your memory; if it isn\'t, ask me once and remember it): page titles, descriptions, headings, broken links and slow pages. End with the three fixes that will help most, in order. If Semrush is connected, add where my main keywords rank.'**
   String get botsRoutineIdeaSeoCheckPrompt;
 
   /// No description provided for @botsRoutineIdeaSalesDigest.
@@ -10716,7 +10716,7 @@ abstract class AppLocalizations {
   /// No description provided for @botsRoutineIdeaSalesDigestPrompt.
   ///
   /// In en, this message translates to:
-  /// **'Sum up yesterday\'s sales and payments. Flag refunds, failed payments and anything unusual, and compare with the same day last week.'**
+  /// **'Sum up yesterday\'s sales and payments from my connected payments app (Stripe, Square or PayPal). Flag refunds, failed payments and anything unusual, and compare with the same day last week. If none is connected, tell me which one to connect.'**
   String get botsRoutineIdeaSalesDigestPrompt;
 
   /// No description provided for @botsRoutineIdeaFollowUps.
@@ -10754,6 +10754,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Check my competitors\' websites, prices and announcements for changes this week, and tell me what\'s worth reacting to.'**
   String get botsRoutineIdeaCompetitorsPrompt;
+
+  /// No description provided for @botsRoutineIdeaReplaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace what you wrote?'**
+  String get botsRoutineIdeaReplaceTitle;
+
+  /// No description provided for @botsRoutineIdeaReplaceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The idea\'s instructions take the place of yours.'**
+  String get botsRoutineIdeaReplaceBody;
+
+  /// No description provided for @botsRoutineIdeaReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get botsRoutineIdeaReplace;
 }
 
 class _AppLocalizationsDelegate

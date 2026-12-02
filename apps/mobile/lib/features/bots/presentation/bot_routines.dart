@@ -476,8 +476,32 @@ class _BotRoutineFormState extends State<BotRoutineForm> {
     }
   }
 
-  void _useIdea(BotRoutineIdea idea) {
-    final prompt = idea.prompt(context.l10n);
+  Future<void> _useIdea(BotRoutineIdea idea) async {
+    final l10n = context.l10n;
+    final typed = _instruction.text.trim();
+    // Words the person wrote are theirs: ask before an idea takes their place.
+    if (typed.isNotEmpty &&
+        !botRoutineIdeas.any((other) => other.prompt(l10n) == typed)) {
+      final replace = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => DjlAlertDialog(
+          title: Text(l10n.botsRoutineIdeaReplaceTitle),
+          content: Text(l10n.botsRoutineIdeaReplaceBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, false),
+              child: Text(l10n.commonCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: Text(l10n.botsRoutineIdeaReplace),
+            ),
+          ],
+        ),
+      );
+      if (replace != true || !mounted) return;
+    }
+    final prompt = idea.prompt(l10n);
     _instruction.value = TextEditingValue(
       text: prompt,
       selection: TextSelection.collapsed(offset: prompt.length),
@@ -778,7 +802,7 @@ class _BotRoutineFormState extends State<BotRoutineForm> {
                           child: _IdeaChip(
                             key: Key('bots.routine.idea.${idea.id}'),
                             label: idea.label(l10n),
-                            onTap: () => _useIdea(idea),
+                            onTap: () => unawaited(_useIdea(idea)),
                           ),
                         ),
                     ],
@@ -917,16 +941,19 @@ class _IdeaChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = DjlColors.of(context);
+    void tap() {
+      DjlHaptics.selection();
+      onTap();
+    }
+
     return Semantics(
       button: true,
       label: label,
       excludeSemantics: true,
+      onTap: tap,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () {
-          DjlHaptics.selection();
-          onTap();
-        },
+        onTap: tap,
         child: Container(
           constraints: const BoxConstraints(minHeight: 40),
           alignment: Alignment.center,
@@ -962,17 +989,20 @@ class _DayChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = DjlColors.of(context);
+    void tap() {
+      DjlHaptics.selection();
+      onTap();
+    }
+
     return Semantics(
       button: true,
       selected: selected,
       label: label,
       excludeSemantics: true,
+      onTap: tap,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () {
-          DjlHaptics.selection();
-          onTap();
-        },
+        onTap: tap,
         // A circle up to 40 pt, smaller on a narrow screen; the label
         // shrinks to fit it.
         child: Center(

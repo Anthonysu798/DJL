@@ -22,6 +22,7 @@ import {
   DialogPopup,
   DialogTitle,
 } from "~/components/ui/dialog";
+import { toastManager } from "~/components/ui/toast";
 import { useBotMutations } from "~/lib/botsReactQuery";
 import { cn } from "~/lib/utils";
 import { useAutomations } from "~/routes/-automations.shared";
@@ -29,6 +30,7 @@ import { useAutomations } from "~/routes/-automations.shared";
 import { BotAvatarTile } from "./BotAvatarTile";
 import { BotPresetSetup } from "./BotPresetSetup";
 import { BotProfileForm } from "./BotProfileForm";
+import { RoutineFullAccessNotice } from "./NewRoutineDialog";
 
 const BLANK_AVATAR = { emoji: "✨", color: "#475569", image: null } as const;
 
@@ -72,24 +74,41 @@ export function NewBotDialog(props: {
     if (!open) pickDraft(null);
   };
 
-  /** The chosen routines, in the bot's chat; a failure leaves the bot made and is logged. */
-  const createRoutines = async (bot: Bot) => {
-    if (!preset) return;
-    const chosen = presetRoutines(preset, i18n.language).filter((r) => routineIds.has(r.id));
-    if (chosen.length === 0) return;
+  const chosenRoutines = preset
+    ? presetRoutines(preset, i18n.language).filter((routine) => routineIds.has(routine.id))
+    : [];
+
+  /** Sets up the chosen routines in the bot's chat; returns how many couldn't be. */
+  const createRoutines = async (bot: Bot): Promise<number> => {
+    if (chosenRoutines.length === 0) return 0;
+    let threadId;
     try {
-      const threadId = await ensureBotThread(bot);
-      for (const routine of chosen) {
-        await automations.createMutation.mutateAsync(
-          buildBotRoutineInput(bot, threadId, routine.instruction, routine.when, localTimezone(), {
-            // The full-access notice was on screen beside the checked routines.
-            fullAccessConfirmed: permission === "auto",
-          }),
-        );
-      }
+      threadId = await ensureBotThread(bot);
     } catch (cause) {
-      console.error("Couldn't set up the bot's routines", cause);
+      console.error("Couldn't open the bot's chat for its routines", cause);
+      return chosenRoutines.length;
     }
+    let failed = 0;
+    for (const routine of chosenRoutines) {
+      try {
+        await automations.createMutation.mutateAsync(
+          buildBotRoutineInput(
+            bot,
+            threadId,
+            routine.instruction,
+            routine.when,
+            localTimezone(),
+            // The full-access notice is beside the Create button that names the routines.
+            { fullAccessConfirmed: permission === "auto" },
+            translate(routine.nameKey),
+          ),
+        );
+      } catch (cause) {
+        console.error("Couldn't set up a routine", cause);
+        failed++;
+      }
+    }
+    return failed;
   };
 
   const submit = async () => {
@@ -98,9 +117,15 @@ export function NewBotDialog(props: {
     setFailed(null);
     try {
       const bot = await create(normalizeBotDraft(draft));
-      await createRoutines(bot);
+      const routinesFailed = await createRoutines(bot);
       pickDraft(null);
       props.onCreated(bot);
+      if (routinesFailed > 0) {
+        toastManager.add({
+          type: "error",
+          title: t("bots.dialog.routinesFailed", { count: routinesFailed }),
+        });
+      }
     } catch (cause) {
       if (isBotLimitError(cause)) {
         setFailed("limit");
@@ -167,7 +192,6 @@ export function NewBotDialog(props: {
               {preset ? (
                 <BotPresetSetup
                   preset={preset}
-                  permission={permission}
                   routineIds={routineIds}
                   onRoutineIdsChange={setRoutineIds}
                 />
@@ -187,7 +211,12 @@ export function NewBotDialog(props: {
           )}
         </DialogPanel>
         {draft ? (
-          <DialogFooter className="px-5 pb-5">
+          <DialogFooter className="flex-wrap px-5 pb-5">
+            {chosenRoutines.length > 0 ? (
+              <div className="w-full">
+                <RoutineFullAccessNotice bot={{ permission }} />
+              </div>
+            ) : null}
             {failed ? (
               <p role="alert" className="mr-auto self-center text-[13px] text-destructive">
                 {failed === "limit"
@@ -199,7 +228,9 @@ export function NewBotDialog(props: {
               {t("bots.dialog.back")}
             </Button>
             <Button disabled={!valid || creating} onClick={submit}>
-              {t("bots.dialog.create")}
+              {chosenRoutines.length > 0
+                ? t("bots.dialog.createWithRoutines", { count: chosenRoutines.length })
+                : t("bots.dialog.create")}
             </Button>
           </DialogFooter>
         ) : null}

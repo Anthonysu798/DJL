@@ -5807,14 +5807,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get botsRoutineIdeaSeoCheckPrompt =>
-      '检查我网站的 SEO：页面标题、描述、失效链接和加载速度。列出最重要的五项修改，先易后难。';
+      '检查我网站的 SEO（网址在你的记忆里；没有的话先问我一次并记住）：页面标题、描述、各级标题、失效链接和加载慢的页面。最后按顺序给出最有帮助的三个修复。如果连接了 Semrush，再列出主要关键词的排名。';
 
   @override
   String get botsRoutineIdeaSalesDigest => '每日销售简报';
 
   @override
   String get botsRoutineIdeaSalesDigestPrompt =>
-      '总结昨天的销售和收款。标出退款、失败的付款和任何异常，并与上周同一天对比。';
+      '根据已连接的支付工具（Stripe、Square 或 PayPal）总结昨天的销售和收款。标出退款、失败的付款和任何异常，并与上周同一天对比。如果还没有连接，告诉我该连接哪一个。';
 
   @override
   String get botsRoutineIdeaFollowUps => '跟进提醒';
@@ -5836,6 +5836,15 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get botsRoutineIdeaCompetitorsPrompt =>
       '查看竞争对手本周的网站、价格和公告有什么变化，告诉我哪些值得应对。';
+
+  @override
+  String get botsRoutineIdeaReplaceTitle => '要替换你写的内容吗？';
+
+  @override
+  String get botsRoutineIdeaReplaceBody => '灵感的内容会取代你写的内容。';
+
+  @override
+  String get botsRoutineIdeaReplace => '替换';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -11642,14 +11651,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get botsRoutineIdeaSeoCheckPrompt =>
-      '檢查我網站的 SEO：頁面標題、描述、失效連結和載入速度。列出最重要的五項修改，先易後難。';
+      '檢查我網站的 SEO（網址在你的記憶裡；沒有的話先問我一次並記住）：頁面標題、描述、各級標題、失效連結和載入慢的頁面。最後依序給出最有幫助的三項修改。如果連接了 Semrush，再列出主要關鍵字的排名。';
 
   @override
   String get botsRoutineIdeaSalesDigest => '每日銷售簡報';
 
   @override
   String get botsRoutineIdeaSalesDigestPrompt =>
-      '總結昨天的銷售和收款。標出退款、失敗的付款和任何異常，並與上週同一天比較。';
+      '根據已連接的付款工具（Stripe、Square 或 PayPal）總結昨天的銷售和收款。標出退款、失敗的付款和任何異常，並與上週同一天比較。如果還沒有連接，告訴我該連接哪一個。';
 
   @override
   String get botsRoutineIdeaFollowUps => '跟進提醒';
@@ -11671,4 +11680,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get botsRoutineIdeaCompetitorsPrompt =>
       '查看競爭對手本週的網站、價格和公告有什麼變化，告訴我哪些值得因應。';
+
+  @override
+  String get botsRoutineIdeaReplaceTitle => '要取代你寫的內容嗎？';
+
+  @override
+  String get botsRoutineIdeaReplaceBody => '靈感的內容會取代你寫的內容。';
+
+  @override
+  String get botsRoutineIdeaReplace => '取代';
 }

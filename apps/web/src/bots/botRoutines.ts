@@ -123,11 +123,13 @@ export function buildBotRoutineInput(
   when: RoutineWhen,
   timezone: string,
   consent: BotRoutineConsent = { fullAccessConfirmed: false },
+  /** A name of its own (a template routine's); otherwise the instruction's start. */
+  name?: string,
 ): AutomationCreateInput {
   return botAutomationInput(
     bot,
     threadId,
-    routineName(instruction),
+    routineName(name ?? instruction),
     instruction.trim(),
     routineSchedule(when, timezone),
     consent,

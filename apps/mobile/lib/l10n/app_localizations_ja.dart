@@ -5956,14 +5956,14 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get botsRoutineIdeaSeoCheckPrompt =>
-      'サイトの SEO を確認して：ページタイトル、説明文、リンク切れ、表示速度。効果の大きい修正を 5 つ、簡単な順に挙げて。';
+      'サイトの SEO を確認して（URL はあなたの記憶にあります。なければ一度だけ聞いて覚えて）：ページタイトル、説明文、見出し、リンク切れ、表示の遅いページ。最後に効果の大きい修正を 3 つ、順番に挙げて。Semrush が接続されていれば、主なキーワードの順位も添えて。';
 
   @override
   String get botsRoutineIdeaSalesDigest => '毎日の売上まとめ';
 
   @override
   String get botsRoutineIdeaSalesDigestPrompt =>
-      '昨日の売上と入金をまとめて。返金、失敗した決済、いつもと違う点を挙げ、先週の同じ曜日と比べて。';
+      '接続済みの決済サービス（Stripe、Square、PayPal）から昨日の売上と入金をまとめて。返金、失敗した決済、いつもと違う点を挙げ、先週の同じ曜日と比べて。どれも接続されていなければ、どれを接続すればよいか教えて。';
 
   @override
   String get botsRoutineIdeaFollowUps => 'フォローアップ';
@@ -5985,4 +5985,13 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get botsRoutineIdeaCompetitorsPrompt =>
       '今週、競合のサイト、価格、発表に変化がないか確認し、対応すべきことを教えて。';
+
+  @override
+  String get botsRoutineIdeaReplaceTitle => '入力した内容を置き換えますか？';
+
+  @override
+  String get botsRoutineIdeaReplaceBody => 'アイデアの内容が、入力した内容の代わりになります。';
+
+  @override
+  String get botsRoutineIdeaReplace => '置き換える';
 }

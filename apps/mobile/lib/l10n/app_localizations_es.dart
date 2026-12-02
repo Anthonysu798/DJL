@@ -6338,14 +6338,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get botsRoutineIdeaSeoCheckPrompt =>
-      'Revisa el SEO de mi sitio: títulos, descripciones, enlaces rotos y velocidad. Enumera las cinco correcciones más importantes, de la más fácil a la más difícil.';
+      'Revisa el SEO de mi sitio (la dirección está en tu memoria; si no está, pregúntamela una vez y recuérdala): títulos, descripciones, encabezados, enlaces rotos y páginas lentas. Termina con las tres correcciones que más ayudarán, en orden. Si Semrush está conectado, agrega en qué posición están mis palabras clave principales.';
 
   @override
   String get botsRoutineIdeaSalesDigest => 'Resumen diario de ventas';
 
   @override
   String get botsRoutineIdeaSalesDigestPrompt =>
-      'Resume las ventas y los pagos de ayer. Señala reembolsos, pagos fallidos y cualquier cosa inusual, y compara con el mismo día de la semana pasada.';
+      'Resume las ventas y los pagos de ayer desde mi app de pagos conectada (Stripe, Square o PayPal). Señala reembolsos, pagos fallidos y cualquier cosa inusual, y compara con el mismo día de la semana pasada. Si no hay ninguna conectada, dime cuál conectar.';
 
   @override
   String get botsRoutineIdeaFollowUps => 'Seguimientos';
@@ -6368,4 +6368,14 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get botsRoutineIdeaCompetitorsPrompt =>
       'Revisa si cambiaron esta semana los sitios, precios y anuncios de mi competencia, y dime qué vale la pena responder.';
+
+  @override
+  String get botsRoutineIdeaReplaceTitle => '¿Reemplazar lo que escribiste?';
+
+  @override
+  String get botsRoutineIdeaReplaceBody =>
+      'Las instrucciones de la idea toman el lugar de las tuyas.';
+
+  @override
+  String get botsRoutineIdeaReplace => 'Reemplazar';
 }

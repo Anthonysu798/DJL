@@ -5445,7 +5445,16 @@
         "connect": "接続",
         "connected": "接続済み",
         "suggestedRoutines": "これらのルーティンを設定",
-        "routinesHint": "スケジュールどおりに実行され、ボットのチャットに結果を投稿します。あとで変更や一時停止ができます。"
+        "routinesHint": "スケジュールどおりに実行され、ボットのチャットに結果を投稿します。あとで変更や一時停止ができます。",
+        "signIn": "サインイン",
+        "connecting": "接続中…",
+        "reconnect": "再接続",
+        "builtIn": "組み込み",
+        "added": "追加済み",
+        "createWithRoutines_one": "ボットとルーティン {{count}} 件を作成",
+        "createWithRoutines_other": "ボットとルーティン {{count}} 件を作成",
+        "routinesFailed_one": "ルーティン {{count}} 件を設定できませんでした。ボットのルーティンから追加してください。",
+        "routinesFailed_other": "ルーティン {{count}} 件を設定できませんでした。ボットのルーティンから追加してください。"
       },
       "chatPersona": {
         "fallback": "{{name}} に何でも聞いてください。",
@@ -5525,6 +5534,9 @@
           "starter3": "この CSV からダッシュボードを作って",
           "routines": {
             "weeklyMetrics": "週次の指標まとめ（月曜 9:00）"
+          },
+          "routineNames": {
+            "weeklyMetrics": "週次の指標まとめ"
           }
         },
         "presenter": {
@@ -5563,7 +5575,11 @@
           "starter3": "次のブログ記事の構成案を書いて",
           "routines": {
             "weeklyAudit": "週次 SEO チェック（月曜 9:00）",
-            "monthlyBriefs": "記事の構成案 2 本（金曜 10:00）"
+            "weeklyBriefs": "記事の構成案 2 本（金曜 10:00）"
+          },
+          "routineNames": {
+            "weeklyAudit": "週次 SEO チェック",
+            "weeklyBriefs": "記事の構成案"
           }
         },
         "growth": {
@@ -5575,6 +5591,10 @@
           "routines": {
             "weeklyPlan": "週次マーケティング計画（月曜 10:00）",
             "weeklyResults": "週次の成果まとめ（金曜 16:00）"
+          },
+          "routineNames": {
+            "weeklyPlan": "週次マーケティング計画",
+            "weeklyResults": "週次の成果まとめ"
           }
         },
         "sales": {
@@ -5585,10 +5605,13 @@
           "starter3": "今日フォローすべき相手は？",
           "routines": {
             "dailyFollowUps": "フォローメールの下書き（平日 8:30）"
+          },
+          "routineNames": {
+            "dailyFollowUps": "フォローメールの下書き"
           }
         },
         "money": {
-          "name": "ショップとお金",
+          "name": "お金の管理",
           "description": "売上、決済、請求書を見守り、対応が必要なものを知らせます。",
           "starter1": "先週の売上はどうだった？",
           "starter2": "未払いの請求書を一覧にして",
@@ -5596,6 +5619,10 @@
           "routines": {
             "dailyDigest": "お金のまとめ（毎日 8:00）",
             "weeklyUnpaid": "未払いの請求書（金曜 16:00）"
+          },
+          "routineNames": {
+            "dailyDigest": "お金のまとめ",
+            "weeklyUnpaid": "未払いの請求書"
           }
         }
       },
