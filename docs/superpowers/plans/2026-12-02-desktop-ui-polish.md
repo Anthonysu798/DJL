@@ -4,7 +4,7 @@
 
 **Goal:** Five desktop UI changes in one PR: sidebar routes stop opening workspace tabs, the new-chat composer takes the reference layout, Appearance gets whole-window Opacity / Blur / Sidebar only controls (defaults 90% / 64 / off, contrast 0), and the left sidebar gets a 1px grey outline.
 
-**Architecture:** Tabs and the sidebar outline are local edits (`DesktopWorkspaceTabs`, `index.css`). The composer reuses the existing empty-landing controls but moves them into a tray above the input card, the layout upstream Synara ships. The window glass is ported from upstream Synara (`git show upstream/main:<path>`; there is no merge base after the 2026-11-22 history rewrite, so port by hand and rename `synara` to `djl`). The port has three parts: theme state and CSS variables (web), a macOS Node-API addon for the desktop blur radius (desktop), and the settings rows.
+**Architecture:** Tabs and the sidebar outline are local edits (`DesktopWorkspaceTabs`, `index.css`). The composer reuses the existing empty-landing controls but moves them into a tray above the input card, the layout in the reference screenshot. The window glass is ported by hand from the `upstream` remote (`git show upstream/main:<path>`; there is no merge base after the 2026-11-22 history rewrite, so rename identifiers to `djl`). The port has three parts: theme state and CSS variables (web), a macOS Node-API addon for the desktop blur radius (desktop), and the settings rows.
 
 **Tech Stack:** React 19 + TanStack Router, Tailwind v4 + `apps/web/src/index.css`, Electron main/preload, Objective-C Node-API addon, Vitest (unit + browser), i18next (7 locales).
 
@@ -16,7 +16,7 @@
 - No `Co-Authored-By: Claude` or "Generated with Claude Code" lines in commits or the PR body.
 - Never run root `bun fmt`. Format only the files you touch.
 - Every new string goes into all 7 locales in `apps/web/src/i18n/locales/` (`en`, `es-419`, `fr`, `ja`, `ko`, `zh-Hans`, `zh-Hant`).
-- Product copy says DJL, never Synara. Do not copy "Do anything in Synara". Keep the DJL placeholder "What do you want DJL to help you with?".
+- Product copy says DJL. Keep the DJL placeholder "What do you want DJL to help you with?".
 - Window glass is macOS only. Windows/Linux stay solid and must not show the Opacity/Blur/Sidebar-only rows.
 - Translucency defaults, per light and dark variant: `opacity: 90`, `blur: 64`, `sidebarOnly: false`. Default theme contrast: `0` (both variants).
 - Any new packaging check must also run in the `package-smoke` job of `.github/workflows/desktop-ci.yml` (CLAUDE.md hard rule 5). Architecture greps use `file -b` (rule 6).
@@ -76,7 +76,7 @@
 - [ ] **Step 1: Write the failing CSS test** `"desktop sidebar panel draws a 1px hairline"`. Read `index.css` and assert that the rule for `.djl-desktop-shell > [data-slot="sidebar"] > [data-slot="sidebar-container"] > [data-slot="sidebar-inner"]` contains `border: 1px solid var(--djl-sidebar-hairline)` and `border-right-width: 0`. Assert `--djl-sidebar-hairline:` is defined with `color-mix(in srgb, var(--foreground)`. Assert the `.djl-desktop-shell .chat-content-card::before` rule references `var(--djl-sidebar-hairline)`.
 - [ ] **Step 2: Run** `cd apps/web && bunx vitest run src/index.css.test.ts`. Expected: FAIL.
 - [ ] **Step 3: Implement.** Define `--djl-sidebar-hairline: color-mix(in srgb, var(--foreground) 10%, transparent)` on `.djl-desktop-shell`. Give `sidebar-inner` the border, keeping its existing `border-radius: 16px 0 0 16px`. Draw the right edge with the content card's existing 1px left seam (`.chat-content-card::before`), recolored to the same hairline, so the line is never doubled. When the sidebar is collapsed (`[data-state="collapsed"]`), set the outline to `border-color: transparent`. Settings uses the same sidebar slot, so it gets the outline from the same rule; confirm this in Step 4.
-- [ ] **Step 4: Run the test (PASS), then check visually.** Run the desktop dev app (memory recipe "Second dev Electron from a worktree": `build:desktop`, copy Electron dist + `path.txt`, `SYNARA_PORT_OFFSET`, separate user-data dir) and screenshot the home sidebar, the Settings sidebar, the collapsed sidebar, and the light theme. Compare against the reference: line on the top, left and bottom edges, 16px left corners, right divider, no line around the icon rail.
+- [ ] **Step 4: Run the test (PASS), then check visually.** Run the desktop dev app (memory recipe "Second dev Electron from a worktree": `build:desktop`, copy Electron dist + `path.txt`, `DJL_PORT_OFFSET`, separate user-data dir) and screenshot the home sidebar, the Settings sidebar, the collapsed sidebar, and the light theme. Compare against the reference: line on the top, left and bottom edges, 16px left corners, right divider, no line around the icon rail.
 - [ ] **Step 5: Commit** `git commit -m "Outline the desktop sidebar with a 1px hairline"`
 
 ### Task 3: Composer in the reference layout (header strip in a tray above the input)
@@ -184,5 +184,5 @@
 
 - [ ] **Step 1:** `bun run lint`, `bun run typecheck`, `cd apps/web && bun run test && bun run test:browser`, `cd apps/desktop && bun run test`. Expected: all green. Report any pre-existing flake with its output rather than retrying until green.
 - [ ] **Step 2:** Run one fresh reviewer (Opus, high effort) over `git diff main...HEAD` with this plan as context. Fix confirmed findings.
-- [ ] **Step 3:** Push the branch and open **one** PR against `main` with `gh pr create --repo Anthonysu798/DJL`. The body has a section per request (tabs, composer, appearance, sidebar), the "Decisions made for you" list, before/after screenshots, and the test commands with results. No AI attribution lines. Link it with `synara_set_thread_pull_request`.
+- [ ] **Step 3:** Push the branch and open **one** PR against `main` with `gh pr create --repo Anthonysu798/DJL`. The body has a section per request (tabs, composer, appearance, sidebar), the "Decisions made for you" list, before/after screenshots, and the test commands with results. No AI attribution lines. Link it to the thread.
 - [ ] **Step 4:** Wait for Desktop CI, including the new `package-smoke` addon check, and read each conclusion. Merge only on green, with `--squash --admin`, and only after the user approves.
