@@ -11,12 +11,14 @@ import { I18nextProvider, initReactI18next } from "react-i18next";
 import englishCatalog from "../../i18n/locales/en.json";
 import { writeLocalModelsBrowserCache } from "../../lib/localModelsBrowserCache";
 import { hardwareProfileFixture } from "../../test/localModelsFixture";
+import { toastManager } from "../ui/toast";
 import { LocalModelsSettingsPanel } from "./LocalModelsSettingsPanel";
 
 const mocks = vi.hoisted(() => ({
   confirm: vi.fn(),
   getSnapshot: vi.fn(),
   removeModel: vi.fn(),
+  removeLegacyRuntime: vi.fn(),
   openExternal: vi.fn(),
   refresh: vi.fn(),
   startSetup: vi.fn(),
@@ -32,7 +34,6 @@ vi.mock("~/nativeApi", () => ({
     localModels: {
       getSnapshot: mocks.getSnapshot,
       refresh: mocks.refresh,
-      installRuntime: vi.fn(),
       startRuntime: vi.fn(),
       installModel: vi.fn(),
       cancelInstall: vi.fn(),
@@ -40,6 +41,7 @@ vi.mock("~/nativeApi", () => ({
       retrySetup: vi.fn(),
       cancelSetup: vi.fn(),
       removeModel: mocks.removeModel,
+      removeLegacyRuntime: mocks.removeLegacyRuntime,
       onEvent: () => () => undefined,
     },
     shell: { openExternal: mocks.openExternal },
@@ -59,9 +61,6 @@ const installedSnapshot = {
       state: "running",
       version: "0.12.0",
       endpoint: "http://127.0.0.1:11434",
-      installerUrl: "https://ollama.com/download",
-      installationKind: "managed",
-      estimatedDownloadBytes: 0,
       detail: null,
       capabilities: {
         canStart: false,
@@ -76,9 +75,6 @@ const installedSnapshot = {
       state: "running",
       version: "0.4.0",
       endpoint: "http://127.0.0.1:1234",
-      installerUrl: "https://lmstudio.ai",
-      installationKind: "external",
-      estimatedDownloadBytes: 0,
       detail: null,
       capabilities: {
         canStart: false,
@@ -107,7 +103,6 @@ const installedSnapshot = {
       supportsToolCalls: true,
     },
   ],
-  runtimeInstallJobs: [],
   installJobs: [],
   setupJobs: [],
 } satisfies LocalModelsSnapshot;
@@ -121,14 +116,11 @@ async function mount(snapshot: LocalModelsSnapshot = installedSnapshot) {
   mocks.getSnapshot.mockResolvedValue(snapshot);
   mocks.removeModel.mockResolvedValue(snapshot);
   mocks.refresh.mockResolvedValue(snapshot);
-  let harnesses = { claudeAgent: true, codex: true, opencode: true };
-  mocks.getSettings.mockImplementation(async () => ({ localModels: { harnesses } }));
-  mocks.updateSettings.mockImplementation(
-    async (patch: { localModels: { harnesses: Partial<typeof harnesses> } }) => {
-      harnesses = { ...harnesses, ...patch.localModels.harnesses };
-      return { localModels: { harnesses } };
-    },
-  );
+  mocks.removeLegacyRuntime.mockImplementation(async () => {
+    const removed = { ...snapshot, legacyRuntime: null };
+    mocks.getSnapshot.mockResolvedValue(removed);
+    return removed;
+  });
   const i18n = createInstance();
   await i18n.use(initReactI18next).init({
     defaultNS: "common",
@@ -197,14 +189,9 @@ describe("LocalModelsSettingsPanel installed models", () => {
       .toBeVisible();
   });
 
-  it("shows the verified context for a managed LM Studio model", async () => {
+  it("shows the verified context for an LM Studio model", async () => {
     const readySnapshot = {
       ...installedSnapshot,
-      runtimes: installedSnapshot.runtimes.map((runtime) =>
-        runtime.runtime === "lmstudio"
-          ? { ...runtime, installationKind: "managed" as const }
-          : runtime,
-      ),
       installedModels: installedSnapshot.installedModels.map((model) =>
         model.runtime === "lmstudio"
           ? {
@@ -309,29 +296,10 @@ describe("LocalModelsSettingsPanel installed models", () => {
       .not.toBeInTheDocument();
   });
 
-  it("switches local models on or off for one harness at a time", async () => {
+  it("no longer offers local models inside Claude Code, Codex or OpenCode", async () => {
     await mount();
-    const claude = page.getByRole("switch", { name: "Use local models with Claude Code" });
-    const codex = page.getByRole("switch", { name: "Use local models with Codex" });
-    const openCode = page.getByRole("switch", { name: "Use local models with OpenCode" });
-    await expect.element(claude).toBeChecked();
-    await expect.element(codex).toBeChecked();
-    await expect.element(openCode).toBeChecked();
-
-    await codex.click();
-    await expect
-      .poll(() => mocks.updateSettings.mock.calls[0]?.[0])
-      .toEqual({ localModels: { harnesses: { codex: false } } });
-    await expect.element(codex).not.toBeChecked();
-    await expect.element(claude).toBeChecked();
-    expect(mocks.refresh).not.toHaveBeenCalled();
-
-    await openCode.click();
-    await expect
-      .poll(() => mocks.updateSettings.mock.calls[1]?.[0])
-      .toEqual({ localModels: { harnesses: { opencode: false } } });
-    // OpenCode reads a managed config file, so its switch also rewrites that file.
-    await expect.poll(() => mocks.refresh.mock.calls.length).toBe(1);
+    await expect.element(page.getByText("On this computer")).toBeVisible();
+    expect(document.body.textContent).not.toContain("Use local models with");
   });
 });
 
@@ -358,7 +326,6 @@ describe("LocalModelsSettingsPanel Ollama setup", () => {
     }) as unknown as LocalModelsSnapshot;
 
   it.each([
-    ["not_installed", /DJL also installs Ollama/],
     ["stopped", /DJL starts Ollama/],
     ["running", null],
   ] as const)("leads with one install button when Ollama is %s", async (state, hint) => {
@@ -367,9 +334,107 @@ describe("LocalModelsSettingsPanel Ollama setup", () => {
     const action = page.getByRole("button", { name: "Install Qwen3.5 2B", exact: true });
     await expect.element(action).toBeVisible();
     await action.click();
-    // One setup job installs Ollama when needed (OllamaInstaller), starts it, and pulls the model.
+    // One setup job starts the user's Ollama when needed and pulls the model through it.
     await expect
       .poll(() => mocks.startSetup.mock.calls[0]?.[0])
       .toEqual({ recommendationId: "qwen3.5-2b", useCase: "general" });
+  });
+
+  it("links to Ollama's download page instead of installing Ollama itself", async () => {
+    const addToast = vi.spyOn(toastManager, "add");
+    await mount(withOllama("not_installed"));
+    await expect
+      .element(page.getByRole("button", { name: "Install Qwen3.5 2B", exact: true }))
+      .not.toBeInTheDocument();
+
+    await page.getByRole("button", { name: "Install Ollama" }).first().click();
+    expect(mocks.openExternal).toHaveBeenCalledWith("https://ollama.com/download");
+
+    await page.getByRole("button", { name: "Check again" }).click();
+    await expect.poll(() => mocks.refresh.mock.calls.length).toBe(1);
+    // A re-check only looks again; it must not claim Ollama is now installed.
+    expect(addToast).not.toHaveBeenCalled();
+    expect(mocks.startSetup).not.toHaveBeenCalled();
+    addToast.mockRestore();
+  });
+
+  it("offers each runtime's download page under Advanced", async () => {
+    await mount({
+      ...withOllama("not_installed"),
+      runtimes: installedSnapshot.runtimes.map((runtime) => ({
+        ...runtime,
+        state: "not_installed" as const,
+      })),
+    });
+    await page.getByRole("button", { name: "Advanced" }).click();
+    await page.getByRole("button", { name: "Install LM Studio" }).click();
+    expect(mocks.openExternal).toHaveBeenCalledWith("https://lmstudio.ai");
+    expect(document.body.textContent).not.toContain("Install & start");
+  });
+
+  it("shows the install link when setup stopped because no runtime is installed", async () => {
+    await mount({
+      ...withOllama("not_installed"),
+      setupJobs: [
+        {
+          id: "setup-1",
+          runtime: "ollama",
+          useCase: "general",
+          recommendationId: "qwen3.5-2b",
+          modelId: "qwen3.5:2b-q4_K_M",
+          state: "failed",
+          reason: "runtime_not_installed",
+          downloadedBytes: 0,
+          totalBytes: null,
+          message: "Install Ollama from https://ollama.com/download, then try again.",
+          startedAt: "2026-12-01T12:00:00.000Z",
+          finishedAt: "2026-12-01T12:00:01.000Z",
+        },
+      ],
+    });
+    await expect
+      .element(page.getByText("Install Ollama from https://ollama.com/download, then try again."))
+      .toBeVisible();
+    await page.getByRole("button", { name: "Install Ollama" }).first().click();
+    expect(mocks.openExternal).toHaveBeenCalledWith("https://ollama.com/download");
+  });
+});
+
+describe("LocalModelsSettingsPanel DJL's old Ollama", () => {
+  const withLegacy = (running: boolean) =>
+    ({
+      ...installedSnapshot,
+      legacyRuntime: { present: true, running, bytes: Math.round(3.5 * 1024 ** 3) },
+    }) satisfies LocalModelsSnapshot;
+
+  it("says what the old copy is, its size, and that it is still running", async () => {
+    await mount(withLegacy(true));
+    await expect.element(page.getByText("DJL’s old copy of Ollama")).toBeVisible();
+    await expect.element(page.getByText(/3\.5 GB/)).toBeVisible();
+    await expect.element(page.getByText(/your own Ollama can’t see these models/i)).toBeVisible();
+    await expect.element(page.getByText(/still running/i)).toBeVisible();
+  });
+
+  it("removes nothing until the removal is confirmed", async () => {
+    mocks.confirm.mockResolvedValue(false);
+    await mount(withLegacy(false));
+    await expect.element(page.getByText(/still running/i)).not.toBeInTheDocument();
+    await page.getByRole("button", { name: "Remove DJL’s old copy of Ollama" }).click();
+    expect(mocks.confirm).toHaveBeenCalledOnce();
+    expect(mocks.removeLegacyRuntime).not.toHaveBeenCalled();
+  });
+
+  it("removes the old copy after confirmation and refreshes", async () => {
+    mocks.confirm.mockResolvedValue(true);
+    await mount(withLegacy(true));
+    await page.getByRole("button", { name: "Remove DJL’s old copy of Ollama" }).click();
+    await expect.poll(() => mocks.removeLegacyRuntime.mock.calls.length).toBe(1);
+    await expect.element(page.getByText("DJL’s old copy of Ollama")).not.toBeInTheDocument();
+  });
+
+  it("shows no card when there is no old copy", async () => {
+    await mount({ ...installedSnapshot, legacyRuntime: null });
+    await expect.element(page.getByText("On this computer")).toBeVisible();
+    expect(document.body.textContent).not.toContain("DJL’s old copy of Ollama");
   });
 });

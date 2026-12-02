@@ -114,7 +114,7 @@ describe("AI accounts", () => {
     settings = apply(settings, setActiveCliAccount(settings, "codex", account.id));
     expect(activeCliAccountDir(settings, "codex")).toBe(account.dir);
     expect(nativeProfileOptions("codex", settings).codex?.homePath).toBe(account.dir);
-    expect(buildHarnessInvocation("codex", settings, root, {}).env.CODEX_HOME).toBe(account.dir);
+    expect(buildHarnessInvocation("codex", settings, {}).env.CODEX_HOME).toBe(account.dir);
     // A Codex account never changes which Claude login runs.
     expect(nativeProfileOptions("claudeAgent", settings).claudeAgent?.configDir).toBeUndefined();
 
@@ -132,12 +132,12 @@ describe("AI accounts", () => {
     let settings = apply(DEFAULT_SERVER_SETTINGS, patch);
     settings = apply(settings, setActiveCliAccount(settings, "claudeAgent", account.id));
     expect(nativeProfileOptions("claudeAgent", settings).claudeAgent?.configDir).toBe(account.dir);
-    expect(buildHarnessInvocation("claudeAgent", settings, root, {}).env.CLAUDE_CONFIG_DIR).toBe(
+    expect(buildHarnessInvocation("claudeAgent", settings, {}).env.CLAUDE_CONFIG_DIR).toBe(
       account.dir,
     );
     // An inherited Keychain folder must never send this account's login to another item.
     expect(
-      buildHarnessInvocation("claudeAgent", settings, root, {
+      buildHarnessInvocation("claudeAgent", settings, {
         CLAUDE_SECURESTORAGE_CONFIG_DIR: "/elsewhere",
       }).env.CLAUDE_SECURESTORAGE_CONFIG_DIR,
     ).toBe(account.dir);

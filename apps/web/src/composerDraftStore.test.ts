@@ -226,6 +226,23 @@ describe("resolvePreferredComposerModelSelection", () => {
     ).toEqual(modelSelection("grok", "grok-build"));
   });
 
+  it("never turns a Local chat preference into a remote selection", () => {
+    const selection = resolvePreferredComposerModelSelection({
+      draft: { modelSelectionByProvider: {}, activeProvider: "localChat" },
+      threadModelSelection: null,
+      projectModelSelection: modelSelection("codex", "gpt-5"),
+    });
+    expect(selection.provider).toBe("localChat");
+    expect(
+      resolvePreferredComposerModelSelection({
+        draft: null,
+        threadModelSelection: null,
+        projectModelSelection: null,
+        defaultProvider: "localChat",
+      }).provider,
+    ).toBe("localChat");
+  });
+
   it("uses only the active provider selection for terminal-first promotion", () => {
     const cursorSelection = modelSelection("cursor", "cursor-auto", {
       reasoningEffort: "high",
@@ -2136,6 +2153,7 @@ describe("composerDraftStore modelSelection", () => {
         pi: [],
         muse: [],
         djlCloud: [],
+        localChat: [],
         group: [],
       },
       availableModelOptionsByProvider: {
@@ -2174,6 +2192,7 @@ describe("composerDraftStore modelSelection", () => {
         pi: [],
         muse: [],
         djlCloud: [],
+        localChat: [],
         group: [],
       },
       availableModelOptionsByProvider: {
@@ -2217,6 +2236,7 @@ describe("composerDraftStore modelSelection", () => {
         pi: [],
         muse: [],
         djlCloud: [],
+        localChat: [],
         group: [],
       },
       availableModelOptionsByProvider: {
@@ -2229,6 +2249,52 @@ describe("composerDraftStore modelSelection", () => {
 
     expect(state.selectedModel).toBe("opencode/gpt-5-nano");
   });
+
+  it.each([
+    { provider: "opencode", model: "ollama/qwen3:0.6b" },
+    { provider: "opencode", model: "lmstudio/qwen/qwen3-4b" },
+    { provider: "codex", model: "ollama/qwen3:0.6b" },
+    { provider: "claudeAgent", model: "ollama/qwen3:0.6b" },
+  ] as const)(
+    "keeps an old $provider chat on its local model $model instead of a remote one",
+    ({ provider, model }) => {
+      const state = deriveEffectiveComposerModelState({
+        draft: { modelSelectionByProvider: {}, activeProvider: provider },
+        selectedProvider: provider,
+        threadModelSelection: modelSelection(provider, model),
+        projectModelSelection: null,
+        customModelsByProvider: {
+          codex: [],
+          claudeAgent: [],
+          cursor: [],
+          gemini: [],
+          grok: [],
+          kimi: [],
+          iflow: [],
+          qwen: [],
+          copilot: [],
+          codebuddy: [],
+          doubao: [],
+          deepseek: [],
+          droid: [],
+          kilo: [],
+          opencode: [],
+          pi: [],
+          muse: [],
+          djlCloud: [],
+          localChat: [],
+          group: [],
+        },
+        availableModelOptionsByProvider: {
+          opencode: [{ slug: "openai/gpt-5", name: "GPT-5" }],
+          codex: [{ slug: "gpt-5.5", name: "GPT-5.5" }],
+          claudeAgent: [{ slug: "claude-sonnet-4-6", name: "Claude Sonnet 4.6" }],
+        },
+      });
+
+      expect(state.selectedModel).toBe(model);
+    },
+  );
 
   it("preserves a selected Pi custom model when discovery omits it", () => {
     const state = deriveEffectiveComposerModelState({
@@ -2260,6 +2326,7 @@ describe("composerDraftStore modelSelection", () => {
         pi: [],
         muse: [],
         djlCloud: [],
+        localChat: [],
         group: [],
       },
       availableModelOptionsByProvider: {

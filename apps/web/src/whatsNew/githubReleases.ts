@@ -1,3 +1,4 @@
+import { formatReleaseVersion } from "../lib/releaseVersion";
 // FILE: whatsNew/githubReleases.ts
 // Purpose: Parse, validate, fetch, and cache DJL's published GitHub release notes.
 // Layer: renderer release-feed utility (React-free for deterministic tests).
@@ -95,7 +96,10 @@ export function parseReleaseNotes(
     const isTitleEcho =
       intro.length === 0 &&
       current === null &&
-      (line === `DJL v${version}` || line === `v${version}` || line === version);
+      (line === `DJL v${version}` ||
+        line === `DJL v${formatReleaseVersion(version)}` ||
+        line === `v${version}` ||
+        line === version);
     if (isTitleEcho) continue;
 
     const list = target();

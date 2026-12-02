@@ -18,7 +18,6 @@ import type {
   HarnessProfileAccountInput,
   HarnessProfileAccount,
   HarnessAccountsResult,
-  HarnessLegacyOpenCodeCredentialsResult,
   HarnessLoginInput,
   HarnessLoginResult,
   HarnessEndLoginInput,
@@ -335,7 +334,7 @@ import type {
   ProviderReadPluginInput,
   ProviderReadPluginResult,
 } from "./providerDiscovery";
-import type { ProviderCompactThreadInput } from "./provider";
+import type { ProviderCompactThreadInput, ProviderSessionStartInput } from "./provider";
 import type {
   StatsGetProfileStatsInput,
   StatsGetProfileStatsResult,
@@ -378,6 +377,14 @@ import type {
   AiDetectorRemoveModelInput,
   AiDetectorState,
 } from "./aiDetector";
+import type {
+  DictationEvent,
+  DictationInstallInput,
+  DictationRemoveModelInput,
+  DictationStatus,
+  DictationTranscribeInput,
+  DictationTranscribeResult,
+} from "./dictation";
 
 export interface ContextMenuItem<T extends string = string> {
   id: T;
@@ -399,6 +406,26 @@ export type DesktopUpdateStatus =
 
 export type DesktopRuntimeArch = "arm64" | "x64" | "other";
 export type DesktopTheme = "light" | "dark" | "system";
+
+/** Largest desktop blur radius the translucent window shell accepts, in points. */
+export const DESKTOP_WINDOW_BLUR_RADIUS_MAX = 64;
+/** Smallest one: an unblurred desktop behind a clear window reads as a hole, not as glass. */
+export const DESKTOP_WINDOW_BLUR_RADIUS_MIN = 1;
+
+/**
+ * Window backing the renderer asks for. `translucent` removes macOS vibrancy and sets the
+ * desktop blur to `blurRadius`; `opaque` restores vibrancy and ignores `blurRadius`.
+ */
+export interface DesktopWindowMaterial {
+  material: "opaque" | "translucent";
+  blurRadius: number;
+}
+
+/**
+ * How the desktop window backs the translucent shell. `native`: macOS vibrancy with the
+ * adjustable desktop blur (`setWindowMaterial`).
+ */
+export type DesktopWindowTranslucency = "native";
 
 export interface DesktopRuntimeInfo {
   hostArch: DesktopRuntimeArch;
@@ -714,6 +741,8 @@ export interface DesktopBridge {
     onState: (listener: (state: DesktopAppSnapState) => void) => () => void;
   };
   notifyReady?: () => void;
+  /** Reports a startup stage for the desktop startup timeline. */
+  markStartup?: (name: string) => void;
   getWsUrl: () => string | null;
   /** Opaque backend-profile identity for small local startup drafts and snapshots. */
   getStartupScope?: () => string;
@@ -730,11 +759,17 @@ export interface DesktopBridge {
   }) => Promise<string | null>;
   confirm: (message: string) => Promise<boolean>;
   setTheme: (theme: DesktopTheme) => Promise<void>;
+  /** macOS only; resolves false when the adjustable blur is unavailable. */
+  setWindowMaterial?: (input: DesktopWindowMaterial) => Promise<boolean>;
+  /** Set when the desktop window was created see-through (macOS). Absent elsewhere. */
+  windowTranslucency?: DesktopWindowTranslucency;
   showContextMenu: <T extends string>(
     items: readonly ContextMenuItem<T>[],
     position?: { x: number; y: number },
   ) => Promise<T | null>;
   openExternal: (url: string) => Promise<boolean>;
+  /** Opens the OS privacy page where the user can allow DJL to use the microphone. */
+  openMicrophoneSettings?: () => Promise<boolean>;
   printPdf?: (url: string) => Promise<boolean>;
   openPath?: (path: string) => Promise<void>;
   showInFolder: (path: string) => Promise<void>;
@@ -819,11 +854,6 @@ export interface DesktopBridge {
   storageMigration: {
     readSnapshot: () => DjlStorageSnapshot | null;
     acknowledgeSnapshot: () => Promise<void>;
-  };
-  server?: {
-    transcribeVoice: (
-      input: ServerVoiceTranscriptionInput,
-    ) => Promise<ServerVoiceTranscriptionResult>;
   };
   computer?:
     | {
@@ -919,7 +949,6 @@ export interface NativeApi {
   localModels: {
     getSnapshot: () => Promise<LocalModelsSnapshot>;
     refresh: () => Promise<LocalModelsSnapshot>;
-    installRuntime: (input: LocalModelRuntimeInput) => Promise<LocalModelsSnapshot>;
     startRuntime: (input: LocalModelRuntimeInput) => Promise<LocalModelsSnapshot>;
     installModel: (input: LocalModelInstallInput) => Promise<LocalModelInstallJob>;
     cancelInstall: (input: LocalModelCancelInstallInput) => Promise<LocalModelInstallJob>;
@@ -928,6 +957,8 @@ export interface NativeApi {
     cancelSetup: (input: LocalModelSetupJobInput) => Promise<LocalModelSetupJob>;
     rerunCapabilityCheck: (input: LocalModelCapabilityCheckInput) => Promise<LocalModelsSnapshot>;
     removeModel: (input: LocalModelRemoveInput) => Promise<LocalModelsSnapshot>;
+    /** Stops DJL's old runtime and deletes its folders (Settings › Local Models › Remove). */
+    removeLegacyRuntime: () => Promise<LocalModelsSnapshot>;
     onEvent: (callback: (event: LocalModelEvent) => void) => () => void;
   };
   plugins: {
@@ -950,6 +981,14 @@ export interface NativeApi {
     save: (input: ProjectMemorySaveInput) => Promise<ProjectMemoryItem>;
     rename: (input: ProjectMemoryRenameInput) => Promise<ProjectMemoryItem>;
     delete: (input: ProjectMemoryDeleteInput) => Promise<void>;
+  };
+  dictation: {
+    getStatus: () => Promise<DictationStatus>;
+    transcribe: (input: DictationTranscribeInput) => Promise<DictationTranscribeResult>;
+    install: (input: DictationInstallInput) => Promise<DictationStatus>;
+    cancelInstall: (input: DictationInstallInput) => Promise<DictationStatus>;
+    removeModel: (input: DictationRemoveModelInput) => Promise<DictationStatus>;
+    onEvent: (callback: (event: DictationEvent) => void) => () => void;
   };
   aiDetector: {
     getState: () => Promise<AiDetectorState>;
@@ -1090,8 +1129,6 @@ export interface NativeApi {
     listTools: () => Promise<HarnessToolsResult>;
     maintainTool: (input: HarnessMaintainToolInput) => Promise<HarnessTool>;
     listAccounts: () => Promise<HarnessAccountsResult>;
-    listLegacyOpenCodeCredentials: () => Promise<HarnessLegacyOpenCodeCredentialsResult>;
-    transferLegacyOpenCodeCredentials: () => Promise<HarnessLegacyOpenCodeCredentialsResult>;
     startLogin: (input: HarnessLoginInput) => Promise<HarnessLoginResult>;
     endLogin: (input: HarnessEndLoginInput) => Promise<void>;
     listClaudeCompatibleKeys: () => Promise<ClaudeCompatibleKeysResult>;
@@ -1143,6 +1180,8 @@ export interface NativeApi {
       input: ProviderGetComposerCapabilitiesInput,
     ) => Promise<ProviderComposerCapabilities>;
     compactThread: (input: ProviderCompactThreadInput) => Promise<void>;
+    /** Starts a new chat's runtime while its first message is still being written. */
+    prewarmSession: (input: ProviderSessionStartInput) => Promise<void>;
     listCommands: (input: ProviderListCommandsInput) => Promise<ProviderListCommandsResult>;
     listSkills: (input: ProviderListSkillsInput) => Promise<ProviderListSkillsResult>;
     listSkillsCatalog: (input: ProviderSkillsCatalogInput) => Promise<ProviderSkillsCatalogResult>;

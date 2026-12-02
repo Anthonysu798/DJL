@@ -83,7 +83,7 @@ describe("provider tool maintenance", () => {
 });
 
 describe("OpenCode installation verification", () => {
-  it("does not accept version-only success without a compatible protocol", async () => {
+  it("accepts an installed OpenCode by its version, like other CLIs", async () => {
     const { controller, inspect } = fixture();
     inspect.mockResolvedValueOnce(await inspect("opencode")).mockResolvedValue({
       id: "opencode",
@@ -93,9 +93,10 @@ describe("OpenCode installation verification", () => {
       status: "current",
       canInstall: false,
       canUpdate: true,
-      compatible: false,
-      compatibilityMessage: "OpenCode protocol is incompatible.",
     });
-    await expect(controller.maintain({ harness: "opencode" })).rejects.toThrow("incompatible");
+    await expect(controller.maintain({ harness: "opencode" })).resolves.toMatchObject({
+      installed: true,
+      maintenanceStatus: "succeeded",
+    });
   });
 });

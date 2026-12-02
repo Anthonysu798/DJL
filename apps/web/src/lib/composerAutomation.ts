@@ -9,6 +9,7 @@ import type {
   AutomationMode,
   ModelSelection,
   ProjectId,
+  ProviderKind,
   ServerAutomationIntentMissingField,
   ServerGenerateAutomationIntentInput,
   ServerGenerateAutomationIntentResult,
@@ -50,6 +51,9 @@ const DEFAULT_GENERATE_INTENT_TIMEOUT_MS = 1_500;
 
 export type ComposerAutomationRequestDecision =
   | { readonly type: "normal-chat" }
+  // A Local chat asked for a stop condition ("until ..."). Only the writing model can check one,
+  // and a Local chat's text never goes to it, so ChatView refuses with a notice.
+  | { readonly type: "local-stop-condition" }
   | {
       // The message reads as an automation request but is missing required fields
       // (a task and/or a schedule). ChatView turns this into a conversational
@@ -162,6 +166,8 @@ export async function resolveComposerAutomationRequest(input: {
   readonly nowIso?: string;
   readonly generateIntent: GenerateComposerAutomationIntent;
   readonly generateIntentTimeoutMs?: number;
+  /** The chat's provider. A Local chat's text never goes to the writing model. */
+  readonly provider?: ProviderKind;
 }): Promise<ComposerAutomationRequestDecision> {
   const trimmed = input.message.trim();
   if (!trimmed) {
@@ -195,7 +201,9 @@ export async function resolveComposerAutomationRequest(input: {
     detectChatAutomationExecutionScope(automationMessage);
   const automationDefaultMode: AutomationMode =
     automationExecutionScope === "thread" ? "heartbeat" : "standalone";
+  const keepLocal = input.provider === "localChat";
   const shouldGenerateIntent =
+    !keepLocal &&
     !isAutoSubmittableBoundedFastLoop(deterministicAutomationIntent) &&
     shouldGenerateAutomationIntent({
       deterministicIntent: deterministicAutomationIntent,
@@ -228,6 +236,14 @@ export async function resolveComposerAutomationRequest(input: {
     automationResolution.source === "generated" &&
     (generatedAutomationIntent?.missingFields.includes("schedule") ?? false) &&
     automationResolution.intent.schedule.type === "manual";
+  // Without the writing model, a Local chat only becomes an automation the local parser
+  // understands on its own; anything else is an ordinary message.
+  if (!automationResolution && keepLocal) {
+    return { type: "normal-chat" };
+  }
+  if (keepLocal && automationResolution?.intent.completionPolicy.type === "ai-evaluated") {
+    return { type: "local-stop-condition" };
+  }
   if (!automationResolution || generatedScheduleStillMissing) {
     return {
       type: "needs-clarification",

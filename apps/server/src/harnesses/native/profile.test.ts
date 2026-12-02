@@ -29,12 +29,7 @@ describe("server-authoritative native runtime profiles", () => {
             };
           };
           const adapter = yield* makeConfiguredNativeAdapter("codex", factory);
-          const account = buildHarnessInvocation(
-            "codex",
-            yield* settings.getSettings,
-            "/managed",
-            {},
-          );
+          const account = buildHarnessInvocation("codex", yield* settings.getSettings, {});
           yield* adapter.listModels!({ provider: "codex", cwd: "/tmp" });
           expect(calls[0]?.providerOptions?.codex).toEqual({
             binaryPath: account.binary,

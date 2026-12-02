@@ -51,6 +51,32 @@ export function resolveTextGenerationInputForSelection(
   };
 }
 
+// A chat that ran a local model, under Local or (in older chats) under another provider.
+export function isLocalModelSelection(selection: ModelSelection | undefined): boolean {
+  return (
+    selection?.provider === "localChat" ||
+    selection?.model.startsWith("ollama/") === true ||
+    selection?.model.startsWith("lmstudio/") === true
+  );
+}
+
+/**
+ * The model that writes a chat's title or next-message suggestion: the chat's own model when its
+ * provider can write text, otherwise the configured writing model. A chat on a local model gets
+ * neither, so its text never leaves this computer.
+ */
+export function resolveChatTextGenerationInput(
+  threadSelection: ModelSelection | undefined,
+  configuredSelection: ModelSelection | undefined,
+  providerOptions: ProviderStartOptions | undefined,
+): TextGenerationProviderInput | null {
+  if (isLocalModelSelection(threadSelection)) return null;
+  return (
+    resolveTextGenerationInputForSelection(threadSelection, providerOptions) ??
+    resolveTextGenerationInputForSelection(configuredSelection, providerOptions)
+  );
+}
+
 export function buildGitTextGenerationCallInput(input: {
   readonly textGenerationModel?: string | undefined;
   readonly textGenerationModelSelection?: ModelSelection | undefined;

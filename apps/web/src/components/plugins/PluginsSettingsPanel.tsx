@@ -154,7 +154,7 @@ export function PluginsSettingsView(props: PluginsSettingsViewProps) {
               {plugins.map((plugin) => (
                 <li
                   key={plugin.id}
-                  className="group relative flex items-start gap-3 rounded-2xl border border-border/60 bg-card/40 p-4 transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-within:border-border hover:border-border hover:bg-card/70"
+                  className="app-glass-raised group relative flex items-start gap-3 rounded-2xl border border-border/60 bg-card/40 p-4 transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-within:border-border hover:border-border hover:bg-card/70"
                 >
                   <PluginGlyph plugin={plugin} size="sm" />
                   <div className="min-w-0 flex-1 space-y-1">
@@ -198,7 +198,7 @@ export function PluginsSettingsView(props: PluginsSettingsViewProps) {
           {apps.length === 0 ? (
             empty(t(query ? "pluginLibrary.noMatches" : "pluginLibrary.noApps"))
           ) : (
-            <ul className="divide-y divide-border/60 rounded-2xl border border-border/60 bg-card/40 px-4">
+            <ul className="app-glass-raised divide-y divide-border/60 rounded-2xl border border-border/60 bg-card/40 px-4">
               {apps.map(({ plugin, app }) => (
                 <PluginAppRow
                   key={`${plugin.id}:${app.id}`}

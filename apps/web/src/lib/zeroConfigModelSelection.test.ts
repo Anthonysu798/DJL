@@ -2,6 +2,7 @@ import type { ProviderKind, ServerProviderStatus } from "@djl/contracts";
 import { describe, expect, it } from "vitest";
 
 import {
+  isOpenCodeTheOnlyReadyRemoteProvider,
   selectZeroConfigModel,
   type ZeroConfigLocalModelsState,
   type ZeroConfigModelSelectionInput,
@@ -105,17 +106,11 @@ describe("selectZeroConfigModel", () => {
     expect(
       selectZeroConfigModel(
         input({
-          providerStatuses: [providerStatus("claudeAgent"), providerStatus("opencode")],
+          providerStatuses: [providerStatus("claudeAgent"), providerStatus("localChat")],
           localModels: RUNNING_LOCAL_MODEL,
           modelOptionsByProvider: {
             claudeAgent: [{ slug: "claude-sonnet", processingLocality: "remote" }],
-            opencode: [
-              {
-                slug: "ollama/qwen3-coder:30b",
-                processingLocality: "local",
-                upstreamProviderId: "ollama",
-              },
-            ],
+            localChat: [{ slug: "ollama/qwen3-coder:30b", processingLocality: "local" }],
           },
         }),
       ),
@@ -154,62 +149,95 @@ describe("selectZeroConfigModel", () => {
     });
   });
 
-  it("selects a cataloged local model only when it is installed and running", () => {
+  it("chooses Local only when no remote provider is ready and a local model is installed", () => {
+    const localOnly = input({
+      providerStatuses: [
+        providerStatus("codex", { available: false, status: "error" }),
+        providerStatus("localChat"),
+      ],
+      localModels: RUNNING_LOCAL_MODEL,
+      modelOptionsByProvider: {
+        codex: [{ slug: "gpt-5", processingLocality: "remote" }],
+        localChat: [{ slug: "ollama/qwen3-coder:30b", processingLocality: "local" }],
+      },
+    });
+    expect(selectZeroConfigModel(localOnly)).toEqual({
+      kind: "selected",
+      provider: "localChat",
+      modelSlug: "ollama/qwen3-coder:30b",
+      source: "local",
+    });
+    expect(
+      selectZeroConfigModel({
+        ...localOnly,
+        providerStatuses: [providerStatus("codex"), providerStatus("localChat")],
+      }),
+    ).toMatchObject({ provider: "codex", source: "remote" });
+  });
+
+  it("never picks Local for a Work draft, even when Local is the only ready model", () => {
     expect(
       selectZeroConfigModel(
         input({
-          providerStatuses: [providerStatus("opencode")],
+          providerStatuses: [providerStatus("localChat")],
+          localModels: RUNNING_LOCAL_MODEL,
+          modelOptionsByProvider: {
+            localChat: [{ slug: "ollama/qwen3-coder:30b", processingLocality: "local" }],
+          },
+          currentSelection: { provider: "localChat", modelSlug: "ollama/qwen3-coder:30b" },
+          excludedProviders: ["localChat"],
+        }),
+      ),
+    ).toEqual({ kind: "no-model", reason: "catalog-empty" });
+  });
+
+  it("can select an installed local model before Local's model list arrives", () => {
+    expect(
+      selectZeroConfigModel(
+        input({
+          providerStatuses: [providerStatus("localChat")],
+          localModels: RUNNING_LOCAL_MODEL,
+        }),
+      ),
+    ).toMatchObject({
+      provider: "localChat",
+      modelSlug: "ollama/qwen3-coder:30b",
+      source: "local",
+    });
+  });
+
+  it("never picks a local model under Claude Code, Codex or OpenCode", () => {
+    expect(
+      selectZeroConfigModel(
+        input({
+          providerStatuses: [providerStatus("opencode"), providerStatus("localChat")],
+          openCodeProviders: [{ id: "ollama", connected: true }],
           localModels: RUNNING_LOCAL_MODEL,
           modelOptionsByProvider: {
             opencode: [
               {
                 slug: "ollama/qwen3-coder:30b",
                 upstreamProviderId: "ollama",
-                processingLocality: "local",
+                processingLocality: "remote",
               },
             ],
           },
         }),
       ),
-    ).toEqual({
-      kind: "selected",
-      provider: "opencode",
-      modelSlug: "ollama/qwen3-coder:30b",
-      source: "local",
-    });
-  });
-
-  it("can select an installed local model while dynamic OpenCode discovery catches up", () => {
-    expect(
-      selectZeroConfigModel(
-        input({
-          providerStatuses: [providerStatus("opencode")],
-          localModels: RUNNING_LOCAL_MODEL,
-        }),
-      ),
-    ).toMatchObject({
-      provider: "opencode",
-      modelSlug: "ollama/qwen3-coder:30b",
-      source: "local",
-    });
+    ).toMatchObject({ provider: "localChat", modelSlug: "ollama/qwen3-coder:30b" });
   });
 
   it("does not treat a local catalog entry as available before installation", () => {
     expect(
       selectZeroConfigModel(
         input({
-          providerStatuses: [providerStatus("opencode")],
+          providerStatuses: [providerStatus("localChat")],
           localModels: {
             runtimes: [{ runtime: "ollama", state: "running" }],
             installedModels: [],
           },
           modelOptionsByProvider: {
-            opencode: [
-              {
-                slug: "ollama/qwen3-coder:30b",
-                processingLocality: "local",
-              },
-            ],
+            localChat: [{ slug: "ollama/qwen3-coder:30b", processingLocality: "local" }],
           },
         }),
       ),
@@ -220,7 +248,7 @@ describe("selectZeroConfigModel", () => {
     expect(
       selectZeroConfigModel(
         input({
-          providerStatuses: [providerStatus("opencode")],
+          providerStatuses: [providerStatus("localChat")],
           localModels: {
             runtimes: [{ runtime: "ollama", state: "stopped" }],
             installedModels: [{ runtime: "ollama", modelId: "qwen3-coder:30b" }],
@@ -228,24 +256,6 @@ describe("selectZeroConfigModel", () => {
         }),
       ),
     ).toEqual({ kind: "no-model", reason: "local-runtime-not-ready" });
-  });
-
-  it("treats runtime-prefixed models as local even when metadata incorrectly says remote", () => {
-    expect(
-      selectZeroConfigModel(
-        input({
-          providerStatuses: [providerStatus("opencode")],
-          openCodeProviders: [{ id: "ollama", connected: true }],
-          localModels: {
-            runtimes: [{ runtime: "ollama", state: "running" }],
-            installedModels: [],
-          },
-          modelOptionsByProvider: {
-            opencode: [{ slug: "ollama/missing:7b", processingLocality: "remote" }],
-          },
-        }),
-      ),
-    ).toEqual({ kind: "no-model", reason: "local-model-not-installed" });
   });
 
   it("uses a fixed provider priority and then preserves catalog order", () => {
@@ -271,5 +281,46 @@ describe("selectZeroConfigModel", () => {
 
   it("returns an explicit reason when no catalog or installed model exists", () => {
     expect(selectZeroConfigModel(input())).toEqual({ kind: "no-model", reason: "catalog-empty" });
+  });
+});
+
+describe("isOpenCodeTheOnlyReadyRemoteProvider", () => {
+  it("is true when no other provider the automatic default can pick is ready", () => {
+    expect(isOpenCodeTheOnlyReadyRemoteProvider([providerStatus("opencode")])).toBe(true);
+    expect(
+      isOpenCodeTheOnlyReadyRemoteProvider([
+        providerStatus("opencode"),
+        providerStatus("localChat"),
+        providerStatus("codex", { authStatus: "unauthenticated" }),
+        providerStatus("claudeAgent", { available: false }),
+        // The automatic default never picks Kimi, so it cannot stand in for OpenCode.
+        providerStatus("kimi"),
+      ]),
+    ).toBe(true);
+  });
+
+  it("is true when only Pi or DJL Cloud is also ready, since their models load only when chosen", () => {
+    expect(
+      isOpenCodeTheOnlyReadyRemoteProvider([providerStatus("opencode"), providerStatus("pi")]),
+    ).toBe(true);
+    expect(
+      isOpenCodeTheOnlyReadyRemoteProvider([
+        providerStatus("opencode"),
+        providerStatus("djlCloud"),
+      ]),
+    ).toBe(true);
+  });
+
+  it("is false when another remote provider is ready or OpenCode is not", () => {
+    expect(
+      isOpenCodeTheOnlyReadyRemoteProvider([providerStatus("opencode"), providerStatus("codex")]),
+    ).toBe(false);
+    expect(
+      isOpenCodeTheOnlyReadyRemoteProvider([
+        providerStatus("opencode", { available: false }),
+        providerStatus("localChat"),
+      ]),
+    ).toBe(false);
+    expect(isOpenCodeTheOnlyReadyRemoteProvider([])).toBe(false);
   });
 });

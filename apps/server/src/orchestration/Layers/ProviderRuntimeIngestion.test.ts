@@ -528,6 +528,51 @@ describe("ProviderRuntimeIngestion", () => {
     );
   });
 
+  it("ignores lifecycle events from the provider a thread switched away from", async () => {
+    const harness = await createHarness();
+    await Effect.runPromise(
+      harness.engine.dispatch({
+        type: "thread.turn.start",
+        commandId: CommandId.makeUnsafe("cmd-switch-to-claude"),
+        threadId: ThreadId.makeUnsafe("thread-1"),
+        message: {
+          messageId: MessageId.makeUnsafe("message-switch"),
+          role: "user",
+          text: "Continue on Claude",
+          attachments: [],
+        },
+        modelSelection: { provider: "claudeAgent", model: "claude-opus-4-6" },
+        interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
+        runtimeMode: "approval-required",
+        createdAt: new Date().toISOString(),
+      }),
+    );
+    harness.emit({
+      type: "session.started",
+      eventId: asEventId("evt-claude-session-started"),
+      provider: "claudeAgent",
+      createdAt: new Date().toISOString(),
+      threadId: asThreadId("thread-1"),
+    });
+    await waitForThread(harness.engine, (thread) => thread.session?.providerName === "claudeAgent");
+
+    // Codex's stop reports late; the Claude session must stay as it is.
+    harness.emit({
+      type: "session.exited",
+      eventId: asEventId("evt-codex-session-exited"),
+      provider: "codex",
+      createdAt: new Date().toISOString(),
+      threadId: asThreadId("thread-1"),
+      payload: {},
+    });
+    await harness.drain();
+    const thread = (await Effect.runPromise(harness.engine.getReadModel())).threads.find(
+      (entry) => entry.id === ThreadId.makeUnsafe("thread-1"),
+    );
+    expect(thread?.session?.providerName).toBe("claudeAgent");
+    expect(thread?.session?.status).toBe("ready");
+  });
+
   it("clears running turn state when a stop emits turn.aborted without a turn id", async () => {
     const harness = await createHarness();
     const now = new Date().toISOString();
@@ -3912,6 +3957,48 @@ describe("ProviderRuntimeIngestion", () => {
     );
     expect(thread.session?.status).toBe("error");
     expect(thread.session?.lastError).toBe("runtime exploded");
+  });
+
+  it("records the provider's goal reports as quiet activities, with or without a turn", async () => {
+    const harness = await createHarness();
+    const now = new Date().toISOString();
+    harness.emit({
+      type: "thread.goal.updated",
+      eventId: asEventId("evt-goal-active"),
+      provider: "codex",
+      createdAt: now,
+      threadId: asThreadId("thread-1"),
+      payload: { status: "active", objective: "Ship the release", tokenBudget: null },
+    });
+    harness.emit({
+      type: "thread.goal.updated",
+      eventId: asEventId("evt-goal-limited"),
+      provider: "codex",
+      createdAt: now,
+      threadId: asThreadId("thread-1"),
+      turnId: asTurnId("turn-goal"),
+      payload: { status: "usageLimited", objective: "Ship the release", tokensUsed: 1200 },
+    });
+    const thread = await waitForThread(harness.engine, (entry) =>
+      entry.activities.some(
+        (activity: ProviderRuntimeTestActivity) => activity.id === "evt-goal-limited",
+      ),
+    );
+    const goals = thread.activities.filter(
+      (activity: ProviderRuntimeTestActivity) => activity.kind === "provider.goal",
+    );
+    expect(
+      goals.map((activity: ProviderRuntimeTestActivity) => [activity.tone, activity.turnId]),
+    ).toEqual([
+      ["info", null],
+      ["error", "turn-goal"],
+    ]);
+    expect(goals[0]?.payload).toEqual({
+      provider: "codex",
+      status: "active",
+      objective: "Ship the release",
+      tokenBudget: null,
+    });
   });
 
   it("keeps the session running when a runtime.warning arrives during an active turn", async () => {

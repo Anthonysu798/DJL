@@ -24,7 +24,13 @@ export function buildProfileTerminalLaunch(
 ) {
   if (!/^[a-zA-Z0-9_-]{1,80}$/.test(profile.profileId))
     throw new Error("Invalid account profile id.");
-  const directory = join(root, profile.provider, profile.profileId);
+  // An AI account (Settings → Accounts) keeps the folder it was created in. Chats and usage read
+  // that saved folder, so sign-in and the signed-in check must too: an app started with another
+  // home folder would otherwise look at an empty copy and call a signed-in account signed out.
+  const savedDir = settings.cliAccounts?.accounts
+    .find((account) => account.id === profile.profileId && account.provider === profile.provider)
+    ?.dir.trim();
+  const directory = savedDir || join(root, profile.provider, profile.profileId);
   const cleanEnv = { ...baseEnv };
   const removeEnv = [
     ...new Set([
@@ -58,7 +64,7 @@ export function buildProfileTerminalLaunch(
     ]),
   ];
   for (const name of removeEnv) delete cleanEnv[name];
-  const invocation = buildHarnessInvocation(profile.provider, settings, directory, cleanEnv);
+  const invocation = buildHarnessInvocation(profile.provider, settings, cleanEnv);
   const env: Record<string, string> = {};
   for (const [name, value] of Object.entries(invocation.env)) {
     if (value !== undefined && value !== baseEnv[name]) env[name] = value;
@@ -143,7 +149,7 @@ export function openProfileTerminal(
           ];
           const baseEnv = { ...process.env, ...input.env };
           for (const name of removeEnv) delete baseEnv[name];
-          const invocation = buildHarnessInvocation(harness, settings, root, baseEnv);
+          const invocation = buildHarnessInvocation(harness, settings, baseEnv);
           for (const name of Object.keys(baseEnv)) {
             if (invocation.env[name] === undefined) removeEnv.push(name);
           }

@@ -63,6 +63,10 @@ export interface ProviderAdapterCapabilities {
   readonly supportsTurnSteering?: boolean;
   /** True when `turn.diff.updated.payload.unifiedDiff` contains a parseable live patch. */
   readonly supportsLiveTurnDiffPatch?: boolean;
+  /** Commands the provider's own CLI runs, forwarded as typed (`sendTurn` `nativeCommand`). */
+  readonly nativeTurnCommands?: readonly "goal"[];
+  /** Whether a forwarded command can carry pending DJL context ahead of it. */
+  readonly nativeTurnCommandContext?: boolean;
 }
 
 export interface ProviderThreadTurnSnapshot {
@@ -82,6 +86,12 @@ export interface ProviderAdapterShape<TError> {
    */
   readonly provider: ProviderKind;
   readonly capabilities: ProviderAdapterCapabilities;
+
+  /**
+   * Starts the runtime a new chat will use while its first message is still being written, so
+   * the chat can start on it. Adapters without it start every chat cold.
+   */
+  readonly prewarmSession?: (input: ProviderSessionStartInput) => Effect.Effect<void, TError>;
 
   /**
    * Start a provider-backed session.

@@ -24,6 +24,7 @@ import {
   DialogPopup,
   DialogTitle,
 } from "./ui/dialog";
+import { formatReleaseVersion } from "~/lib/releaseVersion";
 
 type View = "current" | "changelog";
 
@@ -134,7 +135,7 @@ function CurrentHeader({
       <div className="flex min-w-0 flex-col">
         <DialogTitle className="text-base">{t("titleQuestion")}</DialogTitle>
         <DialogDescription className="text-xs">
-          v{currentVersion}
+          v{formatReleaseVersion(currentVersion)}
           <span aria-hidden="true"> · </span>
           {formatReleaseDate(entry.publishedAt, locale)}
         </DialogDescription>

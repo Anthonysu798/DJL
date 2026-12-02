@@ -307,6 +307,12 @@
     background-position: right bottom;
   }
 
+  /* Route content surfaces (chat column, workspace, plugins, dock). Clear when the whole
+     window is glass, so the body's one coat shows through (see theme.logic). */
+  .app-content-surface {
+    background: var(--app-content-surface, var(--color-background-surface));
+  }
+
   /* Settings uses a route-level surface so the frosted window material is not
      hidden by nested scroll containers. */
   .app-settings-surface {
@@ -2902,6 +2908,31 @@ diffs-container {
   -webkit-backdrop-filter: var(--app-composer-backdrop-filter, none);
 }
 
+/* New-chat tray: the header strip (project, branch, Temporary, Worktree) and the input card
+   share one rounded tray. Its radius is the card's plus the 4px padding and 1px border, so
+   the corners stay concentric. */
+.chat-composer-shell[data-composer-tray] {
+  --composer-tray-tone: color-mix(in oklab, var(--foreground) 2%, var(--background));
+  --composer-tray-border: color-mix(in srgb, var(--foreground) 7%, transparent);
+  border-radius: calc(var(--composer-radius) + 0.25rem + 1px);
+  padding: 0.25rem;
+  border: 1px solid var(--composer-tray-border);
+  background: var(--composer-tray-tone);
+}
+.dark .chat-composer-shell[data-composer-tray] {
+  --composer-tray-tone: color-mix(in oklab, var(--foreground) 4%, var(--background));
+}
+/* Light: the composer's round controls ("+", mic) are a faint tint on the white card. */
+:root:not(.dark) .chat-composer-surface {
+  --glass-control-fill: color-mix(in oklab, var(--foreground) 3%, transparent);
+}
+/* Dark: the card sits a step above the tray, defined by its hairline rather than a lighter
+   fill; its round controls take a matching softer tint. */
+.dark .chat-composer-shell[data-composer-tray] .chat-composer-surface {
+  background: color-mix(in oklab, var(--foreground) 5%, var(--background));
+  --glass-control-fill: color-mix(in oklab, var(--foreground) 4%, transparent);
+}
+
 /* Recessed track: a hairline border + faint inner shadow read the base as a sunken
    well, so the raised selected thumb appears to protrude out of it (macOS style). */
 .sidebar-segmented-picker {
@@ -3516,8 +3547,12 @@ diffs-container {
     var(--background)
   );
   --djl-settings-font-size: calc(var(--app-font-size-ui, 12px) * 1.1666667);
+  /* One hairline for the sidebar panel's outline and the content seam beside it. */
+  --djl-sidebar-hairline: color-mix(in srgb, var(--foreground) 10%, transparent);
   --app-settings-card: var(--card);
   --app-content-card-radius: 0px;
+  /* Where the content (and its left seam) begins: past the rail and the open sidebar. */
+  --djl-content-left: calc(52px + var(--sidebar-width));
   height: 100svh;
   min-height: 0;
   padding: 46px 0 0 52px;
@@ -3535,6 +3570,15 @@ diffs-container {
   > [data-slot="sidebar-inner"] {
   border-radius: 16px 0 0 16px;
   overflow: hidden;
+  /* The content card's left seam draws the right edge, so the line is never doubled. */
+  border: 1px solid var(--djl-sidebar-hairline);
+  border-right-width: 0;
+}
+.djl-desktop-shell
+  > [data-slot="sidebar"][data-state="collapsed"]
+  > [data-slot="sidebar-container"]
+  > [data-slot="sidebar-inner"] {
+  border-color: transparent;
 }
 .djl-desktop-shell
   > [data-slot="sidebar"][data-state="collapsed"]
@@ -3551,13 +3595,91 @@ diffs-container {
 }
 .djl-desktop-shell .chat-content-card {
   --seam-shadow-x: 0px;
+  --seam-line: var(--djl-sidebar-hairline);
   box-shadow: none;
+}
+.djl-desktop-shell:has([data-placement="content-seam"]:hover) .chat-content-card {
+  --seam-line: color-mix(in srgb, var(--foreground) 30%, transparent);
 }
 .djl-desktop-shell .chat-content-card::before {
   clip-path: inset(0 calc(100% - 1px) 0 0);
 }
 .djl-desktop-shell [data-slot="sidebar-gap"]::before {
   display: none;
+}
+/* Whole-window glass: the body paints the one coat at the chosen opacity (unlayered, so it
+   beats index.html's transparent body), and the chrome (top bar, rail) and the sidebar go
+   clear; the hairlines keep the panels apart. */
+:root[data-window-translucency="window"] body {
+  background: var(--app-window-background);
+}
+:root[data-window-translucency="window"] .djl-desktop-shell {
+  --djl-chrome: transparent;
+  --djl-navigation: transparent;
+  --app-settings-card: var(--app-glass-raised-surface);
+}
+/* Sidebar-only glass: the sidebar paints the glass fill itself, so the shell behind it goes
+   clear while the top bar and rail keep their solid chrome. */
+:root[data-window-translucency="sidebar"] .djl-desktop-shell {
+  --djl-navigation: var(--app-sidebar-surface);
+  background: transparent;
+}
+/* ─── Raised surfaces on whole-window glass ──────────────────────────────────────
+   The window's fill is the body's coat at the Opacity setting, with the desktop blurred
+   natively behind it. Raised surfaces (the composer, settings cards, and any card that opts in
+   with `.app-glass-raised`) take one denser tint that tracks that opacity
+   (`--app-glass-raised-surface`, theme.logic) and no backdrop blur: over a see-through window
+   Chromium lays the blurred copy of the coat under the surface, painting the coat twice, so the
+   surface reads as a solid slab whatever the slider says. Unlayered, so it beats the surfaces'
+   own Tailwind fills only while the window is glass. */
+:root[data-window-translucency="window"] :is(.chat-composer-surface, .app-glass-raised),
+:root.dark[data-window-translucency="window"]
+  .chat-composer-shell[data-composer-tray]
+  .chat-composer-surface {
+  background: var(--app-glass-raised-surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* The new-chat tray is the lighter continuation of the composer's tint. */
+:root[data-window-translucency="window"] .chat-composer-shell[data-composer-tray] {
+  --composer-tray-tone: color-mix(in srgb, var(--app-glass-raised-surface) 50%, transparent);
+}
+/* Liquid glass cards (Accounts, workspaces) keep their grain and rim; the fill becomes the
+   raised tint. */
+:root[data-window-translucency="window"] :is(.liquid-glass, .liquid-glass-fill) {
+  background:
+    var(--liquid-grain) padding-box,
+    linear-gradient(var(--app-glass-raised-surface), var(--app-glass-raised-surface)) padding-box;
+}
+/* Floating overlays (menus, pickers, popovers, dialogs, toasts) take the same tint. A blur
+   cannot hide the page behind them on a see-through window, so glassOverlayCutout.ts cuts the
+   page out from under each one instead, leaving only the coat and the blurred desktop. The
+   fill is a gradient so the cutout reads an overlay as a painted layer when another overlay
+   opens on top of it. */
+:root[data-window-translucency="window"]
+  :is(.glass-surface, .glass-surface-strong, .composer-picker-menu-surface) {
+  background: linear-gradient(var(--app-glass-raised-surface), var(--app-glass-raised-surface));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root[data-window-translucency="window"]
+  :is(.glass-surface, .glass-surface-strong, .liquid-glass, .liquid-glass-fill)::before {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* Nothing is cut out from under an overlay that sits on another overlay (a select inside a
+   dialog), a hover card (re-clipping the app on every row crossing would churn), or a panel
+   floating inside the page. The page would read through a thin fill, so these go dense. */
+:root[data-window-translucency="window"]
+  :is(.glass-surface, .glass-surface-strong, .composer-picker-menu-surface, .liquid-glass):is(
+    [data-glass-backed],
+    [data-slot="tooltip-popup"],
+    [data-slot="preview-card-popup"]
+  ),
+:root[data-window-translucency="window"]
+  #root
+  :is(.glass-surface, .glass-surface-strong, .composer-picker-menu-surface) {
+  background: color-mix(in srgb, var(--popover) 96%, transparent);
 }
 .djl-desktop-topbar {
   position: fixed;
@@ -3567,6 +3689,33 @@ diffs-container {
   display: flex;
   align-items: center;
   background: var(--djl-chrome);
+}
+/* A hairline under the bar continues the sidebar card's top outline across the content, and a
+   seam continues the content's left edge (the sidebar's right outline) up through the bar. */
+.djl-desktop-topbar::before,
+.djl-desktop-topbar::after {
+  content: "";
+  position: absolute;
+  left: var(--djl-content-left);
+  background: var(--djl-sidebar-hairline);
+  pointer-events: none;
+}
+.djl-desktop-topbar::before {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+.djl-desktop-topbar::after {
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+}
+.djl-desktop-shell:has(> [data-slot="sidebar"][data-state="collapsed"]) {
+  --djl-content-left: 52px;
+}
+.djl-desktop-shell:has(> [data-slot="sidebar"][data-state="collapsed"])
+  .djl-desktop-topbar::before {
+  display: none;
 }
 .djl-desktop-window-navigation {
   width: calc(52px + var(--sidebar-width));
@@ -3588,11 +3737,11 @@ diffs-container {
   display: flex;
   align-items: center;
   gap: 8px;
-  width: 160px;
-  height: 34px;
+  width: 216px;
+  height: 32px;
   padding: 0 12px;
   border: 1px solid var(--border);
-  border-radius: 9px;
+  border-radius: 10px;
   background: var(--secondary);
   font-size: 13px;
 }
@@ -3632,26 +3781,56 @@ diffs-container {
   padding-top: 10px;
   background: var(--djl-chrome);
 }
+/* Rail buttons: plain outline icons. Hover lays a soft tile under the icon; the current page
+   (or an open menu) keeps a slightly stronger tile and a full-strength icon. No glass rim. */
 .djl-desktop-rail-button {
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 12px;
+  border-radius: 11px;
   color: var(--muted-foreground);
   cursor: pointer;
+  transition-property: background-color, color, scale;
+  transition-duration: 150ms;
+  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
-.djl-desktop-rail-button:hover,
-.djl-desktop-rail-button[aria-current="page"] {
-  background: var(--glass-control-fill-hover);
-  box-shadow:
-    var(--glass-highlight),
-    inset 0 0 0 1px var(--glass-border);
+.djl-desktop-rail-button:hover {
+  background: color-mix(in oklab, var(--foreground) 6%, transparent);
+  color: color-mix(in oklab, var(--foreground) 90%, transparent);
+}
+.djl-desktop-rail-button[aria-current="page"],
+.djl-desktop-rail-button[data-popup-open] {
+  background: color-mix(in oklab, var(--foreground) 9%, transparent);
   color: var(--foreground);
 }
 .djl-desktop-rail-button:active {
-  background: var(--glass-control-fill-pressed);
+  scale: 0.96;
+}
+/* Usage rings sit on a round tile, so the ring and its hover tile stay concentric. */
+.djl-desktop-rail-button.djl-usage-ring-button {
+  border-radius: 999px;
+  color: color-mix(in oklab, var(--foreground) 88%, transparent);
+}
+/* Ring colors: soft gradients that stay quiet on the black chrome and read on the light one. */
+:root {
+  --usage-ring-track: color-mix(in oklab, var(--foreground) 10%, transparent);
+  --usage-ring-healthy-from: #34d399;
+  --usage-ring-healthy-to: #059669;
+  --usage-ring-warning-from: #fbbf24;
+  --usage-ring-warning-to: #d97706;
+  --usage-ring-danger-from: #fb7185;
+  --usage-ring-danger-to: #e11d48;
+
+  @variant dark {
+    --usage-ring-healthy-from: #a7f3d0;
+    --usage-ring-healthy-to: #10b981;
+    --usage-ring-warning-from: #fde68a;
+    --usage-ring-warning-to: #f59e0b;
+    --usage-ring-danger-from: #fecdd3;
+    --usage-ring-danger-to: #f43f5e;
+  }
 }
 .djl-desktop-rail-button:focus-visible,
 .djl-desktop-tab-add:focus-visible,
@@ -3847,30 +4026,102 @@ diffs-container {
 .djl-desktop-tab-list {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   overflow-x: auto;
   min-width: 0;
+  padding-left: 8px;
   scrollbar-width: none;
 }
+/* Fixed-width tabs whose titles fade out, a soft fill on hover, and a lighter outlined pill
+   for the active tab. Drag any tab to move it; on hover a grip stands in for its icon. */
 .djl-desktop-tab {
+  position: relative;
   flex-shrink: 0;
   background: transparent;
   border-color: transparent;
   color: var(--muted-foreground);
-  padding: 0 8px 0 10px;
+  padding: 0 6px 0 10px;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+.djl-desktop-tab:hover,
+.djl-desktop-tab[data-dragging="true"] {
+  background: var(--glass-control-fill-hover);
+}
+.djl-desktop-tab[data-dragging="true"] {
+  z-index: 1;
 }
 .djl-desktop-tab[data-active="true"] {
   background: var(--secondary);
   border-color: var(--border);
   color: var(--foreground);
 }
+:root[data-window-translucency="window"] .djl-desktop-tab[data-active="true"] {
+  background: var(--app-glass-raised-surface);
+}
+/* Hairline separators between resting tabs; they step aside for the active, hovered or
+   dragged tab so a pill never sits between two lines. */
+.djl-desktop-tab + .djl-desktop-tab::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -3px;
+  width: 1px;
+  height: 18px;
+  margin-top: -9px;
+  background: var(--djl-sidebar-hairline);
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+.djl-desktop-tab:is([data-active="true"], :hover, [data-dragging="true"])::before,
+.djl-desktop-tab:is([data-active="true"], :hover, [data-dragging="true"])
+  + .djl-desktop-tab::before {
+  opacity: 0;
+}
 .djl-desktop-tab a {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex: 1;
   min-width: 0;
   height: 100%;
+}
+.djl-desktop-tab-lead {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+}
+.djl-desktop-tab-lead > .djl-desktop-tab-icon {
+  transition: opacity 120ms ease;
+}
+.djl-desktop-tab-grip {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted-foreground);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.djl-desktop-tab[data-draggable="true"]:is(:hover, [data-dragging="true"]) .djl-desktop-tab-grip {
+  opacity: 1;
+}
+.djl-desktop-tab[data-draggable="true"]:is(:hover, [data-dragging="true"]) .djl-desktop-tab-icon {
+  opacity: 0;
+}
+.djl-desktop-tab-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
 }
 /* The live turn's provider logo beside "Thinking": it arrives with a short settle, then
    breathes slowly while the agent works. Opacity and scale only, never layout. */
@@ -3914,7 +4165,8 @@ diffs-container {
 .djl-desktop-tab-icon {
   display: inline-flex;
   flex-shrink: 0;
-  animation: djl-desktop-tab-icon-enter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  /* Backwards only: a held end state would override the hover swap to the grip. */
+  animation: djl-desktop-tab-icon-enter 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 @keyframes djl-desktop-tab-icon-enter {
   from {
@@ -3935,12 +4187,18 @@ diffs-container {
 }
 .djl-desktop-tab-close {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
   width: 18px;
   height: 18px;
   border-radius: 4px;
   color: var(--muted-foreground);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.djl-desktop-tab:is([data-active="true"], :hover, :focus-within) .djl-desktop-tab-close {
+  opacity: 1;
 }
 .djl-desktop-tab-close:hover {
   background: var(--secondary);
@@ -4352,6 +4610,142 @@ diffs-container {
   .composer-account-default,
   .composer-account-check,
   .composer-account-meter > span {
+    transition: none;
+  }
+}
+
+/* Composer option popovers (approvals, Continue in, branch picker, context): same row language
+   as the model picker's account rows — 10.5px section labels, quiet tinted icon tiles, one-line
+   descriptions, and the blur-in check. */
+.composer-popover-label {
+  display: flex;
+  min-height: 1.5rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.5rem 0.125rem;
+  color: var(--muted-foreground);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+.composer-option {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  grid-template-columns: 1.625rem minmax(0, 1fr);
+  align-items: center;
+  column-gap: 0.625rem;
+  padding-block: 0.25rem;
+}
+.composer-option-icon {
+  display: inline-flex;
+  height: 1.625rem;
+  width: 1.625rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.4375rem;
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+  color: color-mix(in srgb, var(--foreground) 62%, transparent);
+  transition:
+    background-color 140ms ease-out,
+    color 140ms ease-out;
+}
+.composer-option-icon > svg {
+  height: 0.875rem;
+  width: 0.875rem;
+}
+.composer-option[data-tone="warning"] .composer-option-icon {
+  background: color-mix(in srgb, var(--runtime-full-access-accent) 14%, transparent);
+  color: var(--runtime-full-access-accent);
+}
+[data-highlighted] > .composer-option .composer-option-icon,
+[data-highlighted] .composer-option .composer-option-icon {
+  background: color-mix(in srgb, var(--foreground) 9%, transparent);
+  color: var(--foreground);
+}
+[data-highlighted] .composer-option[data-tone="warning"] .composer-option-icon {
+  background: color-mix(in srgb, var(--runtime-full-access-accent) 20%, transparent);
+  color: var(--runtime-full-access-accent);
+}
+.composer-option-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.0625rem;
+}
+.composer-option-title {
+  overflow: hidden;
+  color: var(--foreground);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.composer-option-description {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--muted-foreground);
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 0.9375rem;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.composer-option-check {
+  display: inline-flex;
+  width: 0.875rem;
+  flex-shrink: 0;
+  justify-content: center;
+  color: var(--foreground);
+  opacity: 0;
+  scale: 0.25;
+  filter: blur(4px);
+  transition:
+    opacity 180ms cubic-bezier(0.2, 0, 0, 1),
+    scale 180ms cubic-bezier(0.2, 0, 0, 1),
+    filter 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+.composer-option-check[data-selected="true"] {
+  opacity: 1;
+  scale: 1;
+  filter: blur(0);
+}
+.composer-option-check[data-tone="warning"] {
+  color: var(--runtime-full-access-accent);
+}
+.composer-usage-summary {
+  display: grid;
+  width: 100%;
+  gap: 0.375rem;
+  padding-block: 0.375rem;
+}
+.composer-usage-summary-head {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 12px;
+}
+.composer-usage-meter {
+  position: relative;
+  display: block;
+  height: 4px;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--foreground) 9%, transparent);
+}
+.composer-usage-meter > span {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  border-radius: inherit;
+  transition: width 240ms cubic-bezier(0.2, 0, 0, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .composer-option-icon,
+  .composer-option-check,
+  .composer-usage-meter > span {
     transition: none;
   }
 }

@@ -13,11 +13,15 @@ import {
   getCodeThemeSeed,
   getCodeThemeSeedPatch,
   normalizeThemeState,
+  normalizeWindowTranslucency,
+  resetThemeVariant,
+  setWindowTranslucency,
   parseStoredThemeState,
   parseThemeShareString,
   parseThemeShareStringForVariant,
   resolveGlassMode,
   resolveThemePack,
+  resolveThemeVariant,
   setThemeCodeThemeId,
   updateThemePackFromShareString,
 } from "./theme.logic";
@@ -51,7 +55,7 @@ describe("parseStoredThemeState", () => {
       chromeThemes: {
         dark: {
           accent: "#606acc",
-          contrast: 60,
+          contrast: 0,
         },
         light: DEFAULT_THEME_STATE.chromeThemes.light,
       },
@@ -288,7 +292,7 @@ describe("buildThemeCssVariables", () => {
         theme: importedTheme.theme,
       },
       importedTheme.variant,
-      { electron: true },
+      { windowTranslucency: null },
     );
 
     expect(cssVariables.material).toBe("opaque");
@@ -358,7 +362,8 @@ describe("buildThemeCssVariables", () => {
     const tokens = buildResolvedThemeTokens(
       {
         codeThemeId: "codex",
-        theme: DEFAULT_CHROME_THEME_BY_VARIANT.dark,
+        // Codex's own default contrast; DJL's default starts at 0.
+        theme: { ...DEFAULT_CHROME_THEME_BY_VARIANT.dark, contrast: 60 },
       },
       "dark",
     );
@@ -374,7 +379,7 @@ describe("buildThemeCssVariables", () => {
         theme: getCodeThemeSeed("absolutely", "light"),
       },
       "light",
-      { electron: true },
+      { windowTranslucency: null },
     );
 
     expect(cssVariables.variables["--composer-surface"]).toBe(
@@ -464,5 +469,171 @@ describe("resolveGlassMode", () => {
     ).toBe("blur");
     expect(resolveGlassMode({ ...macTranslucent, override: "frosted" })).toBe("blur");
     expect(resolveGlassMode({ ...macTranslucent, isMac: false, override: null })).toBe("tint");
+  });
+});
+
+describe("default theme mode", () => {
+  it("starts in Light, so a DJL with no saved choice is white even on a dark Mac", () => {
+    expect(DEFAULT_THEME_STATE.mode).toBe("light");
+    const fresh = parseStoredThemeState(null);
+    expect(fresh.mode).toBe("light");
+    expect(resolveThemeVariant(fresh.mode, true)).toBe("light");
+  });
+
+  it("keeps a mode that was already saved", () => {
+    for (const mode of ["system", "dark", "light"] as const) {
+      expect(normalizeThemeState({ mode }).mode).toBe(mode);
+    }
+    expect(resolveThemeVariant("system", true)).toBe("dark");
+  });
+});
+
+describe("window translucency", () => {
+  const darkPack = () => resolveThemePack(DEFAULT_THEME_STATE, "dark");
+
+  it("defaults both variants to 90% opacity, 64 blur, whole-window glass", () => {
+    const state = normalizeThemeState({});
+    expect(state.translucency.dark).toEqual({ opacity: 90, blur: 64, sidebarOnly: false });
+    expect(state.translucency.light).toEqual({ opacity: 90, blur: 64, sidebarOnly: false });
+  });
+
+  it("defaults contrast to 0 for both variants", () => {
+    expect(DEFAULT_THEME_STATE.chromeThemes.dark.contrast).toBe(0);
+    expect(DEFAULT_THEME_STATE.chromeThemes.light.contrast).toBe(0);
+    expect(DEFAULT_CHROME_THEME_BY_VARIANT.dark.contrast).toBe(0);
+    expect(DEFAULT_CHROME_THEME_BY_VARIANT.light.contrast).toBe(0);
+  });
+
+  it("clamps stored values into range and keeps a null blur", () => {
+    expect(
+      normalizeWindowTranslucency({ opacity: 3, blur: 500, sidebarOnly: "x" }, "dark"),
+    ).toEqual({ opacity: 15, blur: 64, sidebarOnly: false });
+    expect(normalizeWindowTranslucency({ opacity: 140, blur: 0 }, "light")).toEqual({
+      opacity: 100,
+      blur: 1,
+      sidebarOnly: false,
+    });
+    expect(
+      normalizeWindowTranslucency({ opacity: 40, blur: null, sidebarOnly: true }, "dark"),
+    ).toEqual({ opacity: 40, blur: null, sidebarOnly: true });
+  });
+
+  it("patches one variant and leaves the other alone", () => {
+    const next = setWindowTranslucency(DEFAULT_THEME_STATE, "dark", { opacity: 55 });
+    expect(next.translucency.dark).toEqual({ opacity: 55, blur: 64, sidebarOnly: false });
+    expect(next.translucency.light).toEqual(DEFAULT_THEME_STATE.translucency.light);
+  });
+
+  it("resets a variant's translucency with the rest of its theme", () => {
+    const changed = setWindowTranslucency(DEFAULT_THEME_STATE, "light", {
+      opacity: 30,
+      blur: null,
+      sidebarOnly: true,
+    });
+    expect(resetThemeVariant(changed, "light").translucency.light).toEqual({
+      opacity: 90,
+      blur: 64,
+      sidebarOnly: false,
+    });
+  });
+
+  it("parses today's stored shape with default translucency and keeps its contrast", () => {
+    const stored = JSON.stringify({
+      chromeThemes: {
+        dark: { ...DEFAULT_THEME_STATE.chromeThemes.dark, contrast: 60 },
+        light: { ...DEFAULT_THEME_STATE.chromeThemes.light, contrast: 45 },
+      },
+      codeThemeIds: { dark: "codex", light: "codex" },
+      mode: "dark",
+    });
+    const parsed = parseStoredThemeState(stored);
+    expect(parsed.translucency).toEqual(DEFAULT_THEME_STATE.translucency);
+    expect(parsed.chromeThemes.dark.contrast).toBe(60);
+    expect(parsed.chromeThemes.light.contrast).toBe(45);
+  });
+
+  it("paints one 90% coat for the whole window when the desktop window is see-through", () => {
+    const build = buildThemeCssVariables(darkPack(), "dark", {
+      windowTranslucency: "native",
+      translucency: { opacity: 90, blur: 64, sidebarOnly: false },
+    });
+    expect(build.material).toBe("translucent");
+    expect(build.translucencyScope).toBe("window");
+    expect(build.variables["--app-window-background"]).toContain("90%");
+    expect(build.variables["--app-content-surface"]).toBe("transparent");
+    expect(build.variables["--app-settings-surface"]).toBe("transparent");
+    expect(build.variables["--app-sidebar-surface"]).toBe("transparent");
+  });
+
+  it("does not blur the sidebar again on whole-window glass, so it matches the window", () => {
+    // The body's coat is the glass. A backdrop blur on the clear sidebar composites that
+    // coat a second time (90% becomes 99%), so the panel reads whiter than the window.
+    for (const variant of ["light", "dark"] as const) {
+      const build = buildThemeCssVariables(
+        resolveThemePack(DEFAULT_THEME_STATE, variant),
+        variant,
+        {
+          windowTranslucency: "native",
+          translucency: { opacity: 90, blur: 64, sidebarOnly: false },
+        },
+      );
+      expect(build.translucencyScope).toBe("window");
+      expect(build.variables["--app-sidebar-backdrop-filter"]).toBe("none");
+    }
+
+    const sidebarOnly = buildThemeCssVariables(darkPack(), "dark", {
+      windowTranslucency: "native",
+      translucency: { opacity: 70, blur: 64, sidebarOnly: true },
+    });
+    expect(sidebarOnly.variables["--app-sidebar-backdrop-filter"]).toContain("blur(");
+  });
+
+  it("tints raised surfaces by the window's opacity on whole-window glass", () => {
+    // Composer, settings cards, menus and dialogs all read this tint, so moving the Opacity
+    // slider changes them with the window instead of leaving fixed slabs on the glass.
+    const raised = (variant: "light" | "dark", opacity: number, sidebarOnly = false) =>
+      buildThemeCssVariables(resolveThemePack(DEFAULT_THEME_STATE, variant), variant, {
+        windowTranslucency: "native",
+        translucency: { opacity, blur: 64, sidebarOnly },
+      }).variables["--app-glass-raised-surface"];
+
+    expect(raised("dark", 90)).toBe("color-mix(in srgb, var(--popover) 55%, transparent)");
+    expect(raised("dark", 15)).toBe("color-mix(in srgb, var(--popover) 18%, transparent)");
+    // Light stays white at the default opacity, as the composer was asked to be.
+    expect(raised("light", 90)).toBe("color-mix(in srgb, var(--popover) 85%, transparent)");
+    expect(raised("light", 15)).toBe("color-mix(in srgb, var(--popover) 18%, transparent)");
+
+    // Elsewhere each surface keeps its own fill.
+    expect(raised("dark", 90, true)).toBe("");
+    expect(buildThemeCssVariables(darkPack(), "dark").variables["--app-glass-raised-surface"]).toBe(
+      "",
+    );
+  });
+
+  it("limits the glass to the sidebar when sidebar only is on", () => {
+    const build = buildThemeCssVariables(darkPack(), "dark", {
+      windowTranslucency: "native",
+      translucency: { opacity: 70, blur: 64, sidebarOnly: true },
+    });
+    expect(build.translucencyScope).toBe("sidebar");
+    expect(build.variables["--app-sidebar-surface"]).toContain("70%");
+    expect(build.variables["--app-content-surface"]).not.toBe("transparent");
+    expect(build.variables["--app-content-surface"]).not.toContain("transparent");
+    expect(build.variables["--app-window-background"]).toBe("transparent");
+  });
+
+  it("stays opaque without a see-through window or with an opaque-window theme", () => {
+    const browser = buildThemeCssVariables(darkPack(), "dark", { windowTranslucency: null });
+    expect(browser.material).toBe("opaque");
+    expect(browser.translucencyScope).toBe("none");
+    expect(browser.variables["--app-content-surface"]).not.toContain("transparent");
+
+    const opaqueTheme = buildThemeCssVariables(
+      { ...darkPack(), theme: { ...darkPack().theme, opaqueWindows: true } },
+      "dark",
+      { windowTranslucency: "native" },
+    );
+    expect(opaqueTheme.material).toBe("opaque");
+    expect(opaqueTheme.translucencyScope).toBe("none");
   });
 });

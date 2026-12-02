@@ -6,6 +6,9 @@ import { render } from "vitest-browser-react";
 import { ProviderModelPicker } from "./ProviderModelPicker";
 import type { ProviderModelOption } from "../../providerModelOptions";
 
+// The desktop app is where local AI setup is offered.
+vi.mock("~/env", () => ({ isElectron: true }));
+
 const MODEL_OPTIONS_BY_PROVIDER = {
   claudeAgent: [
     { slug: "claude-opus-4-6", name: "Claude Opus 4.6" },
@@ -81,6 +84,7 @@ const MODEL_OPTIONS_BY_PROVIDER = {
     { slug: "claude-sonnet-5", name: "Claude Sonnet 5" },
     { slug: "gpt-5", name: "GPT-5" },
   ],
+  localChat: [],
   group: [],
 } as const satisfies Record<ProviderKind, ReadonlyArray<ProviderModelOption & { slug: ModelSlug }>>;
 
@@ -212,6 +216,76 @@ describe("ProviderModelPicker", () => {
   afterEach(() => {
     document.body.innerHTML = "";
     localStorage.clear();
+  });
+
+  it("offers local AI setup under Local, even before Ollama or LM Studio runs", async () => {
+    const mounted = await mountPicker({
+      provider: "codex",
+      model: "gpt-5",
+      lockedProvider: null,
+      providers: [
+        {
+          provider: "localChat",
+          status: "warning",
+          available: false,
+          authStatus: "unknown",
+          checkedAt: "2026-12-01T00:00:00Z",
+        },
+        {
+          provider: "opencode",
+          status: "ready",
+          available: true,
+          authStatus: "authenticated",
+          checkedAt: "2026-12-01T00:00:00Z",
+        },
+      ],
+    });
+    try {
+      await page.getByRole("button").click();
+      await page.getByRole("menuitem", { name: "Local", exact: true }).hover();
+      await expect.element(page.getByRole("menuitem", { name: "Set up local AI…" })).toBeVisible();
+      // Setup moved off the OpenCode tab with local models.
+      await page.getByRole("menuitem", { name: "OpenCode", exact: true }).hover();
+      await expect.element(page.getByRole("menuitemradio", { name: "GPT-5" })).toBeVisible();
+      expect(document.body.textContent).not.toContain("Set up local AI…");
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it("selects a Local model from the Local submenu", async () => {
+    const mounted = await mountPicker({
+      provider: "codex",
+      model: "gpt-5",
+      lockedProvider: null,
+      providers: [
+        {
+          provider: "localChat",
+          status: "ready",
+          available: true,
+          authStatus: "unknown",
+          checkedAt: "2026-12-01T00:00:00Z",
+        },
+      ],
+      modelOptionsByProvider: {
+        ...MODEL_OPTIONS_BY_PROVIDER,
+        localChat: [
+          {
+            slug: "ollama/qwen3:0.6b",
+            name: "qwen3:0.6b",
+            processingLocality: "local",
+          },
+        ],
+      },
+    });
+    try {
+      await page.getByRole("button").click();
+      await page.getByRole("menuitem", { name: "Local", exact: true }).hover();
+      await page.getByRole("menuitemradio", { name: /qwen3:0\.6b/ }).click();
+      expect(mounted.onProviderModelChange).toHaveBeenCalledWith("localChat", "ollama/qwen3:0.6b");
+    } finally {
+      await mounted.cleanup();
+    }
   });
 
   it("opens the authenticated OpenCode catalog from its harness submenu", async () => {
@@ -640,7 +714,7 @@ describe("ProviderModelPicker", () => {
     }
   });
 
-  const CLAUDE_WITH_PLAN_AND_LOCAL = [
+  const CLAUDE_WITH_PLAN = [
     ...MODEL_OPTIONS_BY_PROVIDER.claudeAgent,
     {
       slug: "plan/zai-coding-plan/glm-5.3",
@@ -649,30 +723,16 @@ describe("ProviderModelPicker", () => {
       upstreamProviderName: "Z.AI Coding Plan",
       supportsToolCalls: true,
     },
-    {
-      slug: "ollama/qwen2.5-coder:7b",
-      name: "qwen2.5-coder:7b",
-      upstreamProviderId: "ollama",
-      upstreamProviderName: "Local (Ollama)",
-      supportsToolCalls: true,
-    },
-    {
-      slug: "ollama/qwen2.5-coder:1.5b",
-      name: "qwen2.5-coder:1.5b",
-      upstreamProviderId: "ollama",
-      upstreamProviderName: "Local (Ollama)",
-      supportsToolCalls: false,
-    },
   ] as const;
 
-  it("routes a connected coding plan and local Ollama models through Claude Code, in their own groups", async () => {
+  it("routes a connected coding plan through Claude Code, in its own group", async () => {
     const mounted = await mountPicker({
       provider: "claudeAgent",
       model: "claude-opus-4-6",
       lockedProvider: "claudeAgent",
       modelOptionsByProvider: {
         ...MODEL_OPTIONS_BY_PROVIDER,
-        claudeAgent: CLAUDE_WITH_PLAN_AND_LOCAL,
+        claudeAgent: CLAUDE_WITH_PLAN,
       },
     });
 
@@ -681,18 +741,7 @@ describe("ProviderModelPicker", () => {
       await vi.waitFor(() => {
         const text = document.body.textContent ?? "";
         expect(text).toContain("Z.AI Coding Plan");
-        expect(text).toContain("Local (Ollama)");
       });
-      // Three or more groups collapse; each plan and the local runtime is its own section.
-      await page.getByRole("button", { name: "Local (Ollama)" }).click();
-      await page.getByRole("button", { name: "Z.AI Coding Plan" }).click();
-      // A model measured unable to call tools is marked, not hidden.
-      await expect
-        .element(page.getByRole("menuitemradio", { name: /qwen2\.5-coder:1\.5b/ }))
-        .toHaveTextContent("Chat only");
-      await expect
-        .element(page.getByRole("menuitemradio", { name: /qwen2\.5-coder:7b/ }))
-        .not.toHaveTextContent("Chat only");
 
       await page.getByRole("menuitemradio", { name: /GLM-5\.3/ }).click();
       expect(mounted.onProviderModelChange).toHaveBeenCalledWith(
@@ -705,55 +754,7 @@ describe("ProviderModelPicker", () => {
     }
   });
 
-  it("lists local Ollama models under Codex only when Codex has them", async () => {
-    const mounted = await mountPicker({
-      provider: "codex",
-      model: "gpt-5-codex",
-      lockedProvider: "codex",
-      modelOptionsByProvider: {
-        ...MODEL_OPTIONS_BY_PROVIDER,
-        codex: [
-          ...MODEL_OPTIONS_BY_PROVIDER.codex,
-          {
-            slug: "ollama/qwen2.5-coder:7b",
-            name: "qwen2.5-coder:7b",
-            upstreamProviderId: "ollama",
-            upstreamProviderName: "Local (Ollama)",
-          },
-        ],
-      },
-    });
-    try {
-      await page.getByRole("button").click();
-      await page.getByRole("menuitemradio", { name: /qwen2\.5-coder:7b/ }).click();
-      expect(mounted.onProviderModelChange).toHaveBeenCalledWith(
-        "codex",
-        "ollama/qwen2.5-coder:7b",
-      );
-    } finally {
-      await mounted.cleanup();
-    }
-
-    // Disconnecting the plan or removing the model drops it from the next model list.
-    const removed = await mountPicker({
-      provider: "claudeAgent",
-      model: "claude-opus-4-6",
-      lockedProvider: "claudeAgent",
-    });
-    try {
-      await page.getByRole("button").click();
-      await vi.waitFor(() => {
-        const text = document.body.textContent ?? "";
-        expect(text).toContain("Claude Sonnet 4.6");
-        expect(text).not.toContain("Z.AI Coding Plan");
-        expect(text).not.toContain("Local (Ollama)");
-      });
-    } finally {
-      await removed.cleanup();
-    }
-  });
-
-  it("keeps plan and local models selectable under a signed-out Claude Code, hiding Anthropic models", async () => {
+  it("keeps plan models selectable under a signed-out Claude Code, hiding Anthropic models", async () => {
     const mounted = await mountPicker({
       provider: "codex",
       model: "gpt-5-codex",
@@ -769,7 +770,7 @@ describe("ProviderModelPicker", () => {
       ],
       modelOptionsByProvider: {
         ...MODEL_OPTIONS_BY_PROVIDER,
-        claudeAgent: CLAUDE_WITH_PLAN_AND_LOCAL,
+        claudeAgent: CLAUDE_WITH_PLAN,
       },
     });
     try {

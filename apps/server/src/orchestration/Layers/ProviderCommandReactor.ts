@@ -64,6 +64,7 @@ import { collectTailTurnIds, resolveTailUserMessageEditTarget } from "@djl/share
 import { isTemporaryWorktreeBranch, WORKTREE_BRANCH_PREFIX } from "@djl/shared/git";
 import { providerSteersLiveTurn } from "@djl/shared/groupChat";
 import { claudeSelectionRequiresRestart } from "@djl/shared/model";
+import { parseGoalCommand } from "@djl/shared/composerSlashCommands";
 import { buildStalePendingRequestFailureDetail } from "@djl/shared/threadSummary";
 import { workspaceRootsEqual } from "@djl/shared/threadWorkspace";
 import { resolveThreadWorkspaceState } from "@djl/shared/threadEnvironment";
@@ -95,7 +96,11 @@ import {
   type BranchNameGenerationInput,
   type ThreadTitleGenerationInput,
 } from "../../git/Services/TextGeneration.ts";
-import { resolveTextGenerationInputForSelection } from "../../git/textGenerationSelection.ts";
+import {
+  isLocalModelSelection,
+  resolveChatTextGenerationInput,
+  resolveTextGenerationInputForSelection,
+} from "../../git/textGenerationSelection.ts";
 import { ProviderService } from "../../provider/Services/ProviderService.ts";
 import { ServerSettingsService } from "../../serverSettings.ts";
 import type { WorkPreparationJobRecord } from "../../persistence/Services/WorkPreparationRepository.ts";
@@ -115,6 +120,7 @@ import {
   buildPriorTranscriptBootstrapText,
   buildForkBootstrapText,
   buildHandoffBootstrapText,
+  buildProviderSwitchBootstrapText,
   hasNativeAssistantMessagesBefore,
   listImportedForkMessages,
   listPriorTranscriptMessages,
@@ -547,6 +553,9 @@ const make = Effect.gen(function* () {
       input.modelSelection ??
       thread?.modelSelection ??
       threadSessionModelSelections.get(input.threadId);
+    // A chat on a local model gets no generated title or branch name, so its text never leaves
+    // this computer, whichever provider it ran under.
+    if (isLocalModelSelection(modelSelection)) return null;
     const providerOptions = input.providerOptions ?? threadProviderOptions.get(input.threadId);
     const threadTextGenerationInput = resolveTextGenerationInputForSelection(
       modelSelection,
@@ -557,9 +566,11 @@ const make = Effect.gen(function* () {
       return threadTextGenerationInput;
     }
 
-    // Non-generating chat providers still get AI titles via the configured git-writing model.
+    // Non-generating chat providers still get AI titles via the configured git-writing model,
+    // except Local chat, whose text stays on this computer.
     const settings = yield* serverSettings.getSettings;
-    return resolveTextGenerationInputForSelection(
+    return resolveChatTextGenerationInput(
+      modelSelection,
       settings.textGenerationModelSelection,
       providerOptions,
     );
@@ -903,23 +914,14 @@ const make = Effect.gen(function* () {
       ? thread.session.providerName
       : undefined;
     const requestedModelSelection = options?.modelSelection;
-    const threadProvider: ProviderKind = currentProvider ?? thread.modelSelection.provider;
+    const desiredModelSelection = requestedModelSelection ?? thread.modelSelection;
+    // The thread's model selection owns the provider; an in-place switch has already moved it.
+    const threadProvider: ProviderKind = desiredModelSelection.provider;
     const desiredRuntimeMode = effectiveRuntimeMode(
-      requestedModelSelection?.provider ?? threadProvider,
+      threadProvider,
       options?.runtimeMode ?? thread.runtimeMode,
     );
-    if (
-      requestedModelSelection !== undefined &&
-      requestedModelSelection.provider !== threadProvider
-    ) {
-      return yield* new ProviderAdapterRequestError({
-        provider: threadProvider,
-        method: "thread.turn.start",
-        detail: `Thread '${threadId}' is bound to provider '${threadProvider}' and cannot switch to '${requestedModelSelection.provider}'.`,
-      });
-    }
-    const preferredProvider: ProviderKind = currentProvider ?? threadProvider;
-    const desiredModelSelection = requestedModelSelection ?? thread.modelSelection;
+    const preferredProvider: ProviderKind = threadProvider;
     const projectedCwd = yield* resolveProjectedThreadWorkspaceCwd(thread);
     const workspaceProject = yield* resolveThreadWorkspaceProject(thread);
     const workspaceState = resolveThreadWorkspaceState({
@@ -1010,9 +1012,7 @@ const make = Effect.gen(function* () {
       thread.session && thread.session.status !== "stopped" && activeSession ? thread.id : null;
     if (existingSessionThreadId) {
       const runtimeModeChanged = desiredRuntimeMode !== thread.session?.runtimeMode;
-      const providerChanged =
-        requestedModelSelection !== undefined &&
-        requestedModelSelection.provider !== currentProvider;
+      const providerChanged = currentProvider !== undefined && currentProvider !== threadProvider;
       const sessionModelSwitch =
         currentProvider === undefined
           ? "in-session"
@@ -1065,12 +1065,17 @@ const make = Effect.gen(function* () {
         shouldRestartForModelSelectionChange,
         hasResumeCursor: resumeCursor !== undefined,
       });
+      if (providerChanged) {
+        // Starting another provider's adapter never stops the previous one on its own.
+        yield* providerService.stopSession({ threadId }).pipe(Effect.catch(() => Effect.void));
+      }
       const restartedSession = yield* startProviderSession(
         resumeCursor !== undefined ? { resumeCursor } : undefined,
       );
+      // Droid and Local chat start empty, so a restart replays the conversation so far.
       if (
         shouldRegisterContextBootstrap &&
-        currentProvider === "droid" &&
+        (currentProvider === "droid" || currentProvider === "localChat") &&
         !providerChanged &&
         resumeCursor === undefined
       ) {
@@ -1089,7 +1094,10 @@ const make = Effect.gen(function* () {
       return restartedSession.threadId;
     }
 
-    if (providerService.forkThread && thread.forkSourceThreadId) {
+    // After an in-place switch the provider gets the conversation from the handoff context, not
+    // from a native fork of the original source thread.
+    const hasInPlaceHandoff = thread.handoff?.mode === "in-place";
+    if (providerService.forkThread && thread.forkSourceThreadId && !hasInPlaceHandoff) {
       const forked = yield* providerService.forkThread({
         sourceThreadId: thread.forkSourceThreadId,
         threadId,
@@ -1136,7 +1144,8 @@ const make = Effect.gen(function* () {
     if (
       shouldRegisterContextBootstrap &&
       thread.sidechatSourceThreadId &&
-      thread.forkSourceThreadId
+      thread.forkSourceThreadId &&
+      !hasInPlaceHandoff
     ) {
       sidechatContextBootstrapThreadIds.add(threadId);
     }
@@ -1227,6 +1236,31 @@ const make = Effect.gen(function* () {
         to: requestedAccountId,
       });
     }
+    const boundaryMessageText = thread.sidechatSourceThreadId
+      ? wrapSidechatInput(input.messageText)
+      : input.messageText;
+    const handoff = thread.handoff;
+    // An in-place switch carries the conversation on its first turn; a legacy handoff thread
+    // until it has a native reply.
+    const isInPlaceHandoff = handoff?.mode === "in-place";
+    const shouldBootstrapHandoff =
+      handoff != null &&
+      (isInPlaceHandoff
+        ? handoff.bootstrapStatus === "pending"
+        : !hasNativeAssistantMessagesBefore(thread, input.messageId));
+    const handoffBootstrapAvailableChars = availableProviderContextChars({
+      tag: "handoff_context",
+      messageText: boundaryMessageText,
+      wrapLatestUserMessage: true,
+    });
+    // Checked before any session starts, so an overlong message never boots the next provider.
+    if (shouldBootstrapHandoff && handoffBootstrapAvailableChars < 2_000) {
+      return yield* new ProviderAdapterValidationError({
+        provider: thread.modelSelection.provider,
+        operation: "sendTurn",
+        issue: "Shorten this message so the receiving agent has room for handoff context.",
+      });
+    }
     const activeSessionBeforeEnsure = yield* providerService
       .listSessions()
       .pipe(
@@ -1243,40 +1277,37 @@ const make = Effect.gen(function* () {
     if (input.modelSelection !== undefined) {
       threadSessionModelSelections.set(input.threadId, input.modelSelection);
     }
-    const boundaryMessageText = thread.sidechatSourceThreadId
-      ? wrapSidechatInput(input.messageText)
-      : input.messageText;
-    const shouldBootstrapHandoff =
-      thread.handoff != null && !hasNativeAssistantMessagesBefore(thread, input.messageId);
-    const handoffBootstrapAvailableChars = availableProviderContextChars({
-      tag: "handoff_context",
-      messageText: boundaryMessageText,
-      wrapLatestUserMessage: true,
-    });
     let contextArchivePath: string | undefined;
-    if (shouldBootstrapHandoff) {
-      if (handoffBootstrapAvailableChars < 2_000) {
-        return yield* new ProviderAdapterValidationError({
-          provider: thread.modelSelection.provider,
-          operation: "sendTurn",
-          issue: "Shorten this message so the receiving agent has room for handoff context.",
-        });
-      }
-      const sourceThread = thread.handoff
-        ? yield* resolveThread(thread.handoff.sourceThreadId)
-        : undefined;
+    if (shouldBootstrapHandoff && handoff) {
+      const sourceThread = isInPlaceHandoff
+        ? undefined
+        : yield* resolveThread(handoff.sourceThreadId);
       contextArchivePath = yield* Effect.tryPromise(() =>
         writeHandoffContextArchive({
           stateDir: serverConfig.stateDir,
           attachmentsDir: serverConfig.attachmentsDir,
           thread,
           sourceThread: sourceThread ?? undefined,
+          ...(isInPlaceHandoff
+            ? {
+                mode: "in-place" as const,
+                switchKey: handoff.switchId ?? handoff.importedAt,
+                currentMessageId: input.messageId,
+              }
+            : {}),
         }),
       );
     }
     const handoffBootstrapText =
       shouldBootstrapHandoff && handoffBootstrapAvailableChars > 0
-        ? buildHandoffBootstrapText(thread, handoffBootstrapAvailableChars, contextArchivePath)
+        ? isInPlaceHandoff
+          ? buildProviderSwitchBootstrapText(
+              thread,
+              input.messageId,
+              handoffBootstrapAvailableChars,
+              contextArchivePath,
+            )
+          : buildHandoffBootstrapText(thread, handoffBootstrapAvailableChars, contextArchivePath)
         : null;
     const selectedProvider =
       input.modelSelection?.provider ??
@@ -1316,7 +1347,11 @@ const make = Effect.gen(function* () {
       });
     }
     const shouldBootstrapPriorTranscriptContext =
-      (((selectedProvider === "kilo" || selectedProvider === "opencode") &&
+      // Local chat keeps its history in the session, which ends after a failed turn or an
+      // interrupt; like OpenCode and Kilo, a new session is handed the earlier transcript.
+      (((selectedProvider === "kilo" ||
+        selectedProvider === "opencode" ||
+        selectedProvider === "localChat") &&
         activeSessionBeforeEnsure === undefined) ||
         hasPendingPriorTranscriptBootstrap) &&
       !shouldBootstrapHandoff &&
@@ -1351,6 +1386,45 @@ const make = Effect.gen(function* () {
             priorTranscriptBootstrapAvailableChars,
           )
         : null;
+    // The provider's own `/goal` goes to its CLI as typed: no context blocks, skills or servers
+    // wrapped around it, or the CLI would not read it as a command.
+    const goalCommand =
+      input.reviewTarget === undefined ? parseGoalCommand(input.messageText) : null;
+    const goalCapabilities =
+      goalCommand === null
+        ? undefined
+        : yield* providerService
+            .getCapabilities(selectedProvider as ProviderKind)
+            .pipe(Effect.catch(() => Effect.succeed(undefined)));
+    const nativeGoal =
+      goalCommand !== null && goalCapabilities?.nativeTurnCommands?.includes("goal")
+        ? goalCommand
+        : null;
+    const goalContext = handoffBootstrapText
+      ? { tag: "handoff_context", text: handoffBootstrapText }
+      : priorTranscriptBootstrapText
+        ? { tag: "thread_context", text: priorTranscriptBootstrapText }
+        : null;
+    if (nativeGoal) {
+      const rejectGoal = (issue: string) =>
+        new ProviderAdapterValidationError({
+          provider: selectedProvider as ProviderKind,
+          operation: "sendTurn",
+          issue,
+        });
+      if (thread.sidechatSourceThreadId !== null)
+        return yield* rejectGoal("/goal is not available in a sidechat.");
+      if (
+        (input.attachments?.length ?? 0) > 0 ||
+        (input.mentions?.length ?? 0) > 0 ||
+        (input.skills?.length ?? 0) > 0
+      )
+        return yield* rejectGoal("/goal takes text only. Remove attachments, mentions and skills.");
+      if (goalContext && goalCapabilities?.nativeTurnCommandContext !== true)
+        return yield* rejectGoal(
+          "Send a normal message first so the agent has the earlier conversation, then use /goal.",
+        );
+    }
     const providerInput = handoffBootstrapText
       ? wrapProviderContext({
           tag: "handoff_context",
@@ -1511,7 +1585,29 @@ const make = Effect.gen(function* () {
     );
     let pendingContextBootstrapAttempt: PendingContextBootstrapAttempt | undefined;
 
-    if (input.reviewTarget !== undefined) {
+    if (nativeGoal) {
+      // Always a new turn, even in steer mode: the adapter runs it beside a running turn when the
+      // CLI can take it then.
+      yield* capturePreTurnBaselines;
+      yield* providerService
+        .sendTurn({
+          threadId: input.threadId,
+          messageId: MessageId.makeUnsafe(input.messageId),
+          input: nativeGoal.args ? `/goal ${nativeGoal.args}` : "/goal",
+          nativeCommand: {
+            name: "goal",
+            ...(nativeGoal.args ? { args: nativeGoal.args } : {}),
+            ...(goalContext
+              ? { context: `<${goalContext.tag}>\n${goalContext.text}\n</${goalContext.tag}>` }
+              : {}),
+          },
+          ...(modelForTurn !== undefined ? { modelSelection: modelForTurn } : {}),
+          ...(input.interactionMode !== undefined
+            ? { interactionMode: input.interactionMode }
+            : {}),
+        })
+        .pipe(Effect.onError(() => cancelPendingStudioBaseline));
+    } else if (input.reviewTarget !== undefined) {
       yield* capturePreTurnBaselines;
       yield* providerService
         .startReview({
@@ -1637,7 +1733,31 @@ const make = Effect.gen(function* () {
         }
       }
     }
-    if (handoffBootstrapText && thread.handoff !== null && input.reviewTarget === undefined) {
+    if (
+      shouldBootstrapHandoff &&
+      isInPlaceHandoff &&
+      handoff !== null &&
+      input.reviewTarget === undefined
+    ) {
+      // The handoff context covered everything earlier; no other bootstrap may repeat it.
+      freshSessionContextBootstrapThreadIds.delete(input.threadId);
+      rollbackContextBootstrapThreadIds.delete(input.threadId);
+      sidechatContextBootstrapThreadIds.delete(input.threadId);
+      // A newer switch may have landed meanwhile; only complete the one this turn carried.
+      const latestHandoff = (yield* resolveThread(input.threadId))?.handoff ?? null;
+      if (latestHandoff !== null && latestHandoff.importedAt === handoff.importedAt) {
+        yield* orchestrationEngine.dispatch({
+          type: "thread.meta.update",
+          commandId: serverCommandId("handoff-bootstrap-complete"),
+          threadId: input.threadId,
+          handoff: { ...latestHandoff, bootstrapStatus: "completed" },
+        });
+      }
+    } else if (
+      handoffBootstrapText &&
+      thread.handoff !== null &&
+      input.reviewTarget === undefined
+    ) {
       yield* orchestrationEngine.dispatch({
         type: "thread.meta.update",
         commandId: serverCommandId("handoff-bootstrap-complete"),
@@ -2742,6 +2862,39 @@ const make = Effect.gen(function* () {
     });
   });
 
+  const stopSessionForProviderSwitch = Effect.fnUntraced(function* (input: {
+    readonly threadId: ThreadId;
+    readonly session: OrchestrationSession;
+    readonly modelSelection: ModelSelection;
+    readonly occurredAt: string;
+  }) {
+    yield* providerService
+      .stopSession({ threadId: input.threadId })
+      .pipe(Effect.catch(() => Effect.void));
+    yield* setThreadSession({
+      threadId: input.threadId,
+      session: {
+        ...input.session,
+        status: "stopped",
+        activeTurnId: null,
+        lastError: null,
+        updatedAt: input.occurredAt,
+      },
+      createdAt: input.occurredAt,
+    });
+    // Options and pending bootstraps belonged to the previous provider's session.
+    threadProviderOptions.delete(input.threadId);
+    freshSessionContextBootstrapThreadIds.delete(input.threadId);
+    rollbackContextBootstrapThreadIds.delete(input.threadId);
+    sidechatContextBootstrapThreadIds.delete(input.threadId);
+    threadSessionModelSelections.set(input.threadId, input.modelSelection);
+    yield* Effect.logInfo("provider command reactor stopped session for provider switch", {
+      threadId: input.threadId,
+      from: input.session.providerName,
+      to: input.modelSelection.provider,
+    });
+  });
+
   const processDomainEvent = (event: ProviderIntentEvent) =>
     Effect.gen(function* () {
       switch (event.type) {
@@ -2784,6 +2937,21 @@ const make = Effect.gen(function* () {
         case "thread.meta-updated": {
           const thread = yield* resolveThread(event.payload.threadId);
           if (event.payload.modelSelection === undefined) {
+            return;
+          }
+
+          if (
+            thread?.session &&
+            thread.session.providerName !== event.payload.modelSelection.provider
+          ) {
+            // An in-place provider switch. The switching turn starts the new provider with the
+            // handoff context; starting it here would skip that context.
+            yield* stopSessionForProviderSwitch({
+              threadId: event.payload.threadId,
+              session: thread.session,
+              modelSelection: event.payload.modelSelection,
+              occurredAt: event.occurredAt,
+            });
             return;
           }
 

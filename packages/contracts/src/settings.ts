@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { TrimmedString } from "./baseSchemas";
+import { DictationEnginePreference, DictationLanguage, WhisperModelId } from "./dictation";
 import { DEFAULT_GIT_TEXT_GENERATION_MODEL } from "./model";
 import { ModelSelection, ProviderKind, ThreadEnvironmentMode } from "./orchestration";
 
@@ -142,6 +143,13 @@ export const DjlCloudServerProviderSettings = Schema.Struct({
 });
 export type DjlCloudServerProviderSettings = typeof DjlCloudServerProviderSettings.Type;
 
+// Local chat: DJL streams from the user's own Ollama or LM Studio. Nothing to configure but
+// whether it is on.
+export const LocalChatServerProviderSettings = Schema.Struct({
+  enabled: Schema.Boolean.pipe(Schema.withDecodingDefault(() => true)),
+});
+export type LocalChatServerProviderSettings = typeof LocalChatServerProviderSettings.Type;
+
 export const PiServerProviderSettings = Schema.Struct({
   ...ProviderSettingsBase,
   binaryPath: StringSetting.pipe(Schema.withDecodingDefault(() => "pi")),
@@ -160,17 +168,14 @@ export const SkillsServerSettings = Schema.Struct({
 });
 export type SkillsServerSettings = typeof SkillsServerSettings.Type;
 
-// Which harnesses list downloaded local (Ollama) models in their model picker.
-const LocalModelHarnessToggle = Schema.Boolean.pipe(Schema.withDecodingDefault(() => true));
-export const LocalModelsServerSettings = Schema.Struct({
-  harnesses: Schema.Struct({
-    claudeAgent: LocalModelHarnessToggle,
-    codex: LocalModelHarnessToggle,
-    opencode: LocalModelHarnessToggle,
-  }).pipe(Schema.withDecodingDefault(() => ({}))),
+// Composer voice dictation: which engine records turn into text, the Whisper model to use when
+// that engine is picked, and the spoken language ("auto" lets the engine decide).
+export const DictationServerSettings = Schema.Struct({
+  engine: DictationEnginePreference.pipe(Schema.withDecodingDefault(() => "auto" as const)),
+  whisperModel: WhisperModelId.pipe(Schema.withDecodingDefault(() => "base" as const)),
+  language: DictationLanguage.pipe(Schema.withDecodingDefault(() => "auto")),
 });
-export type LocalModelsServerSettings = typeof LocalModelsServerSettings.Type;
-export type LocalModelHarness = keyof LocalModelsServerSettings["harnesses"];
+export type DictationServerSettings = typeof DictationServerSettings.Type;
 // Extra Claude Code / Codex subscription accounts. Each lives in its own CLI config folder
 // (`dir`), so its login stays separate; `active` names the account new chats use for each
 // provider, and an absent entry means the CLI's normal login.
@@ -227,9 +232,10 @@ export const ServerSettings = Schema.Struct({
     opencode: OpenCodeServerProviderSettings.pipe(Schema.withDecodingDefault(() => ({}))),
     pi: PiServerProviderSettings.pipe(Schema.withDecodingDefault(() => ({}))),
     djlCloud: DjlCloudServerProviderSettings.pipe(Schema.withDecodingDefault(() => ({}))),
+    localChat: LocalChatServerProviderSettings.pipe(Schema.withDecodingDefault(() => ({}))),
   }).pipe(Schema.withDecodingDefault(() => ({}))),
   skills: SkillsServerSettings.pipe(Schema.withDecodingDefault(() => ({}))),
-  localModels: LocalModelsServerSettings.pipe(Schema.withDecodingDefault(() => ({}))),
+  dictation: DictationServerSettings.pipe(Schema.withDecodingDefault(() => ({}))),
   cliAccounts: CliAccountsServerSettings.pipe(Schema.withDecodingDefault(() => ({}))),
 });
 export type ServerSettings = typeof ServerSettings.Type;
@@ -324,6 +330,11 @@ export const ServerSettingsPatch = Schema.Struct({
           region: Schema.optionalKey(Schema.Literals(["auto", "global", "asia"])),
         }),
       ),
+      localChat: Schema.optionalKey(
+        Schema.Struct({
+          enabled: Schema.optionalKey(Schema.Boolean),
+        }),
+      ),
     }),
   ),
   skills: Schema.optionalKey(
@@ -331,15 +342,11 @@ export const ServerSettingsPatch = Schema.Struct({
       disabled: Schema.optionalKey(Schema.Array(Schema.String.check(Schema.isMaxLength(256)))),
     }),
   ),
-  localModels: Schema.optionalKey(
+  dictation: Schema.optionalKey(
     Schema.Struct({
-      harnesses: Schema.optionalKey(
-        Schema.Struct({
-          claudeAgent: Schema.optionalKey(Schema.Boolean),
-          codex: Schema.optionalKey(Schema.Boolean),
-          opencode: Schema.optionalKey(Schema.Boolean),
-        }),
-      ),
+      engine: Schema.optionalKey(DictationEnginePreference),
+      whisperModel: Schema.optionalKey(WhisperModelId),
+      language: Schema.optionalKey(DictationLanguage),
     }),
   ),
   cliAccounts: Schema.optionalKey(

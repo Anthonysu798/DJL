@@ -10,6 +10,7 @@ import {
   type ReleaseFetch,
 } from "./githubDesktopDownloads";
 import { zhReleaseNotes } from "./releaseNotesZh";
+import { formatReleaseVersion } from "./releaseVersion";
 
 export const GITHUB_RELEASES_API_URL = `https://api.github.com/repos/${GITHUB_RELEASE_REPOSITORY}/releases?per_page=30`;
 
@@ -126,7 +127,10 @@ export function parseReleaseNotes(
     const isTitleEcho =
       intro.length === 0 &&
       current === null &&
-      (line === `DJL v${version}` || line === `v${version}` || line === version);
+      (line === `DJL v${version}` ||
+        line === `DJL v${formatReleaseVersion(version)}` ||
+        line === `v${version}` ||
+        line === version);
     if (isTitleEcho) continue;
 
     // Release notes are hard-wrapped around 90 characters, so an unmarked line directly below an

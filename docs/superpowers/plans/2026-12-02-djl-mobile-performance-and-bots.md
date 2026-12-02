@@ -6,6 +6,7 @@ connected plugins) on the phone and desktop, test end to end with background com
 two fresh reviewers score it until both give at least 9.5.
 
 "50x" is not one number. I'm tracking measurable targets instead:
+
 - no dropped frames while scrolling a chat;
 - no rebuild of unchanged messages;
 - idle CPU near zero;
@@ -19,7 +20,7 @@ is available (an Android emulator or a real device).
 
 - **Proof:** a simulator recording, a log of every scroll event, and per-frame build/raster timings.
 - **Root cause:**
-  - The timeline's centre anchor followed an *estimated* height of the rows above it, and that
+  - The timeline's centre anchor followed an _estimated_ height of the rows above it, and that
     estimate flipped as the oldest rows were built and dropped: 0.625 → 0.25 → 0.625 in the
     reproduction.
   - Each flip moved every row in the middle of a drag and rebuilt every message.
@@ -146,4 +147,3 @@ they find and re-review until both give 9.5+.
   Android phone yet.
 - A plugin error in the New bot dialog stays until the next Connect, even if sign-in finished in
   Settings. Typed Chinese/Japanese routine names are cut at 59 characters.
-

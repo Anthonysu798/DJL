@@ -183,7 +183,7 @@ import {
   ProviderSkillsCatalogInput,
   OpenCodeListModelProvidersInput,
 } from "./providerDiscovery";
-import { ProviderCompactThreadInput } from "./provider";
+import { ProviderCompactThreadInput, ProviderSessionStartInput } from "./provider";
 import {
   DocumentRenderEvent,
   WorkCancelDocumentRenderInput,
@@ -222,6 +222,12 @@ import {
   AiDetectorInstallModelInput,
   AiDetectorRemoveModelInput,
 } from "./aiDetector";
+import {
+  DictationEvent,
+  DictationInstallInput,
+  DictationRemoveModelInput,
+  DictationTranscribeInput,
+} from "./dictation";
 
 // ── WebSocket RPC Method Names ───────────────────────────────────────
 
@@ -338,8 +344,6 @@ export const WS_METHODS = {
   harnessMaintainTool: "harnesses.maintainTool",
   harnessProfileAccount: "harnesses.getProfileAccount",
   harnessListAccounts: "harnesses.listAccounts",
-  harnessListLegacyOpenCodeCredentials: "harnesses.listLegacyOpenCodeCredentials",
-  harnessTransferLegacyOpenCodeCredentials: "harnesses.transferLegacyOpenCodeCredentials",
   harnessStartLogin: "harnesses.startLogin",
   harnessEndLogin: "harnesses.endLogin",
   codingPlansList: "codingPlans.list",
@@ -372,6 +376,7 @@ export const WS_METHODS = {
   providerGetComposerCapabilities: "provider.getComposerCapabilities",
   providerCompactThread: "provider.compactThread",
   providerListCommands: "provider.listCommands",
+  providerPrewarmSession: "provider.prewarmSession",
   providerListSkills: "provider.listSkills",
   providerListSkillsCatalog: "provider.listSkillsCatalog",
   providerListPlugins: "provider.listPlugins",
@@ -383,7 +388,6 @@ export const WS_METHODS = {
   // Desktop local-model runtimes
   localModelsGetSnapshot: "localModels.getSnapshot",
   localModelsRefresh: "localModels.refresh",
-  localModelsInstallRuntime: "localModels.installRuntime",
   localModelsStartRuntime: "localModels.startRuntime",
   localModelsInstallModel: "localModels.installModel",
   localModelsCancelInstall: "localModels.cancelInstall",
@@ -392,6 +396,7 @@ export const WS_METHODS = {
   localModelsCancelSetup: "localModels.cancelSetup",
   localModelsRerunCapabilityCheck: "localModels.rerunCapabilityCheck",
   localModelsRemoveModel: "localModels.removeModel",
+  localModelsRemoveLegacyRuntime: "localModels.removeLegacyRuntime",
   subscribeLocalModelEvents: "localModels.subscribe",
   pluginsGetSnapshot: "plugins.getSnapshot",
   pluginsInstall: "plugins.install",
@@ -420,6 +425,14 @@ export const WS_METHODS = {
   aiDetectorRemoveModel: "aiDetector.removeModel",
   aiDetectorClearCache: "aiDetector.clearCache",
   subscribeAiDetectorEvents: "aiDetector.subscribe",
+
+  // Composer voice dictation (Codex / Apple on-device / Whisper)
+  dictationGetStatus: "dictation.getStatus",
+  dictationTranscribe: "dictation.transcribe",
+  dictationInstall: "dictation.install",
+  dictationCancelInstall: "dictation.cancelInstall",
+  dictationRemoveModel: "dictation.removeModel",
+  subscribeDictationEvents: "dictation.subscribe",
 
   // Server registry methods
   serversList: "servers.list",
@@ -503,6 +516,7 @@ export const WS_CHANNELS = {
   workDocumentRenderEvent: "work.documentRenderEvent",
   localModelEvent: "localModels.event",
   aiDetectorEvent: "aiDetector.event",
+  dictationEvent: "dictation.event",
   serverWelcome: "server.welcome",
   serverMaintenanceUpdated: "server.maintenanceUpdated",
   serverConfigUpdated: "server.configUpdated",
@@ -645,6 +659,7 @@ const WebSocketRequestBody = Schema.Union([
   tagRequestBody(WS_METHODS.providerGetComposerCapabilities, ProviderGetComposerCapabilitiesInput),
   tagRequestBody(WS_METHODS.providerCompactThread, ProviderCompactThreadInput),
   tagRequestBody(WS_METHODS.providerListCommands, ProviderListCommandsInput),
+  tagRequestBody(WS_METHODS.providerPrewarmSession, ProviderSessionStartInput),
   tagRequestBody(WS_METHODS.providerListSkills, ProviderListSkillsInput),
   tagRequestBody(WS_METHODS.providerListSkillsCatalog, ProviderSkillsCatalogInput),
   tagRequestBody(WS_METHODS.providerListPlugins, ProviderListPluginsInput),
@@ -655,8 +670,6 @@ const WebSocketRequestBody = Schema.Union([
 
   tagRequestBody(WS_METHODS.harnessProfileAccount, HarnessProfileAccountInput),
   tagRequestBody(WS_METHODS.harnessListAccounts, Schema.Struct({})),
-  tagRequestBody(WS_METHODS.harnessListLegacyOpenCodeCredentials, Schema.Struct({})),
-  tagRequestBody(WS_METHODS.harnessTransferLegacyOpenCodeCredentials, Schema.Struct({})),
   tagRequestBody(WS_METHODS.harnessListTools, Schema.Struct({})),
   tagRequestBody(WS_METHODS.harnessMaintainTool, HarnessMaintainToolInput),
   tagRequestBody(WS_METHODS.harnessStartLogin, HarnessLoginInput),
@@ -692,7 +705,6 @@ const WebSocketRequestBody = Schema.Union([
   // Desktop local-model runtimes
   tagRequestBody(WS_METHODS.localModelsGetSnapshot, Schema.Struct({})),
   tagRequestBody(WS_METHODS.localModelsRefresh, Schema.Struct({})),
-  tagRequestBody(WS_METHODS.localModelsInstallRuntime, LocalModelRuntimeInput),
   tagRequestBody(WS_METHODS.localModelsStartRuntime, LocalModelRuntimeInput),
   tagRequestBody(WS_METHODS.localModelsInstallModel, OllamaLocalModelInstallInput),
   tagRequestBody(WS_METHODS.localModelsInstallModel, LmStudioLocalModelInstallInput),
@@ -703,6 +715,7 @@ const WebSocketRequestBody = Schema.Union([
   tagRequestBody(WS_METHODS.localModelsRerunCapabilityCheck, LocalModelCapabilityCheckInput),
   tagRequestBody(WS_METHODS.localModelsRemoveModel, OllamaLocalModelRemoveInput),
   tagRequestBody(WS_METHODS.localModelsRemoveModel, LmStudioLocalModelRemoveInput),
+  tagRequestBody(WS_METHODS.localModelsRemoveLegacyRuntime, Schema.Struct({})),
   tagRequestBody(WS_METHODS.subscribeLocalModelEvents, Schema.Struct({})),
   tagRequestBody(WS_METHODS.pluginsGetSnapshot, Schema.Struct({})),
   tagRequestBody(WS_METHODS.pluginsInstall, PluginIdInput),
@@ -729,6 +742,14 @@ const WebSocketRequestBody = Schema.Union([
   tagRequestBody(WS_METHODS.aiDetectorRemoveModel, AiDetectorRemoveModelInput),
   tagRequestBody(WS_METHODS.aiDetectorClearCache, Schema.Struct({})),
   tagRequestBody(WS_METHODS.subscribeAiDetectorEvents, Schema.Struct({})),
+
+  // Composer voice dictation
+  tagRequestBody(WS_METHODS.dictationGetStatus, Schema.Struct({})),
+  tagRequestBody(WS_METHODS.dictationTranscribe, DictationTranscribeInput),
+  tagRequestBody(WS_METHODS.dictationInstall, DictationInstallInput),
+  tagRequestBody(WS_METHODS.dictationCancelInstall, DictationInstallInput),
+  tagRequestBody(WS_METHODS.dictationRemoveModel, DictationRemoveModelInput),
+  tagRequestBody(WS_METHODS.subscribeDictationEvents, Schema.Struct({})),
 
   // Server registry methods
   tagRequestBody(WS_METHODS.serversList, EmptyServersInput),
@@ -847,6 +868,7 @@ export interface WsPushPayloadByChannel {
   readonly [WS_CHANNELS.workDocumentRenderEvent]: typeof DocumentRenderEvent.Type;
   readonly [WS_CHANNELS.localModelEvent]: typeof LocalModelEvent.Type;
   readonly [WS_CHANNELS.aiDetectorEvent]: typeof AiDetectorEvent.Type;
+  readonly [WS_CHANNELS.dictationEvent]: typeof DictationEvent.Type;
   readonly [ORCHESTRATION_WS_CHANNELS.domainEvent]: OrchestrationEvent;
   readonly [ORCHESTRATION_WS_CHANNELS.shellEvent]: OrchestrationShellStreamItem;
   readonly [ORCHESTRATION_WS_CHANNELS.threadEvent]: OrchestrationThreadStreamItem;
@@ -907,6 +929,7 @@ export const WsPushWorkDocumentRenderEvent = makeWsPushSchema(
 );
 export const WsPushLocalModelEvent = makeWsPushSchema(WS_CHANNELS.localModelEvent, LocalModelEvent);
 export const WsPushAiDetectorEvent = makeWsPushSchema(WS_CHANNELS.aiDetectorEvent, AiDetectorEvent);
+export const WsPushDictationEvent = makeWsPushSchema(WS_CHANNELS.dictationEvent, DictationEvent);
 export const WsPushOrchestrationDomainEvent = makeWsPushSchema(
   ORCHESTRATION_WS_CHANNELS.domainEvent,
   OrchestrationEvent,
@@ -937,6 +960,7 @@ export const WsPushChannelSchema = Schema.Literals([
   WS_CHANNELS.workDocumentRenderEvent,
   WS_CHANNELS.localModelEvent,
   WS_CHANNELS.aiDetectorEvent,
+  WS_CHANNELS.dictationEvent,
   ORCHESTRATION_WS_CHANNELS.domainEvent,
   ORCHESTRATION_WS_CHANNELS.shellEvent,
   ORCHESTRATION_WS_CHANNELS.threadEvent,
@@ -959,6 +983,7 @@ export const WsPush = Schema.Union([
   WsPushWorkDocumentRenderEvent,
   WsPushLocalModelEvent,
   WsPushAiDetectorEvent,
+  WsPushDictationEvent,
   WsPushOrchestrationDomainEvent,
   WsPushOrchestrationShellEvent,
   WsPushOrchestrationThreadEvent,

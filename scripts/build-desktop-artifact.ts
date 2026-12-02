@@ -36,6 +36,7 @@ import {
 } from "./lib/desktop-stage-lockfile.ts";
 import {
   ensureDesktopStageExecutableHelpers,
+  pruneDesktopStageUnusedPaths,
   omitDesktopSigningSecrets,
   resolveDesktopStageInstallArgs,
   verifyDesktopStageNativeDependencies,
@@ -61,7 +62,6 @@ import { parseBooleanEnvValue } from "./lib/env-bool.ts";
 import { finalizeMacDmgUpdateMetadata } from "./lib/mac-dmg-finalize.ts";
 import { finalizeMacUpdateZip } from "./lib/mac-update-zip-finalize.ts";
 import { resolveCatalogDependencies } from "./lib/resolve-catalog.ts";
-import { assertNoBundledOpenCode } from "./check-no-bundled-opencode.ts";
 import {
   findPackagedMediaRoots,
   smokeDesktopMedia,
@@ -823,6 +823,30 @@ const buildDesktopArtifact = Effect.fn("buildDesktopArtifact")(function* (
         ...commandOutputOptions(options.verbose),
       })`node ${helperBuilder} --arch ${options.arch} --output ${helper}`,
     );
+    const dictationHelperBuilder = path.join(
+      repoRoot,
+      "apps/desktop/scripts/build-dictation-helper.mjs",
+    );
+    const dictationHelper = path.join(stageRoot, "dictation/djl-dictation-helper");
+    yield* fs.makeDirectory(path.dirname(dictationHelper), { recursive: true });
+    yield* runCommand(
+      ChildProcess.make({
+        cwd: repoRoot,
+        ...commandOutputOptions(options.verbose),
+      })`node ${dictationHelperBuilder} --arch ${options.arch} --output ${dictationHelper}`,
+    );
+    const windowMaterialBuilder = path.join(
+      repoRoot,
+      "apps/desktop/scripts/build-window-material-addon.mjs",
+    );
+    const windowMaterialAddon = path.join(stageRoot, "window-material/djl-window-material.node");
+    yield* fs.makeDirectory(path.dirname(windowMaterialAddon), { recursive: true });
+    yield* runCommand(
+      ChildProcess.make({
+        cwd: repoRoot,
+        ...commandOutputOptions(options.verbose),
+      })`node ${windowMaterialBuilder} --arch ${options.arch} --output ${windowMaterialAddon}`,
+    );
   }
 
   // electron-builder is filtering out stageResourcesDir directory in the AppImage for production
@@ -867,6 +891,15 @@ const buildDesktopArtifact = Effect.fn("buildDesktopArtifact")(function* (
       {
         from: path.join(stageRoot, "appsnap/djl-appsnap-helper"),
         to: "Helpers/djl-appsnap-helper",
+      },
+      {
+        from: path.join(stageRoot, "dictation/djl-dictation-helper"),
+        to: "Helpers/djl-dictation-helper",
+      },
+      // Loaded in-process by the main process (see loadWindowMaterialAddon).
+      {
+        from: path.join(stageRoot, "window-material/djl-window-material.node"),
+        to: "Frameworks/djl-window-material.node",
       },
     ];
   }
@@ -990,6 +1023,23 @@ const buildDesktopArtifact = Effect.fn("buildDesktopArtifact")(function* (
     }),
   );
 
+  const { removedBytes } = yield* Effect.try({
+    try: () =>
+      pruneDesktopStageUnusedPaths({
+        stageAppDir,
+        platform: options.platform,
+        arch: options.arch,
+      }),
+    catch: (cause) =>
+      new BuildScriptError({
+        message: "Could not remove files the target never loads from the staged app.",
+        cause,
+      }),
+  });
+  yield* Effect.log(
+    `[desktop-artifact] Removed ${Math.round(removedBytes / 1_000_000)} MB the target never loads.`,
+  );
+
   yield* Effect.try({
     try: () =>
       verifyDesktopStageNativeDependencies({
@@ -1002,12 +1052,6 @@ const buildDesktopArtifact = Effect.fn("buildDesktopArtifact")(function* (
         message: "Staged production dependencies failed target architecture verification.",
         cause,
       }),
-  });
-
-  yield* Effect.try({
-    try: () => assertNoBundledOpenCode(stageAppDir),
-    catch: (cause) =>
-      new BuildScriptError({ message: "Packaged OpenCode must be externally installed.", cause }),
   });
 
   if (options.platform === "linux") {

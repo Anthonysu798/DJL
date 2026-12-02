@@ -251,18 +251,12 @@ OpenMausBot adds, beyond Grok, what DJL already has room for:
       Controls are Mute, End and a live caption. Call shows only when `voiceTranscriptionAvailable`.
       Approvals during a call show the normal card and pause the loop.
 
-18. **Gallery and publish:**
-    - The **Gallery** tab reads a catalog: JSON `{version: 1, bots: [{id, name, description, emoji, color,
-category, author, url}]}`.
-      - It comes from `https://raw.githubusercontent.com/Anthonysu798/djl-bots/main/catalog.json`. The URL is
-        a constant, and the fetch goes through the server's guarded fetch.
-      - Entries open the existing import review with that `url`.
-      - Offline, or on a missing catalog, the tab says "The gallery isn't reachable right now" and shows the
-        bundled templates.
-    - **Publish** (in Share) runs the secret check, saves the `.djlbot.md`, and opens the community
-      repository's "new file" page in the browser, with the file name prefilled and the content in the
-      clipboard.
-    - We never post on the owner's behalf. The community repository is a manual step for the owner.
+18. **Gallery and publish:** - The **Gallery** tab reads a catalog: JSON `{version: 1, bots: [{id, name, description, emoji, color,
+category, author, url}]}`. - It comes from `https://raw.githubusercontent.com/Anthonysu798/djl-bots/main/catalog.json`. The URL is
+    a constant, and the fetch goes through the server's guarded fetch. - Entries open the existing import review with that `url`. - Offline, or on a missing catalog, the tab says "The gallery isn't reachable right now" and shows the
+    bundled templates. - **Publish** (in Share) runs the secret check, saves the `.djlbot.md`, and opens the community
+    repository's "new file" page in the browser, with the file name prefilled and the content in the
+    clipboard. - We never post on the owner's behalf. The community repository is a manual step for the owner.
 19. **Phone:**
     - The gateway (`apps/remote-gateway`) gets `djl/bots/list` (id, name, description, avatar emoji and
       color, projectId, latest thread id, status) and `djl/bots/newChat`.

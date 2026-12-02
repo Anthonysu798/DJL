@@ -1,5 +1,5 @@
 // FILE: localModels.ts
-// Purpose: Schema-only contracts for desktop local-model runtimes and install jobs.
+// Purpose: Schema-only contracts for desktop local-model runtimes and model install jobs.
 
 import { Schema } from "effect";
 
@@ -32,22 +32,12 @@ export const LocalModelRuntimeCapabilities = Schema.Struct({
 });
 export type LocalModelRuntimeCapabilities = typeof LocalModelRuntimeCapabilities.Type;
 
-export const LocalModelRuntimeInstallationKind = Schema.Literals([
-  "managed",
-  "external",
-  "service_only",
-]);
-export type LocalModelRuntimeInstallationKind = typeof LocalModelRuntimeInstallationKind.Type;
-
 export const LocalModelRuntimeStatus = Schema.Struct({
   runtime: LocalModelRuntime,
   name: TrimmedNonEmptyString.check(Schema.isMaxLength(128)),
   state: LocalModelRuntimeState,
   version: Schema.NullOr(TrimmedNonEmptyString.check(Schema.isMaxLength(128))),
   endpoint: BoundedUrl,
-  installerUrl: BoundedUrl,
-  installationKind: Schema.NullOr(LocalModelRuntimeInstallationKind),
-  estimatedDownloadBytes: NonNegativeInt,
   detail: Schema.NullOr(BoundedDetail),
   capabilities: LocalModelRuntimeCapabilities,
 });
@@ -194,30 +184,8 @@ export const LocalModelInstallJob = Schema.Struct({
 });
 export type LocalModelInstallJob = typeof LocalModelInstallJob.Type;
 
-export const LocalModelRuntimeInstallJobState = Schema.Literals([
-  "downloading",
-  "verifying",
-  "installing",
-  "starting",
-  "completed",
-  "failed",
-]);
-export type LocalModelRuntimeInstallJobState = typeof LocalModelRuntimeInstallJobState.Type;
-
-export const LocalModelRuntimeInstallJob = Schema.Struct({
-  runtime: LocalModelRuntime,
-  state: LocalModelRuntimeInstallJobState,
-  downloadedBytes: NonNegativeInt,
-  totalBytes: Schema.NullOr(NonNegativeInt),
-  message: Schema.NullOr(BoundedDetail),
-  startedAt: IsoDateTime,
-  finishedAt: Schema.NullOr(IsoDateTime),
-});
-export type LocalModelRuntimeInstallJob = typeof LocalModelRuntimeInstallJob.Type;
-
 export const LocalModelSetupJobState = Schema.Literals([
   "detecting",
-  "installing_runtime",
   "starting_runtime",
   "downloading_model",
   "verifying",
@@ -236,6 +204,9 @@ export const LocalModelSetupJob = Schema.Struct({
   recommendationId: TrimmedNonEmptyString.check(Schema.isMaxLength(128)),
   modelId: ModelIdentifier,
   state: LocalModelSetupJobState,
+  // Why a failed setup stopped, when the app can offer a specific fix. `runtime_not_installed`:
+  // the runtime this setup needs is not installed, so show its install link and a re-check.
+  reason: Schema.optional(Schema.NullOr(Schema.Literal("runtime_not_installed"))),
   downloadedBytes: NonNegativeInt,
   totalBytes: Schema.NullOr(NonNegativeInt),
   message: Schema.NullOr(BoundedDetail),
@@ -249,6 +220,15 @@ export const LocalModelSetupJob = Schema.Struct({
   finishedAt: Schema.NullOr(IsoDateTime),
 });
 export type LocalModelSetupJob = typeof LocalModelSetupJob.Type;
+
+// Runtimes and models DJL itself installed in older versions (under its state folder). The user's
+// own Ollama cannot see those models; Settings offers to remove them.
+export const LocalModelLegacyRuntime = Schema.Struct({
+  present: Schema.Boolean,
+  running: Schema.Boolean,
+  bytes: NonNegativeInt,
+});
+export type LocalModelLegacyRuntime = typeof LocalModelLegacyRuntime.Type;
 
 export const LocalModelsSnapshot = Schema.Struct({
   totalMemoryBytes: NonNegativeInt,
@@ -269,9 +249,10 @@ export const LocalModelsSnapshot = Schema.Struct({
   runtimes: Schema.Array(LocalModelRuntimeStatus).check(Schema.isMaxLength(2)),
   recommendations: Schema.Array(LocalModelRecommendation).check(Schema.isMaxLength(16)),
   installedModels: Schema.Array(LocalInstalledModel).check(Schema.isMaxLength(1_024)),
-  runtimeInstallJobs: Schema.Array(LocalModelRuntimeInstallJob).check(Schema.isMaxLength(2)),
   installJobs: Schema.Array(LocalModelInstallJob).check(Schema.isMaxLength(32)),
   setupJobs: Schema.Array(LocalModelSetupJob).check(Schema.isMaxLength(8)),
+  // Optional while older browser and desktop caches age out.
+  legacyRuntime: Schema.optional(Schema.NullOr(LocalModelLegacyRuntime)),
 });
 export type LocalModelsSnapshot = typeof LocalModelsSnapshot.Type;
 

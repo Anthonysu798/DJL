@@ -6,6 +6,9 @@ const state = vi.hoisted(() => ({
   resultError: "",
   multipleMessages: false,
   reportUsage: false,
+  contextUsage: undefined as Record<string, unknown> | undefined,
+  /** Holds Claude's /context answer until released. */
+  contextUsageGate: undefined as Promise<void> | undefined,
   rateLimit: undefined as Record<string, unknown> | undefined,
   actualMode: "",
   permissionDenied: false,
@@ -13,6 +16,9 @@ const state = vi.hoisted(() => ({
   messages: [] as unknown[],
   modes: [] as string[],
   flags: [] as Record<string, unknown>[],
+  // Replaces the canned reply to one prompt message when it returns a list.
+  script: undefined as ((message: Record<string, unknown>) => unknown[] | undefined) | undefined,
+  commands: [] as unknown[],
 }));
 vi.mock("./claudeExecutable", () => ({ resolveClaudeExecutable: async () => "/resolved/claude" }));
 vi.mock("@anthropic-ai/claude-agent-sdk", () => ({
@@ -27,6 +33,11 @@ vi.mock("@anthropic-ai/claude-agent-sdk", () => ({
     const iterator = (async function* () {
       for await (const message of prompt) {
         state.messages.push(message);
+        const scripted = state.script?.(message as Record<string, unknown>);
+        if (scripted) {
+          for (const reply of scripted) yield reply;
+          continue;
+        }
         if (state.subagentText)
           for (const event of [
             { type: "message_start", message: { id: "subagent-message" } },
@@ -128,6 +139,12 @@ vi.mock("@anthropic-ai/claude-agent-sdk", () => ({
         state.flags.push(settings);
       },
       supportedModels: async () => [{ value: "native", displayName: "Native" }],
+      supportedCommands: async () => state.commands,
+      getContextUsage: async () => {
+        await state.contextUsageGate;
+        if (!state.contextUsage) throw new Error("unsupported");
+        return state.contextUsage;
+      },
       interrupt: async () => {},
       close: () => {
         state.closed++;
@@ -140,10 +157,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildClaudeBackendEnv } from "../../codingPlans/backend";
 import {
+  claudeWatchdog,
   createClaudeDriver,
   createClaudeDriverWithBackends,
   createGroupMemberClaudeDriver,
 } from "./claude";
+import type { NativeSink } from "./types";
 const input = {
   threadId: ThreadId.makeUnsafe("claude-test"),
   cwd: "/tmp",
@@ -208,6 +227,57 @@ describe("fresh Claude SDK bridge", () => {
       plain.close();
     }
   });
+  it("ends a turn without waiting for Claude's context breakdown, which follows for the chat", async () => {
+    state.reportUsage = true;
+    state.contextUsage = {
+      totalTokens: 54_700,
+      maxTokens: 967_000,
+      rawMaxTokens: 1_000_000,
+      categories: [
+        { name: "Messages", tokens: 22_000, color: "x" },
+        { name: "MCP tools", tokens: 132_500, color: "x", isDeferred: true },
+      ],
+    };
+    let release!: () => void;
+    state.contextUsageGate = new Promise((resolve) => {
+      release = resolve;
+    });
+    const chatEvents: Record<string, unknown>[] = [];
+    const driver = await createClaudeDriver(input, {
+      emit: () => {},
+      emitThreadEvent: (event) => chatEvents.push(event),
+      request: async () => "cancel",
+      fail: () => {},
+    });
+    try {
+      // The turn is over before Claude answers /context.
+      await driver.send({ threadId: input.threadId, input: "hello" });
+      expect(chatEvents).toEqual([]);
+      release();
+      await vi.waitFor(() =>
+        expect(chatEvents).toContainEqual({
+          type: "thread.token-usage.updated",
+          payload: {
+            usage: expect.objectContaining({
+              usedTokens: 54_700,
+              maxTokens: 1_000_000,
+              categories: [
+                { name: "Messages", tokens: 22_000 },
+                { name: "MCP tools", tokens: 132_500, deferred: true },
+              ],
+            }),
+          },
+        }),
+      );
+    } finally {
+      release();
+      state.contextUsageGate = undefined;
+      state.reportUsage = false;
+      state.contextUsage = undefined;
+      driver.close();
+    }
+  });
+
   it("applies Ultracode at startup and reports the latest context including cache hits", async () => {
     state.reportUsage = true;
     const events: Record<string, unknown>[] = [];
@@ -635,21 +705,15 @@ describe("fresh Claude SDK bridge", () => {
       expect(normalEnv.ANTHROPIC_BASE_URL).toBe(process.env.ANTHROPIC_BASE_URL);
       expect(normalEnv.ANTHROPIC_AUTH_TOKEN).toBe(process.env.ANTHROPIC_AUTH_TOKEN);
 
-      const local = await createWithPlans(
-        {
-          ...input,
-          modelSelection: { provider: "claudeAgent", model: "ollama/qwen2.5-coder:1.5b" },
-        },
-        sink,
-      );
-      const localEnv = state.options?.env as Record<string, string | undefined>;
-      local.close();
-      expect(state.options?.model).toBe("qwen2.5-coder:1.5b");
-      expect(localEnv).toMatchObject({
-        ANTHROPIC_BASE_URL: "http://127.0.0.1:11434",
-        ANTHROPIC_AUTH_TOKEN: "ollama",
-        ANTHROPIC_API_KEY: "",
-      });
+      await expect(
+        createWithPlans(
+          {
+            ...input,
+            modelSelection: { provider: "claudeAgent", model: "ollama/qwen2.5-coder:1.5b" },
+          },
+          sink,
+        ),
+      ).rejects.toThrow("This chat used a local model. Continue in a new Local chat.");
 
       expect(await readFile(settingsFile, "utf8")).toBe(userSettings);
       expect((await stat(settingsFile)).mtimeMs).toBe(before.mtimeMs);
@@ -659,33 +723,214 @@ describe("fresh Claude SDK bridge", () => {
     }
   });
 
-  it("explains a local model whose window cannot hold Claude Code's prompt", async () => {
-    state.resultError = "Prompt is too long";
-    const driver = await createClaudeDriverWithBackends(async (backend) =>
-      buildClaudeBackendEnv(process.env, backend, undefined, {
-        contextTokens: 32768,
-        ollamaWindow: { served: 32768, modelMax: 32768 },
-      }),
-    )(
-      { ...input, modelSelection: { provider: "claudeAgent", model: "ollama/qwen2.5-coder:0.5b" } },
-      { emit: () => {}, request: async () => "cancel", fail: () => {} },
-    );
-    try {
-      await expect(driver.send({ threadId: input.threadId, input: "hello" })).rejects.toThrow(
-        "qwen2.5-coder:0.5b can hold at most 32k tokens",
-      );
-    } finally {
-      driver.close();
-      state.resultError = "";
-    }
-  });
-
-  it("keeps plan and local models out of the default Claude driver", async () => {
+  it("keeps plan models out of the default Claude driver", async () => {
     await expect(
       createClaudeDriver(
-        { ...input, modelSelection: { provider: "claudeAgent", model: "ollama/llama3.2" } },
+        {
+          ...input,
+          modelSelection: { provider: "claudeAgent", model: "plan/zai-coding-plan/glm-5.3" },
+        },
         { emit: () => {}, request: async () => "cancel", fail: () => {} },
       ),
     ).rejects.toThrow("not available");
+  });
+});
+
+describe("Claude /goal", () => {
+  const text = (value: string) => ({
+    type: "stream_event",
+    event: { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: value } },
+  });
+  const result = (value: string) => ({
+    type: "result",
+    subtype: "success",
+    is_error: false,
+    result: value,
+  });
+  const localOutput = (value: string) => ({
+    type: "assistant",
+    local_command_source: `<local-command-stdout>${value}</local-command-stdout>`,
+    message: { id: "local", model: "<synthetic>", content: [{ type: "text", text: value }] },
+  });
+  const content = (message: Record<string, unknown>) =>
+    (message.message as { content: unknown }).content;
+  const goalSink = (events: Record<string, unknown>[], turns: string[] = []): NativeSink => ({
+    emit: (event) => events.push(event),
+    emitThreadEvent: (event) => events.push({ ...event, thread: true }),
+    providerTurnStarted: () => turns.push("started"),
+    providerTurnCompleted: (status) => turns.push(status),
+    request: async () => "cancel",
+    fail: () => {},
+  });
+  const goals = (events: Record<string, unknown>[]) =>
+    events.filter((event) => event.type === "thread.goal.updated").map((event) => event.payload);
+  const replies = (events: Record<string, unknown>[]) =>
+    events
+      .filter((event) => event.type === "content.delta")
+      .map((event) => (event.payload as { delta: string }).delta);
+
+  it("sends pending context first without a reply, then /goal, and shows what Claude reports", async () => {
+    state.messages = [];
+    state.script = (message) =>
+      message.shouldQuery === false
+        ? [result("")]
+        : [
+            { type: "system", subtype: "session_state_changed", state: "running" },
+            localOutput("Goal set: say hi then stop"),
+            text("Hello"),
+            {
+              type: "user",
+              isSynthetic: true,
+              message: {
+                role: "user",
+                content: [
+                  {
+                    type: "text",
+                    text: "Stop hook feedback:\n[say hi then stop]: Claude has not said hi yet.",
+                  },
+                ],
+              },
+            },
+            text("hi"),
+            result("hi"),
+            { type: "system", subtype: "session_state_changed", state: "idle" },
+          ];
+    const events: Record<string, unknown>[] = [];
+    const driver = await createClaudeDriver(input, goalSink(events));
+    try {
+      await driver.send({
+        threadId: input.threadId,
+        input: "/goal say hi then stop",
+        nativeCommand: {
+          name: "goal",
+          args: "say hi then stop",
+          context: "<handoff_context>earlier work</handoff_context>",
+        },
+      });
+      const sent = state.messages as Record<string, unknown>[];
+      expect(sent[0]).toMatchObject({ shouldQuery: false });
+      expect(content(sent[0]!)).toBe("<handoff_context>earlier work</handoff_context>");
+      expect(content(sent[1]!)).toBe("/goal say hi then stop");
+      expect(replies(events)).toEqual(["Goal set: say hi then stop", "Hello", "hi"]);
+      expect(goals(events)).toEqual([
+        { status: "active", objective: "say hi then stop" },
+        {
+          status: "active",
+          objective: "say hi then stop",
+          iterations: 1,
+          lastReason: "Claude has not said hi yet.",
+        },
+        { status: "complete", objective: "say hi then stop", iterations: 1 },
+      ]);
+      expect(
+        (state.options?.env as Record<string, string> | undefined)
+          ?.CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS,
+      ).toBe("1");
+    } finally {
+      state.script = undefined;
+      driver.close();
+    }
+  });
+
+  it("shows a local command that answers only in its result, and a cleared goal", async () => {
+    state.script = (message) =>
+      content(message) === "/goal clear"
+        ? [localOutput("Goal cleared: say hi"), result("Goal cleared: say hi")]
+        : [result("No goal set")];
+    const events: Record<string, unknown>[] = [];
+    const driver = await createClaudeDriver(input, goalSink(events));
+    try {
+      await driver.send({
+        threadId: input.threadId,
+        input: "/goal",
+        nativeCommand: { name: "goal" },
+      });
+      await driver.send({
+        threadId: input.threadId,
+        input: "/goal clear",
+        nativeCommand: { name: "goal", args: "clear" },
+      });
+      expect(replies(events)).toEqual(["No goal set", "Goal cleared: say hi"]);
+      expect(goals(events)).toEqual([{ status: "cleared" }]);
+    } finally {
+      state.script = undefined;
+      driver.close();
+    }
+  });
+
+  it("shows work Claude carries on with after the turn as a turn of its own", async () => {
+    state.script = () => [
+      text("first"),
+      result("first"),
+      { type: "system", subtype: "session_state_changed", state: "idle" },
+      { type: "system", subtype: "session_state_changed", state: "running" },
+      text("continuing"),
+      { ...result("continuing"), origin: { kind: "auto-continuation" } },
+      { type: "system", subtype: "session_state_changed", state: "idle" },
+    ];
+    const events: Record<string, unknown>[] = [];
+    const turns: string[] = [];
+    const driver = await createClaudeDriver(input, goalSink(events, turns));
+    try {
+      await driver.send({ threadId: input.threadId, input: "go" });
+      await vi.waitFor(() => expect(turns).toEqual(["started", "completed"]));
+      expect(replies(events)).toEqual(["first", "continuing"]);
+    } finally {
+      state.script = undefined;
+      driver.close();
+    }
+  });
+
+  it("lists Claude's own commands and keeps them fresh", async () => {
+    state.commands = [
+      {
+        name: "goal",
+        description: "Set a goal — keep working until the condition is met",
+        argumentHint: "",
+      },
+      { name: "review", description: "Review", argumentHint: "<pr>" },
+    ];
+    state.script = () => [
+      {
+        type: "system",
+        subtype: "commands_changed",
+        commands: [
+          { name: "goal", description: "Set a goal", argumentHint: "[<condition>|clear]" },
+        ],
+      },
+      result("ok"),
+    ];
+    const driver = await createClaudeDriver(input, goalSink([]));
+    try {
+      expect(await driver.commands!()).toEqual([
+        { name: "goal", description: "Set a goal — keep working until the condition is met" },
+        { name: "review", description: "Review", argumentHint: "<pr>" },
+      ]);
+      await driver.send({ threadId: input.threadId, input: "hi" });
+      expect(await driver.commands!()).toEqual([
+        { name: "goal", description: "Set a goal", argumentHint: "[<condition>|clear]" },
+      ]);
+    } finally {
+      state.script = undefined;
+      state.commands = [];
+      driver.close();
+    }
+  });
+
+  it("fails a turn only after Claude goes quiet, not after a fixed time", async () => {
+    const saved = { ...claudeWatchdog };
+    claudeWatchdog.limitMs = 60;
+    claudeWatchdog.everyMs = 10;
+    state.script = () => [];
+    const driver = await createClaudeDriver(input, goalSink([]));
+    try {
+      await expect(driver.send({ threadId: input.threadId, input: "hang" })).rejects.toThrow(
+        "Claude stopped responding",
+      );
+    } finally {
+      Object.assign(claudeWatchdog, saved);
+      state.script = undefined;
+      driver.close();
+    }
   });
 });

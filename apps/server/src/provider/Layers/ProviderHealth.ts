@@ -55,6 +55,7 @@ import {
   parseCodexCliVersion,
 } from "../codexCliVersion";
 import { ServerConfig } from "../../config";
+import { ServerRuntimeStartup } from "../../serverRuntimeStartup";
 import { ServerSettingsService } from "../../serverSettings";
 import { isWindowsShellCommandMissingResult } from "../../shell-command-detection";
 import {
@@ -108,6 +109,7 @@ import {
 import { collectUint8StreamText } from "../../stream/collectUint8StreamText";
 import { buildCodexProcessEnv } from "../../codexProcessEnv.ts";
 import { buildOpenCodeProcessInvocation, resolveDjlOpenCodeBinaryPath } from "../opencodeRuntime";
+import { legacyRuntimeOwnsPort, type LegacyRuntimeSystem } from "../../localModels/legacyRuntime";
 
 const getProviderBinaryPath = (provider: ProviderKind, settings: ServerSettings) => {
   switch (provider) {
@@ -146,6 +148,7 @@ const getProviderBinaryPath = (provider: ProviderKind, settings: ServerSettings)
     case "deepseek":
       return settings.providers.deepseek.binaryPath;
     case "djlCloud":
+    case "localChat":
     case "group":
       return "";
   }
@@ -201,11 +204,61 @@ type ProviderStatuses = ReadonlyArray<ServerProviderStatus>;
 const DISABLED_PROVIDER_STATUS_MESSAGE = "Provider is disabled in DJL settings.";
 
 const DJL_CLOUD_PROVIDER = "djlCloud" as const;
+const LOCAL_CHAT_PROVIDER = "localChat" as const;
 const PROVIDERS = [
   OPENCODE_PROVIDER,
   ...NATIVE_HARNESS_IDS,
   DJL_CLOUD_PROVIDER,
+  LOCAL_CHAT_PROVIDER,
 ] as const satisfies ReadonlyArray<ProviderKind>;
+
+// ── Local chat health check ──────────────────────────────────────────
+// No binary: Local chat is ready when the user's Ollama or LM Studio answers on this computer.
+
+const LOCAL_CHAT_PROBE_TIMEOUT_MS = 1_500;
+
+export const checkLocalChatProviderStatus = (
+  deps: {
+    readonly ollamaBaseUrl?: string;
+    readonly lmStudioBaseUrl?: string;
+    /** When set, a runtime served by DJL's old copy under this folder does not count. */
+    readonly stateDir?: string;
+    readonly legacySystem?: Partial<LegacyRuntimeSystem>;
+  } = {},
+): Effect.Effect<ServerProviderStatus> =>
+  Effect.promise(async () => {
+    const { stateDir } = deps;
+    const answers = async (base: string, path: string) => {
+      const ok = await fetch(`${base}${path}`, {
+        signal: AbortSignal.timeout(LOCAL_CHAT_PROBE_TIMEOUT_MS),
+      }).then(
+        (response) => response.ok,
+        () => false,
+      );
+      if (!ok || stateDir === undefined) return ok;
+      return !(await legacyRuntimeOwnsPort(
+        stateDir,
+        Number(new URL(base).port),
+        deps.legacySystem,
+      ));
+    };
+    const [ollama, lmStudio] = await Promise.all([
+      answers(deps.ollamaBaseUrl ?? "http://127.0.0.1:11434", "/api/version"),
+      answers(deps.lmStudioBaseUrl ?? "http://127.0.0.1:1234", "/v1/models"),
+    ]);
+    const running = [ollama ? "Ollama" : null, lmStudio ? "LM Studio" : null].filter(Boolean);
+    return {
+      provider: LOCAL_CHAT_PROVIDER,
+      status: running.length > 0 ? ("ready" as const) : ("warning" as const),
+      available: running.length > 0,
+      authStatus: "unknown" as const,
+      checkedAt: new Date().toISOString(),
+      message:
+        running.length > 0
+          ? `Chatting with local models through ${running.join(" and ")}.`
+          : "Install Ollama from ollama.com (or LM Studio from lmstudio.ai) and open it to chat with local models.",
+    } satisfies ServerProviderStatus;
+  });
 
 // ── DJL Cloud health check ───────────────────────────────────────────
 // No binary: the provider is available whenever a cloud session is stored.
@@ -566,9 +619,11 @@ function waitForAbortSignal(signal: AbortSignal): Promise<void> {
   });
 }
 
-const probeClaudeSubscription = () => {
+export const probeClaudeSubscription = (command: string) => {
   const abort = new AbortController();
   return Effect.tryPromise(async () => {
+    // The user's own `claude`: the desktop app does not ship the SDK's bundled binary.
+    const executable = await resolveClaudeExecutable(command);
     const { query: claudeQuery } = await import("@anthropic-ai/claude-agent-sdk");
     abort.signal.throwIfAborted();
     const q = claudeQuery({
@@ -577,6 +632,7 @@ const probeClaudeSubscription = () => {
         await waitForAbortSignal(abort.signal);
       })(),
       options: {
+        pathToClaudeCodeExecutable: executable,
         persistSession: false,
         abortController: abort,
         settingSources: ["user", "project", "local"],
@@ -2243,7 +2299,12 @@ export const ProviderHealthLive = Layer.effect(
     const claudeSubscriptionCache = yield* Cache.make({
       capacity: 1,
       timeToLive: Duration.minutes(5),
-      lookup: (_: "claude") => probeClaudeSubscription(),
+      lookup: (_: "claude") =>
+        serverSettings.getSettings.pipe(
+          Effect.map((settings) => settings.providers.claudeAgent.binaryPath.trim() || "claude"),
+          Effect.orElseSucceed(() => "claude"),
+          Effect.flatMap(probeClaudeSubscription),
+        ),
     });
 
     const getProviderMaintenanceCapabilities = Effect.fn("getProviderMaintenanceCapabilities")(
@@ -2409,33 +2470,35 @@ export const ProviderHealthLive = Layer.effect(
                 ),
               ),
               Effect.promise(() =>
-                probeNativeHarnessStatuses(
-                  settings,
-                  serverConfig.managedOpenCodeRootDir,
-                  (binary, args, env) =>
-                    Effect.runPromise(
-                      runProviderCommand(binary, args, env).pipe(
-                        Effect.timeoutOption("10 seconds"),
-                        // A slow CLI is installed, just busy: report it as unknown, not missing.
-                        Effect.map(
-                          Option.getOrElse(() => ({
-                            code: 1,
-                            stdout: "",
-                            stderr: "timed out",
-                          })),
-                        ),
-                        Effect.catch(() =>
-                          Effect.succeed({ code: 1, stdout: "", stderr: "", missing: true }),
-                        ),
-                        Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+                probeNativeHarnessStatuses(settings, (binary, args, env) =>
+                  Effect.runPromise(
+                    runProviderCommand(binary, args, env).pipe(
+                      Effect.timeoutOption("10 seconds"),
+                      // A slow CLI is installed, just busy: report it as unknown, not missing.
+                      Effect.map(
+                        Option.getOrElse(() => ({
+                          code: 1,
+                          stdout: "",
+                          stderr: "timed out",
+                        })),
                       ),
+                      Effect.catch(() =>
+                        Effect.succeed({ code: 1, stdout: "", stderr: "", missing: true }),
+                      ),
+                      Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
                     ),
+                  ),
                 ),
               ).pipe(Effect.map((statuses) => statuses.map(Option.some))),
               checkProviderWhenEnabled(
                 settings,
                 DJL_CLOUD_PROVIDER,
                 checkDjlCloudProviderStatus(serverConfig.secretsDir),
+              ).pipe(Effect.map((status) => [status])),
+              checkProviderWhenEnabled(
+                settings,
+                LOCAL_CHAT_PROVIDER,
+                checkLocalChatProviderStatus({ stateDir: serverConfig.stateDir }),
               ).pipe(Effect.map((status) => [status])),
               checkProviderWhenEnabled(
                 settings,
@@ -2727,8 +2790,18 @@ export const ProviderHealthLive = Layer.effect(
 
     // A fresh installed CLI has no cached readiness. Start the single-flight
     // probe without blocking boot, so the first composer does not mistake it
-    // for a missing local model and launch local-model setup.
-    yield* ensureRefreshFiber;
+    // for a missing local model and launch local-model setup. Spawning every
+    // CLI holds the main thread for about 100 ms, so wait until the server is serving.
+    const runtimeStartup = yield* Effect.serviceOption(ServerRuntimeStartup);
+    if (Option.isSome(runtimeStartup)) {
+      yield* runtimeStartup.value.awaitCommandReady.pipe(
+        Effect.ignore,
+        Effect.andThen(ensureRefreshFiber),
+        Effect.forkIn(refreshScope),
+      );
+    } else {
+      yield* ensureRefreshFiber;
+    }
 
     return {
       // Reads consume the latest stable

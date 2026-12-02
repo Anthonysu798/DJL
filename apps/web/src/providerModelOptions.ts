@@ -161,10 +161,13 @@ export function mergeDynamicModelOptions(input: {
       continue;
     }
     dynamicNormalizedSlugs.add(normalizedSlug);
+    // A static name that is only the slug reformatted (e.g. the composer's placeholder for the
+    // chat's current model) must not replace the name the runtime gives the model.
+    const staticName = staticNameBySlug.get(normalizedSlug);
     normalizedDynamicOptions.push({
       slug: normalizedSlug,
       name:
-        staticNameBySlug.get(normalizedSlug) ??
+        (staticName !== undefined && staticName !== displayNameFallback ? staticName : undefined) ??
         (rawName.length > 0 &&
         rawName.toLowerCase() !== rawSlug &&
         rawName.toLowerCase() !== normalizedSlug.toLowerCase()
@@ -186,7 +189,8 @@ export function mergeDynamicModelOptions(input: {
       ...(typeof dynamicModel.supportsPdf === "boolean"
         ? { supportsPdf: dynamicModel.supportsPdf }
         : {}),
-      ...(typeof dynamicModel.supportsToolCalls === "boolean"
+      // Local chat never uses tools, so its models are not singled out as "chat only".
+      ...(typeof dynamicModel.supportsToolCalls === "boolean" && input.provider !== "localChat"
         ? { supportsToolCalls: dynamicModel.supportsToolCalls }
         : {}),
     });
@@ -461,6 +465,7 @@ export function buildModelSelection(
     case "deepseek":
     case "muse":
     case "djlCloud":
+    case "localChat":
     case "group":
       return { provider, model };
     case "codex":

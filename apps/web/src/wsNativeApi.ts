@@ -41,6 +41,7 @@ import {
   type DocumentRenderEvent,
   type LocalModelEvent,
   type AiDetectorEvent,
+  type DictationEvent,
 } from "@djl/contracts";
 
 import { showConfirmDialogFallback } from "./confirmDialogFallback";
@@ -80,6 +81,7 @@ const projectDevServerEventListeners = new Set<(payload: ProjectDevServerEvent) 
 const workDocumentRenderEventListeners = new Set<(payload: DocumentRenderEvent) => void>();
 const localModelEventListeners = new Set<(payload: LocalModelEvent) => void>();
 const aiDetectorEventListeners = new Set<(payload: AiDetectorEvent) => void>();
+const dictationEventListeners = new Set<(payload: DictationEvent) => void>();
 const automationEventListeners = new Set<(payload: AutomationStreamEvent) => void>();
 const serverEventListeners = new Set<(payload: ServerCommandStreamEvent) => void>();
 const groupEventListeners = new Set<(payload: GroupEvent) => void>();
@@ -468,6 +470,15 @@ export function createWsNativeApi(): NativeApi {
       }
     }
   });
+  transport.subscribe(WS_CHANNELS.dictationEvent, (message) => {
+    for (const listener of dictationEventListeners) {
+      try {
+        listener(message.data);
+      } catch {
+        // Listener failures must not interrupt transport projection.
+      }
+    }
+  });
   transport.subscribe(WS_CHANNELS.aiDetectorEvent, (message) => {
     const payload = message.data;
     for (const listener of aiDetectorEventListeners) {
@@ -610,7 +621,6 @@ export function createWsNativeApi(): NativeApi {
         transport.request(WS_METHODS.localModelsGetSnapshot, undefined, { timeoutMs: 8_000 }),
       refresh: () =>
         transport.request(WS_METHODS.localModelsRefresh, undefined, { timeoutMs: 10_000 }),
-      installRuntime: (input) => transport.request(WS_METHODS.localModelsInstallRuntime, input),
       startRuntime: (input) => transport.request(WS_METHODS.localModelsStartRuntime, input),
       installModel: (input) => transport.request(WS_METHODS.localModelsInstallModel, input),
       cancelInstall: (input) => transport.request(WS_METHODS.localModelsCancelInstall, input),
@@ -622,6 +632,7 @@ export function createWsNativeApi(): NativeApi {
           timeoutMs: 180_000,
         }),
       removeModel: (input) => transport.request(WS_METHODS.localModelsRemoveModel, input),
+      removeLegacyRuntime: () => transport.request(WS_METHODS.localModelsRemoveLegacyRuntime, {}),
       onEvent: (callback) => {
         localModelEventListeners.add(callback);
         return () => localModelEventListeners.delete(callback);
@@ -657,6 +668,18 @@ export function createWsNativeApi(): NativeApi {
       save: (input) => transport.request(WS_METHODS.projectMemorySave, input),
       rename: (input) => transport.request(WS_METHODS.projectMemoryRename, input),
       delete: (input) => transport.request(WS_METHODS.projectMemoryDelete, input),
+    },
+    dictation: {
+      getStatus: () => transport.request(WS_METHODS.dictationGetStatus),
+      transcribe: (input) =>
+        transport.request(WS_METHODS.dictationTranscribe, input, { timeoutMs: null }),
+      install: (input) => transport.request(WS_METHODS.dictationInstall, input),
+      cancelInstall: (input) => transport.request(WS_METHODS.dictationCancelInstall, input),
+      removeModel: (input) => transport.request(WS_METHODS.dictationRemoveModel, input),
+      onEvent: (callback) => {
+        dictationEventListeners.add(callback);
+        return () => dictationEventListeners.delete(callback);
+      },
     },
     aiDetector: {
       getState: () => transport.request(WS_METHODS.aiDetectorGetState),
@@ -838,12 +861,7 @@ export function createWsNativeApi(): NativeApi {
         transport.request(WS_METHODS.serverGenerateAutomationIntent, input, {
           timeoutMs: null,
         }),
-      transcribeVoice: (input) => {
-        if (window.desktopBridge?.server?.transcribeVoice) {
-          return window.desktopBridge.server.transcribeVoice(input);
-        }
-        return transport.request(WS_METHODS.serverTranscribeVoice, input);
-      },
+      transcribeVoice: (input) => transport.request(WS_METHODS.serverTranscribeVoice, input),
       upsertKeybinding: (input) => transport.request(WS_METHODS.serverUpsertKeybinding, input),
     },
     stats: {
@@ -859,18 +877,6 @@ export function createWsNativeApi(): NativeApi {
         transport.request(WS_METHODS.harnessMaintainTool, input, { timeoutMs: null }),
       listAccounts: () =>
         transport.request(WS_METHODS.harnessListAccounts, {}, { timeoutMs: 30_000 }),
-      listLegacyOpenCodeCredentials: () =>
-        transport.request(
-          WS_METHODS.harnessListLegacyOpenCodeCredentials,
-          {},
-          { timeoutMs: 30_000 },
-        ),
-      transferLegacyOpenCodeCredentials: () =>
-        transport.request(
-          WS_METHODS.harnessTransferLegacyOpenCodeCredentials,
-          {},
-          { timeoutMs: 30_000 },
-        ),
       startLogin: (input) =>
         transport.request(WS_METHODS.harnessStartLogin, input, { timeoutMs: 30_000 }),
       endLogin: (input) => transport.request(WS_METHODS.harnessEndLogin, input),
@@ -932,6 +938,7 @@ export function createWsNativeApi(): NativeApi {
       getComposerCapabilities: (input) =>
         transport.request(WS_METHODS.providerGetComposerCapabilities, input),
       compactThread: (input) => transport.request(WS_METHODS.providerCompactThread, input),
+      prewarmSession: (input) => transport.request(WS_METHODS.providerPrewarmSession, input),
       listCommands: (input) => transport.request(WS_METHODS.providerListCommands, input),
       listSkills: (input) => transport.request(WS_METHODS.providerListSkills, input),
       listSkillsCatalog: (input) => transport.request(WS_METHODS.providerListSkillsCatalog, input),

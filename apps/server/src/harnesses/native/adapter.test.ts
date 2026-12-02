@@ -7,6 +7,7 @@ import { ApprovalRequestId, ThreadId, type ProviderRuntimeEvent } from "@djl/con
 import { describe, expect, it } from "vitest";
 import { makeNativeAdapter } from "./adapter";
 import { codexPermissions } from "./codex";
+import { isLocalHarness, isNativeProvider } from "./types";
 import type { NativeDriverFactory, NativeProvider, NativeSink, NativeTurn } from "./types";
 
 const threadId = ThreadId.makeUnsafe("native-test");
@@ -122,6 +123,27 @@ describe("fresh native adapter lifecycle", () => {
         }),
       ),
     );
+  });
+  it("starts Local chat without a project folder", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const adapter = yield* makeNativeAdapter("localChat", resumeFactory);
+          const session = yield* adapter.startSession({
+            threadId,
+            runtimeMode: "approval-required",
+            modelSelection: { provider: "localChat", model: "ollama/qwen3:0.6b" },
+          });
+          expect(session.provider).toBe("localChat");
+          yield* adapter.stopSession(threadId);
+        }),
+      ),
+    );
+  });
+
+  it("treats Local chat as a native provider that opens no files", () => {
+    expect(isNativeProvider("localChat")).toBe(true);
+    expect(isLocalHarness("localChat")).toBe(false);
   });
   it("preserves explicit restrictive Codex policies through serialized cursor recovery", async () => {
     await Effect.runPromise(
@@ -367,6 +389,12 @@ describe("fresh native adapter lifecycle", () => {
       ).rejects.toThrow("'screen.png' is no longer available");
       await expect(scenario("deepseek", [image])).rejects.toThrow("cannot read images");
       await expect(scenario("djlCloud", [file])).rejects.toThrow("cannot open attached files");
+      await expect(scenario("localChat", [file])).rejects.toThrow(
+        "Local models cannot open attached files or images",
+      );
+      await expect(scenario("localChat", [image])).rejects.toThrow(
+        "Local models cannot open attached files or images",
+      );
     });
   });
 
@@ -521,7 +549,7 @@ describe("fresh native adapter lifecycle", () => {
     );
   });
 
-  it("lists plan and local models and refuses to switch a running chat to another backend", async () => {
+  it("lists plan models and refuses to switch a running chat to another backend", async () => {
     await Effect.runPromise(
       Effect.scoped(
         Effect.gen(function* () {
@@ -585,7 +613,7 @@ describe("fresh native adapter lifecycle", () => {
             .startSession({
               ...start,
               resumeCursor: cursor,
-              modelSelection: { provider: "claudeAgent", model: "ollama/llama3.2" },
+              modelSelection: { provider: "claudeAgent", model: "claude-sonnet-4-6" },
             })
             .pipe(Effect.flip);
           expect(resumed.message).toContain("This chat runs on Z.AI Coding Plan");
@@ -596,7 +624,51 @@ describe("fresh native adapter lifecycle", () => {
     );
   });
 
-  it("still lists plan and local models when the signed-out harness cannot list its own", async () => {
+  it("sends a Claude Code or Codex chat that used a local model to Local chat", async () => {
+    const message = "This chat used a local model. Continue in a new Local chat.";
+    for (const provider of ["claudeAgent", "codex"] as const) {
+      await Effect.runPromise(
+        Effect.scoped(
+          Effect.gen(function* () {
+            const started: string[] = [];
+            const adapter = yield* makeNativeAdapter(provider, async (input) => {
+              started.push(input.modelSelection?.model ?? "");
+              return resumeFactory(input);
+            });
+            const localStart = yield* adapter
+              .startSession({ ...start, modelSelection: { provider, model: "ollama/llama3.2" } })
+              .pipe(Effect.flip);
+            expect(localStart.message).toContain(message);
+            for (const modelSelection of [
+              undefined,
+              { provider, model: provider === "codex" ? "gpt-5.5" : "claude-sonnet-4-6" },
+            ]) {
+              const resumed = yield* adapter
+                .startSession({
+                  ...start,
+                  resumeCursor: { nativeSessionId: "old-local", modelBackend: "ollama" },
+                  ...(modelSelection ? { modelSelection } : {}),
+                })
+                .pipe(Effect.flip);
+              expect(resumed.message).toContain(message);
+            }
+            expect(started).toEqual([]);
+            yield* adapter.startSession(start);
+            const switched = yield* adapter
+              .sendTurn({
+                threadId,
+                input: "hi",
+                modelSelection: { provider, model: "ollama/llama3.2" },
+              })
+              .pipe(Effect.flip);
+            expect(switched.message).toContain(message);
+          }),
+        ),
+      );
+    }
+  });
+
+  it("still lists plan models when the signed-out harness cannot list its own", async () => {
     await Effect.runPromise(
       Effect.scoped(
         Effect.gen(function* () {
@@ -606,10 +678,12 @@ describe("fresh native adapter lifecycle", () => {
               throw new Error("Not logged in");
             },
             async () => ({}),
-            async () => [{ slug: "ollama/qwen3:1.7b", name: "qwen3:1.7b" }],
+            async () => [{ slug: "plan/zai-coding-plan/glm-5.3", name: "GLM-5.3" }],
           );
           const listed = yield* adapter.listModels!({ provider: "claudeAgent", cwd: "/tmp" });
-          expect(listed.models.map((model) => model.slug)).toEqual(["ollama/qwen3:1.7b"]);
+          expect(listed.models.map((model) => model.slug)).toEqual([
+            "plan/zai-coding-plan/glm-5.3",
+          ]);
           const plain = yield* makeNativeAdapter("claudeAgent", async () => {
             throw new Error("Not logged in");
           });
@@ -617,6 +691,427 @@ describe("fresh native adapter lifecycle", () => {
             Effect.flip,
           );
           expect(failure.message).toContain("Not logged in");
+        }),
+      ),
+    );
+  });
+});
+
+describe("provider /goal on the native adapter", () => {
+  const collect = (adapter: { streamEvents: Stream.Stream<ProviderRuntimeEvent> }) =>
+    Effect.gen(function* () {
+      const events: ProviderRuntimeEvent[] = [];
+      yield* Stream.runForEach(adapter.streamEvents, (event) =>
+        Effect.sync(() => {
+          events.push(event);
+        }),
+      ).pipe(Effect.forkChild);
+      return events;
+    });
+
+  it("shows turns the CLI starts itself, keeps the session, and starts a queued one after DJL's turn", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          let sink!: NativeSink;
+          let release!: () => void;
+          const adapter = yield* makeNativeAdapter("codex", async (_input, nativeSink) => {
+            sink = nativeSink;
+            return {
+              id: "goal-session",
+              send: () =>
+                new Promise<void>((resolve) => {
+                  release = resolve;
+                }),
+              interrupt: async () => {},
+              close: () => {},
+              models: async () => ({ models: [] }),
+            };
+          });
+          const events = yield* collect(adapter);
+          yield* adapter.startSession(start);
+          const own = yield* adapter.sendTurn({ threadId, input: "/goal ship it" });
+          // Codex starts its continuation before DJL's turn has finished settling.
+          release();
+          sink.providerTurnStarted!();
+          yield* Effect.promise(tick);
+          const continuation = (yield* adapter.listSessions())[0]?.activeTurnId;
+          expect(continuation).toBeDefined();
+          expect(continuation).not.toBe(own.turnId);
+          sink.emit({
+            type: "content.delta",
+            itemId: "a",
+            payload: { streamKind: "assistant_text", delta: "more" },
+          });
+          let approved: unknown;
+          void sink.request("command_execution_approval", { command: "ls" }).then((answer) => {
+            approved = answer;
+          });
+          yield* Effect.promise(tick);
+          const opened = events.find((event) => event.type === "request.opened");
+          expect(opened?.turnId).toBe(continuation);
+          yield* adapter.respondToRequest(
+            threadId,
+            ApprovalRequestId.makeUnsafe(String(opened?.requestId)),
+            "accept",
+          );
+          yield* Effect.promise(tick);
+          expect(approved).toBe("accept");
+          sink.providerTurnCompleted!("failed", "usage limit");
+          yield* Effect.promise(tick);
+          const session = (yield* adapter.listSessions())[0];
+          expect(session?.activeTurnId).toBeUndefined();
+          expect(session?.status).toBe("error");
+          expect(yield* adapter.hasSession(threadId)).toBe(true);
+          expect(events.filter((event) => event.type === "turn.started")).toHaveLength(2);
+          expect(
+            events
+              .filter((event) => event.type === "turn.completed")
+              .map((event) => [event.turnId, (event.payload as { state: string }).state]),
+          ).toEqual([
+            [own.turnId, "completed"],
+            [continuation, "failed"],
+          ]);
+          expect(events.some((event) => event.type === "session.exited")).toBe(false);
+        }),
+      ),
+    );
+  });
+
+  it("runs /goal beside a running turn, steers a message into the CLI's own turn, and says a stopped goal ended", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          let sink!: NativeSink;
+          const commands: unknown[] = [];
+          const steered: unknown[] = [];
+          const adapter = yield* makeNativeAdapter("codex", async (_input, nativeSink) => {
+            sink = nativeSink;
+            return {
+              id: "goal-session",
+              send: () => new Promise<void>(() => {}),
+              steer: async (input) => {
+                steered.push(input.input);
+              },
+              command: async (command) => {
+                commands.push(command);
+              },
+              interrupt: async () => {},
+              close: () => {},
+              models: async () => ({ models: [] }),
+            };
+          });
+          expect(adapter.capabilities.nativeTurnCommands).toEqual(["goal"]);
+          const events = yield* collect(adapter);
+          yield* adapter.startSession(start);
+          sink.emitThreadEvent!({
+            type: "thread.goal.updated",
+            payload: { status: "active", objective: "ship it" },
+          });
+          sink.providerTurnStarted!();
+          const running = (yield* adapter.listSessions())[0]!.activeTurnId!;
+          const paused = yield* adapter.sendTurn({
+            threadId,
+            input: "/goal pause",
+            nativeCommand: { name: "goal", args: "pause" },
+          });
+          expect(paused.turnId).toBe(running);
+          expect(commands).toEqual([{ name: "goal", args: "pause" }]);
+          const steer = yield* adapter.sendTurn({ threadId, input: "also check the docs" });
+          expect(steer.turnId).toBe(running);
+          expect(steered).toEqual(["also check the docs"]);
+          yield* adapter.stopSession(threadId);
+          yield* Effect.promise(tick);
+          const goals = events.filter((event) => event.type === "thread.goal.updated");
+          expect(goals.map((event) => (event.payload as { status: string }).status)).toEqual([
+            "active",
+            "ended",
+          ]);
+          expect(goals[1]?.payload).toMatchObject({ objective: "ship it" });
+        }),
+      ),
+    );
+  });
+
+  it("offers only /goal from the CLI's commands, caches it per folder, and answers for a live chat", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          let started = 0;
+          const adapter = yield* makeNativeAdapter("claudeAgent", async () => {
+            started += 1;
+            return {
+              id: `commands-${started}`,
+              send: () => new Promise<void>(() => {}),
+              interrupt: async () => {},
+              close: () => {},
+              models: async () => ({ models: [] }),
+              commands: async () => [
+                { name: "goal", description: "Set a goal" },
+                { name: "review", description: "Review" },
+              ],
+            };
+          });
+          expect(
+            (yield* adapter.getComposerCapabilities!()).supportsNativeSlashCommandDiscovery,
+          ).toBe(true);
+          const first = yield* adapter.listCommands!({ provider: "claudeAgent", cwd: "/tmp" });
+          expect(first).toEqual({
+            commands: [{ name: "goal", description: "Set a goal" }],
+            source: "claudeAgent.native",
+            cached: false,
+          });
+          expect(
+            (yield* adapter.listCommands!({ provider: "claudeAgent", cwd: "/tmp" })).cached,
+          ).toBe(true);
+          expect(started).toBe(1);
+          yield* adapter.listCommands!({ provider: "claudeAgent", cwd: "/tmp", forceReload: true });
+          expect(started).toBe(2);
+          yield* adapter.startSession(start);
+          const live = yield* adapter.listCommands!({
+            provider: "claudeAgent",
+            cwd: "/tmp",
+            threadId,
+          });
+          expect(live.cached).toBe(false);
+          expect(started).toBe(3);
+          const none = yield* makeNativeAdapter("gemini", resumeFactory);
+          expect((yield* none.listCommands!({ provider: "gemini", cwd: "/tmp" })).commands).toEqual(
+            [],
+          );
+          expect(none.capabilities.supportsNativeSlashCommandDiscovery).toBe(false);
+          expect(
+            (yield* Effect.exit(
+              none.sendTurn({
+                threadId,
+                input: "/goal x",
+                nativeCommand: { name: "goal", args: "x" },
+              }),
+            ))._tag,
+          ).toBe("Failure");
+        }),
+      ),
+    );
+  });
+
+  it("does not let a late result complete a turn that began after it", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          let sink!: NativeSink;
+          const releases: Array<() => void> = [];
+          const adapter = yield* makeNativeAdapter("codex", async (_input, nativeSink) => {
+            sink = nativeSink;
+            return {
+              id: "late-session",
+              send: () =>
+                new Promise<void>((resolve) => {
+                  releases.push(resolve);
+                }),
+              interrupt: async () => {},
+              close: () => {},
+              models: async () => ({ models: [] }),
+            };
+          });
+          yield* adapter.startSession(start);
+          yield* adapter.sendTurn({ threadId, input: "first" });
+          sink.emit({ type: "turn.completed", payload: { state: "interrupted" } });
+          yield* Effect.promise(tick);
+          const second = yield* adapter.sendTurn({ threadId, input: "second" });
+          releases[0]!();
+          yield* Effect.promise(tick);
+          expect((yield* adapter.listSessions())[0]?.activeTurnId).toBe(second.turnId);
+        }),
+      ),
+    );
+  });
+});
+
+describe("sessions warmed while the first message is typed", () => {
+  const counting = () => {
+    const started: string[] = [];
+    const closed: string[] = [];
+    const sinks: NativeSink[] = [];
+    const sent: string[] = [];
+    let failNext = false;
+    const factory: NativeDriverFactory = async (_input, sink) => {
+      const id = `warm-${started.length + 1}`;
+      started.push(id);
+      sinks.push(sink);
+      if (failNext) {
+        failNext = false;
+        throw new Error("Claude could not start");
+      }
+      return {
+        id,
+        send: async (turn) => {
+          sent.push(`${id}:${turn.input}`);
+        },
+        interrupt: async () => {},
+        close: () => {
+          closed.push(id);
+        },
+        models: async () => ({ models: [{ slug: "claude-sonnet-4-6", name: "Sonnet" }] }),
+        commands: async () => [{ name: "goal", description: "Set a goal" }],
+      };
+    };
+    return {
+      started,
+      closed,
+      sinks,
+      sent,
+      factory,
+      failNextStart: () => {
+        failNext = true;
+      },
+    };
+  };
+
+  it("starts the chat on the warmed session and routes its events and questions to the chat", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const cli = counting();
+          const events: ProviderRuntimeEvent[] = [];
+          const adapter = yield* makeNativeAdapter("claudeAgent", cli.factory);
+          yield* Stream.runForEach(adapter.streamEvents, (event) =>
+            Effect.sync(() => {
+              events.push(event);
+            }),
+          ).pipe(Effect.forkChild);
+          yield* adapter.prewarmSession!(start);
+          yield* Effect.promise(tick);
+          expect(cli.started).toEqual(["warm-1"]);
+          // Nothing is asked before the chat exists.
+          expect(yield* Effect.promise(() => cli.sinks[0]!.request("file_read_approval", {}))).toBe(
+            "cancel",
+          );
+
+          const session = yield* adapter.startSession(start);
+          expect(cli.started).toEqual(["warm-1"]);
+          expect((session.resumeCursor as { nativeSessionId: string }).nativeSessionId).toBe(
+            "warm-1",
+          );
+          const turn = yield* adapter.sendTurn({ threadId, input: "hello" });
+          expect(cli.sent).toEqual(["warm-1:hello"]);
+          cli.sinks[0]!.emit({
+            type: "content.delta",
+            itemId: "a",
+            payload: { streamKind: "assistant_text", delta: "Hi" },
+          });
+          void cli.sinks[0]!.request("command_execution_approval", { command: "ls" });
+          yield* Effect.promise(tick);
+          expect(
+            events.some((event) => event.type === "content.delta" && event.turnId === turn.turnId),
+          ).toBe(true);
+          expect(events.some((event) => event.type === "request.opened")).toBe(true);
+        }),
+      ),
+    );
+  });
+
+  it("starts fresh, closing the warmed session, when the chat starts with other settings", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const cli = counting();
+          const adapter = yield* makeNativeAdapter("claudeAgent", cli.factory);
+          yield* adapter.prewarmSession!({
+            ...start,
+            modelSelection: { provider: "claudeAgent", model: "claude-sonnet-4-6" },
+          });
+          yield* Effect.promise(tick);
+          const session = yield* adapter.startSession({
+            ...start,
+            modelSelection: { provider: "claudeAgent", model: "claude-opus-4-7" },
+          });
+          yield* Effect.promise(tick);
+          expect(cli.started).toEqual(["warm-1", "warm-2"]);
+          expect(cli.closed).toEqual(["warm-1"]);
+          expect((session.resumeCursor as { nativeSessionId: string }).nativeSessionId).toBe(
+            "warm-2",
+          );
+        }),
+      ),
+    );
+  });
+
+  it("starts fresh when the warmed session failed to start or died before the chat began", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const cli = counting();
+          const adapter = yield* makeNativeAdapter("claudeAgent", cli.factory);
+          cli.failNextStart();
+          yield* adapter.prewarmSession!(start);
+          yield* Effect.promise(tick);
+          const afterFailure = yield* adapter.startSession(start);
+          expect((afterFailure.resumeCursor as { nativeSessionId: string }).nativeSessionId).toBe(
+            "warm-2",
+          );
+          yield* adapter.stopSession(threadId);
+
+          yield* adapter.prewarmSession!(start);
+          yield* Effect.promise(tick);
+          cli.sinks[2]!.fail(new Error("Claude exited"));
+          const afterDeath = yield* adapter.startSession(start);
+          expect((afterDeath.resumeCursor as { nativeSessionId: string }).nativeSessionId).toBe(
+            "warm-4",
+          );
+        }),
+      ),
+    );
+  });
+
+  it("keeps one warmed session per chat, replacing it only when the folder or settings change", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const cli = counting();
+          const adapter = yield* makeNativeAdapter("claudeAgent", cli.factory);
+          yield* adapter.prewarmSession!(start);
+          yield* adapter.prewarmSession!(start);
+          yield* Effect.promise(tick);
+          expect(cli.started).toEqual(["warm-1"]);
+          const folder = mkdtempSync(join(tmpdir(), "djl-warm-"));
+          yield* adapter.prewarmSession!({ ...start, cwd: folder });
+          yield* Effect.promise(tick);
+          expect(cli.started).toEqual(["warm-1", "warm-2"]);
+          expect(cli.closed).toEqual(["warm-1"]);
+          // A chat that already runs is never warmed again.
+          yield* adapter.startSession({ ...start, cwd: folder });
+          yield* adapter.prewarmSession!({ ...start, cwd: folder });
+          yield* Effect.promise(tick);
+          expect(cli.started).toEqual(["warm-1", "warm-2"]);
+          // Stopping everything closes warmed sessions too.
+          yield* adapter.prewarmSession!({ ...start, threadId: ThreadId.makeUnsafe("other") });
+          yield* Effect.promise(tick);
+          yield* adapter.stopAll();
+          yield* Effect.promise(tick);
+          expect(cli.closed).toEqual(["warm-1", "warm-2", "warm-3"]);
+        }),
+      ),
+    );
+  });
+
+  it("answers model and command lists from one discovery, whatever the folder", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const cli = counting();
+          const adapter = yield* makeNativeAdapter("claudeAgent", cli.factory);
+          const other = mkdtempSync(join(tmpdir(), "djl-discovery-"));
+          for (const cwd of ["/tmp", other]) {
+            expect(
+              (yield* adapter.listModels!({ provider: "claudeAgent", cwd })).models.map(
+                (model) => model.slug,
+              ),
+            ).toEqual(["claude-sonnet-4-6"]);
+            expect(
+              (yield* adapter.listCommands!({ provider: "claudeAgent", cwd })).commands,
+            ).toEqual([{ name: "goal", description: "Set a goal" }]);
+          }
+          expect(cli.started).toEqual(["warm-1", "warm-2"]);
         }),
       ),
     );

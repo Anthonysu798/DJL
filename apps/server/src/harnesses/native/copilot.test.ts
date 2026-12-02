@@ -44,7 +44,7 @@ describe("GitHub Copilot CLI harness", () => {
       GH_TOKEN: "github-token",
       PATH: "/usr/bin",
     };
-    const copilot = buildHarnessInvocation("copilot", DEFAULT_SERVER_SETTINGS, "/tmp", env);
+    const copilot = buildHarnessInvocation("copilot", DEFAULT_SERVER_SETTINGS, env);
     expect([copilot.binary, ...copilot.prefixArgs, ...copilot.loginArgs]).toEqual([
       "copilot",
       "login",

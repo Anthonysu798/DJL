@@ -4,6 +4,8 @@ import type {
   CanonicalRequestType,
   ProviderApprovalDecision,
   ProviderListModelsResult,
+  ProviderNativeCommandDescriptor,
+  ProviderNativeTurnCommand,
   ProviderSendTurnInput,
   ProviderSessionStartInput,
   ProviderUserInputAnswers,
@@ -24,6 +26,7 @@ export type NativeProvider =
   | "doubao"
   | "deepseek"
   | "djlCloud"
+  | "localChat"
   | "group";
 const NATIVE_PROVIDERS: Record<NativeProvider, true> = {
   codex: true,
@@ -41,14 +44,16 @@ const NATIVE_PROVIDERS: Record<NativeProvider, true> = {
   doubao: true,
   deepseek: true,
   djlCloud: true,
+  localChat: true,
   group: true,
 };
 /** Whether a native driver in this folder serves the provider (everything but OpenCode). */
 export const isNativeProvider = (provider: string): provider is NativeProvider =>
   Object.hasOwn(NATIVE_PROVIDERS, provider);
 /** Native harnesses that run on this computer and open attached files themselves. */
+// Local chat runs on this computer too, but it only streams text and opens no files.
 export const isLocalHarness = (provider: string): boolean =>
-  isNativeProvider(provider) && provider !== "djlCloud";
+  isNativeProvider(provider) && provider !== "djlCloud" && provider !== "localChat";
 export interface NativeSink {
   emit(event: Record<string, unknown>): void;
   request(
@@ -57,7 +62,30 @@ export interface NativeSink {
     signal?: AbortSignal,
   ): Promise<ProviderApprovalDecision | ProviderUserInputAnswers>;
   fail(error: Error): void;
+  /** The CLI started a turn on its own (a goal continuing); the chat shows it as a turn. */
+  providerTurnStarted?(): void;
+  /** Ends a turn the CLI started on its own. It never stops the session. */
+  providerTurnCompleted?(
+    status: "completed" | "failed" | "interrupted",
+    errorMessage?: string,
+  ): void;
+  /** An event about the chat rather than a turn (a goal changing between turns). */
+  emitThreadEvent?(event: Record<string, unknown>): void;
 }
+
+/**
+ * Providers whose CLI runs `/goal` itself, and whether their harness can deliver pending DJL
+ * context ahead of the command without starting a reply.
+ */
+const NATIVE_TURN_COMMANDS: Partial<
+  Record<NativeProvider, { readonly names: readonly "goal"[]; readonly context: boolean }>
+> = {
+  codex: { names: ["goal"], context: true },
+  claudeAgent: { names: ["goal"], context: true },
+  cursor: { names: ["goal"], context: false },
+};
+export const nativeTurnCommandsOf = (provider: NativeProvider) =>
+  NATIVE_TURN_COMMANDS[provider] ?? { names: [] as const, context: false };
 /** An attachment at its saved path. */
 export interface NativeTurnFile {
   readonly path: string;
@@ -81,6 +109,10 @@ export interface NativeDriver {
   interrupt(): Promise<void>;
   close(): void;
   models(): Promise<ProviderListModelsResult>;
+  /** The CLI's own slash commands (the adapter keeps only the ones DJL forwards). */
+  commands?(): Promise<ReadonlyArray<ProviderNativeCommandDescriptor>>;
+  /** Runs a native command beside a running turn (Codex's `/goal pause` mid-turn). */
+  command?(command: ProviderNativeTurnCommand): Promise<void>;
 }
 export type NativeDriverFactory = (
   input: ProviderSessionStartInput,

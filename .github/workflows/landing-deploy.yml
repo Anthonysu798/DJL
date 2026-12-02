@@ -1,9 +1,10 @@
 name: Landing Deploy
 
-# The landing site is served by Vercel from Anthonysu798/DJL_landing_website, but this monorepo is
-# where it is edited. This workflow keeps that deployment repository a mirror of apps/landing so a
-# merge to main is all it takes to ship the site. It is deliberately separate from Desktop CI, which
-# must keep testing only the desktop product.
+# slcor.com is served from the VPS (DNS has pointed there since 2026-11-22), but this monorepo is
+# where the site is edited. Once the site builds and its tests pass, this workflow deploys
+# apps/landing to the VPS and keeps Anthonysu798/DJL_landing_website (the old Vercel deployment) a
+# mirror, so a merge to main is all it takes to ship the site. It is deliberately separate from
+# Desktop CI, which must keep testing only the desktop product.
 
 on:
   push:
@@ -12,22 +13,29 @@ on:
     paths:
       - "apps/landing/**"
       - ".github/workflows/landing-deploy.yml"
+      - "scripts/landing-vps-deploy.sh"
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# Never cancel a run in progress: killing the SSH session mid-deploy could stop the VPS between
+# building and switching. A newer push waits, and only the newest waiting run is kept.
 concurrency:
   group: landing-deploy-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   CI: "true"
   DEPLOYMENT_REPOSITORY: Anthonysu798/DJL_landing_website
+  # The VPS address is public (slcor.com resolves to it). Its host key is pinned so the deploy
+  # never talks to an impostor.
+  LANDING_VPS_HOST: 2.24.204.223
+  LANDING_VPS_HOST_KEY: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFevX8QkMe5C2pHwlaWHOJ+8NNVd6sbqsNO6UAQ7IqR2
 
 jobs:
   deploy:
-    name: Verify and mirror landing site
+    name: Verify and deploy landing site
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -47,6 +55,32 @@ jobs:
 
       - name: Build landing site
         run: bun run --cwd apps/landing build
+
+      # The deploy key can only run scripts/landing-vps-deploy.sh on the VPS (a forced command), which
+      # builds beside the live site and switches only once the new one is healthy, so a failure here
+      # leaves slcor.com as it was.
+      - name: Deploy apps/landing to slcor.com (VPS)
+        if: github.ref == 'refs/heads/main'
+        env:
+          SSH_KEY: ${{ secrets.LANDING_VPS_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${SSH_KEY:-}" ]]; then
+            echo "::warning::LANDING_VPS_SSH_KEY is not configured, so slcor.com was not updated."
+            echo "### slcor.com not deployed: \`LANDING_VPS_SSH_KEY\` is missing" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/landing_deploy
+          chmod 600 ~/.ssh/landing_deploy
+          printf '%s %s\n' "$LANDING_VPS_HOST" "$LANDING_VPS_HOST_KEY" > ~/.ssh/landing_known_hosts
+          git archive --format=tar "${GITHUB_SHA}:apps/landing" |
+            ssh -i ~/.ssh/landing_deploy -o IdentitiesOnly=yes -o BatchMode=yes \
+              -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/landing_known_hosts" \
+              -o ServerAliveInterval=30 "root@$LANDING_VPS_HOST" "deploy $GITHUB_SHA"
+          rm -f ~/.ssh/landing_deploy
+          curl -fsS -m 20 -o /dev/null https://slcor.com/
+          echo "Deployed apps/landing at ${GITHUB_SHA::9} to slcor.com." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Mirror apps/landing to the deployment repository
         env:

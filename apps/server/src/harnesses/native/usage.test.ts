@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { claudeContextUsage, codexContextUsage } from "./usage";
+import { claudeContextBreakdown, claudeContextUsage, codexContextUsage } from "./usage";
 
 describe("native context usage", () => {
   it("reports Codex's latest request instead of cumulative processed tokens", () => {
@@ -43,5 +43,39 @@ describe("native context usage", () => {
       outputTokens: 200,
       maxTokens: 1000000,
     });
+  });
+});
+
+describe("claudeContextBreakdown", () => {
+  it("maps Claude's /context categories, using the raw model window as the maximum", () => {
+    expect(
+      claudeContextBreakdown({
+        totalTokens: 54_700,
+        maxTokens: 967_000,
+        rawMaxTokens: 1_000_000,
+        categories: [
+          { name: "System prompt", tokens: 4_000, color: "x" },
+          { name: "MCP tools", tokens: 132_500, color: "x", isDeferred: true },
+          { name: "Messages", tokens: 22_000, color: "x" },
+          { name: "Free space", tokens: 912_000, color: "x" },
+          { name: "", tokens: 5, color: "x" },
+          { name: "Broken", tokens: -1, color: "x" },
+        ],
+      }),
+    ).toEqual({
+      usedTokens: 54_700,
+      maxTokens: 1_000_000,
+      categories: [
+        { name: "System prompt", tokens: 4_000 },
+        { name: "MCP tools", tokens: 132_500, deferred: true },
+        { name: "Messages", tokens: 22_000 },
+        { name: "Free space", tokens: 912_000 },
+      ],
+    });
+  });
+
+  it("ignores malformed responses", () => {
+    expect(claudeContextBreakdown(undefined)).toBeUndefined();
+    expect(claudeContextBreakdown({ totalTokens: "x", categories: [] })).toBeUndefined();
   });
 });

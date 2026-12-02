@@ -1,27 +1,22 @@
 // FILE: providerUsageSnapshot.test.ts
-// Purpose: Usage archives are read without loading whole (possibly huge) files: Codex sessions
-// from the end, past chunk boundaries and multi-byte text; Claude transcripts line by line.
+// Purpose: Usage archives are read without loading whole (possibly huge) files. Codex session
+// archives are read from the end, so the final token_count is found past chunk boundaries and
+// multi-byte text. Claude transcripts are scanned in fixed-size reads, so a multi-GB archive
+// cannot run the server out of memory.
 
-import {
-  appendFileSync,
-  closeSync,
-  ftruncateSync,
-  mkdirSync,
-  mkdtempSync,
-  openSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import fs from "node:fs/promises";
 import os from "node:os";
 import nodePath from "node:path";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { loadLocalProviderUsageLines } from "./providerUsageSnapshot";
+import { loadLocalProviderUsageLines, readClaudeUsageSamples } from "./providerUsageSnapshot";
 
 const dirs: string[] = [];
 
 afterEach(() => {
+  vi.restoreAllMocks();
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
@@ -67,51 +62,174 @@ describe("loadLocalProviderUsageLines (codex)", () => {
   });
 });
 
-function claudeAssistantLine(id: string, outputTokens: number): string {
+function makeTranscript(lines: string[]): string {
+  const dir = mkdtempSync(nodePath.join(os.tmpdir(), "djl-claude-usage-"));
+  dirs.push(dir);
+  const file = nodePath.join(dir, "transcript.jsonl");
+  writeFileSync(file, lines.join("\n"), "utf8");
+  return file;
+}
+
+function assistantLine(input: {
+  timestamp: string;
+  totalTokens: number;
+  sessionId?: string;
+  messageId?: string;
+}): string {
   return JSON.stringify({
     type: "assistant",
-    sessionId: "session-1",
-    requestId: id,
-    timestamp: new Date().toISOString(),
+    timestamp: input.timestamp,
+    ...(input.sessionId ? { sessionId: input.sessionId } : {}),
     message: {
-      model: "claude-sonnet-4-6",
-      usage: { input_tokens: 0, output_tokens: outputTokens },
+      ...(input.messageId ? { id: input.messageId } : {}),
+      model: "claude-opus-4-5",
+      usage: { input_tokens: input.totalTokens, output_tokens: 0 },
     },
   });
 }
 
-describe("loadLocalProviderUsageLines (claudeAgent)", () => {
-  const previousConfigDir = process.env.CLAUDE_CONFIG_DIR;
-  afterEach(() => {
-    if (previousConfigDir === undefined) delete process.env.CLAUDE_CONFIG_DIR;
-    else process.env.CLAUDE_CONFIG_DIR = previousConfigDir;
+describe("readClaudeUsageSamples", () => {
+  it("reads samples from the transcript in pieces, never the whole file at once", async () => {
+    // A record carrying no session or message id falls back to its line number, so the
+    // blank line has to keep its place in the count for that key to stay stable.
+    const file = makeTranscript([
+      JSON.stringify({ type: "user", timestamp: "2026-08-14T09:00:00.000Z" }),
+      "",
+      assistantLine({ timestamp: "2026-08-14T10:00:00.000Z", totalTokens: 40 }),
+      assistantLine({
+        timestamp: "2026-08-14T11:00:00.000Z",
+        totalTokens: 60,
+        sessionId: "session-a",
+        messageId: "message-a",
+      }),
+      "not-json",
+    ]);
+    const readFile = vi.spyOn(fs, "readFile");
+
+    await expect(readClaudeUsageSamples(file)).resolves.toEqual([
+      {
+        sessionId: `${file}:2`,
+        timestampMs: Date.parse("2026-08-14T10:00:00.000Z"),
+        totalTokens: 40,
+        model: "claude-opus-4-5",
+      },
+      {
+        sessionId: "session-a",
+        timestampMs: Date.parse("2026-08-14T11:00:00.000Z"),
+        totalTokens: 60,
+        model: "claude-opus-4-5",
+      },
+    ]);
+    expect(readFile).not.toHaveBeenCalled();
   });
 
-  it("counts a transcript too large to hold in memory, line by line", async () => {
-    const configDir = mkdtempSync(nodePath.join(os.tmpdir(), "djl-claude-usage-"));
-    dirs.push(configDir);
-    process.env.CLAUDE_CONFIG_DIR = configDir;
-    const projectDir = nodePath.join(configDir, "projects", "-tmp-project");
-    mkdirSync(projectDir, { recursive: true });
-    const transcript = nodePath.join(projectDir, "big.jsonl");
-    // A multi-byte line across read chunks, then a 600 MB run of zero bytes (sparse, so cheap
-    // on disk): bigger than the longest string Node can make, as heavy agent sessions get.
-    const filler = JSON.stringify({ type: "user", text: "汉".repeat(700_000) });
-    writeFileSync(
-      transcript,
-      `${filler}\n${claudeAssistantLine("r1", 1_000)}\n${claudeAssistantLine("r2", 500)}\n`,
-      "utf8",
+  it("parses only the records that carry a usage key", async () => {
+    const file = makeTranscript([
+      JSON.stringify({
+        type: "user",
+        timestamp: "2026-08-14T09:00:00.000Z",
+        message: { content: "x".repeat(64 * 1024) },
+      }),
+      assistantLine({ timestamp: "2026-08-14T10:00:00.000Z", totalTokens: 40 }),
+      JSON.stringify({
+        type: "user",
+        timestamp: "2026-08-14T10:30:00.000Z",
+        toolUseResult: { usage: { input_tokens: 5, output_tokens: 7 } },
+      }),
+    ]);
+    const parse = vi.spyOn(JSON, "parse");
+
+    await expect(readClaudeUsageSamples(file)).resolves.toEqual([
+      {
+        sessionId: `${file}:1`,
+        timestampMs: Date.parse("2026-08-14T10:00:00.000Z"),
+        totalTokens: 40,
+        model: "claude-opus-4-5",
+      },
+      {
+        sessionId: `${file}:2`,
+        timestampMs: Date.parse("2026-08-14T10:30:00.000Z"),
+        totalTokens: 12,
+        model: null,
+      },
+    ]);
+    // The 64 KiB prompt record has no usage key, so it is never decoded or parsed.
+    const transcriptParses = parse.mock.calls.filter(
+      ([text]) => typeof text === "string" && text.includes("2026-08-14T"),
     );
-    const handle = openSync(transcript, "r+");
-    ftruncateSync(handle, 600 * 1024 * 1024);
-    closeSync(handle);
-    appendFileSync(transcript, `\n${claudeAssistantLine("r3", 25)}\n`, "utf8");
+    expect(transcriptParses).toHaveLength(2);
+  });
 
-    const lines = await loadLocalProviderUsageLines({
-      provider: "claudeAgent",
-      homeDir: configDir,
+  it("parses records that span two reads", async () => {
+    // The first record ends just before the 64 KiB read boundary, so each assistant
+    // record that follows starts in one read and ends in the next.
+    const filler = JSON.stringify({ type: "user", message: { content: "" } });
+    const first = filler.replace('""', `"${"x".repeat(65_500 - filler.length)}"`);
+    const assistant = (index: number) =>
+      assistantLine({
+        timestamp: "2026-08-14T10:00:00.000Z",
+        totalTokens: 10 + index,
+        sessionId: "session-a",
+        messageId: `message-${index}`,
+      });
+    const file = makeTranscript([
+      first,
+      ...Array.from({ length: 800 }, (_, index) => assistant(index)),
+    ]);
+
+    const samples = await readClaudeUsageSamples(file);
+    expect(samples.map((sample) => sample.totalTokens)).toEqual(
+      Array.from({ length: 800 }, (_, index) => 10 + index),
+    );
+  });
+
+  it("still dedupes a repeated message within one transcript", async () => {
+    const repeated = assistantLine({
+      timestamp: "2026-08-14T10:00:00.000Z",
+      totalTokens: 40,
+      sessionId: "session-a",
+      messageId: "message-a",
     });
+    const file = makeTranscript([repeated, repeated]);
 
-    expect(lines.find((line) => line.label === "24h")?.value).toBe("1.5K tokens");
-  }, 30_000);
+    await expect(readClaudeUsageSamples(file)).resolves.toHaveLength(1);
+  });
+
+  it("returns no samples for a missing transcript", async () => {
+    const file = makeTranscript([]);
+
+    await expect(readClaudeUsageSamples(`${file}.absent`)).resolves.toEqual([]);
+  });
+
+  it("skips an oversized record and resumes at the next line", async () => {
+    const oversizedAssistantLine = JSON.stringify({
+      type: "assistant",
+      timestamp: "2026-08-14T10:30:00.000Z",
+      message: {
+        model: "claude-opus-4-5",
+        content: "x".repeat(2 * 1024 * 1024),
+        usage: { input_tokens: 50, output_tokens: 0 },
+      },
+    });
+    const file = makeTranscript([
+      assistantLine({ timestamp: "2026-08-14T10:00:00.000Z", totalTokens: 40 }),
+      oversizedAssistantLine,
+      assistantLine({ timestamp: "2026-08-14T11:00:00.000Z", totalTokens: 60 }),
+    ]);
+
+    await expect(readClaudeUsageSamples(file)).resolves.toEqual([
+      {
+        sessionId: `${file}:0`,
+        timestampMs: Date.parse("2026-08-14T10:00:00.000Z"),
+        totalTokens: 40,
+        model: "claude-opus-4-5",
+      },
+      {
+        sessionId: `${file}:2`,
+        timestampMs: Date.parse("2026-08-14T11:00:00.000Z"),
+        totalTokens: 60,
+        model: "claude-opus-4-5",
+      },
+    ]);
+  });
 });

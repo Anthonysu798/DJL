@@ -1,8 +1,7 @@
 import type { LocalModelEvent, LocalModelsSnapshot } from "@djl/contracts";
-import { Duration, Effect, Layer, Option, PubSub, Schedule, Stream } from "effect";
+import { Duration, Effect, Layer, PubSub, Schedule, Stream } from "effect";
 
 import { ServerConfig } from "../config";
-import { ServerSettingsService } from "../serverSettings";
 import { LocalModelManager, LocalModelManagerError } from "./LocalModelManager";
 import { LocalModelSnapshotCache } from "./localModelSnapshotCache";
 import {
@@ -21,7 +20,6 @@ function serviceError(operation: string, cause: unknown): LocalModelsServiceErro
 
 const make = Effect.gen(function* () {
   const config = yield* ServerConfig;
-  const settings = yield* Effect.serviceOption(ServerSettingsService);
   const events = yield* PubSub.unbounded<LocalModelEvent>();
   const snapshotCache = new LocalModelSnapshotCache(config.stateDir);
   let lastSnapshot = yield* Effect.tryPromise(() => snapshotCache.load()).pipe(
@@ -40,10 +38,6 @@ const make = Effect.gen(function* () {
   };
   const manager = new LocalModelManager({
     stateDir: config.stateDir,
-    managedOpenCodeRootDir: config.managedOpenCodeRootDir,
-    openCodeEnabled: async () =>
-      Option.isNone(settings) ||
-      (await Effect.runPromise(settings.value.getSettings)).localModels.harnesses.opencode,
     onSnapshot: publishSnapshot,
   });
   const refreshManager = () => {
@@ -72,14 +66,7 @@ const make = Effect.gen(function* () {
         );
 
   if (config.mode === "desktop") {
-    // Bring an already-installed Ollama up once at launch, before the polling loop. A stopped
-    // runtime reports no models, so without this the user's local models are missing from the
-    // picker until they discover the start button in settings. Forked so a slow or failed start
-    // never delays startup.
-    yield* run("startInstalledRuntimes", () => manager.startInstalledRuntimes()).pipe(
-      Effect.ignoreCause({ log: true }),
-      Effect.forkScoped,
-    );
+    // No runtime is started at launch: the user's Ollama starts when a Local chat needs it.
     yield* run("backgroundRefresh", refreshManager).pipe(
       Effect.ignoreCause({ log: true }),
       Effect.repeat(Schedule.spaced(Duration.seconds(15))),
@@ -93,8 +80,6 @@ const make = Effect.gen(function* () {
       return refreshManager();
     }),
     refresh: desktopOnly("refresh", refreshManager),
-    installRuntime: ({ runtime }) =>
-      desktopOnly("installRuntime", () => manager.installRuntime(runtime)),
     startRuntime: ({ runtime }) => desktopOnly("startRuntime", () => manager.startRuntime(runtime)),
     installModel: (input) => desktopOnly("installModel", () => manager.installModel(input)),
     cancelInstall: ({ jobId }) => desktopOnly("cancelInstall", () => manager.cancelInstall(jobId)),
@@ -103,13 +88,9 @@ const make = Effect.gen(function* () {
     cancelSetup: ({ jobId }) => desktopOnly("cancelSetup", () => manager.cancelSetup(jobId)),
     ensureRuntimeForModel: (modelSlug) =>
       desktopOnly("ensureRuntimeForModel", () => manager.ensureRuntimeForModel(modelSlug)),
-    // Not desktopOnly: a hosted-only build has no local models, and "unknown" is the right answer
-    // there rather than an error that would block starting a perfectly normal session.
-    toolSupportForModel: (modelSlug) =>
-      config.mode === "desktop"
-        ? run("toolSupportForModel", () => manager.toolSupportForModel(modelSlug))
-        : Effect.succeed(null),
     removeModel: (input) => desktopOnly("removeModel", () => manager.removeModel(input)),
+    // Only ever on the user's click: it stops DJL's old runtime and deletes its folders.
+    removeLegacyRuntime: desktopOnly("removeLegacyRuntime", () => manager.removeLegacyRuntime()),
     rerunCapabilityCheck: (input) =>
       desktopOnly("rerunCapabilityCheck", () => manager.rerunCapabilityCheck(input)),
     events: Stream.fromPubSub(events),

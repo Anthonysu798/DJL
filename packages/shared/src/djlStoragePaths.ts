@@ -39,12 +39,10 @@ export function resolveDjlStatePaths(
   shareCompleteState = false,
 ): {
   readonly stateDir: string;
-  readonly managedOpenCodeRootDir: string;
 } {
   const pathApi = pathApiFor(baseDir);
   return {
     stateDir: pathApi.join(baseDir, development && !shareCompleteState ? "dev" : "userdata"),
-    managedOpenCodeRootDir: pathApi.join(baseDir, "userdata", "opencode"),
   };
 }
 

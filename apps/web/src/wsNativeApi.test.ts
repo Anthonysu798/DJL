@@ -327,9 +327,10 @@ describe("wsNativeApi", () => {
           },
           pi: { enabled: true, binaryPath: "pi", agentDir: "", customModels: [] },
           djlCloud: { enabled: true, region: "auto" },
+          localChat: { enabled: true },
         },
         skills: { disabled: [] },
-        localModels: { harnesses: { claudeAgent: true, codex: true, opencode: true } },
+        dictation: { engine: "auto", whisperModel: "base", language: "auto" },
         cliAccounts: { accounts: [], active: {}, autoSwitch: true },
       },
     } as const;
@@ -754,7 +755,6 @@ describe("wsNativeApi", () => {
       runtimes: [],
       recommendations: [],
       installedModels: [],
-      runtimeInstallJobs: [],
       installJobs: [],
       setupJobs: [],
     } as const;
@@ -765,7 +765,7 @@ describe("wsNativeApi", () => {
     const unsubscribe = api.localModels.onEvent(listener);
 
     await api.localModels.getSnapshot();
-    await api.localModels.installRuntime({ runtime: "ollama" });
+    await api.localModels.removeLegacyRuntime();
     await api.localModels.installModel({ runtime: "ollama", modelId: "granite4.1:3b" });
     await api.localModels.startSetup({ runtime: "ollama" });
     await api.localModels.retrySetup({ jobId: "setup-1" });
@@ -775,9 +775,7 @@ describe("wsNativeApi", () => {
     expect(requestMock).toHaveBeenNthCalledWith(1, WS_METHODS.localModelsGetSnapshot, undefined, {
       timeoutMs: 8_000,
     });
-    expect(requestMock).toHaveBeenNthCalledWith(2, WS_METHODS.localModelsInstallRuntime, {
-      runtime: "ollama",
-    });
+    expect(requestMock).toHaveBeenNthCalledWith(2, WS_METHODS.localModelsRemoveLegacyRuntime, {});
     expect(requestMock).toHaveBeenNthCalledWith(3, WS_METHODS.localModelsInstallModel, {
       runtime: "ollama",
       modelId: "granite4.1:3b",
@@ -883,40 +881,22 @@ describe("wsNativeApi", () => {
     );
   });
 
-  it("uses the desktop voice bridge when available", async () => {
-    const transcribeVoice = vi.fn().mockResolvedValue({ text: "hello" });
-    Object.defineProperty(getWindowForTest(), "desktopBridge", {
-      configurable: true,
-      writable: true,
-      value: {
-        server: {
-          transcribeVoice,
-        },
-      },
-    });
-
+  it("routes dictation through the server", async () => {
+    requestMock.mockResolvedValue({ text: "hello", engine: "codex" });
     const { createWsNativeApi } = await import("./wsNativeApi");
     const api = createWsNativeApi();
-    await api.server.transcribeVoice({
-      provider: "codex",
-      cwd: "/repo",
+    const input = {
       audioBase64: "UklGRgAAAAAAAAAAAAAAAAAAAAA=",
       mimeType: "audio/wav",
       sampleRateHz: 24_000,
       durationMs: 1000,
+    };
+    await expect(api.dictation.transcribe(input)).resolves.toEqual({
+      text: "hello",
+      engine: "codex",
     });
-
-    expect(transcribeVoice).toHaveBeenCalledWith({
-      provider: "codex",
-      cwd: "/repo",
-      audioBase64: "UklGRgAAAAAAAAAAAAAAAAAAAAA=",
-      mimeType: "audio/wav",
-      sampleRateHz: 24_000,
-      durationMs: 1000,
+    expect(requestMock).toHaveBeenCalledWith(WS_METHODS.dictationTranscribe, input, {
+      timeoutMs: null,
     });
-    expect(requestMock).not.toHaveBeenCalledWith(
-      WS_METHODS.serverTranscribeVoice,
-      expect.anything(),
-    );
   });
 });

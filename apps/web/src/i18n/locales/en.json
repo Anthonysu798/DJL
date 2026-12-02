@@ -87,6 +87,8 @@
       "createdSummary": "Created automation: {{name}} - {{cadence}}",
       "createFailed": "Could not create automation",
       "createFailedFallback": "DJL could not save the automation.",
+      "localStopCondition": "Local chats can’t use a stop condition",
+      "localStopConditionDescription": "Only the writing model can check “until …”, and a Local chat’s text stays on this computer. Remove the stop condition and try again.",
       "needsDetail": "Automation needs a bit more detail",
       "needsDetailFallback": "Add what it should do and how often, for example: ‘Every weekday at 9am, summarize my PRs.’",
       "open": "Open",
@@ -97,7 +99,6 @@
     },
     "commandMenu": {
       "browseFolders": "Browse folders",
-      "continueTask": "Continue this task from where the previous agent left off.",
       "continueWithContext": "Continue with context",
       "files": "Files",
       "fork": {
@@ -123,9 +124,6 @@
         "subagents": "Subagents",
         "suggestedSkills": "For {{provider}}"
       },
-      "handoffReady": "Agent ready",
-      "handoffReadyDescription": "Your conversation, notes, and draft are carried over. Send your next instruction to continue.",
-      "handoffWait": "Finish the current turn before handing off",
       "loadingCommands": "Loading commands...",
       "loadingSkills": "Loading skills...",
       "mcpServerDescription": "{{plugin}} MCP server",
@@ -242,17 +240,36 @@
     "context": {
       "ariaLabel": "Context window, {{usage}} used",
       "autoCompact": "Automatically compacts its context when needed.",
+      "awaitingFirstReply": "Usage appears after the first reply.",
       "awaitingUsage": "Usage not reported yet",
+      "categories": {
+        "autocompact-buffer": "Autocompact buffer",
+        "cachedInput": "Cached input",
+        "custom-agents": "Custom agents",
+        "free-space": "Free space",
+        "freeSpace": "Free space",
+        "input": "Input",
+        "mcp-server-instructions": "MCP server instructions",
+        "mcp-tools": "MCP tools",
+        "mcp-tools-deferred": "MCP tools (deferred)",
+        "memory-files": "Memory files",
+        "messages": "Messages",
+        "output": "Output",
+        "reasoning": "Reasoning",
+        "skills": "Skills",
+        "slash-commands": "Slash commands",
+        "system-prompt": "System prompt",
+        "system-tools": "System tools",
+        "system-tools-deferred": "System tools (deferred)",
+        "used": "Used"
+      },
       "currentSession": "Current session: {{window}}",
-      "modelWindow": "Model window: {{tokens}} tokens",
+      "deferredNote": "Loaded on demand. Not counted in the used total.",
       "nextTurn": "Next turn: {{window}}",
       "sessionCost": "Session cost: {{cost}}",
       "title": "Context window",
-      "tokensUsed": "{{tokens}} tokens used so far",
       "totalProcessed": "Total processed: {{tokens}} tokens",
       "unknown": "Unknown",
-      "used": "context used",
-      "usedWithMaximum": "{{maximum}} context used",
       "windowTransition": "Current session: {{current}}. Next turn: {{next}}."
     },
     "copy": {
@@ -458,6 +475,10 @@
           "action": "Send your message again. If it keeps happening, try another AI model.",
           "title": "This reply stopped"
         },
+        "git": {
+          "action": "Git reported a problem with this project. The details below show what it said.",
+          "title": "Git couldn't finish that"
+        },
         "permission": {
           "action": "Make sure DJL can open this folder, then send your message again.",
           "title": "DJL couldn't open a file it needed"
@@ -469,6 +490,10 @@
         "workspaceMissing": {
           "action": "Choose a folder that still exists, then send your message again.",
           "title": "This folder can't be found"
+        },
+        "worktree": {
+          "action": "Git couldn't start a worktree from the chosen branch. Check that the branch exists and has a commit, or switch to Local.",
+          "title": "Couldn't create the worktree"
         }
       },
       "renameThreadFailed": "Failed to rename thread",
@@ -555,7 +580,7 @@
     },
     "handoff": {
       "actionCreate": "Create handoff thread",
-      "actionExisting": "Hand off thread"
+      "actionExisting": "Continue with another agent"
     },
     "header": {
       "changeThread": "Change thread",
@@ -567,7 +592,7 @@
       "expandChat": "Expand this chat",
       "gitRepositoryRequired": "Git repository required",
       "handoff": "Hand off",
-      "handoffTo": "Handoff to {{provider}}",
+      "handoffTo": "Continue with {{provider}}",
       "history": "Chat history",
       "new": "New",
       "newChat": "New chat",
@@ -581,21 +606,13 @@
     "health": {
       "checkSettingsBeforeSending": "Check provider settings before sending a message.",
       "dismissProvider": "Dismiss provider status",
-      "dismissRateLimit": "Dismiss rate limit status",
       "limited": "{{provider}} provider has limited availability.",
       "providerNeedsAttention": "{{provider}} needs attention",
       "providerStatus": "{{provider}} provider status",
       "rateLimit": {
-        "agentLimited": "{{agent}} hit a usage limit.",
         "approaching": "Approaching rate limit{{utilization}}.{{reset}}",
-        "continueWith": "Continue with {{agent}}",
-        "lowLimit": "{{agent}} has {{remaining}} left on its {{window}} limit.",
         "reached": "Rate limit reached.{{reset}}",
         "resetsAt": " Resets at {{time}}.",
-        "resetsMinutes_one": " Resets in {{count}}m.",
-        "resetsMinutes_other": " Resets in {{count}}m.",
-        "resetsSeconds_one": " Resets in {{count}}s.",
-        "resetsSeconds_other": " Resets in {{count}}s.",
         "utilization": " ({{percent}}% used)"
       },
       "unavailable": "{{provider}} provider is unavailable."
@@ -1539,14 +1556,18 @@
     "voice": {
       "answerQuestionsFirst": "Answer plan questions before recording a voice note.",
       "cancel": "Cancel voice note",
+      "microphoneBlocked": "DJL isn't allowed to use the microphone. Turn DJL on in your system's privacy settings for the microphone, then try again.",
+      "microphoneBlockedTitle": "Microphone access is off",
       "noAudio": "No audio was captured.",
+      "openDictationSettings": "Open dictation settings",
+      "openMicrophoneSettings": "Open Settings",
       "record": "Record voice note",
       "refreshStatus": "Refresh status",
       "send": "Send voice note",
       "sessionRejected": "Voice transcription uses your ChatGPT session in Codex. That session was rejected, so sign in again there and retry.",
-      "sessionRequired": "Voice notes require a ChatGPT-authenticated Codex session.",
+      "setupRequired": "Choose how DJL turns your voice into text: your Codex (ChatGPT) login, Apple on-device speech, or a Whisper model on this computer.",
+      "setupRequiredTitle": "Set up dictation",
       "signInAgain": "Sign in to ChatGPT again",
-      "signInRequired": "Sign in to ChatGPT in Codex before using voice notes.",
       "startFailed": "Could not start recording",
       "stop": "Stop voice note ({{duration}})",
       "transcribing": "Transcribing voice note",
@@ -1898,6 +1919,30 @@
       "switched": "Switched to {{to}}: {{from}} reached its usage limit.",
       "resets": "It resets at {{time}}.",
       "mainAccount": "main account"
+    },
+    "providerGoal": {
+      "set": "Goal set",
+      "stillActive": "Goal still active",
+      "notMet": "Goal not met yet",
+      "notMetCount_one": "Goal not met yet (check {{count}})",
+      "notMetCount_other": "Goal not met yet (check {{count}})",
+      "paused": "Goal paused",
+      "blocked": "Goal blocked",
+      "usageLimited": "Goal stopped at the usage limit",
+      "budgetLimited": "Goal reached its token budget",
+      "complete": "Goal complete",
+      "cleared": "Goal cleared",
+      "ended": "Goal ended when the session stopped",
+      "usage": "{{tokens}} tokens used in {{time}}"
+    },
+    "providerHandoff": {
+      "divider": "Context handoff",
+      "ariaLabel": "Context handoff from {{from}} to {{to}}",
+      "pending": "Your next message hands off the conversation",
+      "keep": "Keep {{provider}}",
+      "busy": "Finish the current turn before switching to another agent",
+      "tooLong": "Shorten this message so the next agent has room for the earlier conversation",
+      "currentTab": "{{provider}} (this chat)"
     }
   },
   "common": {
@@ -2070,13 +2115,7 @@
       "moreOptions": "More ways to connect",
       "moreOptionsDescription": "Coding-plan API keys, tool updates and other plans.",
       "noneConnected": "No AI tool is signed in yet. Pick one below and sign in.",
-      "openCodeExistingKept": "Existing CLI logins kept: {{providers}}.",
-      "openCodeLegacyAvailable": "DJL has saved logins available to copy: {{providers}}. Existing CLI logins will be kept, and the original DJL credentials will remain backed up.",
       "openCodeSharedLogin": "OpenCode uses the same login as your installed OpenCode CLI. Signing in here also updates that CLI.",
-      "openCodeTransfer": "Copy saved DJL logins to OpenCode",
-      "openCodeTransferComplete": "Saved logins copied. OpenCode and DJL now share these credentials.",
-      "openCodeTransferError": "Unable to check or copy saved logins. Refresh and try again.",
-      "openCodeTransferring": "Copying logins…",
       "providerGuide": "Provider connection guide",
       "refresh": "Refresh",
       "remoteSignInDisabled": "{{provider}} is turned off on this computer. Turn it on below to sign in.",
@@ -2204,14 +2243,18 @@
         "aria": {
           "accentColor": "{{variant}} accent color",
           "backgroundColor": "{{variant}} background color",
+          "blur": "{{variant}} background blur",
+          "blurAuto": "{{variant}} automatic background blur",
           "codeFont": "{{variant}} code font",
           "codeTheme": "{{variant}} code theme",
           "contrast": "{{variant}} contrast",
           "foregroundColor": "{{variant}} foreground color",
           "hexValue": "{{label}} hex value",
+          "opacity": "{{variant}} window opacity",
           "resetColor": "Reset {{label}}",
-          "translucentSidebar": "{{variant}} translucent sidebar",
-          "uiFont": "{{variant}} UI font"
+          "sidebarOnly": "{{variant}} translucent sidebar only",
+          "uiFont": "{{variant}} UI font",
+          "window": "{{variant}} window"
         },
         "dialog": {
           "description": "Paste a {{prefix}} share string. The embedded variant must match this theme, and the selected code theme must be available for it.",
@@ -2228,11 +2271,17 @@
         "rows": {
           "accent": "Accent",
           "background": "Background",
+          "blur": "Blur",
+          "blurAuto": "Auto",
           "codeFont": "Code font",
           "contrast": "Contrast",
           "foreground": "Foreground",
-          "translucentSidebar": "Translucent sidebar",
-          "uiFont": "UI font"
+          "opacity": "Opacity",
+          "sidebarOnly": "Sidebar only",
+          "solid": "Solid",
+          "translucent": "Translucent",
+          "uiFont": "UI font",
+          "window": "Window"
         },
         "status": {
           "active": "This is the active theme right now.",
@@ -2539,11 +2588,8 @@
       "agenticTools": "Agentic tools",
       "assistedTools": "Assisted tools",
       "chatOnly": "Chat only",
+      "checkAgain": "Check again",
       "checking": "Checking local model runtimes…",
-      "codingTools": {
-        "tooShort": "Holds only {{window}} tokens, too few for Claude Code and Codex",
-        "works": "Works with Claude Code and Codex"
-      },
       "connectedOn": "Connected securely on {{endpoint}}",
       "contextLoaded": "Loaded context: {{loaded}}K / model maximum: {{maximum}}K",
       "contextTooSmallForTools": "Chat only at the current {{loaded}}K context. Reload the model with at least {{required}}K to use tools.",
@@ -2565,11 +2611,20 @@
       "installHint": "Use an Ollama tag, an LM Studio catalog ID, or an exact Hugging Face model URL.",
       "installingOllama": "Installing Ollama…",
       "installingOllamaProgress": "Installing Ollama {{progress}}%",
-      "installingRuntime": "Installing {{runtime}}…",
-      "installingRuntimeProgress": "Installing {{runtime}} {{progress}}%",
       "installModel": "Install model",
       "installOllama": "Install & start Ollama",
-      "installRuntime": "Install & start {{runtime}}",
+      "installRuntimeLink": "Install {{runtime}}",
+      "legacy": {
+        "confirm": "Remove DJL’s old copy of Ollama and the models it downloaded? This frees {{size}}. Your own Ollama and its models are not touched.",
+        "description": "Older versions of DJL installed their own Ollama and downloaded models into it. They take up {{size}}. Your own Ollama can’t see these models, and DJL no longer uses them.",
+        "remove": "Remove",
+        "removeAriaLabel": "Remove DJL’s old copy of Ollama",
+        "removed": "Removed DJL’s old copy of Ollama",
+        "removing": "Removing…",
+        "running": "It is still running in the background. Removing it stops it first.",
+        "sectionTitle": "Left over from older versions",
+        "title": "DJL’s old copy of Ollama"
+      },
       "list": {
         "install": "Install",
         "meta": "{{size}} download · needs {{memory}} memory",
@@ -2608,7 +2663,6 @@
       "removeConfirmation": "Delete {{model}} from Ollama?",
       "removing": "Deleting…",
       "rerunCapabilityCheck": "Check tools",
-      "retryInstall": "Retry install",
       "runtimeAriaLabel": "Local model runtime",
       "runtimeDetails": {
         "error": "{{runtime}} needs attention. Check the details below.",
@@ -2645,7 +2699,7 @@
         "freeMemory": "There isn’t enough free memory right now. Close some apps, then come back to this page.",
         "install": "Install {{model}}",
         "installedLabel": "Installed",
-        "installsOllama": "DJL also installs Ollama, the free app that runs models on your computer. No password needed.",
+        "needsOllama": "Install Ollama, the free app that runs models on your computer, then check again. DJL downloads the model through it.",
         "ollamaAttention": "Ollama, the app that runs local models, needs attention. Open Advanced below to fix it.",
         "privacy": "It works without the internet, and what you type never leaves this computer.",
         "progressLabel": "Installing {{model}}",
@@ -2687,17 +2741,10 @@
         "downloadStarted": "Model download started",
         "openLinkFailed": "Could not open link",
         "removed": "Local model removed",
-        "runtimeReady": "{{runtime}} is installed and running",
         "runtimeRejected": "The local runtime rejected the request."
       },
       "tokensPerSecond": "about {{count}} tokens/sec",
-      "updateRuntime": "Update",
-      "useWith": {
-        "description": "Downloaded Ollama models appear in the model picker under each harness you switch on. They run on this computer.",
-        "saveFailed": "Couldn’t save this setting. Try again.",
-        "title": "Use local models with",
-        "toggle": "Use local models with {{harness}}"
-      }
+      "updateRuntime": "Update"
     },
     "localModelsStatusUnavailableDetail": "No local runtime diagnostic detail was provided.",
     "navigation": {
@@ -2740,6 +2787,11 @@
           "description": "Control app windows with native tools. Review access, stop work, and inspect activity here.",
           "eyebrow": "Desktop",
           "label": "Computer use"
+        },
+        "dictation": {
+          "description": "Turn voice notes into text with Codex, Apple on-device speech or a Whisper model.",
+          "eyebrow": "Voice",
+          "label": "Dictation"
         },
         "general": {
           "description": "Thread mode and sidebar organization.",
@@ -3505,6 +3557,24 @@
             "title": "Terminal close confirmation"
           }
         },
+        "dictation": {
+          "engine": {
+            "keywords": "voice speech microphone transcription codex apple whisper",
+            "title": "Dictation engine"
+          },
+          "language": {
+            "keywords": "voice speech language transcription",
+            "title": "Dictation language"
+          },
+          "test": {
+            "keywords": "voice microphone test record",
+            "title": "Test microphone"
+          },
+          "whisper-models": {
+            "keywords": "whisper local offline speech model download",
+            "title": "Whisper models"
+          }
+        },
         "general": {
           "chats-section": {
             "keywords": "standalone chats sidebar section",
@@ -3892,15 +3962,12 @@
       "automaticChecksRequired": "Enable provider update checks in Settings to use automatic updates.",
       "automaticDescription": "Check every six hours and update installed tools when no chats are running and all terminals are closed.",
       "automaticError": "Could not save automatic-update settings.",
-      "bundledNote": "DJL uses this installed OpenCode CLI and its shared provider logins.",
       "check": "Check for updates",
       "checking": "Checking…",
-      "compatible": "Compatible with DJL",
       "current": "Up to date",
       "description": "Install the official CLIs and keep them up to date.",
       "done": "Latest version verified. Start a new chat to use it.",
       "failed": "Installation or update failed.",
-      "incompatible": "Incompatible with DJL. Update OpenCode or check the setup guide.",
       "install": "Install",
       "installed": "Installed",
       "latest": "Latest",
@@ -4063,7 +4130,110 @@
     "computerControl": "Computer control",
     "permissionGranted": "Permission granted",
     "nav_advanced": "Advanced",
-    "stock": "Stock"
+    "stock": "Stock",
+    "dictation": {
+      "actionFailed": "Something went wrong. Try again.",
+      "cancel": "Cancel",
+      "downloading": "Downloading…",
+      "engine": {
+        "current": "Currently using {{engine}}",
+        "description": "Which engine turns your voice notes into text. Automatic uses Codex when you're signed in with ChatGPT, then Apple on-device speech, then a downloaded Whisper model.",
+        "notReady": "No engine is ready yet — set one up below.",
+        "title": "Dictation engine"
+      },
+      "engines": {
+        "apple": {
+          "download": "Download",
+          "label": "Apple on-device",
+          "state": {
+            "installing": "Downloading the speech model for {{locale}}…",
+            "localeUnsupported": "Apple speech doesn't support {{locale}}. Choose another language.",
+            "needsAssets": "Download the speech model for {{locale}} once (Apple's own download).",
+            "permissionNeeded": "Allow speech recognition for DJL in System Settings › Privacy & Security.",
+            "ready": "Private speech recognition on this Mac. Nothing leaves your computer.",
+            "unavailable": "Apple speech isn't responding.",
+            "unsupported": "Not available on this computer."
+          }
+        },
+        "auto": {
+          "label": "Automatic"
+        },
+        "codex": {
+          "label": "Codex (ChatGPT)",
+          "openAccounts": "AI accounts",
+          "state": {
+            "apiKeyOnly": "Codex is signed in with an API key, which can't transcribe voice. Sign in with ChatGPT instead.",
+            "ready": "Uses your ChatGPT login in Codex. Audio is sent to OpenAI.",
+            "signedOut": "Sign in to Codex with ChatGPT to use it.",
+            "unavailable": "Codex isn't installed or isn't responding."
+          }
+        },
+        "title": "Engines",
+        "whisper": {
+          "label": "Whisper (local)",
+          "state": {
+            "noModel": "Download a model below to use Whisper.",
+            "ready": "Runs on this computer, offline.",
+            "runtimeDownload": "Download a model below; the speech engine ({{size}}) comes with it.",
+            "runtimeMissing": "Download a model below; the speech engine comes with it.",
+            "runtimeUnavailable": "The Whisper speech engine isn't available for this computer yet.",
+            "unsupported": "Not available on this computer."
+          }
+        }
+      },
+      "language": {
+        "description": "Automatic lets the engine decide. Pick a language if your notes are often misheard.",
+        "options": {
+          "auto": "Automatic",
+          "en-US": "English (US)",
+          "es-MX": "Spanish",
+          "fr-FR": "French",
+          "ja-JP": "Japanese",
+          "ko-KR": "Korean",
+          "zh-CN": "Chinese (Simplified)",
+          "zh-TW": "Chinese (Traditional)"
+        },
+        "title": "Spoken language"
+      },
+      "loadFailed": "Couldn't load dictation status.",
+      "loading": "Loading dictation…",
+      "models": {
+        "delete": "Delete",
+        "download": "Download",
+        "inUse": "In use",
+        "names": {
+          "base": "Base",
+          "large-v3-turbo": "Large v3 Turbo",
+          "large-v3-turbo-q5_0": "Large v3 Turbo (compact)",
+          "small": "Small",
+          "tiny": "Tiny"
+        },
+        "notes": {
+          "base": "fast and accurate enough for most notes",
+          "large-v3-turbo": "most accurate, largest download",
+          "large-v3-turbo-q5_0": "very accurate, needs a fast computer",
+          "small": "more accurate, slower",
+          "tiny": "fastest, least accurate"
+        },
+        "recommended": "Recommended",
+        "retry": "Retry",
+        "runtimeDownloading": "Downloading the speech engine… {{percent}}%",
+        "title": "Whisper models",
+        "use": "Use"
+      },
+      "ready": "Ready",
+      "test": {
+        "description": "Records 4 seconds and transcribes it with the current engine.",
+        "heard": "Heard “{{text}}” ({{engine}})",
+        "listening": "Listening…",
+        "noAudio": "No audio was captured.",
+        "start": "Test",
+        "title": "Test microphone",
+        "transcribing": "Transcribing…"
+      },
+      "title": "Dictation",
+      "voiceNotes": "Voice notes"
+    }
   },
   "shell": {
     "error": {
@@ -5022,7 +5192,7 @@
         "copyPath": "Copy Path",
         "copyThreadId": "Copy Thread ID",
         "deleteCount": "Delete ({{count}})",
-        "handoffTo": "Handoff to {{provider}}",
+        "handoffTo": "Continue with {{provider}}",
         "markUnread": "Mark unread",
         "markUnreadCount": "Mark unread ({{count}})",
         "openPathInTerminal": "Open Path in Terminal",
@@ -6734,7 +6904,15 @@
       "name": "Branch name",
       "newWorktree": "New worktree",
       "noBranches": "No branches found.",
+      "noBranchesMatch": "No branches match “{{query}}”",
       "noStashFiles": "No changed files in this stash.",
+      "optionDescriptions": {
+        "handoffLocal": "Bring this chat back to the project folder",
+        "handoffWorktree": "Move this chat into an isolated copy",
+        "local": "Edit files right in the project folder",
+        "newWorktree": "Start in an isolated copy on a new branch",
+        "worktree": "This chat's isolated copy on its own branch"
+      },
       "permissions": {
         "acceptEdits": "Allow edits",
         "acceptEditsTitle": "Automatically accept file edits",

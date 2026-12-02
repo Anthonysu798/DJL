@@ -2235,6 +2235,56 @@ layer("AutomationService", (it) => {
     }),
   );
 
+  it.effect("never sends a Local chat's run to the writing model for a stop check", () =>
+    Effect.gen(function* () {
+      resetHarness();
+      const service = yield* AutomationService;
+      const serverSettings = yield* ServerSettingsService;
+      const targetThreadId = ThreadId.makeUnsafe("heartbeat-stop-local-chat");
+      const automationTurnId = TurnId.makeUnsafe("turn-stop-local-chat");
+      threadShell = Option.some(makeThreadShell({ id: targetThreadId }));
+      yield* serverSettings.updateSettings({
+        textGenerationModelSelection: { provider: "codex", model: "gpt-5.4-mini" },
+      });
+
+      const created = yield* service.create({
+        ...createInput("local"),
+        mode: "heartbeat",
+        targetThreadId,
+        modelSelection: { provider: "localChat", model: "ollama/qwen3:0.6b" },
+        completionPolicy: heartbeatCompletionPolicy("the PR is ready"),
+      });
+      const { run } = yield* service.runNow({ automationId: created.id });
+      yield* completeHeartbeatRun({
+        run,
+        threadId: targetThreadId,
+        turnId: automationTurnId,
+        assistantText: "The PR is ready.",
+      });
+
+      yield* service.reconcileThread({ threadId: targetThreadId });
+      const listed = yield* waitForAutomationList({
+        service,
+        description: "local-chat stop evaluation",
+        predicate: (listed) =>
+          listed.runs.find((entry) => entry.id === run.id)?.result?.completionEvaluation !==
+          undefined,
+      });
+
+      assert.strictEqual(completionEvaluationInputs.length, 0);
+      const updatedRun = listed.runs.find((entry) => entry.id === run.id);
+      assert.strictEqual(updatedRun?.result?.completionEvaluation?.stopMatched, false);
+      assert.strictEqual(
+        updatedRun?.result?.completionEvaluation?.reason,
+        "Stop conditions need a writing model and are not evaluated for Local chats.",
+      );
+      assert.strictEqual(
+        listed.definitions.find((entry) => entry.id === created.id)?.enabled,
+        true,
+      );
+    }),
+  );
+
   it.effect("keeps a heartbeat automation active when the AI stop condition is unmatched", () =>
     Effect.gen(function* () {
       resetHarness();

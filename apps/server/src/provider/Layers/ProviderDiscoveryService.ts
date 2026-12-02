@@ -35,10 +35,6 @@ import { OpenCodeCatalogCache } from "../openCodeCatalogCache.ts";
 
 const MODEL_CATALOG_TTL_MS = 30_000;
 const MODEL_CATALOG_BACKGROUND_REFRESH_DELAY_MS = 2_500;
-// Start the background refresh just after the service is ready. Cache reads are still served
-// synchronously, while the shared single-flight refresh warms one global OpenCode process before
-// the user opens Settings or submits their first prompt.
-const MODEL_CATALOG_STARTUP_REFRESH_DELAY_MS = 250;
 const DEFAULT_OPENCODE_AGENTS: ProviderListAgentsResult = {
   agents: [
     {
@@ -417,11 +413,6 @@ const make = Effect.gen(function* () {
       const adapter = yield* registry.getByProvider("opencode");
       return yield* refreshOpenCodeProviders(adapter, true);
     });
-
-  // Warm the global DJL catalog after the server layer is ready. This never
-  // delays desktop startup, and the shared semaphore lets an early UI request
-  // join the same cold-start work instead of launching another OpenCode server.
-  scheduleOpenCodeCatalogRefresh(MODEL_CATALOG_STARTUP_REFRESH_DELAY_MS);
 
   return {
     getComposerCapabilities,

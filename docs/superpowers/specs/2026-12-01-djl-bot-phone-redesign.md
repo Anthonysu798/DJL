@@ -37,23 +37,24 @@ cards. Empty state: an illustration made of three overlapping emoji tiles plus t
 **P2. Bot sheet (all settings).** A Grok-style modal sheet: grabber, round close button, hero (88 pt avatar
 with glow, name, tagline, live status), a quick-action row of four round buttons with labels (Chat, New
 chat, Pin/Unpin, Hide/Show). Then grouped cards:
-1. *Profile*: Name, What it does (text fields, saved on done/blur), Look: an emoji row (16 curated emoji plus
+
+1. _Profile_: Name, What it does (text fields, saved on done/blur), Look: an emoji row (16 curated emoji plus
    the current one) and a color row (8 swatches). Picking either updates the hero at once.
-2. *Personality*: the soul's first lines; tap opens a full-screen editor with Save.
-3. *Memory*: the memory's first lines; tap opens the editor with Save; "Tidy every night" switch (03:00).
-4. *AI*: the model row opens a picker of the computer's models grouped by provider (the existing
+2. _Personality_: the soul's first lines; tap opens a full-screen editor with Save.
+3. _Memory_: the memory's first lines; tap opens the editor with Save; "Tidy every night" switch (03:00).
+4. _AI_: the model row opens a picker of the computer's models grouped by provider (the existing
    `model/list` catalog); a Thinking segmented pill row from the model's supported efforts (hidden when it has
    none).
-5. *Behavior*: "Ask before acting" switch with the desktop's hint copy; "Can use this computer's screen"
+5. _Behavior_: "Ask before acting" switch with the desktop's hint copy; "Can use this computer's screen"
    switch (computer use).
-6. *Voice*: "Read replies aloud" switch (used by the desktop); Speed slider 0.5×–2.0× in 0.1 steps with a value
+6. _Voice_: "Read replies aloud" switch (used by the desktop); Speed slider 0.5×–2.0× in 0.1 steps with a value
    bubble that pops while dragging.
-7. *Routines* (Grok Tasks): cards with name, schedule text ("Daily at 9:00"), and status (Scheduled / Paused);
+7. _Routines_ (Grok Tasks): cards with name, schedule text ("Daily at 9:00"), and status (Scheduled / Paused);
    a switch pauses; a ⋯ per card offers Run now and Delete (confirm). "+" opens the New routine form
    (Grok New Task): Instructions box, Frequency menu (Once, Daily, Weekdays, Weekly, Every few hours), Time
    chip, Day chips for Weekly, Date chip for Once, Hours stepper for Every. When the bot acts on its own
    (permission auto) the form shows the full-access warning and Create needs a second tap to confirm.
-No create or delete of bots on the phone: bots are still made and removed on the computer (unchanged).
+   No create or delete of bots on the phone: bots are still made and removed on the computer (unchanged).
 
 **P3. Bots tab ⋯ menu.** When the Bots tab is showing, ⋯ shows bot items: New chat with… (opens a bot picker
 sheet), Show hidden bots / Hide hidden bots, Refresh; then the connection items the other tabs have
@@ -73,13 +74,14 @@ system asks for reduced motion (`MediaQuery.disableAnimations`).
 **P6. Gateway methods (desktop side, `apps/remote-gateway/src/electron-bots.js`).** All are owner-only:
 `initialize` keeps `djlBots: !guestScope` and adds `djlBotSettings: !guestScope`; guests get the same refusal
 as the other `djl/bots/*` methods. Shapes:
+
 - `djl/bots/get {botId}` → `{ bot, soul, memory, tidy, routines }`. `bot` = the list row plus
   `permission` ("ask"|"auto"), `computerUse`, `voice: {autoRead, rate}`, `model: {provider, model, effort}`
   (effort read with the adapter's `effortKeyFor`, null when none), `starters`. `tidy` = boolean (the bot has
   its tidy routine, found as on the desktop: prompt starts with `[djl:tidy-memory]`). `routines` = the bot
   project's automations except the tidy one: `{id, name, prompt, schedule, enabled, nextRunAt}`.
 - `djl/bots/update {botId, name?, description?, emoji?, color?, pinned?, hidden?, permission?, computerUse?,
-  autoRead?, rate?, model?: {provider, model, effort?}, soul?}` → `{ bot }` (the get-shape row). Maps to
+autoRead?, rate?, model?: {provider, model, effort?}, soul?}` → `{ bot }` (the get-shape row). Maps to
   `bots.update`; `emoji`/`color` set `avatar` keeping the other field and clearing an uploaded `image`;
   `autoRead`/`rate` merge into the current `voice`; `rate` clamps to 0.5–2; `model` becomes a
   `modelSelection` with the effort under the provider's effort key. Bad input → a plain error message.

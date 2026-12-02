@@ -3,6 +3,7 @@ import type { Content, Locale } from "../content";
 import { GITHUB_REPOSITORY_URL } from "../lib/githubDesktopDownloads";
 import type { ChangelogRelease } from "../lib/githubReleases";
 import { localeHref } from "../localeHref";
+import { formatReleaseVersion } from "../lib/releaseVersion";
 
 export type ReleaseCard = {
   version: string;
@@ -96,7 +97,7 @@ export function Changelog({
                 data-reveal
               >
                 <span className="h-release-meta">
-                  <span className="h-version">{release.version}</span>
+                  <span className="h-version">{formatReleaseVersion(release.version)}</span>
                   {formatDate(release.date, locale)}
                 </span>
                 <p lang={release.lang}>{release.lead}</p>

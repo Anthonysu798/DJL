@@ -51,6 +51,46 @@ done < <(find "$app" -type f -name '*.node' -print0)
   exit 1
 }
 
+# The main process loads this addon for the adjustable window blur (Settings > Appearance > Blur).
+window_material_addon="$app/Contents/Frameworks/djl-window-material.node"
+[[ -f "$window_material_addon" ]] || {
+  echo "The window-material addon is missing from $window_material_addon." >&2
+  exit 1
+}
+window_material_description="$(file -b "$window_material_addon")"
+grep -qF "$expected_arch" <<<"$window_material_description" || {
+  echo "The window-material addon is not $expected_arch: $window_material_description" >&2
+  exit 1
+}
+
+# The server spawns this helper for Apple on-device voice dictation. `status` only queries the
+# Speech framework, so it runs unattended on a CI runner without prompting for permission.
+dictation_helper="$app/Contents/Helpers/djl-dictation-helper"
+[[ -x "$dictation_helper" ]] || {
+  echo "The dictation helper is missing from $dictation_helper." >&2
+  exit 1
+}
+dictation_description="$(file -b "$dictation_helper")"
+grep -qF "$expected_arch" <<<"$dictation_description" || {
+  echo "The dictation helper is not $expected_arch: $dictation_description" >&2
+  exit 1
+}
+codesign --verify --strict "$dictation_helper" || {
+  echo "The dictation helper's code signature is invalid." >&2
+  exit 1
+}
+dictation_status="$("$dictation_helper" status --locale en-US)" || {
+  echo "The dictation helper status command failed: $dictation_status" >&2
+  exit 1
+}
+node -e '
+  const line = JSON.parse(process.argv[1]);
+  if (line.type !== "status") throw new Error(`Expected a status line, got ${process.argv[1]}`);
+' "$dictation_status" || {
+  echo "The dictation helper printed an unexpected status: $dictation_status" >&2
+  exit 1
+}
+
 expected_onnx="$(
   sed -nE 's/.*"onnxruntime-node":[[:space:]]*"([^"]+)".*/\1/p' \
     "$repo_root/scripts/lib/desktop-stage-dependency-overrides.ts" | head -1
@@ -69,12 +109,26 @@ grep -Eq "\"version\"[[:space:]]*:[[:space:]]*\"${expected_onnx//./\\.}\"" "$onn
   exit 1
 }
 
+# The build removes what this target never loads (scripts/lib/desktop-stage-native-dependencies.ts):
+# the Claude Agent SDK's own claude binary and onnxruntime-node binaries for other platforms. Either
+# coming back means the prune stopped working. `find` sees only unpacked files, where native binaries
+# live. onnxruntime-web stays as a manifest-only stub inside app.asar (electron-builder requires the
+# dependency to exist); the build's stage verification checks that before anything is packed.
+unused="$(
+  find "$app" -type d -name 'claude-agent-sdk-*' -prune -print
+  find "$app" -type d -path '*/onnxruntime-node/bin/napi-v*/*/*' -prune \
+    ! -path "*/onnxruntime-node/bin/napi-v*/darwin/$arch" -print
+)"
+[[ -z "$unused" ]] || {
+  echo "The bundle carries files this target never loads:" >&2
+  echo "$unused" >&2
+  exit 1
+}
+
 grep -qF "provider: generic" "$app/Contents/Resources/app-update.yml"
 grep -qF \
   "url: https://djl-china-releases.oss-accelerate.aliyuncs.com/stable" \
   "$app/Contents/Resources/app-update.yml"
-
-node "$repo_root/scripts/check-no-bundled-opencode.ts" "$app"
 
 # This same native encode/probe check runs in Desktop CI and releases. App signing changes
 # executable hashes; staging verified vendor integrity before signing, while this checks

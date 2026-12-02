@@ -38,21 +38,18 @@ describe("resolveDesktopDjlHome", () => {
 });
 
 describe("resolveDjlStatePaths", () => {
-  it("isolates dev state while sharing the packaged OpenCode credential root", () => {
+  it("isolates dev state from packaged userdata", () => {
     expect(resolveDjlStatePaths("/Users/tester/.djl", true)).toEqual({
       stateDir: "/Users/tester/.djl/dev",
-      managedOpenCodeRootDir: "/Users/tester/.djl/userdata/opencode",
     });
     expect(resolveDjlStatePaths("/Users/tester/.djl", false)).toEqual({
       stateDir: "/Users/tester/.djl/userdata",
-      managedOpenCodeRootDir: "/Users/tester/.djl/userdata/opencode",
     });
   });
 
   it("shares the complete state when requested by the desktop runtime", () => {
     expect(resolveDjlStatePaths("/Users/tester/.djl", true, true)).toEqual({
       stateDir: "/Users/tester/.djl/userdata",
-      managedOpenCodeRootDir: "/Users/tester/.djl/userdata/opencode",
     });
   });
 });

@@ -83,8 +83,6 @@ export type HarnessToolId = typeof HarnessToolId.Type;
 export const HarnessTool = Schema.Struct({
   id: HarnessToolId,
   installed: Schema.Boolean,
-  compatible: Schema.optional(Schema.Boolean),
-  compatibilityMessage: Schema.optional(Schema.String),
   currentVersion: Schema.NullOr(Schema.String),
   latestVersion: Schema.NullOr(Schema.String),
   status: Schema.Literals(["current", "behind_latest", "unknown"]),
@@ -110,11 +108,3 @@ export const HarnessProfileAccount = Schema.Struct({
   email: Schema.NullOr(Schema.String),
 });
 export type HarnessProfileAccount = typeof HarnessProfileAccount.Type;
-
-export const HarnessLegacyOpenCodeCredentialsResult = Schema.Struct({
-  availableProviderIds: Schema.Array(Schema.String),
-  existingProviderIds: Schema.Array(Schema.String),
-  transferredProviderIds: Schema.Array(Schema.String),
-});
-export type HarnessLegacyOpenCodeCredentialsResult =
-  typeof HarnessLegacyOpenCodeCredentialsResult.Type;

@@ -7,7 +7,6 @@ import {
   type ProviderApprovalDecision,
   type ProviderKind,
   type RuntimeMode,
-  type ServerProviderAuthStatus,
   type ThreadId as ThreadIdType,
 } from "@djl/contracts";
 import { buildDjlBranchName } from "@djl/shared/git";
@@ -645,6 +644,14 @@ export function isVoiceAuthExpiredMessage(message: string): boolean {
   return normalized.includes("chatgpt login has expired") || normalized.includes("sign in again");
 }
 
+/** The OS or app refused microphone access (as opposed to a missing or busy device). */
+export function isVoicePermissionDeniedError(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    (error.name === "NotAllowedError" || error.name === "PermissionDeniedError")
+  );
+}
+
 export function describeVoiceRecordingStartError(error: unknown): string {
   if (!(error instanceof Error)) {
     return "The microphone could not be opened.";
@@ -653,7 +660,7 @@ export function describeVoiceRecordingStartError(error: unknown): string {
   const normalizedMessage = error.message.trim();
   const errorName = typeof error.name === "string" ? error.name : "";
 
-  if (errorName === "NotAllowedError" || errorName === "PermissionDeniedError") {
+  if (isVoicePermissionDeniedError(error)) {
     return "Microphone access was denied. Enable it in macOS Privacy & Security > Microphone for DJL, then try again.";
   }
   if (errorName === "NotFoundError" || errorName === "DevicesNotFoundError") {
@@ -672,24 +679,31 @@ export function describeVoiceRecordingStartError(error: unknown): string {
   return "The microphone could not be opened.";
 }
 
-export function deriveComposerVoiceState(input: {
-  authStatus: ServerProviderAuthStatus | null | undefined;
-  voiceTranscriptionAvailable: boolean | undefined;
-  isRecording: boolean;
-  isTranscribing: boolean;
-}): {
-  canRenderVoiceNotes: boolean;
-  canStartVoiceNotes: boolean;
-  showVoiceNotesControl: boolean;
-} {
-  const canRenderVoiceNotes = input.authStatus !== "unauthenticated";
-  const canStartVoiceNotes = canRenderVoiceNotes && input.voiceTranscriptionAvailable !== false;
+/**
+ * What sending does when no model can take the message. A new desktop chat prepares local AI
+ * and sends once it is ready. Work needs tools that Local chat lacks, so Work (and everything
+ * outside that start screen) goes to Settings › Accounts to connect a provider.
+ */
+export function resolveNoUsableModelSendAction(input: {
+  isElectron: boolean;
+  isZeroConfigEntry: boolean;
+  isWork: boolean;
+  hasSendableContent: boolean;
+}): "prepare-local-ai" | "open-accounts" | "none" {
+  if (!input.isElectron || !input.isZeroConfigEntry || input.isWork) return "open-accounts";
+  return input.hasSendableContent ? "prepare-local-ai" : "none";
+}
 
-  return {
-    canRenderVoiceNotes,
-    canStartVoiceNotes,
-    showVoiceNotesControl: canRenderVoiceNotes || input.isRecording || input.isTranscribing,
-  };
+/** The start screen hides send while the local-AI card leads; Work has no card, so it keeps send. */
+export function shouldHideZeroConfigSendButton(input: {
+  isElectron: boolean;
+  isZeroConfigEntry: boolean;
+  hasUsableZeroConfigModel: boolean;
+  isWork: boolean;
+}): boolean {
+  return (
+    input.isElectron && input.isZeroConfigEntry && !input.hasUsableZeroConfigModel && !input.isWork
+  );
 }
 
 export function shouldShowComposerModelBootstrapSkeleton(input: {

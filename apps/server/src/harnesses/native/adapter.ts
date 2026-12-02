@@ -14,11 +14,15 @@ import {
   type ProviderSession,
   type ProviderUserInputAnswers,
   type ProviderApprovalDecision,
+  type ProviderListCommandsResult,
+  type ProviderNativeCommandDescriptor,
   type ProviderListModelsResult,
   type ProviderModelDescriptor,
+  type ProviderSessionStartInput,
 } from "@djl/contracts";
 import {
   backendKeyLabel,
+  LOCAL_MODEL_MOVED_MESSAGE,
   modelBackendKey,
   modelBackendLabel,
   parseModelBackend,
@@ -31,7 +35,13 @@ import { fakeUsageLimitError } from "./devFakeUsageLimit";
 import { mergeNativeProfile, profileAccountDir } from "./profile";
 import { nativeQuestions, nativeApprovalDetail } from "./requests";
 import { bounded } from "./protocol";
-import type { NativeDriver, NativeDriverFactory, NativeProvider, NativeSink } from "./types";
+import {
+  nativeTurnCommandsOf,
+  type NativeDriver,
+  type NativeDriverFactory,
+  type NativeProvider,
+  type NativeSink,
+} from "./types";
 import { nativePermissionModes, recordPermissionRejection } from "./permissionCapabilities";
 
 const NativeResumeCursor = Schema.Struct({
@@ -39,11 +49,11 @@ const NativeResumeCursor = Schema.Struct({
   approvalPolicy: Schema.optional(ProviderApprovalPolicy),
   sandboxMode: Schema.optional(ProviderSandboxMode),
   providerOptions: Schema.optional(ProviderStartOptions),
-  /** Coding plan / Ollama backend the native session was started on (absent = default). */
+  /** Coding plan backend the native session was started on (absent = default; `ollama` is old). */
   modelBackend: Schema.optional(Schema.String),
 });
 
-// Only Claude Code and Codex route plan or local models through a model-slug prefix.
+// Only Claude Code and Codex route plan models through a model-slug prefix.
 const backendOf = (provider: NativeProvider, model: string | undefined) =>
   provider === "claudeAgent" || provider === "codex" ? parseModelBackend(model) : undefined;
 
@@ -65,6 +75,42 @@ const settled = async (state: SessionState, turnId: string) => {
     await new Promise((resolve) => setTimeout(resolve, 20));
 };
 
+// Waits for a turn the CLI started on its own to end, so a new message can start the next one.
+const idle = async (state: SessionState) => {
+  for (let waited = 0; state.session.activeTurnId && !state.stopped; waited += 250) {
+    if (waited > 60 * 60_000) throw new Error("A native turn is already running");
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  if (state.stopped) throw new Error("The native session stopped");
+};
+
+/** A new chat's CLI started ahead of its first message (see prewarm in makeNativeAdapter). */
+interface WarmSession {
+  /** What it was started with; the chat must start with exactly the same. */
+  key: string;
+  /** Resolves to nothing when the CLI could not start. */
+  driver: Promise<NativeDriver | undefined>;
+  /** The chat's sink, once the chat has adopted it. */
+  sink?: NativeSink;
+  dead: boolean;
+  timer: ReturnType<typeof setTimeout>;
+}
+// An unsent draft keeps its CLI this long; a few drafts at most keep one at a time.
+const WARM_SESSION_IDLE_MS = 10 * 60_000;
+const MAX_WARM_SESSIONS = 2;
+// Model lists do not depend on the folder, so one discovery serves every chat for a while.
+const MODEL_LIST_TTL_MS = 10 * 60_000;
+
+/** A start input as stable text, whatever order its fields were written in. */
+const startKey = (input: ProviderSessionStartInput) =>
+  JSON.stringify(input, (_key, value: unknown) =>
+    value && typeof value === "object" && !Array.isArray(value)
+      ? Object.fromEntries(
+          Object.entries(value).toSorted(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+        )
+      : value,
+  );
+
 interface SessionState {
   session: ProviderSession;
   modelBackend: string;
@@ -74,6 +120,12 @@ interface SessionState {
   driver?: NativeDriver;
   stopped: boolean;
   completed: boolean;
+  /** The running turn was started by the CLI itself (a goal continuing), not by a message. */
+  providerTurn: boolean;
+  /** The CLI started its own turn while DJL's turn was still finishing; it starts right after. */
+  pendingProviderTurn: boolean;
+  /** The objective of a goal the CLI last reported active, so a stop can say it ended. */
+  activeGoal: { objective?: string } | undefined;
   pending: Map<
     string,
     {
@@ -87,7 +139,7 @@ export const makeNativeAdapter = (
   provider: NativeProvider,
   factory: NativeDriverFactory,
   readProfile: () => Promise<ProviderStartOptions> = async () => ({}),
-  /** Extra picker models (connected coding plans, local Ollama) appended to the live list. */
+  /** Extra picker models (connected coding plans) appended to the live list. */
   extraModels: () => Promise<ReadonlyArray<ProviderModelDescriptor>> = async () => [],
   // Resolves the account a chat chose into its folder (server-owned; see applyChatAccount).
   applyAccount: (options: ProviderStartOptions) => Promise<ProviderStartOptions> = async (
@@ -103,7 +155,21 @@ export const makeNativeAdapter = (
     const queue = yield* Queue.unbounded<ProviderRuntimeEvent>();
     const sessions = new Map<string, SessionState>();
     const decode = Schema.decodeUnknownSync(ProviderRuntimeEvent);
+    const turnCommands = nativeTurnCommandsOf(provider);
+    // `/goal` descriptors per profile (the folder does not change them); a live chat answers for
+    // itself.
+    const commandCache = new Map<string, ProviderListCommandsResult>();
+    const modelCache = new Map<string, { at: number; result: ProviderListModelsResult }>();
     const emit = (state: SessionState, event: Record<string, unknown>) => {
+      if (event.type === "thread.goal.updated") {
+        const goal = event.payload as { status?: string; objective?: string };
+        state.activeGoal =
+          goal.status === "active"
+            ? goal.objective
+              ? { objective: goal.objective }
+              : {}
+            : undefined;
+      }
       const canonical = decode({
         eventId: randomUUID(),
         provider,
@@ -118,13 +184,33 @@ export const makeNativeAdapter = (
       });
       Effect.runSync(Queue.offer(queue, canonical));
     };
+    const startProviderTurn = (state: SessionState) => {
+      if (state.stopped) return;
+      if (state.session.activeTurnId) {
+        if (!state.providerTurn) state.pendingProviderTurn = true;
+        return;
+      }
+      state.completed = false;
+      state.providerTurn = true;
+      state.session = {
+        ...state.session,
+        status: "running",
+        activeTurnId: TurnId.makeUnsafe(randomUUID()),
+        updatedAt: new Date().toISOString(),
+      };
+      emit(state, { type: "turn.started", payload: {} });
+    };
     const complete = (
       state: SessionState,
       status: "completed" | "failed" | "interrupted",
       errorMessage?: string,
+      /** Completes only this turn; a late result must not end a turn that began after it. */
+      turnId?: string,
     ) => {
       if (!state.session.activeTurnId || state.completed) return;
+      if (turnId !== undefined && state.session.activeTurnId !== turnId) return;
       state.completed = true;
+      state.providerTurn = false;
       emit(state, {
         type: "turn.completed",
         payload: { state: status, ...(errorMessage ? { errorMessage } : {}) },
@@ -136,11 +222,21 @@ export const makeNativeAdapter = (
         status: status === "failed" ? "error" : "ready",
         updatedAt: new Date().toISOString(),
       };
+      if (state.pendingProviderTurn) {
+        state.pendingProviderTurn = false;
+        startProviderTurn(state);
+      }
     };
     const stop = (state: SessionState, announce = true) => {
       if (state.stopped) return;
       state.stopped = true;
       complete(state, "interrupted");
+      // The CLI process goes with the session, and so does a goal it was still pursuing.
+      if (state.activeGoal)
+        emit(state, {
+          type: "thread.goal.updated",
+          payload: { status: "ended", ...state.activeGoal },
+        });
       for (const pending of state.pending.values()) pending.resolve("cancel");
       state.driver?.close();
       state.session = { ...state.session, status: "closed" };
@@ -168,6 +264,115 @@ export const makeNativeAdapter = (
             detail: cause instanceof Error ? cause.message : "Native runtime operation failed",
           }),
       });
+    const assertWorkspace = async (input: ProviderSessionStartInput) => {
+      // Hosted and Local chat never read the workspace; agent runtimes still require it.
+      if (provider === "djlCloud" || provider === "localChat") return;
+      if (!input.cwd || !isAbsolute(input.cwd))
+        throw new Error("Native sessions require an explicit absolute project directory");
+      const directory = await stat(input.cwd).catch(() => null);
+      if (!directory?.isDirectory())
+        throw new Error(
+          `Working folder is unavailable: ${input.cwd}. Choose an existing project folder before retrying.`,
+        );
+    };
+    // What a session starts with: the chat's request, its saved cursor and the chosen account.
+    const resolveStart = async (
+      input: ProviderSessionStartInput,
+      configured: ProviderStartOptions,
+    ) => {
+      if (input.modelSelection && input.modelSelection.provider !== provider)
+        throw new Error("Model provider does not match runtime");
+      const saved =
+        input.resumeCursor === undefined
+          ? undefined
+          : Schema.decodeUnknownSync(NativeResumeCursor)(input.resumeCursor);
+      if (saved?.modelBackend === "ollama") throw new Error(LOCAL_MODEL_MOVED_MESSAGE);
+      const startBackend = backendOf(provider, input.modelSelection?.model);
+      const modelBackend = startBackend ? modelBackendKey(startBackend) : "default";
+      if (saved && startBackend)
+        assertSameBackend(provider, saved.modelBackend ?? "default", input.modelSelection?.model);
+      const approvalPolicy = input.approvalPolicy ?? saved?.approvalPolicy;
+      const sandboxMode = input.sandboxMode ?? saved?.sandboxMode;
+      const providerOptions = await applyAccount(
+        mergeNativeProfile(provider, saved?.providerOptions ?? configured, input.providerOptions),
+      );
+      // A session lives in its account's folder: never resume it under a different account.
+      const accountChanged =
+        saved !== undefined &&
+        profileAccountDir(provider, saved.providerOptions) !==
+          profileAccountDir(provider, providerOptions);
+      const { resumeCursor: _savedCursor, ...inputWithoutResume } = input;
+      const effectiveInput = {
+        ...(accountChanged ? inputWithoutResume : input),
+        providerOptions,
+        ...(approvalPolicy !== undefined ? { approvalPolicy } : {}),
+        ...(sandboxMode !== undefined ? { sandboxMode } : {}),
+      };
+      return { effectiveInput, providerOptions, approvalPolicy, sandboxMode, modelBackend };
+    };
+    // A new chat's CLI, started while its first message is still being written. The chat adopts
+    // it when it starts exactly as warmed; anything else closes it and starts fresh.
+    const warm = new Map<string, WarmSession>();
+    const discardWarm = (threadId: string, entry: WarmSession) => {
+      if (warm.get(threadId) === entry) warm.delete(threadId);
+      clearTimeout(entry.timer);
+      entry.dead = true;
+      void entry.driver.then((driver) => driver?.close());
+    };
+    const adoptWarm = async (
+      threadId: string,
+      effectiveInput: ProviderSessionStartInput,
+      sink: NativeSink,
+    ): Promise<NativeDriver | undefined> => {
+      const entry = warm.get(threadId);
+      if (!entry) return undefined;
+      if (entry.dead || entry.key !== startKey(effectiveInput)) {
+        discardWarm(threadId, entry);
+        return undefined;
+      }
+      warm.delete(threadId);
+      clearTimeout(entry.timer);
+      entry.sink = sink;
+      return entry.driver;
+    };
+    const prewarm = async (input: ProviderSessionStartInput) => {
+      if (sessions.has(input.threadId)) return;
+      await assertWorkspace(input);
+      const { effectiveInput } = await resolveStart(input, await readProfile());
+      const key = startKey(effectiveInput);
+      // Nothing below awaits, so two prewarms of one chat cannot both start a CLI.
+      if (sessions.has(input.threadId)) return;
+      const current = warm.get(input.threadId);
+      if (current && !current.dead && current.key === key) {
+        current.timer.refresh();
+        return;
+      }
+      if (current) discardWarm(input.threadId, current);
+      const oldest = warm.size >= MAX_WARM_SESSIONS ? [...warm][0] : undefined;
+      if (oldest) discardWarm(oldest[0], oldest[1]);
+      const entry: WarmSession = {
+        key,
+        dead: false,
+        driver: Promise.resolve(undefined),
+        timer: setTimeout(() => discardWarm(input.threadId, entry), WARM_SESSION_IDLE_MS),
+      };
+      const forward: NativeSink = {
+        emit: (event) => entry.sink?.emit(event),
+        // Nothing can be approved before the chat exists.
+        request: (type, args, signal) =>
+          entry.sink ? entry.sink.request(type, args, signal) : Promise.resolve("cancel"),
+        fail: (error) => (entry.sink ? entry.sink.fail(error) : discardWarm(input.threadId, entry)),
+        providerTurnStarted: () => entry.sink?.providerTurnStarted?.(),
+        providerTurnCompleted: (status, errorMessage) =>
+          entry.sink?.providerTurnCompleted?.(status, errorMessage),
+        emitThreadEvent: (event) => entry.sink?.emitThreadEvent?.(event),
+      };
+      warm.set(input.threadId, entry);
+      entry.driver = factory(effectiveInput, forward).catch(() => {
+        discardWarm(input.threadId, entry);
+        return undefined;
+      });
+    };
     const validateTurn = (input: ProviderSendTurnInput, state: SessionState) => {
       if (!input.input?.trim()) throw new Error("A text prompt is required");
       // Attachments travel as saved paths (see nativeTurn). Skills are already inlined into the
@@ -180,6 +385,8 @@ export const makeNativeAdapter = (
         assertSameBackend(provider, state.modelBackend, input.modelSelection.model);
       if (input.interactionMode === "plan" && provider === "codex")
         throw new Error("Native Codex plan mode is not implemented");
+      if (input.nativeCommand && !turnCommands.names.includes(input.nativeCommand.name))
+        throw new Error(`/${input.nativeCommand.name} is not available for this provider`);
     };
     const beginTurn = (state: SessionState, input: ProviderSendTurnInput) => {
       validateTurn(input, state);
@@ -198,7 +405,7 @@ export const makeNativeAdapter = (
         ? Promise.reject(new Error(fakeLimit))
         : withAttachedFiles(turn, attachmentTextDir).then((ready) => state.driver!.send(ready));
       void sent.then(
-        () => complete(state, "completed"),
+        () => complete(state, "completed", undefined, turnId),
         (error: unknown) => {
           if (!state.stopped) {
             recordPermissionRejection(
@@ -211,6 +418,7 @@ export const makeNativeAdapter = (
               state,
               "failed",
               error instanceof Error ? error.message : "Native turn failed",
+              turnId,
             );
             stop(state);
           }
@@ -238,7 +446,7 @@ export const makeNativeAdapter = (
           provider,
           supportsSkillMentions: false,
           supportsSkillDiscovery: false,
-          supportsNativeSlashCommandDiscovery: false,
+          supportsNativeSlashCommandDiscovery: turnCommands.names.length > 0,
           supportsPluginMentions: false,
           supportsPluginDiscovery: false,
           supportsRuntimeModelList: true,
@@ -250,64 +458,29 @@ export const makeNativeAdapter = (
         supportsRuntimeModelList: true,
         supportsSkillMentions: false,
         supportsSkillDiscovery: false,
-        supportsNativeSlashCommandDiscovery: false,
+        supportsNativeSlashCommandDiscovery: turnCommands.names.length > 0,
         supportsPluginMentions: false,
         supportsPluginDiscovery: false,
         supportsTurnSteering: provider === "group" || provider === "codex",
         supportsLiveTurnDiffPatch: false,
+        ...(turnCommands.names.length > 0
+          ? {
+              nativeTurnCommands: turnCommands.names,
+              nativeTurnCommandContext: turnCommands.context,
+            }
+          : {}),
       },
+      prewarmSession: (input) => attempt("prewarmSession", () => prewarm(input)),
       startSession: (input) =>
         attempt("startSession", async () => {
-          // Hosted chat never reads the local workspace; local runtimes still require it.
-          if (provider !== "djlCloud") {
-            if (!input.cwd || !isAbsolute(input.cwd))
-              throw new Error("Native sessions require an explicit absolute project directory");
-            const directory = await stat(input.cwd).catch(() => null);
-            if (!directory?.isDirectory())
-              throw new Error(
-                `Working folder is unavailable: ${input.cwd}. Choose an existing project folder before retrying.`,
-              );
-          }
+          await assertWorkspace(input);
           const configured = await readProfile();
           // A restart (new permission mode, model or account) replaces the live session. No exit
           // is announced: the chat carries on in the session started below.
           const previous = sessions.get(input.threadId);
           if (previous) stop(previous, false);
-          if (input.modelSelection && input.modelSelection.provider !== provider)
-            throw new Error("Model provider does not match runtime");
-          const saved =
-            input.resumeCursor === undefined
-              ? undefined
-              : Schema.decodeUnknownSync(NativeResumeCursor)(input.resumeCursor);
-          const startBackend = backendOf(provider, input.modelSelection?.model);
-          const modelBackend = startBackend ? modelBackendKey(startBackend) : "default";
-          if (saved && startBackend)
-            assertSameBackend(
-              provider,
-              saved.modelBackend ?? "default",
-              input.modelSelection?.model,
-            );
-          const approvalPolicy = input.approvalPolicy ?? saved?.approvalPolicy;
-          const sandboxMode = input.sandboxMode ?? saved?.sandboxMode;
-          const providerOptions = await applyAccount(
-            mergeNativeProfile(
-              provider,
-              saved?.providerOptions ?? configured,
-              input.providerOptions,
-            ),
-          );
-          // A session lives in its account's folder: never resume it under a different account.
-          const accountChanged =
-            saved !== undefined &&
-            profileAccountDir(provider, saved.providerOptions) !==
-              profileAccountDir(provider, providerOptions);
-          const { resumeCursor: _savedCursor, ...inputWithoutResume } = input;
-          const effectiveInput = {
-            ...(accountChanged ? inputWithoutResume : input),
-            providerOptions,
-            ...(approvalPolicy !== undefined ? { approvalPolicy } : {}),
-            ...(sandboxMode !== undefined ? { sandboxMode } : {}),
-          };
+          const { effectiveInput, providerOptions, approvalPolicy, sandboxMode, modelBackend } =
+            await resolveStart(input, configured);
           const accountId = await accountIdOf(providerOptions);
           const now = new Date().toISOString();
           const state: SessionState = {
@@ -326,6 +499,9 @@ export const makeNativeAdapter = (
             },
             stopped: false,
             completed: false,
+            providerTurn: false,
+            pendingProviderTurn: false,
+            activeGoal: undefined,
             pending: new Map(),
           };
           sessions.set(input.threadId, state);
@@ -345,6 +521,18 @@ export const makeNativeAdapter = (
                 return;
               }
               emit(state, event);
+            },
+            providerTurnStarted: () => startProviderTurn(state),
+            providerTurnCompleted: (status, errorMessage) => {
+              if (state.pendingProviderTurn) {
+                state.pendingProviderTurn = false;
+                return;
+              }
+              if (state.providerTurn)
+                complete(state, status, errorMessage, state.session.activeTurnId);
+            },
+            emitThreadEvent: (event) => {
+              if (!state.stopped) emit(state, event);
             },
             fail: (error) => {
               if (!state.stopped) {
@@ -404,7 +592,9 @@ export const makeNativeAdapter = (
             },
           };
           try {
-            state.driver = await factory(effectiveInput, sink);
+            state.driver =
+              (await adoptWarm(input.threadId, effectiveInput, sink)) ??
+              (await factory(effectiveInput, sink));
             if (state.stopped) {
               state.driver.close();
               throw new Error("Session stopped during initialization");
@@ -434,7 +624,33 @@ export const makeNativeAdapter = (
       sendTurn: (input) =>
         attempt("sendTurn", async () => {
           const state = requireSession(input.threadId);
-          if (state.session.activeTurnId) throw new Error("A native turn is already running");
+          const running = state.session.activeTurnId;
+          if (running) {
+            const started = {
+              threadId: input.threadId,
+              turnId: running,
+              resumeCursor: state.session.resumeCursor,
+            };
+            // `/goal pause` and friends run beside the turn when the CLI can take them then.
+            if (input.nativeCommand && state.driver!.command) {
+              validateTurn(input, state);
+              await state.driver!.command(input.nativeCommand);
+              return started;
+            }
+            if (!state.providerTurn) throw new Error("A native turn is already running");
+            // A turn the CLI started itself: steer the message into it, or start after it.
+            if (!input.nativeCommand && state.driver!.steer) {
+              validateTurn(input, state);
+              const steered = await state.driver!.steer(
+                await withAttachedFiles(
+                  nativeTurn(provider, attachmentsDir, input),
+                  attachmentTextDir,
+                ),
+              );
+              if (steered !== false && state.session.activeTurnId === running) return started;
+            }
+            await idle(state);
+          }
           return beginTurn(state, input);
         }),
       // A group round takes a new message at any time; a steer with no round running starts one.
@@ -475,12 +691,13 @@ export const makeNativeAdapter = (
                 validateTurn(input, state);
                 if (!state.driver?.steer)
                   throw new Error("The native driver does not support steering");
-                await state.driver.steer(
+                const steered = await state.driver.steer(
                   await withAttachedFiles(
                     nativeTurn(provider, attachmentsDir, input),
                     attachmentTextDir,
                   ),
                 );
+                if (steered === false) throw new Error("No active native turn available to steer");
                 return {
                   threadId: input.threadId,
                   turnId,
@@ -520,6 +737,7 @@ export const makeNativeAdapter = (
       stopAll: () =>
         Effect.sync(() => {
           for (const state of sessions.values()) stop(state);
+          for (const [threadId, entry] of warm) discardWarm(threadId, entry);
         }),
       listSessions: () => Effect.sync(() => [...sessions.values()].map((state) => state.session)),
       hasSession: (threadId) => Effect.sync(() => sessions.has(threadId)),
@@ -553,6 +771,9 @@ export const makeNativeAdapter = (
           };
           const nativeModels = async (): Promise<ProviderListModelsResult> => {
             if (existing?.driver) return existing.driver.models();
+            const key = JSON.stringify(providerOptions);
+            const known = modelCache.get(key);
+            if (known && Date.now() - known.at < MODEL_LIST_TTL_MS) return known.result;
             // Discovery uses the current configured profile, never another active account/profile.
             const driver = await factory(
               {
@@ -565,7 +786,9 @@ export const makeNativeAdapter = (
               { emit: () => {}, request: async () => "cancel", fail: () => {} },
             );
             try {
-              return await driver.models();
+              const result = await driver.models();
+              modelCache.set(key, { at: Date.now(), result });
+              return result;
             } finally {
               driver.close();
             }
@@ -573,11 +796,54 @@ export const makeNativeAdapter = (
           try {
             return await withExtras(await nativeModels());
           } catch (error) {
-            // A signed-out harness cannot list its own models, but coding-plan and local models
-            // need no harness login, so they stay selectable.
+            // A signed-out harness cannot list its own models, but coding-plan models need no
+            // harness login, so they stay selectable.
             const extras = await extraModels().catch(() => []);
             if (extras.length) return { models: [...extras] };
             throw error;
+          }
+        }),
+      listCommands: (input) =>
+        attempt("listCommands", async (): Promise<ProviderListCommandsResult> => {
+          const source = `${provider}.native`;
+          if (turnCommands.names.length === 0) return { commands: [], source, cached: false };
+          const forwarded = (commands: ReadonlyArray<ProviderNativeCommandDescriptor>) =>
+            commands.filter((command) =>
+              turnCommands.names.some((name) => name === command.name.toLowerCase()),
+            );
+          // A live chat knows its own commands (Codex hides /goal in Computer chats).
+          const live = input.threadId ? sessions.get(input.threadId) : undefined;
+          if (live?.driver && !live.stopped)
+            return {
+              commands: live.driver.commands ? forwarded(await live.driver.commands()) : [],
+              source,
+              cached: false,
+            };
+          const providerOptions = mergeNativeProfile(provider, await readProfile(), {
+            [provider]: input.binaryPath ? { binaryPath: input.binaryPath } : {},
+          });
+          const key = JSON.stringify(providerOptions);
+          const cached = commandCache.get(key);
+          if (cached && !input.forceReload) return { ...cached, cached: true };
+          const driver = await factory(
+            {
+              threadId: ThreadId.makeUnsafe(randomUUID()),
+              provider,
+              cwd: input.cwd,
+              runtimeMode: "approval-required",
+              providerOptions,
+            },
+            { emit: () => {}, request: async () => "cancel", fail: () => {} },
+          );
+          try {
+            const result = {
+              commands: driver.commands ? forwarded(await driver.commands()) : [],
+              source,
+            };
+            commandCache.set(key, result);
+            return { ...result, cached: false };
+          } finally {
+            driver.close();
           }
         }),
       streamEvents: Stream.fromQueue(queue),

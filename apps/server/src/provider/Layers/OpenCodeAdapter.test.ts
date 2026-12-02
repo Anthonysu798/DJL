@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { ThreadId } from "@djl/contracts";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -20,12 +20,10 @@ import {
   flattenOpenCodeModels,
   flattenOpenCodeProviderConnections,
   buildOpenCodeModelToolSupportMap,
-  buildWorkTurnSystemPrompt,
   appendMissingWorkEvidenceFooter,
   makeOpenCodeAdapterLive,
   mergeOpenCodeAssistantText,
   normalizeOpenCodeTokenUsage,
-  reconcileOpenCodeLocalModels,
   resolvePreferredOpenCodeModelProviders,
   supportsSimpleOpenCodeApiKey,
   workTurnCompletionError,
@@ -36,30 +34,6 @@ import {
 } from "./OpenCodeAdapter.ts";
 
 describe("workTurnCompletionError", () => {
-  it("requires grounded Work routes to call a visible tool before answering", () => {
-    expect(
-      buildWorkTurnSystemPrompt({
-        route: "system-info",
-        visibleTools: ["djl_system_info"],
-        requireSuccessfulTool: true,
-        evidenceRequired: true,
-        instructionScope: "work-isolated",
-      }),
-    ).toContain("Before writing any assistant prose, call one of the visible tools");
-  });
-
-  it("keeps ordinary Work chat conversational and context-free", () => {
-    expect(
-      buildWorkTurnSystemPrompt({
-        route: "chat",
-        visibleTools: [],
-        requireSuccessfulTool: false,
-        evidenceRequired: false,
-        instructionScope: "work-isolated",
-      }),
-    ).toContain("Do not assume project or memory context exists");
-  });
-
   it.each(["websearch", "webfetch"])("holds evidence-required prose until %s succeeds", (tool) => {
     const policy = {
       route: "web-research" as const,
@@ -180,47 +154,6 @@ describe("buildOpenCodeModelToolSupportMap", () => {
 
     expect(support.get("ollama/llama3.2:1b")).toBe(false);
     expect(support.get("ollama/qwen2.5:3b")).toBe(true);
-  });
-});
-
-describe("reconcileOpenCodeLocalModels", () => {
-  it("removes catalog-only local models that the live runtimes cannot serve", () => {
-    const models = reconcileOpenCodeLocalModels(
-      [
-        {
-          slug: "lmstudio/openai/gpt-oss-20b",
-          name: "GPT OSS 20B",
-          upstreamProviderId: "lmstudio",
-        },
-        {
-          slug: "lmstudio/ibm/granite-4.1-3b",
-          name: "Granite 4.1 3B",
-          upstreamProviderId: "lmstudio",
-        },
-        {
-          slug: "ollama/llama3.2:1b",
-          name: "Llama 3.2 1B",
-          upstreamProviderId: "ollama",
-        },
-        {
-          slug: "openai/gpt-5.4",
-          name: "GPT-5.4",
-          upstreamProviderId: "openai",
-        },
-      ],
-      {
-        runtimes: [
-          { runtime: "lmstudio", state: "running" },
-          { runtime: "ollama", state: "stopped" },
-        ],
-        installedModels: [{ runtime: "lmstudio", modelId: "ibm/granite-4.1-3b" }],
-      },
-    );
-
-    expect(models.map(({ slug }) => slug)).toEqual([
-      "lmstudio/ibm/granite-4.1-3b",
-      "openai/gpt-5.4",
-    ]);
   });
 });
 
@@ -447,6 +380,8 @@ function createMockOpenCodeRuntime(options?: {
   readonly sessionGetError?: Error;
   readonly onConnect?: () => void;
   readonly onSessionCreate?: () => void;
+  /** Runs before a session permission update is recorded; may block or fail it. */
+  readonly onSessionUpdate?: () => Promise<void>;
   readonly mcpAddData?: Record<string, { status: string; error?: string }>;
 }) {
   const abortCalls: Array<{ sessionID: string }> = [];
@@ -477,6 +412,7 @@ function createMockOpenCodeRuntime(options?: {
         return { data: { id: "opencode-session-1" } };
       },
       update: async (input: Record<string, unknown>) => {
+        await options?.onSessionUpdate?.();
         updateCalls.push(input);
         return { data: null };
       },
@@ -1652,6 +1588,54 @@ describe("OpenCodeAdapter runtime lifecycle", () => {
     expect(runtime.cliModelCalls).toHaveLength(0);
   });
 
+  it("lists local models from the user's own OpenCode config as OpenCode returns them", async () => {
+    const runtime = createMockOpenCodeRuntime({
+      inventory: {
+        providerList: {
+          connected: ["ollama", "lmstudio"],
+          default: {},
+          all: [
+            makeProvider({
+              id: "ollama",
+              name: "Ollama",
+              models: { "llama3.2:1b": { id: "llama3.2:1b", name: "Llama 3.2 1B" } },
+            }),
+            makeProvider({
+              id: "lmstudio",
+              name: "LM Studio",
+              models: { "ibm/granite-4.1-3b": { id: "ibm/granite-4.1-3b", name: "Granite" } },
+            }),
+          ],
+        },
+        agents: [],
+        consoleState: null,
+      },
+    });
+
+    const result = await Effect.runPromise(
+      Effect.gen(function* () {
+        const adapter = yield* OpenCodeAdapter;
+        return yield* adapter.listModels!({ provider: "opencode", binaryPath: "opencode" });
+      }).pipe(
+        Effect.provide(
+          makeOpenCodeAdapterLive({ runtime: runtime.runtime }).pipe(
+            Layer.provideMerge(
+              ServerConfig.layerTest(process.cwd(), {
+                prefix: "opencode-adapter-test-",
+              }),
+            ),
+            Layer.provideMerge(NodeServices.layer),
+          ),
+        ),
+      ),
+    );
+
+    expect(result.models.map((model) => model.slug).toSorted()).toEqual([
+      "lmstudio/ibm/granite-4.1-3b",
+      "ollama/llama3.2:1b",
+    ]);
+  });
+
   it("does not expose CLI models when authoritative inventory discovery fails", async () => {
     const runtime = createMockOpenCodeRuntime({
       connectError: new OpenCodeRuntimeError({
@@ -1843,38 +1827,37 @@ describe("OpenCodeAdapter runtime lifecycle", () => {
     expect(runtime.connectCalls[0]).toMatchObject({ cwd });
   });
 
-  it("prepares a selected local model before OpenCode reads provider config", async () => {
-    const order: string[] = [];
-    const runtime = createMockOpenCodeRuntime({
-      onConnect: () => order.push("connect-opencode"),
-      onSessionCreate: () => order.push("create-session"),
-    });
+  it("runs the user's OpenCode as installed, without a DJL config overlay or tool limits", async () => {
+    const runtime = createMockOpenCodeRuntime();
 
     await Effect.runPromise(
       Effect.gen(function* () {
         const adapter = yield* OpenCodeAdapter;
-        yield* adapter.startSession({
-          provider: "opencode",
-          threadId: asThreadId("thread-local-readiness-order"),
-          runtimeMode: "full-access",
-          modelSelection: {
-            provider: "opencode",
-            model: "lmstudio/ibm/granite-4.1-3b",
+        const config = yield* ServerConfig;
+        const threadId = asThreadId("thread-plain-opencode");
+        yield* adapter.startSession({ provider: "opencode", threadId, runtimeMode: "full-access" });
+        yield* adapter.sendTurn({
+          threadId,
+          input: "What is my disk size?",
+          attachments: [],
+          modelSelection: { provider: "opencode", model: "openai/fixture" },
+          workTurnPolicy: {
+            route: "system-info",
+            visibleTools: ["djl_system_info"],
+            requireSuccessfulTool: true,
+            evidenceRequired: true,
+            instructionScope: "work-isolated",
           },
         });
+        // The bundled-era overlay root is neither written nor handed to the runtime.
+        expect(existsSync(join(config.baseDir, "userdata", "opencode"))).toBe(false);
+        yield* adapter.stopSession(threadId);
+        expect(existsSync(join(config.baseDir, "userdata", "opencode"))).toBe(false);
       }).pipe(
         Effect.provide(
-          makeOpenCodeAdapterLive({
-            runtime: runtime.runtime,
-            ensureLocalRuntime: (modelSlug) =>
-              Effect.sync(() => {
-                order.push(`ensure:${modelSlug}`);
-              }),
-          }).pipe(
+          makeOpenCodeAdapterLive({ runtime: runtime.runtime }).pipe(
             Layer.provideMerge(
-              ServerConfig.layerTest(process.cwd(), {
-                prefix: "opencode-adapter-test-",
-              }),
+              ServerConfig.layerTest(process.cwd(), { prefix: "opencode-plain-test-" }),
             ),
             Layer.provideMerge(NodeServices.layer),
           ),
@@ -1882,48 +1865,11 @@ describe("OpenCodeAdapter runtime lifecycle", () => {
       ),
     );
 
-    expect(order).toEqual([
-      "ensure:lmstudio/ibm/granite-4.1-3b",
-      "connect-opencode",
-      "create-session",
-    ]);
-  });
-
-  it("does not start OpenCode when local model preparation fails", async () => {
-    const runtime = createMockOpenCodeRuntime();
-
-    await expect(
-      Effect.runPromise(
-        Effect.gen(function* () {
-          const adapter = yield* OpenCodeAdapter;
-          yield* adapter.startSession({
-            provider: "opencode",
-            threadId: asThreadId("thread-local-readiness-failure"),
-            runtimeMode: "full-access",
-            modelSelection: {
-              provider: "opencode",
-              model: "lmstudio/ibm/granite-4.1-3b",
-            },
-          });
-        }).pipe(
-          Effect.provide(
-            makeOpenCodeAdapterLive({
-              runtime: runtime.runtime,
-              ensureLocalRuntime: () =>
-                Effect.fail(new Error("LM Studio context preparation failed")),
-            }).pipe(
-              Layer.provideMerge(
-                ServerConfig.layerTest(process.cwd(), {
-                  prefix: "opencode-adapter-test-",
-                }),
-              ),
-              Layer.provideMerge(NodeServices.layer),
-            ),
-          ),
-        ),
-      ),
-    ).rejects.toThrow("LM Studio context preparation failed");
-    expect(runtime.connectCalls).toHaveLength(0);
+    expect(runtime.connectCalls).toHaveLength(1);
+    expect(runtime.connectCalls[0]).not.toHaveProperty("managedRootDir");
+    // Work turns keep the session's runtime-mode permissions: no per-turn deny-all lock-down.
+    expect(runtime.updateCalls).toEqual([]);
+    expect(runtime.promptCalls).toHaveLength(1);
   });
 
   it("registers the server-owned Work MCP endpoint for OpenCode sessions only", async () => {
@@ -2614,7 +2560,7 @@ describe("OpenCodeAdapter runtime lifecycle", () => {
     });
   });
 
-  it("passes Work tool visibility separately from OpenCode session permissions", async () => {
+  it("sends a chat-only Work turn without claiming tools are unavailable", async () => {
     const runtime = createMockOpenCodeRuntime();
 
     await Effect.runPromise(
@@ -2657,14 +2603,13 @@ describe("OpenCodeAdapter runtime lifecycle", () => {
       ),
     );
 
-    expect(runtime.promptCalls[0]).toMatchObject({
-      visibleTools: [],
-      instructionScope: "work-isolated",
-      requiredToolCall: false,
-    });
-    expect(runtime.promptCalls[0]?.system).toContain(
-      "Do not assume project or memory context exists",
-    );
+    // The user's OpenCode decides which tools exist: DJL adds no system prompt and no
+    // tool-visibility fields that would limit or deny them.
+    expect(JSON.stringify(runtime.promptCalls[0])).not.toMatch(/no tools are available/i);
+    expect(runtime.promptCalls[0]).not.toHaveProperty("system");
+    expect(runtime.promptCalls[0]).not.toHaveProperty("visibleTools");
+    expect(runtime.promptCalls[0]).not.toHaveProperty("requiredToolCall");
+    expect(runtime.promptCalls[0]).not.toHaveProperty("instructionScope");
     expect(runtime.promptCalls[0]).not.toHaveProperty("tools");
   });
 
@@ -4806,115 +4751,53 @@ describe("OpenCodeAdapter runtime lifecycle", () => {
   });
 });
 
-describe("OpenCodeAdapter queued session policies", () => {
-  const turn = (threadId: string, tool: string) => ({
+describe("OpenCodeAdapter queued turns", () => {
+  const turn = (threadId: string) => ({
     threadId: asThreadId(threadId),
-    input: "Use the requested tool.",
+    input: "Hello.",
     attachments: [],
-    modelSelection: { provider: "opencode" as const, model: "ollama/fixture" },
-    workTurnPolicy: {
-      route: "system-info" as const,
-      visibleTools: [tool],
-      requireSuccessfulTool: true,
-      evidenceRequired: true,
-      instructionScope: "work-isolated" as const,
-    },
+    modelSelection: { provider: "opencode" as const, model: "openai/fixture" },
   });
-
-  it("reserves concurrent submissions before setup and delays the next policy until interruption", async () => {
-    const runtime = createMockOpenCodeRuntime();
-    let releaseSetup!: () => void;
-    const setup = new Promise<void>((resolve) => {
-      releaseSetup = resolve;
-    });
-    let enterSetup!: () => void;
-    const entered = new Promise<void>((resolve) => {
-      enterSetup = resolve;
-    });
-    let preparations = 0;
-    const layer = makeOpenCodeAdapterLive({
+  const layerFor = (runtime: ReturnType<typeof createMockOpenCodeRuntime>, prefix: string) =>
+    makeOpenCodeAdapterLive({
       runtime: runtime.runtime,
-      ensureLocalRuntime: () =>
-        Effect.promise(async () => {
-          preparations++;
-          enterSetup();
-          await setup;
-        }),
+      promptSubmissionInlineWaitMs: 50,
     }).pipe(
-      Layer.provideMerge(
-        ServerConfig.layerTest(process.cwd(), { prefix: "opencode-queued-policy-" }),
-      ),
+      Layer.provideMerge(ServerConfig.layerTest(process.cwd(), { prefix })),
       Layer.provideMerge(NodeServices.layer),
     );
+
+  it("holds a second turn until the first is interrupted", async () => {
+    const runtime = createMockOpenCodeRuntime();
     await Effect.runPromise(
       Effect.gen(function* () {
         const adapter = yield* OpenCodeAdapter;
-        const config = yield* ServerConfig;
-        const readPolicy = () =>
-          Effect.promise(
-            async () =>
-              JSON.parse(
-                await readFile(
-                  join(config.managedOpenCodeRootDir, "compatibility", "policies.json"),
-                  "utf8",
-                ),
-              ) as Record<string, { visibleTools: string[] }>,
-          );
         yield* adapter.startSession({
           provider: "opencode",
           threadId: asThreadId("queued"),
           runtimeMode: "full-access",
         });
-        const first = yield* adapter.sendTurn(turn("queued", "read")).pipe(Effect.forkChild);
-        yield* Effect.promise(() => entered);
-        const second = yield* adapter.sendTurn(turn("queued", "websearch")).pipe(Effect.forkChild);
+        yield* adapter.sendTurn(turn("queued"));
+        const second = yield* adapter.sendTurn(turn("queued")).pipe(Effect.forkChild);
         yield* Effect.sleep("20 millis");
-        expect(preparations).toBe(1);
-        expect(runtime.updateCalls).toHaveLength(0);
-        releaseSetup();
-        yield* Fiber.join(first);
-        yield* Effect.sleep("20 millis");
-        expect(runtime.updateCalls).toHaveLength(1);
         expect(runtime.promptCalls).toHaveLength(1);
-        expect((yield* readPolicy())["opencode-session-1"]?.visibleTools).toEqual(["read"]);
-        expect(runtime.updateCalls[0]?.permission).toEqual([
-          { permission: "*", pattern: "*", action: "deny" },
-          { permission: "read", pattern: "*", action: "allow" },
-        ]);
         yield* adapter.interruptTurn(asThreadId("queued"));
         yield* Fiber.join(second);
-        expect(runtime.updateCalls).toHaveLength(2);
         expect(runtime.promptCalls).toHaveLength(2);
-        expect((yield* readPolicy())["opencode-session-1"]?.visibleTools).toEqual(["websearch"]);
-        expect(runtime.updateCalls[1]?.permission).toEqual([
-          { permission: "*", pattern: "*", action: "deny" },
-          { permission: "websearch", pattern: "*", action: "allow" },
-        ]);
         yield* adapter.interruptTurn(asThreadId("queued"));
-      }).pipe(Effect.provide(layer)),
+      }).pipe(Effect.provide(layerFor(runtime, "opencode-queued-turn-"))),
     );
   });
 
-  it("releases a failed setup reservation so the next submission can start", async () => {
-    const runtime = createMockOpenCodeRuntime();
-    let preparations = 0;
-    const layer = makeOpenCodeAdapterLive({
-      runtime: runtime.runtime,
-      ensureLocalRuntime: () =>
-        Effect.tryPromise({
-          try: async () => {
-            preparations++;
-            await Promise.resolve();
-            if (preparations === 1) throw new Error("Fixture setup failed");
-          },
-          catch: (cause) => cause,
-        }),
-    }).pipe(
-      Layer.provideMerge(
-        ServerConfig.layerTest(process.cwd(), { prefix: "opencode-failed-policy-" }),
-      ),
-      Layer.provideMerge(NodeServices.layer),
-    );
+  it("releases a failed submission so the next turn can start", async () => {
+    let prompts = 0;
+    const runtime = createMockOpenCodeRuntime({
+      promptAsync: async () => {
+        prompts++;
+        if (prompts === 1) throw new Error("Fixture prompt failed");
+        return { data: null };
+      },
+    });
     await Effect.runPromise(
       Effect.gen(function* () {
         const adapter = yield* OpenCodeAdapter;
@@ -4923,27 +4806,16 @@ describe("OpenCodeAdapter queued session policies", () => {
           threadId: asThreadId("failed"),
           runtimeMode: "full-access",
         });
-        const first = yield* adapter
-          .sendTurn(turn("failed", "read"))
-          .pipe(Effect.exit, Effect.forkChild);
-        const second = yield* adapter.sendTurn(turn("failed", "read")).pipe(Effect.forkChild);
-        expect((yield* Fiber.join(first))._tag).toBe("Failure");
-        yield* Fiber.join(second);
-        expect(runtime.updateCalls).toHaveLength(1);
-        expect(runtime.promptCalls).toHaveLength(1);
+        expect((yield* Effect.exit(adapter.sendTurn(turn("failed"))))._tag).toBe("Failure");
+        yield* adapter.sendTurn(turn("failed"));
+        expect(runtime.promptCalls).toHaveLength(2);
         yield* adapter.interruptTurn(asThreadId("failed"));
-      }).pipe(Effect.provide(layer)),
+      }).pipe(Effect.provide(layerFor(runtime, "opencode-failed-turn-"))),
     );
   });
 
-  it("wakes a stopped session's queued submission without applying another policy", async () => {
+  it("wakes a stopped session's queued turn without submitting it", async () => {
     const runtime = createMockOpenCodeRuntime();
-    const layer = makeOpenCodeAdapterLive({ runtime: runtime.runtime }).pipe(
-      Layer.provideMerge(
-        ServerConfig.layerTest(process.cwd(), { prefix: "opencode-stopped-policy-" }),
-      ),
-      Layer.provideMerge(NodeServices.layer),
-    );
     await Effect.runPromise(
       Effect.gen(function* () {
         const adapter = yield* OpenCodeAdapter;
@@ -4952,110 +4824,13 @@ describe("OpenCodeAdapter queued session policies", () => {
           threadId: asThreadId("stopped"),
           runtimeMode: "full-access",
         });
-        yield* adapter.sendTurn(turn("stopped", "read"));
-        const second = yield* adapter
-          .sendTurn(turn("stopped", "websearch"))
-          .pipe(Effect.exit, Effect.forkChild);
+        yield* adapter.sendTurn(turn("stopped"));
+        const second = yield* adapter.sendTurn(turn("stopped")).pipe(Effect.exit, Effect.forkChild);
         yield* Effect.sleep("20 millis");
-        expect(runtime.updateCalls).toHaveLength(1);
         yield* adapter.stopSession(asThreadId("stopped"));
         expect((yield* Fiber.join(second))._tag).toBe("Failure");
-        expect(runtime.updateCalls).toHaveLength(1);
         expect(runtime.promptCalls).toHaveLength(1);
-      }).pipe(Effect.provide(layer)),
+      }).pipe(Effect.provide(layerFor(runtime, "opencode-stopped-turn-"))),
     );
   });
-  it("does not apply a policy when stopped during initial preparation", async () => {
-    const runtime = createMockOpenCodeRuntime();
-    let enter!: () => void;
-    const entered = new Promise<void>((resolve) => {
-      enter = resolve;
-    });
-    let release!: () => void;
-    const ready = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    const layer = makeOpenCodeAdapterLive({
-      runtime: runtime.runtime,
-      ensureLocalRuntime: () =>
-        Effect.promise(async () => {
-          enter();
-          await ready;
-        }),
-    }).pipe(
-      Layer.provideMerge(
-        ServerConfig.layerTest(process.cwd(), { prefix: "opencode-stop-preparation-" }),
-      ),
-      Layer.provideMerge(NodeServices.layer),
-    );
-    await Effect.runPromise(
-      Effect.gen(function* () {
-        const adapter = yield* OpenCodeAdapter;
-        yield* adapter.startSession({
-          provider: "opencode",
-          threadId: asThreadId("preparing"),
-          runtimeMode: "full-access",
-        });
-        const sending = yield* adapter
-          .sendTurn(turn("preparing", "read"))
-          .pipe(Effect.exit, Effect.forkChild);
-        yield* Effect.promise(() => entered);
-        yield* adapter.stopSession(asThreadId("preparing"));
-        release();
-        expect((yield* Fiber.join(sending))._tag).toBe("Failure");
-        expect(runtime.updateCalls).toHaveLength(0);
-        expect(runtime.promptCalls).toHaveLength(0);
-      }).pipe(Effect.provide(layer)),
-    );
-  });
-});
-
-it("withholds native tools from a chat-only custom provider without relying on a local transport wrapper", async () => {
-  const runtime = createMockOpenCodeRuntime({
-    inventory: {
-      providerList: {
-        connected: ["custom"],
-        default: {},
-        all: [
-          makeProvider({
-            id: "custom",
-            name: "Custom",
-            models: { chat: { id: "chat", name: "Chat", capabilities: { toolcall: false } } },
-          }),
-        ],
-      },
-      agents: [],
-      consoleState: null,
-    },
-  });
-  await Effect.runPromise(
-    Effect.gen(function* () {
-      const adapter = yield* OpenCodeAdapter;
-      const threadId = asThreadId("chat-only-custom-provider");
-      yield* adapter.startSession({
-        provider: "opencode",
-        threadId,
-        runtimeMode: "full-access",
-        modelSelection: { provider: "opencode", model: "custom/chat" },
-      });
-      yield* adapter.sendTurn({
-        threadId,
-        input: "Hello",
-        attachments: [],
-        modelSelection: { provider: "opencode", model: "custom/chat" },
-      });
-      expect(runtime.updateCalls.at(-1)?.permission).toEqual([
-        { permission: "*", pattern: "*", action: "deny" },
-      ]);
-    }).pipe(
-      Effect.provide(
-        makeOpenCodeAdapterLive({ runtime: runtime.runtime }).pipe(
-          Layer.provideMerge(
-            ServerConfig.layerTest(process.cwd(), { prefix: "opencode-chat-only-" }),
-          ),
-          Layer.provideMerge(NodeServices.layer),
-        ),
-      ),
-    ),
-  );
 });

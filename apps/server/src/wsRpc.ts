@@ -1,5 +1,5 @@
 import { resolveDjlComputerIntent } from "./computer/djlComputerIntent";
-import { resolveTextGenerationInputForSelection } from "./git/textGenerationSelection";
+import { resolveChatTextGenerationInput } from "./git/textGenerationSelection";
 import * as RpcMiddleware from "effect/unstable/rpc/RpcMiddleware";
 import { COMPUTER_WS_METHODS, type ComputerEvent } from "@djl/contracts";
 import { ComputerService } from "./computer/Services/ComputerService";
@@ -15,11 +15,6 @@ import {
   attachmentPrincipalForSession,
   LOCAL_LOOPBACK_ATTACHMENT_PRINCIPAL,
 } from "./managedAttachmentPrincipal";
-import {
-  listLegacyOpenCodeCredentials,
-  transferLegacyOpenCodeCredentials,
-} from "./harnesses/openCodeCredentialTransfer";
-import { resolveDjlOpenCodeBinaryPath } from "./provider/opencodeRuntime";
 import { createAutomaticHarnessUpdater } from "./harnesses/automaticUpdates";
 import { readProfileAccount } from "./harnesses/profileAccounts";
 import {
@@ -135,6 +130,9 @@ import { CodingPlans } from "./codingPlans/CodingPlans";
 import { PluginsService } from "./plugins/PluginsService";
 import { SkillsStoreService } from "./skillsStore/SkillsStoreService";
 import { AiDetectorService } from "./aiDetector/Services/AiDetectorService";
+import { DictationService } from "./dictation/Services/DictationService";
+import type { CodexTranscriber, DictationContext } from "./dictation/DictationManager";
+import type { DictationCodexStatus, ServerProviderStatus } from "@djl/contracts";
 import { ProjectMemory } from "./memory/Services/ProjectMemory";
 import {
   addCliAccount,
@@ -395,6 +393,19 @@ const computerRpcContextLayer = Layer.effect(
   }),
 );
 
+// Dictation reads Codex readiness from provider health; a Codex login without a ChatGPT
+// session (API key only) can't use the ChatGPT transcription endpoint.
+function codexDictationState(
+  status: ServerProviderStatus | undefined,
+): DictationCodexStatus["state"] {
+  if (!status || !status.available) return "unavailable";
+  if (status.authStatus === "unauthenticated") return "signedOut";
+  if (status.voiceTranscriptionAvailable === false) return "apiKeyOnly";
+  return status.voiceTranscriptionAvailable === true || status.authStatus === "authenticated"
+    ? "ready"
+    : "unavailable";
+}
+
 export const makeWsRpcLayer = () =>
   ComputerAwareWsRpcGroup.toLayer(
     Effect.gen(function* () {
@@ -436,6 +447,7 @@ export const makeWsRpcLayer = () =>
       const skillsStore = yield* SkillsStoreService;
       const projectMemory = yield* ProjectMemory;
       const aiDetector = yield* AiDetectorService;
+      const dictation = yield* DictationService;
       const open = yield* Open;
       const orchestrationEngine = yield* OrchestrationEngineService;
       const path = yield* Path.Path;
@@ -513,7 +525,6 @@ export const makeWsRpcLayer = () =>
       const harnessLogin = createHarnessLoginController({
         terminal: terminalManager,
         cwd: config.homeDir,
-        managedRootDir: config.managedOpenCodeRootDir,
       });
       yield* Effect.addFinalizer(() =>
         Effect.promise(() => harnessLogin.dispose()).pipe(Effect.catchCause(() => Effect.void)),
@@ -696,6 +707,36 @@ export const makeWsRpcLayer = () =>
         }
         return result;
       });
+
+      const dictationContext = Effect.gen(function* () {
+        const settings = yield* serverSettings.getSettings;
+        const statuses = yield* providerHealth.getStatuses;
+        return {
+          settings: settings.dictation,
+          codex: {
+            state: codexDictationState(statuses.find((status) => status.provider === "codex")),
+          },
+        } satisfies DictationContext;
+      });
+      const codexDictationTranscriber: CodexTranscriber = (clip) =>
+        Effect.runPromise(
+          providerAdapterRegistry.getByProvider("codex").pipe(
+            Effect.flatMap((adapter) =>
+              adapter.transcribeVoice
+                ? adapter.transcribeVoice({
+                    provider: "codex",
+                    cwd: clip.cwd ?? config.homeDir,
+                    ...(clip.threadId ? { threadId: clip.threadId } : {}),
+                    mimeType: clip.mimeType,
+                    sampleRateHz: clip.sampleRateHz,
+                    durationMs: clip.durationMs,
+                    audioBase64: clip.audioBase64,
+                  })
+                : Effect.fail(new Error("Codex voice transcription is unavailable.")),
+            ),
+            Effect.map((result) => result.text),
+          ),
+        );
 
       const loadServerConfig = Effect.gen(function* () {
         const keybindingsConfig = yield* keybindings.loadConfigState;
@@ -1377,8 +1418,6 @@ export const makeWsRpcLayer = () =>
           rpcEffect(localModels.getSnapshot, "Failed to load local models"),
         [WS_METHODS.localModelsRefresh]: () =>
           rpcEffect(localModels.refresh, "Failed to refresh local models"),
-        [WS_METHODS.localModelsInstallRuntime]: (input) =>
-          rpcEffect(localModels.installRuntime(input), "Failed to install local model runtime"),
         [WS_METHODS.localModelsStartRuntime]: (input) =>
           rpcEffect(localModels.startRuntime(input), "Failed to start local model runtime"),
         [WS_METHODS.localModelsInstallModel]: (input) =>
@@ -1398,6 +1437,8 @@ export const makeWsRpcLayer = () =>
           ),
         [WS_METHODS.localModelsRemoveModel]: (input) =>
           rpcEffect(localModels.removeModel(input), "Failed to remove local model"),
+        [WS_METHODS.localModelsRemoveLegacyRuntime]: () =>
+          rpcEffect(localModels.removeLegacyRuntime, "Failed to remove DJL's old local AI"),
         [WS_METHODS.subscribeLocalModelEvents]: () =>
           // Local models exist only in the desktop app. Every client subscribes, so outside it
           // the stream stays silent: failing it made web clients reconnect in a loop.
@@ -1477,6 +1518,50 @@ export const makeWsRpcLayer = () =>
               ),
             ),
             bufferLiveUiStream(aiDetector.events, { label: "aiDetector.events" }),
+          ),
+        [WS_METHODS.dictationGetStatus]: () =>
+          rpcEffect(
+            dictationContext.pipe(Effect.flatMap(dictation.getStatus)),
+            "Failed to load dictation status",
+          ),
+        [WS_METHODS.dictationTranscribe]: (input) =>
+          rpcEffect(
+            dictationContext.pipe(
+              Effect.flatMap((context) =>
+                dictation.transcribe(input, context, codexDictationTranscriber),
+              ),
+            ),
+            "Voice transcription failed",
+          ),
+        [WS_METHODS.dictationInstall]: (input) =>
+          rpcEffect(
+            dictationContext.pipe(Effect.flatMap((context) => dictation.install(input, context))),
+            "Failed to start the dictation download",
+          ),
+        [WS_METHODS.dictationCancelInstall]: (input) =>
+          rpcEffect(
+            dictationContext.pipe(
+              Effect.flatMap((context) => dictation.cancelInstall(input, context)),
+            ),
+            "Failed to cancel the dictation download",
+          ),
+        [WS_METHODS.dictationRemoveModel]: (input) =>
+          rpcEffect(
+            dictationContext.pipe(
+              Effect.flatMap((context) => dictation.removeModel(input, context)),
+            ),
+            "Failed to remove the Whisper model",
+          ),
+        [WS_METHODS.subscribeDictationEvents]: () =>
+          Stream.merge(
+            Stream.fromEffect(
+              dictationContext.pipe(
+                Effect.flatMap(dictation.getStatus),
+                Effect.map((status) => ({ type: "status.updated" as const, status })),
+                Effect.mapError((cause) => toWsRpcError(cause, "Failed to load dictation status")),
+              ),
+            ),
+            bufferLiveUiStream(dictation.events, { label: "dictation.events" }),
           ),
         [WS_METHODS.workListPreparedDocuments]: (input) =>
           (config.workReleaseStage ?? 5) < 2
@@ -1809,17 +1894,13 @@ export const makeWsRpcLayer = () =>
           rpcEffect(
             Effect.gen(function* () {
               // Same rule as AI thread titles: the chat's own model when its provider can
-              // write text, otherwise the configured writing model.
+              // write text, otherwise the configured writing model; none for Local chat.
               const settings = yield* serverSettings.getSettings;
-              const selection =
-                resolveTextGenerationInputForSelection(
-                  input.threadModelSelection,
-                  input.providerOptions,
-                ) ??
-                resolveTextGenerationInputForSelection(
-                  settings.textGenerationModelSelection,
-                  input.providerOptions,
-                );
+              const selection = resolveChatTextGenerationInput(
+                input.threadModelSelection,
+                settings.textGenerationModelSelection,
+                input.providerOptions,
+              );
               if (!selection) {
                 return { suggestion: "" };
               }
@@ -1958,6 +2039,11 @@ export const makeWsRpcLayer = () =>
           ),
         [WS_METHODS.providerCompactThread]: (input) =>
           rpcEffect(providerService.compactThread(input), "Failed to compact thread"),
+        [WS_METHODS.providerPrewarmSession]: (input) =>
+          rpcEffect(
+            providerService.prewarmSession?.(input) ?? Effect.void,
+            "Failed to prewarm session",
+          ),
         [WS_METHODS.providerListCommands]: (input) =>
           rpcEffect(providerDiscoveryService.listCommands(input), "Failed to list commands"),
         [WS_METHODS.providerListSkills]: (input) =>
@@ -2134,44 +2220,9 @@ export const makeWsRpcLayer = () =>
         [WS_METHODS.harnessListAccounts]: () =>
           rpcEffect(
             serverSettings.getSettings.pipe(
-              Effect.flatMap((settings) =>
-                Effect.promise(() => listHarnessAccounts(settings, config.managedOpenCodeRootDir)),
-              ),
+              Effect.flatMap((settings) => Effect.promise(() => listHarnessAccounts(settings))),
             ),
             "Failed to check harness accounts",
-          ),
-        [WS_METHODS.harnessListLegacyOpenCodeCredentials]: () =>
-          rpcEffect(
-            serverSettings.getSettings.pipe(
-              Effect.flatMap((settings) =>
-                Effect.tryPromise(() =>
-                  listLegacyOpenCodeCredentials({
-                    legacyRootDir: config.managedOpenCodeRootDir,
-                    binaryPath: resolveDjlOpenCodeBinaryPath(
-                      settings.providers.opencode.binaryPath,
-                    ),
-                  }),
-                ),
-              ),
-            ),
-            "Failed to check legacy OpenCode credentials",
-          ),
-        [WS_METHODS.harnessTransferLegacyOpenCodeCredentials]: () =>
-          rpcEffect(
-            serverSettings.getSettings.pipe(
-              Effect.flatMap((settings) =>
-                Effect.tryPromise(() =>
-                  transferLegacyOpenCodeCredentials({
-                    legacyRootDir: config.managedOpenCodeRootDir,
-                    binaryPath: resolveDjlOpenCodeBinaryPath(
-                      settings.providers.opencode.binaryPath,
-                    ),
-                  }),
-                ),
-              ),
-              Effect.tap(() => providerHealth.refresh),
-            ),
-            "Failed to transfer legacy OpenCode credentials",
           ),
         [WS_METHODS.codingPlansList]: () =>
           rpcEffect(codingPlans.list, "Failed to load coding plans"),

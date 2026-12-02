@@ -225,6 +225,10 @@ function AiAccountUsageCard({
   sameLoginName: string | null;
 }) {
   const { t } = useTranslation("settings");
+  const navigate = useNavigate();
+  // Same wording as the main account's card and the Accounts page: no login, no numbers.
+  const signedOut = usage?.snapshot?.status === "needs-auth" && !usage.signedIn;
+  const pill = signedOut ? statusPill("needs-auth", t) : null;
   return (
     <SettingsCard>
       <div className="space-y-3.5 p-4">
@@ -237,10 +241,29 @@ function AiAccountUsageCard({
               {providerUsageDisplayName(account.provider)} · {account.name}
             </span>
           </div>
-          {inUse ? <span className={IN_USE_PILL_CLASS_NAME}>{t("aiAccounts.inUse")}</span> : null}
+          {pill ? (
+            <span className={cn(PILL_CLASS_NAME, pill.className)}>{pill.label}</span>
+          ) : inUse ? (
+            <span className={IN_USE_PILL_CLASS_NAME}>{t("aiAccounts.inUse")}</span>
+          ) : null}
         </div>
         {sameLoginName ? <SameLoginNote provider={account.provider} name={sameLoginName} /> : null}
-        <AccountUsage usage={usage} />
+        {signedOut ? (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              {t("usage.signInToSee", { provider: providerUsageDisplayName(account.provider) })}
+            </p>
+            <Button
+              size="xs"
+              variant="outline"
+              onClick={() => void navigate({ to: "/settings", search: { section: "accounts" } })}
+            >
+              {t("aiAccounts.signIn")}
+            </Button>
+          </div>
+        ) : (
+          <AccountUsage usage={usage} />
+        )}
       </div>
     </SettingsCard>
   );

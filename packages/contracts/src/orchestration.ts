@@ -19,6 +19,7 @@ import {
   MuseModelOptions,
   PiModelOptions,
   DjlCloudModelOptions,
+  LocalChatModelOptions,
   GroupModelOptions,
 } from "./model";
 import { ProviderMentionReference, ProviderSkillReference } from "./providerDiscovery";
@@ -88,6 +89,7 @@ export const ProviderKind = Schema.Literals([
   "pi",
   "muse",
   "djlCloud",
+  "localChat",
   "group",
 ]);
 export type ProviderKind = typeof ProviderKind.Type;
@@ -234,6 +236,15 @@ export const DjlCloudModelSelection = Schema.Struct({
 });
 export type DjlCloudModelSelection = typeof DjlCloudModelSelection.Type;
 
+// Local chat: DJL streams from the user's own Ollama or LM Studio. Models are "ollama/<name>" or
+// "lmstudio/<id>"; there is no built-in list or default.
+export const LocalChatModelSelection = Schema.Struct({
+  provider: Schema.Literal("localChat"),
+  model: TrimmedNonEmptyString,
+  options: Schema.optional(LocalChatModelOptions),
+});
+export type LocalChatModelSelection = typeof LocalChatModelSelection.Type;
+
 // A Multi agents group thread: the model is a placeholder; each member keeps its own model.
 export const GroupModelSelection = Schema.Struct({
   provider: Schema.Literal("group"),
@@ -261,6 +272,7 @@ export const ModelSelection = Schema.Union([
   PiModelSelection,
   MuseModelSelection,
   DjlCloudModelSelection,
+  LocalChatModelSelection,
   GroupModelSelection,
 ]);
 export type ModelSelection = typeof ModelSelection.Type;
@@ -269,6 +281,7 @@ export const NewTaskModelSelection = ModelSelection.check(
   Schema.makeFilter(
     (selection) =>
       selection.provider === "djlCloud" ||
+      selection.provider === "localChat" ||
       selection.provider === "group" ||
       Schema.is(ClaudeCompatibleProviderId)(selection.provider) ||
       Schema.is(HarnessId)(selection.provider) ||
@@ -396,6 +409,7 @@ export const ProviderStartOptions = Schema.Struct({
   opencode: Schema.optional(OpenCodeProviderStartOptions),
   pi: Schema.optional(PiProviderStartOptions),
   djlCloud: Schema.optional(DjlCloudProviderStartOptions),
+  localChat: Schema.optional(Schema.Struct({})),
   group: Schema.optional(Schema.Struct({})),
 });
 export type ProviderStartOptions = typeof ProviderStartOptions.Type;
@@ -405,6 +419,7 @@ export const NewTaskProviderStartOptions = ProviderStartOptions.check(
       Object.keys(options).every(
         (provider) =>
           provider === "djlCloud" ||
+          provider === "localChat" ||
           Schema.is(ClaudeCompatibleProviderId)(provider) ||
           Schema.is(HarnessId)(provider),
       ) ||
@@ -723,13 +738,32 @@ export const OrchestrationMessage = Schema.Struct({
 });
 export type OrchestrationMessage = typeof OrchestrationMessage.Type;
 
+// "new-thread": the legacy handoff that copied the transcript into a new thread.
+// "in-place": the thread itself moved to another provider; it records the latest switch.
+export const ThreadHandoffMode = Schema.Literals(["new-thread", "in-place"]);
+export type ThreadHandoffMode = typeof ThreadHandoffMode.Type;
+
 export const ThreadHandoff = Schema.Struct({
   sourceThreadId: ThreadId,
   sourceProvider: ProviderKind,
   importedAt: IsoDateTime,
   bootstrapStatus: ThreadHandoffBootstrapStatus,
+  mode: ThreadHandoffMode.pipe(Schema.withDecodingDefault(() => "new-thread" as const)),
+  // The model the thread ran on before an in-place switch.
+  sourceModelSelection: Schema.optional(ModelSelection),
+  // Keys the switch's context archive so every switch gets its own snapshot.
+  switchId: Schema.optional(TrimmedNonEmptyString),
 });
 export type ThreadHandoff = typeof ThreadHandoff.Type;
+
+/** Timeline divider recorded where a thread moved to another provider. */
+export const PROVIDER_HANDOFF_ACTIVITY_KIND = "provider.handoff";
+export const ProviderHandoffActivityPayload = Schema.Struct({
+  from: ModelSelection,
+  to: ModelSelection,
+  messageId: MessageId,
+});
+export type ProviderHandoffActivityPayload = typeof ProviderHandoffActivityPayload.Type;
 
 export const OrchestrationProposedPlanId = TrimmedNonEmptyString;
 export type OrchestrationProposedPlanId = typeof OrchestrationProposedPlanId.Type;

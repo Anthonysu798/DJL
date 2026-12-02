@@ -5,6 +5,10 @@
 
 import type { DesktopUpdateActionResult, DesktopUpdateState } from "@djl/contracts";
 import { translateRendererCopy } from "../i18n";
+import { formatReleaseVersion } from "../lib/releaseVersion";
+
+const formatOptionalVersion = (version: string | null): string | null =>
+  version === null ? null : formatReleaseVersion(version);
 
 const updateCopy = (key: string, defaultValue: string) =>
   translateRendererCopy(`shell:sidebar.updateButton.${key}`, defaultValue);
@@ -206,19 +210,19 @@ export function getDesktopUpdateButtonTooltip(
     return "Checking for updates...";
   }
   if (state.status === "up-to-date") {
-    return `You're up to date on ${state.currentVersion}. Click to check again.`;
+    return `You're up to date on ${formatReleaseVersion(state.currentVersion)}. Click to check again.`;
   }
   if (state.errorContext === "install" && !state.downloadedVersion && state.availableVersion) {
-    return `DJL restarted, but update ${state.availableVersion} was not installed. Click to try again.`;
+    return `DJL restarted, but update ${formatOptionalVersion(state.availableVersion)} was not installed. Click to try again.`;
   }
   if (state.errorContext === "download" && state.availableVersion) {
-    return `Could not prepare update ${state.availableVersion}. Click to retry.`;
+    return `Could not prepare update ${formatOptionalVersion(state.availableVersion)}. Click to retry.`;
   }
   if (state.errorContext === "install" && (state.downloadedVersion || state.availableVersion)) {
-    return `Could not install update ${state.downloadedVersion ?? state.availableVersion}. Click to retry.`;
+    return `Could not install update ${formatOptionalVersion(state.downloadedVersion ?? state.availableVersion)}. Click to retry.`;
   }
   if (state.status === "available") {
-    return `Preparing update ${state.availableVersion ?? ""}`.trim();
+    return `Preparing update ${formatOptionalVersion(state.availableVersion) ?? ""}`.trim();
   }
   if (state.status === "downloading") {
     const progress =
@@ -226,7 +230,7 @@ export function getDesktopUpdateButtonTooltip(
     return `Preparing update${progress}`;
   }
   if (state.status === "downloaded") {
-    return `Update ${state.downloadedVersion ?? state.availableVersion ?? "ready"} is ready. Click to restart and install.`;
+    return `Update ${formatOptionalVersion(state.downloadedVersion ?? state.availableVersion) ?? "ready"} is ready. Click to restart and install.`;
   }
   if (state.status === "error") {
     if (state.errorContext === "check") {
@@ -235,10 +239,10 @@ export function getDesktopUpdateButtonTooltip(
         : "Update check failed. Click to try again.";
     }
     if (state.errorContext === "download" && state.availableVersion) {
-      return `Could not prepare update ${state.availableVersion}. Click to retry.`;
+      return `Could not prepare update ${formatOptionalVersion(state.availableVersion)}. Click to retry.`;
     }
     if (state.errorContext === "install" && state.downloadedVersion) {
-      return `Could not install update ${state.downloadedVersion}. Click to retry.`;
+      return `Could not install update ${formatOptionalVersion(state.downloadedVersion)}. Click to retry.`;
     }
     return state.message
       ? `${state.message}. Click to check again.`
@@ -267,7 +271,7 @@ export function getDesktopUpdateAlreadyCurrentNotice(
   if (result.completed || result.state.status !== "up-to-date") {
     return null;
   }
-  return `You're already on the latest version (${result.state.currentVersion}).`;
+  return `You're already on the latest version (${formatReleaseVersion(result.state.currentVersion)}).`;
 }
 
 export function shouldHighlightDesktopUpdateError(state: DesktopUpdateState | null): boolean {

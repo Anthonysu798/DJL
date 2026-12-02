@@ -6,11 +6,7 @@ import { describe, expect, it } from "vitest";
 const OPENCODE_PROVIDER_COPY = new Set([
   "settings.subscriptions.importFromOpenCode",
   "settings.subscriptions.errors.no_opencode_key",
-  "settings.tools.bundledNote",
-  "settings.tools.incompatible",
   "settings.accounts.openCodeSharedLogin",
-  "settings.accounts.openCodeTransfer",
-  "settings.accounts.openCodeTransferComplete",
   "settings.accounts.codingPlansDescription",
   "workspace.agents.emptyDescription",
 ]);

@@ -1,4 +1,3 @@
-import { inspectInstalledOpenCodeProtocol } from "../provider/openCodeInstalledProtocol";
 import { grokSubscriptionEnvironment, probeGrokSubscriptionAccount } from "./native/grok";
 import { resolveGrokBinaryPath } from "./grokExecutable";
 import { resolveKimiBinaryPath } from "./kimiExecutable";
@@ -51,7 +50,6 @@ const HARNESS_IDS = [...NATIVE_HARNESS_IDS, "opencode"] as const;
 export function buildHarnessInvocation(
   harness: HarnessId,
   settings: ServerSettings,
-  _managedRootDir: string,
   baseEnv: NodeJS.ProcessEnv = process.env,
 ) {
   const env = { ...baseEnv };
@@ -244,13 +242,12 @@ export function probe(
 export async function probeHarnessAccount(
   harness: HarnessId,
   settings: ServerSettings,
-  managedRootDir: string,
   runProbe: AccountProbe = probe,
   readLogin: typeof readClaudeLogin = readClaudeLogin,
 ): Promise<HarnessAccount> {
   if (!settings.providers[harness].enabled)
     return { id: harness, installed: false, enabled: false, status: "disabled" };
-  const invocation = buildHarnessInvocation(harness, settings, managedRootDir);
+  const invocation = buildHarnessInvocation(harness, settings);
   const version = await runProbe(
     invocation.binary,
     [...invocation.prefixArgs, "--version"],
@@ -339,20 +336,6 @@ export async function probeHarnessAccount(
       status: await probeGrokSubscriptionAccount(invocation.binary, process.cwd()),
       version: version.stdout.trim().slice(0, 100),
     };
-  if (harness === "opencode") {
-    const compatibility = await inspectInstalledOpenCodeProtocol(
-      invocation.binary,
-      version.stdout.trim(),
-    );
-    if (!compatibility.compatible)
-      return {
-        id: harness,
-        installed: true,
-        enabled: true,
-        status: "incompatible",
-        version: version.stdout.trim().slice(0, 100),
-      };
-  }
   if (harness === "claudeAgent") {
     // Read the stored Claude.ai login: `claude auth status` could rotate its refresh token.
     const login = await readLogin({ configDir: invocation.env.CLAUDE_CONFIG_DIR });
@@ -379,21 +362,18 @@ export async function probeHarnessAccount(
   };
 }
 
-export async function listHarnessAccounts(settings: ServerSettings, managedRootDir: string) {
+export async function listHarnessAccounts(settings: ServerSettings) {
   return {
-    accounts: await Promise.all(
-      HARNESS_IDS.map((id) => probeHarnessAccount(id, settings, managedRootDir)),
-    ),
+    accounts: await Promise.all(HARNESS_IDS.map((id) => probeHarnessAccount(id, settings))),
   };
 }
 
 export async function probeNativeHarnessStatuses(
   settings: ServerSettings,
-  managedRootDir: string,
   runProbe: AccountProbe = probe,
 ): Promise<ServerProviderStatus[]> {
   const accounts = await Promise.all(
-    NATIVE_HARNESS_IDS.map((id) => probeHarnessAccount(id, settings, managedRootDir, runProbe)),
+    NATIVE_HARNESS_IDS.map((id) => probeHarnessAccount(id, settings, runProbe)),
   );
   return accounts.map((account) => ({
     provider: account.id,

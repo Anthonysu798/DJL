@@ -22,6 +22,8 @@ describe("group contracts", () => {
     expect(GROUP_ROLE_PRESETS).toEqual(["planner", "builder", "reviewer", "researcher", "writer"]);
     expect(() => Schema.decodeUnknownSync(GroupMemberProvider)("opencode")).toThrow();
     expect(() => Schema.decodeUnknownSync(GroupMemberProvider)("djlCloud")).toThrow();
+    // Local chat has no tools, so it cannot be a group member or a mission agent.
+    expect(() => Schema.decodeUnknownSync(GroupMemberProvider)("localChat")).toThrow();
     expect(Schema.decodeUnknownSync(GroupMemberProvider)("gemini")).toBe("gemini");
   });
   it("accepts the group model selection and project kind", () => {

@@ -2,10 +2,15 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import type { ServerProviderStatus } from "@djl/contracts";
 import { DEFAULT_SERVER_SETTINGS, ServerProviderUpdateError } from "@djl/contracts";
 import { describe, it, assert } from "@effect/vitest";
-import { Effect, FileSystem, Layer, Path, Sink, Stream } from "effect";
+import { Effect, FileSystem, Layer, Option, Path, Schedule, Sink, Stream } from "effect";
 import * as PlatformError from "effect/PlatformError";
 import { ChildProcessSpawner } from "effect/unstable/process";
-import { vi } from "vitest";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, vi } from "vitest";
 
 // These tests drive the CLI probes; the stored login on this machine must not decide them.
 vi.mock("../../harnesses/claudeLogin", () => ({
@@ -20,6 +25,7 @@ vi.mock("../../harnesses/claudeLogin", () => ({
 
 import { DJL_CODEX_HOME_OVERLAY_DIR } from "../../codexHomePaths";
 import { ServerConfig } from "../../config";
+import { ServerRuntimeStartup, ServerRuntimeStartupLive } from "../../serverRuntimeStartup";
 import { ServerSettingsService } from "../../serverSettings";
 import { ProviderHealth } from "../Services/ProviderHealth";
 import {
@@ -32,6 +38,7 @@ import {
   checkCodexProviderStatus,
   checkCursorProviderStatus,
   checkGrokProviderStatus,
+  checkLocalChatProviderStatus,
   checkPiProviderStatus,
   hasCustomModelProvider,
   makeDisabledProviderStatus,
@@ -166,6 +173,7 @@ const allProvidersDisabledSettings = {
     doubao: { enabled: false },
     deepseek: { enabled: false },
     djlCloud: { enabled: false, region: "auto" },
+    localChat: { enabled: false },
   },
 } as const;
 
@@ -190,6 +198,7 @@ const allProvidersDisabledServerSettings = {
     doubao: { ...DEFAULT_SERVER_SETTINGS.providers.doubao, enabled: false },
     deepseek: { ...DEFAULT_SERVER_SETTINGS.providers.deepseek, enabled: false },
     djlCloud: { ...DEFAULT_SERVER_SETTINGS.providers.djlCloud, enabled: false },
+    localChat: { ...DEFAULT_SERVER_SETTINGS.providers.localChat, enabled: false },
   },
 } satisfies typeof DEFAULT_SERVER_SETTINGS;
 
@@ -302,6 +311,7 @@ it.layer(NodeServices.layer)("ProviderHealth", (it) => {
           "pi",
           "muse",
           "djlCloud",
+          "localChat",
         ]),
       );
       assert.strictEqual(opencode?.available, false);
@@ -457,6 +467,7 @@ it.layer(NodeServices.layer)("ProviderHealth", (it) => {
             "pi",
             "muse",
             "djlCloud",
+            "localChat",
           ]),
         );
         for (const status of statuses) {
@@ -2252,4 +2263,134 @@ describe("fresh installed OpenCode readiness", () => {
       }).pipe(Effect.provide(layer)),
     );
   });
+});
+
+describe("Local chat readiness", () => {
+  const servers: Server[] = [];
+  afterEach(async () => {
+    await Promise.all(
+      servers
+        .splice(0)
+        .map((server) => new Promise<void>((resolve) => server.close(() => resolve()))),
+    );
+  });
+  const answering = async (path: string) => {
+    const server = createServer((req, res) => {
+      res.writeHead(req.url === path ? 200 : 404, { "content-type": "application/json" });
+      res.end(req.url === path ? '{"version":"0.12.0","data":[]}' : "{}");
+    });
+    servers.push(server);
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  };
+  const silent = async () => {
+    const server = createServer();
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    return url;
+  };
+
+  it("is ready when Ollama answers", async () => {
+    const status = await Effect.runPromise(
+      checkLocalChatProviderStatus({
+        ollamaBaseUrl: await answering("/api/version"),
+        lmStudioBaseUrl: await silent(),
+      }),
+    );
+    assert.strictEqual(status.provider, "localChat");
+    assert.strictEqual(status.status, "ready");
+    assert.strictEqual(status.available, true);
+  });
+
+  it("is ready when only LM Studio answers", async () => {
+    const status = await Effect.runPromise(
+      checkLocalChatProviderStatus({
+        ollamaBaseUrl: await silent(),
+        lmStudioBaseUrl: await answering("/v1/models"),
+      }),
+    );
+    assert.strictEqual(status.status, "ready");
+    assert.strictEqual(status.available, true);
+  });
+
+  it("asks to install Ollama when nothing answers", async () => {
+    const status = await Effect.runPromise(
+      checkLocalChatProviderStatus({
+        ollamaBaseUrl: await silent(),
+        lmStudioBaseUrl: await silent(),
+      }),
+    );
+    assert.strictEqual(status.status, "warning");
+    assert.strictEqual(status.available, false);
+    assert.include(status.message ?? "", "ollama.com");
+  });
+
+  it("does not count DJL's old Ollama as the user's", async () => {
+    const stateDir = await mkdtemp(join(tmpdir(), "djl-local-chat-health-"));
+    try {
+      const runtimes = join(stateDir, "local-models", "runtimes");
+      await mkdir(runtimes, { recursive: true });
+      const ollamaBaseUrl = await answering("/api/version");
+      const port = new URL(ollamaBaseUrl).port;
+      const legacyExecutable = join(runtimes, "ollama", "current", "ollama");
+      const status = await Effect.runPromise(
+        checkLocalChatProviderStatus({
+          ollamaBaseUrl,
+          lmStudioBaseUrl: await silent(),
+          stateDir,
+          legacySystem: {
+            platform: "darwin",
+            runCommand: async (command, args) =>
+              command === "lsof"
+                ? args.includes(`-iTCP:${port}`)
+                  ? "4242\n"
+                  : ""
+                : `4242 ${legacyExecutable}\n`,
+          },
+        }),
+      );
+      assert.strictEqual(status.status, "warning");
+      assert.strictEqual(status.available, false);
+    } finally {
+      await rm(stateDir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("ProviderHealth startup refresh", () => {
+  it.live("probes provider CLIs only once the server is ready for commands", () =>
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const baseDir = yield* fileSystem.makeTempDirectoryScoped({
+        prefix: "provider-health-after-ready-",
+      });
+      let spawnCount = 0;
+      const layer = ProviderHealthLive.pipe(
+        Layer.provideMerge(ServerRuntimeStartupLive),
+        Layer.provideMerge(ServerSettingsService.layerTest(DEFAULT_SERVER_SETTINGS)),
+        Layer.provideMerge(ServerConfig.layerTest(process.cwd(), baseDir)),
+        Layer.provideMerge(
+          mockSpawnerLayer(() => {
+            spawnCount += 1;
+            return { stdout: "", stderr: "", code: 0 };
+          }),
+        ),
+      );
+
+      yield* Effect.gen(function* () {
+        yield* ProviderHealth;
+        const startup = yield* ServerRuntimeStartup;
+        yield* Effect.sleep("300 millis");
+        assert.strictEqual(spawnCount, 0);
+
+        yield* startup.markCommandReady;
+        const probed = yield* Effect.sync(() => spawnCount).pipe(
+          Effect.repeat({ until: (count) => count > 0, schedule: Schedule.spaced("10 millis") }),
+          Effect.timeoutOption("5 seconds"),
+        );
+        assert.isTrue(Option.isSome(probed));
+      }).pipe(Effect.provide(layer));
+    }).pipe(Effect.provide(NodeServices.layer)),
+  );
 });

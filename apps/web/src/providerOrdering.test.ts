@@ -32,6 +32,7 @@ describe("providerOrdering", () => {
       "muse",
       "doubao",
       "deepseek",
+      "localChat",
     ]);
   });
 
@@ -60,6 +61,7 @@ describe("providerOrdering", () => {
       "muse",
       "doubao",
       "deepseek",
+      "localChat",
     ]);
     expect(normalizeHiddenProviders(["bogus", "droid", "droid"])).toEqual([]);
   });

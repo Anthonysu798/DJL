@@ -20,34 +20,34 @@ notice comes with it.
 
 ## What the two reference apps do (summary of the research)
 
-| Topic | OpenMausBot | Orca |
-| --- | --- | --- |
-| Where a bot lives | Record in `bots.json`; `SOUL.md` mirror; workspace folder per bot | Record in profile state; home folder `~/.orca/bots/<folder>/` with `SOUL.md`, `MEMORY.md`, `skills/`, generated `AGENTS.md`/`CLAUDE.md` |
-| Soul reaches the agent | Appended system prompt (Claude `--append-system-prompt-file`, Codex developer instructions) | Appended system prompt (`buildBotPreamble`), plus thin `AGENTS.md`/`CLAUDE.md` in the home |
-| Who edits the soul | Owner; the bot can only *propose* a change (card + undo) | Owner, or the bot when the owner asks |
-| Memory | `MEMORY.md` in the workspace, first 200 lines in every prompt, nightly upkeep | `MEMORY.md` + `memory/<topic>.md`, dated lines, nightly tidy-up |
-| Model and thinking | Per bot `modelSelection {model, effort}`; a thread may follow the bot or override | Per bot `launch {model, options}`; a new model applies to new chats |
-| Skills | Per-bot `skills/` folder, listed in the prompt with exact `SKILL.md` paths, symlinked into `.claude/skills` and `.agents/skills` | Per-bot `skills/`, linked into agent folders; linked projects |
-| Computer | Auto / Cloud / Local VM / This computer / Browser / Off | Per-bot "Computer" choice |
-| Templates | 18 bundled "ready bots" (name, title, soul, look, try-asking examples, suggested apps) | 24 bundled templates; every templated bot starts read-only |
-| Sharing | Markdown + YAML frontmatter folder; memory, chats, keys, models, approval level never included; publish refused on a secret | Archive with `bot.json` + `SOUL.md` + avatar + skills; memory facts, chats, secrets excluded; recipient review screens |
-| UI | Telegram-style sidebar of bots, chat, bot panel; plain words; "try asking" chips; no new confirmation dialogs | Bot rows with status line, hover card, persona greeting in an empty chat, "Your AI teammate" empty state |
+| Topic                  | OpenMausBot                                                                                                                      | Orca                                                                                                                                    |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Where a bot lives      | Record in `bots.json`; `SOUL.md` mirror; workspace folder per bot                                                                | Record in profile state; home folder `~/.orca/bots/<folder>/` with `SOUL.md`, `MEMORY.md`, `skills/`, generated `AGENTS.md`/`CLAUDE.md` |
+| Soul reaches the agent | Appended system prompt (Claude `--append-system-prompt-file`, Codex developer instructions)                                      | Appended system prompt (`buildBotPreamble`), plus thin `AGENTS.md`/`CLAUDE.md` in the home                                              |
+| Who edits the soul     | Owner; the bot can only _propose_ a change (card + undo)                                                                         | Owner, or the bot when the owner asks                                                                                                   |
+| Memory                 | `MEMORY.md` in the workspace, first 200 lines in every prompt, nightly upkeep                                                    | `MEMORY.md` + `memory/<topic>.md`, dated lines, nightly tidy-up                                                                         |
+| Model and thinking     | Per bot `modelSelection {model, effort}`; a thread may follow the bot or override                                                | Per bot `launch {model, options}`; a new model applies to new chats                                                                     |
+| Skills                 | Per-bot `skills/` folder, listed in the prompt with exact `SKILL.md` paths, symlinked into `.claude/skills` and `.agents/skills` | Per-bot `skills/`, linked into agent folders; linked projects                                                                           |
+| Computer               | Auto / Cloud / Local VM / This computer / Browser / Off                                                                          | Per-bot "Computer" choice                                                                                                               |
+| Templates              | 18 bundled "ready bots" (name, title, soul, look, try-asking examples, suggested apps)                                           | 24 bundled templates; every templated bot starts read-only                                                                              |
+| Sharing                | Markdown + YAML frontmatter folder; memory, chats, keys, models, approval level never included; publish refused on a secret      | Archive with `bot.json` + `SOUL.md` + avatar + skills; memory facts, chats, secrets excluded; recipient review screens                  |
+| UI                     | Telegram-style sidebar of bots, chat, bot panel; plain words; "try asking" chips; no new confirmation dialogs                    | Bot rows with status line, hover card, persona greeting in an empty chat, "Your AI teammate" empty state                                |
 
 ## What DJL already has, and what Phase 1 adds
 
-| Capability | DJL today | Phase 1 | Later phase |
-| --- | --- | --- | --- |
-| Agents on Claude, Codex and 17 other harnesses | Yes (native drivers, model + effort per thread) | Bots run on these, nothing new | |
-| Group chats with several agents | Yes (Groups, migrations 063–066) | | Bots join groups as members (`botId` on a member) |
-| Skills catalog, skills store, starter skills | Yes | A bot keeps a list of skills it always knows | Bot-owned skills folder |
-| Computer use | Yes, per thread toggle | A bot's default for its chats | Cloud or VM computers |
-| Automations (schedules) | Yes | | A bot as the runner of an automation |
-| Plugins (MCP apps) | Yes, global | | Per-bot plugin allowlist |
-| Voice dictation | Yes | | Bot voices that read replies aloud |
-| Phone app | Yes (Flutter) | Bot chats show up as chats | Bots list on the phone |
-| Saved agent with name, picture, soul, memory | No | **Yes** | Memory upkeep, undo history |
-| Templates for agents | Groups only | **9 bot templates** | Online gallery |
-| Share and import an agent | Plugin manifests only | **`.djlbot.md` file, link, paste** | Publish to an online gallery |
+| Capability                                     | DJL today                                       | Phase 1                                      | Later phase                                       |
+| ---------------------------------------------- | ----------------------------------------------- | -------------------------------------------- | ------------------------------------------------- |
+| Agents on Claude, Codex and 17 other harnesses | Yes (native drivers, model + effort per thread) | Bots run on these, nothing new               |                                                   |
+| Group chats with several agents                | Yes (Groups, migrations 063–066)                |                                              | Bots join groups as members (`botId` on a member) |
+| Skills catalog, skills store, starter skills   | Yes                                             | A bot keeps a list of skills it always knows | Bot-owned skills folder                           |
+| Computer use                                   | Yes, per thread toggle                          | A bot's default for its chats                | Cloud or VM computers                             |
+| Automations (schedules)                        | Yes                                             |                                              | A bot as the runner of an automation              |
+| Plugins (MCP apps)                             | Yes, global                                     |                                              | Per-bot plugin allowlist                          |
+| Voice dictation                                | Yes                                             |                                              | Bot voices that read replies aloud                |
+| Phone app                                      | Yes (Flutter)                                   | Bot chats show up as chats                   | Bots list on the phone                            |
+| Saved agent with name, picture, soul, memory   | No                                              | **Yes**                                      | Memory upkeep, undo history                       |
+| Templates for agents                           | Groups only                                     | **9 bot templates**                          | Online gallery                                    |
+| Share and import an agent                      | Plugin manifests only                           | **`.djlbot.md` file, link, paste**           | Publish to an online gallery                      |
 
 Each "Later phase" row gets its own plan after Phase 1 ships.
 
@@ -118,21 +118,21 @@ Each "Later phase" row gets its own plan after Phase 1 ships.
 
 `packages/contracts/src/bots.ts`:
 
-| Field | Type | Limit |
-| --- | --- | --- |
-| `id` | `BotId` (branded string) | |
-| `projectId` | `ProjectId` | |
-| `homePath` | string | |
-| `name` | trimmed non-empty string | 64 chars |
-| `description` | string | 200 chars |
-| `avatar` | `{ emoji, color: "#RRGGBB", image: data URL or null }` | emoji ≤ 16 chars, image ≤ 120,000 chars |
-| `modelSelection` | `NewTaskModelSelection` | |
-| `computerUse` | boolean | |
-| `skills` | `ProviderSkillReference[]` | 32 |
-| `starters` | string[] ("Try asking") | 3, each ≤ 200 chars |
-| `presetId` | string or null | |
-| `importedFrom` | string or null (file name or URL) | |
-| `createdAt`, `updatedAt` | ISO date-time | |
+| Field                    | Type                                                   | Limit                                   |
+| ------------------------ | ------------------------------------------------------ | --------------------------------------- |
+| `id`                     | `BotId` (branded string)                               |                                         |
+| `projectId`              | `ProjectId`                                            |                                         |
+| `homePath`               | string                                                 |                                         |
+| `name`                   | trimmed non-empty string                               | 64 chars                                |
+| `description`            | string                                                 | 200 chars                               |
+| `avatar`                 | `{ emoji, color: "#RRGGBB", image: data URL or null }` | emoji ≤ 16 chars, image ≤ 120,000 chars |
+| `modelSelection`         | `NewTaskModelSelection`                                |                                         |
+| `computerUse`            | boolean                                                |                                         |
+| `skills`                 | `ProviderSkillReference[]`                             | 32                                      |
+| `starters`               | string[] ("Try asking")                                | 3, each ≤ 200 chars                     |
+| `presetId`               | string or null                                         |                                         |
+| `importedFrom`           | string or null (file name or URL)                      |                                         |
+| `createdAt`, `updatedAt` | ISO date-time                                          |                                         |
 
 The soul (≤ 20,000 chars) and the memory (≤ 50,000 chars) live in files, not in the row.
 
@@ -199,6 +199,7 @@ starters:
 ```
 
 Parsing rules:
+
 - **Not a bot file:** missing frontmatter, or a missing `djl-bot` key.
 - **Newer version:** `djl-bot` greater than 1.
 - **Invalid:**
@@ -214,6 +215,7 @@ Parsing rules:
 - Unknown top-level keys are ignored and listed back to the person.
 
 Secret patterns refuse sharing, each reported with its line number:
+
 - `sk-…` (20+ characters)
 - `gh[pousr]_…` (30+)
 - `AKIA` followed by 16 characters
@@ -225,17 +227,17 @@ Secret patterns refuse sharing, each reported with its line number:
 
 Every template starts on the person's default AI, with computer use off except "Computer helper".
 
-| id | Emoji | Color | Name | One-liner | Skills (bundled ids) |
-| --- | --- | --- | --- | --- | --- |
-| assistant | 🤖 | #6366F1 | Assistant | Everyday help with plans, emails and questions. | djl-planning, djl-email |
-| researcher | 🔭 | #2563EB | Researcher | Finds and checks facts, with sources. | djl-research |
-| writer | ✍️ | #D97706 | Writer | Drafts and polishes posts, articles and documents. | copy-editing, docx |
-| developer | 💻 | #059669 | Developer | Builds and fixes code, and explains what it changed. | code-review-and-quality, systematic-debugging, frontend-design |
-| analyst | 📊 | #0891B2 | Data analyst | Turns spreadsheets into answers and dashboards. | xlsx, build-dashboard |
-| presenter | 🎞️ | #DB2777 | Presenter | Makes slide decks from your notes. | pptx |
-| social | 📣 | #E11D48 | Social media | Plans and drafts posts for your accounts. | copy-editing |
-| computer | 🖱️ | #7C3AED | Computer helper | Does tasks in apps and websites on this computer. | none (computer use on) |
-| translator | 🌐 | #0D9488 | Translator | Translates between Chinese, English and more, naturally. | copy-editing |
+| id         | Emoji | Color   | Name            | One-liner                                                | Skills (bundled ids)                                           |
+| ---------- | ----- | ------- | --------------- | -------------------------------------------------------- | -------------------------------------------------------------- |
+| assistant  | 🤖    | #6366F1 | Assistant       | Everyday help with plans, emails and questions.          | djl-planning, djl-email                                        |
+| researcher | 🔭    | #2563EB | Researcher      | Finds and checks facts, with sources.                    | djl-research                                                   |
+| writer     | ✍️    | #D97706 | Writer          | Drafts and polishes posts, articles and documents.       | copy-editing, docx                                             |
+| developer  | 💻    | #059669 | Developer       | Builds and fixes code, and explains what it changed.     | code-review-and-quality, systematic-debugging, frontend-design |
+| analyst    | 📊    | #0891B2 | Data analyst    | Turns spreadsheets into answers and dashboards.          | xlsx, build-dashboard                                          |
+| presenter  | 🎞️    | #DB2777 | Presenter       | Makes slide decks from your notes.                       | pptx                                                           |
+| social     | 📣    | #E11D48 | Social media    | Plans and drafts posts for your accounts.                | copy-editing                                                   |
+| computer   | 🖱️    | #7C3AED | Computer helper | Does tasks in apps and websites on this computer.        | none (computer use on)                                         |
+| translator | 🌐    | #0D9488 | Translator      | Translates between Chinese, English and more, naturally. | copy-editing                                                   |
 
 The "Try asking" questions (3 per template) and the English souls are fixed in the plan's Task 7.
 
@@ -257,6 +259,7 @@ The "Try asking" questions (3 per template) and the English souls are fixed in t
 ## Out of scope for Phase 1
 
 These are listed so nobody builds them by accident:
+
 - bots in groups;
 - bots running automations;
 - a bot-owned skills folder;

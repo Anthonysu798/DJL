@@ -18,6 +18,7 @@ import {
   type AutomationRunStatus,
   type AutomationStreamEvent,
   type AutomationUpdateInput,
+  type ModelSelection,
   type OrchestrationProjectShell,
   type OrchestrationThreadShell,
   type ThreadEnvironmentMode,
@@ -26,7 +27,10 @@ import { Cause, Effect, Layer, Option, PubSub, Queue, Stream } from "effect";
 
 import { GitCore } from "../../git/Services/GitCore.ts";
 import { TextGeneration } from "../../git/Services/TextGeneration.ts";
-import { resolveTextGenerationInputForSelection } from "../../git/textGenerationSelection.ts";
+import {
+  isLocalModelSelection,
+  resolveTextGenerationInputForSelection,
+} from "../../git/textGenerationSelection.ts";
 import { OrchestrationEngineService } from "../../orchestration/Services/OrchestrationEngine.ts";
 import { ProjectionSnapshotQuery } from "../../orchestration/Services/ProjectionSnapshotQuery.ts";
 import { AutomationRepository } from "../../persistence/Services/AutomationRepository.ts";
@@ -96,6 +100,8 @@ const AUTOMATION_COMPLETION_EVALUATION_QUEUE_CAPACITY = 100;
 // workers, a hung provider call would otherwise pin a worker indefinitely and
 // starve stop checks for every other heartbeat automation.
 const AUTOMATION_COMPLETION_EVALUATION_TIMEOUT_MS = 30_000;
+const LOCAL_CHAT_STOP_CHECK_REASON =
+  "Stop conditions need a writing model and are not evaluated for Local chats.";
 
 interface AutomationCompletionEvaluationJob {
   readonly definition: AutomationDefinition;
@@ -1265,8 +1271,18 @@ export const AutomationServiceLive = Layer.effect(
         return updated;
       });
 
-    const resolveAutomationCompletionTextGenerationInput = (definition: AutomationDefinition) =>
+    /** The stop-check model, or null for a Local chat: its text never goes to another model. */
+    const resolveAutomationCompletionTextGenerationInput = (
+      definition: AutomationDefinition,
+      threadModelSelection: ModelSelection,
+    ) =>
       Effect.gen(function* () {
+        if (
+          isLocalModelSelection(definition.modelSelection) ||
+          isLocalModelSelection(threadModelSelection)
+        ) {
+          return null;
+        }
         const directInput = resolveTextGenerationInputForSelection(
           definition.modelSelection,
           definition.providerOptions,
@@ -1357,8 +1373,20 @@ export const AutomationServiceLive = Layer.effect(
           run,
           thread,
         });
-        const textGenerationInput =
-          yield* resolveAutomationCompletionTextGenerationInput(definition);
+        const textGenerationInput = yield* resolveAutomationCompletionTextGenerationInput(
+          definition,
+          thread.modelSelection,
+        );
+        if (textGenerationInput === null) {
+          yield* recordCompletionEvaluation({
+            run,
+            evaluation: failedAutomationCompletionEvaluation(LOCAL_CHAT_STOP_CHECK_REASON),
+            matched: false,
+            summary: LOCAL_CHAT_STOP_CHECK_REASON,
+            severity: "warning",
+          });
+          return false;
+        }
         const evaluationOption = yield* textGeneration
           .evaluateAutomationCompletion({
             cwd: project.workspaceRoot,

@@ -13,6 +13,7 @@ import { cn } from "~/lib/utils";
 import { DjlLogo } from "~/components/DjlLogo";
 
 import { type WhatsNewEntry } from "./logic";
+import { formatReleaseVersion } from "~/lib/releaseVersion";
 
 export interface WhatsNewPopoutCardProps {
   readonly entry: WhatsNewEntry;
@@ -69,7 +70,7 @@ export function WhatsNewPopoutCard({
       <div
         role="button"
         tabIndex={0}
-        aria-label={t("popout.openAriaLabel", { version: currentVersion })}
+        aria-label={t("popout.openAriaLabel", { version: formatReleaseVersion(currentVersion) })}
         onClick={onOpen}
         onKeyDown={onKeyDown}
         className={cn(
@@ -118,10 +119,10 @@ export function WhatsNewPopoutCard({
 
         <div className="flex flex-col gap-0.5 px-3 pb-3 pt-2">
           <p className="text-[11px] font-medium text-primary">
-            {t("popout.newVersion", { version: currentVersion })}
+            {t("popout.newVersion", { version: formatReleaseVersion(currentVersion) })}
           </p>
           <p className="truncate text-sm font-semibold text-foreground">
-            {primaryNote ?? t("popout.heroAlt", { version: currentVersion })}
+            {primaryNote ?? t("popout.heroAlt", { version: formatReleaseVersion(currentVersion) })}
           </p>
           <p className="text-xs text-muted-foreground">
             {t("popout.findOutMore")} <span aria-hidden="true">→</span>

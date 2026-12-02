@@ -43,7 +43,6 @@ import {
   HarnessProfileAccountInput,
   HarnessProfileAccount,
   HarnessAccountsResult,
-  HarnessLegacyOpenCodeCredentialsResult,
   HarnessLoginInput,
   HarnessLoginResult,
   HarnessEndLoginInput,
@@ -267,7 +266,7 @@ import {
   ProjectMemoryRenameInput,
   ProjectMemorySaveInput,
 } from "./orchestration";
-import { ProviderCompactThreadInput } from "./provider";
+import { ProviderCompactThreadInput, ProviderSessionStartInput } from "./provider";
 import {
   ProviderGetComposerCapabilitiesInput,
   ProviderComposerCapabilities,
@@ -373,6 +372,14 @@ import {
   LocalModelSetupJobInput,
   LocalModelsSnapshot,
 } from "./localModels";
+import {
+  DictationEvent,
+  DictationInstallInput,
+  DictationRemoveModelInput,
+  DictationStatus,
+  DictationTranscribeInput,
+  DictationTranscribeResult,
+} from "./dictation";
 import {
   PluginAppInput,
   PluginAppTokenInput,
@@ -702,12 +709,6 @@ export const WsLocalModelsRefreshRpc = Rpc.make(WS_METHODS.localModelsRefresh, {
   error: WsRpcError,
 });
 
-export const WsLocalModelsInstallRuntimeRpc = Rpc.make(WS_METHODS.localModelsInstallRuntime, {
-  payload: LocalModelRuntimeInput,
-  success: LocalModelsSnapshot,
-  error: WsRpcError,
-});
-
 export const WsLocalModelsStartRuntimeRpc = Rpc.make(WS_METHODS.localModelsStartRuntime, {
   payload: LocalModelRuntimeInput,
   success: LocalModelsSnapshot,
@@ -749,6 +750,15 @@ export const WsLocalModelsRemoveModelRpc = Rpc.make(WS_METHODS.localModelsRemove
   success: LocalModelsSnapshot,
   error: WsRpcError,
 });
+
+export const WsLocalModelsRemoveLegacyRuntimeRpc = Rpc.make(
+  WS_METHODS.localModelsRemoveLegacyRuntime,
+  {
+    payload: Schema.Struct({}),
+    success: LocalModelsSnapshot,
+    error: WsRpcError,
+  },
+);
 
 export const WsLocalModelsRerunCapabilityCheckRpc = Rpc.make(
   WS_METHODS.localModelsRerunCapabilityCheck,
@@ -896,6 +906,43 @@ export const WsAiDetectorClearCacheRpc = Rpc.make(WS_METHODS.aiDetectorClearCach
   payload: Schema.Struct({}),
   success: AiDetectorState,
   error: WsRpcError,
+});
+
+export const WsDictationGetStatusRpc = Rpc.make(WS_METHODS.dictationGetStatus, {
+  payload: Schema.Struct({}),
+  success: DictationStatus,
+  error: WsRpcError,
+});
+
+export const WsDictationTranscribeRpc = Rpc.make(WS_METHODS.dictationTranscribe, {
+  payload: DictationTranscribeInput,
+  success: DictationTranscribeResult,
+  error: WsRpcError,
+});
+
+export const WsDictationInstallRpc = Rpc.make(WS_METHODS.dictationInstall, {
+  payload: DictationInstallInput,
+  success: DictationStatus,
+  error: WsRpcError,
+});
+
+export const WsDictationCancelInstallRpc = Rpc.make(WS_METHODS.dictationCancelInstall, {
+  payload: DictationInstallInput,
+  success: DictationStatus,
+  error: WsRpcError,
+});
+
+export const WsDictationRemoveModelRpc = Rpc.make(WS_METHODS.dictationRemoveModel, {
+  payload: DictationRemoveModelInput,
+  success: DictationStatus,
+  error: WsRpcError,
+});
+
+export const WsSubscribeDictationEventsRpc = Rpc.make(WS_METHODS.subscribeDictationEvents, {
+  payload: Schema.Struct({}),
+  success: DictationEvent,
+  error: WsRpcError,
+  stream: true,
 });
 
 export const WsSubscribeAiDetectorEventsRpc = Rpc.make(WS_METHODS.subscribeAiDetectorEvents, {
@@ -1289,6 +1336,12 @@ export const WsProviderCompactThreadRpc = Rpc.make(WS_METHODS.providerCompactThr
   error: WsRpcError,
 });
 
+export const WsProviderPrewarmSessionRpc = Rpc.make(WS_METHODS.providerPrewarmSession, {
+  payload: ProviderSessionStartInput,
+  success: Schema.Void,
+  error: WsRpcError,
+});
+
 export const WsProviderListCommandsRpc = Rpc.make(WS_METHODS.providerListCommands, {
   payload: ProviderListCommandsInput,
   success: ProviderListCommandsResult,
@@ -1413,22 +1466,6 @@ export const WsHarnessListAccountsRpc = Rpc.make(WS_METHODS.harnessListAccounts,
   success: HarnessAccountsResult,
   error: WsRpcError,
 });
-export const WsHarnessListLegacyOpenCodeCredentialsRpc = Rpc.make(
-  WS_METHODS.harnessListLegacyOpenCodeCredentials,
-  {
-    payload: Schema.Struct({}),
-    success: HarnessLegacyOpenCodeCredentialsResult,
-    error: WsRpcError,
-  },
-);
-export const WsHarnessTransferLegacyOpenCodeCredentialsRpc = Rpc.make(
-  WS_METHODS.harnessTransferLegacyOpenCodeCredentials,
-  {
-    payload: Schema.Struct({}),
-    success: HarnessLegacyOpenCodeCredentialsResult,
-    error: WsRpcError,
-  },
-);
 export const WsHarnessStartLoginRpc = Rpc.make(WS_METHODS.harnessStartLogin, {
   payload: HarnessLoginInput,
   success: HarnessLoginResult,
@@ -2144,6 +2181,12 @@ const WsCoreRpcGroup = RpcGroup.make(
   WsAiDetectorRemoveModelRpc,
   WsAiDetectorClearCacheRpc,
   WsSubscribeAiDetectorEventsRpc,
+  WsDictationGetStatusRpc,
+  WsDictationTranscribeRpc,
+  WsDictationInstallRpc,
+  WsDictationCancelInstallRpc,
+  WsDictationRemoveModelRpc,
+  WsSubscribeDictationEventsRpc,
   WsFilesystemBrowseRpc,
   WsShellOpenInEditorRpc,
   WsGitGithubRepositoryRpc,
@@ -2205,6 +2248,7 @@ const WsCoreRpcGroup = RpcGroup.make(
   WsProviderGetComposerCapabilitiesRpc,
   WsProviderCompactThreadRpc,
   WsProviderListCommandsRpc,
+  WsProviderPrewarmSessionRpc,
   WsProviderListSkillsRpc,
   WsProviderListSkillsCatalogRpc,
   WsProviderListPluginsRpc,
@@ -2236,7 +2280,6 @@ const WsPluginSourcesRpcGroup = RpcGroup.make(
 const WsModelAccessRpcGroup = RpcGroup.make(
   WsLocalModelsGetSnapshotRpc,
   WsLocalModelsRefreshRpc,
-  WsLocalModelsInstallRuntimeRpc,
   WsLocalModelsStartRuntimeRpc,
   WsLocalModelsInstallModelRpc,
   WsLocalModelsCancelInstallRpc,
@@ -2245,6 +2288,7 @@ const WsModelAccessRpcGroup = RpcGroup.make(
   WsLocalModelsCancelSetupRpc,
   WsLocalModelsRerunCapabilityCheckRpc,
   WsLocalModelsRemoveModelRpc,
+  WsLocalModelsRemoveLegacyRuntimeRpc,
   WsCodingPlansListRpc,
   WsCodingPlansConnectRpc,
   WsCodingPlansDisconnectRpc,
@@ -2316,8 +2360,6 @@ const WsAccountsRpcGroup = RpcGroup.make(
   WsCloudSignOutRpc,
   WsCloudStartBrowserSignInRpc,
   WsCloudCompleteBrowserSignInRpc,
-  WsHarnessListLegacyOpenCodeCredentialsRpc,
-  WsHarnessTransferLegacyOpenCodeCredentialsRpc,
   WsHarnessStartLoginRpc,
   WsHarnessEndLoginRpc,
   WsHarnessListClaudeCompatibleKeysRpc,

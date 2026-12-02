@@ -156,8 +156,6 @@ const makeOpenCodeCompatibleTextGeneration = (config: OpenCodeCompatibleTextGene
     const serverConfig = yield* ServerConfig;
     const openCodeRuntime = yield* OpenCodeRuntime;
     const settingsService = yield* Effect.serviceOption(ServerSettingsService);
-    const managedRootDir =
-      config.provider === "opencode" ? serverConfig.managedOpenCodeRootDir : undefined;
     const idleFiberScope = yield* Effect.acquireRelease(Scope.make(), (scope) =>
       Scope.close(scope, Exit.void),
     );
@@ -228,7 +226,6 @@ const makeOpenCodeCompatibleTextGeneration = (config: OpenCodeCompatibleTextGene
                   binaryPath: input.binaryPath,
                   cliSpec: config.cliSpec,
                   cwd: input.cwd,
-                  ...(managedRootDir ? { managedRootDir } : {}),
                 })
                 .pipe(
                   Effect.provideService(Scope.Scope, serverScope),

@@ -68,6 +68,8 @@ export type ComposerModelPanelProps = {
   provider: ProviderKind;
   model: ModelSlug;
   lockedProvider: ProviderKind | null;
+  /** The provider a started chat runs on: always offered and marked as the current one. */
+  threadProvider?: ProviderKind | null | undefined;
   providers?: ReadonlyArray<ServerProviderStatus> | undefined;
   modelOptionsByProvider: Record<ProviderKind, ReadonlyArray<ProviderModelOption>>;
   loadingModelProviders?: Partial<Record<ProviderKind, boolean>> | undefined;
@@ -107,6 +109,7 @@ export function ComposerModelPanel(props: ComposerModelPanelProps) {
     const hidden = new Set<ProviderKind>(props.hiddenProviders ?? []);
     const protectedProviders = new Set<ProviderKind>([props.provider]);
     if (props.lockedProvider) protectedProviders.add(props.lockedProvider);
+    if (props.threadProvider) protectedProviders.add(props.threadProvider);
     const visible = filterProviderOptionsByVisibility(
       AVAILABLE_PROVIDER_OPTIONS.toSorted((left, right) =>
         compareProvidersByOrder(props.providerOrder ?? [], left.value, right.value),
@@ -117,7 +120,13 @@ export function ComposerModelPanel(props: ComposerModelPanelProps) {
     return props.lockedProvider
       ? visible.filter((option) => option.value === props.lockedProvider)
       : visible;
-  }, [props.hiddenProviders, props.lockedProvider, props.provider, props.providerOrder]);
+  }, [
+    props.hiddenProviders,
+    props.lockedProvider,
+    props.provider,
+    props.providerOrder,
+    props.threadProvider,
+  ]);
 
   const availability = useCallback(
     (provider: ProviderKind) =>
@@ -275,7 +284,7 @@ export function ComposerModelPanel(props: ComposerModelPanelProps) {
 
   const tabStatus = tab !== "favorites" && !deferredQuery ? availability(tab) : null;
   const showLocalSetup =
-    tab === "opencode" &&
+    tab === "localChat" &&
     !deferredQuery &&
     isElectron &&
     (readLocalModelsBrowserCache()?.data.installedModels.length ?? 0) === 0;
@@ -290,6 +299,10 @@ export function ComposerModelPanel(props: ComposerModelPanelProps) {
         tabs={providerTabs}
         active={deferredQuery ? null : tab}
         lockedProvider={props.lockedProvider}
+        currentProvider={props.threadProvider ?? null}
+        currentProviderLabel={(provider) =>
+          t("providerHandoff.currentTab", { provider: labelOf(provider) })
+        }
         favoritesLabel={t("models.favourites")}
         addLabel={t("modelPanel.addProvider")}
         onSelect={(next) => {
@@ -479,6 +492,8 @@ function ProviderTabs(props: {
   tabs: ReadonlyArray<{ value: ProviderKind; label: string }>;
   active: Tab | null;
   lockedProvider: ProviderKind | null;
+  currentProvider: ProviderKind | null;
+  currentProviderLabel: (provider: ProviderKind) => string;
   favoritesLabel: string;
   addLabel: string;
   onSelect: (tab: Tab) => void;
@@ -502,17 +517,24 @@ function ProviderTabs(props: {
       type="button"
       role="tab"
       data-tab={value}
+      data-current-provider={value === props.currentProvider ? "true" : undefined}
       aria-selected={props.active === value}
       aria-label={label}
       title={label}
       onClick={() => props.onSelect(value)}
       className={cn(
-        "grid size-8 shrink-0 place-items-center rounded-md transition-[background-color,opacity] duration-150",
+        "relative grid size-8 shrink-0 place-items-center rounded-md transition-[background-color,opacity] duration-150",
         "hover:bg-foreground/[0.06] focus-visible:outline-2 focus-visible:outline-[var(--color-text-accent)]",
         props.active === value ? "opacity-100" : "opacity-60 hover:opacity-100",
       )}
     >
       {icon}
+      {value === props.currentProvider ? (
+        <span
+          aria-hidden="true"
+          className="absolute bottom-1 right-1 size-1.5 rounded-full bg-[var(--color-text-accent)]"
+        />
+      ) : null}
     </button>
   );
 
@@ -530,7 +552,11 @@ function ProviderTabs(props: {
         )}
         {props.tabs.map((option) => {
           const Icon = PROVIDER_ICON_COMPONENT_BY_PROVIDER[option.value];
-          return tab(option.value, option.label, <Icon aria-hidden="true" className="size-4" />);
+          const label =
+            option.value === props.currentProvider
+              ? props.currentProviderLabel(option.value)
+              : option.label;
+          return tab(option.value, label, <Icon aria-hidden="true" className="size-4" />);
         })}
         {indicator ? (
           <span

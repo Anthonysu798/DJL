@@ -255,7 +255,12 @@ describe("nextCallAnswer", () => {
     nextCallAnswer(tracker, running);
     const completedAt = "2026-12-01T10:00:00.000Z";
     const streamingAnswer = {
-      latestTurn: { turnId: "t1", state: "running" as const, completedAt, assistantMessageId: "m1" },
+      latestTurn: {
+        turnId: "t1",
+        state: "running" as const,
+        completedAt,
+        assistantMessageId: "m1",
+      },
       settled: true,
       messages: [
         { id: "m1", role: "assistant" as const, text: "Hi", turnId: "t1", streaming: true },

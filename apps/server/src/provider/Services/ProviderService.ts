@@ -47,6 +47,14 @@ export interface ProviderServiceShape {
   ) => Effect.Effect<ProviderSession, ProviderServiceError>;
 
   /**
+   * Starts the runtime a new chat will use while its first message is still being written, so
+   * the chat starts on it. Providers that cannot do this ignore it.
+   */
+  readonly prewarmSession?: (
+    input: ProviderSessionStartInput,
+  ) => Effect.Effect<void, ProviderServiceError>;
+
+  /**
    * Send a provider turn.
    */
   readonly sendTurn: (

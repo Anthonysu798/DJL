@@ -95,10 +95,10 @@ export function resolveLiveProviderAvailability(provider: ServerProviderStatus |
   };
 }
 
-// Coding-plan and local Ollama models route Claude Code / Codex to another backend, so they
-// work without the harness's own sign-in.
+// Coding-plan models route Claude Code / Codex to another backend, so they work without the
+// harness's own sign-in.
 function isRoutedModelSlug(slug: string): boolean {
-  return slug.startsWith("plan/") || slug.startsWith("ollama/");
+  return slug.startsWith("plan/");
 }
 
 export const AVAILABLE_PROVIDER_OPTIONS = PROVIDER_OPTIONS.filter(isAvailableProviderOption);
@@ -146,7 +146,7 @@ function stripParameterizedModelSuffix(model: string): string {
   return model.trim().replace(/\[[^\]]*\]$/u, "");
 }
 
-function resolveSelectedModelLabel(input: {
+export function resolveSelectedModelLabel(input: {
   provider: ProviderKind;
   model: string;
   options: ReadonlyArray<ProviderModelOption>;
@@ -236,10 +236,10 @@ export const ProviderModelMenuItems = memo(function ProviderModelMenuItems(
   const deferredModelSearchQuery = useDeferredValue(modelSearchQuery);
   const activeProvider = props.lockedProvider ?? props.provider;
 
-  // The composer is the only place a first-time user looks for a local model, so offer setup here
-  // when none are installed. Read at render rather than memoized: LocalModelSetupCoordinator keeps
-  // this cache current app-wide, and a memo would keep offering setup after the first install. A
-  // missing or stale-schema entry reads as "none installed", which is the right prompt to show.
+  // The composer is the only place a first-time user looks for a local model, so offer setup under
+  // Local when none are installed. Read at render rather than memoized: LocalModelSetupCoordinator
+  // keeps this cache current app-wide, and a memo would keep offering setup after the first install.
+  // A missing or stale-schema entry reads as "none installed", which is the right prompt to show.
   const showLocalModelSetupEntry =
     isElectron && (readLocalModelsBrowserCache()?.data.installedModels.length ?? 0) === 0;
   const hiddenProviders = props.hiddenProviders;
@@ -426,6 +426,17 @@ export const ProviderModelMenuItems = memo(function ProviderModelMenuItems(
           })
         : groupProviderModelOptions(filteredOptions);
 
+    const localModelSetupEntry =
+      showLocalModelSetupEntry && provider === "localChat" ? (
+        <MenuItem
+          onClick={() => {
+            window.location.assign("/settings?section=local-models");
+          }}
+        >
+          <span>{t("model.setUpLocalAi", { ns: "chat" })}</span>
+        </MenuItem>
+      ) : null;
+
     const content =
       groupedOptions.length > 0 ? (
         <>
@@ -444,16 +455,10 @@ export const ProviderModelMenuItems = memo(function ProviderModelMenuItems(
               {...(onAfterSelection ? { onAfterSelection } : {})}
             />
           </MenuRadioGroup>
-          {showLocalModelSetupEntry && provider === "opencode" ? (
-            <MenuItem
-              onClick={() => {
-                window.location.assign("/settings?section=local-models");
-              }}
-            >
-              <span>{t("model.setUpLocalAi", { ns: "chat" })}</span>
-            </MenuItem>
-          ) : null}
+          {localModelSetupEntry}
         </>
+      ) : localModelSetupEntry && normalizedModelSearchQuery.length === 0 ? (
+        localModelSetupEntry
       ) : (
         <div className="px-2 py-2 text-muted-foreground text-sm">
           {provider === "pi" && normalizedModelSearchQuery.length === 0
@@ -532,14 +537,17 @@ export const ProviderModelMenuItems = memo(function ProviderModelMenuItems(
         const OptionIcon = PROVIDER_ICON_COMPONENT_BY_PROVIDER[option.value];
         const liveProvider = props.providers?.find((entry) => entry.provider === option.value);
         const availability = resolveLiveProviderAvailability(liveProvider);
-        // Signed out of Claude Code / Codex: plan and local models still work, so list only those.
+        // Signed out of Claude Code / Codex: plan models still work, so list only those.
         const routedOnly =
           availability.disabled &&
           liveProvider?.available === true &&
           liveProvider.authStatus === "unauthenticated" &&
           (option.value === "claudeAgent" || option.value === "codex") &&
           props.modelOptionsByProvider[option.value].some((model) => isRoutedModelSlug(model.slug));
-        if (availability.disabled && !routedOnly) {
+        // Local is unavailable until Ollama or LM Studio runs; setup is how a person gets there.
+        const offersLocalSetupOnly =
+          availability.disabled && option.value === "localChat" && showLocalModelSetupEntry;
+        if (availability.disabled && !routedOnly && !offersLocalSetupOnly) {
           return (
             <MenuItem key={option.value} disabled>
               <OptionIcon

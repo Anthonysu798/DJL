@@ -1,21 +1,28 @@
 // FILE: threadHandoff.ts
-// Purpose: Builds client-side handoff commands and imported transcript payloads.
+// Purpose: Provider-switch targets and gating, the thread's provider stack, and the transcript
+//          and model-selection helpers shared by fork and the legacy handoff.
 // Layer: Web handoff utilities
-// Exports: target-provider, title, transcript, and model-selection helpers.
+// Exports: switch-target, provider-stack, title, transcript, and model-selection helpers.
 
 import {
   MessageId,
   PROVIDER_DISPLAY_NAMES,
   type ModelSelection,
   type ProviderKind,
+  type ServerProviderStatus,
+  type ThreadHandoff,
   type ThreadHandoffImportedMessage,
 } from "@djl/contracts";
 import { getDefaultModel } from "@djl/shared/model";
 import { isProviderProtocolOnlyText } from "@djl/shared/chatThreads";
+import { compareProvidersByOrder } from "../providerOrdering";
+import { PROVIDER_OPTIONS } from "../session-logic";
 import { type Thread } from "../types";
 import { stripEmbeddedAssistantSelections } from "./assistantSelections";
+import { findProviderStatus, isProviderUsable } from "./providerAvailability";
 import { randomUUID } from "./utils";
 
+// Only the limit banner still offers these; chats switch through resolveProviderSwitchTargets.
 const HANDOFF_PROVIDER_ORDER: ReadonlyArray<ProviderKind> = [
   "codex",
   "claudeAgent",
@@ -47,17 +54,48 @@ export function resolveAvailableHandoffTargetProviders(
   return HANDOFF_PROVIDER_ORDER.filter((provider) => provider !== sourceProvider);
 }
 
+/** Providers a started chat can switch to, in the composer's order, signed in and not hidden. */
+export function resolveProviderSwitchTargets(input: {
+  readonly currentProvider: ProviderKind;
+  readonly providerOrder: ReadonlyArray<ProviderKind>;
+  readonly hiddenProviders?: ReadonlyArray<ProviderKind> | undefined;
+  readonly statuses: ReadonlyArray<ServerProviderStatus>;
+}): ProviderKind[] {
+  const hidden = new Set(input.hiddenProviders ?? []);
+  return PROVIDER_OPTIONS.filter((option) => option.available)
+    .map((option) => option.value)
+    .filter(
+      (provider) =>
+        provider !== input.currentProvider &&
+        provider !== "group" &&
+        !hidden.has(provider) &&
+        isProviderUsable(findProviderStatus(input.statuses, provider)),
+    )
+    .toSorted((left, right) => compareProvidersByOrder(input.providerOrder, left, right));
+}
+
 export function resolveThreadHandoffBadgeLabel(thread: Pick<Thread, "handoff">): string | null {
   if (!thread.handoff) {
     return null;
   }
-  return `Handoff from ${PROVIDER_DISPLAY_NAMES[thread.handoff.sourceProvider]}`;
+  const source = PROVIDER_DISPLAY_NAMES[thread.handoff.sourceProvider];
+  return thread.handoff.mode === "in-place" ? `Switched from ${source}` : `Handoff from ${source}`;
 }
 
-// Preserve the visible source thread name when creating the destination thread.
-export function resolveThreadHandoffTitle(thread: Pick<Thread, "title">): string {
-  const title = thread.title.trim().replace(/\s+/g, " ");
-  return title.length > 0 ? title : "Handoff";
+/**
+ * The provider a thread runs on now and, after an in-place switch, the one before it. The
+ * model selection is the source of truth: a session can still name the provider it left.
+ */
+export function resolveThreadProviderStack(thread: {
+  readonly modelSelection: Pick<ModelSelection, "provider">;
+  readonly handoff?: Pick<ThreadHandoff, "mode" | "sourceProvider"> | null | undefined;
+}): { current: ProviderKind; previous: ProviderKind | null } {
+  const current = thread.modelSelection.provider;
+  const previous =
+    thread.handoff?.mode === "in-place" && thread.handoff.sourceProvider !== current
+      ? thread.handoff.sourceProvider
+      : null;
+  return { current, previous };
 }
 
 export function buildThreadHandoffImportedMessages(
@@ -104,14 +142,14 @@ export function hasTransferableThreadMessages(thread: Pick<Thread, "messages">):
   return thread.messages.some(isImportableThreadMessage);
 }
 
-export function hasNativeThreadHandoffMessages(thread: Pick<Thread, "messages">): boolean {
-  return thread.messages.some(
-    (message) => isImportableThreadMessage(message) && message.source === "native",
-  );
-}
-
-export function canCreateThreadHandoff(input: {
-  readonly thread: Pick<Thread, "handoff" | "messages" | "session">;
+/**
+ * Whether a chat can stage a switch to another provider now. The next message performs it, so
+ * the chat needs a conversation to carry and no turn or request in flight.
+ */
+export function canSwitchThreadProvider(input: {
+  readonly thread: Pick<Thread, "messages" | "session" | "modelSelection"> & {
+    readonly parentThreadId?: Thread["parentThreadId"];
+  };
   readonly isBusy?: boolean;
   readonly hasPendingApprovals?: boolean;
   readonly hasPendingUserInput?: boolean;
@@ -119,18 +157,14 @@ export function canCreateThreadHandoff(input: {
   if (input.isBusy || input.hasPendingApprovals || input.hasPendingUserInput) {
     return false;
   }
+  if (input.thread.modelSelection.provider === "group" || input.thread.parentThreadId) {
+    return false;
+  }
   const sessionStatus = input.thread.session?.orchestrationStatus;
   if (sessionStatus === "starting" || sessionStatus === "running") {
     return false;
   }
-  const importedMessages = buildThreadHandoffImportedMessages(input.thread);
-  if (importedMessages.length === 0) {
-    return false;
-  }
-  if (input.thread.handoff !== null) {
-    return hasNativeThreadHandoffMessages(input.thread);
-  }
-  return true;
+  return hasTransferableThreadMessages(input.thread);
 }
 
 export function resolveThreadHandoffModelSelection(input: {

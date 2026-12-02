@@ -87,6 +87,8 @@
       "createdSummary": "作成されたオートメーション: {{name}} - {{cadence}}",
       "createFailed": "オートメーションを作成できませんでした",
       "createFailedFallback": "DJL はオートメーションを保存できませんでした。",
+      "localStopCondition": "ローカルチャットでは停止条件を使えません",
+      "localStopConditionDescription": "「…まで」を判定できるのは文書作成モデルだけですが、ローカルチャットの内容はこのコンピューターから出ません。停止条件を外してもう一度お試しください。",
       "needsDetail": "自動化にはもう少し詳細が必要です",
       "needsDetailFallback": "たとえば、「毎週の平日の午前9時、PRをまとめる」など、何をすべきか、どのくらいの頻度を追加します。",
       "open": "開く",
@@ -97,7 +99,6 @@
     },
     "commandMenu": {
       "browseFolders": "フォルダーを参照",
-      "continueTask": "前のエージェントが中断したところから、このタスクを続けてください。",
       "continueWithContext": "コンテキストを引き継ぐ",
       "files": "ファイル",
       "fork": {
@@ -123,9 +124,6 @@
         "subagents": "サブエージェント",
         "suggestedSkills": "{{provider}} 向け"
       },
-      "handoffReady": "エージェントの準備ができました",
-      "handoffReadyDescription": "会話、メモ、下書きを引き継ぎました。次の指示を送信して続けてください。",
-      "handoffWait": "現在の応答が完了してから引き継いでください",
       "loadingCommands": "コマンドの読み込み",
       "loadingSkills": "ローディングスキル...",
       "mcpServerDescription": "{{plugin}} MCP サーバー",
@@ -242,17 +240,36 @@
     "context": {
       "ariaLabel": "コンテキストウィンドウ、{{usage}} 使用",
       "autoCompact": "必要に応じてコンテキストを自動圧縮します。",
+      "awaitingFirstReply": "最初の返信のあとに使用量が表示されます。",
       "awaitingUsage": "使用量はまだ報告されていません",
+      "categories": {
+        "autocompact-buffer": "自動圧縮バッファ",
+        "cachedInput": "キャッシュ済み入力",
+        "custom-agents": "カスタムエージェント",
+        "free-space": "空き容量",
+        "freeSpace": "空き容量",
+        "input": "入力",
+        "mcp-server-instructions": "MCP サーバーの指示",
+        "mcp-tools": "MCP ツール",
+        "mcp-tools-deferred": "MCP ツール（遅延）",
+        "memory-files": "メモリファイル",
+        "messages": "メッセージ",
+        "output": "出力",
+        "reasoning": "推論",
+        "skills": "スキル",
+        "slash-commands": "スラッシュコマンド",
+        "system-prompt": "システムプロンプト",
+        "system-tools": "システムツール",
+        "system-tools-deferred": "システムツール（遅延）",
+        "used": "使用済み"
+      },
       "currentSession": "現在のセッション: {{window}}",
-      "modelWindow": "モデルウィンドウ: {{tokens}} トークン",
+      "deferredNote": "必要なときに読み込まれます。使用量の合計には含まれません。",
       "nextTurn": "次のターン: {{window}}",
       "sessionCost": "セッション費用: {{cost}}",
       "title": "コンテキストウィンドウ",
-      "tokensUsed": "これまでに {{tokens}} トークンを使用",
       "totalProcessed": "処理合計: {{tokens}} トークン",
       "unknown": "不明",
-      "used": "コンテキスト使用",
-      "usedWithMaximum": "{{maximum}} のコンテキストを使用",
       "windowTransition": "現在のセッション: {{current}}。次のターン: {{next}}。"
     },
     "copy": {
@@ -458,6 +475,10 @@
           "action": "もう一度メッセージを送信してください。繰り返し起きる場合は、別の AI モデルをお試しください。",
           "title": "この返信は途中で止まりました"
         },
+        "git": {
+          "action": "このプロジェクトで Git が問題を報告しました。下の詳細に Git のメッセージがあります。",
+          "title": "Git の操作を完了できませんでした"
+        },
         "permission": {
           "action": "DJL がこのフォルダーを開けることを確認してから、もう一度メッセージを送信してください。",
           "title": "DJL が必要なファイルを開けませんでした"
@@ -469,6 +490,10 @@
         "workspaceMissing": {
           "action": "存在するフォルダーを選んでから、もう一度メッセージを送信してください。",
           "title": "このフォルダーが見つかりません"
+        },
+        "worktree": {
+          "action": "選択したブランチから Git がワークツリーを作成できませんでした。ブランチが存在してコミットがあるか確認するか、ローカルに切り替えてください。",
+          "title": "ワークツリーを作成できませんでした"
         }
       },
       "renameThreadFailed": "スレッド名の変更に失敗しました",
@@ -555,7 +580,7 @@
     },
     "handoff": {
       "actionCreate": "handoff スレッドを作成する",
-      "actionExisting": "糸を離れて"
+      "actionExisting": "別のエージェントで続ける"
     },
     "header": {
       "changeThread": "スレッドを変更する",
@@ -567,7 +592,7 @@
       "expandChat": "このチャットを展開する",
       "gitRepositoryRequired": "Git リポジトリが必要",
       "handoff": "引き継ぐ",
-      "handoffTo": "{{provider}} に引き継ぐ",
+      "handoffTo": "{{provider}} で続ける",
       "history": "チャット履歴",
       "new": "新規",
       "newChat": "新しいチャット",
@@ -581,21 +606,13 @@
     "health": {
       "checkSettingsBeforeSending": "メッセージを送信する前に、プロバイダー設定を確認してください。",
       "dismissProvider": "プロバイダーの状態を閉じる",
-      "dismissRateLimit": "レート制限の状態を閉じる",
       "limited": "{{provider}} プロバイダーの可用性が制限されています。",
       "providerNeedsAttention": "{{provider}} の確認が必要です",
       "providerStatus": "{{provider}} プロバイダーの状態",
       "rateLimit": {
-        "agentLimited": "{{agent}} が利用上限に達しました。",
         "approaching": "レート制限に近づいています{{utilization}}。{{reset}}",
-        "continueWith": "{{agent}} で続ける",
-        "lowLimit": "{{agent}} の{{window}}の上限は残り {{remaining}} です。",
         "reached": "レート制限に達しました。{{reset}}",
         "resetsAt": " {{time}}にリセットされます。",
-        "resetsMinutes_one": " {{count}} 分後にリセットされます。",
-        "resetsMinutes_other": " {{count}} 分後にリセットされます。",
-        "resetsSeconds_one": " {{count}}秒後にリセットされます。",
-        "resetsSeconds_other": " {{count}}秒後にリセットされます。",
         "utilization": " ({{percent}}% 使用)"
       },
       "unavailable": "{{provider}} プロバイダーを利用できません。"
@@ -1539,14 +1556,18 @@
     "voice": {
       "answerQuestionsFirst": "音声メモを録音する前に、計画に関する質問に答えてください。",
       "cancel": "ボイスノートのキャンセル",
+      "microphoneBlocked": "DJL はマイクを使用できません。システムのプライバシー設定の「マイク」で DJL をオンにしてから、もう一度お試しください。",
+      "microphoneBlockedTitle": "マイクへのアクセスがオフです",
       "noAudio": "音声はキャプチャされませんでした。",
+      "openDictationSettings": "音声入力の設定を開く",
+      "openMicrophoneSettings": "設定を開く",
       "record": "録音ボイスノート",
       "refreshStatus": "ステータスの更新",
       "send": "音声メモの送信",
       "sessionRejected": "音声文字起こしには、Codex の ChatGPT セッションが使用されます。そのセッションは拒否されたため、そこで再度サインインして再試行してください。",
-      "sessionRequired": "音声メモには、ChatGPT 認証された Codex セッションが必要です。",
+      "setupRequired": "DJL が音声をテキストにする方法を選んでください：Codex（ChatGPT）のログイン、Apple のオンデバイス音声認識、またはこのコンピュータ上の Whisper モデル。",
+      "setupRequiredTitle": "音声入力を設定",
       "signInAgain": "ChatGPT に再度サインインします",
-      "signInRequired": "音声メモを使用する前に、Codex の ChatGPT にサインインします。",
       "startFailed": "録音を開始できませんでした",
       "stop": "ボイスノートを止めて下さい({{duration}})",
       "transcribing": "ボイスノートの翻訳",
@@ -1898,6 +1919,30 @@
       "switched": "{{to}} に切り替えました：{{from}} が使用上限に達しました。",
       "resets": "{{time}} にリセットされます。",
       "mainAccount": "メインアカウント"
+    },
+    "providerGoal": {
+      "set": "目標を設定しました",
+      "stillActive": "目標は進行中です",
+      "notMet": "目標はまだ達成されていません",
+      "notMetCount_one": "目標はまだ達成されていません（{{count}} 回目の確認）",
+      "notMetCount_other": "目標はまだ達成されていません（{{count}} 回目の確認）",
+      "paused": "目標を一時停止しました",
+      "blocked": "目標が行き詰まっています",
+      "usageLimited": "使用上限に達したため目標を停止しました",
+      "budgetLimited": "目標がトークン予算に達しました",
+      "complete": "目標を達成しました",
+      "cleared": "目標をクリアしました",
+      "ended": "セッションの終了とともに目標も終了しました",
+      "usage": "{{time}} で {{tokens}} トークンを使用"
+    },
+    "providerHandoff": {
+      "divider": "コンテキストの引き継ぎ",
+      "ariaLabel": "{{from}} から {{to}} へのコンテキストの引き継ぎ",
+      "pending": "次のメッセージで会話を引き継ぎます",
+      "keep": "{{provider}} のままにする",
+      "busy": "現在の応答が完了してから別のエージェントに切り替えてください",
+      "tooLong": "これまでの会話を引き継げるよう、このメッセージを短くしてください",
+      "currentTab": "{{provider}}（このチャット）"
     }
   },
   "common": {
@@ -2070,13 +2115,7 @@
       "moreOptions": "ほかの接続方法",
       "moreOptionsDescription": "コーディングプランの API キー、ツールの更新、その他のプラン。",
       "noneConnected": "まだどの AI ツールにもサインインしていません。下から選んでサインインしてください。",
-      "openCodeExistingKept": "既存の CLI のログイン情報を維持：{{providers}}。",
-      "openCodeLegacyAvailable": "DJL にコピー可能な保存済みログイン情報があります：{{providers}}。既存の CLI のログイン情報は維持され、元の DJL の認証情報もバックアップとして残ります。",
       "openCodeSharedLogin": "OpenCode は、インストール済みの OpenCode CLI とログイン情報を共有します。ここでログインすると、CLI のログイン情報も更新されます。",
-      "openCodeTransfer": "DJL の保存済みログイン情報を OpenCode にコピー",
-      "openCodeTransferComplete": "保存済みログイン情報をコピーしました。OpenCode と DJL はこれらの認証情報を共有します。",
-      "openCodeTransferError": "保存済みログイン情報の確認またはコピーに失敗しました。更新して再試行してください。",
-      "openCodeTransferring": "ログイン情報をコピー中…",
       "providerGuide": "プロバイダー接続ガイド",
       "refresh": "更新",
       "remoteSignInDisabled": "このコンピューターでは {{provider}} がオフになっています。下でオンにしてからサインインしてください。",
@@ -2204,14 +2243,18 @@
         "aria": {
           "accentColor": "{{variant}}のアクセントカラー",
           "backgroundColor": "{{variant}}の背景色",
+          "blur": "{{variant}}の背景ぼかし",
+          "blurAuto": "{{variant}}の背景ぼかしを自動に",
           "codeFont": "{{variant}}のコードフォント",
           "codeTheme": "{{variant}}のコードテーマ",
           "contrast": "{{variant}}のコントラスト",
           "foregroundColor": "{{variant}}の前景色",
           "hexValue": "{{label}}の 16 進数値",
+          "opacity": "{{variant}}のウィンドウ不透明度",
           "resetColor": "{{label}}をリセット",
-          "translucentSidebar": "{{variant}}の半透明サイドバー",
-          "uiFont": "{{variant}}の UI フォント"
+          "sidebarOnly": "{{variant}}の半透明をサイドバーのみに適用",
+          "uiFont": "{{variant}}の UI フォント",
+          "window": "{{variant}}のウィンドウ"
         },
         "dialog": {
           "description": "{{prefix}} 共有文字列を貼り付けます。含まれるバリアントがこのテーマと一致し、選択したコードテーマが利用できる必要があります。",
@@ -2228,11 +2271,17 @@
         "rows": {
           "accent": "アクセント",
           "background": "背景",
+          "blur": "ぼかし",
+          "blurAuto": "自動",
           "codeFont": "コードフォント",
           "contrast": "コントラスト",
           "foreground": "前景",
-          "translucentSidebar": "半透明サイドバー",
-          "uiFont": "UI フォント"
+          "opacity": "不透明度",
+          "sidebarOnly": "サイドバーのみ",
+          "solid": "不透明",
+          "translucent": "半透明",
+          "uiFont": "UI フォント",
+          "window": "ウィンドウ"
         },
         "status": {
           "active": "現在使用中のテーマです。",
@@ -2539,11 +2588,8 @@
       "agenticTools": "エージェントツール",
       "assistedTools": "アシストツール",
       "chatOnly": "チャットのみ",
+      "checkAgain": "もう一度確認",
       "checking": "ローカルモデルランタイムを確認中…",
-      "codingTools": {
-        "tooShort": "{{window}} トークンまでしか扱えず、Claude Code と Codex には足りません",
-        "works": "Claude Code と Codex で使えます"
-      },
       "connectedOn": "{{endpoint}} に安全に接続",
       "contextLoaded": "読み込み済みコンテキスト：{{loaded}}K / モデル上限：{{maximum}}K",
       "contextTooSmallForTools": "現在の {{loaded}}K コンテキストではチャット専用です。ツールを使うには、少なくとも {{required}}K でモデルを再読み込みしてください。",
@@ -2565,11 +2611,20 @@
       "installHint": "Ollama タグ、LM Studio カタログ ID、または正確な Hugging Face URL を使用します。",
       "installingOllama": "Ollama をインストール中…",
       "installingOllamaProgress": "Ollama をインストール中 {{progress}}%",
-      "installingRuntime": "{{runtime}} をインストール中…",
-      "installingRuntimeProgress": "{{runtime}} をインストール中 {{progress}}%",
       "installModel": "モデルをインストール",
       "installOllama": "Ollama をインストールして起動",
-      "installRuntime": "{{runtime}} をインストールして起動",
+      "installRuntimeLink": "{{runtime}} をインストール",
+      "legacy": {
+        "confirm": "DJL の古い Ollama と、それがダウンロードしたモデルを削除しますか？{{size}} が空きます。あなた自身の Ollama とそのモデルには影響しません。",
+        "description": "以前のバージョンの DJL は独自の Ollama をインストールし、そこにモデルをダウンロードしていました。{{size}} を使用しています。あなた自身の Ollama からはこれらのモデルは見えず、DJL ももう使っていません。",
+        "remove": "削除",
+        "removeAriaLabel": "DJL の古い Ollama を削除",
+        "removed": "DJL の古い Ollama を削除しました",
+        "removing": "削除中…",
+        "running": "まだバックグラウンドで実行中です。削除すると先に停止します。",
+        "sectionTitle": "以前のバージョンの残り",
+        "title": "DJL の古い Ollama"
+      },
       "list": {
         "install": "インストール",
         "meta": "ダウンロード {{size}}・必要メモリ {{memory}}",
@@ -2608,7 +2663,6 @@
       "removeConfirmation": "{{model}} を Ollama から削除しますか？",
       "removing": "削除中…",
       "rerunCapabilityCheck": "ツールを確認",
-      "retryInstall": "インストールを再試行",
       "runtimeAriaLabel": "ローカルモデルランタイム",
       "runtimeDetails": {
         "error": "{{runtime}} に対応が必要です。以下の詳細を確認してください。",
@@ -2645,7 +2699,7 @@
         "freeMemory": "現在、空きメモリが不足しています。いくつかのアプリを閉じてから、このページに戻ってください。",
         "install": "{{model}} をインストール",
         "installedLabel": "インストール済み",
-        "installsOllama": "DJL は、モデルをこのコンピュータで動かす無料アプリ Ollama もインストールします。パスワードは不要です。",
+        "needsOllama": "モデルをこのコンピュータで動かす無料アプリ Ollama をインストールしてから、もう一度確認してください。DJL はそれを使ってモデルをダウンロードします。",
         "ollamaAttention": "ローカルモデルを動かすアプリ Ollama に対応が必要です。下の「詳細設定」を開いて修正してください。",
         "privacy": "インターネットなしで動作し、入力した内容がこのコンピュータの外に出ることはありません。",
         "progressLabel": "{{model}} をインストール中",
@@ -2687,17 +2741,10 @@
         "downloadStarted": "モデルのダウンロードを開始しました",
         "openLinkFailed": "リンクを開けませんでした",
         "removed": "ローカルモデルを削除しました",
-        "runtimeReady": "{{runtime}} をインストールして起動しました",
         "runtimeRejected": "ローカルランタイムが要求を拒否しました。"
       },
       "tokensPerSecond": "毎秒約 {{count}} トークン",
-      "updateRuntime": "更新",
-      "useWith": {
-        "description": "ダウンロードした Ollama モデルが、オンにしたツールごとにモデル選択に表示されます。モデルはこのコンピューター上で動作します。",
-        "saveFailed": "この設定を保存できませんでした。もう一度お試しください。",
-        "title": "ローカルモデルを使うツール",
-        "toggle": "{{harness}} でローカルモデルを使う"
-      }
+      "updateRuntime": "更新"
     },
     "localModelsStatusUnavailableDetail": "ローカルランタイムから診断の詳細が提供されませんでした。",
     "navigation": {
@@ -2740,6 +2787,11 @@
           "description": "ネイティブツールでアプリのウインドウを操作します。アクセス管理、操作の停止、履歴の確認ができます。",
           "eyebrow": "デスクトップ",
           "label": "コンピューター操作"
+        },
+        "dictation": {
+          "description": "Codex、Apple のオンデバイス音声認識、または Whisper モデルで音声メモをテキストにします。",
+          "eyebrow": "音声",
+          "label": "音声入力"
         },
         "general": {
           "description": "スレッドモードとサイドバー構成。",
@@ -3505,6 +3557,24 @@
             "title": "ターミナルを閉じるときに確認"
           }
         },
+        "dictation": {
+          "engine": {
+            "keywords": "音声 マイク 文字起こし codex apple whisper",
+            "title": "音声入力エンジン"
+          },
+          "language": {
+            "keywords": "音声 言語 文字起こし",
+            "title": "音声入力の言語"
+          },
+          "test": {
+            "keywords": "音声 マイク テスト 録音",
+            "title": "マイクをテスト"
+          },
+          "whisper-models": {
+            "keywords": "whisper ローカル オフライン 音声 モデル ダウンロード",
+            "title": "Whisper モデル"
+          }
+        },
         "general": {
           "chats-section": {
             "keywords": "単独 チャット サイドバー",
@@ -3892,15 +3962,12 @@
       "automaticChecksRequired": "自動更新を使うには、設定でプロバイダーの更新確認を有効にしてください。",
       "automaticDescription": "6 時間ごとに確認し、チャットが実行中でなく、すべてのターミナルが閉じているときにインストール済みのツールを更新します。",
       "automaticError": "自動更新の設定を保存できませんでした。",
-      "bundledNote": "DJL はインストール済みの OpenCode CLI と、そのプロバイダーのログイン情報を共有します。",
       "check": "更新を確認",
       "checking": "確認中…",
-      "compatible": "DJL に対応しています",
       "current": "最新です",
       "description": "公式 CLI をインストールし、最新の状態に保ちます。",
       "done": "最新版を確認しました。新しいチャットで使用できます。",
       "failed": "インストールまたは更新に失敗しました。",
-      "incompatible": "DJL に対応していません。OpenCode を更新するか、設定ガイドを確認してください。",
       "install": "インストール",
       "installed": "インストール済み",
       "latest": "最新版",
@@ -4063,7 +4130,110 @@
     "computerControl": "Computer control",
     "permissionGranted": "Permission granted",
     "nav_advanced": "Advanced",
-    "stock": "Stock"
+    "stock": "Stock",
+    "dictation": {
+      "actionFailed": "問題が発生しました。もう一度お試しください。",
+      "cancel": "キャンセル",
+      "downloading": "ダウンロード中…",
+      "engine": {
+        "current": "現在は {{engine}} を使用中",
+        "description": "音声メモをテキストにするエンジンです。自動では、ChatGPT で Codex にサインインしていれば Codex、次に Apple のオンデバイス音声認識、次にダウンロード済みの Whisper モデルを使います。",
+        "notReady": "使えるエンジンがまだありません。下で設定してください。",
+        "title": "音声入力エンジン"
+      },
+      "engines": {
+        "apple": {
+          "download": "ダウンロード",
+          "label": "Apple オンデバイス",
+          "state": {
+            "installing": "{{locale}} の音声モデルをダウンロード中…",
+            "localeUnsupported": "Apple の音声認識は {{locale}} に対応していません。別の言語を選んでください。",
+            "needsAssets": "{{locale}} の音声モデルを一度ダウンロードしてください（Apple によるダウンロード）。",
+            "permissionNeeded": "システム設定 › プライバシーとセキュリティで DJL の音声認識を許可してください。",
+            "ready": "この Mac 上でのプライベートな音声認識です。データはコンピュータの外に出ません。",
+            "unavailable": "Apple の音声認識が応答していません。",
+            "unsupported": "このコンピュータでは使用できません。"
+          }
+        },
+        "auto": {
+          "label": "自動"
+        },
+        "codex": {
+          "label": "Codex（ChatGPT）",
+          "openAccounts": "AI アカウント",
+          "state": {
+            "apiKeyOnly": "Codex は API キーでサインインしているため音声を文字起こしできません。ChatGPT でサインインしてください。",
+            "ready": "Codex の ChatGPT ログインを使います。音声は OpenAI に送信されます。",
+            "signedOut": "使うには Codex に ChatGPT でサインインしてください。",
+            "unavailable": "Codex がインストールされていないか、応答していません。"
+          }
+        },
+        "title": "エンジン",
+        "whisper": {
+          "label": "Whisper（ローカル）",
+          "state": {
+            "noModel": "Whisper を使うには下でモデルをダウンロードしてください。",
+            "ready": "このコンピュータ上でオフラインで動作します。",
+            "runtimeDownload": "下でモデルをダウンロードしてください。音声エンジン（{{size}}）も一緒にダウンロードされます。",
+            "runtimeMissing": "下でモデルをダウンロードしてください。音声エンジンも一緒にダウンロードされます。",
+            "runtimeUnavailable": "このコンピュータ向けの Whisper 音声エンジンはまだ利用できません。",
+            "unsupported": "このコンピュータでは使用できません。"
+          }
+        }
+      },
+      "language": {
+        "description": "自動ではエンジンが判断します。よく聞き間違える場合は言語を選んでください。",
+        "options": {
+          "auto": "自動",
+          "en-US": "英語（米国）",
+          "es-MX": "スペイン語",
+          "fr-FR": "フランス語",
+          "ja-JP": "日本語",
+          "ko-KR": "韓国語",
+          "zh-CN": "中国語（簡体字）",
+          "zh-TW": "中国語（繁体字）"
+        },
+        "title": "話す言語"
+      },
+      "loadFailed": "音声入力の状態を読み込めませんでした。",
+      "loading": "音声入力を読み込み中…",
+      "models": {
+        "delete": "削除",
+        "download": "ダウンロード",
+        "inUse": "使用中",
+        "names": {
+          "base": "Base",
+          "large-v3-turbo": "Large v3 Turbo",
+          "large-v3-turbo-q5_0": "Large v3 Turbo（軽量）",
+          "small": "Small",
+          "tiny": "Tiny"
+        },
+        "notes": {
+          "base": "速く、ほとんどのメモに十分な精度",
+          "large-v3-turbo": "最も正確、ダウンロードが最大",
+          "large-v3-turbo-q5_0": "とても正確、速いコンピュータ向け",
+          "small": "より正確、やや遅い",
+          "tiny": "最速、精度は最も低い"
+        },
+        "recommended": "おすすめ",
+        "retry": "再試行",
+        "runtimeDownloading": "音声エンジンをダウンロード中… {{percent}}%",
+        "title": "Whisper モデル",
+        "use": "使う"
+      },
+      "ready": "使用可能",
+      "test": {
+        "description": "4 秒録音して、現在のエンジンで文字起こしします。",
+        "heard": "「{{text}}」と認識しました（{{engine}}）",
+        "listening": "聞き取り中…",
+        "noAudio": "音声が録音されませんでした。",
+        "start": "テスト",
+        "title": "マイクをテスト",
+        "transcribing": "文字起こし中…"
+      },
+      "title": "音声入力",
+      "voiceNotes": "音声メモ"
+    }
   },
   "shell": {
     "error": {
@@ -5022,7 +5192,7 @@
         "copyPath": "パスのコピー",
         "copyThreadId": "スレッドIDをコピー",
         "deleteCount": "削除 ({{count}})",
-        "handoffTo": "{{provider}} へのハンドオフ",
+        "handoffTo": "{{provider}} で続ける",
         "markUnread": "未読としてマークする",
         "markUnreadCount": "未読としてマークする ({{count}})",
         "openPathInTerminal": "ターミナルでパスを開く",
@@ -6734,7 +6904,15 @@
       "name": "支店名",
       "newWorktree": "新しいワークツリー",
       "noBranches": "ブランチが見つかりません。",
+      "noBranchesMatch": "「{{query}}」に一致するブランチはありません",
       "noStashFiles": "この隠し場所に変更されたファイルはありません。",
+      "optionDescriptions": {
+        "handoffLocal": "このチャットをプロジェクトフォルダに戻す",
+        "handoffWorktree": "このチャットを独立したコピーに移動",
+        "local": "プロジェクトフォルダ内のファイルを直接編集",
+        "newWorktree": "新しいブランチの独立したコピーで開始",
+        "worktree": "このチャット専用ブランチの独立したコピー"
+      },
       "permissions": {
         "acceptEdits": "編集を許可",
         "acceptEditsTitle": "ファイル編集を自動的に許可",

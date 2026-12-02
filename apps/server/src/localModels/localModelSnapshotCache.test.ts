@@ -38,7 +38,6 @@ const snapshot = {
   runtimes: [],
   recommendations: [],
   installedModels: [],
-  runtimeInstallJobs: [],
   installJobs: [],
   setupJobs: [],
 } as const;

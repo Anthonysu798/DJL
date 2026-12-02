@@ -154,6 +154,10 @@ function commandMenuTrailingMeta(item: ComposerCommandItem, t: TFunction): strin
     return "Model";
   }
 
+  if (item.type === "provider-native-command" && item.argumentHint) {
+    return `/${item.command} ${item.argumentHint}`;
+  }
+
   if (item.type === "slash-command" || item.type === "provider-native-command") {
     return `/${item.command}`;
   }
@@ -218,6 +222,8 @@ export type ComposerCommandItem =
       command: ProviderNativeCommandDescriptor["name"];
       label: string;
       description: string;
+      /** The CLI's own argument hint, shown beside the command. */
+      argumentHint?: string;
     }
   | {
       id: string;

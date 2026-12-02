@@ -3,6 +3,11 @@
 // Layer: Web appearance domain logic
 // Exports: Theme types, normalization helpers, import/export utilities, and CSS variable builders.
 
+import {
+  DESKTOP_WINDOW_BLUR_RADIUS_MAX,
+  DESKTOP_WINDOW_BLUR_RADIUS_MIN,
+  type DesktopWindowTranslucency,
+} from "@djl/contracts";
 import { THEME_SEED_CATALOG } from "./theme.seed.generated";
 import {
   normalizeFontFamilyCssValue,
@@ -13,6 +18,8 @@ export type ThemeMode = "light" | "dark" | "system";
 export type ThemeVariant = "light" | "dark";
 export type WindowMaterial = "opaque" | "translucent";
 export type GlassMode = "blur" | "tint";
+/** Where the glass shows: nowhere, only the sidebar, or the whole window. */
+export type WindowTranslucencyScope = "none" | "sidebar" | "window";
 
 export interface ThemeFonts {
   ui: string | null;
@@ -40,10 +47,27 @@ export interface ThemePack {
   theme: ChromeTheme;
 }
 
+/**
+ * How see-through the translucent shell is. Kept beside the theme pack rather than in it,
+ * so Codex share strings keep their format. Only applies when `opaqueWindows` is off.
+ */
+export interface WindowTranslucency {
+  /** Glass fill strength, WINDOW_TRANSLUCENCY_OPACITY_MIN to 100 (solid tint). */
+  opacity: number;
+  /**
+   * Desktop blur radius behind the window in points, DESKTOP_WINDOW_BLUR_RADIUS_MIN to
+   * DESKTOP_WINDOW_BLUR_RADIUS_MAX. `null` keeps the macOS vibrancy material ("Auto").
+   */
+  blur: number | null;
+  /** Limit the glass to the sidebar and keep the route content opaque. */
+  sidebarOnly: boolean;
+}
+
 export interface ThemeState {
   chromeThemes: Record<ThemeVariant, ChromeTheme>;
   codeThemeIds: Record<ThemeVariant, string>;
   mode: ThemeMode;
+  translucency: Record<ThemeVariant, WindowTranslucency>;
 }
 
 export interface CodeThemeOption {
@@ -60,6 +84,7 @@ export interface ThemeSharePayload {
 
 export interface ThemeCssVariableBuild {
   material: WindowMaterial;
+  translucencyScope: WindowTranslucencyScope;
   variables: Record<string, string>;
 }
 
@@ -139,6 +164,12 @@ const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 const THEME_SHARE_PREFIX = "codex-theme-v1:";
 const CONTRAST_CURVE_BELOW_BASELINE = 0.7;
 const CONTRAST_CURVE_ABOVE_BASELINE = 2;
+// Keep Codex's original curve anchors even though DJL's default contrast is now 0, so the
+// new default renders exactly like moving the old slider to 0.
+const CONTRAST_CURVE_BASELINE: Record<ThemeVariant, number> = {
+  dark: 60,
+  light: 45,
+};
 const SURFACE_UNDER_BASE_ALPHA: Record<ThemeVariant, number> = {
   dark: 0.16,
   light: 0.04,
@@ -232,7 +263,7 @@ export const CODE_THEME_OPTIONS: readonly CodeThemeOption[] = [
 export const DEFAULT_CHROME_THEME_BY_VARIANT: Record<ThemeVariant, ChromeTheme> = {
   dark: {
     accent: "#339cff",
-    contrast: 60,
+    contrast: 0,
     fonts: { code: null, ui: null },
     ink: "#ffffff",
     opaqueWindows: false,
@@ -245,7 +276,7 @@ export const DEFAULT_CHROME_THEME_BY_VARIANT: Record<ThemeVariant, ChromeTheme> 
   },
   light: {
     accent: "#339cff",
-    contrast: 45,
+    contrast: 0,
     fonts: { code: null, ui: null },
     ink: "#1a1c1f",
     opaqueWindows: false,
@@ -258,16 +289,37 @@ export const DEFAULT_CHROME_THEME_BY_VARIANT: Record<ThemeVariant, ChromeTheme> 
   },
 };
 
+// Whole-window glass defaults shared by light and dark themes.
+export const DEFAULT_WINDOW_TRANSLUCENCY_BY_VARIANT: Record<ThemeVariant, WindowTranslucency> = {
+  dark: { opacity: 90, blur: 64, sidebarOnly: false },
+  light: { opacity: 90, blur: 64, sidebarOnly: false },
+};
+
+// Whole-window glass: raised surfaces (composer, cards, menus, dialogs) are a denser pane of
+// the popover tone over the body's coat. The fill tracks the window's opacity from a floor,
+// so they stay linked to the Opacity slider. Light runs whiter so the composer and cards
+// stay white at the default opacity.
+const RAISED_GLASS_OPACITY_BY_VARIANT: Record<ThemeVariant, { floor: number; ratio: number }> = {
+  dark: { floor: 10, ratio: 0.5 },
+  light: { floor: 4, ratio: 0.9 },
+};
+
+/** Thinnest glass fill: below this the window reads as see-through rather than as glass. */
+export const WINDOW_TRANSLUCENCY_OPACITY_MIN = 15;
+
+// The default theme keeps the Codex seed's colors but starts at contrast 0, in Light: a DJL with
+// no saved choice is white even on a Mac set to Dark. Anyone who picked a mode keeps it.
 export const DEFAULT_THEME_STATE: ThemeState = {
   chromeThemes: {
-    dark: getCodeThemeSeed("codex", "dark"),
-    light: getCodeThemeSeed("codex", "light"),
+    dark: { ...getCodeThemeSeed("codex", "dark"), contrast: 0 },
+    light: { ...getCodeThemeSeed("codex", "light"), contrast: 0 },
   },
   codeThemeIds: {
     dark: "codex",
     light: "codex",
   },
-  mode: "system",
+  mode: "light",
+  translucency: DEFAULT_WINDOW_TRANSLUCENCY_BY_VARIANT,
 };
 
 // ─── Theme catalog helpers ────────────────────────────────────────────────
@@ -345,6 +397,35 @@ export function normalizeChromeTheme(value: unknown, variant: ThemeVariant): Chr
   };
 }
 
+export function normalizeWindowTranslucency(
+  value: unknown,
+  variant: ThemeVariant,
+): WindowTranslucency {
+  const fallback = DEFAULT_WINDOW_TRANSLUCENCY_BY_VARIANT[variant];
+  const translucency = isRecord(value) ? value : {};
+  return {
+    opacity: normalizeIntegerInRange(
+      translucency.opacity,
+      WINDOW_TRANSLUCENCY_OPACITY_MIN,
+      100,
+      fallback.opacity,
+    ),
+    blur:
+      translucency.blur === null
+        ? null
+        : normalizeIntegerInRange(
+            translucency.blur,
+            DESKTOP_WINDOW_BLUR_RADIUS_MIN,
+            DESKTOP_WINDOW_BLUR_RADIUS_MAX,
+            fallback.blur ?? DESKTOP_WINDOW_BLUR_RADIUS_MAX,
+          ),
+    sidebarOnly:
+      typeof translucency.sidebarOnly === "boolean"
+        ? translucency.sidebarOnly
+        : fallback.sidebarOnly,
+  };
+}
+
 export function normalizeThemePack(value: unknown, variant: ThemeVariant): ThemePack {
   const pack = isRecord(value) ? value : {};
   return {
@@ -358,6 +439,7 @@ export function normalizeThemeState(value: unknown): ThemeState {
   const codeThemeIds = isRecord(state.codeThemeIds) ? state.codeThemeIds : {};
   const chromeThemes = isRecord(state.chromeThemes) ? state.chromeThemes : {};
   const packs = isRecord(state.packs) ? state.packs : {};
+  const translucency = isRecord(state.translucency) ? state.translucency : {};
   const legacyDarkPack = normalizeThemePack(packs.dark, "dark");
   const legacyLightPack = normalizeThemePack(packs.light, "light");
   return {
@@ -378,6 +460,10 @@ export function normalizeThemeState(value: unknown): ThemeState {
       light: normalizeCodeThemeId(codeThemeIds.light ?? legacyLightPack.codeThemeId, "light"),
     },
     mode: isThemeMode(state.mode) ? state.mode : DEFAULT_THEME_STATE.mode,
+    translucency: {
+      dark: normalizeWindowTranslucency(translucency.dark, "dark"),
+      light: normalizeWindowTranslucency(translucency.light, "light"),
+    },
   };
 }
 
@@ -625,6 +711,24 @@ export function resetThemeVariant(state: ThemeState, variant: ThemeVariant): The
       ...state.codeThemeIds,
       [variant]: DEFAULT_THEME_STATE.codeThemeIds[variant],
     },
+    translucency: {
+      ...state.translucency,
+      [variant]: DEFAULT_THEME_STATE.translucency[variant],
+    },
+  };
+}
+
+export function setWindowTranslucency(
+  state: ThemeState,
+  variant: ThemeVariant,
+  patch: Partial<WindowTranslucency>,
+): ThemeState {
+  return {
+    ...state,
+    translucency: {
+      ...state.translucency,
+      [variant]: normalizeWindowTranslucency({ ...state.translucency[variant], ...patch }, variant),
+    },
   };
 }
 
@@ -686,20 +790,26 @@ export function resolveGlassMode(input: {
 export function buildThemeCssVariables(
   pack: ThemePack,
   variant: ThemeVariant,
-  options?: { electron?: boolean; isMac?: boolean },
+  options?: {
+    /** How the desktop window backs glass; null or absent for an opaque window. */
+    windowTranslucency?: DesktopWindowTranslucency | null;
+    translucency?: WindowTranslucency;
+  },
 ): ThemeCssVariableBuild {
   const resolvedTokens = buildResolvedThemeTokens(pack, variant);
   const codexVariables = resolvedTokens.codexVariables;
   const readCodexVariable = (name: string) => getRequiredVariable(codexVariables, name);
-  // The translucent shell relies on macOS window vibrancy as its backing
-  // material. Windows/Linux have no equivalent, so a translucent shell there
-  // leaves the transparent body and backdrop-filter surfaces bleeding through
-  // and (on fractional DPI) rendering blurry. Restrict translucency to macOS.
+  // The translucent shell needs the desktop window to be see-through (macOS vibrancy plus
+  // the adjustable blur). Elsewhere (Windows, Linux, the browser) the window is opaque, and
+  // a translucent shell would leave the transparent body and backdrop-filter surfaces
+  // bleeding through and (on fractional DPI) rendering blurry.
   const material: WindowMaterial =
-    options?.electron === true && options?.isMac === true && !pack.theme.opaqueWindows
-      ? "translucent"
-      : "opaque";
+    options?.windowTranslucency != null && !pack.theme.opaqueWindows ? "translucent" : "opaque";
   const warningColor = WARNING_COLOR_BY_VARIANT[variant];
+  const translucency = options?.translucency ?? DEFAULT_WINDOW_TRANSLUCENCY_BY_VARIANT[variant];
+  const translucencyScope: WindowTranslucencyScope =
+    material === "opaque" ? "none" : translucency.sidebarOnly ? "sidebar" : "window";
+  const wholeWindowGlass = translucencyScope === "window";
   // Codex paints the app sidebar with the PRIMARY surface (--color-background-surface,
   // mapped through --color-token-side-bar-background), not the darker "under" surface.
   // The under-surface is reserved for the window body behind the content (see
@@ -708,6 +818,13 @@ export function buildThemeCssVariables(
   const sidebarSurface = readCodexVariable("--color-background-surface");
 
   const settingsSurface = readCodexVariable("--color-background-surface");
+  const contentSurface = readCodexVariable("--color-background-surface");
+  // The glass fill at the chosen opacity. Dark themes deepen it toward black so it reads
+  // as charcoal glass.
+  const glassSurface =
+    variant === "dark"
+      ? `color-mix(in srgb, color-mix(in srgb, ${sidebarSurface} 80%, black) ${translucency.opacity}%, transparent)`
+      : `color-mix(in srgb, ${sidebarSurface} ${translucency.opacity}%, transparent)`;
   const composerSurface =
     variant === "dark"
       ? readCodexVariable("--color-background-control-opaque")
@@ -716,6 +833,8 @@ export function buildThemeCssVariables(
   // token by 5% in oklab over the existing backdrop blur. Light vs dark is already
   // handled by --color-background-control-opaque (white in light, dark control in dark).
   const composerPickerMenuSurface = "color-mix(in oklab, var(--popover) 70%, transparent)";
+  const raisedGlass = RAISED_GLASS_OPACITY_BY_VARIANT[variant];
+  const raisedGlassSurface = `color-mix(in srgb, var(--popover) ${Math.round(raisedGlass.floor + translucency.opacity * raisedGlass.ratio)}%, transparent)`;
   const composerFocusBorder = buildComposerFocusBorder(
     pack,
     variant,
@@ -732,7 +851,20 @@ export function buildThemeCssVariables(
       material === "translucent"
         ? "transparent"
         : readCodexVariable("--color-background-surface-under"),
+    // Whole-window glass: the body carries the ONE translucent coat for the entire window,
+    // and the sidebar, shell chrome and route surfaces above it go clear. Painting the fill
+    // per surface instead would stack it wherever surfaces nest and turn them nearly opaque.
+    "--app-window-background": wholeWindowGlass
+      ? glassSurface
+      : material === "translucent"
+        ? "transparent"
+        : readCodexVariable("--color-background-surface-under"),
+    // Route content surfaces (chat column, route pages, settings); see index.css.
+    "--app-content-surface": wholeWindowGlass ? "transparent" : contentSurface,
     "--app-composer-focus-border": composerFocusBorder,
+    // Raised-surface fill over the body's coat when the whole window is glass. Empty elsewhere,
+    // which leaves each surface's own fill in charge (see `.app-glass-raised` in index.css).
+    "--app-glass-raised-surface": wholeWindowGlass ? raisedGlassSurface : "",
     // Frosted blur only when the shell is translucent (macOS). On an opaque
     // shell these promote the surface to a GPU layer that Chromium rasterizes at
     // the wrong scale on fractional DPI (Windows), so text reads blurry until a
@@ -742,8 +874,10 @@ export function buildThemeCssVariables(
     "--app-composer-picker-surface": composerPickerMenuSurface,
     "--app-chat-code-surface": chatCodeSurface,
     "--app-user-message-background": chatCodeSurface,
+    // Not on whole-window glass: the sidebar is clear there, and a backdrop blur would
+    // composite the body's coat a second time, so the panel would read whiter than the window.
     "--app-sidebar-backdrop-filter":
-      material === "translucent" ? "blur(8px) saturate(135%)" : "none",
+      material === "translucent" && !wholeWindowGlass ? "blur(8px) saturate(135%)" : "none",
     // Settings mirrors the chat surface (opaque --color-background-surface) so every
     // settings element reads as outline-only. With an opaque page there is nothing to
     // frost, so we skip the backdrop blur (and its compositing cost) entirely.
@@ -756,15 +890,16 @@ export function buildThemeCssVariables(
         : variant === "dark"
           ? "inset 0 1px 0 rgba(255,255,255,0.025)"
           : "inset 0 1px 0 rgba(0,0,0,0.03)",
+    // Sidebar-only glass: the sidebar paints the fill so the desktop shows through it (the
+    // desktop blur itself is set natively). Whole-window glass: the body already paints it.
     "--app-sidebar-surface":
-      material === "translucent"
-        ? variant === "dark"
-          ? `color-mix(in srgb, ${sidebarSurface} 72%, transparent)`
-          : `color-mix(in srgb, ${sidebarSurface} 64%, transparent)`
-        : sidebarSurface,
-    // Always opaque so the settings page background matches the chat surface exactly,
-    // regardless of window material.
-    "--app-settings-surface": settingsSurface,
+      translucencyScope === "sidebar"
+        ? glassSurface
+        : wholeWindowGlass
+          ? "transparent"
+          : sidebarSurface,
+    // Matches the chat surface exactly: opaque unless the whole window is glass.
+    "--app-settings-surface": wholeWindowGlass ? "transparent" : settingsSurface,
     "--background": readCodexVariable("--color-background-surface-under"),
     "--border": readCodexVariable("--color-border"),
     "--card": readCodexVariable("--color-background-panel"),
@@ -803,6 +938,7 @@ export function buildThemeCssVariables(
 
   return {
     material,
+    translucencyScope,
     variables: {
       ...codexVariables,
       ...resolvedTokens.aliases,
@@ -1178,7 +1314,7 @@ function buildSurfaceUnder(
   ink: RgbColor,
   variant: ThemeVariant,
 ): string {
-  const baseline = DEFAULT_CHROME_THEME_BY_VARIANT[variant].contrast;
+  const baseline = CONTRAST_CURVE_BASELINE[variant];
   const mixAmount =
     SURFACE_UNDER_BASE_ALPHA[variant] +
     (theme.contrast - baseline) * SURFACE_UNDER_CONTRAST_STEP[variant];
@@ -1209,7 +1345,7 @@ function buildComposerFocusBorder(
 }
 
 function normalizeContrastStrength(value: number, variant: ThemeVariant): number {
-  const baseline = DEFAULT_CHROME_THEME_BY_VARIANT[variant].contrast;
+  const baseline = CONTRAST_CURVE_BASELINE[variant];
   const baselineRatio = baseline / 100;
   const curvedValue = value / 100 + ((value - baseline) / 60) * CONTRAST_CURVE_BELOW_BASELINE;
 
@@ -1321,6 +1457,17 @@ function parseRequiredHexColor(value: unknown, label: string): string {
     throw new Error(`${label} must be a 6-digit hex color.`);
   }
   return normalizedColor;
+}
+
+function normalizeIntegerInRange(
+  value: unknown,
+  min: number,
+  max: number,
+  fallback: number,
+): number {
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.min(max, Math.max(min, Math.round(value)))
+    : fallback;
 }
 
 function normalizeStoredContrast(value: unknown, fallback: number): number {

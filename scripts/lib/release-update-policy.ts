@@ -100,9 +100,25 @@ export function assertReleaseVersionIsNewer(
 
 export type ReleaseBumpLevel = "patch" | "minor" | "major" | "rc";
 
+// Releases count in decimals (0.6, 0.7 ... 0.9, 1.0, 1.1 ... 1.9, 2.0), so a plain `ship` takes the
+// next decimal. `patch` is for a hotfix (0.7 -> 0.7.1) and `major` jumps to the next whole number.
+export const DEFAULT_RELEASE_BUMP_LEVEL: ReleaseBumpLevel = "minor";
+
+// The decimal after major.minor: .9 rolls over to the next whole number.
+function nextDecimal(current: ParsedReleaseVersion): string {
+  return current.minor >= 9
+    ? `${current.major + 1}.0.0`
+    : `${current.major}.${current.minor + 1}.0`;
+}
+
+// How people see a version: a release without a hotfix number is shown short ("0.6.0" -> "0.6").
+export function displayReleaseVersion(version: string): string {
+  return /^\d+\.\d+\.0$/u.test(version) ? version.slice(0, -2) : version;
+}
+
 // Picks the version that `ship` will tag next. A prerelease resolves to its own release line first
-// (0.6.0-rc.1 -> 0.6.0 on patch) so a finished candidate ships as the stable build it was testing,
-// rather than skipping ahead to an unrelated version.
+// (0.6.0-rc.1 -> 0.6.0 on patch or minor) so a finished candidate ships as the stable build it was
+// testing, rather than skipping ahead to an unrelated version.
 export function nextReleaseVersion(rawCurrentVersion: string, level: ReleaseBumpLevel): string {
   const current = parseReleaseVersion(normalizeObservedVersion(rawCurrentVersion));
   const isPrerelease = current.prerelease.length > 0;
@@ -113,19 +129,20 @@ export function nextReleaseVersion(rawCurrentVersion: string, level: ReleaseBump
       const next = Number.isSafeInteger(counter) ? counter + 1 : 1;
       return `${current.major}.${current.minor}.${current.patch}-rc.${next}`;
     }
-    // A stable release becomes the candidate for the following patch line.
-    return `${current.major}.${current.minor}.${current.patch + 1}-rc.1`;
+    // A stable release becomes the candidate for the next decimal.
+    return `${nextDecimal(current)}-rc.1`;
   }
 
   if (level === "major") {
     return `${current.major + 1}.0.0`;
   }
-  if (level === "minor") {
-    return `${current.major}.${current.minor + 1}.0`;
+  if (isPrerelease) {
+    return `${current.major}.${current.minor}.${current.patch}`;
   }
-  return isPrerelease
-    ? `${current.major}.${current.minor}.${current.patch}`
-    : `${current.major}.${current.minor}.${current.patch + 1}`;
+  if (level === "minor") {
+    return nextDecimal(current);
+  }
+  return `${current.major}.${current.minor}.${current.patch + 1}`;
 }
 
 export function highestReleaseVersion(

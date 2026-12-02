@@ -402,6 +402,9 @@ export function GroupMembersPanel(props: {
     <aside
       data-testid="group-settings"
       aria-label={t("multiAgents.members.title")}
+      // Floats over the chat inside the page, where nothing is cut out from under it, so on
+      // whole-window glass it keeps a dense fill (index.css).
+      data-glass-backed=""
       className="liquid-glass absolute top-14 right-3 z-20 flex max-h-[calc(100%-4.25rem)] w-[340px] animate-in flex-col rounded-[22px] duration-200 zoom-in-95 fade-in slide-in-from-top-1 motion-reduce:animate-none"
     >
       <div className="flex h-11 shrink-0 items-center justify-between pr-2.5 pl-4">

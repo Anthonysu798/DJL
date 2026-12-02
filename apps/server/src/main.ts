@@ -38,6 +38,7 @@ import { ServerSecretStoreLive } from "./auth/Layers/ServerSecretStore";
 import { LocalModelsLive } from "./localModels/LocalModelsLive";
 import { CodingPlansLive } from "./codingPlans/CodingPlans";
 import { startServerMemoryDiagnostics } from "./memoryDiagnostics";
+import { watchForParentExit } from "./orphanGuard";
 import { startClaudeCredentialKeepalive } from "./provider/claudeCredentialKeepalive";
 import { ProjectionSnapshotQuery } from "./orchestration/Services/ProjectionSnapshotQuery";
 import { ProviderHealthLive } from "./provider/Layers/ProviderHealth";
@@ -239,11 +240,7 @@ const ServerConfigLive = (input: CliInput) =>
           new StartupError({ message: "Failed to migrate legacy DJL storage", cause }),
       });
       for (const storageMigration of storageMigrations) {
-        if (
-          storageMigration.copiedRelativePaths.length > 0 ||
-          storageMigration.migratedProviderIds.length > 0 ||
-          storageMigration.warnings.length > 0
-        ) {
+        if (storageMigration.copiedRelativePaths.length > 0) {
           yield* Effect.logInfo("DJL storage migration completed", storageMigration);
         }
       }
@@ -369,6 +366,11 @@ const makeServerProgram = (input: CliInput) =>
 
     const config = yield* ServerConfig;
     yield* Effect.sync(() => startServerMemoryDiagnostics({ mode: config.mode }));
+    // The desktop app stops this process when it quits, but cannot when it is force-quit or
+    // crashes. Shut down the same way then, so provider processes are stopped too.
+    if (config.mode === "desktop") {
+      yield* Effect.sync(() => watchForParentExit(() => process.kill(process.pid, "SIGTERM")));
+    }
 
     if (!config.devUrl && !config.staticDir) {
       yield* Effect.logWarning(

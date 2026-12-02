@@ -17,6 +17,7 @@ import {
   PROVIDER_OPTIONS,
   derivePendingApprovals,
   derivePendingUserInputs,
+  deriveProviderHandoffMarkers,
   deriveTimelineEntries,
   deriveWorkLogEntries,
   findLatestProposedPlan,
@@ -850,6 +851,50 @@ describe("findSidebarProposedPlan", () => {
 });
 
 describe("deriveWorkLogEntries", () => {
+  it("keeps the provider's goal reports whatever turn they came in, and shows repeated checks once", () => {
+    const goal = (id: string, payload: Record<string, unknown>, turnId?: string, sequence = 0) =>
+      makeActivity({
+        id,
+        kind: "provider.goal",
+        summary: "Goal active",
+        tone: "info",
+        payload: { provider: "claudeAgent", ...payload },
+        ...(turnId ? { turnId } : {}),
+        sequence,
+      });
+    const entries = deriveWorkLogEntries(
+      [
+        goal("set", { status: "active", objective: "say hi" }, undefined, 1),
+        goal(
+          "check-1",
+          { status: "active", objective: "say hi", iterations: 1, lastReason: "not yet" },
+          "turn-old",
+          2,
+        ),
+        goal(
+          "check-2",
+          { status: "active", objective: "say hi", iterations: 2, lastReason: "still not" },
+          "turn-old",
+          3,
+        ),
+        goal("done", { status: "complete", objective: "say hi", iterations: 2 }, "turn-old", 4),
+      ],
+      TurnId.makeUnsafe("turn-latest"),
+    );
+    expect(entries.map((entry) => entry.id)).toEqual(["set", "check-2", "done"]);
+    expect(entries[1]?.providerGoal).toEqual({
+      provider: "claudeAgent",
+      status: "active",
+      objective: "say hi",
+      iterations: 2,
+      lastReason: "still not",
+      tokensUsed: null,
+      tokenBudget: null,
+      timeUsedSeconds: null,
+      snapshot: false,
+    });
+  });
+
   it("keeps started tool entries so pending Cursor calls appear immediately", () => {
     const activities: OrchestrationThreadActivity[] = [
       makeActivity({
@@ -3050,6 +3095,62 @@ describe("deriveTimelineEntries", () => {
 
     expect(entries.map((entry) => entry.kind)).toEqual(["proposed-plan"]);
   });
+
+  it("places a provider switch divider just above the message that performed it", () => {
+    const switchedAt = "2026-12-01T00:00:05.000Z";
+    const activities = [
+      makeActivity({
+        id: "handoff-1",
+        kind: "provider.handoff",
+        tone: "info",
+        summary: "Context handoff",
+        createdAt: switchedAt,
+        payload: {
+          from: { provider: "codex", model: "gpt-5-codex" },
+          to: { provider: "claudeAgent", model: "claude-opus-4-6" },
+          messageId: "message-2",
+        },
+      }),
+      // Malformed payloads are ignored rather than rendered.
+      makeActivity({ id: "handoff-bad", kind: "provider.handoff", payload: { from: "codex" } }),
+    ];
+    const markers = deriveProviderHandoffMarkers(activities);
+    expect(markers).toEqual([
+      {
+        id: "handoff-1",
+        createdAt: switchedAt,
+        from: { provider: "codex", model: "gpt-5-codex" },
+        to: { provider: "claudeAgent", model: "claude-opus-4-6" },
+        messageId: "message-2",
+      },
+    ]);
+    const message = (id: string, role: "user" | "assistant", createdAt: string) => ({
+      id: MessageId.makeUnsafe(id),
+      role,
+      text: id,
+      turnId: null,
+      createdAt,
+      streaming: false,
+    });
+    const entries = deriveTimelineEntries(
+      [
+        message("message-1", "user", "2026-12-01T00:00:01.000Z"),
+        message("answer-1", "assistant", "2026-12-01T00:00:02.000Z"),
+        message("message-2", "user", switchedAt),
+      ],
+      [],
+      [],
+      markers,
+    );
+    expect(entries.map((entry) => entry.id)).toEqual([
+      "message-1",
+      "answer-1",
+      "handoff-1",
+      "message-2",
+    ]);
+    // The divider never shows up as a work row.
+    expect(deriveWorkLogEntries(activities, undefined)).toEqual([]);
+  });
 });
 
 describe("deriveWorkLogEntries context window handling", () => {
@@ -3524,6 +3625,7 @@ describe("PROVIDER_OPTIONS", () => {
       { value: "claudeAgent", label: "Claude Code", available: true },
       { value: "cursor", label: "Cursor", available: true },
       { value: "djlCloud", label: "DJL Cloud", available: true },
+      { value: "localChat", label: "Local", available: true },
     ]);
   });
 

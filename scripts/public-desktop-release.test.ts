@@ -407,6 +407,7 @@ describe("public desktop release preparation", () => {
       "desktop-ci.yml",
       "desktop-release.yml",
       "desktop-signed-update-e2e.yml",
+      "dictation-runtime.yml",
       "landing-deploy.yml",
       ...(workflows.includes("mobile-ci.yml") ? ["mobile-ci.yml"] : []),
     ]);
@@ -419,7 +420,6 @@ describe("public desktop release preparation", () => {
     assert.match(agentCliWorkflow, /permissions:\n  contents: read\n/);
     assert.equal(agentCliWorkflow.includes("secrets."), false);
     assert.equal(agentCliWorkflow.includes("pull_request_target"), false);
-    assert.match(agentCliWorkflow, /apps\/server\/scripts\/check-installed-opencode\.ts/);
     assert.match(agentCliWorkflow, /scripts\/check-agent-cli-compat\.ts/);
 
     // The DJL Cloud backend deploys from its own `cloud-v*` tags. A desktop `v*` release tag must
@@ -483,25 +483,8 @@ describe("public desktop release preparation", () => {
       /desktop-ci:\n    name: desktop-ci\n    if: always\(\)\n    needs:[\s\S]*- runtime-smoke/,
     );
     assert.match(ciWorkflow, /package-smoke:[\s\S]*needs: desktop-ci/);
-    assert.match(ciWorkflow, /needs:[\s\S]*- installed-opencode/);
-    assert.match(
-      ciWorkflow,
-      /INSTALLED_OPENCODE_RESULT: \$\{\{ needs\.installed-opencode\.result \}\}/,
-    );
-    // PR CI and the weekly newest-CLI run share one OpenCode check script.
-    assert.match(ciWorkflow, /apps\/server\/scripts\/check-installed-opencode\.ts/);
-    const openCodeCheck = readFileSync(
-      resolve(REPOSITORY_ROOT, "apps/server/scripts/check-installed-opencode.ts"),
-      "utf8",
-    );
-    assert.match(openCodeCheck, /probe-installed-opencode\.ts/);
-    assert.match(openCodeCheck, /--compatibility/);
-    // PRs may skip the native OpenCode and MultiPost lanes, but main must always run all of them.
-    assert.match(ciWorkflow, /else\n            opencode=true\n            multipost=true\n/);
-    assert.match(
-      ciWorkflow,
-      /include: \$\{\{ fromJSON\(needs\.changes\.outputs\.opencode-matrix\) \}\}/,
-    );
+    // PRs may skip the native MultiPost lanes, but main must always run them.
+    assert.match(ciWorkflow, /else\n            multipost=true\n/);
     assert.match(
       ciWorkflow,
       /MULTIPOST_WANTED" == "false" && "\$MULTIPOST_NATIVE_RESULT" == "skipped"/,
@@ -546,7 +529,6 @@ describe("public desktop release preparation", () => {
       "build:desktop",
       "ci:desktop:preload",
       "test:desktop-smoke",
-      "ci:desktop:no-bundled-opencode",
     ]) {
       assert.match(ciWorkflow, new RegExp(command.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
     }
@@ -634,6 +616,7 @@ describe("public desktop release preparation", () => {
     assert.match(ciWorkflow, /scripts\/verify-macos-app-bundle\.sh "\$mount_point\/DJL\.app"/);
     assert.match(bundleVerifier, /onnxruntime-node\/package\.json/);
     assert.match(bundleVerifier, /app-update\.yml/);
+    assert.match(bundleVerifier, /Contents\/Frameworks\/djl-window-material\.node/);
     // file -b, never file: the path must not be able to satisfy an architecture match.
     assert.match(bundleVerifier, /file -b/);
     assert.equal(/\bfile "\$/.test(bundleVerifier), false);

@@ -32,6 +32,7 @@ describe("Desktop window chrome", () => {
             }}
           >
             <DesktopShellChrome
+              titleOpensTab
               title="Test chat"
               newChatLabel="New chat"
               onNewChat={vi.fn()}
@@ -69,5 +70,51 @@ describe("Desktop window chrome", () => {
     ).not.toBeNull();
     await page.getByRole("button", { name: "Home", exact: true }).click();
     expect(onHome).toHaveBeenCalledOnce();
+  });
+
+  it("underlines the top bar and carries the sidebar's seam up through it", async () => {
+    await page.viewport(1280, 800);
+    const root = createRootRoute({
+      component: () => (
+        <SidebarProvider className="djl-desktop-shell">
+          <div data-slot="sidebar" data-state="expanded" data-testid="sidebar" />
+          <div id="djl-desktop-chrome" />
+          <DesktopShellChrome
+            titleOpensTab
+            title="Test chat"
+            newChatLabel="New chat"
+            onNewChat={vi.fn()}
+            account={null}
+            usage={null}
+            update={null}
+            items={[{ label: "Home", icon: "home", active: true, onClick: vi.fn() }]}
+          />
+        </SidebarProvider>
+      ),
+    });
+    const router = createRouter({
+      routeTree: root,
+      history: createMemoryHistory({ initialEntries: ["/"] }),
+    });
+    render(<RouterProvider router={router} />);
+    await expect.element(page.getByRole("button", { name: "Home", exact: true })).toBeVisible();
+    const topbar = document.querySelector<HTMLElement>(".djl-desktop-topbar")!;
+    const hairline = () => getComputedStyle(topbar, "::after");
+    const seam = () => getComputedStyle(topbar, "::before");
+
+    // The sidebar (16rem) ends 52px + 256px from the window's left edge: the content's seam.
+    expect(hairline().height).toBe("1px");
+    expect(hairline().left).toBe("308px");
+    expect(hairline().right).toBe("0px");
+    // It sits on the same row as the sidebar card's top outline, just under the bar.
+    expect(hairline().bottom).toBe("-1px");
+    expect(seam().width).toBe("1px");
+    expect(seam().left).toBe("308px");
+    expect(seam().display).not.toBe("none");
+
+    // With the sidebar collapsed the content starts at the rail, and there is no seam to carry.
+    page.getByTestId("sidebar").element().setAttribute("data-state", "collapsed");
+    expect(hairline().left).toBe("52px");
+    expect(seam().display).toBe("none");
   });
 });

@@ -87,6 +87,7 @@ import { SkillsSettingsPanel } from "../components/settings/SkillsSettingsPanel"
 import { GitWritingModelSetting } from "../components/settings/GitWritingModelSetting";
 import { HarnessAccountsPanel } from "../components/settings/HarnessAccountsPanel";
 import { LocalModelsSettingsPanel } from "../components/settings/LocalModelsSettingsPanel";
+import { DictationSettingsPanel } from "../components/settings/DictationSettingsPanel";
 import { ServersSettingsPanel } from "../components/settings/ServersSettingsPanel";
 import {
   CHAT_CONTENT_CARD_CLASS_NAME,
@@ -101,6 +102,7 @@ import { RouteInsetSurface } from "../components/RouteInsetSurface";
 import { resolveAndPersistPreferredEditor } from "../editorPreferences";
 import { isElectron } from "../env";
 import { useTheme } from "../hooks/useTheme";
+import { DEFAULT_THEME_STATE } from "../theme/theme.logic";
 import { isUiDensity } from "../lib/appDensity";
 
 import { gitRemoveWorktreeMutationOptions } from "../lib/gitReactQuery";
@@ -159,6 +161,7 @@ import { requestFirstRunTourReplay, requestSettingsTourReplay } from "../onboard
 import { changeRendererLocale } from "../i18n";
 import { APP_LANGUAGE_NATIVE_LABELS, selectableLanguageOptions } from "../i18n/appLocaleOptions";
 import { getVisibleProviderUpdateStatuses } from "../providerUpdates";
+import { formatReleaseVersion } from "~/lib/releaseVersion";
 
 // ── Settings taxonomy ──────────────────────────────────────────────────────
 
@@ -460,6 +463,7 @@ function SettingsRouteView() {
     pi: Boolean(settings.piBinaryPath || settings.piAgentDir),
     muse: Boolean(settings.museBinaryPath),
     djlCloud: false,
+    localChat: false,
     group: false,
   });
   const [updatingProviders, setUpdatingProviders] = useState<ReadonlySet<ProviderKind>>(
@@ -485,6 +489,7 @@ function SettingsRouteView() {
     pi: "",
     muse: "",
     djlCloud: "",
+    localChat: "",
     group: "",
   });
   const [, setCustomModelErrorByProvider] = useState<
@@ -660,7 +665,7 @@ function SettingsRouteView() {
     settings.piAgentDir !== defaults.piAgentDir;
   const changedSettingLabels = [
     ...(settings.language !== defaults.language ? [t("appearance.language.title")] : []),
-    ...(theme !== "system" ? [t("appearance.theme.title")] : []),
+    ...(theme !== DEFAULT_THEME_STATE.mode ? [t("appearance.theme.title")] : []),
     ...(!isDefaultActiveTheme
       ? [
           t("route.changedSettings.themePack", {
@@ -857,7 +862,7 @@ function SettingsRouteView() {
     );
     if (!confirmed) return;
 
-    setTheme("system");
+    setTheme(DEFAULT_THEME_STATE.mode);
     resetAllThemes();
     resetSettings();
     await changeRendererLocale(defaults.language);
@@ -880,6 +885,7 @@ function SettingsRouteView() {
       pi: false,
       muse: false,
       djlCloud: false,
+      localChat: false,
       group: false,
     });
     setSelectedCustomModelProvider("codex");
@@ -902,6 +908,7 @@ function SettingsRouteView() {
       pi: "",
       muse: "",
       djlCloud: "",
+      localChat: "",
       group: "",
     });
     setCustomModelErrorByProvider({});
@@ -1649,10 +1656,10 @@ function SettingsRouteView() {
             title={t("appearance.theme.title")}
             description={t("appearance.theme.description")}
             resetAction={
-              theme !== "system" ? (
+              theme !== DEFAULT_THEME_STATE.mode ? (
                 <SettingResetButton
                   label={t("appearance.theme.resetLabel")}
-                  onClick={() => setTheme("system")}
+                  onClick={() => setTheme(DEFAULT_THEME_STATE.mode)}
                 />
               ) : null
             }
@@ -2442,7 +2449,7 @@ function SettingsRouteView() {
                 rel="noreferrer"
                 className="text-xs font-medium text-primary hover:underline"
               >
-                v{releaseFeed.latestStable.version}
+                v{formatReleaseVersion(releaseFeed.latestStable.version)}
               </a>
             ) : releaseFeed.status === "loading" ? (
               <span className="text-xs text-muted-foreground">
@@ -2568,6 +2575,8 @@ function SettingsRouteView() {
         );
       case "local-models":
         return <LocalModelsSettingsPanel />;
+      case "dictation":
+        return <DictationSettingsPanel />;
       case "servers":
         return <ServersSettingsPanel />;
       case "profile":

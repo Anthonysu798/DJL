@@ -8,7 +8,7 @@ import { DesktopHeaderPortal } from "./DesktopHeaderPortal";
 import { useStartupDraftBridge } from "../startup/useStartupDraftBridge";
 import { getStartupSession } from "../startup/session";
 import type { TerminalCliKind } from "@djl/shared/terminalThreads";
-import { effectiveRuntimeMode } from "@djl/contracts";
+import { effectiveRuntimeMode, runtimeModeForProviderSwitch } from "@djl/contracts";
 import { HOME_TOPIC_SKILLS, type StarterSkillId, withStarterSkills } from "@djl/starter-skills";
 import {
   type AutomationDefinition,
@@ -23,6 +23,7 @@ import {
   type OrchestrationShellSnapshot,
   type ProjectScript,
   type ModelSlug,
+  type DictationEngineId,
   type ProviderKind,
   type ProjectEntry,
   type ProjectId,
@@ -37,6 +38,7 @@ import {
   type ProviderUserInputAnswers,
   type PinnedMessage,
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
+  PROVIDER_SEND_TURN_MAX_INPUT_CHARS,
   type ResolvedKeybindingsConfig,
   type ServerProviderStatus,
   ThreadId,
@@ -94,6 +96,8 @@ import {
   gitBranchesQueryOptions,
 } from "~/lib/gitReactQuery";
 import { resolveProviderDiscoveryCwd } from "~/lib/providerDiscovery";
+import { useDictationStatus } from "~/lib/dictationStatus";
+import { deriveLatestRateLimitStatus } from "~/lib/rateLimits";
 import {
   providerAgentsQueryOptions,
   providerComposerCapabilitiesQueryOptions,
@@ -129,7 +133,6 @@ import {
 import { getLocalFolderBrowseRootPath, isLocalFolderMentionQuery } from "~/lib/localFolderMentions";
 import {
   findProviderStatus,
-  isProviderUsable,
   normalizeCustomBinaryPath,
   normalizeProviderStatusForLocalConfig,
   resolveProviderSendAvailabilityWithRefresh,
@@ -145,6 +148,7 @@ import { ensureHomeChatProject, isHomeChatContainerProject } from "../lib/chatPr
 import { ensureStudioProject, isStudioContainerProject } from "../lib/studioProjects";
 import { workDraftRuntimeMode } from "../lib/workDraftRuntimeMode";
 import { resolveFirstSendTarget } from "../lib/chatFirstSend";
+import { forgetChatFolderPrewarm, warmedChatFolderFor } from "../lib/nativeSessionPrewarm";
 import {
   createOrRecoverProjectFromPath,
   PROJECT_CREATE_EXISTING_SYNC_ERROR,
@@ -215,6 +219,8 @@ import {
   shouldEnableComposerPastedTextCollapse,
   shouldConsumePendingCustomBinaryConfirmation,
   shouldShowComposerModelBootstrapSkeleton,
+  resolveNoUsableModelSendAction,
+  shouldHideZeroConfigSendButton,
 } from "./ChatView.logic";
 import {
   createRelevantWorkLogThreadsSelector,
@@ -245,6 +251,7 @@ import {
   derivePendingApprovals,
   derivePendingUserInputs,
   derivePhase,
+  deriveProviderHandoffMarkers,
   deriveTimelineEntries,
   deriveActiveWorkStartedAt,
   deriveActiveTaskListState,
@@ -270,6 +277,7 @@ import {
 import { selectRightDockState, useRightDockStore } from "../rightDockStore";
 import { resolveActivePane } from "../rightDockStore.logic";
 import { useStore } from "../store";
+import { useNativeSessionPrewarm } from "../hooks/useNativeSessionPrewarm";
 import { RenameThreadDialog } from "./RenameThreadDialog";
 import { getThreadFromState } from "../threadDerivation";
 import { useWorkspaceStore } from "../workspaceStore";
@@ -292,7 +300,8 @@ import {
 import { useTheme } from "../hooks/useTheme";
 import { useThreadWorkspaceHandoff } from "../hooks/useThreadWorkspaceHandoff";
 import { useComposerCommandMenuItems } from "../hooks/useComposerCommandMenuItems";
-import { useThreadHandoff } from "../hooks/useThreadHandoff";
+import { useStageProviderSwitch } from "../hooks/useStageProviderSwitch";
+import { ProviderSwitchPendingNotice } from "./chat/ProviderHandoff";
 import { useTurnDiffSummaries } from "../hooks/useTurnDiffSummaries";
 import BranchToolbar, { RuntimeUsageControls } from "./BranchToolbar";
 import { DjlLogo } from "./DjlLogo";
@@ -319,6 +328,7 @@ import {
   TemporaryThreadIcon,
   XIcon,
 } from "~/lib/icons";
+import { CentralIcon } from "~/lib/central-icons";
 import { ComposerQueuedHeader } from "./chat/ComposerQueuedHeader";
 import { ComposerLiveChangesHeader } from "./chat/ComposerLiveChangesHeader";
 import { ZeroConfigLocalAiCard } from "./chat/ZeroConfigLocalAiCard";
@@ -353,7 +363,10 @@ import {
   readLocalModelsBrowserCache,
   writeLocalModelsBrowserCache,
 } from "~/lib/localModelsBrowserCache";
-import { selectZeroConfigModel } from "~/lib/zeroConfigModelSelection";
+import {
+  isOpenCodeTheOnlyReadyRemoteProvider,
+  selectZeroConfigModel,
+} from "~/lib/zeroConfigModelSelection";
 import { readLocalModelUseCase, writeLocalModelUseCase } from "~/lib/localModelUseCaseStore";
 import {
   canAutoResumeLocalModelSetup,
@@ -561,12 +574,11 @@ import { ProjectPicker } from "./chat/ProjectPicker";
 import { FolderClosed } from "./FolderClosed";
 import { ProviderHealthBanner } from "./chat/ProviderHealthBanner";
 import { ThreadErrorBanner } from "./chat/ThreadErrorBanner";
-import { deriveLatestRateLimitStatus, type RateLimitStatus } from "./chat/RateLimitBanner";
-import { LimitSwitchBanner } from "./chat/LimitSwitchBanner";
 import {
   ACTIVE_TURN_LAYOUT_SETTLE_DELAY_MS,
   appendVoiceTranscriptToPrompt,
   describeVoiceRecordingStartError,
+  isVoicePermissionDeniedError,
   isVoiceAuthExpiredMessage,
   sanitizeVoiceErrorMessage,
   shouldStartActiveTurnLayoutGrace,
@@ -602,8 +614,8 @@ import { useFeatureFlags } from "../featureFlags";
 import { mergeCursorModelVariantsWithBaseControls } from "../cursorModelVariants";
 import { useHandleNewThread } from "../hooks/useHandleNewThread";
 import {
-  canCreateThreadHandoff,
-  resolveAvailableHandoffTargetProviders,
+  canSwitchThreadProvider,
+  resolveProviderSwitchTargets,
   resolveThreadHandoffBadgeLabel,
 } from "../lib/threadHandoff";
 import {
@@ -831,6 +843,7 @@ function canHandleComposerPickerShortcut(
 const EMPTY_AVAILABLE_EDITORS: EditorId[] = [];
 const EMPTY_PROVIDER_STATUSES: ServerProviderStatus[] = [];
 const EMPTY_PROVIDER_AGENTS: readonly ProviderAgentDescriptor[] = [];
+const WORK_EXCLUDED_PROVIDERS: readonly ProviderKind[] = ["localChat"];
 const EMPTY_PENDING_USER_INPUT_ANSWERS: Record<string, PendingUserInputDraftAnswer> = {};
 const MAX_DISMISSED_PROVIDER_HEALTH_BANNERS = 50;
 
@@ -892,6 +905,7 @@ function getProviderStartOptionsCustomBinaryPath(
     case "muse":
       return normalizeCustomBinaryPath(providerOptions?.muse?.binaryPath);
     case "djlCloud":
+    case "localChat":
     case "group":
       return null;
   }
@@ -907,21 +921,6 @@ function getProviderHealthBannerDismissalKey(status: ServerProviderStatus | null
     status.available ? "available" : "unavailable",
     status.authStatus,
     status.message?.trim() ?? "",
-  ].join("\u001f");
-}
-
-function getRateLimitBannerDismissalKey(
-  status: RateLimitStatus | null,
-  threadId: Thread["id"] | null,
-): string | null {
-  if (!status || !threadId) {
-    return null;
-  }
-  return [
-    threadId,
-    status.status,
-    status.resetsAt ?? "",
-    typeof status.utilization === "number" ? String(Math.round(status.utilization * 100)) : "",
   ].join("\u001f");
 }
 
@@ -1196,7 +1195,7 @@ export default function ChatView({
   // Skills the picked topic attaches; they stay when a suggestion fills the prompt.
   const [homeSkills, setHomeSkills] = useState<readonly StarterSkillId[]>([]);
   const homeSkillsForSendRef = useRef<readonly StarterSkillId[]>([]);
-  const { createThreadHandoff, isCreatingHandoff } = useThreadHandoff();
+  const { stageProviderSwitch, cancelProviderSwitch } = useStageProviderSwitch();
   const rawSearch = useDiffRouteSearch();
   const activeSplitView = useSplitViewStore(selectSplitView(rawSearch.splitViewId ?? null));
   const removeThreadFromSplitViews = useSplitViewStore((store) => store.removeThreadFromSplitViews);
@@ -1526,9 +1525,6 @@ export default function ChatView({
     DISMISSED_PROVIDER_HEALTH_BANNERS_KEY,
     [],
     DismissedProviderHealthBannersSchema,
-  );
-  const [dismissedRateLimitBannerKey, setDismissedRateLimitBannerKey] = useState<string | null>(
-    null,
   );
   const [isModelPickerOpen, setIsModelPickerOpen] = useState(false);
   const [isTraitsPickerOpen, setIsTraitsPickerOpen] = useState(false);
@@ -1873,14 +1869,6 @@ export default function ChatView({
     () => deriveLatestRateLimitStatus(threadActivities),
     [threadActivities],
   );
-  const activeRateLimitBannerDismissalKey = useMemo(
-    () => getRateLimitBannerDismissalKey(activeRateLimitStatus, activeThread?.id ?? null),
-    [activeRateLimitStatus, activeThread?.id],
-  );
-  const visibleActiveRateLimitStatus =
-    activeRateLimitBannerDismissalKey === dismissedRateLimitBannerKey
-      ? null
-      : activeRateLimitStatus;
   const latestTurnSettledByProvider = isLatestTurnSettled(
     activeLatestTurn,
     activeThread?.session ?? null,
@@ -2207,12 +2195,24 @@ export default function ChatView({
       activeThread.messages.length > 0 ||
       activeThread.session !== null),
   );
-  const lockedProvider: ProviderKind | null = hasThreadStarted
-    ? (sessionProvider ?? threadProvider ?? selectedProviderByThreadId ?? null)
+  // The provider a started chat runs on. Its model selection owns it: after an in-place switch
+  // the session can still name the provider the chat left.
+  const boundProvider: ProviderKind | null = hasThreadStarted
+    ? (activeThread?.modelSelection.provider ??
+      sessionProvider ??
+      threadProvider ??
+      selectedProviderByThreadId ??
+      null)
     : null;
+  // Group chats and subagents never switch provider; every other started chat can stage one.
+  const lockedProvider: ProviderKind | null =
+    boundProvider !== null && (boundProvider === "group" || Boolean(activeThread?.parentThreadId))
+      ? boundProvider
+      : null;
   const selectedProvider: ProviderKind =
     lockedProvider ??
     selectedProviderByThreadId ??
+    boundProvider ??
     (isStudioContainer && !isServerThread ? settings.defaultProvider : threadProvider) ??
     settings.defaultProvider;
   const previousSelectedProviderRef = useRef<{
@@ -2221,10 +2221,10 @@ export default function ChatView({
   } | null>(null);
   const voiceTranscriptionRequestIdRef = useRef(0);
   const voiceThreadIdRef = useRef(threadId);
-  const voiceProviderRef = useRef<ProviderKind>(selectedProvider);
+  // The engine chosen when recording began; the clip is transcribed with that engine.
+  const voiceEngineRef = useRef<DictationEngineId | null>(null);
   const voiceRecordingStartedAtRef = useRef<number | null>(null);
   voiceThreadIdRef.current = threadId;
-  voiceProviderRef.current = selectedProvider;
   const customModelsByProvider = useMemo(() => getCustomModelsByProvider(settings), [settings]);
   const featureFlags = useFeatureFlags();
   const showExpandedCursorModelVariants = featureFlags["show-expanded-cursor-model-variants"];
@@ -2259,6 +2259,7 @@ export default function ChatView({
       pi: resolveHint("pi"),
       muse: resolveHint("muse"),
       djlCloud: resolveHint("djlCloud"),
+      localChat: null,
       group: null,
     };
   }, [
@@ -2289,25 +2290,46 @@ export default function ChatView({
       enabled: selectedProvider === "codex" || isModelPickerOpen || isAgentMentionPickerOpen,
     }),
   );
+  const providerStatuses = useMemo(
+    () =>
+      (serverConfigQuery.data?.providers ?? EMPTY_PROVIDER_STATUSES)
+        .map((status) => {
+          const customBinaryPath = getCustomBinaryPathForProvider(settings, status.provider);
+          return normalizeProviderStatusForLocalConfig({
+            provider: status.provider,
+            status,
+            customBinaryPath,
+            confirmedCustomBinaryPath: confirmedCustomBinaryPathsByProvider[status.provider],
+          });
+        })
+        .flatMap((status) => (status ? [status] : [])),
+    [confirmedCustomBinaryPathsByProvider, serverConfigQuery.data?.providers, settings],
+  );
+  // Asking OpenCode starts an `opencode serve`. Only a chosen OpenCode (a draft, sticky or thread
+  // selection, or a chat bound to it) counts; the settings default alone must not start it at launch.
+  // When OpenCode is the only ready remote provider, the automatic default needs its models.
+  const isOpenCodeChosen =
+    boundProvider === "opencode" ||
+    (selectedProvider === "opencode" && (selectedProviderByThreadId !== null || isServerThread)) ||
+    isOpenCodeTheOnlyReadyRemoteProvider(providerStatuses);
   const openCodeModelDiscoveryEnabled =
-    !hasThreadStarted ||
-    selectedProvider === "opencode" ||
-    lockedProvider === "opencode" ||
-    isModelPickerOpen ||
-    isAgentMentionPickerOpen;
+    isOpenCodeChosen || isModelPickerOpen || isAgentMentionPickerOpen;
   const kiloModelDiscoveryEnabled =
     selectedProvider === "kilo" ||
-    lockedProvider === "kilo" ||
+    boundProvider === "kilo" ||
     isModelPickerOpen ||
     isAgentMentionPickerOpen;
   const piModelDiscoveryEnabled =
     selectedProvider === "pi" ||
-    lockedProvider === "pi" ||
+    boundProvider === "pi" ||
     isModelPickerOpen ||
     isAgentMentionPickerOpen;
+  // Local is never an @-mention target, so only the picker or a Local chat needs its models.
+  const localChatModelDiscoveryEnabled =
+    selectedProvider === "localChat" || boundProvider === "localChat" || isModelPickerOpen;
   const djlCloudModelDiscoveryEnabled =
     selectedProvider === "djlCloud" ||
-    lockedProvider === "djlCloud" ||
+    boundProvider === "djlCloud" ||
     isModelPickerOpen ||
     isAgentMentionPickerOpen;
   const cursorDynamicModelsQuery = useQuery(
@@ -2384,7 +2406,7 @@ export default function ChatView({
   );
   const droidModelDiscoveryEnabled =
     selectedProvider === "droid" ||
-    lockedProvider === "droid" ||
+    boundProvider === "droid" ||
     isModelPickerOpen ||
     isAgentMentionPickerOpen;
   const droidDynamicModelsQuery = useQuery(
@@ -2427,6 +2449,12 @@ export default function ChatView({
       enabled: djlCloudModelDiscoveryEnabled,
     }),
   );
+  const localChatDynamicModelsQuery = useQuery(
+    providerModelsQueryOptions({
+      provider: "localChat",
+      enabled: localChatModelDiscoveryEnabled,
+    }),
+  );
   const claudeDynamicAgentsQuery = useQuery(
     providerAgentsQueryOptions({ provider: "claudeAgent", enabled: false }),
   );
@@ -2457,7 +2485,7 @@ export default function ChatView({
     [cursorDynamicModelsQuery.data?.models, showExpandedCursorModelVariants],
   );
   const cursorModelDiscoveryEnabled =
-    selectedProvider === "cursor" || lockedProvider === "cursor" || isModelPickerOpen;
+    selectedProvider === "cursor" || boundProvider === "cursor" || isModelPickerOpen;
   const hasResolvedCursorModelDiscovery =
     (cursorDynamicModelsQuery.data?.source === "cursor.cli" ||
       cursorDynamicModelsQuery.data?.source === "cursor.acp") &&
@@ -2576,6 +2604,7 @@ export default function ChatView({
         composerModelHintByProvider.muse,
       ),
       djlCloud: [],
+      localChat: [],
       group: [],
     };
     const result: Record<
@@ -2606,6 +2635,7 @@ export default function ChatView({
       pi: piDynamicModelsQuery.data,
       muse: museDynamicModelsQuery.data,
       djlCloud: djlCloudDynamicModelsQuery.data,
+      localChat: localChatDynamicModelsQuery.data,
       group: undefined,
     };
 
@@ -2626,11 +2656,12 @@ export default function ChatView({
       "pi",
       "muse",
       "djlCloud",
+      "localChat",
     ] as const) {
       const dynamicModels = dynamicSources[provider]?.models;
       if (dynamicModels && dynamicModels.length > 0) {
         result[provider] =
-          provider === "opencode" || provider === "djlCloud"
+          provider === "opencode" || provider === "djlCloud" || provider === "localChat"
             ? mergeDynamicModelOptions({ provider, staticOptions: [], dynamicModels })
             : mergeDynamicModelOptions({
                 provider,
@@ -2661,6 +2692,7 @@ export default function ChatView({
     piDynamicModelsQuery.data,
     museDynamicModelsQuery.data,
     djlCloudDynamicModelsQuery.data,
+    localChatDynamicModelsQuery.data,
   ]);
   const { modelOptions: composerModelOptions, selectedModel } = useEffectiveComposerModelState({
     threadId,
@@ -2690,6 +2722,7 @@ export default function ChatView({
       pi: piDynamicModelsQuery.data?.models ?? [],
       muse: museDynamicModelsQuery.data?.models ?? [],
       djlCloud: djlCloudDynamicModelsQuery.data?.models ?? [],
+      localChat: localChatDynamicModelsQuery.data?.models ?? [],
       group: [],
     }),
     [
@@ -2709,6 +2742,7 @@ export default function ChatView({
       piDynamicModelsQuery.data?.models,
       museDynamicModelsQuery.data?.models,
       djlCloudDynamicModelsQuery.data?.models,
+      localChatDynamicModelsQuery.data?.models,
     ],
   );
   const providerModelsQueryByProvider = {
@@ -2730,6 +2764,7 @@ export default function ChatView({
     pi: piDynamicModelsQuery,
     muse: museDynamicModelsQuery,
     djlCloud: djlCloudDynamicModelsQuery,
+    localChat: localChatDynamicModelsQuery,
     // Group threads open in the Multi agents view, never here; this disabled query is inert.
     group: djlCloudDynamicModelsQuery,
   } as const;
@@ -2836,9 +2871,15 @@ export default function ChatView({
     providerModelsLoading,
     requiresDiscoveredModels: selectedProviderRequiresRuntimeModels,
   });
+  // Work runs tools and Local chat has none, so Work's pickers leave Local out.
+  const composerHiddenProviders = useMemo<ReadonlyArray<ProviderKind>>(
+    () =>
+      isStudioContainer ? [...settings.hiddenProviders, "localChat"] : settings.hiddenProviders,
+    [isStudioContainer, settings.hiddenProviders],
+  );
   const hiddenProviderSet = useMemo(
-    () => new Set<ProviderKind>(settings.hiddenProviders),
-    [settings.hiddenProviders],
+    () => new Set<ProviderKind>(composerHiddenProviders),
+    [composerHiddenProviders],
   );
   const agentModelOptions = useMemo(
     () =>
@@ -3175,11 +3216,10 @@ export default function ChatView({
       phase,
     ],
   );
-  const isSendBusy =
-    isCreatingHandoff || (localDispatch !== null && !serverAcknowledgedLocalDispatch);
+  const isSendBusy = localDispatch !== null && !serverAcknowledgedLocalDispatch;
   const hasConfiguredOpenCodeModel =
     selectedProvider !== "opencode" || modelOptionsByProvider.opencode.length > 0;
-  const isLegacyReadOnlyThread = lockedProvider !== null && !isProviderKind(lockedProvider);
+  const isLegacyReadOnlyThread = boundProvider !== null && !isProviderKind(boundProvider);
   const activeWorktreeSetup = localDispatch?.worktreeSetup ?? null;
   const isPreparingWorktree = activeWorktreeSetup !== null;
   const hasLiveTurn = phase === "running";
@@ -3212,11 +3252,18 @@ export default function ChatView({
     showPlanFollowUpPrompt,
   });
   const composerFooterHasWideActions = showPlanFollowUpPrompt || activePendingProgress !== null;
+  // The composer holds another provider than the chat runs on: the next message switches.
+  const isProviderSwitchPending =
+    hasThreadStarted &&
+    isServerThread &&
+    boundProvider !== null &&
+    lockedProvider === null &&
+    selectedProvider !== boundProvider;
   const handoffDisabled = !(
     activeThread &&
     activeProject &&
     isServerThread &&
-    canCreateThreadHandoff({
+    canSwitchThreadProvider({
       thread: activeThread,
       isBusy: isWorking,
       hasPendingApprovals: pendingApprovals.length > 0,
@@ -3443,8 +3490,14 @@ export default function ChatView({
         timelineMessages,
         activeThread?.proposedPlans ?? [],
         agentActivityTimelineState.timelineWorkEntries,
+        deriveProviderHandoffMarkers(activeThread?.activities ?? []),
       ),
-    [activeThread?.proposedPlans, agentActivityTimelineState.timelineWorkEntries, timelineMessages],
+    [
+      activeThread?.activities,
+      activeThread?.proposedPlans,
+      agentActivityTimelineState.timelineWorkEntries,
+      timelineMessages,
+    ],
   );
   const enteringUserMessageIds = useMemo<ReadonlySet<MessageId>>(
     () => new Set(optimisticUserMessages.map((message) => message.id)),
@@ -3987,6 +4040,7 @@ export default function ChatView({
     canOfferSideCommand,
     canOfferExportCommand,
     dynamicAgents,
+    isSidechat: Boolean(activeThread?.sidechatSourceThreadId),
   });
   const composerMenuItems = useMemo(() => {
     if (composerCommandPicker === "fork-target") {
@@ -4122,31 +4176,21 @@ export default function ChatView({
   useEffect(() => {
     saveConfirmedCustomBinaryPaths(confirmedCustomBinaryPathsByProvider);
   }, [confirmedCustomBinaryPathsByProvider]);
-  const providerStatuses = useMemo(
-    () =>
-      (serverConfigQuery.data?.providers ?? EMPTY_PROVIDER_STATUSES)
-        .map((status) => {
-          const customBinaryPath = getCustomBinaryPathForProvider(settings, status.provider);
-          return normalizeProviderStatusForLocalConfig({
-            provider: status.provider,
-            status,
-            customBinaryPath,
-            confirmedCustomBinaryPath: confirmedCustomBinaryPathsByProvider[status.provider],
-          });
-        })
-        .flatMap((status) => (status ? [status] : [])),
-    [confirmedCustomBinaryPathsByProvider, serverConfigQuery.data?.providers, settings],
-  );
+  // The automatic default reads only the cached catalog unless OpenCode is chosen or the picker
+  // is open.
   const openCodeModelProvidersQuery = useQuery({
     ...openCodeModelProvidersQueryOptions(),
-    enabled: isZeroConfigEntry,
+    enabled: isOpenCodeChosen || isModelPickerOpen,
   });
+  // Work needs tools, so its zero-config default never lands on Local chat.
+  const zeroConfigExcludedProviders = isStudioContainer ? WORK_EXCLUDED_PROVIDERS : undefined;
   const zeroConfigRemoteSelection = useMemo(
     () =>
       selectZeroConfigModel({
         modelOptionsByProvider,
         providerStatuses,
         openCodeProviders: openCodeModelProvidersQuery.data?.providers,
+        excludedProviders: zeroConfigExcludedProviders,
         localModels: null,
         currentSelection: {
           provider: selectedProvider,
@@ -4159,6 +4203,7 @@ export default function ChatView({
       providerStatuses,
       selectedModel,
       selectedProvider,
+      zeroConfigExcludedProviders,
     ],
   );
   const zeroConfigDiscoverySettled =
@@ -4169,6 +4214,7 @@ export default function ChatView({
   const shouldInspectLocalAi =
     isElectron &&
     isZeroConfigEntry &&
+    !isStudioContainer &&
     zeroConfigDiscoverySettled &&
     zeroConfigRemoteSelection.kind === "no-model";
   const cachedLocalModelsSnapshot = useMemo(() => readLocalModelsBrowserCache(), []);
@@ -4200,6 +4246,7 @@ export default function ChatView({
         modelOptionsByProvider,
         providerStatuses,
         openCodeProviders: openCodeModelProvidersQuery.data?.providers,
+        excludedProviders: zeroConfigExcludedProviders,
         localModels: freshLocalModelsSnapshot ?? null,
         currentSelection: {
           provider: selectedProvider,
@@ -4213,6 +4260,7 @@ export default function ChatView({
       providerStatuses,
       selectedModel,
       selectedProvider,
+      zeroConfigExcludedProviders,
     ],
   );
   const hasUsableZeroConfigModel = zeroConfigModelSelection.kind === "selected";
@@ -4336,16 +4384,14 @@ export default function ChatView({
           : ""
       }`
     : undefined;
-  const localAiRuntime = localModelsSnapshotQuery.data?.runtimes.find(
-    ({ runtime }) => runtime === "ollama",
-  );
   const localAiEstimatedDownloadBytes = recommendedLocalAiSource
-    ? recommendedLocalAiSource.estimatedDownloadBytes +
-      (localAiRuntime?.state === "not_installed" ? localAiRuntime.estimatedDownloadBytes : 0)
+    ? recommendedLocalAiSource.estimatedDownloadBytes
     : null;
+  // Local AI setup ends in a Local chat, which Work cannot use.
   const showZeroConfigLocalAiCard =
     isElectron &&
     isZeroConfigEntry &&
+    !isStudioContainer &&
     zeroConfigDiscoverySettled &&
     zeroConfigRemoteSelection.kind === "no-model" &&
     !hasUsableZeroConfigModel;
@@ -4454,11 +4500,14 @@ export default function ChatView({
   const handoffTargetProviders = useMemo(
     () =>
       activeThread
-        ? resolveAvailableHandoffTargetProviders(activeThread.modelSelection.provider).filter(
-            (provider) => isProviderUsable(findProviderStatus(providerStatuses, provider)),
-          )
+        ? resolveProviderSwitchTargets({
+            currentProvider: activeThread.modelSelection.provider,
+            providerOrder: settings.providerOrder,
+            hiddenProviders: composerHiddenProviders,
+            statuses: providerStatuses,
+          })
         : [],
-    [activeThread, providerStatuses],
+    [activeThread, composerHiddenProviders, providerStatuses, settings.providerOrder],
   );
   const handoffActionLabel = activeThread ? t("handoff.actionExisting") : t("handoff.actionCreate");
   const activeProviderStatus = useMemo(
@@ -4474,20 +4523,14 @@ export default function ChatView({
     dismissedProviderHealthBannerKeys.includes(activeProviderHealthBannerDismissalKey)
       ? null
       : activeProviderStatus;
-  const voiceProviderStatus = useMemo(
-    () => findProviderStatus(providerStatuses, "codex"),
-    [providerStatuses],
-  );
+  const dictationStatus = useDictationStatus();
   const refreshProviderStatuses = useRefreshProviderStatusesNow();
   const voiceRecordingDurationLabel = useMemo(
     () => formatVoiceRecordingDuration(voiceRecordingDurationMs),
     [voiceRecordingDurationMs],
   );
-  const canRenderVoiceNotes = voiceProviderStatus?.authStatus !== "unauthenticated";
-  const canStartVoiceNotes =
-    voiceProviderStatus?.authStatus !== "unauthenticated" &&
-    voiceProviderStatus?.voiceTranscriptionAvailable !== false;
-  const showVoiceNotesControl = canRenderVoiceNotes || isVoiceRecording || isVoiceTranscribing;
+  // The mic is always offered: with no dictation engine ready, clicking it points to Settings.
+  const showVoiceNotesControl = true;
   const activeProjectCwd = activeProject?.cwd ?? null;
   const activeThreadWorktreePath = activeThread?.worktreePath ?? null;
   const hasNativeUserMessages = useMemo(
@@ -5738,8 +5781,17 @@ export default function ChatView({
       if (!api) {
         return;
       }
+      // A turn on another provider performs an in-place switch on the server, which also maps
+      // the permission mode; updating either here first would skip the handoff context.
+      const switchesProvider =
+        input.modelSelection !== undefined &&
+        input.modelSelection.provider !== serverThread.modelSelection.provider &&
+        (serverThread.messages.length > 0 ||
+          serverThread.latestTurn !== null ||
+          serverThread.session !== null);
 
       if (
+        !switchesProvider &&
         input.modelSelection !== undefined &&
         (input.modelSelection.model !== serverThread.modelSelection.model ||
           input.modelSelection.provider !== serverThread.modelSelection.provider ||
@@ -5754,7 +5806,7 @@ export default function ChatView({
         });
       }
 
-      if (input.runtimeMode !== serverThread.runtimeMode) {
+      if (!switchesProvider && input.runtimeMode !== serverThread.runtimeMode) {
         await api.orchestration.dispatchCommand({
           type: "thread.runtime-mode.set",
           commandId: newCommandId(),
@@ -6363,27 +6415,6 @@ export default function ChatView({
   }, [cancelVoiceRecording, threadId]);
 
   useEffect(() => {
-    if (canStartVoiceNotes || !isVoiceRecording) {
-      return;
-    }
-    warnVoiceGuard("cancelled active voice recording because voice became unavailable", {
-      authStatus: voiceProviderStatus?.authStatus ?? null,
-      voiceTranscriptionAvailable: voiceProviderStatus?.voiceTranscriptionAvailable ?? null,
-      isVoiceRecording,
-    });
-    voiceTranscriptionRequestIdRef.current += 1;
-    voiceRecordingStartedAtRef.current = null;
-    void cancelVoiceRecording();
-    setIsVoiceTranscribing(false);
-  }, [
-    canStartVoiceNotes,
-    cancelVoiceRecording,
-    isVoiceRecording,
-    voiceProviderStatus?.authStatus,
-    voiceProviderStatus?.voiceTranscriptionAvailable,
-  ]);
-
-  useEffect(() => {
     let cancelled = false;
     void (async () => {
       if (composerImages.length === 0) {
@@ -6595,6 +6626,30 @@ export default function ChatView({
     envMode: resolvedThreadEnvMode,
     worktreePath: resolvedThreadWorktreePath,
   });
+  // Start the chat's CLI while its first message is typed, in the folder it will run in.
+  useNativeSessionPrewarm({
+    threadId: activeThread?.id ?? null,
+    provider: selectedProvider,
+    isFirstMessage: !isServerThread || !hasNativeUserMessages,
+    prompt,
+    workspace: isStudioContainer
+      ? null
+      : isHomeChatContainer
+        ? chatWorkspaceRoot && !resolvedThreadWorktreePath
+          ? { kind: "new-chat", chatWorkspaceRoot }
+          : null
+        : activeProject && activeProject.kind !== "studio"
+          ? envMode === "worktree"
+            ? activeWorktreePath
+              ? { kind: "folder", cwd: activeWorktreePath }
+              : null
+            : { kind: "folder", cwd: activeProject.cwd }
+          : null,
+    modelSelection: selectedModelSelection,
+    providerOptions: providerOptionsForDispatch,
+    runtimeMode,
+    sending: isSendBusy,
+  });
 
   const beginLocalDispatch = useCallback(
     (options?: WorktreeSetupDispatchOptions) => {
@@ -6765,11 +6820,13 @@ export default function ChatView({
         provider,
         model: resolvedModel,
       };
-      if (
-        provider !== selectedProvider &&
-        (composerDraft.runtimeMode ?? activeThread.runtimeMode) === "bypass-permissions"
-      ) {
-        setComposerDraftRuntimeMode(activeThread.id, "approval-required");
+      if (provider !== selectedProvider) {
+        // Keep the chat's permission level under the new provider's name for it.
+        const currentRuntimeMode = composerDraft.runtimeMode ?? activeThread.runtimeMode;
+        const nextRuntimeMode = runtimeModeForProviderSwitch(provider, currentRuntimeMode);
+        if (nextRuntimeMode !== currentRuntimeMode) {
+          setComposerDraftRuntimeMode(activeThread.id, nextRuntimeMode);
+        }
       }
       setComposerDraftModelSelectionAndSticky(activeThread.id, nextModelSelection);
       if (provider === "cursor" && !showExpandedCursorModelVariants) {
@@ -7051,23 +7108,6 @@ export default function ChatView({
   ]);
 
   const startComposerVoiceRecording = useCallback(async () => {
-    if (!activeProject) {
-      return;
-    }
-    if (voiceProviderStatus?.authStatus === "unauthenticated") {
-      toastManager.add({
-        type: "error",
-        title: t("voice.signInRequired"),
-      });
-      return;
-    }
-    if (!canStartVoiceNotes) {
-      toastManager.add({
-        type: "error",
-        title: t("voice.sessionRequired"),
-      });
-      return;
-    }
     if (pendingUserInputs.length > 0) {
       toastManager.add({
         type: "error",
@@ -7075,28 +7115,62 @@ export default function ChatView({
       });
       return;
     }
+    // Ask the server fresh: Codex sign-in or a finished download may have changed what's ready.
+    const status =
+      (await readNativeApi()
+        ?.dictation.getStatus()
+        .catch(() => null)) ?? dictationStatus;
+    const engine = status?.resolvedEngine ?? null;
+    if (!engine) {
+      toastManager.add({
+        type: "info",
+        title: t("voice.setupRequiredTitle"),
+        description: t("voice.setupRequired"),
+        actionProps: {
+          children: t("voice.openDictationSettings"),
+          onClick: () => {
+            void navigate({ to: "/settings", search: { section: "dictation" } });
+          },
+        },
+      });
+      return;
+    }
+    voiceEngineRef.current = engine;
 
     try {
       await startVoiceRecording();
       voiceRecordingStartedAtRef.current = performance.now();
     } catch (error) {
+      const openMicrophoneSettings = window.desktopBridge?.openMicrophoneSettings;
+      if (isVoicePermissionDeniedError(error)) {
+        // The action keeps the toast expanded, so the fix is visible, not just the title.
+        toastManager.add({
+          type: "error",
+          title: t("voice.microphoneBlockedTitle"),
+          description: t("voice.microphoneBlocked"),
+          ...(openMicrophoneSettings
+            ? {
+                actionProps: {
+                  children: t("voice.openMicrophoneSettings"),
+                  onClick: () => {
+                    void openMicrophoneSettings();
+                  },
+                },
+              }
+            : {}),
+        });
+        return;
+      }
       toastManager.add({
         type: "error",
         title: t("voice.startFailed"),
         description: describeVoiceRecordingStartError(error),
       });
     }
-  }, [
-    activeProject,
-    canStartVoiceNotes,
-    pendingUserInputs.length,
-    startVoiceRecording,
-    t,
-    voiceProviderStatus?.authStatus,
-  ]);
+  }, [dictationStatus, navigate, pendingUserInputs.length, startVoiceRecording, t]);
 
   const submitComposerVoiceRecording = useCallback(async () => {
-    if (!activeProject || !isVoiceRecording) {
+    if (!isVoiceRecording) {
       return;
     }
     const recordedForMs =
@@ -7128,11 +7202,9 @@ export default function ChatView({
     const requestId = voiceTranscriptionRequestIdRef.current + 1;
     voiceTranscriptionRequestIdRef.current = requestId;
     const requestThreadId = threadId;
-    const requestProvider = selectedProvider;
     const isCurrentVoiceRequest = () =>
       voiceTranscriptionRequestIdRef.current === requestId &&
-      voiceThreadIdRef.current === requestThreadId &&
-      voiceProviderRef.current === requestProvider;
+      voiceThreadIdRef.current === requestThreadId;
 
     try {
       const payload = await stopVoiceRecording();
@@ -7146,9 +7218,9 @@ export default function ChatView({
         });
         return;
       }
-      const result = await api.server.transcribeVoice({
-        provider: "codex",
-        cwd: activeProject.cwd,
+      const result = await api.dictation.transcribe({
+        ...(voiceEngineRef.current ? { engine: voiceEngineRef.current } : {}),
+        ...(activeProject ? { cwd: activeProject.cwd } : {}),
         ...(activeThread ? { threadId: activeThread.id } : {}),
         ...payload,
       });
@@ -7170,8 +7242,9 @@ export default function ChatView({
       }
       toastManager.add({
         type: "error",
-        title: authExpired ? t("voice.signInAgain") : t("voice.transcriptionFailed"),
-        description: authExpired ? t("voice.sessionRejected") : description,
+        // Toasts without an action show only their title, so the reason goes in the title.
+        title: authExpired ? t("voice.signInAgain") : description || t("voice.transcriptionFailed"),
+        description: authExpired ? t("voice.sessionRejected") : t("voice.transcriptionFailed"),
         ...(authExpired
           ? {
               actionProps: {
@@ -7196,7 +7269,6 @@ export default function ChatView({
     cancelVoiceRecording,
     isVoiceRecording,
     refreshProviderStatuses,
-    selectedProvider,
     stopVoiceRecording,
     t,
     threadId,
@@ -7447,6 +7519,7 @@ export default function ChatView({
     [activeThread, hasLiveTurn, isConnecting, isRevertingCheckpoint, isSendBusy, setThreadError, t],
   );
 
+  // "Continue with X" stages an in-place switch; the next message performs it.
   const onCreateHandoffThread = useCallback(
     async (targetProvider: ProviderKind) => {
       if (!activeThread || handoffDisabled) {
@@ -7454,7 +7527,8 @@ export default function ChatView({
       }
 
       try {
-        await createThreadHandoff(activeThread, targetProvider);
+        await stageProviderSwitch(activeThread, targetProvider);
+        scheduleComposerFocus();
       } catch (error) {
         toastManager.add({
           type: "error",
@@ -7463,7 +7537,7 @@ export default function ChatView({
         });
       }
     },
-    [activeThread, createThreadHandoff, handoffDisabled, t],
+    [activeThread, handoffDisabled, scheduleComposerFocus, stageProviderSwitch, t],
   );
 
   const clearComposerInput = useCallback(
@@ -8198,6 +8272,23 @@ export default function ChatView({
       return false;
     }
     if (!activeProject) return false;
+    // This message hands the conversation to another provider: it cannot wait in the queue
+    // behind a running turn, and it needs room for the earlier conversation.
+    if (
+      isServerThread &&
+      boundProvider !== null &&
+      lockedProvider === null &&
+      selectedModelSelectionForSend.provider !== boundProvider
+    ) {
+      if (hasLiveTurn || pendingApprovals.length > 0 || pendingUserInputs.length > 0) {
+        toastManager.add({ type: "info", title: t("providerHandoff.busy") });
+        return false;
+      }
+      if (trimmedPromptForSend.length > PROVIDER_SEND_TURN_MAX_INPUT_CHARS - 2_000) {
+        toastManager.add({ type: "warning", title: t("providerHandoff.tooLong") });
+        return false;
+      }
+    }
     if (queuedChatTurn === null && !isLivePlanFollowUpSubmission) {
       const conversation = pendingAutomationConversation;
       // While gathering missing details, fold the reply into the cleaned request so it
@@ -8210,6 +8301,7 @@ export default function ChatView({
         message: messageForAutomation,
         cwd: activeProject.cwd,
         generateIntent: (request) => api.server.generateAutomationIntent(request),
+        provider: selectedProvider,
       });
       // Drop a stale resolve: bail if the user switched threads, or cancelled/changed the
       // setup, while generateAutomationIntent was awaiting.
@@ -8221,6 +8313,15 @@ export default function ChatView({
         return true;
       }
       if (automationRequest.type !== "normal-chat") {
+        // Refused, not sent: the message stays in the composer so the user can edit it.
+        if (automationRequest.type === "local-stop-condition") {
+          toastManager.add({
+            type: "warning",
+            title: t("automation.localStopCondition"),
+            description: t("automation.localStopConditionDescription"),
+          });
+          return true;
+        }
         if (automationRequest.type === "needs-clarification") {
           // Conversational setup only runs for prompt-only sends while no turn is live:
           // clearing the composer would drop attachments/mentions Cancel can't restore,
@@ -8330,9 +8431,15 @@ export default function ChatView({
       ? hasUsableZeroConfigModel
       : hasConfiguredOpenCodeModel;
     if (!hasUsableModelForSend) {
-      if (isElectron && isZeroConfigEntry && (queuedTurn || composerSendState.hasSendableContent)) {
+      const noModelAction = resolveNoUsableModelSendAction({
+        isElectron,
+        isZeroConfigEntry,
+        isWork: isStudioContainer,
+        hasSendableContent: Boolean(queuedTurn) || composerSendState.hasSendableContent,
+      });
+      if (noModelAction === "prepare-local-ai") {
         await prepareLocalAiAndResume(true);
-      } else if (!isElectron || !isZeroConfigEntry) {
+      } else if (noModelAction === "open-accounts") {
         window.location.assign("/settings?section=accounts");
       }
       return false;
@@ -8485,6 +8592,7 @@ export default function ChatView({
     }
     // Keep the optimistic label short while the server asks Codex for a better summary.
     const title = buildPromptThreadTitleFallback(titleSeed);
+    const projectsForSend = useStore.getState().projects;
     const firstSendTarget = resolveFirstSendTarget({
       activeProject,
       chatWorkspaceRoot,
@@ -8492,13 +8600,21 @@ export default function ChatView({
       isFirstMessage,
       isHomeChatContainer,
       isStudioContainer,
-      projects: useStore.getState().projects,
+      prewarmedChatFolder: isFirstMessage
+        ? warmedChatFolderFor(
+            threadIdForSend,
+            titleSeed,
+            projectsForSend.map((project) => project.cwd),
+          )
+        : null,
+      projects: projectsForSend,
       selectedWorkspaceRoot: isContainerLandingProject
         ? (resolvedThreadWorktreePath ?? null)
         : null,
       title,
       titleSeed,
     });
+    if (isFirstMessage) forgetChatFolderPrewarm(threadIdForSend);
     let {
       targetProjectId: targetProjectIdForSend,
       targetProjectKind: targetProjectKindForSend,
@@ -8514,6 +8630,7 @@ export default function ChatView({
           targetProjectDefaultModelSelection: activeProject.defaultModelSelection ?? null,
         }
       : firstSendTarget.target;
+    let createdProjectWithTitle = false;
     let nextRuntimeModeForSend = runtimeModeForSend;
     let nextThreadEnvMode = envModeForSend;
     let nextThreadBranch = activeThread.branch;
@@ -8536,6 +8653,7 @@ export default function ChatView({
             createdAt,
           });
           targetProjectIdForSend = projectId;
+          createdProjectWithTitle = firstSendTarget.creation.title === title;
           targetProjectKindForSend = firstSendTarget.creation.kind;
           targetProjectCwdForSend = firstSendTarget.creation.workspaceRoot;
           targetProjectScriptsForSend = [];
@@ -8846,7 +8964,8 @@ export default function ChatView({
             // into the notepad manually from the Environment panel.
           }
         }
-        if (targetProjectKindForSend === "chat") {
+        // A chat project this send just created already carries the title.
+        if (targetProjectKindForSend === "chat" && !createdProjectWithTitle) {
           await api.orchestration.dispatchCommand({
             type: "project.meta.update",
             commandId: newCommandId(),
@@ -9609,7 +9728,7 @@ export default function ChatView({
         threadId,
         selectedProvider,
         selectedModel,
-        availableOpenCodeModelSlugs: modelOptionsByProvider.opencode.map(({ slug }) => slug),
+        availableLocalChatModelSlugs: modelOptionsByProvider.localChat.map(({ slug }) => slug),
         draftFingerprint: localAiDraftFingerprint,
         hasSendableContent: composerSendState.hasSendableContent,
         busy: isSendBusy || isConnecting || isVoiceTranscribing,
@@ -9650,7 +9769,7 @@ export default function ChatView({
     isVoiceTranscribing,
     localAiDraftFingerprint,
     localAiContinuationForThread,
-    modelOptionsByProvider.opencode,
+    modelOptionsByProvider.localChat,
     selectedModel,
     selectedProvider,
     t,
@@ -10042,6 +10161,7 @@ export default function ChatView({
       provider={selectedProvider}
       model={selectedModelForPickerWithCustomFallback}
       lockedProvider={lockedProvider}
+      threadProvider={boundProvider}
       providers={providerStatuses}
       modelOptionsByProvider={modelOptionsByProvider}
       loadingModelProviders={{
@@ -10051,7 +10171,7 @@ export default function ChatView({
         opencode: openCodeModelDiscoveryPending,
         pi: piModelDiscoveryPending,
       }}
-      hiddenProviders={settings.hiddenProviders}
+      hiddenProviders={composerHiddenProviders}
       providerOrder={settings.providerOrder}
       threadId={threadId}
       runtimeModel={selectedRuntimeModel}
@@ -10743,41 +10863,8 @@ export default function ChatView({
         });
         return;
       }
-      if (item.type === "handoff-model") {
-        if (!activeThread) return;
-        if (!lockedProvider || item.provider === lockedProvider) {
-          onProviderModelSelect(item.provider, item.model);
-          applyComposerTriggerReplacement({ snapshot, trigger, base: "" });
-          return;
-        }
-        if (handoffDisabled) {
-          toastManager.add({ type: "info", title: t("commandMenu.handoffWait") });
-          return;
-        }
-        const nextPrompt =
-          snapshot.value.slice(0, trigger.rangeStart) + snapshot.value.slice(trigger.rangeEnd);
-        void createThreadHandoff(activeThread, item.provider, {
-          modelSelection: { provider: item.provider, model: item.model },
-          prompt: nextPrompt.trim().length > 0 ? nextPrompt : t("commandMenu.continueTask"),
-        })
-          .then(() => {
-            toastManager.add({
-              type: "success",
-              title: t("commandMenu.handoffReady"),
-              description: t("commandMenu.handoffReadyDescription"),
-            });
-          })
-          .catch((error: unknown) => {
-            toastManager.add({
-              type: "error",
-              title: t("errors.createHandoff"),
-              description:
-                error instanceof Error ? error.message : t("errors.createHandoffFallback"),
-            });
-          });
-        return;
-      }
-      if (item.type === "model") {
+      // Picking another agent's model stages an in-place switch, same as the model picker.
+      if (item.type === "model" || item.type === "handoff-model") {
         onProviderModelSelect(item.provider, item.model);
         applyComposerTriggerReplacement({ snapshot, trigger, base: "" });
         return;
@@ -10793,11 +10880,6 @@ export default function ChatView({
       }
     },
     [
-      activeThread,
-      lockedProvider,
-      handoffDisabled,
-      createThreadHandoff,
-      t,
       applyComposerTriggerReplacement,
       scheduleComposerFocus,
       handleForkTargetSelection,
@@ -11237,10 +11319,6 @@ export default function ChatView({
       );
     });
   }, [activeProviderHealthBannerDismissalKey, setDismissedProviderHealthBannerKeys]);
-  const dismissActiveRateLimitBanner = useCallback(() => {
-    if (!activeRateLimitBannerDismissalKey) return;
-    setDismissedRateLimitBannerKey(activeRateLimitBannerDismissalKey);
-  }, [activeRateLimitBannerDismissalKey]);
 
   // Empty state: no active thread
   if (!activeThread) {
@@ -11361,11 +11439,7 @@ export default function ChatView({
   // the branch-toolbar row below the input instead of getting clipped; the
   // relocated variant is icon-only since relocation means space is minimal.
   const relocateComposerLeadingControls = composerFooterControlsPlan.relocateLeadingControls;
-  // On the new-chat screen the permission choice sits in the tray under the input instead.
-  const renderComposerLeadingControls = (options: {
-    iconOnly: boolean;
-    withPermissions?: boolean;
-  }) => (
+  const renderComposerLeadingControls = (options: { iconOnly: boolean }) => (
     <>
       <ComposerExtrasMenu
         interactionMode={interactionMode}
@@ -11388,7 +11462,7 @@ export default function ChatView({
       {computerEngineAvailable ? (
         <ComputerChatControlButton control={computerChatControl} iconOnly={options.iconOnly} />
       ) : null}
-      {options.withPermissions !== false && !isVoiceRecording && !isVoiceTranscribing ? (
+      {!isVoiceRecording && !isVoiceTranscribing ? (
         <RuntimeUsageControls
           {...runtimeUsageControlsProps}
           className="shrink-0"
@@ -11439,17 +11513,11 @@ export default function ChatView({
       emptyLandingProjectChip !== null ||
       showEmptyLandingBranchToolbar);
   const emptyLandingControls = showEmptyLandingControls ? (
+    // Header strip of the new-chat tray: where the chat works (project, branch) and how it is
+    // kept (Temporary, Worktree), above the input card. Permissions live in the input footer.
     <div
-      className={cn(
-        // Full-width tray under the composer that reads as UNITED but not fused: it carries extra
-        // top height (pt-6) and is pulled up by that amount (-mt-5 = 20px, just past the
-        // --composer-radius ~19px corner). That hidden top slice sits BEHIND the composer's rounded
-        // bottom corners (z-0), so its tint fills those corner notches and its straight full-width
-        // top edge stays covered by the composer's solid sides — no gap/poke at the sides. The
-        // composer keeps its own rounded shape; the tray keeps its tint + rounded bottom.
-        "chat-composer-shell relative z-0 -mt-5 flex min-h-8 min-w-0 flex-nowrap items-center gap-x-1.5 overflow-hidden !rounded-t-none !rounded-b-[var(--composer-radius)] bg-[color-mix(in_srgb,var(--color-background-elevated-secondary)_76%,var(--color-background-surface)_24%)] px-2 pb-1.5 pt-6 transition-colors duration-150 ease-out motion-reduce:transition-none sm:min-h-7",
-        COMPOSER_COLUMN_FRAME_CLASS_NAME,
-      )}
+      data-composer-header=""
+      className="flex min-h-9 w-full min-w-0 flex-nowrap items-center gap-x-1 overflow-hidden px-1 pb-1 pt-0.5"
     >
       {isEmptyChatLanding ? (
         <span data-onboarding-target="project-mode" className="contents">
@@ -11490,10 +11558,6 @@ export default function ChatView({
       ) : (
         emptyLandingProjectChip
       )}
-      {/* Who approves what the AI does, next to where it works. */}
-      {!isVoiceRecording && !isVoiceTranscribing ? (
-        <RuntimeUsageControls {...runtimeUsageControlsProps} className="shrink-0" />
-      ) : null}
       {/* Reserve the Local/branch slot so project selection fades controls in without resizing. */}
       <div
         aria-hidden={showEmptyLandingBranchToolbar ? undefined : true}
@@ -11509,6 +11573,7 @@ export default function ChatView({
             {...branchToolbarProps}
             className="mx-0 min-w-0 flex-1 !justify-start !px-0 !pb-0 !pt-0"
             showBranchSelector={isGitRepo}
+            showEnvironmentPicker={false}
           />
         ) : null}
       </div>
@@ -11530,6 +11595,30 @@ export default function ChatView({
         >
           <TemporaryThreadIcon className="size-3.5" />
           <span className="sr-only sm:not-sr-only">{t("temporary.label")}</span>
+        </Button>
+      ) : null}
+      {showEmptyLandingBranchToolbar && (isGitRepo || envMode === "worktree") ? (
+        // Local is the default; ticking this is the same as picking "New worktree".
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          role="checkbox"
+          aria-checked={envMode === "worktree"}
+          onClick={() => onEnvModeChange(envMode === "worktree" ? "local" : "worktree")}
+          // A checkbox, not a button: hover only brightens the label, it draws no pill.
+          className="shrink-0 gap-1.5 whitespace-nowrap px-2 text-[length:var(--app-font-size-ui-sm,11px)] font-normal text-[var(--color-text-foreground-secondary)] transition-colors data-pressed:bg-transparent sm:px-2.5 [:hover,[data-pressed]]:bg-transparent [:hover,[data-pressed]]:text-[var(--color-text-foreground)]"
+        >
+          {t("environmentCopy.worktree")}
+          <CentralIcon
+            name={envMode === "worktree" ? "square-check" : "square-placeholder"}
+            className={cn(
+              "size-4",
+              envMode === "worktree"
+                ? "text-[var(--color-text-foreground)]"
+                : "text-[var(--color-text-foreground-tertiary)]",
+            )}
+          />
         </Button>
       ) : null}
     </div>
@@ -11655,6 +11744,22 @@ export default function ChatView({
                 cwd={threadWorkspaceCwd ?? undefined}
                 attachedToPrevious={showComposerLiveChangesHeader || showComposerActiveTaskListCard}
               />
+              {isProviderSwitchPending && activeThread ? (
+                <ProviderSwitchPendingNotice
+                  from={activeThread.modelSelection}
+                  to={selectedModelSelection}
+                  modelOptionsByProvider={modelOptionsByProvider}
+                  onKeep={() => {
+                    cancelProviderSwitch(activeThread);
+                    scheduleComposerFocus();
+                  }}
+                  attachedToPrevious={
+                    showComposerLiveChangesHeader ||
+                    showComposerActiveTaskListCard ||
+                    queuedComposerTurns.length > 0
+                  }
+                />
+              ) : null}
               {/* Pending approvals and AskUserQuestion prompts both render as a detached
                   card floating just above the composer (padding gives the measured gap),
                   instead of a banner fused into the composer surface. An approval takes
@@ -11686,6 +11791,8 @@ export default function ChatView({
             </div>
             <div
               data-top-effort={isTopEffort ? "" : undefined}
+              // A tray holds the new-chat header strip above the input card.
+              data-composer-tray={emptyLandingControls ? "" : undefined}
               className={cn(
                 COMPOSER_INPUT_SHELL_CLASS_NAME,
                 composerProviderState.composerFrameClassName ??
@@ -11693,7 +11800,9 @@ export default function ChatView({
                 composerMenuOpen && !isComposerApprovalState && "overflow-visible",
               )}
             >
+              {emptyLandingControls}
               <div
+                data-chat-composer-surface=""
                 className={cn(
                   COMPOSER_INPUT_SURFACE_CLASS_NAME,
                   composerProviderState.composerSurfaceClassName,
@@ -11882,10 +11991,7 @@ export default function ChatView({
                       >
                         {relocateComposerLeadingControls
                           ? null
-                          : renderComposerLeadingControls({
-                              iconOnly: false,
-                              withPermissions: !showEmptyLandingControls,
-                            })}
+                          : renderComposerLeadingControls({ iconOnly: false })}
 
                         {!isVoiceRecording && !isVoiceTranscribing ? (
                           <>
@@ -11966,13 +12072,7 @@ export default function ChatView({
                           isTranscribing={isVoiceTranscribing}
                           durationLabel={voiceRecordingDurationLabel}
                           waveformLevels={voiceWaveformLevels}
-                          onCancel={() => {
-                            if (isVoiceRecording) {
-                              void submitComposerVoiceRecording();
-                              return;
-                            }
-                            cancelComposerVoiceRecording();
-                          }}
+                          onCancel={cancelComposerVoiceRecording}
                           onSubmit={() => {
                             void submitComposerVoiceRecording();
                           }}
@@ -12063,7 +12163,12 @@ export default function ChatView({
                               </Menu>
                             </div>
                           )
-                        ) : isElectron && isZeroConfigEntry && !hasUsableZeroConfigModel ? null : (
+                        ) : shouldHideZeroConfigSendButton({
+                            isElectron,
+                            isZeroConfigEntry,
+                            hasUsableZeroConfigModel,
+                            isWork: isStudioContainer,
+                          }) ? null : (
                           <>
                             {showVoiceNotesControl && !isZeroConfigHomeLanding ? (
                               <ComposerVoiceButton
@@ -12161,7 +12266,6 @@ export default function ChatView({
             />
           </div>
         ) : null}
-        {emptyLandingControls}
       </div>
     ) : (
       <div
@@ -12391,12 +12495,6 @@ export default function ChatView({
         error={activeThread.error ?? sendErrorsByThreadId[activeThread.id] ?? null}
         onDismiss={dismissActiveThreadError}
       />
-      <LimitSwitchBanner
-        thread={activeThread}
-        handoffDisabled={handoffDisabled}
-        rateLimitStatus={visibleActiveRateLimitStatus}
-        onDismiss={dismissActiveRateLimitBanner}
-      />
       {terminalWorkspaceOpen && !isEditorRail ? (
         <TerminalWorkspaceTabs
           activeTab={terminalState.workspaceActiveTab}
@@ -12591,7 +12689,8 @@ export default function ChatView({
                       agentActivityDetail={openAgentActivityDetail}
                       hasMessages={timelineEntries.length > 0}
                       isWorking={isWorking}
-                      workingProvider={activeThread.session?.provider ?? selectedProvider}
+                      workingProvider={boundProvider ?? selectedProvider}
+                      modelOptionsByProvider={modelOptionsByProvider}
                       worktreeSetup={activeWorktreeSetup}
                       activeTurnInProgress={activeTurnInProgress}
                       activeTurnStartedAt={activeWorkStartedAt}

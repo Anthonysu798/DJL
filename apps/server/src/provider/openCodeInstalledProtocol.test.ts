@@ -1,17 +1,9 @@
-import * as childProcess from "node:child_process";
-import { EventEmitter } from "node:events";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   assertOpenCodeServerCompatibility,
-  inspectInstalledOpenCodeProtocol,
   OpenCodeProtocolError,
   validateOpenCodeProtocol,
 } from "./openCodeInstalledProtocol";
-
-vi.mock("node:child_process", async (importOriginal) => {
-  const original = await importOriginal<typeof import("node:child_process")>();
-  return { ...original, spawn: vi.fn(original.spawn) };
-});
 
 function document() {
   return {
@@ -56,34 +48,6 @@ afterEach(() => {
   vi.useRealTimers();
 });
 describe("installed OpenCode protocol", () => {
-  it.skipIf(process.platform === "win32")(
-    "times out an unresponsive CLI and terminates its process",
-    async () => {
-      vi.useFakeTimers();
-      const child = Object.assign(new EventEmitter(), {
-        stdout: new EventEmitter(),
-        stderr: new EventEmitter(),
-        pid: 123,
-        exitCode: null,
-        kill: vi.fn(() => {
-          queueMicrotask(() => child.emit("exit", 0));
-          return true;
-        }),
-      });
-      const spawn = vi
-        .mocked(childProcess.spawn)
-        .mockReturnValue(child as unknown as childProcess.ChildProcessWithoutNullStreams);
-      const result = inspectInstalledOpenCodeProtocol(process.execPath, "1.18.29-timeout-fixture");
-      await vi.waitFor(() => expect(spawn).toHaveBeenCalled());
-      await vi.advanceTimersByTimeAsync(15_001);
-      await expect(result).resolves.toMatchObject({
-        compatible: false,
-        compatibilityMessage: expect.stringContaining("timed out"),
-      });
-      expect(child.kill).toHaveBeenCalledWith("SIGTERM");
-    },
-  );
-
   it.each(["1.17.18", "1.18.29"])("accepts supported CLI %s and endpoint schemas", (version) => {
     expect(() => validateOpenCodeProtocol(document(), version)).not.toThrow();
   });

@@ -87,6 +87,8 @@
       "createdSummary": "创建自动化:{{name}} -{{cadence}}",
       "createFailed": "无法创建自动化",
       "createFailedFallback": "DJL 无法保存自动化。",
+      "localStopCondition": "本地聊天无法使用停止条件",
+      "localStopConditionDescription": "只有写作模型才能判断“直到……”，而本地聊天的内容只留在这台电脑上。请去掉停止条件后重试。",
       "needsDetail": "自动化需要更多细节",
       "needsDetailFallback": "加上它应该做什么, 以及多久一次, 例如:“每个工作日早上9点,",
       "open": "打开",
@@ -97,7 +99,6 @@
     },
     "commandMenu": {
       "browseFolders": "浏览文件夹",
-      "continueTask": "请从上一个智能体停下的地方继续完成此任务。",
       "continueWithContext": "携带上下文继续",
       "files": "文件",
       "fork": {
@@ -123,9 +124,6 @@
         "subagents": "子代理",
         "suggestedSkills": "适用于 {{provider}}"
       },
-      "handoffReady": "智能体已就绪",
-      "handoffReadyDescription": "对话、笔记和草稿已保留。发送下一条指令即可继续。",
-      "handoffWait": "请先完成当前轮次，再进行交接",
       "loadingCommands": "正在装入命令...",
       "loadingSkills": "正在装入技能...",
       "mcpServerDescription": "{{plugin}} MCP 服务器",
@@ -242,17 +240,36 @@
     "context": {
       "ariaLabel": "上下文窗口，已使用 {{usage}}",
       "autoCompact": "需要时会自动压缩上下文。",
+      "awaitingFirstReply": "首次回复后会显示用量。",
       "awaitingUsage": "尚未报告使用量",
+      "categories": {
+        "autocompact-buffer": "自动压缩缓冲",
+        "cachedInput": "缓存输入",
+        "custom-agents": "自定义代理",
+        "free-space": "可用空间",
+        "freeSpace": "可用空间",
+        "input": "输入",
+        "mcp-server-instructions": "MCP 服务器说明",
+        "mcp-tools": "MCP 工具",
+        "mcp-tools-deferred": "MCP 工具（按需）",
+        "memory-files": "记忆文件",
+        "messages": "消息",
+        "output": "输出",
+        "reasoning": "推理",
+        "skills": "技能",
+        "slash-commands": "斜杠命令",
+        "system-prompt": "系统提示词",
+        "system-tools": "系统工具",
+        "system-tools-deferred": "系统工具（按需）",
+        "used": "已用"
+      },
       "currentSession": "当前会话：{{window}}",
-      "modelWindow": "模型窗口：{{tokens}} 个词元",
+      "deferredNote": "按需加载，不计入已用总量。",
       "nextTurn": "下一轮：{{window}}",
       "sessionCost": "会话费用：{{cost}}",
       "title": "上下文窗口",
-      "tokensUsed": "目前已使用 {{tokens}} 个词元",
       "totalProcessed": "总计处理：{{tokens}} 个词元",
       "unknown": "未知",
-      "used": "上下文已使用",
-      "usedWithMaximum": "已使用 {{maximum}} 上下文",
       "windowTransition": "当前会话：{{current}}。下一回合：{{next}}。"
     },
     "copy": {
@@ -458,6 +475,10 @@
           "action": "请再发送一次消息。如果反复出现，可以换一个 AI 模型试试。",
           "title": "这次回复中断了"
         },
+        "git": {
+          "action": "Git 报告了这个项目的问题，下方详情显示了它的原始信息。",
+          "title": "Git 未能完成操作"
+        },
         "permission": {
           "action": "请确认 DJL 可以打开这个文件夹，然后再发送一次消息。",
           "title": "DJL 无法打开所需的文件"
@@ -469,6 +490,10 @@
         "workspaceMissing": {
           "action": "请选择一个仍然存在的文件夹，然后再发送一次消息。",
           "title": "找不到这个文件夹"
+        },
+        "worktree": {
+          "action": "Git 无法从所选分支创建工作树。请确认该分支存在并且已有提交，或改用本地。",
+          "title": "无法创建工作树"
         }
       },
       "renameThreadFailed": "重命名线程失败",
@@ -555,7 +580,7 @@
     },
     "handoff": {
       "actionCreate": "创建交接线程",
-      "actionExisting": "手脱线"
+      "actionExisting": "切换智能体继续"
     },
     "header": {
       "changeThread": "更换线程",
@@ -567,7 +592,7 @@
       "expandChat": "展开此聊天",
       "gitRepositoryRequired": "需要 Git 存储器",
       "handoff": "移交",
-      "handoffTo": "移交给 {{provider}}",
+      "handoffTo": "改用 {{provider}} 继续",
       "history": "聊天记录",
       "new": "新建",
       "newChat": "新建聊天",
@@ -581,21 +606,13 @@
     "health": {
       "checkSettingsBeforeSending": "发送消息前，请检查提供商设置。",
       "dismissProvider": "忽略提供商状态",
-      "dismissRateLimit": "忽略速率限制状态",
       "limited": "{{provider}} 提供商可用性受限。",
       "providerNeedsAttention": "{{provider}} 需要处理",
       "providerStatus": "{{provider}} 提供商状态",
       "rateLimit": {
-        "agentLimited": "{{agent}} 已达到使用上限。",
         "approaching": "接近速率限制{{utilization}}。{{reset}}",
-        "continueWith": "改用 {{agent}} 继续",
-        "lowLimit": "{{agent}} 的{{window}}额度仅剩 {{remaining}}。",
         "reached": "已达到速率限制。{{reset}}",
         "resetsAt": " 于 {{time}} 重置。",
-        "resetsMinutes_one": " {{count}} 分钟后重置。",
-        "resetsMinutes_other": " {{count}} 分钟后重置。",
-        "resetsSeconds_one": " 在 {{count}} 秒内重置。",
-        "resetsSeconds_other": " 在 {{count}} 秒内重置。",
         "utilization": " （已使用 {{percent}}%）"
       },
       "unavailable": "{{provider}} 提供商不可用。"
@@ -1539,14 +1556,18 @@
     "voice": {
       "answerQuestionsFirst": "在录制语音笔记之前回答计划问题。",
       "cancel": "取消语音注释",
+      "microphoneBlocked": "DJL 没有使用麦克风的权限。请在系统隐私设置的“麦克风”中为 DJL 开启权限，然后再试一次。",
+      "microphoneBlockedTitle": "麦克风权限已关闭",
       "noAudio": "没有捕获任何音频。",
+      "openDictationSettings": "打开语音输入设置",
+      "openMicrophoneSettings": "打开设置",
       "record": "记录语音符",
       "refreshStatus": "刷新状态",
       "send": "发送语音符",
       "sessionRejected": "语音转录使用 Codex 中的 ChatGPT 会话。该会话被拒绝，因此请再次登录并重试。",
-      "sessionRequired": "语音注释需要经过 ChatGPT 验证的 Codex 会话。",
+      "setupRequired": "选择 DJL 将语音转成文字的方式：你的 Codex（ChatGPT）登录、Apple 设备端语音识别，或本机上的 Whisper 模型。",
+      "setupRequiredTitle": "设置语音输入",
       "signInAgain": "再次登录 ChatGPT",
-      "signInRequired": "使用语音注释之前，请先登录 Codex 中的 ChatGPT。",
       "startFailed": "无法开始录音",
       "stop": "停止语音符{{duration}}",
       "transcribing": "转录语音注释",
@@ -1898,6 +1919,30 @@
       "switched": "已切换到 {{to}}：{{from}} 已达到用量上限。",
       "resets": "将在 {{time}} 重置。",
       "mainAccount": "主账号"
+    },
+    "providerGoal": {
+      "set": "已设定目标",
+      "stillActive": "目标仍在进行",
+      "notMet": "目标尚未达成",
+      "notMetCount_one": "目标尚未达成（第 {{count}} 次检查）",
+      "notMetCount_other": "目标尚未达成（第 {{count}} 次检查）",
+      "paused": "目标已暂停",
+      "blocked": "目标受阻",
+      "usageLimited": "已达到用量上限，目标停止",
+      "budgetLimited": "目标已用完词元预算",
+      "complete": "目标已达成",
+      "cleared": "目标已清除",
+      "ended": "会话已结束，目标随之终止",
+      "usage": "{{time}} 内使用了 {{tokens}} 个词元"
+    },
+    "providerHandoff": {
+      "divider": "上下文交接",
+      "ariaLabel": "上下文已从 {{from}} 交接给 {{to}}",
+      "pending": "发送下一条消息时将交接对话",
+      "keep": "保留 {{provider}}",
+      "busy": "请先完成当前轮次，再切换智能体",
+      "tooLong": "请缩短这条消息，为下一个智能体留出容纳之前对话的空间",
+      "currentTab": "{{provider}}（当前对话）"
     }
   },
   "common": {
@@ -2070,13 +2115,7 @@
       "moreOptions": "更多连接方式",
       "moreOptionsDescription": "编程套餐 API 密钥、工具更新和其他套餐。",
       "noneConnected": "还没有登录任何 AI 工具。在下方选择一个并登录。",
-      "openCodeExistingKept": "已保留现有 CLI 登录信息：{{providers}}。",
-      "openCodeLegacyAvailable": "DJL 中有可复制的已保存登录信息：{{providers}}。现有 CLI 登录信息将保留，原始 DJL 凭据也会备份保留。",
       "openCodeSharedLogin": "OpenCode 与已安装的 OpenCode CLI 共用登录信息。在此登录也会更新 CLI 的登录信息。",
-      "openCodeTransfer": "将 DJL 已保存的登录信息复制到 OpenCode",
-      "openCodeTransferComplete": "已复制保存的登录信息。OpenCode 和 DJL 现在共用这些凭据。",
-      "openCodeTransferError": "无法检查或复制已保存的登录信息。请刷新后重试。",
-      "openCodeTransferring": "正在复制登录信息…",
       "providerGuide": "服务商连接指南",
       "refresh": "刷新",
       "remoteSignInDisabled": "{{provider}} 已在这台电脑上关闭。请在下方开启后再登录。",
@@ -2204,14 +2243,18 @@
         "aria": {
           "accentColor": "{{variant}}的强调色",
           "backgroundColor": "{{variant}}的背景色",
+          "blur": "{{variant}}的背景模糊",
+          "blurAuto": "{{variant}}的背景模糊设为自动",
           "codeFont": "{{variant}}的代码字体",
           "codeTheme": "{{variant}}的代码主题",
           "contrast": "{{variant}}的对比度",
           "foregroundColor": "{{variant}}的前景色",
           "hexValue": "{{label}}的十六进制值",
+          "opacity": "{{variant}}的窗口不透明度",
           "resetColor": "重置{{label}}",
-          "translucentSidebar": "{{variant}}的半透明侧边栏",
-          "uiFont": "{{variant}}的界面字体"
+          "sidebarOnly": "{{variant}}仅侧边栏半透明",
+          "uiFont": "{{variant}}的界面字体",
+          "window": "{{variant}}的窗口"
         },
         "dialog": {
           "description": "粘贴 {{prefix}} 分享字符串。内含的主题变体必须与当前主题匹配，且所选代码主题必须可用。",
@@ -2228,11 +2271,17 @@
         "rows": {
           "accent": "强调色",
           "background": "背景色",
+          "blur": "模糊",
+          "blurAuto": "自动",
           "codeFont": "代码字体",
           "contrast": "对比度",
           "foreground": "前景色",
-          "translucentSidebar": "半透明侧边栏",
-          "uiFont": "界面字体"
+          "opacity": "不透明度",
+          "sidebarOnly": "仅侧边栏",
+          "solid": "纯色",
+          "translucent": "半透明",
+          "uiFont": "界面字体",
+          "window": "窗口"
         },
         "status": {
           "active": "这是当前启用的主题。",
@@ -2539,11 +2588,8 @@
       "agenticTools": "智能体工具",
       "assistedTools": "辅助工具",
       "chatOnly": "仅聊天",
+      "checkAgain": "重新检查",
       "checking": "正在检查本地模型运行时…",
-      "codingTools": {
-        "tooShort": "最多只能容纳 {{window}} 个 token，不足以运行 Claude Code 和 Codex",
-        "works": "可用于 Claude Code 和 Codex"
-      },
       "connectedOn": "已安全连接到 {{endpoint}}",
       "contextLoaded": "已加载上下文：{{loaded}}K / 模型上限：{{maximum}}K",
       "contextTooSmallForTools": "当前 {{loaded}}K 上下文仅支持聊天。请至少以 {{required}}K 重新加载模型以使用工具。",
@@ -2565,11 +2611,20 @@
       "installHint": "使用 Ollama 标签、LM Studio 目录 ID 或完整 Hugging Face 模型网址。",
       "installingOllama": "正在安装 Ollama…",
       "installingOllamaProgress": "正在安装 Ollama {{progress}}%",
-      "installingRuntime": "正在安装 {{runtime}}…",
-      "installingRuntimeProgress": "正在安装 {{runtime}} {{progress}}%",
       "installModel": "安装模型",
       "installOllama": "安装并启动 Ollama",
-      "installRuntime": "安装并启动 {{runtime}}",
+      "installRuntimeLink": "安装 {{runtime}}",
+      "legacy": {
+        "confirm": "要移除 DJL 旧版自带的 Ollama 及其下载的模型吗？这将释放 {{size}}。你自己安装的 Ollama 及其模型不受影响。",
+        "description": "旧版 DJL 会安装自带的 Ollama，并把模型下载到其中。它们占用 {{size}}。你自己安装的 Ollama 看不到这些模型，DJL 也不再使用它们。",
+        "remove": "移除",
+        "removeAriaLabel": "移除 DJL 旧版自带的 Ollama",
+        "removed": "已移除 DJL 旧版自带的 Ollama",
+        "removing": "正在移除…",
+        "running": "它仍在后台运行。移除时会先停止它。",
+        "sectionTitle": "旧版本遗留",
+        "title": "DJL 旧版自带的 Ollama"
+      },
       "list": {
         "install": "安装",
         "meta": "下载 {{size}} · 需要 {{memory}} 内存",
@@ -2608,7 +2663,6 @@
       "removeConfirmation": "要从 Ollama 中删除 {{model}} 吗？",
       "removing": "正在删除…",
       "rerunCapabilityCheck": "检查工具",
-      "retryInstall": "重试安装",
       "runtimeAriaLabel": "本地模型运行时",
       "runtimeDetails": {
         "error": "{{runtime}} 需要处理。请查看下方详情。",
@@ -2645,7 +2699,7 @@
         "freeMemory": "当前可用内存不足。请关闭一些应用，然后回到此页面。",
         "install": "安装 {{model}}",
         "installedLabel": "已安装",
-        "installsOllama": "DJL 还会安装 Ollama，这是一款在你的电脑上运行模型的免费应用。无需密码。",
+        "needsOllama": "请先安装 Ollama（一款在你的电脑上运行模型的免费应用），然后重新检查。DJL 会通过它下载模型。",
         "ollamaAttention": "运行本地模型的应用 Ollama 需要处理。请打开下方的“高级”进行修复。",
         "privacy": "无需联网即可使用，你输入的内容不会离开这台电脑。",
         "progressLabel": "正在安装 {{model}}",
@@ -2687,17 +2741,10 @@
         "downloadStarted": "模型下载已开始",
         "openLinkFailed": "无法打开链接",
         "removed": "本地模型已移除",
-        "runtimeReady": "{{runtime}} 已安装并运行",
         "runtimeRejected": "本地运行时拒绝了请求。"
       },
       "tokensPerSecond": "约 {{count}} 词元/秒",
-      "updateRuntime": "更新",
-      "useWith": {
-        "description": "已下载的 Ollama 模型会出现在你开启的各个工具的模型选择器中，并在这台电脑上运行。",
-        "saveFailed": "无法保存此设置，请重试。",
-        "title": "在以下工具中使用本地模型",
-        "toggle": "在 {{harness}} 中使用本地模型"
-      }
+      "updateRuntime": "更新"
     },
     "localModelsStatusUnavailableDetail": "本地运行时未提供诊断详情。",
     "navigation": {
@@ -2740,6 +2787,11 @@
           "description": "使用原生工具操作应用窗口。在此管理权限、停止操作并查看活动。",
           "eyebrow": "桌面",
           "label": "电脑操作"
+        },
+        "dictation": {
+          "description": "用 Codex、Apple 设备端语音识别或 Whisper 模型把语音笔记转成文字。",
+          "eyebrow": "语音",
+          "label": "语音输入"
         },
         "general": {
           "description": "会话模式和侧边栏布局。",
@@ -3505,6 +3557,24 @@
             "title": "终端关闭确认"
           }
         },
+        "dictation": {
+          "engine": {
+            "keywords": "语音 麦克风 转写 codex apple whisper",
+            "title": "语音输入引擎"
+          },
+          "language": {
+            "keywords": "语音 语言 转写",
+            "title": "语音输入语言"
+          },
+          "test": {
+            "keywords": "语音 麦克风 测试 录音",
+            "title": "测试麦克风"
+          },
+          "whisper-models": {
+            "keywords": "whisper 本地 离线 语音 模型 下载",
+            "title": "Whisper 模型"
+          }
+        },
         "general": {
           "chats-section": {
             "keywords": "独立聊天 侧边栏 分区",
@@ -3892,15 +3962,12 @@
       "automaticChecksRequired": "请在设置中启用服务商更新检查，以使用自动更新。",
       "automaticDescription": "每六小时检查一次，在没有运行中的会话且所有终端已关闭时更新已安装的工具。",
       "automaticError": "无法保存自动更新设置。",
-      "bundledNote": "DJL 使用此已安装的 OpenCode CLI，并共享其提供商登录状态。",
       "check": "检查更新",
       "checking": "正在检查…",
-      "compatible": "与 DJL 兼容",
       "current": "已是最新",
       "description": "安装官方命令行工具，并保持最新版本。",
       "done": "已验证为最新版本。新建聊天即可使用。",
       "failed": "安装或更新失败。",
-      "incompatible": "与 DJL 不兼容。请更新 OpenCode 或查看设置指南。",
       "install": "安装",
       "installed": "已安装",
       "latest": "最新版本",
@@ -4063,7 +4130,110 @@
     "computerControl": "计算机控制",
     "permissionGranted": "已授予权限",
     "nav_advanced": "高级",
-    "stock": "默认"
+    "stock": "默认",
+    "dictation": {
+      "actionFailed": "出错了，请重试。",
+      "cancel": "取消",
+      "downloading": "正在下载…",
+      "engine": {
+        "current": "当前使用 {{engine}}",
+        "description": "选择把语音笔记转成文字的引擎。自动：已用 ChatGPT 登录 Codex 时使用 Codex，其次是 Apple 设备端语音识别，再其次是已下载的 Whisper 模型。",
+        "notReady": "还没有可用的引擎，请在下方设置。",
+        "title": "语音输入引擎"
+      },
+      "engines": {
+        "apple": {
+          "download": "下载",
+          "label": "Apple 设备端",
+          "state": {
+            "installing": "正在下载 {{locale}} 的语音模型…",
+            "localeUnsupported": "Apple 语音识别不支持 {{locale}}，请选择其他语言。",
+            "needsAssets": "需要为 {{locale}} 下载一次语音模型（由 Apple 提供）。",
+            "permissionNeeded": "请在“系统设置 › 隐私与安全性”中允许 DJL 使用语音识别。",
+            "ready": "在这台 Mac 上进行私密语音识别，数据不会离开电脑。",
+            "unavailable": "Apple 语音识别没有响应。",
+            "unsupported": "这台电脑不支持。"
+          }
+        },
+        "auto": {
+          "label": "自动"
+        },
+        "codex": {
+          "label": "Codex（ChatGPT）",
+          "openAccounts": "AI 账户",
+          "state": {
+            "apiKeyOnly": "Codex 使用 API 密钥登录，无法转写语音。请改用 ChatGPT 登录。",
+            "ready": "使用你在 Codex 中的 ChatGPT 登录，音频会发送给 OpenAI。",
+            "signedOut": "请先在 Codex 中用 ChatGPT 登录。",
+            "unavailable": "Codex 未安装或没有响应。"
+          }
+        },
+        "title": "引擎",
+        "whisper": {
+          "label": "Whisper（本地）",
+          "state": {
+            "noModel": "请在下方下载一个模型来使用 Whisper。",
+            "ready": "在这台电脑上离线运行。",
+            "runtimeDownload": "请在下方下载一个模型，语音引擎（{{size}}）会一起下载。",
+            "runtimeMissing": "请在下方下载一个模型，语音引擎会一起下载。",
+            "runtimeUnavailable": "这台电脑暂时无法使用 Whisper 语音引擎。",
+            "unsupported": "这台电脑不支持。"
+          }
+        }
+      },
+      "language": {
+        "description": "自动由引擎判断。如果经常识别错误，请指定语言。",
+        "options": {
+          "auto": "自动",
+          "en-US": "英语（美国）",
+          "es-MX": "西班牙语",
+          "fr-FR": "法语",
+          "ja-JP": "日语",
+          "ko-KR": "韩语",
+          "zh-CN": "简体中文",
+          "zh-TW": "繁體中文"
+        },
+        "title": "口述语言"
+      },
+      "loadFailed": "无法加载语音输入状态。",
+      "loading": "正在加载语音输入…",
+      "models": {
+        "delete": "删除",
+        "download": "下载",
+        "inUse": "使用中",
+        "names": {
+          "base": "Base",
+          "large-v3-turbo": "Large v3 Turbo",
+          "large-v3-turbo-q5_0": "Large v3 Turbo（精简）",
+          "small": "Small",
+          "tiny": "Tiny"
+        },
+        "notes": {
+          "base": "速度快，大多数笔记足够准确",
+          "large-v3-turbo": "最准确，下载最大",
+          "large-v3-turbo-q5_0": "非常准确，需要较快的电脑",
+          "small": "更准确，速度较慢",
+          "tiny": "最快，准确度最低"
+        },
+        "recommended": "推荐",
+        "retry": "重试",
+        "runtimeDownloading": "正在下载语音引擎… {{percent}}%",
+        "title": "Whisper 模型",
+        "use": "使用"
+      },
+      "ready": "可用",
+      "test": {
+        "description": "录音 4 秒并用当前引擎转写。",
+        "heard": "识别到“{{text}}”（{{engine}}）",
+        "listening": "正在聆听…",
+        "noAudio": "没有录到声音。",
+        "start": "测试",
+        "title": "测试麦克风",
+        "transcribing": "正在转写…"
+      },
+      "title": "语音输入",
+      "voiceNotes": "语音笔记"
+    }
   },
   "shell": {
     "error": {
@@ -5022,7 +5192,7 @@
         "copyPath": "复制路径",
         "copyThreadId": "复制线程 ID",
         "deleteCount": "删除 ({{count}})",
-        "handoffTo": "移交给{{provider}}",
+        "handoffTo": "改用 {{provider}} 继续",
         "markUnread": "标记为未读",
         "markUnreadCount": "标记为未读 ({{count}})",
         "openPathInTerminal": "在终端中打开路径",
@@ -6696,7 +6866,7 @@
       },
       "changedFiles": "{{count}}个文件已更改",
       "continueIn": "继续位置",
-      "createCheckoutNamed": "创建并结账{{branch}}",
+      "createCheckoutNamed": "创建并签出 {{branch}}",
       "createCheckoutNew": "创建并签出新分支",
       "createDescription": "创建并从当前磁头切换。",
       "createTitle": "创建分支",
@@ -6734,7 +6904,15 @@
       "name": "分行名称",
       "newWorktree": "新建工作树",
       "noBranches": "未找到分支。",
+      "noBranchesMatch": "没有与“{{query}}”匹配的分支",
       "noStashFiles": "此存储区中没有已更改的文件。",
+      "optionDescriptions": {
+        "handoffLocal": "把此聊天移回项目文件夹",
+        "handoffWorktree": "把此聊天移到独立副本中",
+        "local": "直接在项目文件夹中编辑文件",
+        "newWorktree": "在新分支的独立副本中开始",
+        "worktree": "此聊天在独立分支上的副本"
+      },
       "permissions": {
         "acceptEdits": "允许编辑",
         "acceptEditsTitle": "自动允许文件编辑",

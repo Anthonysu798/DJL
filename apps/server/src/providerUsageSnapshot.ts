@@ -2,7 +2,7 @@
 // Purpose: Read provider-specific local usage archives for recent usage snapshots.
 
 import type { Dirent, Stats } from "node:fs";
-import fs from "node:fs/promises";
+import fs, { type FileHandle } from "node:fs/promises";
 import nodePath from "node:path";
 
 import type {
@@ -25,6 +25,10 @@ const USAGE_CACHE_TTL_MS = 30_000;
 // for heavy local usage without scanning the full historical archive every refresh.
 const MAX_RECENT_USAGE_FILES = 2_000;
 const PROVIDER_USAGE_FILE_READ_CONCURRENCY = 16;
+const CLAUDE_TRANSCRIPT_READ_CHUNK_BYTES = 64 * 1024;
+// A usage record is small. Longer lines are pasted files or tool output, never decoded.
+const MAX_CLAUDE_TRANSCRIPT_LINE_BYTES = 1024 * 1024;
+const CLAUDE_USAGE_KEY_BYTES = Buffer.from('"usage"');
 
 type UsageSnapshot = Exclude<ServerGetProviderUsageSnapshotResult, null>;
 
@@ -483,102 +487,99 @@ async function listRecentClaudeTranscriptFiles(
   return listRecentFiles(candidates, maxFiles);
 }
 
-const CLAUDE_READ_CHUNK_BYTES = 1024 * 1024;
-// Usage records are small; a longer line is a pasted file or image and is skipped unread.
-const CLAUDE_LINE_MAX_BYTES = 8 * 1024 * 1024;
-
-/**
- * Calls `onLine` for each line of the file, holding one line at a time. Transcripts of long
- * agent sessions reach hundreds of MB, and sixteen of them read whole (plus their split lines)
- * ran the server out of memory.
- */
-async function forEachFileLine(
+// Transcripts reach hundreds of MB, and up to 16 are read at once. Reading each one whole (the
+// old readFile + split) took the Electron-hosted server past its heap and crashed it, so read
+// fixed-size pieces and only decode lines that carry a usage record.
+export async function readClaudeUsageSamples(
   path: string,
-  onLine: (line: string, index: number) => void,
-): Promise<void> {
-  const handle = await fs.open(path, "r");
+): Promise<ReadonlyArray<ClaudeUsageSample>> {
+  let handle: FileHandle;
   try {
-    const chunk = Buffer.alloc(CLAUDE_READ_CHUNK_BYTES);
-    let parts: Buffer[] = [];
-    let lineBytes = 0;
-    let tooLong = false;
-    let index = 0;
-    const endLine = () => {
-      // Lines are joined as bytes, so a multi-byte character cut by a chunk stays whole.
-      if (!tooLong && lineBytes > 0)
-        onLine(Buffer.concat(parts, lineBytes).toString("utf8"), index);
-      index += 1;
-      parts = [];
-      lineBytes = 0;
-      tooLong = false;
-    };
-    for (;;) {
-      const { bytesRead } = await handle.read(chunk, 0, chunk.length, null);
-      if (bytesRead === 0) break;
-      const data = chunk.subarray(0, bytesRead);
-      let start = 0;
-      while (start <= data.length) {
-        const newline = data.indexOf(NEWLINE_BYTE, start);
-        const end = newline === -1 ? data.length : newline;
-        if (!tooLong && end > start) {
-          if (lineBytes + (end - start) > CLAUDE_LINE_MAX_BYTES) {
-            tooLong = true;
-            parts = [];
-          } else {
-            parts.push(Buffer.from(data.subarray(start, end)));
-            lineBytes += end - start;
-          }
-        }
-        if (newline === -1) break;
-        endLine();
-        start = newline + 1;
-      }
-    }
-    endLine();
-  } finally {
-    await handle.close();
+    handle = await fs.open(path, "r");
+  } catch {
+    return [];
   }
-}
 
-async function readClaudeUsageSamples(path: string): Promise<ReadonlyArray<ClaudeUsageSample>> {
   const samples: ClaudeUsageSample[] = [];
   const seenKeys = new Set<string>();
+  let lineChunks: Buffer[] = [];
+  let lineBytes = 0;
+  let lineIndex = 0;
+  let skippingOversizedLine = false;
 
-  const readLine = (line: string, index: number) => {
-    if (!line.trim()) {
+  const collectLine = (line: Buffer): void => {
+    if (line.indexOf(CLAUDE_USAGE_KEY_BYTES) === -1) {
       return;
     }
-
     let parsed: unknown;
     try {
-      parsed = JSON.parse(line);
+      parsed = JSON.parse(line.toString("utf8"));
     } catch {
       return;
     }
-
     const record = asRecord(parsed);
     if (!record) {
       return;
     }
 
-    const fallbackKey = `${path}:${index}`;
-    const assistantSample = readClaudeAssistantSample({ record, fallbackKey });
-    if (assistantSample && !seenKeys.has(assistantSample.dedupeKey)) {
-      seenKeys.add(assistantSample.dedupeKey);
-      samples.push(assistantSample.sample);
-    }
-
-    const toolResultSample = readClaudeToolResultSample({ record, fallbackKey });
-    if (toolResultSample && !seenKeys.has(toolResultSample.dedupeKey)) {
-      seenKeys.add(toolResultSample.dedupeKey);
-      samples.push(toolResultSample.sample);
+    const fallbackKey = `${path}:${lineIndex}`;
+    for (const candidate of [
+      readClaudeAssistantSample({ record, fallbackKey }),
+      readClaudeToolResultSample({ record, fallbackKey }),
+    ]) {
+      if (candidate && !seenKeys.has(candidate.dedupeKey)) {
+        seenKeys.add(candidate.dedupeKey);
+        samples.push(candidate.sample);
+      }
     }
   };
 
+  // `retain` copies the unfinished line at the end of a read, which the next read overwrites.
+  const appendLineChunk = (chunk: Buffer, retain = false): void => {
+    if (skippingOversizedLine || chunk.length === 0) {
+      return;
+    }
+    if (lineBytes + chunk.length > MAX_CLAUDE_TRANSCRIPT_LINE_BYTES) {
+      lineChunks = [];
+      lineBytes = 0;
+      skippingOversizedLine = true;
+      return;
+    }
+    lineChunks.push(retain ? Buffer.from(chunk) : chunk);
+    lineBytes += chunk.length;
+  };
+
+  const finishLine = (): void => {
+    if (!skippingOversizedLine && lineBytes > 0) {
+      collectLine(lineChunks.length === 1 ? lineChunks[0]! : Buffer.concat(lineChunks, lineBytes));
+    }
+    lineChunks = [];
+    lineBytes = 0;
+    lineIndex += 1;
+    skippingOversizedLine = false;
+  };
+
   try {
-    await forEachFileLine(path, readLine);
+    const buffer = Buffer.allocUnsafe(CLAUDE_TRANSCRIPT_READ_CHUNK_BYTES);
+    while (true) {
+      const { bytesRead } = await handle.read(buffer, 0, buffer.length, null);
+      if (bytesRead === 0) {
+        break;
+      }
+      const chunk = buffer.subarray(0, bytesRead);
+      let lineStart = 0;
+      for (let index = chunk.indexOf(0x0a); index !== -1; index = chunk.indexOf(0x0a, lineStart)) {
+        appendLineChunk(chunk.subarray(lineStart, index));
+        finishLine();
+        lineStart = index + 1;
+      }
+      appendLineChunk(chunk.subarray(lineStart), true);
+    }
+    finishLine();
   } catch {
-    return [];
+    // A transcript that vanishes partway through yields what was read by then.
+  } finally {
+    await handle.close().catch(() => undefined);
   }
 
   return samples;

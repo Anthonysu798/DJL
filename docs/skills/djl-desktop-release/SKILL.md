@@ -14,7 +14,7 @@ procedure. Use the VPS only for explicit emergency recovery.
 
 ## Ship it
 
-When the user says "ship it" (optionally "ship it minor", "major", or "rc"):
+When the user says "ship it" (optionally "ship it patch", "major", or "rc"):
 
 **1. Write the release notes first.** They become the published release body, so write for someone
 deciding whether to update.
@@ -36,9 +36,9 @@ headings only, with no `##` headings or `---` rules in either file.
 
 ```bash
 bun run ship --dry-run --notes-file NOTES.md --notes-zh-file NOTES.zh.md   # prints, tags nothing
-bun run ship --notes-file NOTES.md --notes-zh-file NOTES.zh.md             # next patch
-bun run ship minor --notes-file NOTES.md --notes-zh-file NOTES.zh.md       # next minor
-bun run ship major --notes-file NOTES.md --notes-zh-file NOTES.zh.md       # next major
+bun run ship --notes-file NOTES.md --notes-zh-file NOTES.zh.md             # next decimal (0.6 -> 0.7)
+bun run ship patch --notes-file NOTES.md --notes-zh-file NOTES.zh.md       # hotfix (0.7 -> 0.7.1)
+bun run ship major --notes-file NOTES.md --notes-zh-file NOTES.zh.md       # next whole number
 bun run ship rc --notes-file NOTES.md --notes-zh-file NOTES.zh.md          # next release candidate
 ```
 
@@ -51,14 +51,19 @@ gh run list --repo Anthonysu798/DJL --workflow desktop-release.yml --limit 1
 ## How the version is chosen
 
 `ship` never reads a version from the tree. It takes the highest version published in the canonical
-`Anthonysu798/DJL` GitHub Releases feed, then bumps it:
+`Anthonysu798/DJL` GitHub Releases feed, then bumps it. Versions count in decimals: 0.6, 0.7 … 0.9,
+1.0, 1.1 … 1.9, 2.0.
 
-| Argument | 0.5.6 becomes | Notes |
-| --- | --- | --- |
-| *(none)* | `0.5.7` | default |
-| `minor` | `0.6.0` | |
-| `major` | `1.0.0` | |
-| `rc` | `0.5.7-rc.1` | a further `rc` gives `-rc.2` |
+| Argument | 0.6.0 becomes | 0.9.0 becomes | Notes |
+| --- | --- | --- | --- |
+| *(none)* or `minor` | `0.7.0` | `1.0.0` | default: the next decimal; .9 rolls over |
+| `patch` | `0.6.1` | `0.9.1` | hotfix |
+| `major` | `1.0.0` | `1.0.0` | next whole number |
+| `rc` | `0.7.0-rc.1` | `1.0.0-rc.1` | a further `rc` gives `-rc.2` |
+
+Tags and installers keep all three numbers (`v0.7.0`, `DJL-0.7.0-arm64.dmg`); the updater, macOS and
+Windows require them. People see the short form: the release title is `DJL v0.7`, and the app and
+slcor.com show `0.7`. A hotfix shows in full (`0.7.1`).
 
 A release candidate resolves to its own line: `0.6.0-rc.2` with no argument becomes `0.6.0`, so a
 finished candidate ships as the version it was testing. Because the highest *live* version is the
@@ -157,9 +162,9 @@ strictly newer fixed version. Never replace bytes under an existing version.
 ## Scope
 
 Desktop product only: Electron shell and preload, renderer, bundled backend, contracts/shared
-runtime, local remote gateway/protocol, `effect-acp`, release helpers, and OpenCode as the embedded
-dependency. Never add iOS, remote-relay deployment, marketing, Linux installers, npm publication, or
-standalone OpenCode CI to a desktop release.
+runtime, local remote gateway/protocol, `effect-acp`, and release helpers. OpenCode is not bundled;
+users install it themselves. Never add iOS, remote-relay deployment, marketing, Linux installers,
+npm publication, or OpenCode CI to a desktop release.
 
 The landing site deploys through its own `landing-deploy.yml` on pushes touching `apps/landing/**`
 and is not part of a desktop release.
