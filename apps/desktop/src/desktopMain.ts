@@ -3015,7 +3015,9 @@ async function restartBackendAfterCrash(reason: string): Promise<void> {
 
   cancelBackendReadinessWait();
   try {
-    await reserveBackendEndpoint("backend restart");
+    // The open window's transports pin this endpoint. Keep it across restarts so they
+    // reconnect; a new port leaves them retrying a dead one until the window reloads.
+    if (backendPort === 0) await reserveBackendEndpoint("backend restart");
   } catch (error) {
     scheduleBackendRestart(
       `failed to reserve restart port after ${reason}: ${formatErrorMessage(error)}`,
