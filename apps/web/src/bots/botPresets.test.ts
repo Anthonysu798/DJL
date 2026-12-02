@@ -1,11 +1,12 @@
 import { BOT_SOUL_MAX_CHARS, BotCreateInput } from "@djl/contracts";
 import { Schema } from "effect";
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import englishCatalog from "../i18n/locales/en.json";
-import { BLANK_BOT_SOUL, BOT_PRESETS, presetDraft, presetSoul } from "./botPresets";
+import { BOT_LOCALES } from "./botPresetLocales.testkit";
+import { BLANK_BOT_SOUL, BOT_PRESETS, presetDraft, presetRoutines, presetSoul } from "./botPresets";
 
 const starterSkillIds = new Set(
   readdirSync(
@@ -34,7 +35,7 @@ describe("bot templates", () => {
 
   it("ids are unique, colors are hex and souls fit the limit", () => {
     expect(new Set(BOT_PRESETS.map((preset) => preset.id)).size).toBe(BOT_PRESETS.length);
-    expect(BOT_PRESETS).toHaveLength(9);
+    expect(BOT_PRESETS).toHaveLength(13);
     for (const preset of BOT_PRESETS) {
       expect(preset.color).toMatch(/^#[0-9A-F]{6}$/);
       expect(preset.emoji.length).toBeGreaterThan(0);
@@ -69,7 +70,7 @@ describe("bot templates", () => {
   });
 
   it("every preset has English strings", () => {
-    const presets = englishCatalog.shell.bots.presets as Record<string, Record<string, string>>;
+    const presets = englishCatalog.shell.bots.presets as Record<string, Record<string, unknown>>;
     for (const preset of BOT_PRESETS) {
       for (const key of ["name", "description", "starter1", "starter2", "starter3"]) {
         expect(presets[preset.id]?.[key], `${preset.id}.${key}`).toBeTruthy();
@@ -91,5 +92,69 @@ describe("bot templates", () => {
         preset?.id ?? "blank",
       ).not.toThrow();
     }
+  });
+
+  // DJL's own catalog, read from the server's source so a template never recommends a plugin
+  // that the Plugins page cannot install.
+  const catalogIds = new Set(
+    [
+      "../../../../apps/server/src/plugins/hostedPlugins.ts",
+      "../../../../packages/contracts/src/builtInPlugins.ts",
+    ].flatMap((path) =>
+      [
+        ...readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8").matchAll(
+          /^ {2,4}id: "([a-z0-9-]+)"/gm,
+        ),
+      ].map((match) => match[1]),
+    ),
+  );
+
+  it("every recommended plugin is in DJL's plugin catalog", () => {
+    expect(catalogIds.size).toBeGreaterThan(50);
+    for (const preset of BOT_PRESETS) {
+      for (const plugin of preset.plugins) expect(catalogIds, preset.id).toContain(plugin);
+    }
+  });
+
+  it("the money, SEO, growth, sales and analyst bots come with plugins and routines", () => {
+    for (const id of ["seo", "growth", "sales", "money", "analyst"]) {
+      const preset = BOT_PRESETS.find((candidate) => candidate.id === id)!;
+      expect(preset.plugins.length, id).toBeGreaterThan(0);
+      expect(preset.routines.length, id).toBeGreaterThan(0);
+    }
+  });
+
+  it("every routine has an instruction in both languages and a label in every language", () => {
+    for (const preset of BOT_PRESETS) {
+      for (const routine of preset.routines) {
+        expect(routine.prompt.en.length, routine.id).toBeGreaterThan(20);
+        expect(routine.prompt["zh-Hans"].length, routine.id).toBeGreaterThan(5);
+        for (const [locale, catalog] of BOT_LOCALES) {
+          const label = (catalog.shell.bots.presets as Record<string, Record<string, unknown>>)[
+            preset.id
+          ]?.routines as Record<string, string> | undefined;
+          expect(label?.[routine.id], `${locale} ${preset.id}.${routine.id}`).toBeTruthy();
+        }
+      }
+    }
+  });
+
+  it("every new template is named in every language", () => {
+    for (const [locale, catalog] of BOT_LOCALES) {
+      const presets = catalog.shell.bots.presets as Record<string, Record<string, unknown>>;
+      for (const id of ["seo", "growth", "sales", "money"]) {
+        for (const key of ["name", "description", "starter1", "starter2", "starter3"]) {
+          expect(presets[id]?.[key], `${locale} ${id}.${key}`).toBeTruthy();
+        }
+      }
+    }
+  });
+
+  it("presetRoutines gives the routine in the person's language with its schedule", () => {
+    const seo = BOT_PRESETS.find((preset) => preset.id === "seo")!;
+    const [first] = presetRoutines(seo, "zh-Hans");
+    expect(first?.instruction).toBe(seo.routines[0]!.prompt["zh-Hans"]);
+    expect(first?.when).toEqual(seo.routines[0]!.when);
+    expect(presetRoutines(seo, "fr")[0]?.instruction).toBe(seo.routines[0]!.prompt.en);
   });
 });

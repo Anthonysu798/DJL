@@ -10,7 +10,24 @@ import "../../index.css";
 const api = vi.hoisted(() => ({
   bots: {
     list: vi.fn(async () => ({ bots: [] })),
-    create: vi.fn(async (input: BotCreateInput) => ({ ...input, id: "bot-1" })),
+    create: vi.fn(async (input: BotCreateInput) => ({
+      ...input,
+      id: "bot-1",
+      projectId: "project-1",
+      permission: "auto",
+    })),
+  },
+  plugins: {
+    getSnapshot: vi.fn(async () => ({
+      sources: [
+        {
+          plugins: [catalogEntry("semrush", "Semrush"), catalogEntry("wordpress", "WordPress")],
+        },
+      ],
+      installed: [{ pluginId: "wordpress", enabled: true }],
+      connections: [],
+    })),
+    install: vi.fn(async () => ({ sources: [], installed: [], connections: [] })),
   },
   provider: {
     listSkillsCatalog: vi.fn(async () => ({ skills: [] })),
@@ -21,9 +38,32 @@ vi.mock("~/nativeApi", async (importOriginal) => ({
   ensureNativeApi: () => api,
   readNativeApi: () => api,
 }));
+const routines = vi.hoisted(() => ({ create: vi.fn(async () => ({})) }));
 vi.mock("~/routes/-automations.shared", () => ({
   AutomationModelPicker: () => <span data-testid="model-picker" />,
+  useAutomations: () => ({ createMutation: { mutateAsync: routines.create } }),
 }));
+vi.mock("~/bots/ensureBotThread", () => ({
+  ensureBotThread: vi.fn(async () => "thread-1"),
+}));
+
+function catalogEntry(id: string, displayName: string) {
+  return {
+    id,
+    name: id,
+    displayName,
+    shortDescription: displayName,
+    category: "Marketing",
+    featured: false,
+    builtIn: false,
+    developer: displayName,
+    version: "1.0.0",
+    capabilities: [],
+    examplePrompts: [],
+    apps: [],
+    skills: [],
+  };
+}
 vi.mock("~/bots/useDefaultBotModelSelection", () => ({
   useDefaultBotModelSelection: () => ({ provider: "codex", model: "gpt-5.5" }),
 }));
@@ -31,6 +71,8 @@ vi.mock("~/bots/useDefaultBotModelSelection", () => ({
 afterEach(() => {
   cleanup();
   api.bots.create.mockClear();
+  api.plugins.install.mockClear();
+  routines.create.mockClear();
 });
 
 const renderDialog = (props: { onCreated?: () => void; onImport?: () => void } = {}) =>
@@ -46,10 +88,51 @@ const renderDialog = (props: { onCreated?: () => void; onImport?: () => void } =
   );
 
 describe("NewBotDialog", () => {
-  it("shows a blank card and nine templates", async () => {
+  it("shows a blank card and thirteen templates", async () => {
     await renderDialog();
     await expect.element(page.getByText("Pick a starting point")).toBeVisible();
-    expect(page.getByTestId("bot-template-card").elements()).toHaveLength(10);
+    expect(page.getByTestId("bot-template-card").elements()).toHaveLength(14);
+  });
+
+  it("a template lists the plugins it works best with and connects one in place", async () => {
+    await renderDialog();
+    await page.getByRole("button", { name: /^SEO coach/ }).click();
+    await expect.element(page.getByText("Works best with")).toBeVisible();
+    // Added already: says so. Webflow is not in this catalog, so it is left out.
+    await expect.element(page.getByText("Connected", { exact: true })).toBeVisible();
+    expect(page.getByText("Webflow").elements()).toHaveLength(0);
+    await page.getByRole("button", { name: "Connect Semrush" }).click();
+    expect(api.plugins.install).toHaveBeenCalledWith({ pluginId: "semrush" });
+  });
+
+  it("Create sets up the checked routines in the new bot's chat", async () => {
+    const onCreated = vi.fn();
+    await renderDialog({ onCreated });
+    await page.getByRole("button", { name: /^SEO coach/ }).click();
+    await expect.element(page.getByText("Set up these routines")).toBeVisible();
+    await page.getByRole("checkbox", { name: "Two content briefs, Fridays at 10:00" }).click();
+    await page.getByRole("button", { name: "Create bot" }).click();
+    await vi.waitFor(() => expect(onCreated).toHaveBeenCalled());
+    expect(routines.create).toHaveBeenCalledTimes(1);
+    expect(routines.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        projectId: "project-1",
+        targetThreadId: "thread-1",
+        schedule: expect.objectContaining({ type: "weekly", dayOfWeek: 1, timeOfDay: "09:00" }),
+        // The full-access notice was on screen when the person pressed Create.
+        acknowledgedRisks: ["full-access"],
+      }),
+    );
+  });
+
+  it("a template without routines creates none", async () => {
+    const onCreated = vi.fn();
+    await renderDialog({ onCreated });
+    await page.getByRole("button", { name: /^Researcher/ }).click();
+    expect(page.getByText("Set up these routines").elements()).toHaveLength(0);
+    await page.getByRole("button", { name: "Create bot" }).click();
+    await vi.waitFor(() => expect(onCreated).toHaveBeenCalled());
+    expect(routines.create).not.toHaveBeenCalled();
   });
 
   it("picking Researcher prefills the form", async () => {

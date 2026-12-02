@@ -5440,7 +5440,12 @@
         "review": "调整成你想要的样子",
         "create": "创建机器人",
         "back": "返回",
-        "importLink": "导入机器人…"
+        "importLink": "导入机器人…",
+        "worksBestWith": "搭配使用效果最好",
+        "connect": "连接",
+        "connected": "已连接",
+        "suggestedRoutines": "设置这些例行任务",
+        "routinesHint": "它们按计划运行，并在机器人的对话里发布结果。之后可以修改或暂停。"
       },
       "chatPersona": {
         "fallback": "有什么都可以问 {{name}}。",
@@ -5517,7 +5522,10 @@
           "description": "把表格变成答案和看板。",
           "starter1": "总结这个表格",
           "starter2": "按月画出销售图表",
-          "starter3": "用这个 CSV 做一个看板"
+          "starter3": "用这个 CSV 做一个看板",
+          "routines": {
+            "weeklyMetrics": "每周数据回顾，周一 9:00"
+          }
         },
         "presenter": {
           "name": "演示文稿助手",
@@ -5546,6 +5554,49 @@
           "starter1": "把这段翻译成英文",
           "starter2": "让这段中文读起来更自然",
           "starter3": "翻译并保留格式"
+        },
+        "seo": {
+          "name": "SEO 教练",
+          "description": "通过网站检查、关键词和内容简报提升搜索流量。",
+          "starter1": "检查我首页的 SEO",
+          "starter2": "找 5 个我能排上去的关键词",
+          "starter3": "为我的下一篇博客写简报",
+          "routines": {
+            "weeklyAudit": "每周 SEO 检查，周一 9:00",
+            "monthlyBriefs": "两份内容简报，周五 10:00"
+          }
+        },
+        "growth": {
+          "name": "增长营销",
+          "description": "规划能带来客户的帖子、邮件和实验。",
+          "starter1": "规划本周的帖子",
+          "starter2": "写一封新品发布邮件",
+          "starter3": "给我三个低成本的增长实验",
+          "routines": {
+            "weeklyPlan": "每周营销计划，周一 10:00",
+            "weeklyResults": "每周效果回顾，周五 16:00"
+          }
+        },
+        "sales": {
+          "name": "销售助理",
+          "description": "研究潜在客户、起草开发信，并按时跟进。",
+          "starter1": "通话前帮我研究这家公司",
+          "starter2": "为我的产品写一封开发信",
+          "starter3": "今天该跟进谁？",
+          "routines": {
+            "dailyFollowUps": "跟进邮件草稿，工作日 8:30"
+          }
+        },
+        "money": {
+          "name": "店铺与收支",
+          "description": "盯着销售、付款和发票，提醒你需要处理的事。",
+          "starter1": "上周销售怎么样？",
+          "starter2": "列出未付的发票",
+          "starter3": "哪些客户不再购买了？",
+          "routines": {
+            "dailyDigest": "收入简报，每天 8:00",
+            "weeklyUnpaid": "未付发票，周五 16:00"
+          }
         }
       },
       "moreFor": "{{name}} 的更多操作",

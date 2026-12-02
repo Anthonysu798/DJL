@@ -5440,7 +5440,12 @@
         "review": "원하는 대로 다듬기",
         "create": "봇 만들기",
         "back": "뒤로",
-        "importLink": "봇 가져오기…"
+        "importLink": "봇 가져오기…",
+        "worksBestWith": "함께 쓰면 좋은 플러그인",
+        "connect": "연결",
+        "connected": "연결됨",
+        "suggestedRoutines": "이 루틴 설정하기",
+        "routinesHint": "일정에 맞춰 실행되고 봇 채팅에 결과를 올립니다. 나중에 바꾸거나 멈출 수 있습니다."
       },
       "chatPersona": {
         "fallback": "{{name}}에게 무엇이든 물어보세요.",
@@ -5517,7 +5522,10 @@
           "description": "스프레드시트를 답과 대시보드로 바꿉니다.",
           "starter1": "이 스프레드시트를 요약해 줘",
           "starter2": "월별 매출 차트를 그려 줘",
-          "starter3": "이 CSV로 대시보드를 만들어 줘"
+          "starter3": "이 CSV로 대시보드를 만들어 줘",
+          "routines": {
+            "weeklyMetrics": "주간 지표 요약, 월요일 9:00"
+          }
         },
         "presenter": {
           "name": "발표 도우미",
@@ -5546,6 +5554,49 @@
           "starter1": "이걸 영어로 번역해 줘",
           "starter2": "이걸 자연스러운 중국어로 바꿔 줘",
           "starter3": "서식을 유지하며 번역해 줘"
+        },
+        "seo": {
+          "name": "SEO 코치",
+          "description": "사이트 점검, 키워드, 콘텐츠 브리프로 검색 유입을 늘립니다.",
+          "starter1": "홈페이지 SEO를 점검해 줘",
+          "starter2": "노려볼 만한 키워드 5개를 찾아 줘",
+          "starter3": "다음 블로그 글의 브리프를 써 줘",
+          "routines": {
+            "weeklyAudit": "주간 SEO 점검, 월요일 9:00",
+            "monthlyBriefs": "콘텐츠 브리프 2개, 금요일 10:00"
+          }
+        },
+        "growth": {
+          "name": "그로스 마케터",
+          "description": "고객을 데려오는 게시물, 이메일, 실험을 계획합니다.",
+          "starter1": "이번 주 게시물을 계획해 줘",
+          "starter2": "출시 이메일을 써 줘",
+          "starter3": "저비용 그로스 실험 3가지를 알려 줘",
+          "routines": {
+            "weeklyPlan": "주간 마케팅 계획, 월요일 10:00",
+            "weeklyResults": "주간 성과 요약, 금요일 16:00"
+          }
+        },
+        "sales": {
+          "name": "영업 어시스턴트",
+          "description": "잠재 고객을 조사하고, 연락 메일을 쓰고, 후속 연락을 챙깁니다.",
+          "starter1": "통화 전에 이 회사를 조사해 줘",
+          "starter2": "제품 영업 메일을 써 줘",
+          "starter3": "오늘 누구에게 후속 연락할까?",
+          "routines": {
+            "dailyFollowUps": "후속 메일 초안, 평일 8:30"
+          }
+        },
+        "money": {
+          "name": "쇼핑몰과 돈",
+          "description": "매출, 결제, 청구서를 지켜보고 챙길 일을 알려 줍니다.",
+          "starter1": "지난주 매출은 어땠어?",
+          "starter2": "미납 청구서를 정리해 줘",
+          "starter3": "구매를 멈춘 고객은 누구야?",
+          "routines": {
+            "dailyDigest": "돈 요약, 매일 8:00",
+            "weeklyUnpaid": "미납 청구서, 금요일 16:00"
+          }
         }
       },
       "moreFor": "{{name}} 더 보기",

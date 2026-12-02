@@ -1,14 +1,17 @@
 // FILE: NewBotDialog.tsx
-// Purpose: Make a new DJL Bot in two steps: pick a starting point (blank or one of nine
-//          templates, or import), then "Make it yours" with the profile form prefilled.
+// Purpose: Make a new DJL Bot in two steps: pick a starting point (blank, a template, or
+//          import), then "Make it yours" with the profile form prefilled. A template also
+//          offers the plugins it works best with and sets up its suggested routines.
 // Layer: UI component
 
-import { type Bot, type BotCreateInput, BOT_LIMITS } from "@djl/contracts";
+import { type Bot, type BotCreateInput, BOT_LIMITS, BOT_PERMISSION_DEFAULT } from "@djl/contracts";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { isBotLimitError, normalizeBotDraft, validateBotDraft } from "~/bots/botLogic";
-import { BOT_PRESETS, type BotPreset, presetDraft } from "~/bots/botPresets";
+import { buildBotRoutineInput, localTimezone } from "~/bots/botRoutines";
+import { BOT_PRESETS, type BotPreset, presetDraft, presetRoutines } from "~/bots/botPresets";
+import { ensureBotThread } from "~/bots/ensureBotThread";
 import { useDefaultBotModelSelection } from "~/bots/useDefaultBotModelSelection";
 import { Button } from "~/components/ui/button";
 import {
@@ -21,8 +24,10 @@ import {
 } from "~/components/ui/dialog";
 import { useBotMutations } from "~/lib/botsReactQuery";
 import { cn } from "~/lib/utils";
+import { useAutomations } from "~/routes/-automations.shared";
 
 import { BotAvatarTile } from "./BotAvatarTile";
+import { BotPresetSetup } from "./BotPresetSetup";
 import { BotProfileForm } from "./BotProfileForm";
 
 const BLANK_AVATAR = { emoji: "✨", color: "#475569", image: null } as const;
@@ -38,19 +43,53 @@ export function NewBotDialog(props: {
   const { t, i18n } = useTranslation("shell");
   const modelSelection = useDefaultBotModelSelection();
   const { create } = useBotMutations();
+  const automations = useAutomations();
   const translate = (key: string) => t(key as never) as string;
   const draftFor = (preset: BotPreset | null) =>
     presetDraft({ preset, language: i18n.language, translate, modelSelection });
-  const [draft, setDraft] = useState<BotCreateInput | null>(() =>
+  const [draft, setDraftState] = useState<BotCreateInput | null>(() =>
     props.initialPreset ? draftFor(props.initialPreset) : null,
   );
+  const preset = BOT_PRESETS.find((entry) => entry.id === draft?.presetId) ?? null;
+  const allRoutineIds = (next: BotCreateInput | null) =>
+    new Set(
+      BOT_PRESETS.find((entry) => entry.id === next?.presetId)?.routines.map((r) => r.id) ?? [],
+    );
+  // Every suggested routine starts checked.
+  const [routineIds, setRoutineIds] = useState<ReadonlySet<string>>(() => allRoutineIds(draft));
+  const pickDraft = (next: BotCreateInput | null) => {
+    setDraftState(next);
+    setRoutineIds(allRoutineIds(next));
+  };
+  const setDraft = (next: BotCreateInput) => setDraftState(next);
+  const permission = draft?.permission ?? BOT_PERMISSION_DEFAULT;
   const [creating, setCreating] = useState(false);
   const [failed, setFailed] = useState<"limit" | "other" | null>(null);
   const valid = draft ? Object.keys(validateBotDraft(draft)).length === 0 : false;
 
   const close = (open: boolean) => {
     props.onOpenChange(open);
-    if (!open) setDraft(null);
+    if (!open) pickDraft(null);
+  };
+
+  /** The chosen routines, in the bot's chat; a failure leaves the bot made and is logged. */
+  const createRoutines = async (bot: Bot) => {
+    if (!preset) return;
+    const chosen = presetRoutines(preset, i18n.language).filter((r) => routineIds.has(r.id));
+    if (chosen.length === 0) return;
+    try {
+      const threadId = await ensureBotThread(bot);
+      for (const routine of chosen) {
+        await automations.createMutation.mutateAsync(
+          buildBotRoutineInput(bot, threadId, routine.instruction, routine.when, localTimezone(), {
+            // The full-access notice was on screen beside the checked routines.
+            fullAccessConfirmed: permission === "auto",
+          }),
+        );
+      }
+    } catch (cause) {
+      console.error("Couldn't set up the bot's routines", cause);
+    }
   };
 
   const submit = async () => {
@@ -59,7 +98,8 @@ export function NewBotDialog(props: {
     setFailed(null);
     try {
       const bot = await create(normalizeBotDraft(draft));
-      setDraft(null);
+      await createRoutines(bot);
+      pickDraft(null);
       props.onCreated(bot);
     } catch (cause) {
       if (isBotLimitError(cause)) {
@@ -83,7 +123,7 @@ export function NewBotDialog(props: {
         key={preset?.id ?? "blank"}
         type="button"
         data-testid="bot-template-card"
-        onClick={() => setDraft(draftFor(preset))}
+        onClick={() => pickDraft(draftFor(preset))}
         className="flex items-start gap-3 rounded-xl border border-[color:var(--color-border-light)] p-3 text-left transition-[border-color,background-color,transform] duration-150 ease-out hover:border-[color:var(--color-border)] hover:bg-[var(--color-background-button-secondary-hover)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.98]"
       >
         <BotAvatarTile
@@ -119,7 +159,17 @@ export function NewBotDialog(props: {
         </DialogHeader>
         <DialogPanel className="max-h-[min(68vh,620px)] px-5 pt-1 pb-4">
           {draft ? (
-            <BotProfileForm value={draft} onChange={setDraft} />
+            <>
+              {preset ? (
+                <BotPresetSetup
+                  preset={preset}
+                  permission={permission}
+                  routineIds={routineIds}
+                  onRoutineIdsChange={setRoutineIds}
+                />
+              ) : null}
+              <BotProfileForm value={draft} onChange={setDraft} />
+            </>
           ) : (
             <div className="flex flex-col gap-3">
               <div className="grid grid-cols-2 gap-2">
@@ -141,7 +191,7 @@ export function NewBotDialog(props: {
                   : t("bots.saveFailed")}
               </p>
             ) : null}
-            <Button variant="ghost" onClick={() => setDraft(null)}>
+            <Button variant="ghost" onClick={() => pickDraft(null)}>
               {t("bots.dialog.back")}
             </Button>
             <Button disabled={!valid || creating} onClick={submit}>

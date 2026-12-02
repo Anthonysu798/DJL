@@ -5440,7 +5440,12 @@
         "review": "自分好みに整える",
         "create": "ボットを作成",
         "back": "戻る",
-        "importLink": "ボットをインポート…"
+        "importLink": "ボットをインポート…",
+        "worksBestWith": "相性のよいプラグイン",
+        "connect": "接続",
+        "connected": "接続済み",
+        "suggestedRoutines": "これらのルーティンを設定",
+        "routinesHint": "スケジュールどおりに実行され、ボットのチャットに結果を投稿します。あとで変更や一時停止ができます。"
       },
       "chatPersona": {
         "fallback": "{{name}} に何でも聞いてください。",
@@ -5517,7 +5522,10 @@
           "description": "スプレッドシートを答えとダッシュボードに。",
           "starter1": "このスプレッドシートを要約して",
           "starter2": "月別の売上をグラフにして",
-          "starter3": "この CSV からダッシュボードを作って"
+          "starter3": "この CSV からダッシュボードを作って",
+          "routines": {
+            "weeklyMetrics": "週次の指標まとめ（月曜 9:00）"
+          }
         },
         "presenter": {
           "name": "プレゼンター",
@@ -5546,6 +5554,49 @@
           "starter1": "これを英語に翻訳して",
           "starter2": "これを自然な中国語にして",
           "starter3": "書式を保ったまま翻訳して"
+        },
+        "seo": {
+          "name": "SEO コーチ",
+          "description": "サイト診断、キーワード、構成案で検索流入を伸ばします。",
+          "starter1": "トップページの SEO を診断して",
+          "starter2": "勝てそうなキーワードを 5 つ探して",
+          "starter3": "次のブログ記事の構成案を書いて",
+          "routines": {
+            "weeklyAudit": "週次 SEO チェック（月曜 9:00）",
+            "monthlyBriefs": "記事の構成案 2 本（金曜 10:00）"
+          }
+        },
+        "growth": {
+          "name": "グロースマーケター",
+          "description": "顧客を増やす投稿、メール、施策を計画します。",
+          "starter1": "今週の投稿を計画して",
+          "starter2": "ローンチのメールを書いて",
+          "starter3": "低コストのグロース施策を 3 つ考えて",
+          "routines": {
+            "weeklyPlan": "週次マーケティング計画（月曜 10:00）",
+            "weeklyResults": "週次の成果まとめ（金曜 16:00）"
+          }
+        },
+        "sales": {
+          "name": "営業アシスタント",
+          "description": "見込み客を調べ、アプローチ文を下書きし、フォローを忘れません。",
+          "starter1": "商談前にこの会社を調べて",
+          "starter2": "製品の営業メールを書いて",
+          "starter3": "今日フォローすべき相手は？",
+          "routines": {
+            "dailyFollowUps": "フォローメールの下書き（平日 8:30）"
+          }
+        },
+        "money": {
+          "name": "ショップとお金",
+          "description": "売上、決済、請求書を見守り、対応が必要なものを知らせます。",
+          "starter1": "先週の売上はどうだった？",
+          "starter2": "未払いの請求書を一覧にして",
+          "starter3": "買わなくなった顧客は？",
+          "routines": {
+            "dailyDigest": "お金のまとめ（毎日 8:00）",
+            "weeklyUnpaid": "未払いの請求書（金曜 16:00）"
+          }
         }
       },
       "moreFor": "{{name}} のその他の操作",

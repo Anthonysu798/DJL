@@ -63,6 +63,7 @@ vi.mock("~/nativeApi", async (importOriginal) => ({
 vi.mock("~/hooks/useOpenBotChat", () => ({ useOpenBotChat: () => openBotChat }));
 vi.mock("~/routes/-automations.shared", () => ({
   AutomationModelPicker: () => <span data-testid="model-picker" />,
+  useAutomations: () => ({ createMutation: { mutateAsync: vi.fn() } }),
 }));
 vi.mock("~/bots/useDefaultBotModelSelection", () => ({
   useDefaultBotModelSelection: () => ({ provider: "codex", model: "gpt-5.5" }),
@@ -189,11 +190,11 @@ describe("BotsHomeScreen", () => {
       .toBe(ThreadId.makeUnsafe("t-latest"));
   });
 
-  it("Templates tab lists the 9 templates", async () => {
+  it("Templates tab lists the 13 templates", async () => {
     await renderScreen();
     await page.getByRole("tab", { name: "Templates" }).click();
     await expect.element(page.getByTestId("bot-template").first()).toBeVisible();
-    expect(page.getByTestId("bot-template").elements()).toHaveLength(9);
+    expect(page.getByTestId("bot-template").elements()).toHaveLength(13);
   });
 
   it("a template card opens the dialog on that template", async () => {
@@ -274,6 +275,6 @@ describe("BotsHomeScreen", () => {
     await expect
       .element(page.getByText("The gallery isn't reachable right now.", { exact: true }))
       .toBeVisible();
-    expect(page.getByTestId("bot-template").elements()).toHaveLength(9);
+    expect(page.getByTestId("bot-template").elements()).toHaveLength(13);
   });
 });

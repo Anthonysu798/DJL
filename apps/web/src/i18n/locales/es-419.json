@@ -5440,7 +5440,12 @@
         "review": "Hazlo tuyo",
         "create": "Crear bot",
         "back": "Atrás",
-        "importLink": "Importar un bot…"
+        "importLink": "Importar un bot…",
+        "worksBestWith": "Funciona mejor con",
+        "connect": "Conectar",
+        "connected": "Conectado",
+        "suggestedRoutines": "Configurar estas rutinas",
+        "routinesHint": "Se ejecutan según su horario y publican en el chat del bot. Puedes cambiarlas o pausarlas después."
       },
       "chatPersona": {
         "fallback": "Pregúntale lo que quieras a {{name}}.",
@@ -5517,7 +5522,10 @@
           "description": "Convierte hojas de cálculo en respuestas y paneles.",
           "starter1": "Resume esta hoja de cálculo",
           "starter2": "Grafica las ventas por mes",
-          "starter3": "Crea un panel con este CSV"
+          "starter3": "Crea un panel con este CSV",
+          "routines": {
+            "weeklyMetrics": "Resumen semanal de métricas, lunes a las 9:00"
+          }
         },
         "presenter": {
           "name": "Presentador",
@@ -5546,6 +5554,49 @@
           "starter1": "Traduce esto al inglés",
           "starter2": "Haz que esto suene natural en chino",
           "starter3": "Traduce y conserva el formato"
+        },
+        "seo": {
+          "name": "Coach de SEO",
+          "description": "Hace crecer tu tráfico de búsqueda con auditorías, palabras clave y guiones.",
+          "starter1": "Audita el SEO de mi página de inicio",
+          "starter2": "Encuentra 5 palabras clave que pueda ganar",
+          "starter3": "Escribe un guion para mi próximo artículo",
+          "routines": {
+            "weeklyAudit": "Revisión SEO semanal, lunes a las 9:00",
+            "monthlyBriefs": "Dos guiones de contenido, viernes a las 10:00"
+          }
+        },
+        "growth": {
+          "name": "Marketing de crecimiento",
+          "description": "Planea publicaciones, correos y experimentos que atraen clientes.",
+          "starter1": "Planea las publicaciones de esta semana",
+          "starter2": "Escribe un correo de lanzamiento",
+          "starter3": "Dame tres experimentos de crecimiento baratos",
+          "routines": {
+            "weeklyPlan": "Plan de marketing semanal, lunes a las 10:00",
+            "weeklyResults": "Resumen de resultados, viernes a las 16:00"
+          }
+        },
+        "sales": {
+          "name": "Asistente de ventas",
+          "description": "Investiga prospectos, redacta mensajes y mantiene los seguimientos a tiempo.",
+          "starter1": "Investiga esta empresa antes de mi llamada",
+          "starter2": "Escribe un correo en frío para mi producto",
+          "starter3": "¿A quién debo dar seguimiento hoy?",
+          "routines": {
+            "dailyFollowUps": "Borradores de seguimiento, días hábiles a las 8:30"
+          }
+        },
+        "money": {
+          "name": "Tienda y dinero",
+          "description": "Vigila ventas, pagos y facturas, y te avisa lo que necesita tu atención.",
+          "starter1": "¿Cómo fueron las ventas la semana pasada?",
+          "starter2": "Lista mis facturas sin pagar",
+          "starter3": "¿Qué clientes dejaron de comprar?",
+          "routines": {
+            "dailyDigest": "Resumen de dinero, diario a las 8:00",
+            "weeklyUnpaid": "Facturas sin pagar, viernes a las 16:00"
+          }
         }
       },
       "moreFor": "Más opciones para {{name}}",

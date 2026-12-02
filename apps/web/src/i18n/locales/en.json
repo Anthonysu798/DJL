@@ -5440,7 +5440,12 @@
         "review": "Make it yours",
         "create": "Create bot",
         "back": "Back",
-        "importLink": "Import a bot…"
+        "importLink": "Import a bot…",
+        "worksBestWith": "Works best with",
+        "connect": "Connect",
+        "connected": "Connected",
+        "suggestedRoutines": "Set up these routines",
+        "routinesHint": "They run on a schedule and post in the bot's chat. You can change or pause them later."
       },
       "chatPersona": {
         "fallback": "Ask {{name}} anything.",
@@ -5517,7 +5522,10 @@
           "description": "Turns spreadsheets into answers and dashboards.",
           "starter1": "Summarize this spreadsheet",
           "starter2": "Chart sales by month",
-          "starter3": "Build a dashboard from this CSV"
+          "starter3": "Build a dashboard from this CSV",
+          "routines": {
+            "weeklyMetrics": "Weekly metrics recap, Mondays at 9:00"
+          }
         },
         "presenter": {
           "name": "Presenter",
@@ -5546,6 +5554,49 @@
           "starter1": "Translate this into English",
           "starter2": "Make this sound natural in Chinese",
           "starter3": "Translate and keep the formatting"
+        },
+        "seo": {
+          "name": "SEO coach",
+          "description": "Grows your search traffic with audits, keywords and briefs.",
+          "starter1": "Audit my homepage for SEO",
+          "starter2": "Find 5 keywords I can win",
+          "starter3": "Write a brief for my next blog post",
+          "routines": {
+            "weeklyAudit": "Weekly SEO check, Mondays at 9:00",
+            "monthlyBriefs": "Two content briefs, Fridays at 10:00"
+          }
+        },
+        "growth": {
+          "name": "Growth marketer",
+          "description": "Plans posts, emails and experiments that bring in customers.",
+          "starter1": "Plan this week's posts",
+          "starter2": "Write a launch email",
+          "starter3": "Give me three cheap growth experiments",
+          "routines": {
+            "weeklyPlan": "Weekly marketing plan, Mondays at 10:00",
+            "weeklyResults": "Weekly results recap, Fridays at 16:00"
+          }
+        },
+        "sales": {
+          "name": "Sales assistant",
+          "description": "Researches leads, drafts outreach and keeps follow-ups on time.",
+          "starter1": "Research this company before my call",
+          "starter2": "Draft a cold email for my product",
+          "starter3": "Who should I follow up with today?",
+          "routines": {
+            "dailyFollowUps": "Follow-up drafts, weekdays at 8:30"
+          }
+        },
+        "money": {
+          "name": "Shop & money",
+          "description": "Watches sales, payments and invoices, and flags what needs you.",
+          "starter1": "How were sales last week?",
+          "starter2": "List my unpaid invoices",
+          "starter3": "Which customers stopped buying?",
+          "routines": {
+            "dailyDigest": "Money digest, daily at 8:00",
+            "weeklyUnpaid": "Unpaid invoices, Fridays at 16:00"
+          }
         }
       },
       "moreFor": "More for {{name}}",
