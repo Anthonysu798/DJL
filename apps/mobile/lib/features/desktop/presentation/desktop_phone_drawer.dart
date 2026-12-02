@@ -29,8 +29,7 @@ class DesktopPhoneRoute<T> extends PageRoute<T> {
   @override
   String? get barrierLabel => null;
   @override
-  Duration get transitionDuration =>
-      Duration(milliseconds: fade ? 340 : 420);
+  Duration get transitionDuration => Duration(milliseconds: fade ? 340 : 420);
   @override
   Duration get reverseTransitionDuration => const Duration(milliseconds: 300);
 
@@ -217,20 +216,29 @@ class DesktopPhoneDrawerState extends State<DesktopPhoneDrawer>
                         // The shadow uses RRect blur; clipping and its border stay continuous.
                         decoration: BoxDecoration(
                           borderRadius: radius,
+                          // None while closed: a blurred shadow costs a
+                          // frame-time pass even when it is invisible.
                           boxShadow: [
                             // Centred in light mode, so the corner gets an
                             // even halo rather than a grey band beside it.
-                            BoxShadow(
-                              color: Colors.black.withValues(
-                                alpha: (dark ? .16 : .05) * progress,
+                            if (progress > 0)
+                              BoxShadow(
+                                color: Colors.black.withValues(
+                                  alpha: (dark ? .16 : .05) * progress,
+                                ),
+                                blurRadius: dark ? 47.63 : 28,
+                                offset: Offset(dark ? -10 : 0, 0),
                               ),
-                              blurRadius: dark ? 47.63 : 28,
-                              offset: Offset(dark ? -10 : 0, 0),
-                            ),
                           ],
                         ),
                         child: ClipPath(
                           clipper: ShapeBorderClipper(shape: shape),
+                          // Closed, the page is a plain rectangle: no clip
+                          // layer over every scroll frame. The widget stays,
+                          // so the page keeps its state when the drawer opens.
+                          clipBehavior: progress > 0
+                              ? Clip.antiAlias
+                              : Clip.none,
                           child: Stack(
                             children: [
                               ExcludeSemantics(

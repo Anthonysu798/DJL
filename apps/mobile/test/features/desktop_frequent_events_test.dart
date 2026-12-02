@@ -145,6 +145,8 @@ void main() {
     // 40 events in a second: at most one update per 250 ms, and the last
     // one still lands.
     expect(updates, inInclusiveRange(1, 5));
+    // Nothing is lost: the last line is in the chat once it caught up.
+    expect(desktop.timeline.toString(), contains('line 19'));
     await _close(tester, desktop);
   });
 }

@@ -327,6 +327,61 @@ int? _lastListMarker(String markdown) {
   return _lastListMarkers[markdown] = last;
 }
 
+/// The largest ordered-list number in [markdown], read from the lines alone:
+/// for an answer still streaming, where a full parse on every word cost more
+/// than the frame. It may count a numbered line in a code block, which only
+/// widens the gutter a little.
+int? _streamingListMarker(String markdown) {
+  int? last;
+  for (final match in RegExp(
+    r'^\s*(\d+)[.)]\s',
+    multiLine: true,
+  ).allMatches(markdown)) {
+    final number = int.tryParse(match[1]!);
+    if (number != null && (last == null || number > last)) last = number;
+  }
+  return last;
+}
+
+final _fenceLine = RegExp(r'^\s{0,3}(`{3,}|~{3,})');
+final _continuesBlock = RegExp(r'^(\s|[-*+>|]|\d+[.)]\s)');
+
+/// Where a streaming answer splits into its finished part and the part still
+/// being written: after the last blank line, outside code blocks, that is
+/// followed by a block which can't continue the one before it (not a list
+/// item, quote, table row or indented line). Null when there is none.
+///
+/// The finished part's text then stays the same while words arrive, so it
+/// is not parsed or laid out again; only the short tail is.
+@visibleForTesting
+int? desktopStreamingSplit(String markdown) {
+  final lines = markdown.split('\n');
+  String? fence;
+  int? split;
+  var offset = 0;
+  for (var i = 0; i < lines.length; i++) {
+    final line = lines[i];
+    final marker = _fenceLine.firstMatch(line)?[1];
+    if (fence == null && marker != null) {
+      if (i > 0 && lines[i - 1].trim().isEmpty) split = offset;
+      fence = marker;
+    } else if (fence != null) {
+      if (marker != null &&
+          marker.startsWith(fence[0]) &&
+          marker.length >= fence.length) {
+        fence = null;
+      }
+    } else if (i > 0 &&
+        lines[i - 1].trim().isEmpty &&
+        line.trim().isNotEmpty &&
+        !_continuesBlock.hasMatch(line)) {
+      split = offset;
+    }
+    offset += line.length + 1;
+  }
+  return split;
+}
+
 class DesktopConversationMessage extends StatelessWidget {
   const DesktopConversationMessage({
     super.key,
@@ -354,7 +409,10 @@ class DesktopConversationMessage extends StatelessWidget {
     final foreground = user ? palette.foreground : theme.colorScheme.onSurface;
     final markdownText = desktopAssistantHeadings(text);
     final markdownStyle = appearance.markdown(context, foreground: foreground);
-    final lastMarker = _lastListMarker(markdownText);
+    final streaming = !user && item['isStreaming'] == true;
+    final lastMarker = streaming
+        ? _streamingListMarker(markdownText)
+        : _lastListMarker(markdownText);
     var listIndent = markdownStyle.listIndent!;
     if (lastMarker != null) {
       final painter = TextPainter(
@@ -372,8 +430,8 @@ class DesktopConversationMessage extends StatelessWidget {
               {'skill', 'mention'}.contains(part['type']),
         ) ||
         (item['fileMentions'] as List? ?? []).isNotEmpty;
-    final markdown = MarkdownBody(
-      data: markdownText,
+    MarkdownBody body(String data) => MarkdownBody(
+      data: data,
       selectable: true,
       sizedImageBuilder: imageBuilder == null
           ? null
@@ -419,6 +477,19 @@ class DesktopConversationMessage extends StatelessWidget {
       ),
       onTapLink: onTapLink,
     );
+    final split = streaming ? desktopStreamingSplit(markdownText) : null;
+    final markdown = split == null
+        ? body(markdownText)
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              body(markdownText.substring(0, split).trimRight()),
+              // The space MarkdownBody puts between two blocks, so nothing
+              // moves when the answer completes as one body.
+              SizedBox(height: markdownStyle.blockSpacing ?? 8),
+              body(markdownText.substring(split)),
+            ],
+          );
     return Semantics(
       container: true,
       label: user

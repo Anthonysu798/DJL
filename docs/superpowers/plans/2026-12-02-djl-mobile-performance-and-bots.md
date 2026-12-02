@@ -55,12 +55,16 @@ Found or suspected so far, biggest first. Each item gets measured before and aft
    - Fix (done): token counts and tool progress are dropped like the presence heartbeat; command
      output and diffs go through the 250 ms catch-up that streamed text already used. One second of
      a busy command went from 60 page updates to at most 5 (`desktop_frequent_events_test.dart`).
-2. **Animated pet cards:** 16 animated WebPs decode frames continuously.
-   - Pause them off screen, when the app is in the background, and on another tab.
-   - Decode at display size (already capped at 320 px).
-   - Target: near-zero CPU on an idle Bots tab when it isn't visible.
-3. **Markdown rows:** selectable text in every paragraph is costly. Keep parsed blocks; keep
-   selection but avoid relayout on rebuild.
+2. **Animated pet cards:** checked by review and dropped. Flutter's `Image` already stops an
+   animation when `TickerMode` is off (a covered page), and hidden tabs are disposed. The earlier
+   "pause on hidden pages" change only added still-picture decodes, so it was reverted.
+3. **Streaming answers (done):** a streaming answer re-parsed and re-laid out all of its markdown
+   on every new word, plus a second parse for numbered lists. It now splits at the last safe block
+   boundary: the finished part keeps its text, so it isn't parsed or laid out again, and only the
+   tail is. Nothing moves when the answer completes (`desktop_streaming_markdown_test.dart`).
+   Closed drawer: no page clip layer or invisible blurred shadow on every frame.
+   Left for later: grouping the chat's 4–6 glass backdrops (`BackdropGroup`), and splitting the
+   chat page's header and composer off the controller's whole-page rebuild.
 4. **Startup:** fonts, the glass shader warm-up, the first frame. Measure time to first frame and
    defer non-visible work.
 5. **Lists everywhere:** home drawer, bots grid, groups, attention. Check builders, `const`
@@ -95,13 +99,28 @@ plugin or connector is needed, offer to connect it in place.
 First: an audit of what the plugin and connector system on the desktop already supports, so the
 templates only promise what works.
 
-## 4. End-to-end tests with background computer use: planned
+Timeline (from review, done): when a short chat's scroll settled, the compensating jump was
+clamped to the old scroll range and rows slid 30–90 pt; it now moves the offset without the clamp.
+Dismissing the keyboard by dragging slid the chat by the keyboard's height; the viewport now
+corrects its offset in layout whenever its height changes. Tests cover both.
 
-- Desktop dev instance: create from a template, connect a plugin (if one is available locally),
-  run a routine, check the result.
-- Phone (simulator): the same bot from the phone, its routines, the scroll smoothness check.
+## 4. End-to-end tests with background computer use: done
 
-## 5. Two fresh reviewers until both score 9.5 or higher: planned
+- Desktop dev instance (CDP): New bot → SEO coach showed Semrush, WordPress.com and Webflow with
+  logos and Connect, both routines checked, the full-access note; Create made the bot and both
+  routines (Mon 9:00, Fri 10:00) on the Automations page.
+- Phone (simulator, paired to that desktop): the SEO coach showed up with both routines and
+  times; the New routine form's Ideas filled in instruction and schedule (Follow-ups → weekdays
+  8:30). Found there and fixed: routine names cut mid-word; templates without mascots.
+- Not tested: a real sign-in to Semrush/Stripe (needs the owner's accounts), and a routine
+  actually running at its time.
+
+## 5. Two fresh reviewers until both score 9.5 or higher: in progress
+
+Round 1: performance 7.6, bots 7.4. Everything they marked "must fix" is fixed (`49f50bc81` and
+the next commit). Google Analytics and Search Console have no plugin in the catalog; the SEO bot
+works from an uploaded export instead and says so. The phone's bot list doesn't carry the
+template id, so routine ideas can't be ordered per bot without a server change.
 
 Exactly two reviewer subagents with no shared context. One reviews performance and smoothness
 (code plus measurements); one reviews the bot use cases and the UX on phone and desktop. Fix what

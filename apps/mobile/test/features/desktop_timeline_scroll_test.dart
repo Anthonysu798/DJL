@@ -646,4 +646,101 @@ void main() {
     expect(tester.getTopLeft(find.text(label)).dy, closeTo(before, 1));
     expect(tester.takeException(), isNull);
   });
+
+  // Lifting the finger after reading back through a long reply (no fling)
+  // lets the deferred anchor change land: no row may move when it does.
+  for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+    for (final short in [true, false]) {
+      for (final distance in [150.0, 600.0]) {
+        testWidgets('rows stay still after letting go: $platform short=$short '
+            'back $distance', (tester) async {
+          tester.view.physicalSize = const Size(360, 640);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.resetPhysicalSize);
+          double height(int i) =>
+              short ? [300.0, 60.0, 900.0][i] : 40 + (i * 97 % 420).toDouble();
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: ThemeData(platform: platform),
+              home: Scaffold(
+                body: DesktopFocusTimeline(
+                  count: short ? 3 : 40,
+                  itemBuilder: (_, i) =>
+                      SizedBox(height: height(i), child: Text('Row $i')),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          Map<String, double> rows() => {
+            for (final e in find.byType(Text).evaluate())
+              (e.widget as Text).data!: tester
+                  .getTopLeft(find.byWidget(e.widget))
+                  .dy,
+          };
+          final gesture = await tester.startGesture(const Offset(180, 100));
+          await gesture.moveBy(const Offset(0, 30));
+          await tester.pump(const Duration(milliseconds: 16));
+          for (var moved = 0.0; moved < distance; moved += 10) {
+            await gesture.moveBy(const Offset(0, 10));
+            await tester.pump(const Duration(milliseconds: 16));
+          }
+          // Hold still, so letting go has no fling.
+          for (var i = 0; i < 10; i++) {
+            await tester.pump(const Duration(milliseconds: 16));
+          }
+          final held = rows();
+          await gesture.up();
+          for (var frame = 0; frame < 40; frame++) {
+            await tester.pump(const Duration(milliseconds: 16));
+            final now = rows();
+            for (final row in now.keys.where(held.containsKey)) {
+              expect(
+                now[row]! - held[row]!,
+                moreOrLessEquals(0, epsilon: 1),
+                reason: '$row moved in frame $frame after letting go',
+              );
+            }
+          }
+        });
+      }
+    }
+  }
+
+  testWidgets('the keyboard going away under a still finger moves no row', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 380);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.iOS),
+        home: Scaffold(
+          body: DesktopFocusTimeline(
+            count: 40,
+            itemBuilder: (_, i) => SizedBox(height: 100, child: Text('R $i')),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(DesktopFocusTimeline), const Offset(0, 400));
+    await tester.pumpAndSettle();
+    final gesture = await tester.startGesture(const Offset(180, 150));
+    await gesture.moveBy(const Offset(0, 40));
+    await tester.pump(const Duration(milliseconds: 16));
+    final row = find.text('R 33').evaluate().isNotEmpty ? 'R 33' : 'R 30';
+    final before = tester.getTopLeft(find.text(row)).dy;
+    // The keyboard is dismissed by the drag: the page grows under the finger.
+    tester.view.physicalSize = const Size(360, 680);
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(
+      tester.getTopLeft(find.text(row)).dy,
+      moreOrLessEquals(before, epsilon: 1),
+    );
+    await gesture.up();
+    await tester.pumpAndSettle();
+  });
 }

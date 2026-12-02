@@ -38,14 +38,10 @@ class BotEmoji extends StatelessWidget {
 /// animated WebP in `assets/mascots/animated/`: all of them.
 final botAnimatedMascots = botMascots.toSet();
 
-/// Whether [id] plays its animation here: it has one, the system has not
-/// asked for reduced motion, and the page is showing. A page covered by
-/// another route (a chat opened from the Bots tab) has its tickers off; an
-/// animated image would otherwise keep decoding frames behind it.
+/// Whether [id] plays its animation here: it has one and the system has not
+/// asked for reduced motion.
 bool botMascotAnimates(BuildContext context, String id) =>
-    botAnimatedMascots.contains(id) &&
-    !MediaQuery.disableAnimationsOf(context) &&
-    TickerMode.of(context);
+    botAnimatedMascots.contains(id) && !MediaQuery.disableAnimationsOf(context);
 
 /// A mascot picture (one of [botMascots]) in a fixed square, never
 /// stretched, decoded at the size it is drawn. With [animate], a mascot in

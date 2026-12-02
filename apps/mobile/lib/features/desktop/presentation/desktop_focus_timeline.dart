@@ -156,7 +156,10 @@ class _DesktopFocusTimelineState extends State<DesktopFocusTimeline> {
         // of every message): it waits for the scroll to settle.
         if (!_dragging &&
             (_short != short || (_anchor - anchor).abs() > .00001)) {
-          final previous = _anchorPixels;
+          // The viewport keeps rows still when its own height changes (see
+          // _TimelineRenderViewport), so only the anchor's change is left.
+          final previous =
+              (_focused || _short ? 0 : _anchor) * position.viewportDimension;
           final next =
               (_focused || short ? 0 : anchor) * position.viewportDimension;
           // Preserve row and disclosure state while the viewport anchor changes.
@@ -165,43 +168,24 @@ class _DesktopFocusTimelineState extends State<DesktopFocusTimeline> {
             _anchor = anchor;
           });
           // Move the offset in the same frame as the anchor, so no row moves.
+          // The whole scroll range moves with the anchor, so the offset is
+          // set as is: clamping it to the old range moved the rows.
           if (!_following &&
               !_focused &&
               !short &&
-              previous != null &&
+              _anchorPixels != null &&
               (next - previous).abs() > .5) {
-            _scrollFromTimeline(
-              () => _scroll.jumpTo(
-                (position.pixels + next - previous).clamp(
-                  position.minScrollExtent,
-                  position.maxScrollExtent,
-                ),
-              ),
-            );
+            position.correctPixels(position.pixels + next - previous);
           }
           _anchorPixels = next;
           _refresh();
           return;
         }
       }
-      final previousAnchorPixels = _anchorPixels;
+      // A new viewport height (the keyboard) was already made up for during
+      // layout, in the same frame.
       _anchorPixels =
           (_focused || _short ? 0 : _anchor) * position.viewportDimension;
-      if (!_following &&
-          !_focused &&
-          !_short &&
-          !_dragging &&
-          previousAnchorPixels != null &&
-          (_anchorPixels! - previousAnchorPixels).abs() > .5) {
-        _scrollFromTimeline(
-          () => _scroll.jumpTo(
-            (position.pixels + _anchorPixels! - previousAnchorPixels).clamp(
-              position.minScrollExtent,
-              position.maxScrollExtent,
-            ),
-          ),
-        );
-      }
       if (_focused && !_dragging) {
         if (!_focusReady) {
           // Grouped rows may reveal their own child after the first layout.
@@ -490,6 +474,22 @@ class _TimelineRenderViewport extends RenderViewport {
     required super.anchor,
     required super.offset,
   });
+
+  double? _laidOutHeight;
+
+  /// When the viewport's height changes (the keyboard showing or going
+  /// away), the centre moves by `anchor` times the change; the offset moves
+  /// with it, in the same layout, so no row moves. Done here, it also holds
+  /// mid-drag, where a jump would cancel the drag.
+  @override
+  void performLayout() {
+    final previous = _laidOutHeight;
+    _laidOutHeight = size.height;
+    if (previous != null && previous != size.height && anchor != 0) {
+      offset.correctBy(anchor * (size.height - previous));
+    }
+    super.performLayout();
+  }
 
   @override
   RevealedOffset getOffsetToReveal(
