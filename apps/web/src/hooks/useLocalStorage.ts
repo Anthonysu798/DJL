@@ -19,11 +19,29 @@ const isomorphicLocalStorage: Storage =
         };
       })();
 
-const decode = <T, E>(schema: Schema.Codec<T, E>, value: string) =>
-  Schema.decodeSync(Schema.fromJsonString(schema))(value);
+interface JsonCodec<T> {
+  readonly decode: (value: string) => T;
+  readonly encode: (value: T) => string;
+}
 
-const encode = <T, E>(schema: Schema.Codec<T, E>, value: T) =>
-  Schema.encodeSync(Schema.fromJsonString(schema))(value);
+// Deriving the JSON codec copies the whole schema, which takes milliseconds for a large one
+// such as the app settings. Every hook instance reads on mount and on each change event, so
+// derive it once per schema rather than on every read and write.
+const jsonCodecs = new WeakMap<object, JsonCodec<unknown>>();
+
+function jsonCodec<T, E>(schema: Schema.Codec<T, E>): JsonCodec<T> {
+  let codec = jsonCodecs.get(schema) as JsonCodec<T> | undefined;
+  if (!codec) {
+    const json = Schema.fromJsonString(schema);
+    codec = { decode: Schema.decodeSync(json), encode: Schema.encodeSync(json) };
+    jsonCodecs.set(schema, codec as JsonCodec<unknown>);
+  }
+  return codec;
+}
+
+const decode = <T, E>(schema: Schema.Codec<T, E>, value: string) => jsonCodec(schema).decode(value);
+
+const encode = <T, E>(schema: Schema.Codec<T, E>, value: T) => jsonCodec(schema).encode(value);
 
 export const getLocalStorageItem = <T, E>(key: string, schema: Schema.Codec<T, E>): T | null => {
   const item = isomorphicLocalStorage.getItem(key);
@@ -76,13 +94,19 @@ export function useLocalStorage<T, E>(
       try {
         setStoredValue((prev) => {
           const valueToStore = typeof value === "function" ? (value as (val: T) => T)(prev) : value;
+          const storedBefore = isomorphicLocalStorage.getItem(key);
           if (valueToStore === null) {
             removeLocalStorageItem(key);
           } else {
             setLocalStorageItem(key, valueToStore, schema);
           }
-          // Dispatch event after state update completes to avoid nested state updates
-          queueMicrotask(() => dispatchLocalStorageChange(key));
+          // Every other instance re-reads and re-renders on this event, so skip it when the
+          // stored text is unchanged: instances that rewrite their value on mount would
+          // otherwise each wake all the others.
+          if (isomorphicLocalStorage.getItem(key) !== storedBefore) {
+            // Dispatch event after state update completes to avoid nested state updates
+            queueMicrotask(() => dispatchLocalStorageChange(key));
+          }
           return valueToStore;
         });
       } catch (error) {

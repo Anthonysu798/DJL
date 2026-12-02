@@ -1919,6 +1919,21 @@
       "resets": "将在 {{time}} 重置。",
       "mainAccount": "主账号"
     },
+    "providerGoal": {
+      "set": "已设定目标",
+      "stillActive": "目标仍在进行",
+      "notMet": "目标尚未达成",
+      "notMetCount_one": "目标尚未达成（第 {{count}} 次检查）",
+      "notMetCount_other": "目标尚未达成（第 {{count}} 次检查）",
+      "paused": "目标已暂停",
+      "blocked": "目标受阻",
+      "usageLimited": "已达到用量上限，目标停止",
+      "budgetLimited": "目标已用完词元预算",
+      "complete": "目标已达成",
+      "cleared": "目标已清除",
+      "ended": "会话已结束，目标随之终止",
+      "usage": "{{time}} 内使用了 {{tokens}} 个词元"
+    },
     "providerHandoff": {
       "divider": "上下文交接",
       "ariaLabel": "上下文已从 {{from}} 交接给 {{to}}",

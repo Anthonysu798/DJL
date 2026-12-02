@@ -1919,6 +1919,21 @@
       "resets": "Elle se réinitialise à {{time}}.",
       "mainAccount": "compte principal"
     },
+    "providerGoal": {
+      "set": "Objectif défini",
+      "stillActive": "Objectif toujours actif",
+      "notMet": "Objectif pas encore atteint",
+      "notMetCount_one": "Objectif pas encore atteint (vérification {{count}})",
+      "notMetCount_other": "Objectif pas encore atteint (vérification {{count}})",
+      "paused": "Objectif en pause",
+      "blocked": "Objectif bloqué",
+      "usageLimited": "Objectif arrêté à la limite d'utilisation",
+      "budgetLimited": "Objectif arrivé au bout de son budget de jetons",
+      "complete": "Objectif atteint",
+      "cleared": "Objectif effacé",
+      "ended": "Objectif terminé avec la session",
+      "usage": "{{tokens}} jetons utilisés en {{time}}"
+    },
     "providerHandoff": {
       "divider": "Passage de contexte",
       "ariaLabel": "Passage de contexte de {{from}} à {{to}}",

@@ -55,6 +55,7 @@ import {
   parseCodexCliVersion,
 } from "../codexCliVersion";
 import { ServerConfig } from "../../config";
+import { ServerRuntimeStartup } from "../../serverRuntimeStartup";
 import { ServerSettingsService } from "../../serverSettings";
 import { isWindowsShellCommandMissingResult } from "../../shell-command-detection";
 import {
@@ -618,9 +619,11 @@ function waitForAbortSignal(signal: AbortSignal): Promise<void> {
   });
 }
 
-const probeClaudeSubscription = () => {
+export const probeClaudeSubscription = (command: string) => {
   const abort = new AbortController();
   return Effect.tryPromise(async () => {
+    // The user's own `claude`: the desktop app does not ship the SDK's bundled binary.
+    const executable = await resolveClaudeExecutable(command);
     const { query: claudeQuery } = await import("@anthropic-ai/claude-agent-sdk");
     abort.signal.throwIfAborted();
     const q = claudeQuery({
@@ -629,6 +632,7 @@ const probeClaudeSubscription = () => {
         await waitForAbortSignal(abort.signal);
       })(),
       options: {
+        pathToClaudeCodeExecutable: executable,
         persistSession: false,
         abortController: abort,
         settingSources: ["user", "project", "local"],
@@ -2295,7 +2299,12 @@ export const ProviderHealthLive = Layer.effect(
     const claudeSubscriptionCache = yield* Cache.make({
       capacity: 1,
       timeToLive: Duration.minutes(5),
-      lookup: (_: "claude") => probeClaudeSubscription(),
+      lookup: (_: "claude") =>
+        serverSettings.getSettings.pipe(
+          Effect.map((settings) => settings.providers.claudeAgent.binaryPath.trim() || "claude"),
+          Effect.orElseSucceed(() => "claude"),
+          Effect.flatMap(probeClaudeSubscription),
+        ),
     });
 
     const getProviderMaintenanceCapabilities = Effect.fn("getProviderMaintenanceCapabilities")(
@@ -2784,8 +2793,18 @@ export const ProviderHealthLive = Layer.effect(
 
     // A fresh installed CLI has no cached readiness. Start the single-flight
     // probe without blocking boot, so the first composer does not mistake it
-    // for a missing local model and launch local-model setup.
-    yield* ensureRefreshFiber;
+    // for a missing local model and launch local-model setup. Spawning every
+    // CLI holds the main thread for about 100 ms, so wait until the server is serving.
+    const runtimeStartup = yield* Effect.serviceOption(ServerRuntimeStartup);
+    if (Option.isSome(runtimeStartup)) {
+      yield* runtimeStartup.value.awaitCommandReady.pipe(
+        Effect.ignore,
+        Effect.andThen(ensureRefreshFiber),
+        Effect.forkIn(refreshScope),
+      );
+    } else {
+      yield* ensureRefreshFiber;
+    }
 
     return {
       // Reads consume the latest stable

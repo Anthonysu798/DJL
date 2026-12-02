@@ -82,6 +82,7 @@ export function useComposerCommandMenuItems(input: {
   canOfferExportCommand: boolean;
   surfaceAppSlashCommands?: ReadonlySet<string>;
   dynamicAgents: readonly { name: string; displayName: string; description?: string }[];
+  isSidechat?: boolean;
 }): ComposerCommandItem[] {
   const { t } = useTranslation("chat");
   const isMentionTrigger = input.composerTrigger?.kind === "mention";
@@ -111,6 +112,7 @@ export function useComposerCommandMenuItems(input: {
     canOfferExportCommand,
     surfaceAppSlashCommands,
     dynamicAgents,
+    isSidechat,
   } = input;
 
   useEffect(() => {
@@ -277,6 +279,7 @@ export function useComposerCommandMenuItems(input: {
           (command) =>
             !shouldHideProviderNativeCommandFromComposerMenu(provider, command.name, {
               availableAppCommands: visibleAppCommandSet,
+              isSidechat: isSidechat === true,
             }),
         )
         .map((command) => ({
@@ -298,6 +301,7 @@ export function useComposerCommandMenuItems(input: {
         command: command.name,
         label: `/${command.name}`,
         description: command.description ?? t("commandMenu.runNativeCommand", { provider }),
+        ...(command.argumentHint ? { argumentHint: command.argumentHint } : {}),
       }));
       // `/` is the universal picker surface; provider dispatch can adapt the
       // visible slash token to backend-specific skill syntax when needed.

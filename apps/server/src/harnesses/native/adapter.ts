@@ -14,6 +14,8 @@ import {
   type ProviderSession,
   type ProviderUserInputAnswers,
   type ProviderApprovalDecision,
+  type ProviderListCommandsResult,
+  type ProviderNativeCommandDescriptor,
   type ProviderListModelsResult,
   type ProviderModelDescriptor,
 } from "@djl/contracts";
@@ -32,7 +34,13 @@ import { fakeUsageLimitError } from "./devFakeUsageLimit";
 import { mergeNativeProfile, profileAccountDir } from "./profile";
 import { nativeQuestions, nativeApprovalDetail } from "./requests";
 import { bounded } from "./protocol";
-import type { NativeDriver, NativeDriverFactory, NativeProvider, NativeSink } from "./types";
+import {
+  nativeTurnCommandsOf,
+  type NativeDriver,
+  type NativeDriverFactory,
+  type NativeProvider,
+  type NativeSink,
+} from "./types";
 import { nativePermissionModes, recordPermissionRejection } from "./permissionCapabilities";
 
 const NativeResumeCursor = Schema.Struct({
@@ -66,6 +74,15 @@ const settled = async (state: SessionState, turnId: string) => {
     await new Promise((resolve) => setTimeout(resolve, 20));
 };
 
+// Waits for a turn the CLI started on its own to end, so a new message can start the next one.
+const idle = async (state: SessionState) => {
+  for (let waited = 0; state.session.activeTurnId && !state.stopped; waited += 250) {
+    if (waited > 60 * 60_000) throw new Error("A native turn is already running");
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  if (state.stopped) throw new Error("The native session stopped");
+};
+
 interface SessionState {
   session: ProviderSession;
   modelBackend: string;
@@ -75,6 +92,12 @@ interface SessionState {
   driver?: NativeDriver;
   stopped: boolean;
   completed: boolean;
+  /** The running turn was started by the CLI itself (a goal continuing), not by a message. */
+  providerTurn: boolean;
+  /** The CLI started its own turn while DJL's turn was still finishing; it starts right after. */
+  pendingProviderTurn: boolean;
+  /** The objective of a goal the CLI last reported active, so a stop can say it ended. */
+  activeGoal: { objective?: string } | undefined;
   pending: Map<
     string,
     {
@@ -104,7 +127,19 @@ export const makeNativeAdapter = (
     const queue = yield* Queue.unbounded<ProviderRuntimeEvent>();
     const sessions = new Map<string, SessionState>();
     const decode = Schema.decodeUnknownSync(ProviderRuntimeEvent);
+    const turnCommands = nativeTurnCommandsOf(provider);
+    // `/goal` descriptors per working folder and profile; a live chat answers for itself.
+    const commandCache = new Map<string, ProviderListCommandsResult>();
     const emit = (state: SessionState, event: Record<string, unknown>) => {
+      if (event.type === "thread.goal.updated") {
+        const goal = event.payload as { status?: string; objective?: string };
+        state.activeGoal =
+          goal.status === "active"
+            ? goal.objective
+              ? { objective: goal.objective }
+              : {}
+            : undefined;
+      }
       const canonical = decode({
         eventId: randomUUID(),
         provider,
@@ -119,13 +154,33 @@ export const makeNativeAdapter = (
       });
       Effect.runSync(Queue.offer(queue, canonical));
     };
+    const startProviderTurn = (state: SessionState) => {
+      if (state.stopped) return;
+      if (state.session.activeTurnId) {
+        if (!state.providerTurn) state.pendingProviderTurn = true;
+        return;
+      }
+      state.completed = false;
+      state.providerTurn = true;
+      state.session = {
+        ...state.session,
+        status: "running",
+        activeTurnId: TurnId.makeUnsafe(randomUUID()),
+        updatedAt: new Date().toISOString(),
+      };
+      emit(state, { type: "turn.started", payload: {} });
+    };
     const complete = (
       state: SessionState,
       status: "completed" | "failed" | "interrupted",
       errorMessage?: string,
+      /** Completes only this turn; a late result must not end a turn that began after it. */
+      turnId?: string,
     ) => {
       if (!state.session.activeTurnId || state.completed) return;
+      if (turnId !== undefined && state.session.activeTurnId !== turnId) return;
       state.completed = true;
+      state.providerTurn = false;
       emit(state, {
         type: "turn.completed",
         payload: { state: status, ...(errorMessage ? { errorMessage } : {}) },
@@ -137,11 +192,21 @@ export const makeNativeAdapter = (
         status: status === "failed" ? "error" : "ready",
         updatedAt: new Date().toISOString(),
       };
+      if (state.pendingProviderTurn) {
+        state.pendingProviderTurn = false;
+        startProviderTurn(state);
+      }
     };
     const stop = (state: SessionState, announce = true) => {
       if (state.stopped) return;
       state.stopped = true;
       complete(state, "interrupted");
+      // The CLI process goes with the session, and so does a goal it was still pursuing.
+      if (state.activeGoal)
+        emit(state, {
+          type: "thread.goal.updated",
+          payload: { status: "ended", ...state.activeGoal },
+        });
       for (const pending of state.pending.values()) pending.resolve("cancel");
       state.driver?.close();
       state.session = { ...state.session, status: "closed" };
@@ -181,6 +246,8 @@ export const makeNativeAdapter = (
         assertSameBackend(provider, state.modelBackend, input.modelSelection.model);
       if (input.interactionMode === "plan" && provider === "codex")
         throw new Error("Native Codex plan mode is not implemented");
+      if (input.nativeCommand && !turnCommands.names.includes(input.nativeCommand.name))
+        throw new Error(`/${input.nativeCommand.name} is not available for this provider`);
     };
     const beginTurn = (state: SessionState, input: ProviderSendTurnInput) => {
       validateTurn(input, state);
@@ -199,7 +266,7 @@ export const makeNativeAdapter = (
         ? Promise.reject(new Error(fakeLimit))
         : withAttachedFiles(turn, attachmentTextDir).then((ready) => state.driver!.send(ready));
       void sent.then(
-        () => complete(state, "completed"),
+        () => complete(state, "completed", undefined, turnId),
         (error: unknown) => {
           if (!state.stopped) {
             recordPermissionRejection(
@@ -212,6 +279,7 @@ export const makeNativeAdapter = (
               state,
               "failed",
               error instanceof Error ? error.message : "Native turn failed",
+              turnId,
             );
             stop(state);
           }
@@ -239,7 +307,7 @@ export const makeNativeAdapter = (
           provider,
           supportsSkillMentions: false,
           supportsSkillDiscovery: false,
-          supportsNativeSlashCommandDiscovery: false,
+          supportsNativeSlashCommandDiscovery: turnCommands.names.length > 0,
           supportsPluginMentions: false,
           supportsPluginDiscovery: false,
           supportsRuntimeModelList: true,
@@ -251,11 +319,17 @@ export const makeNativeAdapter = (
         supportsRuntimeModelList: true,
         supportsSkillMentions: false,
         supportsSkillDiscovery: false,
-        supportsNativeSlashCommandDiscovery: false,
+        supportsNativeSlashCommandDiscovery: turnCommands.names.length > 0,
         supportsPluginMentions: false,
         supportsPluginDiscovery: false,
         supportsTurnSteering: provider === "group" || provider === "codex",
         supportsLiveTurnDiffPatch: false,
+        ...(turnCommands.names.length > 0
+          ? {
+              nativeTurnCommands: turnCommands.names,
+              nativeTurnCommandContext: turnCommands.context,
+            }
+          : {}),
       },
       startSession: (input) =>
         attempt("startSession", async () => {
@@ -328,6 +402,9 @@ export const makeNativeAdapter = (
             },
             stopped: false,
             completed: false,
+            providerTurn: false,
+            pendingProviderTurn: false,
+            activeGoal: undefined,
             pending: new Map(),
           };
           sessions.set(input.threadId, state);
@@ -347,6 +424,18 @@ export const makeNativeAdapter = (
                 return;
               }
               emit(state, event);
+            },
+            providerTurnStarted: () => startProviderTurn(state),
+            providerTurnCompleted: (status, errorMessage) => {
+              if (state.pendingProviderTurn) {
+                state.pendingProviderTurn = false;
+                return;
+              }
+              if (state.providerTurn)
+                complete(state, status, errorMessage, state.session.activeTurnId);
+            },
+            emitThreadEvent: (event) => {
+              if (!state.stopped) emit(state, event);
             },
             fail: (error) => {
               if (!state.stopped) {
@@ -436,7 +525,33 @@ export const makeNativeAdapter = (
       sendTurn: (input) =>
         attempt("sendTurn", async () => {
           const state = requireSession(input.threadId);
-          if (state.session.activeTurnId) throw new Error("A native turn is already running");
+          const running = state.session.activeTurnId;
+          if (running) {
+            const started = {
+              threadId: input.threadId,
+              turnId: running,
+              resumeCursor: state.session.resumeCursor,
+            };
+            // `/goal pause` and friends run beside the turn when the CLI can take them then.
+            if (input.nativeCommand && state.driver!.command) {
+              validateTurn(input, state);
+              await state.driver!.command(input.nativeCommand);
+              return started;
+            }
+            if (!state.providerTurn) throw new Error("A native turn is already running");
+            // A turn the CLI started itself: steer the message into it, or start after it.
+            if (!input.nativeCommand && state.driver!.steer) {
+              validateTurn(input, state);
+              const steered = await state.driver!.steer(
+                await withAttachedFiles(
+                  nativeTurn(provider, attachmentsDir, input),
+                  attachmentTextDir,
+                ),
+              );
+              if (steered !== false && state.session.activeTurnId === running) return started;
+            }
+            await idle(state);
+          }
           return beginTurn(state, input);
         }),
       // A group round takes a new message at any time; a steer with no round running starts one.
@@ -477,12 +592,13 @@ export const makeNativeAdapter = (
                 validateTurn(input, state);
                 if (!state.driver?.steer)
                   throw new Error("The native driver does not support steering");
-                await state.driver.steer(
+                const steered = await state.driver.steer(
                   await withAttachedFiles(
                     nativeTurn(provider, attachmentsDir, input),
                     attachmentTextDir,
                   ),
                 );
+                if (steered === false) throw new Error("No active native turn available to steer");
                 return {
                   threadId: input.threadId,
                   turnId,
@@ -580,6 +696,49 @@ export const makeNativeAdapter = (
             const extras = await extraModels().catch(() => []);
             if (extras.length) return { models: [...extras] };
             throw error;
+          }
+        }),
+      listCommands: (input) =>
+        attempt("listCommands", async (): Promise<ProviderListCommandsResult> => {
+          const source = `${provider}.native`;
+          if (turnCommands.names.length === 0) return { commands: [], source, cached: false };
+          const forwarded = (commands: ReadonlyArray<ProviderNativeCommandDescriptor>) =>
+            commands.filter((command) =>
+              turnCommands.names.some((name) => name === command.name.toLowerCase()),
+            );
+          // A live chat knows its own commands (Codex hides /goal in Computer chats).
+          const live = input.threadId ? sessions.get(input.threadId) : undefined;
+          if (live?.driver && !live.stopped)
+            return {
+              commands: live.driver.commands ? forwarded(await live.driver.commands()) : [],
+              source,
+              cached: false,
+            };
+          const providerOptions = mergeNativeProfile(provider, await readProfile(), {
+            [provider]: input.binaryPath ? { binaryPath: input.binaryPath } : {},
+          });
+          const key = JSON.stringify([input.cwd, providerOptions]);
+          const cached = commandCache.get(key);
+          if (cached && !input.forceReload) return { ...cached, cached: true };
+          const driver = await factory(
+            {
+              threadId: ThreadId.makeUnsafe(randomUUID()),
+              provider,
+              cwd: input.cwd,
+              runtimeMode: "approval-required",
+              providerOptions,
+            },
+            { emit: () => {}, request: async () => "cancel", fail: () => {} },
+          );
+          try {
+            const result = {
+              commands: driver.commands ? forwarded(await driver.commands()) : [],
+              source,
+            };
+            commandCache.set(key, result);
+            return { ...result, cached: false };
+          } finally {
+            driver.close();
           }
         }),
       streamEvents: Stream.fromQueue(queue),

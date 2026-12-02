@@ -70,16 +70,18 @@ describe("findCloudAuthCallbackInArgv", () => {
 });
 
 describe("registerCloudAuthProtocol source behavior without Electron or registry access", () => {
-  const source = readFileSync(new URL("./main.ts", import.meta.url), "utf8");
+  const source = readFileSync(new URL("./desktopMain.ts", import.meta.url), "utf8");
   const implementations = Array.from(
     source.matchAll(/^function registerCloudAuthProtocol\(\): void \{\r?\n([\s\S]*?)^\}\r?$/gm),
   );
   const body = implementations[0]?.[1];
   if (implementations.length !== 1 || body === undefined) {
-    throw new Error("Expected exactly one registerCloudAuthProtocol implementation in main.ts");
+    throw new Error(
+      "Expected exactly one registerCloudAuthProtocol implementation in desktopMain.ts",
+    );
   }
 
-  // Execute the real function body, not main.ts startup, with only synthetic side effects.
+  // Execute the real function body, not desktopMain.ts startup, with only synthetic side effects.
   function runRegistration(
     smoke: string | undefined,
     defaultApp = false,

@@ -5,7 +5,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { modelImages } from "./attachments";
 import { withDjlThreadId } from "./driverEnv";
-import type { PermissionMode, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
+import type {
+  PermissionMode,
+  SDKActiveGoalMessage,
+  SDKUserMessage,
+  SlashCommand,
+} from "@anthropic-ai/claude-agent-sdk";
 import { bounded, object, string } from "./protocol";
 import type { NativeDriverFactory } from "./types";
 import { resolveClaudeExecutable } from "./claudeExecutable";
@@ -35,6 +40,42 @@ const defaultBackendOnly: ClaudeBackendResolver = async (backend) => {
 
 const compactTokens = (value: string | undefined) =>
   value === "200k" ? 200_000 : value === "1m" ? 1_000_000 : null;
+
+/** A turn fails only after Claude says nothing for this long; a goal may run for hours. */
+export const claudeWatchdog = { limitMs: 30 * 60_000, everyMs: 30_000 };
+
+// `active_goal` is typed only on the CLI's stdout union, but the SDK forwards it.
+const isActiveGoal = (message: unknown): message is SDKActiveGoalMessage =>
+  typeof message === "object" && message !== null && object(message).type === "active_goal";
+
+// Claude Code 2.1.333 prints local command output ("Goal set: …") as a synthetic assistant
+// message tagged with `local_command_source`; older builds sent `local_command_output`.
+const localCommandText = (message: unknown): string | undefined => {
+  const value = object(message);
+  if (value.type === "system" && value.subtype === "local_command_output")
+    return typeof value.content === "string" ? value.content : undefined;
+  if (value.type !== "assistant" || value.local_command_source === undefined) return undefined;
+  const content = object(value.message ?? {}).content;
+  return Array.isArray(content)
+    ? content
+        .map((block) => (object(block).type === "text" ? String(object(block).text ?? "") : ""))
+        .join("")
+    : undefined;
+};
+
+// The `/goal` Stop hook's verdict when the condition is not met yet.
+const goalFeedback = (message: unknown) => {
+  const value = object(message);
+  if (value.type !== "user" || value.isSynthetic !== true) return undefined;
+  const content = object(value.message ?? {}).content;
+  const text = Array.isArray(content)
+    ? content.map((block) => String(object(block).text ?? "")).join("")
+    : typeof content === "string"
+      ? content
+      : "";
+  const match = /^Stop hook feedback:\n\[([\s\S]*?)\]: ([\s\S]*)$/.exec(text.trim());
+  return match ? { condition: match[1]!.trim(), reason: match[2]!.trim() } : undefined;
+};
 
 // Official Agent SDK; the CLI owns ~/.claude credentials throughout.
 // https://code.claude.com/docs/en/agent-sdk/permissions
@@ -186,7 +227,17 @@ const startClaudeDriver = async (
       ? randomUUID()
       : string(object(input.resumeCursor).nativeSessionId);
   let next: ((value: IteratorResult<SDKUserMessage>) => void) | undefined;
-  let queued: SDKUserMessage | undefined;
+  // In order: a `/goal` may follow the context Claude should read first.
+  const queued: SDKUserMessage[] = [];
+  const push = (message: SDKUserMessage) => {
+    if (!next) {
+      queued.push(message);
+      return;
+    }
+    const resolve = next;
+    next = undefined;
+    resolve({ done: false, value: message });
+  };
   let closed = false;
   const attachedPaths = new Set<string>();
   const prompt: AsyncIterable<SDKUserMessage> = {
@@ -194,11 +245,8 @@ const startClaudeDriver = async (
       return {
         next: () => {
           if (closed) return Promise.resolve({ done: true as const, value: undefined });
-          if (queued) {
-            const value = queued;
-            queued = undefined;
-            return Promise.resolve({ done: false as const, value });
-          }
+          const value = queued.shift();
+          if (value) return Promise.resolve({ done: false as const, value });
           return new Promise<IteratorResult<SDKUserMessage>>((resolve) => {
             next = resolve;
           });
@@ -281,6 +329,8 @@ const startClaudeDriver = async (
       ...(groupMember ? { hooks: { PreToolUse: [{ hooks: [askForGroupTools] }] } } : {}),
       env: {
         ...withDjlThreadId(backendEnv?.env ?? process.env, input.threadId),
+        // Says when Claude starts and stops working, including turns it starts itself.
+        CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS: "1",
         // An extra Claude subscription account keeps its login in its own config folder.
         ...(!profile && configured?.configDir
           ? {
@@ -351,10 +401,118 @@ const startClaudeDriver = async (
   let assistantMessageId: string = randomUUID();
   let finish: (() => void) | undefined;
   let fail: ((error: Error) => void) | undefined;
+  let lastActivity = Date.now();
+  // A message's turn is waiting for its result.
+  let djlTurn = false;
+  // Context sent ahead of a `/goal` (shouldQuery: false) ends in an empty result of its own.
+  let skipResults = 0;
+  // Assistant text reached the chat in this turn; otherwise the result text is the reply.
+  let textInTurn = false;
+  // Claude working without a message from DJL (a goal or background task carrying on).
+  let providerRun: "idle" | "pending" | "running" = "idle";
+  let goal: { objective: string; iterations: number } | undefined;
+  let goalCap: string | undefined;
+  let commandList: SlashCommand[] | undefined;
+  const emitText = (text: string) => {
+    if (!text.trim()) return;
+    textInTurn = true;
+    sink.emit({
+      type: "content.delta",
+      itemId: `assistant-local-${randomUUID()}`,
+      payload: { streamKind: "assistant_text", delta: text },
+    });
+  };
+  const emitGoal = (payload: Record<string, unknown>) =>
+    (sink.emitThreadEvent ?? sink.emit)({ type: "thread.goal.updated", payload });
+  // A goal ends with the turn: the Stop hook either found the condition met or gave up.
+  const settleGoal = () => {
+    if (!goal) return;
+    if (goalCap) {
+      emitGoal({ status: "active", objective: goal.objective, lastReason: goalCap });
+      goalCap = undefined;
+      return;
+    }
+    emitGoal({
+      status: "complete",
+      objective: goal.objective,
+      ...(goal.iterations > 0 ? { iterations: goal.iterations } : {}),
+    });
+    goal = undefined;
+  };
+  const touchProviderRun = () => {
+    if (djlTurn || providerRun !== "pending") return;
+    providerRun = "running";
+    textInTurn = false;
+    sink.providerTurnStarted?.();
+  };
+  const endProviderRun = (status: "completed" | "failed", errorMessage?: string) => {
+    if (providerRun === "running") sink.providerTurnCompleted?.(status, errorMessage);
+    providerRun = "idle";
+  };
   const pump = (async () => {
     try {
       for await (const message of runtime) {
         if (closed) break;
+        lastActivity = Date.now();
+        if (message.type === "system" && message.subtype === "session_state_changed") {
+          if (message.state === "running" && !djlTurn && providerRun === "idle")
+            providerRun = "pending";
+          if (message.state === "idle") endProviderRun("completed");
+          continue;
+        }
+        if (message.type === "system" && message.subtype === "commands_changed") {
+          commandList = message.commands;
+          continue;
+        }
+        if (
+          message.type === "stream_event" ||
+          message.type === "assistant" ||
+          message.type === "user"
+        )
+          touchProviderRun();
+        if (message.type === "system" && message.subtype === "notification") {
+          const note = object(message);
+          if (note.key === "stop-hook-block-cap" && typeof note.text === "string")
+            goalCap = note.text.trim() || undefined;
+        }
+        const forwarded: unknown = message;
+        if (isActiveGoal(forwarded) && forwarded.value) {
+          const { condition, iterations, last_reason } = forwarded.value;
+          goal = { objective: condition, iterations };
+          emitGoal({
+            status: "active",
+            objective: condition,
+            iterations,
+            ...(last_reason?.trim() ? { lastReason: last_reason.trim() } : {}),
+          });
+        }
+        const local = localCommandText(message);
+        if (local !== undefined) {
+          emitText(local);
+          const set = /^Goal set: ([\s\S]+)$/.exec(local.trim());
+          if (set) {
+            goal = { objective: set[1]!.trim(), iterations: 0 };
+            goalCap = undefined;
+            emitGoal({ status: "active", objective: goal.objective });
+          } else if (/^Goal cleared\b/.test(local.trim())) {
+            const cleared = goal;
+            goal = undefined;
+            emitGoal({
+              status: "cleared",
+              ...(cleared ? { objective: cleared.objective } : {}),
+            });
+          }
+        }
+        const feedback = goalFeedback(message);
+        if (feedback) {
+          goal = { objective: feedback.condition, iterations: (goal?.iterations ?? 0) + 1 };
+          emitGoal({
+            status: "active",
+            objective: goal.objective,
+            iterations: goal.iterations,
+            ...(feedback.reason ? { lastReason: feedback.reason } : {}),
+          });
+        }
         if (message.type === "system" && message.subtype === "permission_denied") {
           sink.emit({
             type: "item.completed",
@@ -402,12 +560,14 @@ const startClaudeDriver = async (
           // A subagent streams through the same channel; only the main agent's text is the reply.
           const main = !message.parent_tool_use_id;
           if (main && event.type === "message_start") assistantMessageId = event.message.id;
-          if (main && event.type === "content_block_delta" && event.delta.type === "text_delta")
+          if (main && event.type === "content_block_delta" && event.delta.type === "text_delta") {
+            textInTurn = true;
             sink.emit({
               type: "content.delta",
               itemId: `assistant-${assistantMessageId}-${event.index}`,
               payload: { streamKind: "assistant_text", delta: event.delta.text },
             });
+          }
           if (main && event.type === "content_block_delta" && event.delta.type === "thinking_delta")
             sink.emit({
               type: "content.delta",
@@ -445,6 +605,10 @@ const startClaudeDriver = async (
         // Subscription limits; same payload the Claude adapter emitted.
         if (message.type === "rate_limit_event")
           sink.emit({ type: "account.rate-limits.updated", payload: { rateLimits: message } });
+        if (message.type === "result" && djlTurn && skipResults > 0) {
+          skipResults -= 1;
+          continue;
+        }
         if (message.type === "result") {
           const modelUsages = Object.values(message.modelUsage ?? {});
           const usageModel =
@@ -462,7 +626,23 @@ const startClaudeDriver = async (
               payload: { usage: { compactsAutomatically: true, ...base, ...breakdown } },
             });
           } else emitUsage();
-          if (message.is_error || message.subtype !== "success")
+          const succeeded = !message.is_error && message.subtype === "success";
+          // A local command (`/goal clear`) may answer only in the result.
+          if (succeeded && !textInTurn && "result" in message) emitText(message.result);
+          if (succeeded) settleGoal();
+          if (!djlTurn) {
+            endProviderRun(
+              succeeded ? "completed" : "failed",
+              succeeded
+                ? undefined
+                : "errors" in message
+                  ? message.errors.join("; ")
+                  : message.result || "Claude turn failed",
+            );
+            continue;
+          }
+          djlTurn = false;
+          if (!succeeded)
             fail?.(
               new Error(
                 "errors" in message
@@ -487,7 +667,7 @@ const startClaudeDriver = async (
     closed = true;
     next?.({ done: true, value: undefined });
     next = undefined;
-    queued = undefined;
+    queued.length = 0;
     fail?.(new Error("Claude session stopped"));
     abort.abort();
     runtime.close();
@@ -504,6 +684,7 @@ const startClaudeDriver = async (
     id,
     async send(turn) {
       assistantMessageId = randomUUID();
+      textInTurn = false;
       const nextWindow =
         turn.modelSelection?.provider === "claudeAgent"
           ? compactTokens(
@@ -544,14 +725,18 @@ const startClaudeDriver = async (
         if (file.textPath) attachedPaths.add(file.textPath);
       }
       const images = await modelImages(turn.files);
+      const command = turn.nativeCommand;
       const message: SDKUserMessage = {
         type: "user",
         session_id: id,
         parent_tool_use_id: null,
         message: {
           role: "user",
-          content:
-            images.length === 0
+          content: command
+            ? command.args
+              ? `/${command.name} ${command.args}`
+              : `/${command.name}`
+            : images.length === 0
               ? turn.input!
               : [
                   { type: "text", text: turn.input! },
@@ -566,14 +751,32 @@ const startClaudeDriver = async (
                 ],
         },
       };
-      if (next) {
-        const resolve = next;
-        next = undefined;
-        resolve({ done: false, value: message });
-      } else queued = message;
+      // A Claude run of its own ends here; this message starts the next turn.
+      providerRun = "idle";
+      djlTurn = true;
+      lastActivity = Date.now();
+      // Context Claude reads before `/goal` parses, without starting a reply of its own.
+      if (command?.context) {
+        skipResults += 1;
+        push({
+          type: "user",
+          session_id: id,
+          parent_tool_use_id: null,
+          shouldQuery: false,
+          message: { role: "user", content: command.context },
+        });
+      }
+      push(message);
+      const watchdog = setInterval(() => {
+        if (Date.now() - lastActivity > claudeWatchdog.limitMs)
+          fail?.(new Error("Claude stopped responding"));
+      }, claudeWatchdog.everyMs);
       try {
-        await bounded(completed, 30 * 60_000);
+        await completed;
       } finally {
+        clearInterval(watchdog);
+        djlTurn = false;
+        skipResults = 0;
         finish = undefined;
         fail = undefined;
       }
@@ -582,6 +785,16 @@ const startClaudeDriver = async (
       await bounded(runtime.interrupt());
     },
     close,
+    async commands() {
+      commandList ??= await bounded(runtime.supportedCommands());
+      return commandList.map((command) =>
+        Object.assign(
+          { name: command.name },
+          command.description?.trim() ? { description: command.description.trim() } : {},
+          command.argumentHint?.trim() ? { argumentHint: command.argumentHint.trim() } : {},
+        ),
+      );
+    },
     async models() {
       if (profile)
         return { models: [...profile.models], source: `${profile.provider}.claude-code` };

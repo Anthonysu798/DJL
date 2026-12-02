@@ -1919,6 +1919,21 @@
       "resets": "Se restablece a las {{time}}.",
       "mainAccount": "cuenta principal"
     },
+    "providerGoal": {
+      "set": "Objetivo definido",
+      "stillActive": "El objetivo sigue activo",
+      "notMet": "Objetivo aún no cumplido",
+      "notMetCount_one": "Objetivo aún no cumplido (revisión {{count}})",
+      "notMetCount_other": "Objetivo aún no cumplido (revisión {{count}})",
+      "paused": "Objetivo en pausa",
+      "blocked": "Objetivo bloqueado",
+      "usageLimited": "El objetivo se detuvo al llegar al límite de uso",
+      "budgetLimited": "El objetivo alcanzó su presupuesto de tokens",
+      "complete": "Objetivo cumplido",
+      "cleared": "Objetivo borrado",
+      "ended": "El objetivo terminó al cerrarse la sesión",
+      "usage": "{{tokens}} tokens usados en {{time}}"
+    },
     "providerHandoff": {
       "divider": "Traspaso de contexto",
       "ariaLabel": "Traspaso de contexto de {{from}} a {{to}}",

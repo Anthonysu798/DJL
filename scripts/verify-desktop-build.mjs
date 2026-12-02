@@ -18,7 +18,14 @@ for (const name of requiredEntries) {
   execFileSync(process.execPath, ["--check", path], { stdio: "inherit" });
 }
 
-const main = readFileSync(resolve(desktopBuild, "main.js"), "utf8");
+// main.js only starts the login shell and then loads the main process from its own chunk.
+const entry = readFileSync(resolve(desktopBuild, "main.js"), "utf8");
+const mainChunk = entry.match(/require\("\.\/(desktopMain-[\w-]+\.js)"\)/)?.[1];
+if (!mainChunk) {
+  throw new Error("Built Electron entry does not load the main process chunk.");
+}
+execFileSync(process.execPath, ["--check", resolve(desktopBuild, mainChunk)], { stdio: "inherit" });
+const main = readFileSync(resolve(desktopBuild, mainChunk), "utf8");
 if (!main.includes("preload.js")) {
   throw new Error("Built Electron main process does not reference the sandboxed preload.");
 }
