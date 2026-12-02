@@ -47,9 +47,13 @@ Cupertino text theme and `settingsTextStyle` names it explicitly.
 
 ## Icons
 
-One family, Phosphor, reached only through `DjlIcons` in `lib/core/design/djl_icons.dart`. Screens
-name what an icon means (`DjlIcons.send`); the glyph set is chosen in that one file. Do not use
-`Icons.*` or `CupertinoIcons.*` in feature code.
+One family, Hugeicons (stroke rounded), reached only through `DjlIcons` in
+`lib/core/design/djl_icons.dart`. Screens name what an icon means (`DjlIcons.send`); the glyph set
+is chosen in that one file. Do not use `Icons.*` or `CupertinoIcons.*` in feature code.
+
+The glyphs live in a font, `assets/fonts/DjlIcons.ttf`, so members stay plain `IconData`. To add or
+change one, edit `tool/icons/djl_icons_map.json` and rerun `tool/icons/build_icon_font.py` (see its
+header). Selected states use the `bold` style, a heavier stroke of the same icon.
 
 ## Glass
 
