@@ -189,8 +189,8 @@ function applyThemeState(state: ThemeState, suppressTransitions = false) {
   const activeTheme = resolveThemePack(state, variant);
   const isMac = isMacPlatform(typeof navigator === "undefined" ? "" : navigator.platform);
   const cssVariableBuild = buildThemeCssVariables(activeTheme, variant, {
-    electron: isElectron,
-    isMac,
+    windowTranslucency: isElectron && isMac ? "native" : null,
+    translucency: state.translucency[variant],
   });
 
   root.classList.toggle("dark", variant === "dark");
