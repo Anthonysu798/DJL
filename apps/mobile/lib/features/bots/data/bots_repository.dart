@@ -105,6 +105,10 @@ abstract interface class BotsLink implements Listenable {
   /// (`djl/bots/get`, `update`, routines).
   bool get settingsSupported;
 
+  /// The computer lists the drafts bots asked to send and takes the phone's
+  /// approve or skip (`djl/bots/approvals/*`).
+  bool get approvalsSupported;
+
   /// The computer's model catalog (`model/list`), for the bot's AI picker.
   List<RemoteJson> get models;
 
@@ -137,6 +141,9 @@ class DesktopBotsLink implements BotsLink {
   bool get supported => desktop.supportsBots;
   @override
   bool get settingsSupported => desktop.supportsBotSettings;
+  @override
+  bool get approvalsSupported =>
+      desktop.supportsBots && desktop.supportsBotApprovals;
   @override
   List<RemoteJson> get models => desktop.models;
   @override
@@ -243,6 +250,26 @@ class BotsRepository {
   Future<void> deleteRoutine(String routineId) =>
       link.request('djl/bots/routines/delete', {'routineId': routineId});
 
+  /// The drafts bots asked to send, waiting for an answer, oldest first.
+  Future<List<BotApproval>> pendingApprovals() async {
+    final result = await link.request('djl/bots/approvals/list', {});
+    return [
+      for (final value in result['approvals'] as List? ?? const [])
+        BotApproval.fromJson(Map<String, dynamic>.from(value as Map)),
+    ].where((approval) => approval.pending).toList();
+  }
+
+  /// Approves the draft, with [body] when the person edited it, or skips it.
+  Future<void> resolveApproval(
+    String id, {
+    required bool approve,
+    String? body,
+  }) => link.request('djl/bots/approvals/resolve', {
+    'id': id,
+    'action': approve ? 'approve' : 'skip',
+    if (approve) 'body': ?body,
+  });
+
   /// Turns the nightly memory tidy-up on or off.
   Future<void> setTidy(
     String botId, {
@@ -253,6 +280,64 @@ class BotsRepository {
     'enabled': enabled,
     'confirmFullAccess': confirmFullAccess,
   });
+}
+
+/// What a bot asked to send: an email, post, message or invoice.
+enum BotApprovalKind {
+  email,
+  post,
+  message,
+  invoice,
+  other;
+
+  static BotApprovalKind parse(Object? value) =>
+      values.where((kind) => kind.name == value).firstOrNull ?? other;
+}
+
+/// A draft a bot asked its owner to approve (`djl_request_approval`), a row of
+/// `djl/bots/approvals/list` with its bot's look.
+class BotApproval {
+  const BotApproval({
+    required this.id,
+    required this.botId,
+    required this.kind,
+    required this.title,
+    required this.body,
+    this.recipient,
+    this.botName,
+    this.emoji,
+    this.color,
+    this.mascot,
+    required this.pending,
+  });
+
+  factory BotApproval.fromJson(RemoteJson json) => BotApproval(
+    id: json['id'] as String,
+    botId: json['botId'] as String? ?? '',
+    kind: BotApprovalKind.parse(json['kind']),
+    title: json['title'] as String? ?? '',
+    body: json['body'] as String? ?? '',
+    recipient: json['recipient'] as String?,
+    botName: json['botName'] as String?,
+    emoji: json['emoji'] as String?,
+    color: json['color'] as String?,
+    mascot: botMascots.contains(json['mascot'])
+        ? json['mascot'] as String
+        : null,
+    pending: json['status'] == 'pending',
+  );
+
+  final String id, botId, title, body;
+  final BotApprovalKind kind;
+
+  /// Who it goes to, when there is someone.
+  final String? recipient;
+
+  /// The bot's name and look; null when the bot is gone.
+  final String? botName, emoji, color, mascot;
+
+  /// Not answered yet.
+  final bool pending;
 }
 
 /// The bot's AI: a provider and model from the computer's catalog, with the

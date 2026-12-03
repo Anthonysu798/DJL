@@ -6028,4 +6028,51 @@ class AppLocalizationsJa extends AppLocalizations {
   String botsRoutineResultDownNoPercent(String label, String value) {
     return '$label $value、前回から減少';
   }
+
+  @override
+  String get botDraftsTitle => 'ボットの下書き';
+
+  @override
+  String get botDraftApprove => '承認';
+
+  @override
+  String get botDraftEdit => '編集';
+
+  @override
+  String get botDraftSkip => 'スキップ';
+
+  @override
+  String botDraftTo(String recipient) {
+    return '宛先: $recipient';
+  }
+
+  @override
+  String get botDraftKindEmail => 'メール';
+
+  @override
+  String get botDraftKindPost => '投稿';
+
+  @override
+  String get botDraftKindMessage => 'メッセージ';
+
+  @override
+  String get botDraftKindInvoice => '請求書';
+
+  @override
+  String get botDraftKindOther => 'その他';
+
+  @override
+  String get botDraftUnknownBot => 'ボット';
+
+  @override
+  String get botDraftEditTitle => '承認する前に編集';
+
+  @override
+  String get botDraftEditHint => 'ボットはこのテキストをそのまま送信します。';
+
+  @override
+  String get botDraftApproved => '承認しました。ボットが今から送信します。';
+
+  @override
+  String get botDraftSkipped => 'スキップしました。ボットは送信しません。';
 }

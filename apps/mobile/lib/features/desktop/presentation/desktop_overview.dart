@@ -11,6 +11,7 @@ import '../../groups/presentation/groups_controller.dart';
 import '../../groups/presentation/groups_page.dart';
 import '../../bots/presentation/bots_controller.dart';
 import '../../bots/presentation/bots_page.dart';
+import '../../bots/presentation/bot_drafts.dart';
 import '../../../app/desktop_deep_link.dart';
 import '../domain/desktop_attention.dart';
 import 'desktop_attention_list.dart';
@@ -573,19 +574,27 @@ class _DesktopOverviewState extends State<DesktopOverview> {
     );
   }
 
+  /// Drafts bots asked to send, when the computer serves them.
+  int get _botDrafts => widget.bots?.approvalsSupported == true
+      ? widget.bots!.approvals.length
+      : 0;
+
   Widget _attention(double reserve) => ListView(
     key: const Key('home.attention'),
     padding: EdgeInsets.fromLTRB(10, 4, 10, reserve),
     children: [
-      DesktopAttentionList(
-        items: desktop.attentionItems,
-        isFiltering: false,
-        onOpen: (item) {
-          if (mounted && ModalRoute.of(context)?.isCurrent == true) {
-            _review(item);
-          }
-        },
-      ),
+      if (widget.bots != null) BotDraftsSection(controller: widget.bots!),
+      // "All caught up" would be wrong with drafts waiting above it.
+      if (_botDrafts == 0 || desktop.attentionItems.isNotEmpty)
+        DesktopAttentionList(
+          items: desktop.attentionItems,
+          isFiltering: false,
+          onOpen: (item) {
+            if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+              _review(item);
+            }
+          },
+        ),
     ],
   );
 
@@ -606,6 +615,9 @@ class _DesktopOverviewState extends State<DesktopOverview> {
       onSelected: (index) {
         setState(() => _tab = tabs[index]);
         if (_tab == _HomeTab.bots) unawaited(widget.bots!.refresh());
+        if (_tab == _HomeTab.attention) {
+          unawaited(widget.bots?.refreshApprovals());
+        }
       },
       tabs: [
         for (final tab in tabs)
@@ -633,7 +645,7 @@ class _DesktopOverviewState extends State<DesktopOverview> {
               icon: DjlIcons.attention,
               selectedIcon: DjlIcons.attentionFill,
               label: l10n.chatUiAttentionTitle,
-              badge: desktop.attentionItems.length,
+              badge: desktop.attentionItems.length + _botDrafts,
             ),
             _HomeTab.settings => DjlTab(
               key: const Key('home.tab.settings'),

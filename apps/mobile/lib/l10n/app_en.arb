@@ -3404,5 +3404,27 @@
         "type": "String"
       }
     }
-  }
+  },
+  "botDraftsTitle": "Bot drafts",
+  "botDraftApprove": "Approve",
+  "botDraftEdit": "Edit",
+  "botDraftSkip": "Skip",
+  "botDraftTo": "To: {recipient}",
+  "@botDraftTo": {
+    "placeholders": {
+      "recipient": {
+        "type": "String"
+      }
+    }
+  },
+  "botDraftKindEmail": "Email",
+  "botDraftKindPost": "Post",
+  "botDraftKindMessage": "Message",
+  "botDraftKindInvoice": "Invoice",
+  "botDraftKindOther": "Other",
+  "botDraftUnknownBot": "A bot",
+  "botDraftEditTitle": "Edit before approving",
+  "botDraftEditHint": "The bot sends exactly this text.",
+  "botDraftApproved": "Approved. The bot will send it now.",
+  "botDraftSkipped": "Skipped. The bot won't send it."
 }

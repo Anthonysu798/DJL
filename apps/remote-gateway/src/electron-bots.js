@@ -1,8 +1,8 @@
 // FILE: electron-bots.js
 // Purpose: Gives the paired phone its DJL Bots: maps djl/bots/* requests onto the backend (the
 //          roster with each bot's latest chat and status, a new chat in a bot's home, a bot's
-//          settings, memory, routines and nightly memory tidy-up), and tells the chat list which
-//          projects belong to bots.
+//          settings, memory, routines and nightly memory tidy-up, and the drafts bots asked the
+//          person to approve), and tells the chat list which projects belong to bots.
 // Layer: CLI helper
 // Exports: createElectronBots
 // Depends on: nothing
@@ -16,6 +16,10 @@ const AUTOMATION_CREATE = "automation.create";
 const AUTOMATION_UPDATE = "automation.update";
 const AUTOMATION_DELETE = "automation.delete";
 const AUTOMATION_RUN_NOW = "automation.runNow";
+const BOTS_APPROVALS_LIST = "bots.approvals.list";
+const BOTS_APPROVALS_RESOLVE = "bots.approvals.resolve";
+// BOT_APPROVAL_BODY_MAX in packages/contracts/src/bots.ts.
+const APPROVAL_BODY_MAX = 8_000;
 const BOT_NOT_FOUND = "This bot was not found. Refresh the list and try again.";
 const ROUTINE_NOT_FOUND = "This routine was not found. Refresh and try again.";
 // botPermissionToRuntimeMode in apps/web/src/bots/botLogic.ts.
@@ -457,6 +461,41 @@ function createElectronBots({ request, readThreads, dispatchCommand, now, effort
     return { tidy: params.enabled };
   }
 
+  // The drafts bots asked to send (djl_request_approval), pending first, each with its bot's
+  // look. A draft keeps showing after its bot is gone, without one.
+  async function listApprovals() {
+    const [bots, result] = await Promise.all([listBots(), request(BOTS_APPROVALS_LIST, {})]);
+    const byId = new Map(bots.map((entry) => [entry.id, entry]));
+    return {
+      approvals: (result.approvals || []).map((approval) => {
+        const owner = byId.get(approval.botId);
+        return {
+          ...approval,
+          botName: owner?.name ?? null,
+          emoji: owner?.avatar?.emoji ?? null,
+          color: owner?.avatar?.color ?? null,
+          mascot: owner?.avatar?.mascot ?? null,
+        };
+      }),
+    };
+  }
+
+  // The person's answer, from their own phone. The computer refuses a second answer.
+  async function resolveApproval(params) {
+    const id = typeof params.id === "string" ? params.id.trim() : "";
+    if (!id) throw new Error("This draft was not found. Refresh and try again.");
+    if (params.action !== "approve" && params.action !== "skip")
+      throw new Error('The answer is "approve" or "skip".');
+    const input = { id, action: params.action };
+    if (params.action === "approve" && params.body !== undefined) {
+      const body = typeof params.body === "string" ? params.body.trim() : "";
+      if (!body || body.length > APPROVAL_BODY_MAX)
+        throw new Error(`The text to send is 1 to ${APPROVAL_BODY_MAX} characters.`);
+      input.body = body;
+    }
+    return { approval: await request(BOTS_APPROVALS_RESOLVE, input) };
+  }
+
   // Returns undefined for a method that is not a bot method.
   function handleRequest(method, params, mutation) {
     switch (method) {
@@ -480,6 +519,10 @@ function createElectronBots({ request, readThreads, dispatchCommand, now, effort
         return deleteRoutine(params || {});
       case "djl/bots/tidy":
         return setTidy(params || {}, mutation);
+      case "djl/bots/approvals/list":
+        return listApprovals();
+      case "djl/bots/approvals/resolve":
+        return resolveApproval(params || {});
       default:
         return undefined;
     }

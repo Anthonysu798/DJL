@@ -6097,4 +6097,51 @@ class AppLocalizationsKo extends AppLocalizations {
   String botsRoutineResultDownNoPercent(String label, String value) {
     return '$label $value, 지난 실행보다 감소';
   }
+
+  @override
+  String get botDraftsTitle => '봇 초안';
+
+  @override
+  String get botDraftApprove => '승인';
+
+  @override
+  String get botDraftEdit => '수정';
+
+  @override
+  String get botDraftSkip => '건너뛰기';
+
+  @override
+  String botDraftTo(String recipient) {
+    return '받는 사람: $recipient';
+  }
+
+  @override
+  String get botDraftKindEmail => '이메일';
+
+  @override
+  String get botDraftKindPost => '게시물';
+
+  @override
+  String get botDraftKindMessage => '메시지';
+
+  @override
+  String get botDraftKindInvoice => '청구서';
+
+  @override
+  String get botDraftKindOther => '기타';
+
+  @override
+  String get botDraftUnknownBot => '봇';
+
+  @override
+  String get botDraftEditTitle => '승인 전에 수정';
+
+  @override
+  String get botDraftEditHint => '봇이 이 텍스트를 그대로 보냅니다.';
+
+  @override
+  String get botDraftApproved => '승인했어요. 봇이 지금 보냅니다.';
+
+  @override
+  String get botDraftSkipped => '건너뛰었어요. 봇이 보내지 않아요.';
 }

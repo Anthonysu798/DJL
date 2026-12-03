@@ -1678,5 +1678,20 @@
   "botsRoutineResultDown": "{label} {value}、前回から {percent} 減少",
   "botsRoutineResultSame": "{label} {value}、前回から変化なし",
   "botsRoutineResultUpNoPercent": "{label} {value}、前回から増加",
-  "botsRoutineResultDownNoPercent": "{label} {value}、前回から減少"
+  "botsRoutineResultDownNoPercent": "{label} {value}、前回から減少",
+  "botDraftsTitle": "ボットの下書き",
+  "botDraftApprove": "承認",
+  "botDraftEdit": "編集",
+  "botDraftSkip": "スキップ",
+  "botDraftTo": "宛先: {recipient}",
+  "botDraftKindEmail": "メール",
+  "botDraftKindPost": "投稿",
+  "botDraftKindMessage": "メッセージ",
+  "botDraftKindInvoice": "請求書",
+  "botDraftKindOther": "その他",
+  "botDraftUnknownBot": "ボット",
+  "botDraftEditTitle": "承認する前に編集",
+  "botDraftEditHint": "ボットはこのテキストをそのまま送信します。",
+  "botDraftApproved": "承認しました。ボットが今から送信します。",
+  "botDraftSkipped": "スキップしました。ボットは送信しません。"
 }

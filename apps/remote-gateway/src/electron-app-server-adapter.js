@@ -91,6 +91,8 @@ const MUTATION_METHODS = new Set([
   // These may make a bot its first chat for the routine to post into.
   "djl/bots/routines/create",
   "djl/bots/tidy",
+  // Approving posts into the bot's chat and starts its turn.
+  "djl/bots/approvals/resolve",
 ]);
 
 const { GUEST_DENIED_MESSAGE, guestAdapterRequest, redactGuestThread } = require("./guest-scope");
@@ -703,6 +705,8 @@ function createElectronAppServerTransport({
             djlBots: !guestScope,
             // The bot sheet's settings, memory and routines (djl/bots/get, update, ...).
             djlBotSettings: !guestScope,
+            // The Needs-you tab's bot drafts (djl/bots/approvals/list, resolve).
+            djlBotApprovals: !guestScope,
           },
           serverInfo: { name: "DJL Electron" },
         };

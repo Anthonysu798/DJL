@@ -6412,4 +6412,51 @@ class AppLocalizationsEs extends AppLocalizations {
   String botsRoutineResultDownNoPercent(String label, String value) {
     return '$label $value, bajó desde la última ejecución';
   }
+
+  @override
+  String get botDraftsTitle => 'Borradores de bots';
+
+  @override
+  String get botDraftApprove => 'Aprobar';
+
+  @override
+  String get botDraftEdit => 'Editar';
+
+  @override
+  String get botDraftSkip => 'Omitir';
+
+  @override
+  String botDraftTo(String recipient) {
+    return 'Para: $recipient';
+  }
+
+  @override
+  String get botDraftKindEmail => 'Correo';
+
+  @override
+  String get botDraftKindPost => 'Publicación';
+
+  @override
+  String get botDraftKindMessage => 'Mensaje';
+
+  @override
+  String get botDraftKindInvoice => 'Factura';
+
+  @override
+  String get botDraftKindOther => 'Otro';
+
+  @override
+  String get botDraftUnknownBot => 'Un bot';
+
+  @override
+  String get botDraftEditTitle => 'Editar antes de aprobar';
+
+  @override
+  String get botDraftEditHint => 'El bot envía exactamente este texto.';
+
+  @override
+  String get botDraftApproved => 'Aprobado. El bot lo enviará ahora.';
+
+  @override
+  String get botDraftSkipped => 'Omitido. El bot no lo enviará.';
 }

@@ -395,7 +395,12 @@ void main() {
       await tidied;
       final order = [
         for (final (method, _) in link.requests)
-          if (method != 'djl/bots/list' && method != 'djl/bots/get') method,
+          if (!const {
+            'djl/bots/list',
+            'djl/bots/get',
+            'djl/bots/approvals/list',
+          }.contains(method))
+            method,
       ];
       expect(order, [
         'djl/bots/update',

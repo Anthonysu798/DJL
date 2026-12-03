@@ -17,6 +17,12 @@ class BotsController extends ChangeNotifier {
   List<Bot> bots = const [];
   bool loading = false, loaded = false;
 
+  /// Drafts bots asked to send, waiting for the person, oldest first.
+  List<BotApproval> approvals = const [];
+
+  /// Drafts whose answer is on its way to the computer.
+  final answering = <String>{};
+
   /// The hidden bots' fold is open.
   bool showHidden = false;
   String? error;
@@ -50,11 +56,13 @@ class BotsController extends ChangeNotifier {
       _computer = computer;
       _generation++;
       bots = const [];
+      approvals = const [];
       loaded = loading = showHidden = false;
       error = null;
     }
     if (online) {
       unawaited(refresh());
+      unawaited(refreshApprovals());
     } else {
       _change();
     }
@@ -93,6 +101,52 @@ class BotsController extends ChangeNotifier {
 
   /// The computer lets the phone change bot settings.
   bool get settingsSupported => link.settingsSupported;
+
+  /// The computer serves the drafts bots asked to send.
+  bool get approvalsSupported => link.approvalsSupported;
+
+  /// Fetches the drafts waiting for the person. A failed read keeps what the
+  /// phone last saw, so the Needs-you tab still shows the rest.
+  Future<void> refreshApprovals() async {
+    if (!_online || !approvalsSupported) return;
+    final generation = _generation;
+    try {
+      final listed = await _repository.pendingApprovals();
+      if (generation != _generation) return;
+      approvals = listed;
+      _change();
+    } catch (_) {}
+  }
+
+  /// Approves [approval], with [body] when the person edited it, or skips
+  /// it. Returns what went wrong, or null. The computer answers each draft
+  /// once, so a draft answered on the computer meanwhile fails here.
+  Future<String?> answer(
+    BotApproval approval, {
+    required bool approve,
+    String? body,
+  }) async {
+    if (!answering.add(approval.id)) return null;
+    _change();
+    try {
+      await _repository.resolveApproval(
+        approval.id,
+        approve: approve,
+        body: body,
+      );
+      approvals = [
+        for (final entry in approvals)
+          if (entry.id != approval.id) entry,
+      ];
+      return null;
+    } catch (failure) {
+      return message(failure);
+    } finally {
+      answering.remove(approval.id);
+      _change();
+      unawaited(refreshApprovals());
+    }
+  }
 
   void toggleHidden() {
     showHidden = !showHidden;

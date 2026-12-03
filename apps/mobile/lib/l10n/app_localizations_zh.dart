@@ -5879,6 +5879,53 @@ class AppLocalizationsZh extends AppLocalizations {
   String botsRoutineResultDownNoPercent(String label, String value) {
     return '$label $value，比上次减少';
   }
+
+  @override
+  String get botDraftsTitle => '机器人草稿';
+
+  @override
+  String get botDraftApprove => '批准';
+
+  @override
+  String get botDraftEdit => '编辑';
+
+  @override
+  String get botDraftSkip => '跳过';
+
+  @override
+  String botDraftTo(String recipient) {
+    return '收件人：$recipient';
+  }
+
+  @override
+  String get botDraftKindEmail => '邮件';
+
+  @override
+  String get botDraftKindPost => '帖子';
+
+  @override
+  String get botDraftKindMessage => '消息';
+
+  @override
+  String get botDraftKindInvoice => '发票';
+
+  @override
+  String get botDraftKindOther => '其他';
+
+  @override
+  String get botDraftUnknownBot => '机器人';
+
+  @override
+  String get botDraftEditTitle => '批准前编辑';
+
+  @override
+  String get botDraftEditHint => '机器人会原样发送这段文字。';
+
+  @override
+  String get botDraftApproved => '已批准，机器人现在会发送。';
+
+  @override
+  String get botDraftSkipped => '已跳过，机器人不会发送。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -11757,4 +11804,51 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String botsRoutineResultDownNoPercent(String label, String value) {
     return '$label $value，比上次減少';
   }
+
+  @override
+  String get botDraftsTitle => '機器人草稿';
+
+  @override
+  String get botDraftApprove => '核准';
+
+  @override
+  String get botDraftEdit => '編輯';
+
+  @override
+  String get botDraftSkip => '略過';
+
+  @override
+  String botDraftTo(String recipient) {
+    return '收件人：$recipient';
+  }
+
+  @override
+  String get botDraftKindEmail => '電子郵件';
+
+  @override
+  String get botDraftKindPost => '貼文';
+
+  @override
+  String get botDraftKindMessage => '訊息';
+
+  @override
+  String get botDraftKindInvoice => '發票';
+
+  @override
+  String get botDraftKindOther => '其他';
+
+  @override
+  String get botDraftUnknownBot => '機器人';
+
+  @override
+  String get botDraftEditTitle => '核准前編輯';
+
+  @override
+  String get botDraftEditHint => '機器人會原樣傳送這段文字。';
+
+  @override
+  String get botDraftApproved => '已核准，機器人現在會傳送。';
+
+  @override
+  String get botDraftSkipped => '已略過，機器人不會傳送。';
 }

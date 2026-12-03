@@ -1783,5 +1783,20 @@
   "botsRoutineResultDown": "{label} {value}，比上次减少 {percent}",
   "botsRoutineResultSame": "{label} {value}，与上次相同",
   "botsRoutineResultUpNoPercent": "{label} {value}，比上次增加",
-  "botsRoutineResultDownNoPercent": "{label} {value}，比上次减少"
+  "botsRoutineResultDownNoPercent": "{label} {value}，比上次减少",
+  "botDraftsTitle": "机器人草稿",
+  "botDraftApprove": "批准",
+  "botDraftEdit": "编辑",
+  "botDraftSkip": "跳过",
+  "botDraftTo": "收件人：{recipient}",
+  "botDraftKindEmail": "邮件",
+  "botDraftKindPost": "帖子",
+  "botDraftKindMessage": "消息",
+  "botDraftKindInvoice": "发票",
+  "botDraftKindOther": "其他",
+  "botDraftUnknownBot": "机器人",
+  "botDraftEditTitle": "批准前编辑",
+  "botDraftEditHint": "机器人会原样发送这段文字。",
+  "botDraftApproved": "已批准，机器人现在会发送。",
+  "botDraftSkipped": "已跳过，机器人不会发送。"
 }

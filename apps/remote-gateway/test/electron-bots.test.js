@@ -106,6 +106,7 @@ function createBotsBackend({
   automations = [],
   runs = [],
   extraThreads = [],
+  approvals = [],
 } = {}) {
   const requests = [];
   // A thread.create lands in the snapshot, as it does on the desktop.
@@ -113,6 +114,7 @@ function createBotsBackend({
   // bots.update and automation.* change these, as the desktop's tables would.
   const botRows = bots.map((entry) => ({ ...entry }));
   const definitions = automations.map((entry) => ({ ...entry }));
+  const approvalRows = approvals.map((entry) => ({ ...entry }));
   let created = 0;
   const backend = {
     onStarted() {},
@@ -138,6 +140,18 @@ function createBotsBackend({
           soul: `Soul of ${entry.id}`,
           memory: payload.memory ?? `Memory of ${entry.id}`,
         };
+      }
+      if (tag === "bots.approvals.list") return { approvals: approvalRows };
+      if (tag === "bots.approvals.resolve") {
+        const entry = approvalRows.find((candidate) => candidate.id === payload.id);
+        if (!entry || entry.status !== "pending")
+          throw new Error(`This draft was already ${entry?.status ?? "gone"}.`);
+        Object.assign(entry, {
+          status: payload.action === "approve" ? "approved" : "skipped",
+          finalBody: payload.action === "approve" ? (payload.body ?? entry.body) : null,
+          resolvedAt: "2026-12-01T12:00:00.000Z",
+        });
+        return entry;
       }
       if (tag === "automation.list") {
         return {
@@ -225,6 +239,7 @@ test("initialize advertises bot support", async () => {
   const response = await fake.call("initialize", {});
   assert.equal(response.result.capabilities.djlBots, true);
   assert.equal(response.result.capabilities.djlBotSettings, true);
+  assert.equal(response.result.capabilities.djlBotApprovals, true);
 });
 
 function row(id, latestThreadId, status, extra = {}) {
@@ -372,8 +387,12 @@ test("guests cannot call djl/bots/*", async () => {
       "djl/bots/routines/runNow",
       "djl/bots/routines/delete",
       "djl/bots/tidy",
+      "djl/bots/approvals/list",
+      "djl/bots/approvals/resolve",
     ]) {
       const response = await fake.call(method, {
+        id: "approval-1",
+        action: "approve",
         botId: "idle",
         routineId: "auto-idle",
         name: "Taken",
@@ -397,12 +416,15 @@ test("guests cannot call djl/bots/*", async () => {
       "automation.update",
       "automation.delete",
       "automation.runNow",
+      "bots.approvals.list",
+      "bots.approvals.resolve",
     ])
       assert.equal(fake.backendCalls(tag).length, 0, `${role} ${tag}`);
     // Their phone shows no Bots tab and no bot settings.
     const initialize = await fake.call("initialize", {});
     assert.notEqual(initialize.result.capabilities.djlBots, true, role);
     assert.notEqual(initialize.result.capabilities.djlBotSettings, true, role);
+    assert.notEqual(initialize.result.capabilities.djlBotApprovals, true, role);
   }
 });
 
@@ -1075,4 +1097,82 @@ test("tidy resumes a paused tidy-up instead of making another", async () => {
   assert.equal(on.result.tidy, true);
   assert.deepEqual(fake.backendCalls("automation.update"), [{ id: "tidy", enabled: true }]);
   assert.equal(fake.backendCalls("automation.create").length, 0);
+});
+
+function approval(id, overrides = {}) {
+  return {
+    id,
+    botId: "idle",
+    threadId: "idle-new",
+    kind: "email",
+    title: `Draft ${id}`,
+    body: "Hi Dana,\n\nThe refund is on its way.",
+    recipient: "dana@example.com",
+    status: "pending",
+    createdAt: "2026-12-01T11:00:00.000Z",
+    resolvedAt: null,
+    finalBody: null,
+    ...overrides,
+  };
+}
+
+test("approvals/list gives each draft with its bot's look", async () => {
+  const fake = createBotsBackend({
+    approvals: [
+      approval("a1"),
+      approval("a2", { botId: "gone", status: "skipped", resolvedAt: "2026-12-01T11:30:00.000Z" }),
+    ],
+  });
+  const response = await fake.call("djl/bots/approvals/list", {});
+  assert.deepEqual(response.result.approvals[0], {
+    ...approval("a1"),
+    botName: "Bot idle",
+    emoji: "🤖",
+    color: "#112233",
+    mascot: null,
+  });
+  // A bot deleted since still shows its draft, without a look.
+  assert.deepEqual(response.result.approvals[1], {
+    ...approval("a2", { botId: "gone", status: "skipped", resolvedAt: "2026-12-01T11:30:00.000Z" }),
+    botName: null,
+    emoji: null,
+    color: null,
+    mascot: null,
+  });
+});
+
+test("approvals/resolve approves with the edited text or skips, once", async () => {
+  const fake = createBotsBackend({ approvals: [approval("a1"), approval("a2")] });
+  const approved = await fake.call("djl/bots/approvals/resolve", {
+    id: "a1",
+    action: "approve",
+    body: "  Hi Dana, it went out today.  ",
+  });
+  assert.equal(approved.result.approval.status, "approved");
+  assert.equal(approved.result.approval.finalBody, "Hi Dana, it went out today.");
+  // The answer carries a mutation receipt, like the other phone changes.
+  assert.equal(approved.result.djlMutation.status, "confirmed");
+  const skipped = await fake.call("djl/bots/approvals/resolve", { id: "a2", action: "skip" });
+  assert.equal(skipped.result.approval.status, "skipped");
+  assert.deepEqual(fake.backendCalls("bots.approvals.resolve"), [
+    { id: "a1", action: "approve", body: "Hi Dana, it went out today." },
+    { id: "a2", action: "skip" },
+  ]);
+  const again = await fake.call("djl/bots/approvals/resolve", { id: "a1", action: "approve" });
+  assert.match(again.error.message, /already approved/);
+});
+
+test("approvals/resolve refuses bad input before it reaches the computer", async () => {
+  const fake = createBotsBackend({ approvals: [approval("a1")] });
+  for (const params of [
+    { action: "approve" },
+    { id: "a1", action: "send" },
+    { id: "a1", action: "approve", body: "   " },
+    { id: "a1", action: "approve", body: 42 },
+    { id: "a1", action: "approve", body: "x".repeat(8001) },
+  ]) {
+    const response = await fake.call("djl/bots/approvals/resolve", params);
+    assert.ok(response.error, JSON.stringify(params).slice(0, 60));
+  }
+  assert.equal(fake.backendCalls("bots.approvals.resolve").length, 0);
 });

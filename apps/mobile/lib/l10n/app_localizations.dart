@@ -10820,6 +10820,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{label} {value}, down since the last run'**
   String botsRoutineResultDownNoPercent(String label, String value);
+
+  /// No description provided for @botDraftsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bot drafts'**
+  String get botDraftsTitle;
+
+  /// No description provided for @botDraftApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get botDraftApprove;
+
+  /// No description provided for @botDraftEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get botDraftEdit;
+
+  /// No description provided for @botDraftSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get botDraftSkip;
+
+  /// No description provided for @botDraftTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To: {recipient}'**
+  String botDraftTo(String recipient);
+
+  /// No description provided for @botDraftKindEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get botDraftKindEmail;
+
+  /// No description provided for @botDraftKindPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Post'**
+  String get botDraftKindPost;
+
+  /// No description provided for @botDraftKindMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get botDraftKindMessage;
+
+  /// No description provided for @botDraftKindInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice'**
+  String get botDraftKindInvoice;
+
+  /// No description provided for @botDraftKindOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get botDraftKindOther;
+
+  /// No description provided for @botDraftUnknownBot.
+  ///
+  /// In en, this message translates to:
+  /// **'A bot'**
+  String get botDraftUnknownBot;
+
+  /// No description provided for @botDraftEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit before approving'**
+  String get botDraftEditTitle;
+
+  /// No description provided for @botDraftEditHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The bot sends exactly this text.'**
+  String get botDraftEditHint;
+
+  /// No description provided for @botDraftApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved. The bot will send it now.'**
+  String get botDraftApproved;
+
+  /// No description provided for @botDraftSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped. The bot won\'t send it.'**
+  String get botDraftSkipped;
 }
 
 class _AppLocalizationsDelegate

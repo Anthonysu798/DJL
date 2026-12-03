@@ -1783,5 +1783,20 @@
   "botsRoutineResultDown": "{label} {value}，比上次減少 {percent}",
   "botsRoutineResultSame": "{label} {value}，與上次相同",
   "botsRoutineResultUpNoPercent": "{label} {value}，比上次增加",
-  "botsRoutineResultDownNoPercent": "{label} {value}，比上次減少"
+  "botsRoutineResultDownNoPercent": "{label} {value}，比上次減少",
+  "botDraftsTitle": "機器人草稿",
+  "botDraftApprove": "核准",
+  "botDraftEdit": "編輯",
+  "botDraftSkip": "略過",
+  "botDraftTo": "收件人：{recipient}",
+  "botDraftKindEmail": "電子郵件",
+  "botDraftKindPost": "貼文",
+  "botDraftKindMessage": "訊息",
+  "botDraftKindInvoice": "發票",
+  "botDraftKindOther": "其他",
+  "botDraftUnknownBot": "機器人",
+  "botDraftEditTitle": "核准前編輯",
+  "botDraftEditHint": "機器人會原樣傳送這段文字。",
+  "botDraftApproved": "已核准，機器人現在會傳送。",
+  "botDraftSkipped": "已略過，機器人不會傳送。"
 }

@@ -12,12 +12,19 @@ class FakeBotsLink extends ChangeNotifier implements BotsLink {
     this.supported = true,
     this.online = true,
     this.settingsSupported = true,
+    this.approvalsSupported = true,
   });
 
   @override
   bool supported;
   @override
   bool settingsSupported;
+  @override
+  bool approvalsSupported;
+
+  /// `djl/bots/approvals/list` rows; an answer changes their status, like the
+  /// computer, which answers each draft once.
+  final approvals = <RemoteJson>[];
   @override
   List<RemoteJson> models = [
     fakeModel('claude', 'Claude', 'claude-opus', 'Opus', ['low', 'high']),
@@ -116,6 +123,28 @@ class FakeBotsLink extends ChangeNotifier implements BotsLink {
         }
         return {
           'bot': {...row},
+        };
+      case 'djl/bots/approvals/list':
+        return {
+          'approvals': [
+            for (final row in approvals) {...row},
+          ],
+        };
+      case 'djl/bots/approvals/resolve':
+        final row = approvals.firstWhere((row) => row['id'] == params['id']);
+        if (row['status'] != 'pending') {
+          throw RemoteRpcException(
+            -32000,
+            'This draft was already ${row['status']}.',
+            null,
+          );
+        }
+        final approve = params['action'] == 'approve';
+        row['status'] = approve ? 'approved' : 'skipped';
+        row['finalBody'] = approve ? params['body'] ?? row['body'] : null;
+        return {
+          'approval': {...row},
+          'djlMutation': {'id': 'm', 'status': 'confirmed', 'sequence': 2},
         };
       case 'djl/bots/memory/write':
         detailsOf(params['botId'] as String)['memory'] = params['memory'];
@@ -220,4 +249,31 @@ RemoteJson fakeBot(
   'status': status,
   'pinned': pinned,
   'hidden': hidden,
+};
+
+RemoteJson fakeApproval(
+  String id, {
+  String botId = 'writer',
+  String? botName = 'Writer',
+  String kind = 'email',
+  String? title,
+  String body = 'Hi Dana,\n\nThe refund is on its way.',
+  String? recipient = 'dana@example.com',
+  String status = 'pending',
+}) => {
+  'id': id,
+  'botId': botId,
+  'threadId': 'thread-$botId',
+  'kind': kind,
+  'title': title ?? 'Draft $id',
+  'body': body,
+  'recipient': recipient,
+  'status': status,
+  'createdAt': '2026-12-02T10:00:00.000Z',
+  'resolvedAt': null,
+  'finalBody': null,
+  'botName': botName,
+  'emoji': botName == null ? null : '✍️',
+  'color': botName == null ? null : '#3366ff',
+  'mascot': null,
 };

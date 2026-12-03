@@ -1678,5 +1678,20 @@
   "botsRoutineResultDown": "{label} {value}, 지난 실행보다 {percent} 감소",
   "botsRoutineResultSame": "{label} {value}, 지난 실행과 같음",
   "botsRoutineResultUpNoPercent": "{label} {value}, 지난 실행보다 증가",
-  "botsRoutineResultDownNoPercent": "{label} {value}, 지난 실행보다 감소"
+  "botsRoutineResultDownNoPercent": "{label} {value}, 지난 실행보다 감소",
+  "botDraftsTitle": "봇 초안",
+  "botDraftApprove": "승인",
+  "botDraftEdit": "수정",
+  "botDraftSkip": "건너뛰기",
+  "botDraftTo": "받는 사람: {recipient}",
+  "botDraftKindEmail": "이메일",
+  "botDraftKindPost": "게시물",
+  "botDraftKindMessage": "메시지",
+  "botDraftKindInvoice": "청구서",
+  "botDraftKindOther": "기타",
+  "botDraftUnknownBot": "봇",
+  "botDraftEditTitle": "승인 전에 수정",
+  "botDraftEditHint": "봇이 이 텍스트를 그대로 보냅니다.",
+  "botDraftApproved": "승인했어요. 봇이 지금 보냅니다.",
+  "botDraftSkipped": "건너뛰었어요. 봇이 보내지 않아요."
 }

@@ -1678,5 +1678,20 @@
   "botsRoutineResultDown": "{label} {value}, bajó {percent} desde la última ejecución",
   "botsRoutineResultSame": "{label} {value}, sin cambios desde la última ejecución",
   "botsRoutineResultUpNoPercent": "{label} {value}, subió desde la última ejecución",
-  "botsRoutineResultDownNoPercent": "{label} {value}, bajó desde la última ejecución"
+  "botsRoutineResultDownNoPercent": "{label} {value}, bajó desde la última ejecución",
+  "botDraftsTitle": "Borradores de bots",
+  "botDraftApprove": "Aprobar",
+  "botDraftEdit": "Editar",
+  "botDraftSkip": "Omitir",
+  "botDraftTo": "Para: {recipient}",
+  "botDraftKindEmail": "Correo",
+  "botDraftKindPost": "Publicación",
+  "botDraftKindMessage": "Mensaje",
+  "botDraftKindInvoice": "Factura",
+  "botDraftKindOther": "Otro",
+  "botDraftUnknownBot": "Un bot",
+  "botDraftEditTitle": "Editar antes de aprobar",
+  "botDraftEditHint": "El bot envía exactamente este texto.",
+  "botDraftApproved": "Aprobado. El bot lo enviará ahora.",
+  "botDraftSkipped": "Omitido. El bot no lo enviará."
 }
