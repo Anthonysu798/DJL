@@ -245,7 +245,9 @@
       "import": "./src/uiTreeTargeting.ts"
     },
     "./desktopComputerBuild": "./src/desktopComputerBuild.ts",
-    "./computerQaScope": "./src/computerQaScope.ts"
+    "./computerQaScope": "./src/computerQaScope.ts",
+    "./botPresets": "./src/botPresets.ts",
+    "./botRoutines": "./src/botRoutines.ts"
   },
   "scripts": {
     "prepare": "effect-language-service patch",
@@ -254,6 +256,7 @@
   },
   "dependencies": {
     "@djl/contracts": "workspace:*",
+    "@djl/starter-skills": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

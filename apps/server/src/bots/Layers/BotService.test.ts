@@ -40,6 +40,8 @@ import { GroupRepository } from "../../persistence/Services/GroupRepository.ts";
 import { ServerRepository } from "../../persistence/Services/ServerRepository.ts";
 import { ServerSettingsService } from "../../serverSettings";
 import { BotService } from "../Services/BotService";
+import { BOT_PRESETS, presetRoutines, presetSoul } from "@djl/shared/botPresets";
+
 import { requestBotApproval } from "../botApprovalRequester";
 import { handOffToBot } from "../botHandoff";
 import { makeBotServiceLive } from "./BotService";
@@ -69,6 +71,7 @@ afterEach(() => {
   dispatched.length = 0;
   readModelThreads = [];
   threadShells.clear();
+  projectThreads = true;
   fetchCalls.length = 0;
   lookupAddresses = ["93.184.216.34"];
   fetchStream = null;
@@ -79,10 +82,15 @@ afterEach(() => {
 });
 
 let rejectProjectDeleteOnce = false;
+// Off: a new chat never reaches the read model, so a routine aimed at it can't be set up.
+let projectThreads = true;
 const fakeEngine = {
   dispatch: (command: OrchestrationCommand) =>
     Effect.suspend(() => {
       dispatched.push(command);
+      if (command.type === "thread.create" && projectThreads) {
+        threadShells.set(command.threadId, { id: command.threadId, projectId: command.projectId });
+      }
       if (command.type === "project.delete" && rejectProjectDeleteOnce) {
         rejectProjectDeleteOnce = false;
         return Effect.fail(new Error("rejected"));
@@ -1669,5 +1677,167 @@ describe("BotService", () => {
         threadId: "writer-chat",
       });
     });
+  });
+});
+
+describe("BotService templates", () => {
+  const seo = BOT_PRESETS.find((preset) => preset.id === "seo")!;
+  const fromSeo = {
+    presetId: "seo",
+    language: "en",
+    name: "SEO coach",
+    description: "Grows your search traffic.",
+    starters: ["Audit my homepage for SEO"],
+    modelSelection: valid.modelSelection,
+    routines: [{ id: "weeklyAudit", name: "Weekly SEO check" }],
+    confirmFullAccess: true,
+  };
+  const routinesOf = (projectId: ProjectId) =>
+    Effect.gen(function* () {
+      const automations = yield* AutomationService;
+      return (yield* automations.list({ projectId })).definitions;
+    });
+
+  it("lists every template with its look, plugins and routines", async () => {
+    const { presets } = await run(
+      Effect.gen(function* () {
+        return yield* (yield* BotService).listPresets();
+      }),
+    );
+    expect(presets.map((preset) => preset.id)).toEqual(BOT_PRESETS.map((preset) => preset.id));
+    expect(presets.find((preset) => preset.id === "seo")).toEqual({
+      id: "seo",
+      emoji: seo.emoji,
+      mascot: seo.mascot,
+      color: seo.color,
+      plugins: [...seo.plugins],
+      routines: seo.routines.map(({ id, when }) => ({ id, when })),
+    });
+  });
+
+  it("makes the template's bot in the given words, and its chosen routines in one new chat", async () => {
+    const { result, routines, agents } = await run(
+      Effect.gen(function* () {
+        const result = yield* (yield* BotService).createFromPreset(fromSeo);
+        return {
+          result,
+          routines: yield* routinesOf(result.bot.projectId),
+          agents: fs.readFileSync(join(result.bot.homePath, "AGENTS.md"), "utf8"),
+        };
+      }),
+    );
+    expect(result.bot).toMatchObject({
+      name: "SEO coach",
+      description: "Grows your search traffic.",
+      starters: ["Audit my homepage for SEO"],
+      presetId: "seo",
+      permission: "auto",
+      avatar: { emoji: seo.emoji, color: seo.color, mascot: seo.mascot },
+      modelSelection: valid.modelSelection,
+    });
+    expect(result.bot.skills.map((skill) => skill.name)).toEqual([...seo.skills]);
+    expect(agents).toContain(presetSoul(seo.soul, "en").split("\n")[1]);
+    expect(result.routines).toEqual([{ id: "weeklyAudit", ok: true }]);
+
+    const chats = dispatched.filter((command) => command.type === "thread.create");
+    expect(chats).toHaveLength(1);
+    expect(chats[0]).toMatchObject({
+      projectId: result.bot.projectId,
+      envMode: "local",
+      worktreePath: null,
+      runtimeMode: "full-access",
+    });
+    const instruction = presetRoutines(seo, "en").find((r) => r.id === "weeklyAudit")!;
+    expect(routines).toHaveLength(1);
+    expect(routines[0]).toMatchObject({
+      name: "Weekly SEO check",
+      prompt: instruction.instruction,
+      mode: "heartbeat",
+      targetThreadId: chats[0]!.type === "thread.create" ? chats[0]!.threadId : null,
+      runtimeMode: "full-access",
+      schedule: { type: "weekly", dayOfWeek: 1, timeOfDay: "09:00" },
+    });
+  });
+
+  it("writes the routine instructions in the person's language", async () => {
+    const routines = await run(
+      Effect.gen(function* () {
+        const { bot } = yield* (yield* BotService).createFromPreset({
+          ...fromSeo,
+          language: "zh-Hant",
+          routines: [{ id: "weeklyAudit" }],
+        });
+        return yield* routinesOf(bot.projectId);
+      }),
+    );
+    const instruction = presetRoutines(seo, "zh-Hant").find((r) => r.id === "weeklyAudit")!;
+    expect(routines[0]!.prompt).toBe(instruction.instruction);
+  });
+
+  it("refuses routines of a bot that acts on its own without the full-access consent", async () => {
+    const { message, bots } = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        const refused = yield* Effect.flip(
+          service.createFromPreset({ ...fromSeo, confirmFullAccess: false }),
+        );
+        return { message: refused.message, bots: (yield* service.list()).bots };
+      }),
+    );
+    expect(message).toMatch(/full access/);
+    // Nothing is made before the consent.
+    expect(bots).toHaveLength(0);
+    expect(dispatched).toHaveLength(0);
+  });
+
+  it("needs no consent and makes no chat when no routine is chosen", async () => {
+    const result = await run(
+      Effect.gen(function* () {
+        return yield* (yield* BotService).createFromPreset({
+          ...fromSeo,
+          routines: [],
+          confirmFullAccess: false,
+        });
+      }),
+    );
+    expect(result.routines).toEqual([]);
+    expect(dispatched.map((command) => command.type)).toEqual(["project.create"]);
+  });
+
+  it("refuses a template or routine it doesn't have, before making anything", async () => {
+    const messages = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        const template = yield* Effect.flip(
+          service.createFromPreset({ ...fromSeo, presetId: "nope" }),
+        );
+        const routine = yield* Effect.flip(
+          service.createFromPreset({ ...fromSeo, routines: [{ id: "nope" }] }),
+        );
+        return [template.message, routine.message];
+      }),
+    );
+    expect(messages[0]).toMatch(/template/);
+    expect(messages[1]).toMatch(/routine/);
+    expect(dispatched).toHaveLength(0);
+  });
+
+  it("keeps the bot when a routine can't be set up, and says which", async () => {
+    projectThreads = false;
+    const { result, bots } = await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        const result = yield* service.createFromPreset({
+          ...fromSeo,
+          routines: [{ id: "weeklyAudit" }, { id: "weeklyBriefs" }],
+        });
+        return { result, bots: (yield* service.list()).bots };
+      }),
+    );
+    expect(bots).toHaveLength(1);
+    expect(result.routines).toEqual([
+      { id: "weeklyAudit", ok: false },
+      { id: "weeklyBriefs", ok: false },
+    ]);
   });
 });

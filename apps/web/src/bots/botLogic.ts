@@ -9,15 +9,14 @@ import {
   BOT_SOUL_MAX_CHARS,
   type Bot,
   type BotCreateInput,
-  type BotPermission,
   type ProjectId,
   type ProviderKind,
   type ProviderSkillDescriptor,
   type ProviderSkillReference,
-  type RuntimeMode,
   type ThreadId,
 } from "@djl/contracts";
-import { STARTER_SKILL_IDS, STARTER_SKILL_PATH_PREFIX } from "@djl/starter-skills";
+import { starterSkillRef } from "@djl/shared/botPresets";
+import { STARTER_SKILL_IDS } from "@djl/starter-skills";
 
 import type { SidebarThreadSummary } from "../types";
 
@@ -106,9 +105,7 @@ export function orderRoster(bots: readonly Bot[], threads: readonly BotThreadLik
   return roster;
 }
 
-export function starterSkillRef(id: string): ProviderSkillReference {
-  return { name: id, path: `${STARTER_SKILL_PATH_PREFIX}${id}` };
-}
+export { starterSkillRef };
 
 export interface BotSkillChoice {
   readonly name: string;
@@ -230,7 +227,4 @@ export function isBotLimitError(cause: unknown): boolean {
   return typeof message === "string" && message.includes(`up to ${BOT_LIMITS.bots} bots`);
 }
 
-/** The mode a bot's new chats start in: "ask" asks before acting, "auto" acts on its own. */
-export function botPermissionToRuntimeMode(permission: BotPermission): RuntimeMode {
-  return permission === "ask" ? "approval-required" : "full-access";
-}
+export { botPermissionToRuntimeMode } from "@djl/shared/botRoutines";

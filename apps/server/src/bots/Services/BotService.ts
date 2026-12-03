@@ -9,6 +9,8 @@ import type {
   BotApprovalResolveInput,
   BotApprovalsListResult,
   BotCatalog,
+  BotCreateFromPresetInput,
+  BotCreateFromPresetResult,
   BotCreateInput,
   BotDeleteResult,
   BotExportResult,
@@ -18,6 +20,7 @@ import type {
   BotListResult,
   BotMemoryHistoryResult,
   BotOutputsResult,
+  BotPresetsListResult,
   BotRef,
   BotRestoreMemoryInput,
   BotUpdateInput,
@@ -73,6 +76,13 @@ export interface BotServiceShape {
    * each bot sees it from its next turn. Only the app's own calls reach this.
    */
   readonly setProfile: (profile: BusinessProfile) => Op<BusinessProfile>;
+  /** The bundled templates, for apps that can't read the shared code (the phone's gateway). */
+  readonly listPresets: () => Op<BotPresetsListResult>;
+  /**
+   * Makes a bot from a template, then sets up the routines the person kept in its new chat, as
+   * the desktop's New bot dialog does. Only the app's own calls reach this.
+   */
+  readonly createFromPreset: (input: BotCreateFromPresetInput) => Op<BotCreateFromPresetResult>;
 }
 
 export class BotService extends ServiceMap.Service<BotService, BotServiceShape>()(

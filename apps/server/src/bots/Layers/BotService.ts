@@ -36,6 +36,12 @@ import {
   ServerId,
   ThreadId,
 } from "@djl/contracts";
+import { BOT_PRESETS, presetBotInput, presetRoutines } from "@djl/shared/botPresets";
+import {
+  botPermissionToRuntimeMode,
+  buildBotRoutineInput,
+  localTimezone,
+} from "@djl/shared/botRoutines";
 import { GENERIC_CHAT_THREAD_TITLE } from "@djl/shared/chatThreads";
 import { Effect, Layer, Option, Schema, Semaphore } from "effect";
 import { execFile } from "node:child_process";
@@ -939,6 +945,120 @@ export const makeBotServiceLive = (
           return profile;
         }).pipe(writeLock.withPermits(1));
 
+      const listPresets: BotServiceShape["listPresets"] = () =>
+        Effect.succeed({
+          presets: BOT_PRESETS.map((preset) => ({
+            id: preset.id,
+            emoji: preset.emoji,
+            mascot: preset.mascot,
+            color: preset.color,
+            plugins: [...preset.plugins],
+            routines: preset.routines.map(({ id, when }) => ({ id, when })),
+          })),
+        });
+
+      const createFromPreset: BotServiceShape["createFromPreset"] = (input) =>
+        Effect.gen(function* () {
+          const preset = BOT_PRESETS.find((entry) => entry.id === input.presetId);
+          if (!preset) return yield* invalid(`There's no template called "${input.presetId}".`);
+          const suggested = presetRoutines(preset, input.language);
+          const chosen: Array<{ routine: (typeof suggested)[number]; name: string | undefined }> =
+            [];
+          for (const choice of input.routines) {
+            const routine = suggested.find((entry) => entry.id === choice.id);
+            if (!routine) {
+              return yield* invalid(`This template has no routine called "${choice.id}".`);
+            }
+            if (!chosen.some((entry) => entry.routine.id === routine.id)) {
+              chosen.push({ routine, name: choice.name });
+            }
+          }
+          // A new bot acts on its own: its routines run with full access, so the person sees the
+          // warning before anything is made, as in the desktop's New bot dialog.
+          const permission = BOT_PERMISSION_DEFAULT;
+          const fullAccess = botPermissionToRuntimeMode(permission) === "full-access";
+          if (chosen.length > 0 && fullAccess && !input.confirmFullAccess) {
+            return yield* invalid(
+              "These routines run with full access. Confirm that, then create the bot again.",
+            );
+          }
+          const bot = yield* create({
+            ...presetBotInput({
+              preset,
+              language: input.language,
+              // The app sends the template's words in the person's language; this computer
+              // only has English for a name left out.
+              name: input.name ?? "My bot",
+              description: input.description ?? "",
+              starters: input.starters ?? [],
+              modelSelection: input.modelSelection,
+            }),
+            permission,
+          });
+          if (chosen.length === 0) return { bot, routines: [] };
+
+          // The routines post into one new chat in the bot's home, like ensureBotThread. The bot
+          // is made either way; a routine that can't be set up is reported, not undone.
+          const failedAll = () => ({
+            bot,
+            routines: chosen.map(({ routine }) => ({ id: routine.id, ok: false })),
+          });
+          const threadId = ThreadId.makeUnsafe(`bot-chat-${newId()}`);
+          const chatMade = yield* dispatch(
+            {
+              type: "thread.create",
+              commandId: CommandId.makeUnsafe(`bot:${bot.id}:first-chat`),
+              threadId,
+              projectId: bot.projectId,
+              title: GENERIC_CHAT_THREAD_TITLE,
+              modelSelection: bot.modelSelection,
+              runtimeMode: botPermissionToRuntimeMode(bot.permission),
+              interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
+              envMode: "local",
+              branch: null,
+              worktreePath: null,
+              createdAt: new Date().toISOString(),
+            },
+            "Failed to make the bot's chat",
+          ).pipe(
+            Effect.as(true),
+            Effect.catch((cause) =>
+              Effect.logWarning("bot template chat failed", { botId: bot.id, cause }).pipe(
+                Effect.as(false),
+              ),
+            ),
+          );
+          if (!chatMade) return failedAll();
+          const timezone = localTimezone();
+          const routines: Array<{ id: string; ok: boolean }> = [];
+          for (const { routine, name } of chosen) {
+            const ok = yield* automations
+              .create(
+                buildBotRoutineInput(
+                  bot,
+                  threadId,
+                  routine.instruction,
+                  routine.when,
+                  timezone,
+                  { fullAccessConfirmed: input.confirmFullAccess },
+                  name,
+                ),
+              )
+              .pipe(
+                Effect.as(true),
+                Effect.catch((cause) =>
+                  Effect.logWarning("bot template routine failed", {
+                    botId: bot.id,
+                    routineId: routine.id,
+                    cause,
+                  }).pipe(Effect.as(false)),
+                ),
+              );
+            routines.push({ id: routine.id, ok });
+          }
+          return { bot, routines };
+        });
+
       const unregisterRequester = registerBotApprovalRequester((threadId, request) =>
         Effect.runPromise(requestApproval(threadId, request)),
       );
@@ -967,6 +1087,8 @@ export const makeBotServiceLive = (
         handOff,
         getProfile,
         setProfile,
+        listPresets,
+        createFromPreset,
       } satisfies BotServiceShape;
     }),
   );

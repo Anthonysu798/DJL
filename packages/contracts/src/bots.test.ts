@@ -11,6 +11,7 @@ import {
   BotCatalog,
   BotCatalogEntry,
   BOT_VOICE_DEFAULT,
+  BotCreateFromPresetInput,
   BotCreateInput,
   BotImportPreviewResult,
   BotImportSource,
@@ -271,5 +272,31 @@ describe("business profile", () => {
     expect(() => decode({ business: "x".repeat(1_001) })).toThrow();
     expect(decode({ notes: "x".repeat(BUSINESS_PROFILE_NOTES_MAX) }).notes).toHaveLength(2_000);
     expect(() => decode({ notes: "x".repeat(BUSINESS_PROFILE_NOTES_MAX + 1) })).toThrow();
+  });
+});
+
+describe("bot from a template", () => {
+  const decode = Schema.decodeUnknownSync(BotCreateFromPresetInput);
+  const input = {
+    presetId: "seo",
+    language: "zh-Hant",
+    name: "SEO 教練",
+    modelSelection: { provider: "codex", model: "gpt-5.5" },
+    routines: [{ id: "weeklyAudit", name: "每週 SEO 檢查" }],
+    confirmFullAccess: true,
+  };
+
+  it("takes the person's words, the AI and the routines they kept", () => {
+    expect(decode(input)).toMatchObject(input);
+    // The words are optional; the computer has English for a name left out.
+    expect(decode({ ...input, name: undefined }).name).toBeUndefined();
+  });
+
+  it("refuses a multi-line routine name, more routines than a bot can have, or no AI", () => {
+    expect(() => decode({ ...input, routines: [{ id: "weeklyAudit", name: "a\nb" }] })).toThrow();
+    expect(() =>
+      decode({ ...input, routines: Array.from({ length: 21 }, () => ({ id: "weeklyAudit" })) }),
+    ).toThrow();
+    expect(() => decode({ ...input, modelSelection: undefined })).toThrow();
   });
 });

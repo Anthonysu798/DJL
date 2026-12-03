@@ -75,6 +75,7 @@ import {
 } from "./groups";
 import {
   BotApprovalResolveInput,
+  BotCreateFromPresetInput,
   BotCreateInput,
   BusinessProfile,
   BotPreviewImportInput,
@@ -467,6 +468,8 @@ export const WS_METHODS = {
   botsApprovalsResolve: "bots.approvals.resolve",
   botsProfileGet: "bots.profile.get",
   botsProfileSet: "bots.profile.set",
+  botsListPresets: "bots.listPresets",
+  botsCreateFromPreset: "bots.createFromPreset",
   groupsList: "groups.list",
   groupsCreate: "groups.create",
   groupsUpdate: "groups.update",
@@ -775,6 +778,8 @@ const WebSocketRequestBody = Schema.Union([
   tagRequestBody(WS_METHODS.botsApprovalsResolve, BotApprovalResolveInput),
   tagRequestBody(WS_METHODS.botsProfileGet, Schema.Struct({})),
   tagRequestBody(WS_METHODS.botsProfileSet, BusinessProfile),
+  tagRequestBody(WS_METHODS.botsListPresets, Schema.Struct({})),
+  tagRequestBody(WS_METHODS.botsCreateFromPreset, BotCreateFromPresetInput),
   tagRequestBody(WS_METHODS.groupsList, Schema.Struct({})),
   tagRequestBody(WS_METHODS.groupsCreate, GroupCreateInput),
   tagRequestBody(WS_METHODS.groupsUpdate, GroupUpdateInput),

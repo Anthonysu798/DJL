@@ -526,6 +526,7 @@
       "version": "0.0.0-alpha.1",
       "dependencies": {
         "@djl/contracts": "workspace:*",
+        "@djl/starter-skills": "workspace:*",
         "effect": "catalog:",
       },
       "devDependencies": {

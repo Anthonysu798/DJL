@@ -161,6 +161,9 @@ import {
   BotApprovalResolveInput,
   BotApprovalsListResult,
   BusinessProfile,
+  BotCreateFromPresetInput,
+  BotCreateFromPresetResult,
+  BotPresetsListResult,
   BotMemoryHistoryResult,
   BotOutputsResult,
   BotRef,
@@ -1730,6 +1733,16 @@ export const WsBotsProfileSetRpc = Rpc.make(WS_METHODS.botsProfileSet, {
   success: BusinessProfile,
   error: WsRpcError,
 });
+export const WsBotsListPresetsRpc = Rpc.make(WS_METHODS.botsListPresets, {
+  payload: Schema.Struct({}),
+  success: BotPresetsListResult,
+  error: WsRpcError,
+});
+export const WsBotsCreateFromPresetRpc = Rpc.make(WS_METHODS.botsCreateFromPreset, {
+  payload: BotCreateFromPresetInput,
+  success: BotCreateFromPresetResult,
+  error: WsRpcError,
+});
 export const WsGroupsListRpc = Rpc.make(WS_METHODS.groupsList, {
   payload: Schema.Struct({}),
   success: GroupListResult,
@@ -2336,6 +2349,8 @@ const WsBotsRpcGroup = RpcGroup.make(
   WsBotsApprovalsResolveRpc,
   WsBotsProfileGetRpc,
   WsBotsProfileSetRpc,
+  WsBotsListPresetsRpc,
+  WsBotsCreateFromPresetRpc,
 );
 // Multi agents calls have their own group for the same reason.
 const WsGroupsRpcGroup = RpcGroup.make(

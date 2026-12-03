@@ -2419,6 +2419,10 @@ export const makeWsRpcLayer = () =>
           rpcEffect(botService.getProfile(), "Failed to read the business profile"),
         [WS_METHODS.botsProfileSet]: (input) =>
           rpcEffect(botService.setProfile(input), "Failed to save the business profile"),
+        [WS_METHODS.botsListPresets]: () =>
+          rpcEffect(botService.listPresets(), "Failed to list bot templates"),
+        [WS_METHODS.botsCreateFromPreset]: (input) =>
+          rpcEffect(botService.createFromPreset(input), "Failed to create bot"),
         [WS_METHODS.groupsList]: () =>
           rpcEffect(
             Effect.all({

@@ -518,3 +518,68 @@ export const BUSINESS_PROFILE_FIELDS = [
   "tone",
   "notes",
 ] as const satisfies ReadonlyArray<keyof BusinessProfile>;
+
+/** When a routine runs: `time` is "HH:MM"; `day` is 0 (Sunday) to 6; `at` is ISO. */
+export const BotRoutineWhen = Schema.Union([
+  Schema.Struct({ kind: Schema.Literal("daily"), time: Schema.String }),
+  Schema.Struct({ kind: Schema.Literal("weekdays"), time: Schema.String }),
+  Schema.Struct({ kind: Schema.Literal("weekly"), day: Schema.Number, time: Schema.String }),
+  Schema.Struct({ kind: Schema.Literal("every"), hours: Schema.Number }),
+  Schema.Struct({ kind: Schema.Literal("once"), at: Schema.String }),
+]);
+export type BotRoutineWhen = typeof BotRoutineWhen.Type;
+
+// The bundled templates (`BOT_PRESETS` in @djl/shared/botPresets) for apps that can't read the
+// shared code, such as the phone's gateway. Names and routine names are each app's own words.
+export const BotPresetSummary = Schema.Struct({
+  id: TrimmedNonEmptyString,
+  emoji: BotEmoji,
+  mascot: BotMascotId,
+  color: BotColor,
+  /** Catalog plugin ids the bot works best with. */
+  plugins: Schema.Array(Schema.String),
+  routines: Schema.Array(Schema.Struct({ id: TrimmedNonEmptyString, when: BotRoutineWhen })),
+});
+export type BotPresetSummary = typeof BotPresetSummary.Type;
+
+export const BotPresetsListResult = Schema.Struct({ presets: Schema.Array(BotPresetSummary) });
+export type BotPresetsListResult = typeof BotPresetsListResult.Type;
+
+const BOT_PRESET_ID_MAX = 40;
+const BOT_LANGUAGE_MAX = 35;
+const BOT_ROUTINE_NAME_MAX = 60;
+
+/**
+ * A bot made from a template on this computer, in the person's words (the app sending it has the
+ * template's name, one-liner and questions in their language), with the template routines they
+ * kept. `confirmFullAccess`: they saw the full-access warning for those routines and went ahead.
+ */
+export const BotCreateFromPresetInput = Schema.Struct({
+  presetId: TrimmedNonEmptyString.check(Schema.isMaxLength(BOT_PRESET_ID_MAX)),
+  /** The person's language, e.g. "zh-Hant": the soul and routine instructions follow it. */
+  language: TrimmedNonEmptyString.check(Schema.isMaxLength(BOT_LANGUAGE_MAX)),
+  name: Schema.optional(BotName),
+  description: Schema.optional(BotDescription),
+  starters: Schema.optional(BotStarters),
+  modelSelection: NewTaskModelSelection,
+  routines: Schema.Array(
+    Schema.Struct({
+      id: TrimmedNonEmptyString.check(Schema.isMaxLength(BOT_PRESET_ID_MAX)),
+      name: Schema.optional(
+        TrimmedNonEmptyString.check(
+          Schema.isMaxLength(BOT_ROUTINE_NAME_MAX),
+          Schema.isPattern(SINGLE_LINE),
+        ),
+      ),
+    }),
+  ).check(Schema.isMaxLength(BOT_LIMITS.routines)),
+  confirmFullAccess: Schema.Boolean,
+});
+export type BotCreateFromPresetInput = typeof BotCreateFromPresetInput.Type;
+
+/** The new bot, and whether each chosen routine was set up (a failed one doesn't undo the bot). */
+export const BotCreateFromPresetResult = Schema.Struct({
+  bot: Bot,
+  routines: Schema.Array(Schema.Struct({ id: Schema.String, ok: Schema.Boolean })),
+});
+export type BotCreateFromPresetResult = typeof BotCreateFromPresetResult.Type;
