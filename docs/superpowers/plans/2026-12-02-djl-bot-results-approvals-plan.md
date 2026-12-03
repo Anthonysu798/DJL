@@ -94,4 +94,13 @@ to keep each piece real and testable; they are listed so the owner can overrule 
 - 2026-12-02: research done; Traditional Chinese templates and reply language (`9c99792cb`).
 - Phase E done (`d7b3305b0`): Zapier in the SEO, sales and money templates. Phase H done
   (`44eca19f2`): quality rules for every template; found and fixed a missing fallback. Taiwan
-  wording (`31deba1a5`). Phase I decided against (above). Phase A in progress.
+  wording (`31deba1a5`). Phase I decided against (above).
+- Phase A results cards (`619da4df0`, `91e4d208d`, `aa982ae2d`). Phase B approvals (`b1362706c`,
+  `688d5990a`, `107f3dc72`). Phase D business profile (`a1fdf1d13`, `4d4595faf`, `a3a2ec8b1`).
+  Phase C alerts (`5e5a6bb45`): webhook trigger type, Stripe how-to, attention pushes for drafts
+  and warning/alert results. Phase F handoffs (`f302e2def`, `b5842cad2`, `9f02fd25a`). Phase G
+  phone parity (`14d409078`, `e7f10544a`, `ca77cbb01`): templates in `@djl/shared`,
+  `bots.createFromPreset`, phone New bot sheet.
+- Security review of handoffs (`3ae188dea`): handed-off tasks run in their own "From <bot>" chat
+  that always asks before each step; the team list is fenced as data, capped, and leaves out
+  imported bots.
