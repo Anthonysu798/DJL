@@ -97,6 +97,23 @@ describe("bot templates", () => {
     expect(money.soul.en).toMatch(/alert/);
   });
 
+  it("SEO hands its briefs to a writer bot, and growth may hand a post to a social media bot", () => {
+    const routine = (presetId: string, routineId: string) =>
+      BOT_PRESETS.find((entry) => entry.id === presetId)!.routines.find(
+        (entry) => entry.id === routineId,
+      )!;
+    const briefs = routine("seo", "weeklyBriefs");
+    const plan = routine("growth", "weeklyPlan");
+    for (const language of ["en", "zh-Hans", "zh-Hant"] as const) {
+      expect(briefs.prompt[language], language).toContain("djl_hand_off");
+      expect(plan.prompt[language], language).toContain("djl_hand_off");
+    }
+    expect(briefs.prompt.en).toContain(
+      "If you have a writer bot on your team, hand each brief to it",
+    );
+    expect(plan.prompt.en).toContain("Social media bot");
+  });
+
   it("only the money and sales bots are limited to their own plugins", () => {
     for (const preset of BOT_PRESETS) {
       const draft = presetDraft({ preset, language: "en", translate, modelSelection });

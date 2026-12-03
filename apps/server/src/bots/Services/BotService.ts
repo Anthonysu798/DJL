@@ -29,6 +29,7 @@ import { Data, ServiceMap } from "effect";
 import type { Effect } from "effect";
 
 import type { BotApprovalRequest } from "../botApprovalRequester";
+import type { BotHandoffReceipt, BotHandoffRequest } from "../botHandoff";
 
 export class BotServiceError extends Data.TaggedError("BotServiceError")<{
   readonly reason: "not-found" | "io" | "dispatch" | "limit" | "unreachable" | "invalid";
@@ -60,6 +61,11 @@ export interface BotServiceShape {
    * Only the app's own calls reach this: no Work tool resolves an approval.
    */
   readonly resolveApproval: (input: BotApprovalResolveInput) => Op<BotApproval>;
+  /**
+   * A bot's chat passes a task to another bot (`djl_hand_off`): posted into that bot's latest
+   * home chat (a new one when it has none) as from this bot, and that bot's turn starts.
+   */
+  readonly handOff: (threadId: ThreadId, request: BotHandoffRequest) => Op<BotHandoffReceipt>;
   /** The owner's business profile, shared by every bot. */
   readonly getProfile: () => Op<BusinessProfile>;
   /**

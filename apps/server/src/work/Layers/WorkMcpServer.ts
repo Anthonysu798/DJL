@@ -7,6 +7,7 @@ import { ComputerService } from "../../computer/Services/ComputerService";
 import { isComputerActivityHistoryAuthorized } from "../computerTurnLifecycle";
 import { reportAutomationRunResult } from "../../automation/runResultReporter";
 import { requestBotApproval } from "../../bots/botApprovalRequester";
+import { handOffToBot } from "../../bots/botHandoff";
 import { COMPUTER_TOOLS, executeComputerTool, computerToolMcpResult } from "../computerTools";
 import { mediaEvidenceMcpResult, type MediaEvidence } from "../../marketing/mediaEvidence";
 import { MARKETING_TOOLS, type MarketingToolHandler } from "../../marketing/chatTools";
@@ -163,6 +164,28 @@ const TOOLS: ReadonlyArray<ToolDefinition> = [
     },
     annotations: {
       title: "Ask owner to approve",
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: false,
+    },
+    _meta: { "djl/tool-classification": "write-new" },
+  },
+  {
+    name: "djl_hand_off",
+    description:
+      "Hand a task to another of your owner's bots (listed under \"Your team\" in your instructions) when it is clearly that bot's job. bot: its name or id. task: what it should do, with everything it needs (it can't see this chat). The task arrives in that bot's own chat, marked as from you, and it starts working; it still asks your owner before anything goes out. Don't hand a task back to the bot that gave it to you. Only works in a bot's chat.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        bot: { type: "string", maxLength: 200 },
+        task: { type: "string", maxLength: 4000 },
+      },
+      required: ["bot", "task"],
+      additionalProperties: false,
+    },
+    annotations: {
+      title: "Hand off to another bot",
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: false,
@@ -599,6 +622,8 @@ async function executeTool(
       return reportAutomationRunResult(scope.threadId, rawArguments);
     case "djl_request_approval":
       return requestBotApproval(scope.threadId, rawArguments);
+    case "djl_hand_off":
+      return handOffToBot(scope.threadId, rawArguments);
     case "djl_system_info": {
       const processors = cpus();
       const disk = await statfs(scope.authorizedRoot);

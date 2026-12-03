@@ -264,11 +264,11 @@ export const BOT_PRESETS: readonly BotPreset[] = [
         id: "weeklyBriefs",
         when: { kind: "weekly", day: 5, time: "10:00" },
         prompt: {
-          en: "Write two content briefs for my site (the address is in your instructions under \"Your owner's business\" or in MEMORY.md; if it's in neither, ask me and stop): for each, the target keyword and why it's winnable, the search intent, a title and meta description, an outline with H2s, questions to answer and pages to link to. Keep each brief to one page and save them in outputs.",
+          en: "Write two content briefs for my site (the address is in your instructions under \"Your owner's business\" or in MEMORY.md; if it's in neither, ask me and stop): for each, the target keyword and why it's winnable, the search intent, a title and meta description, an outline with H2s, questions to answer and pages to link to. Keep each brief to one page and save them in outputs. If you have a writer bot on your team, hand each brief to it with djl_hand_off.",
           "zh-Hans":
-            "为我的网站写两份内容简报（网址在你的说明里的“Your owner's business”部分或 MEMORY.md 里；都没有的话先问我，然后停下）：每份包括目标关键词以及为什么有机会排上去、搜索意图、标题和描述、带二级标题的大纲、要回答的问题和要链接的页面。每份简报不超过一页，保存在 outputs 里。",
+            "为我的网站写两份内容简报（网址在你的说明里的“Your owner's business”部分或 MEMORY.md 里；都没有的话先问我，然后停下）：每份包括目标关键词以及为什么有机会排上去、搜索意图、标题和描述、带二级标题的大纲、要回答的问题和要链接的页面。每份简报不超过一页，保存在 outputs 里。如果你的团队里有写手机器人，用 djl_hand_off 把每份简报交给它。",
           "zh-Hant":
-            "為我的網站寫兩份內容簡報（網址在你的說明裡的「Your owner's business」部分或 MEMORY.md 裡；都沒有的話先問我，然後停下）：每份包括目標關鍵詞以及為什麼有機會排上去、搜尋意圖、標題和描述、帶二級標題的大綱、要回答的問題和要連結的頁面。每份簡報不超過一頁，保存在 outputs 裡。",
+            "為我的網站寫兩份內容簡報（網址在你的說明裡的「Your owner's business」部分或 MEMORY.md 裡；都沒有的話先問我，然後停下）：每份包括目標關鍵詞以及為什麼有機會排上去、搜尋意圖、標題和描述、帶二級標題的大綱、要回答的問題和要連結的頁面。每份簡報不超過一頁，保存在 outputs 裡。如果你的團隊裡有寫手機器人，用 djl_hand_off 把每份簡報交給它。",
         },
       },
     ],
@@ -293,11 +293,11 @@ export const BOT_PRESETS: readonly BotPreset[] = [
         id: "weeklyPlan",
         when: { kind: "weekly", day: 1, time: "10:00" },
         prompt: {
-          en: "Plan this week's marketing: three social posts (with the best day and time for each platform), one email to my list, and one small experiment. Draft each post and the email, ready to approve. Don't publish or send anything; list what needs my yes.",
+          en: "Plan this week's marketing: three social posts (with the best day and time for each platform), one email to my list, and one small experiment. Draft each post and the email, ready to approve. Don't publish or send anything; list what needs my yes. If you have a Social media bot on your team, you may hand it one of the posts to draft with djl_hand_off.",
           "zh-Hans":
-            "规划本周的营销：三条社交媒体帖子（注明每个平台最合适的日期和时间）、一封发给订阅者的邮件，以及一个小实验。把每条帖子和邮件写好，等我确认。不要发布或发送任何内容；列出需要我同意的事项。",
+            "规划本周的营销：三条社交媒体帖子（注明每个平台最合适的日期和时间）、一封发给订阅者的邮件，以及一个小实验。把每条帖子和邮件写好，等我确认。不要发布或发送任何内容；列出需要我同意的事项。如果你的团队里有社交媒体机器人，可以用 djl_hand_off 把其中一条帖子交给它来写。",
           "zh-Hant":
-            "規劃本週的行銷：三條社群媒體貼文（註明每個平台最合適的日期和時間）、一封發給訂閱者的郵件，以及一個小實驗。把每條貼文和郵件寫好，等我確認。不要發布或發送任何內容；列出需要我同意的事項。",
+            "規劃本週的行銷：三條社群媒體貼文（註明每個平台最合適的日期和時間）、一封發給訂閱者的郵件，以及一個小實驗。把每條貼文和郵件寫好，等我確認。不要發布或發送任何內容；列出需要我同意的事項。如果你的團隊裡有社群媒體機器人，可以用 djl_hand_off 把其中一條貼文交給它來寫。",
         },
       },
       {

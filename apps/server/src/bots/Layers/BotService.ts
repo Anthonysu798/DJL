@@ -10,6 +10,9 @@ import {
   type BotAvatar,
   BOT_CATALOG_MAX_ENTRIES,
   BOT_CATALOG_URL,
+  BOT_HANDOFF_ACTIVITY_KIND,
+  BOT_HANDOFF_MAX_HOPS,
+  BOT_HANDOFFS_PER_HOUR,
   BOT_LIMITS,
   BOT_PACKAGE_MAX_BYTES,
   BOT_PERMISSION_DEFAULT,
@@ -20,14 +23,20 @@ import {
   BotCatalogEntry,
   BotId,
   type BotImportPreviewResult,
+  botHandoffMessageId,
+  botHandoffText,
   CommandId,
   DEFAULT_PROVIDER_INTERACTION_MODE,
+  EventId,
   MessageId,
   type OrchestrationCommand,
+  type OrchestrationThread,
+  parseBotHandoffMessageId,
   ProjectId,
   ServerId,
-  type ThreadId,
+  ThreadId,
 } from "@djl/contracts";
+import { GENERIC_CHAT_THREAD_TITLE } from "@djl/shared/chatThreads";
 import { Effect, Layer, Option, Schema, Semaphore } from "effect";
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -59,6 +68,7 @@ import {
 import { guardedFetch, isNonPublicAddress } from "../botNetwork";
 import { registerBotApprovalRequester } from "../botApprovalRequester";
 import { botAttentionCommand } from "../botAttention";
+import { registerBotHandoff } from "../botHandoff";
 import { BotService, BotServiceError, type BotServiceShape } from "../Services/BotService";
 
 type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
@@ -156,8 +166,39 @@ const fetchFailed = (detail: string): BotImportPreviewResult => ({
   detail,
 });
 
+const HOUR_MS = 60 * 60 * 1000;
+
+/** The bot's chat to post into: its latest chat in its home (no worktree, archive or subagent). */
+function latestHomeChat(
+  threads: ReadonlyArray<OrchestrationThread>,
+  projectId: ProjectId,
+): OrchestrationThread | null {
+  // As the desktop and the phone pick a bot's chat: by the latest message the person sent.
+  const activity = (thread: OrchestrationThread) =>
+    thread.messages.findLast((message) => message.role === "user")?.createdAt ?? thread.updatedAt;
+  let latest: OrchestrationThread | null = null;
+  for (const thread of threads) {
+    if (
+      thread.projectId !== projectId ||
+      thread.deletedAt !== null ||
+      thread.archivedAt ||
+      thread.worktreePath !== null ||
+      thread.parentThreadId
+    ) {
+      continue;
+    }
+    if (!latest || activity(thread) > activity(latest)) latest = thread;
+  }
+  return latest;
+}
+
 export const makeBotServiceLive = (
-  options: { readonly fetch?: FetchLike; readonly lookup?: LookupLike } = {},
+  options: {
+    readonly fetch?: FetchLike;
+    readonly lookup?: LookupLike;
+    /** The clock the hourly handoff limit reads; tests move it. */
+    readonly now?: () => number;
+  } = {},
 ) =>
   Layer.effect(
     BotService,
@@ -206,11 +247,21 @@ export const makeBotServiceLive = (
       const getProfile: BotServiceShape["getProfile"] = () =>
         repository.getProfile().pipe(Effect.mapError(io("Failed to read the business profile")));
 
-      // Every bot's instructions carry the owner's business profile.
-      const writeHome = (bot: Bot, soul: string, business?: BusinessProfile) =>
+      const listBots = () => repository.list().pipe(Effect.mapError(io("Failed to list bots")));
+
+      // Every bot's instructions carry the owner's business profile and the other bots.
+      const writeHome = (
+        bot: Bot,
+        soul: string,
+        business?: BusinessProfile,
+        bots?: ReadonlyArray<Bot>,
+      ) =>
         Effect.gen(function* () {
           const server = yield* serverFor(bot);
           const profile = business ?? (yield* getProfile());
+          const team = (bots ?? (yield* listBots()))
+            .filter((other) => other.id !== bot.id)
+            .map(({ name, description }) => ({ name, description }));
           yield* Effect.tryPromise({
             try: () =>
               writeBotHome(bot.homePath, {
@@ -220,10 +271,32 @@ export const makeBotServiceLive = (
                 skills: bot.skills,
                 server,
                 business: profile,
+                team,
               }),
             catch: io("Failed to write the bot's folder"),
           });
         });
+
+      // A bot made, renamed or deleted changes every other bot's team. The change itself is
+      // already saved, so a folder that can't be written is only logged.
+      const rewriteTeamHomes = (changed: BotId) =>
+        Effect.gen(function* () {
+          const bots = yield* listBots();
+          for (const bot of bots) {
+            if (bot.id === changed) continue;
+            yield* Effect.gen(function* () {
+              const { soul } = yield* Effect.tryPromise({
+                try: () => readBotHome(bot.homePath),
+                catch: io("Failed to read the bot's folder"),
+              });
+              yield* writeHome(bot, soul, undefined, bots);
+            }).pipe(
+              Effect.catch((cause) =>
+                Effect.logWarning("bot team update failed", { botId: bot.id, cause }),
+              ),
+            );
+          }
+        }).pipe(Effect.catch((cause) => Effect.logWarning("bot team update failed", { cause })));
 
       // Memory history is a server-owned repository outside the bot home (the bot cannot touch it).
       const historyRepo = (bot: Bot) => botMemoryRepoPath(config.stateDir, bot.id);
@@ -290,7 +363,7 @@ export const makeBotServiceLive = (
             createdAt: now,
             updatedAt: now,
           };
-          yield* writeHome(bot, input.soul);
+          yield* writeHome(bot, input.soul, undefined, existing);
           yield* gitInit(bot.homePath);
           yield* dispatch(
             {
@@ -308,6 +381,7 @@ export const makeBotServiceLive = (
             "Failed to create the bot's project",
           );
           yield* save(bot);
+          yield* rewriteTeamHomes(bot.id);
           return bot;
         }).pipe(writeLock.withPermits(1));
 
@@ -360,6 +434,9 @@ export const makeBotServiceLive = (
             }
           }
           yield* save(next);
+          if (nameChanged || next.description !== current.description) {
+            yield* rewriteTeamHomes(next.id);
+          }
           return next;
         }).pipe(writeLock.withPermits(1));
 
@@ -397,6 +474,7 @@ export const makeBotServiceLive = (
             "Failed to delete the bot's project",
           );
           yield* repository.remove(botId).pipe(Effect.mapError(io("Failed to delete the bot")));
+          yield* rewriteTeamHomes(botId);
           return { botId, homePath: bot.homePath };
         }).pipe(writeLock.withPermits(1));
 
@@ -695,6 +773,139 @@ export const makeBotServiceLive = (
           return { ...approval, status, finalBody, resolvedAt };
         }).pipe(approvalLock.withPermits(1));
 
+      // Handoffs. One at a time, so two quick handoffs to a bot without a chat share one new chat
+      // and the hourly count never races.
+      const handoffLock = yield* Semaphore.make(1);
+      const now = options.now ?? Date.now;
+      const recentHandoffs = new Map<BotId, number[]>();
+
+      const invalid = (message: string) => new BotServiceError({ reason: "invalid", message });
+
+      const handOff: BotServiceShape["handOff"] = (threadId, request) =>
+        Effect.gen(function* () {
+          const readModel = yield* engine.getReadModel();
+          const thread =
+            readModel.threads.find((entry) => entry.id === threadId && entry.deletedAt === null) ??
+            null;
+          const bots = yield* listBots();
+          const sender = thread ? bots.find((bot) => bot.projectId === thread.projectId) : null;
+          if (!thread || !sender) {
+            return yield* invalid(
+              "Handing off is only for a bot's chat. Do the task here, or ask the person.",
+            );
+          }
+
+          // By id, else by name ignoring case.
+          const wanted = request.bot.trim();
+          const named = bots.filter((bot) => bot.name.toLowerCase() === wanted.toLowerCase());
+          const byId = bots.find((bot) => bot.id === wanted);
+          const others = bots.filter((bot) => bot.id !== sender.id);
+          const names = others.map((bot) => bot.name).join(", ") || "none";
+          if (!byId && named.length > 1) {
+            return yield* invalid(
+              `More than one bot is called "${wanted}": ${named
+                .map((bot) => `${bot.name} (id ${bot.id})`)
+                .join(", ")}. Hand it over by id instead.`,
+            );
+          }
+          const target = byId ?? named[0];
+          if (!target) {
+            return yield* invalid(`No bot is called "${wanted}". Your other bots: ${names}.`);
+          }
+          if (target.id === sender.id) {
+            return yield* invalid(
+              `That's you. Hand it to one of your other bots (${names}), or do it yourself.`,
+            );
+          }
+
+          // The hop: one more than the handoff that started this chat's latest turn, else 1.
+          const lastAsk = thread.messages.findLast((message) => message.role === "user");
+          const previous =
+            lastAsk?.dispatchOrigin === "agent" ? parseBotHandoffMessageId(lastAsk.id) : null;
+          const hop = (previous?.hop ?? 0) + 1;
+          if (hop > BOT_HANDOFF_MAX_HOPS) {
+            return yield* invalid(
+              `This task has already passed between your bots ${BOT_HANDOFF_MAX_HOPS} times. Finish it here, or tell your owner what's left.`,
+            );
+          }
+          const sentAt = now();
+          const recent = (recentHandoffs.get(sender.id) ?? []).filter(
+            (time) => sentAt - time < HOUR_MS,
+          );
+          if (recent.length >= BOT_HANDOFFS_PER_HOUR) {
+            return yield* invalid(
+              `You handed off ${BOT_HANDOFFS_PER_HOUR} tasks in the last hour, the most allowed. Do this one here, or try again later.`,
+            );
+          }
+          recentHandoffs.set(sender.id, [...recent, sentAt]);
+
+          // The other bot's own access: a bot that asks before acting always asks.
+          const askMode = target.permission === "ask" ? ("approval-required" as const) : null;
+          const createdAt = new Date().toISOString();
+          const nonce = newId();
+          const chat = latestHomeChat(readModel.threads, target.projectId);
+          const targetThreadId = chat?.id ?? ThreadId.makeUnsafe(`bot-chat-${nonce}`);
+          if (!chat) {
+            yield* dispatch(
+              {
+                type: "thread.create",
+                commandId: CommandId.makeUnsafe(`bot-handoff:${nonce}:chat`),
+                threadId: targetThreadId,
+                projectId: target.projectId,
+                title: GENERIC_CHAT_THREAD_TITLE,
+                modelSelection: target.modelSelection,
+                runtimeMode: askMode ?? "full-access",
+                interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
+                envMode: "local",
+                branch: null,
+                worktreePath: null,
+                createdAt,
+              },
+              "Failed to make the other bot a chat",
+            );
+          }
+          yield* dispatch(
+            {
+              type: "thread.turn.start",
+              commandId: CommandId.makeUnsafe(`bot-handoff:${nonce}`),
+              threadId: targetThreadId,
+              message: {
+                messageId: MessageId.makeUnsafe(botHandoffMessageId(sender.id, hop, nonce)),
+                role: "user",
+                text: botHandoffText(sender.name, request.task),
+                attachments: [],
+              },
+              dispatchMode: "queue",
+              // A bot's message, never the person's: it can't turn on computer use or move the
+              // chat to another AI.
+              dispatchOrigin: "agent",
+              runtimeMode: askMode ?? chat?.runtimeMode ?? "full-access",
+              interactionMode: chat?.interactionMode ?? DEFAULT_PROVIDER_INTERACTION_MODE,
+              createdAt,
+            },
+            "Failed to hand the task over",
+          );
+          // "Handed to <bot>" in the sending chat. The task went either way, so this only logs.
+          yield* engine
+            .dispatch({
+              type: "thread.activity.append",
+              commandId: CommandId.makeUnsafe(`bot-handoff:${nonce}:mark`),
+              threadId,
+              activity: {
+                id: EventId.makeUnsafe(`bot-handoff-${nonce}`),
+                tone: "info",
+                kind: BOT_HANDOFF_ACTIVITY_KIND,
+                summary: `Handed to ${target.name}`,
+                payload: { botId: target.id, botName: target.name, threadId: targetThreadId },
+                turnId: null,
+                createdAt,
+              },
+              createdAt,
+            })
+            .pipe(Effect.catch((cause) => Effect.logWarning("bot handoff mark failed", { cause })));
+          return { botId: target.id, botName: target.name, threadId: targetThreadId };
+        }).pipe(handoffLock.withPermits(1));
+
       const setProfile: BotServiceShape["setProfile"] = (input) =>
         Effect.gen(function* () {
           const profile: BusinessProfile = Object.fromEntries(
@@ -709,15 +920,14 @@ export const makeBotServiceLive = (
           // Every bot gets it at its next turn. One folder that can't be written doesn't stop
           // the others; the save still reports it.
           let failed = 0;
-          for (const bot of yield* repository
-            .list()
-            .pipe(Effect.mapError(io("Failed to list bots")))) {
+          const bots = yield* listBots();
+          for (const bot of bots) {
             yield* Effect.gen(function* () {
               const { soul } = yield* Effect.tryPromise({
                 try: () => readBotHome(bot.homePath),
                 catch: io("Failed to read the bot's folder"),
               });
-              yield* writeHome(bot, soul, profile);
+              yield* writeHome(bot, soul, profile, bots);
             }).pipe(Effect.catch(() => Effect.sync(() => void failed++)));
           }
           if (failed > 0) {
@@ -733,6 +943,10 @@ export const makeBotServiceLive = (
         Effect.runPromise(requestApproval(threadId, request)),
       );
       yield* Effect.addFinalizer(() => Effect.sync(unregisterRequester));
+      const unregisterHandoff = registerBotHandoff((threadId, request) =>
+        Effect.runPromise(handOff(threadId, request)),
+      );
+      yield* Effect.addFinalizer(() => Effect.sync(unregisterHandoff));
 
       return {
         list,
@@ -750,6 +964,7 @@ export const makeBotServiceLive = (
         requestApproval,
         listApprovals,
         resolveApproval,
+        handOff,
         getProfile,
         setProfile,
       } satisfies BotServiceShape;

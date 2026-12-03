@@ -385,6 +385,50 @@ export const BOT_APPROVAL_RECIPIENT_MAX = 200;
  */
 export const BOT_ATTENTION_ACTIVITY_KIND = "bot.attention";
 
+// Handoffs: a bot passes a task to another of its owner's bots with the Work tool `djl_hand_off`.
+// The task arrives in that bot's latest chat as a server message (dispatch origin "agent", which
+// no client can set), and its message id names the sending bot and how many bots the task has
+// passed through, so a chain between bots stops by itself.
+export const BOT_HANDOFF_TASK_MAX = 4_000;
+/** A task passes from bot to bot at most this many times; then a person has to step in. */
+export const BOT_HANDOFF_MAX_HOPS = 3;
+/** One bot hands off at most this many tasks in an hour. */
+export const BOT_HANDOFFS_PER_HOUR = 10;
+/**
+ * The activity the server adds to the sending chat: `{ botId, botName, threadId }` of the bot
+ * and chat that got the task. The desktop shows it as "Handed to <bot>" with a link.
+ */
+export const BOT_HANDOFF_ACTIVITY_KIND = "bot.handoff";
+
+const BOT_HANDOFF_MESSAGE_ID = /^bot-handoff-h(\d+)-([A-Za-z0-9_]+)-[A-Za-z0-9_]+$/;
+
+/** The id of a handed-off message: the sending bot, the hop (1 for the first handoff), a nonce. */
+export function botHandoffMessageId(fromBotId: string, hop: number, nonce: string): string {
+  return `bot-handoff-h${hop}-${fromBotId}-${nonce}`;
+}
+
+export function parseBotHandoffMessageId(
+  messageId: string,
+): { readonly fromBotId: string; readonly hop: number } | null {
+  const match = BOT_HANDOFF_MESSAGE_ID.exec(messageId);
+  return match ? { fromBotId: match[2]!, hop: Number(match[1]) } : null;
+}
+
+const BOT_HANDOFF_HEADER = /^From (.+) \(another of your bots\):\n\n/;
+
+/** What the receiving bot reads: who it is from, then the task. */
+export function botHandoffText(fromBotName: string, task: string): string {
+  return `From ${fromBotName} (another of your bots):\n\n${task}`;
+}
+
+/** The sender's name and the task from a handed-off message's text; null for any other text. */
+export function splitBotHandoffText(
+  text: string,
+): { readonly fromBotName: string; readonly task: string } | null {
+  const match = BOT_HANDOFF_HEADER.exec(text);
+  return match ? { fromBotName: match[1]!, task: text.slice(match[0].length) } : null;
+}
+
 export const BotApprovalId = TrimmedNonEmptyString.pipe(Schema.brand("BotApprovalId"));
 export type BotApprovalId = typeof BotApprovalId.Type;
 

@@ -20,6 +20,10 @@ import {
   BUSINESS_PROFILE_NOTES_MAX,
   BUSINESS_PROFILE_SITE_MAX,
   BusinessProfile,
+  botHandoffMessageId,
+  botHandoffText,
+  parseBotHandoffMessageId,
+  splitBotHandoffText,
 } from "./bots";
 import { ProjectKind } from "./project";
 
@@ -228,6 +232,25 @@ describe("bot approvals", () => {
     expect(decodeResolve({ id: "a1", action: "skip" }).action).toBe("skip");
     expect(() => decodeResolve({ id: "a1", action: "send" })).toThrow();
     expect(() => decodeResolve({ id: "a1", action: "approve", body: "  " })).toThrow();
+  });
+});
+
+describe("bot handoffs", () => {
+  it("a handoff message id carries the sending bot and the hop", () => {
+    const id = botHandoffMessageId("b0b", 2, "n0nce");
+    expect(parseBotHandoffMessageId(id)).toEqual({ fromBotId: "b0b", hop: 2 });
+    expect(parseBotHandoffMessageId("bot-approval-1")).toBeNull();
+    expect(parseBotHandoffMessageId("bot-handoff-hx-b0b-n0nce")).toBeNull();
+  });
+
+  it("the text names the sender, and splits back into sender and task", () => {
+    const text = botHandoffText("SEO Bot", "Write a post.\n\nKeyword: mugs");
+    expect(text).toBe("From SEO Bot (another of your bots):\n\nWrite a post.\n\nKeyword: mugs");
+    expect(splitBotHandoffText(text)).toEqual({
+      fromBotName: "SEO Bot",
+      task: "Write a post.\n\nKeyword: mugs",
+    });
+    expect(splitBotHandoffText("Write a post.")).toBeNull();
   });
 });
 

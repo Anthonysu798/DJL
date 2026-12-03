@@ -1,6 +1,7 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
   BOT_ATTENTION_ACTIVITY_KIND,
+  BOT_HANDOFF_ACTIVITY_KIND,
   BOT_CATALOG_URL,
   BotApprovalId,
   type BotCreateInput,
@@ -40,6 +41,7 @@ import { ServerRepository } from "../../persistence/Services/ServerRepository.ts
 import { ServerSettingsService } from "../../serverSettings";
 import { BotService } from "../Services/BotService";
 import { requestBotApproval } from "../botApprovalRequester";
+import { handOffToBot } from "../botHandoff";
 import { makeBotServiceLive } from "./BotService";
 
 const dispatched: OrchestrationCommand[] = [];
@@ -49,6 +51,7 @@ let readModelThreads: Array<{
   deletedAt: string | null;
   runtimeMode?: string;
   interactionMode?: string;
+  [field: string]: unknown;
 }> = [];
 let baseDir: string;
 const fetchCalls: Array<{ url: string; init: RequestInit }> = [];
@@ -135,8 +138,9 @@ const fakeFetch = async (url: string, init: RequestInit) => {
 let lookupAddresses: string[] = ["93.184.216.34"];
 const fakeLookup = async (_host: string) => lookupAddresses;
 
+let clock = Date.parse("2026-12-02T12:00:00.000Z");
 const makeLayer = () =>
-  makeBotServiceLive({ fetch: fakeFetch, lookup: fakeLookup }).pipe(
+  makeBotServiceLive({ fetch: fakeFetch, lookup: fakeLookup, now: () => clock }).pipe(
     Layer.provideMerge(BotRepositoryLive),
     Layer.provideMerge(GroupRepositoryLive),
     Layer.provideMerge(ServerRepositoryLive),
@@ -1345,6 +1349,325 @@ describe("BotService", () => {
         }),
       );
       expect(failure.reason).toBe("not-found");
+    });
+  });
+  describe("your team", () => {
+    const agents = (bot: { homePath: string }) =>
+      fs.readFileSync(join(bot.homePath, "AGENTS.md"), "utf8");
+
+    it("every bot's instructions list the other bots, and follow creates, renames and deletes", async () => {
+      const { alone, withWriter, renamed, afterDelete, writerHome } = await run(
+        Effect.gen(function* () {
+          const service = yield* BotService;
+          const scout = yield* service.create(valid);
+          const alone = agents(scout);
+          const writer = yield* service.create({
+            ...valid,
+            name: "Writer",
+            description: "Writes blog posts.",
+          });
+          const withWriter = agents(scout);
+          const writerHome = agents(writer);
+          yield* service.update({ botId: writer.id, name: "Blog writer" });
+          const renamed = agents(scout);
+          yield* service.delete({ botId: writer.id });
+          return { alone, withWriter, renamed, afterDelete: agents(scout), writerHome };
+        }),
+      );
+      expect(alone).not.toContain("## Your team");
+      expect(withWriter).toContain("## Your team");
+      expect(withWriter).toContain("- Writer: Writes blog posts.");
+      expect(withWriter).toContain("djl_hand_off");
+      // A bot never lists itself.
+      expect(writerHome).toContain("- Scout: Finds and checks facts, with sources.");
+      expect(writerHome).not.toContain("- Writer:");
+      expect(renamed).toContain("- Blog writer: Writes blog posts.");
+      expect(renamed).not.toContain("- Writer:");
+      expect(afterDelete).not.toContain("## Your team");
+    });
+  });
+
+  describe("handoffs", () => {
+    const at = (minutes: number) => new Date(Date.UTC(2026, 11, 2, 10, minutes)).toISOString();
+    const chat = (
+      id: string,
+      projectId: ProjectId,
+      fields: Record<string, unknown> = {},
+    ): (typeof readModelThreads)[number] => ({
+      id: ThreadId.makeUnsafe(id),
+      projectId,
+      deletedAt: null,
+      archivedAt: null,
+      worktreePath: null,
+      parentThreadId: null,
+      runtimeMode: "full-access",
+      interactionMode: "default",
+      messages: [],
+      createdAt: at(0),
+      updatedAt: at(0),
+      ...fields,
+    });
+    const userMessage = (id: string, createdAt: string, dispatchOrigin?: string) => ({
+      id,
+      role: "user",
+      text: "Hi",
+      turnId: null,
+      streaming: false,
+      createdAt,
+      updatedAt: createdAt,
+      ...(dispatchOrigin ? { dispatchOrigin } : {}),
+    });
+    const turnStarts = () => dispatched.filter((command) => command.type === "thread.turn.start");
+    const writerInput = { ...valid, name: "Writer", description: "Writes blog posts." };
+
+    afterEach(() => {
+      clock = Date.parse("2026-12-02T12:00:00.000Z");
+    });
+
+    it("posts the task into the other bot's latest home chat as from this bot, and starts its turn", async () => {
+      const { seo, writer, receipt } = await run(
+        Effect.gen(function* () {
+          const service = yield* BotService;
+          const seo = yield* service.create({ ...valid, name: "SEO" });
+          const writer = yield* service.create(writerInput);
+          readModelThreads = [
+            chat("seo-chat", seo.projectId),
+            chat("writer-old", writer.projectId, { messages: [userMessage("m1", at(1))] }),
+            chat("writer-latest", writer.projectId, {
+              runtimeMode: "full-access",
+              messages: [userMessage("m2", at(5))],
+            }),
+            // Newer, but not a home chat: a worktree chat, an archived one and a deleted one.
+            chat("writer-worktree", writer.projectId, {
+              worktreePath: "/tmp/wt",
+              messages: [userMessage("m3", at(9))],
+            }),
+            chat("writer-archived", writer.projectId, {
+              archivedAt: at(9),
+              messages: [userMessage("m4", at(9))],
+            }),
+            chat("writer-deleted", writer.projectId, {
+              deletedAt: at(9),
+              messages: [userMessage("m5", at(9))],
+            }),
+          ];
+          const receipt = yield* service.handOff(ThreadId.makeUnsafe("seo-chat"), {
+            bot: "  writer ",
+            task: "Write a post about mugs.",
+          });
+          return { seo, writer, receipt };
+        }),
+      );
+      expect(receipt).toEqual({ botId: writer.id, botName: "Writer", threadId: "writer-latest" });
+      expect(turnStarts()).toHaveLength(1);
+      const start = turnStarts()[0]!;
+      expect(start).toMatchObject({
+        threadId: "writer-latest",
+        dispatchOrigin: "agent",
+        runtimeMode: "full-access",
+        interactionMode: "default",
+        message: {
+          role: "user",
+          text: "From SEO (another of your bots):\n\nWrite a post about mugs.",
+          attachments: [],
+        },
+      });
+      expect(start.type === "thread.turn.start" && start.message.messageId).toMatch(
+        new RegExp(`^bot-handoff-h1-${seo.id}-`),
+      );
+      // The sending chat gets a "Handed to" mark with the bot and chat that got it.
+      const marks = dispatched.filter(
+        (command) =>
+          command.type === "thread.activity.append" &&
+          command.activity.kind === BOT_HANDOFF_ACTIVITY_KIND,
+      );
+      expect(marks).toHaveLength(1);
+      expect(marks[0]).toMatchObject({
+        threadId: "seo-chat",
+        activity: {
+          turnId: null,
+          payload: { botId: writer.id, botName: "Writer", threadId: "writer-latest" },
+        },
+      });
+    });
+
+    it("finds the bot by id, and a bot that asks before acting still asks", async () => {
+      const { writer, receipt } = await run(
+        Effect.gen(function* () {
+          const service = yield* BotService;
+          const seo = yield* service.create({ ...valid, name: "SEO" });
+          const writer = yield* service.create({ ...writerInput, permission: "ask" });
+          readModelThreads = [
+            chat("seo-chat", seo.projectId),
+            chat("writer-chat", writer.projectId, { runtimeMode: "full-access" }),
+          ];
+          const receipt = yield* service.handOff(ThreadId.makeUnsafe("seo-chat"), {
+            bot: writer.id,
+            task: "Write it.",
+          });
+          return { writer, receipt };
+        }),
+      );
+      expect(receipt.botId).toBe(writer.id);
+      expect(turnStarts()[0]).toMatchObject({
+        threadId: "writer-chat",
+        runtimeMode: "approval-required",
+      });
+    });
+
+    it("makes the other bot a chat on its own AI and access when it has none", async () => {
+      const { writer, receipt } = await run(
+        Effect.gen(function* () {
+          const service = yield* BotService;
+          const seo = yield* service.create({ ...valid, name: "SEO" });
+          const writer = yield* service.create({
+            ...writerInput,
+            modelSelection: claudeHigh,
+            permission: "ask",
+          });
+          readModelThreads = [chat("seo-chat", seo.projectId)];
+          const receipt = yield* service.handOff(ThreadId.makeUnsafe("seo-chat"), {
+            bot: "Writer",
+            task: "Write it.",
+          });
+          return { writer, receipt };
+        }),
+      );
+      const creates = dispatched.filter((command) => command.type === "thread.create");
+      expect(creates).toHaveLength(1);
+      expect(creates[0]).toMatchObject({
+        threadId: receipt.threadId,
+        projectId: writer.projectId,
+        modelSelection: claudeHigh,
+        runtimeMode: "approval-required",
+        envMode: "local",
+        worktreePath: null,
+      });
+      expect(turnStarts()[0]).toMatchObject({
+        threadId: receipt.threadId,
+        runtimeMode: "approval-required",
+      });
+    });
+
+    it("refuses a chat that isn't a bot's, the bot itself, and an unknown or ambiguous name", async () => {
+      const errors = await run(
+        Effect.gen(function* () {
+          const service = yield* BotService;
+          const seo = yield* service.create({ ...valid, name: "SEO" });
+          yield* service.create(writerInput);
+          yield* service.create({ ...valid, name: "Social" });
+          yield* service.create({ ...valid, name: "social" });
+          readModelThreads = [
+            chat("seo-chat", seo.projectId),
+            chat("plain", ProjectId.makeUnsafe("project-plain")),
+          ];
+          const fail = (threadId: string, bot: string) =>
+            Effect.flip(
+              service.handOff(ThreadId.makeUnsafe(threadId), { bot, task: "Do it." }),
+            ).pipe(Effect.map((error) => error.message));
+          return {
+            plain: yield* fail("plain", "Writer"),
+            self: yield* fail("seo-chat", "seo"),
+            unknown: yield* fail("seo-chat", "Accountant"),
+            ambiguous: yield* fail("seo-chat", "SOCIAL"),
+          };
+        }),
+      );
+      expect(errors.plain).toMatch(/only for a bot's chat/);
+      expect(errors.self).toMatch(/That's you/);
+      expect(errors.unknown).toMatch(/^No bot is called "Accountant"\. Your other bots: /);
+      for (const name of ["Writer", "Social", "social"]) expect(errors.unknown).toContain(name);
+      expect(errors.unknown).not.toContain("SEO");
+      expect(errors.ambiguous).toMatch(/More than one bot is called "SOCIAL"/);
+      expect(errors.ambiguous).toMatch(/Social \(id [0-9a-f]+\), social \(id [0-9a-f]+\)/);
+      expect(turnStarts()).toHaveLength(0);
+    });
+
+    it("a task passes between bots at most three times, so two bots can't ping-pong", async () => {
+      const outcome = await run(
+        Effect.gen(function* () {
+          const service = yield* BotService;
+          const seo = yield* service.create({ ...valid, name: "SEO" });
+          const writer = yield* service.create(writerInput);
+          const fromWriter = (hop: number) =>
+            userMessage(`bot-handoff-h${hop}-${writer.id}-n${hop}`, at(3), "agent");
+          const handOff = () =>
+            service.handOff(ThreadId.makeUnsafe("seo-chat"), {
+              bot: "Writer",
+              task: "Back to you.",
+            });
+          readModelThreads = [
+            chat("seo-chat", seo.projectId, { messages: [fromWriter(2)] }),
+            chat("writer-chat", writer.projectId),
+          ];
+          yield* handOff();
+          readModelThreads = [
+            chat("seo-chat", seo.projectId, { messages: [fromWriter(3)] }),
+            chat("writer-chat", writer.projectId),
+          ];
+          const refused = yield* Effect.flip(handOff());
+          // A person's message starts a new chain.
+          readModelThreads = [
+            chat("seo-chat", seo.projectId, {
+              messages: [fromWriter(3), userMessage("person", at(4))],
+            }),
+            chat("writer-chat", writer.projectId),
+          ];
+          yield* handOff();
+          return { refused: refused.message, seoId: seo.id };
+        }),
+      );
+      const ids = turnStarts().map((command) =>
+        command.type === "thread.turn.start" ? command.message.messageId : "",
+      );
+      expect(ids[0]).toMatch(new RegExp(`^bot-handoff-h3-${outcome.seoId}-`));
+      expect(ids[1]).toMatch(new RegExp(`^bot-handoff-h1-${outcome.seoId}-`));
+      expect(outcome.refused).toMatch(/already passed between your bots 3 times/);
+    });
+
+    it("one bot hands off at most ten tasks an hour", async () => {
+      const outcome = await run(
+        Effect.gen(function* () {
+          const service = yield* BotService;
+          const seo = yield* service.create({ ...valid, name: "SEO" });
+          const writer = yield* service.create(writerInput);
+          readModelThreads = [
+            chat("seo-chat", seo.projectId),
+            chat("writer-chat", writer.projectId),
+          ];
+          const handOff = () =>
+            service.handOff(ThreadId.makeUnsafe("seo-chat"), { bot: "Writer", task: "Write it." });
+          for (let index = 0; index < 10; index++) yield* handOff();
+          const refused = yield* Effect.flip(handOff());
+          clock += 60 * 60 * 1000 + 1;
+          yield* handOff();
+          return refused.message;
+        }),
+      );
+      expect(outcome).toMatch(/10 tasks in the last hour/);
+      expect(turnStarts()).toHaveLength(11);
+    });
+
+    it("the Work tool reaches the running service", async () => {
+      const result = await run(
+        Effect.gen(function* () {
+          const service = yield* BotService;
+          const seo = yield* service.create({ ...valid, name: "SEO" });
+          const writer = yield* service.create(writerInput);
+          readModelThreads = [
+            chat("seo-chat", seo.projectId),
+            chat("writer-chat", writer.projectId),
+          ];
+          return yield* Effect.promise(() =>
+            handOffToBot(ThreadId.makeUnsafe("seo-chat"), { bot: "Writer", task: "Write it." }),
+          );
+        }),
+      );
+      expect(result).toMatchObject({
+        handedOff: true,
+        bot: { name: "Writer" },
+        threadId: "writer-chat",
+      });
     });
   });
 });
