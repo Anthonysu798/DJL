@@ -72,6 +72,21 @@ describe("bot templates", () => {
     expect(blank).toMatchObject({ name: "My bot", description: "", starters: [], presetId: null });
   });
 
+  it("Zapier stands in for Google Analytics, Gmail, Calendar, Shopify and WooCommerce", () => {
+    for (const [id, service] of [
+      ["seo", "Google Analytics"],
+      ["sales", "Gmail"],
+      ["money", "Shopify"],
+    ] as const) {
+      const preset = BOT_PRESETS.find((entry) => entry.id === id)!;
+      expect(preset.plugins, id).toContain("zapier");
+      for (const language of ["en", "zh-Hans", "zh-Hant"] as const) {
+        expect(preset.soul[language], `${id} ${language}`).toContain("Zapier");
+      }
+      expect(preset.soul.en, id).toContain(service);
+    }
+  });
+
   it("only the money and sales bots are limited to their own plugins", () => {
     for (const preset of BOT_PRESETS) {
       const draft = presetDraft({ preset, language: "en", translate, modelSelection });
