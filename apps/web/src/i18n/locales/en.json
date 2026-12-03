@@ -1943,6 +1943,11 @@
       "busy": "Finish the current turn before switching to another agent",
       "tooLong": "Shorten this message so the next agent has room for the earlier conversation",
       "currentTab": "{{provider}} (this chat)"
+    },
+    "botHandoff": {
+      "from": "From {{name}}",
+      "handedTo": "Handed to {{name}}",
+      "openChat": "Open chat"
     }
   },
   "common": {

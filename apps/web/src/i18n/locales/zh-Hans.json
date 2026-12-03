@@ -1943,6 +1943,11 @@
       "busy": "请先完成当前轮次，再切换智能体",
       "tooLong": "请缩短这条消息，为下一个智能体留出容纳之前对话的空间",
       "currentTab": "{{provider}}（当前对话）"
+    },
+    "botHandoff": {
+      "from": "来自 {{name}}",
+      "handedTo": "已交给 {{name}}",
+      "openChat": "打开聊天"
     }
   },
   "common": {

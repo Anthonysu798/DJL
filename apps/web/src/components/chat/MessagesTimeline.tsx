@@ -79,6 +79,8 @@ import {
 import { pinActionLabel } from "~/lib/pin";
 import { Button } from "../ui/button";
 import { AutomationCreatedCard } from "./AutomationCreatedCard";
+import { BotHandoffFrom, BotHandoffSentCard } from "./BotHandoffCards";
+import { readBotHandoffMessage } from "~/bots/botHandoff";
 import { SiteReadyCard } from "../sites/SiteReadyCard";
 import { buildExpandedImagePreview, ExpandedImagePreview } from "./ExpandedImagePreview";
 import { ProposedPlanCard } from "./ProposedPlanCard";
@@ -1092,10 +1094,15 @@ export const MessagesTimeline = memo(function MessagesTimeline({
               { type: "file" }
             > => attachment.type === "file",
           );
-          const displayedUserMessage = deriveDisplayedUserMessageState(row.message.text, {
-            hideImageOnlyBootstrapPrompt:
-              userImages.length > 0 || userFiles.length > 0 || assistantSelections.length > 0,
-          });
+          // A task another bot handed over reads "From <bot>" above the task, not as the person's.
+          const handoff = readBotHandoffMessage(row.message);
+          const displayedUserMessage = deriveDisplayedUserMessageState(
+            handoff?.task ?? row.message.text,
+            {
+              hideImageOnlyBootstrapPrompt:
+                userImages.length > 0 || userFiles.length > 0 || assistantSelections.length > 0,
+            },
+          );
           const renderedAssistantSelections =
             assistantSelections.length > 0
               ? assistantSelections
@@ -1132,6 +1139,7 @@ export const MessagesTimeline = memo(function MessagesTimeline({
           const isEditingThisMessage = editingUserMessageId === row.message.id;
           const isSubmittingThisEdit = submittingEditedUserMessageId === row.message.id;
           const showEditUserMessage =
+            !handoff &&
             Boolean(onEditUserMessage) &&
             row.message.id === latestEditableUserMessageId &&
             displayedUserMessage.copyText.trim().length > 0;
@@ -1227,13 +1235,22 @@ export const MessagesTimeline = memo(function MessagesTimeline({
                 ) : showUserText ? (
                   <div
                     className={cn(
-                      "w-max max-w-full min-w-0 self-end bg-[var(--app-user-message-background)]",
+                      "w-max max-w-full min-w-0 self-end",
+                      handoff
+                        ? "border border-[color:var(--color-border-light)] bg-[var(--color-background-elevated-primary)]"
+                        : "bg-[var(--app-user-message-background)]",
                       USER_MESSAGE_BUBBLE_RADIUS_CLASS_NAME,
-                      bubbleIsChipOnly
+                      bubbleIsChipOnly && !handoff
                         ? "py-0.5 px-3"
                         : USER_MESSAGE_BUBBLE_SHELL_CHROME_CLASS_NAME,
                     )}
                   >
+                    {handoff && (
+                      <BotHandoffFrom
+                        fromBotId={handoff.fromBotId}
+                        fromBotName={handoff.fromBotName}
+                      />
+                    )}
                     <UserMessageBody
                       text={userMessagePreview.text}
                       mentionReferences={row.message.mentions ?? []}
@@ -3182,6 +3199,22 @@ const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: {
           site={workEntry.siteReady}
           textFontSizePx={textFontSizePx}
           metaFontSizePx={chatMetaFontSizePx}
+        />
+      </div>
+    );
+  }
+
+  // A task handed to another bot renders as "Handed to <bot>" with a link to its chat.
+  const botHandoff = workEntry.botHandoff;
+  if (botHandoff) {
+    return (
+      <div className={cn(compact ? "py-0.5" : "py-1")}>
+        <BotHandoffSentCard
+          botId={botHandoff.botId}
+          botName={botHandoff.botName}
+          threadId={botHandoff.threadId}
+          textFontSizePx={textFontSizePx}
+          {...(onOpenThread ? { onOpenThread } : {})}
         />
       </div>
     );

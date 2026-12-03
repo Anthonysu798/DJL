@@ -1943,6 +1943,11 @@
       "busy": "현재 응답이 끝난 후 다른 에이전트로 전환해 주세요",
       "tooLong": "이전 대화를 담을 수 있도록 이 메시지를 줄여 주세요",
       "currentTab": "{{provider}} (현재 채팅)"
+    },
+    "botHandoff": {
+      "from": "{{name}}에게서",
+      "handedTo": "{{name}}에게 넘김",
+      "openChat": "채팅 열기"
     }
   },
   "common": {

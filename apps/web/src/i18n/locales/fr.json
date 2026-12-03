@@ -1943,6 +1943,11 @@
       "busy": "Terminez le tour en cours avant de changer d'agent",
       "tooLong": "Raccourcissez ce message pour laisser de la place à la conversation précédente",
       "currentTab": "{{provider}} (cette discussion)"
+    },
+    "botHandoff": {
+      "from": "De {{name}}",
+      "handedTo": "Confié à {{name}}",
+      "openChat": "Ouvrir la discussion"
     }
   },
   "common": {

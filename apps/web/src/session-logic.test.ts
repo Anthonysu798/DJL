@@ -1,5 +1,6 @@
 import {
   BOT_ATTENTION_ACTIVITY_KIND,
+  BOT_HANDOFF_ACTIVITY_KIND,
   EventId,
   MessageId,
   ThreadId,
@@ -1142,6 +1143,37 @@ describe("deriveWorkLogEntries", () => {
 
     const entries = deriveWorkLogEntries(activities, undefined);
     expect(entries.map((entry) => entry.id)).toEqual(["tool-complete"]);
+  });
+
+  it("keeps a handoff mark, with the bot and chat that got the task, even with turn-stamped work", () => {
+    const activities: OrchestrationThreadActivity[] = [
+      makeActivity({
+        id: "tool-complete",
+        createdAt: "2026-02-23T00:00:01.000Z",
+        summary: "Ran command",
+        tone: "tool",
+        kind: "tool.completed",
+        turnId: "turn-1",
+      }),
+      makeActivity({
+        id: "bot-handoff-1",
+        createdAt: "2026-02-23T00:00:02.000Z",
+        kind: BOT_HANDOFF_ACTIVITY_KIND,
+        summary: "Handed to Writer",
+        tone: "info",
+        payload: { botId: "bot-2", botName: "Writer", threadId: "thread-writer" },
+      }),
+    ];
+
+    const entries = deriveWorkLogEntries(activities, undefined, {
+      visibleTurnIds: new Set(["turn-1"]),
+    });
+    expect(entries.map((entry) => entry.id)).toEqual(["tool-complete", "bot-handoff-1"]);
+    expect(entries[1]?.botHandoff).toEqual({
+      botId: "bot-2",
+      botName: "Writer",
+      threadId: "thread-writer",
+    });
   });
 
   it("shows runtime warning messages and collapses repeated identical warning rows", () => {
