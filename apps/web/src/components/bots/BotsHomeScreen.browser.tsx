@@ -13,6 +13,7 @@ const state = vi.hoisted(() => ({
   bots: [] as unknown[],
   voice: true,
   catalog: { version: 1, bots: [] as unknown[] } as unknown,
+  automations: { definitions: [] as unknown[], runs: [] as unknown[] },
 }));
 const openBotChat = vi.hoisted(() => vi.fn(async (_bot: unknown) => "t-latest" as string | null));
 
@@ -63,7 +64,7 @@ vi.mock("~/nativeApi", async (importOriginal) => ({
 vi.mock("~/hooks/useOpenBotChat", () => ({ useOpenBotChat: () => openBotChat }));
 vi.mock("~/routes/-automations.shared", () => ({
   AutomationModelPicker: () => <span data-testid="model-picker" />,
-  useAutomations: () => ({ createMutation: { mutateAsync: vi.fn() } }),
+  useAutomations: () => ({ createMutation: { mutateAsync: vi.fn() }, data: state.automations }),
 }));
 vi.mock("~/bots/useDefaultBotModelSelection", () => ({
   useDefaultBotModelSelection: () => ({ provider: "codex", model: "gpt-5.5" }),
@@ -119,6 +120,7 @@ afterEach(async () => {
   await cleanup();
   state.bots = [];
   state.catalog = { version: 1, bots: [] };
+  state.automations = { definitions: [], runs: [] };
   api.bots.fetchCatalog.mockClear();
   api.bots.previewImport.mockClear();
   state.voice = true;
@@ -147,6 +149,48 @@ describe("BotsHomeScreen", () => {
       .toBeVisible();
     expect(page.getByRole("button", { name: "Call", exact: true }).elements()).toHaveLength(2);
     expect(page.getByText("No chats yet", { exact: true }).elements()).toHaveLength(2);
+  });
+
+  it("This week shows each bot's runs, what needs attention and its latest headline", async () => {
+    state.bots = [makeBot("scout", "Scout"), makeBot("ada", "Ada")];
+    const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+    const run = (id: string, at: string, result: Record<string, unknown> | null) => ({
+      id,
+      automationId: "routine-1",
+      projectId: "p-scout",
+      status: "succeeded",
+      scheduledFor: at,
+      startedAt: at,
+      finishedAt: at,
+      result: result && { summary: "S.", unread: true, archivedAt: null, ...result },
+    });
+    state.automations = {
+      definitions: [],
+      runs: [
+        run("r1", ago(10), { outcome: "findings", headline: "Too old" }),
+        run("r2", ago(3), {
+          outcome: "needs-attention",
+          severity: "warning",
+          headline: "2 invoices overdue",
+        }),
+        run("r3", ago(1), { outcome: "findings", headline: "5 new leads" }),
+      ],
+    };
+    await renderScreen();
+    const week = page.getByRole("region", { name: "This week" });
+    await expect.element(week.getByText("Scout")).toBeVisible();
+    await expect.element(week.getByText("2 runs")).toBeVisible();
+    await expect.element(week.getByText("1 needs attention")).toBeVisible();
+    await expect.element(week.getByText("5 new leads")).toBeVisible();
+    // Ada ran nothing this week, so it has no line.
+    expect(week.getByText("Ada").elements()).toHaveLength(0);
+  });
+
+  it("This week is hidden when no routine ran", async () => {
+    state.bots = [makeBot("scout", "Scout")];
+    await renderScreen();
+    await expect.element(page.getByText("Scout", { exact: true })).toBeVisible();
+    expect(page.getByRole("region", { name: "This week" }).elements()).toHaveLength(0);
   });
 
   it("Mine lists pinned bots first and hidden bots last, like the roster", async () => {

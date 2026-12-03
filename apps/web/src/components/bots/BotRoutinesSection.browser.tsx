@@ -12,10 +12,14 @@ type Definition = AutomationCreateInput & {
   nextRunAt: string | null;
   createdAt: string;
 };
-const state = vi.hoisted(() => ({ definitions: [] as Definition[], hooks: new Set<string>() }));
+const state = vi.hoisted(() => ({
+  definitions: [] as Definition[],
+  runs: [] as unknown[],
+  hooks: new Set<string>(),
+}));
 const api = vi.hoisted(() => ({
   automation: {
-    list: vi.fn(async () => ({ definitions: state.definitions, runs: [] })),
+    list: vi.fn(async () => ({ definitions: state.definitions, runs: state.runs })),
     onEvent: vi.fn(() => () => {}),
     // Stores the definition like the server does; the list refetch after a create returns it.
     create: vi.fn(async (input: AutomationCreateInput) => {
@@ -110,6 +114,7 @@ const LINK_FULL_ACCESS =
 afterEach(async () => {
   await cleanup();
   state.definitions = [];
+  state.runs = [];
   state.hooks.clear();
   for (const group of [api.automation, api.orchestration]) {
     for (const fn of Object.values(group)) fn.mockClear();
@@ -231,6 +236,63 @@ describe("BotRoutinesSection", () => {
       expect(api.automation.webhookDisable).toHaveBeenCalledWith({ id: "old-1" }),
     );
     await expect.element(page.getByRole("button", { name: "Turn on link" })).toBeVisible();
+  });
+
+  it("each routine shows its latest result with the change since earlier runs", async () => {
+    const reported = (at: string, result: Record<string, unknown>) => ({
+      id: `run-${at}`,
+      automationId: "old-1",
+      projectId: scout.projectId,
+      status: "succeeded",
+      scheduledFor: at,
+      startedAt: at,
+      finishedAt: at,
+      result: {
+        outcome: "findings",
+        summary: "Summary.",
+        unread: true,
+        archivedAt: null,
+        ...result,
+      },
+    });
+    state.definitions = [existing(1), existing(2)];
+    state.runs = [
+      reported("2026-12-01T09:00:00.000Z", {
+        headline: "Older",
+        metrics: [{ label: "Refunds", value: 4 }],
+      }),
+      reported("2026-12-02T09:00:00.000Z", {
+        headline: "Yesterday",
+        metrics: [{ label: "Leads", value: 10 }],
+      }),
+      reported("2026-12-03T09:00:00.000Z", {
+        outcome: "needs-attention",
+        severity: "error",
+        headline: "12 leads, 2 refunds",
+        summary: "Two customers asked for refunds.",
+        metrics: [
+          { label: "Leads", value: 12 },
+          { label: "Refunds", value: 2 },
+          { label: "Revenue", value: 900, unit: "USD" },
+        ],
+      }),
+    ];
+    await renderSection();
+
+    const card = page.getByRole("region", { name: "Latest result of Routine 1" });
+    await expect.element(card.getByText("12 leads, 2 refunds")).toBeVisible();
+    await expect.element(card.getByText("Two customers asked for refunds.")).toBeVisible();
+    await expect.element(card.getByText("Alert")).toBeVisible();
+    expect(card.element().getAttribute("data-severity")).toBe("error");
+    // Leads against yesterday, Refunds against the run before that, Revenue is new.
+    await expect.element(card.getByText("Up 20% since the last run")).toBeInTheDocument();
+    await expect.element(card.getByText("Down 50% since the last run")).toBeInTheDocument();
+    expect(card.getByText(/since the last run/).elements()).toHaveLength(2);
+    await expect.element(card.getByText("900 USD")).toBeVisible();
+    // A routine that reported nothing shows no card.
+    expect(
+      page.getByRole("region", { name: "Latest result of Routine 2" }).elements(),
+    ).toHaveLength(0);
   });
 
   it("a full-access routine's link warning says so", async () => {

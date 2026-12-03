@@ -5849,7 +5849,15 @@
         "title": "Tu equipo",
         "mine": "Míos",
         "templates": "Plantillas",
-        "createFirst": "Crea tu primer bot"
+        "createFirst": "Crea tu primer bot",
+        "week": {
+          "title": "Esta semana",
+          "runs_one": "{{count}} ejecución",
+          "runs_other": "{{count}} ejecuciones",
+          "attention_one": "{{count}} requiere atención",
+          "attention_other": "{{count}} requieren atención",
+          "noHeadline": "Aún no hay resultados"
+        }
       },
       "header": {
         "changeAi": "Cambiar IA",
@@ -5964,6 +5972,16 @@
           "turnOff": "Desactivar",
           "done": "Listo",
           "failed": "No se pudo cambiar el enlace. Comprueba que DJL esté abierto e inténtalo de nuevo."
+        },
+        "result": {
+          "label": "Último resultado de {{name}}",
+          "attention": "Requiere revisión",
+          "alert": "Alerta",
+          "up": "Subió {{percent}} desde la última ejecución",
+          "down": "Bajó {{percent}} desde la última ejecución",
+          "same": "Sin cambios desde la última ejecución",
+          "upNoPercent": "Subió desde la última ejecución",
+          "downNoPercent": "Bajó desde la última ejecución"
         }
       },
       "groups": {

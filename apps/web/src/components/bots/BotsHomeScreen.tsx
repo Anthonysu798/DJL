@@ -1,6 +1,7 @@
 // FILE: BotsHomeScreen.tsx
 // Purpose: The Bots page, "Your team" (spec D7): a card per bot with its living avatar, label,
-//          live status, Chat and Call; a Templates tab with the bundled templates; a Gallery tab
+//          live status, Chat and Call, under a "This week" strip of what the routines did; a
+//          Templates tab with the bundled templates; a Gallery tab
 //          with the online catalog (D18); and the New bot and Import entry points. Built for
 //          people who are not technical.
 // Layer: UI component
@@ -12,6 +13,7 @@ import { useTranslation } from "react-i18next";
 
 import { isBotCallAvailable, useBotCallStore } from "~/bots/botCallStore";
 import { orderRoster } from "~/bots/botLogic";
+import { type BotWeek, botWeekSummaries } from "~/bots/botResults";
 import { botStatusDotColor, describeBotStatus } from "~/bots/botPresence";
 import { BOT_PRESETS, type BotPreset } from "~/bots/botPresets";
 import { latestBotThreadSummary } from "~/bots/useBotPresence";
@@ -20,6 +22,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { useOpenBotChat } from "~/hooks/useOpenBotChat";
 import { useProviderStatusesForLocalConfig } from "~/hooks/useProviderStatusesForLocalConfig";
 import { useBots } from "~/lib/botsReactQuery";
+import { useAutomations } from "~/routes/-automations.shared";
 import { PhoneIcon } from "~/lib/icons";
 import { cn } from "~/lib/utils";
 import { ensureNativeApi } from "~/nativeApi";
@@ -95,6 +98,48 @@ function BotCard(props: {
         ) : null}
       </div>
     </li>
+  );
+}
+
+/** Per bot that ran a routine in the last seven days: how often, what needs a look, the latest headline. */
+function ThisWeekStrip(props: { readonly weeks: readonly BotWeek[] }) {
+  const { t } = useTranslation("shell");
+  return (
+    <section aria-label={t("bots.home.week.title")} className="flex flex-col gap-2.5">
+      <h2 className="text-[13px] font-medium text-muted-foreground">{t("bots.home.week.title")}</h2>
+      <ul className="flex gap-3 overflow-x-auto pb-1">
+        {props.weeks.map((week) => (
+          <li
+            key={week.bot.id}
+            className={cn(CARD_CLASS_NAME, "flex w-[260px] shrink-0 items-start gap-3 p-3")}
+          >
+            <BotAvatarTile avatar={week.bot.avatar} size="md" />
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <span className="truncate text-[13px] leading-5 font-medium">{week.bot.name}</span>
+              <span className="text-[12px] leading-4 text-muted-foreground tabular-nums">
+                {t("bots.home.week.runs", { count: week.runs })}
+                {week.attention > 0 ? (
+                  <>
+                    {" · "}
+                    <span className="font-medium text-warning-foreground">
+                      {t("bots.home.week.attention", { count: week.attention })}
+                    </span>
+                  </>
+                ) : null}
+              </span>
+              <span
+                className={cn(
+                  "line-clamp-2 pt-0.5 text-[12px] leading-4",
+                  week.headline ? "text-foreground/80" : "text-muted-foreground/80",
+                )}
+              >
+                {week.headline ?? t("bots.home.week.noHeadline")}
+              </span>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -259,6 +304,11 @@ export function BotsHomeScreen() {
     const roster = orderRoster(bots, threads);
     return [...roster.pinned, ...roster.others, ...roster.hidden];
   }, [bots, threads]);
+  const automations = useAutomations().data;
+  const weeks = useMemo(
+    () => botWeekSummaries(ordered, automations.definitions, automations.runs, new Date()),
+    [ordered, automations],
+  );
   const [dialog, setDialog] = useState<{ preset: BotPreset | null; key: number } | null>(null);
   const [importing, setImporting] = useState(false);
   // A gallery entry's link; the import dialog remounts on it so it starts fresh.
@@ -321,18 +371,21 @@ export function BotsHomeScreen() {
                 </Button>
               </div>
             ) : (
-              <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {ordered.map((bot) => (
-                  <BotCard
-                    key={bot.id}
-                    bot={bot}
-                    thread={latestBotThreadSummary(threads, bot)}
-                    canCall={canCall}
-                    onChat={() => void openBotChat(bot)}
-                    onCall={() => void call(bot)}
-                  />
-                ))}
-              </ul>
+              <div className="flex flex-col gap-6">
+                {weeks.length > 0 ? <ThisWeekStrip weeks={weeks} /> : null}
+                <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {ordered.map((bot) => (
+                    <BotCard
+                      key={bot.id}
+                      bot={bot}
+                      thread={latestBotThreadSummary(threads, bot)}
+                      canCall={canCall}
+                      onChat={() => void openBotChat(bot)}
+                      onCall={() => void call(bot)}
+                    />
+                  ))}
+                </ul>
+              </div>
             )}
           </TabsContent>
 

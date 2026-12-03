@@ -5849,7 +5849,15 @@
         "title": "あなたのチーム",
         "mine": "自分のボット",
         "templates": "テンプレート",
-        "createFirst": "最初のボットを作る"
+        "createFirst": "最初のボットを作る",
+        "week": {
+          "title": "今週",
+          "runs_one": "{{count}} 回実行",
+          "runs_other": "{{count}} 回実行",
+          "attention_one": "{{count}} 件が要確認",
+          "attention_other": "{{count}} 件が要確認",
+          "noHeadline": "まだ結果の報告はありません"
+        }
       },
       "header": {
         "changeAi": "AI を変更",
@@ -5964,6 +5972,16 @@
           "turnOff": "オフにする",
           "done": "完了",
           "failed": "リンクを変更できませんでした。DJL が起動しているか確認して、もう一度お試しください。"
+        },
+        "result": {
+          "label": "{{name}} の最新の結果",
+          "attention": "要確認",
+          "alert": "警告",
+          "up": "前回から {{percent}} 増加",
+          "down": "前回から {{percent}} 減少",
+          "same": "前回から変化なし",
+          "upNoPercent": "前回から増加",
+          "downNoPercent": "前回から減少"
         }
       },
       "groups": {

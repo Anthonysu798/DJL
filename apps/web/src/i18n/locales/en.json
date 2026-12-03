@@ -5849,7 +5849,15 @@
         "title": "Your team",
         "mine": "Mine",
         "templates": "Templates",
-        "createFirst": "Create your first bot"
+        "createFirst": "Create your first bot",
+        "week": {
+          "title": "This week",
+          "runs_one": "{{count}} run",
+          "runs_other": "{{count}} runs",
+          "attention_one": "{{count}} needs attention",
+          "attention_other": "{{count}} need attention",
+          "noHeadline": "No results reported yet"
+        }
       },
       "header": {
         "changeAi": "Change AI",
@@ -5964,6 +5972,16 @@
           "turnOff": "Turn off",
           "done": "Done",
           "failed": "Couldn't change the link. Check that DJL is running and try again."
+        },
+        "result": {
+          "label": "Latest result of {{name}}",
+          "attention": "Needs a look",
+          "alert": "Alert",
+          "up": "Up {{percent}} since the last run",
+          "down": "Down {{percent}} since the last run",
+          "same": "No change since the last run",
+          "upNoPercent": "Up since the last run",
+          "downNoPercent": "Down since the last run"
         }
       },
       "groups": {

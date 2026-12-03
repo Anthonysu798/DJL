@@ -5849,7 +5849,15 @@
         "title": "你的團隊",
         "mine": "我的",
         "templates": "範本",
-        "createFirst": "建立你的第一個機器人"
+        "createFirst": "建立你的第一個機器人",
+        "week": {
+          "title": "本週",
+          "runs_one": "執行 {{count}} 次",
+          "runs_other": "執行 {{count}} 次",
+          "attention_one": "{{count}} 項需要注意",
+          "attention_other": "{{count}} 項需要注意",
+          "noHeadline": "還沒有回報結果"
+        }
       },
       "header": {
         "changeAi": "更換 AI",
@@ -5964,6 +5972,16 @@
           "turnOff": "關閉",
           "done": "完成",
           "failed": "無法變更連結。請確認 DJL 正在執行後重試。"
+        },
+        "result": {
+          "label": "{{name}} 的最新結果",
+          "attention": "需要查看",
+          "alert": "警報",
+          "up": "比上次增加 {{percent}}",
+          "down": "比上次減少 {{percent}}",
+          "same": "與上次相同",
+          "upNoPercent": "比上次增加",
+          "downNoPercent": "比上次減少"
         }
       },
       "groups": {

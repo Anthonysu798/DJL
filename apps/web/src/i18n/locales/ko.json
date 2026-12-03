@@ -5849,7 +5849,15 @@
         "title": "내 팀",
         "mine": "내 봇",
         "templates": "템플릿",
-        "createFirst": "첫 봇 만들기"
+        "createFirst": "첫 봇 만들기",
+        "week": {
+          "title": "이번 주",
+          "runs_one": "{{count}}회 실행",
+          "runs_other": "{{count}}회 실행",
+          "attention_one": "{{count}}건 확인 필요",
+          "attention_other": "{{count}}건 확인 필요",
+          "noHeadline": "아직 보고된 결과가 없습니다"
+        }
       },
       "header": {
         "changeAi": "AI 변경",
@@ -5964,6 +5972,16 @@
           "turnOff": "끄기",
           "done": "완료",
           "failed": "링크를 변경하지 못했습니다. DJL이 실행 중인지 확인하고 다시 시도하세요."
+        },
+        "result": {
+          "label": "{{name}}의 최근 결과",
+          "attention": "확인 필요",
+          "alert": "경고",
+          "up": "지난 실행보다 {{percent}} 증가",
+          "down": "지난 실행보다 {{percent}} 감소",
+          "same": "지난 실행과 같음",
+          "upNoPercent": "지난 실행보다 증가",
+          "downNoPercent": "지난 실행보다 감소"
         }
       },
       "groups": {

@@ -1,11 +1,11 @@
 // FILE: BotRoutinesSection.tsx
 // Purpose: The Routines list in a bot's details pane (spec D13): each routine with its
-//          schedule, next run, a pause switch, Run now, Run from a link (D14) and Delete; plus
-//          "New routine".
+//          schedule, next run, a pause switch, Run now, Run from a link (D14) and Delete, and
+//          its latest reported result; plus "New routine".
 // Layer: UI component
 // Depends on: useBotRoutines (automation.list / create / update / delete / runNow).
 
-import type { AutomationDefinition, Bot } from "@djl/contracts";
+import type { AutomationDefinition, AutomationRun, Bot } from "@djl/contracts";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -29,11 +29,13 @@ import { cn } from "~/lib/utils";
 
 import { NewRoutineDialog } from "./NewRoutineDialog";
 import { RoutineLinkDialog } from "./RoutineLinkDialog";
+import { RoutineResultCard } from "./RoutineResultCard";
 
 const HINT_CLASS_NAME = "text-[12px] leading-[17px] text-muted-foreground";
 
 function RoutineRow(props: {
   readonly routine: AutomationDefinition;
+  readonly runs: readonly AutomationRun[];
   readonly onToggle: (enabled: boolean) => void;
   readonly onRunNow: () => void;
   readonly onLink: () => void;
@@ -49,67 +51,70 @@ function RoutineRow(props: {
       ? t("bots.routines.nextRun", { when: formatDateTime(routine.nextRunAt, locale) })
       : t("bots.routines.notScheduled");
   return (
-    <li className="group flex items-center gap-2.5 rounded-[10px] px-2 py-2 transition-colors hover:bg-[var(--color-background-button-secondary-hover)] motion-reduce:transition-none">
-      {/* A running routine is the one spot of the bot's color; a paused one is a hollow ring. */}
-      <span
-        aria-hidden="true"
-        className={cn(
-          "size-[7px] shrink-0 rounded-full border transition-colors motion-reduce:transition-none",
-          routine.enabled
-            ? "border-[var(--bot-color)] bg-[var(--bot-color)]"
-            : "border-muted-foreground/50 bg-transparent",
-        )}
-      />
-      <div className="flex min-w-0 flex-1 flex-col">
+    <li className="group flex flex-col gap-1.5 rounded-[10px] px-2 py-2 transition-colors hover:bg-[var(--color-background-button-secondary-hover)] motion-reduce:transition-none">
+      <div className="flex items-center gap-2.5">
+        {/* A running routine is the one spot of the bot's color; a paused one is a hollow ring. */}
         <span
+          aria-hidden="true"
           className={cn(
-            "truncate text-[13px] leading-5",
-            routine.enabled ? "text-foreground" : "text-muted-foreground",
+            "size-[7px] shrink-0 rounded-full border transition-colors motion-reduce:transition-none",
+            routine.enabled
+              ? "border-[var(--bot-color)] bg-[var(--bot-color)]"
+              : "border-muted-foreground/50 bg-transparent",
           )}
-          title={routine.prompt}
-        >
-          {name}
-        </span>
-        <span className="truncate text-[11px] leading-4 text-muted-foreground tabular-nums">
-          {formatCadence(routine.schedule, locale)} · {status}
-        </span>
+        />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span
+            className={cn(
+              "truncate text-[13px] leading-5",
+              routine.enabled ? "text-foreground" : "text-muted-foreground",
+            )}
+            title={routine.prompt}
+          >
+            {name}
+          </span>
+          <span className="truncate text-[11px] leading-4 text-muted-foreground tabular-nums">
+            {formatCadence(routine.schedule, locale)} · {status}
+          </span>
+        </div>
+        {/* Run now and Delete stay quiet until the row is hovered or focused. */}
+        <div className="flex shrink-0 items-center opacity-60 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 motion-reduce:transition-none">
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            aria-label={t("bots.routines.runNowLabel", { name })}
+            title={t("bots.routines.runNow")}
+            onClick={props.onRunNow}
+          >
+            <PlayIcon />
+          </Button>
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            aria-label={t("bots.routines.link.openLabel", { name })}
+            title={t("bots.routines.link.title")}
+            onClick={props.onLink}
+          >
+            <LinkIcon />
+          </Button>
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            aria-label={t("bots.routines.deleteLabel", { name })}
+            title={t("bots.routines.delete")}
+            onClick={props.onDelete}
+          >
+            <Trash2 />
+          </Button>
+        </div>
+        <Switch
+          aria-label={t("bots.routines.toggleLabel", { name })}
+          checked={routine.enabled}
+          onCheckedChange={props.onToggle}
+          className="shrink-0 data-checked:bg-[var(--bot-color)]"
+        />
       </div>
-      {/* Run now and Delete stay quiet until the row is hovered or focused. */}
-      <div className="flex shrink-0 items-center opacity-60 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 motion-reduce:transition-none">
-        <Button
-          size="icon-xs"
-          variant="ghost"
-          aria-label={t("bots.routines.runNowLabel", { name })}
-          title={t("bots.routines.runNow")}
-          onClick={props.onRunNow}
-        >
-          <PlayIcon />
-        </Button>
-        <Button
-          size="icon-xs"
-          variant="ghost"
-          aria-label={t("bots.routines.link.openLabel", { name })}
-          title={t("bots.routines.link.title")}
-          onClick={props.onLink}
-        >
-          <LinkIcon />
-        </Button>
-        <Button
-          size="icon-xs"
-          variant="ghost"
-          aria-label={t("bots.routines.deleteLabel", { name })}
-          title={t("bots.routines.delete")}
-          onClick={props.onDelete}
-        >
-          <Trash2 />
-        </Button>
-      </div>
-      <Switch
-        aria-label={t("bots.routines.toggleLabel", { name })}
-        checked={routine.enabled}
-        onCheckedChange={props.onToggle}
-        className="shrink-0 data-checked:bg-[var(--bot-color)]"
-      />
+      <RoutineResultCard automationId={routine.id} name={name} runs={props.runs} />
     </li>
   );
 }
@@ -119,7 +124,7 @@ export function BotRoutinesSection(props: { readonly bot: Bot }) {
   const { t } = useTranslation("shell");
   const { t: tCommon } = useTranslation("common");
   const { bot } = props;
-  const { routines, isLoading, create, updateMutation, runNowMutation, deleteMutation } =
+  const { data, routines, isLoading, create, updateMutation, runNowMutation, deleteMutation } =
     useBotRoutines(bot);
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<AutomationDefinition | null>(null);
@@ -133,6 +138,7 @@ export function BotRoutinesSection(props: { readonly bot: Bot }) {
             <RoutineRow
               key={routine.id}
               routine={routine}
+              runs={data.runs}
               onToggle={(enabled) => updateMutation.mutate({ id: routine.id, enabled })}
               onRunNow={() => runNowMutation.mutate(routine)}
               onLink={() => setLinking(routine)}
