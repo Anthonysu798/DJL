@@ -229,6 +229,47 @@ it.effect("accepts automation run result completion evaluations", () =>
   }),
 );
 
+it.effect("accepts a reported headline and metrics on a run result", () =>
+  Effect.gen(function* () {
+    const parsed = yield* decode(AutomationRunResult, {
+      outcome: "findings",
+      summary: "Three new leads came in.",
+      severity: "info",
+      headline: "3 new leads, 1 overdue invoice",
+      metrics: [
+        { label: "New leads", value: 3 },
+        { label: "Revenue", value: 1250.5, unit: "USD" },
+      ],
+      unread: true,
+      archivedAt: null,
+    });
+
+    assert.strictEqual(parsed.headline, "3 new leads, 1 overdue invoice");
+    assert.strictEqual(parsed.metrics?.[1]?.unit, "USD");
+  }),
+);
+
+it.effect("rejects run results with too many metrics or a long headline", () =>
+  Effect.gen(function* () {
+    const base = { outcome: "findings", summary: null, unread: true, archivedAt: null };
+    const tooMany = yield* Effect.exit(
+      decode(AutomationRunResult, {
+        ...base,
+        metrics: Array.from({ length: 9 }, (_, index) => ({ label: `m${index}`, value: index })),
+      }),
+    );
+    const longHeadline = yield* Effect.exit(
+      decode(AutomationRunResult, { ...base, headline: "x".repeat(121) }),
+    );
+    const notANumber = yield* Effect.exit(
+      decode(AutomationRunResult, { ...base, metrics: [{ label: "Leads", value: Number.NaN }] }),
+    );
+    assert.strictEqual(tooMany._tag, "Failure");
+    assert.strictEqual(longHeadline._tag, "Failure");
+    assert.strictEqual(notANumber._tag, "Failure");
+  }),
+);
+
 it.effect("rejects invalid automation result outcomes", () =>
   Effect.gen(function* () {
     const result = yield* Effect.exit(

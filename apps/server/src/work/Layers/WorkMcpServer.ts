@@ -5,6 +5,7 @@ import { COMPUTER_QA_TOOLS } from "@djl/shared/computerQaScope";
 import { CuaComputerSession } from "../cuaComputerSession";
 import { ComputerService } from "../../computer/Services/ComputerService";
 import { isComputerActivityHistoryAuthorized } from "../computerTurnLifecycle";
+import { reportAutomationRunResult } from "../../automation/runResultReporter";
 import { COMPUTER_TOOLS, executeComputerTool, computerToolMcpResult } from "../computerTools";
 import { mediaEvidenceMcpResult, type MediaEvidence } from "../../marketing/mediaEvidence";
 import { MARKETING_TOOLS, type MarketingToolHandler } from "../../marketing/chatTools";
@@ -100,6 +101,43 @@ const TOOLS: ReadonlyArray<ToolDefinition> = [
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     annotations: {
       title: "Prepare website to publish",
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+    _meta: { "djl/tool-classification": "write-new" },
+  },
+  {
+    name: "djl_report_result",
+    description:
+      'Finish a routine run with its result card. Call it once, at the end of every routine run, before your final reply. headline: one line, numbers first ("3 new leads, 1 overdue invoice"). summary: a few plain sentences. metrics: up to 8 numbers worth tracking from run to run; use the same labels every run so the change shows. severity: info when all is well, warning when the person should look, alert when something is wrong. Only works while a routine run is in progress in this chat.',
+    inputSchema: {
+      type: "object",
+      properties: {
+        headline: { type: "string", maxLength: 120 },
+        summary: { type: "string", maxLength: 2000 },
+        metrics: {
+          type: "array",
+          maxItems: 8,
+          items: {
+            type: "object",
+            properties: {
+              label: { type: "string", maxLength: 40 },
+              value: { type: "number" },
+              unit: { type: "string", maxLength: 12 },
+            },
+            required: ["label", "value"],
+            additionalProperties: false,
+          },
+        },
+        severity: { type: "string", enum: ["info", "warning", "alert"] },
+      },
+      required: ["headline", "summary"],
+      additionalProperties: false,
+    },
+    annotations: {
+      title: "Report routine result",
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: true,
@@ -532,6 +570,8 @@ async function executeTool(
       if (!scope.prepareSite) throw new Error("Publishing sites is unavailable in this runtime.");
       return scope.prepareSite();
     }
+    case "djl_report_result":
+      return reportAutomationRunResult(scope.threadId, rawArguments);
     case "djl_system_info": {
       const processors = cpus();
       const disk = await statfs(scope.authorizedRoot);

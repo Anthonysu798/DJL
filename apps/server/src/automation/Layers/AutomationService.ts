@@ -41,11 +41,15 @@ import { AutomationServiceError } from "../Errors.ts";
 import { AutomationService, type AutomationServiceShape } from "../Services/AutomationService.ts";
 import {
   type AutomationCompletionEvaluation,
+  type AutomationRunReport,
   automationCompletionRunResult,
+  automationReportedRunResult,
   automationRunResultSummary,
   failedAutomationCompletionEvaluation,
+  keepReportedRunResult,
   normalizeAutomationCompletionReason,
 } from "../runResult.ts";
+import { registerAutomationRunReporter } from "../runResultReporter.ts";
 import {
   WEBHOOK_ROUTE_PREFIX,
   hashWebhookToken,
@@ -1603,6 +1607,35 @@ export const AutomationServiceLive = Layer.effect(
       ),
     );
 
+    // A routine ends its run by reporting what it found (`djl_report_result` in the Work tools).
+    // Only the chat's own in-flight run takes it, keeping whatever read/archive state it has.
+    const reportRunResult = (threadId: ThreadId, report: AutomationRunReport) =>
+      Effect.gen(function* () {
+        const run = Option.getOrNull(
+          yield* automationRepository
+            .getRunByThreadId({ threadId })
+            .pipe(Effect.mapError(toServiceError("Failed to load automation run for thread."))),
+        );
+        if (!run || (run.status !== "running" && run.status !== "claimed")) {
+          return yield* new AutomationServiceError({
+            message:
+              "No routine is running in this chat, so there is no run to report on. Use djl_report_result only while a routine run is in progress.",
+          });
+        }
+        const updated = yield* automationRepository
+          .markRunCompletionResult({
+            id: run.id,
+            result: automationReportedRunResult({ baseResult: run.result, report }),
+            updatedAt: isoNow(),
+          })
+          .pipe(Effect.mapError(toServiceError("Failed to save the routine result.")));
+        yield* publish({ type: "run-upserted", run: updated });
+      });
+    const unregisterReporter = registerAutomationRunReporter((threadId, report) =>
+      Effect.runPromise(reportRunResult(threadId, report)),
+    );
+    yield* Effect.addFinalizer(() => Effect.sync(unregisterReporter));
+
     yield* Effect.forEach(
       Array.from({ length: AUTOMATION_COMPLETION_EVALUATION_WORKERS }),
       () => Effect.forkScoped(completionEvaluationWorker),
@@ -1749,7 +1782,8 @@ export const AutomationServiceLive = Layer.effect(
             .markRunSucceeded({
               id: run.id,
               turnId: turn.turnId,
-              result: resultForRunStatus("succeeded", { now }),
+              // resultForRunStatus never returns null for "succeeded".
+              result: keepReportedRunResult(resultForRunStatus("succeeded", { now })!, run.result),
               finishedAt: turn.completedAt ?? now,
             })
             .pipe(Effect.mapError(toServiceError("Failed to update automation run.")));

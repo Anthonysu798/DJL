@@ -13,6 +13,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { WorkMcpServer } from "../Services/WorkMcpServer.ts";
 import { attachmentIdForContentHash } from "../../streamingAttachmentUpload.ts";
 import { WorkMcpServerLive } from "./WorkMcpServer.ts";
+import { registerAutomationRunReporter } from "../../automation/runResultReporter.ts";
 
 const roots: string[] = [];
 
@@ -45,6 +46,68 @@ async function rpc(
 }
 
 describe("WorkMcpServer", () => {
+  it("records a routine result for the calling chat only, with plain errors", async () => {
+    const runtime = ManagedRuntime.make(WorkMcpServerLive);
+    const reports: Array<{ threadId: string; headline: string; severity: string }> = [];
+    const unregister = registerAutomationRunReporter(async (threadId, report) => {
+      if (threadId !== "thread-routine") throw new Error("No routine is running in this chat.");
+      reports.push({ threadId, headline: report.headline, severity: report.severity });
+    });
+    try {
+      const server = await runtime.runPromise(Effect.service(WorkMcpServer));
+      const register = (threadId: string) =>
+        runtime.runPromise(
+          server.registerSession({
+            threadId: ThreadId.makeUnsafe(threadId),
+            projectId: ProjectId.makeUnsafe("project-1"),
+            authorizedRoot: makeRoot(),
+          }),
+        );
+      const routine = await register("thread-routine");
+      const other = await register("thread-other");
+      const call = async (
+        registration: { url: string; bearerToken: string },
+        args: Record<string, unknown>,
+      ) =>
+        (await (
+          await rpc(registration, {
+            jsonrpc: "2.0",
+            id: 1,
+            method: "tools/call",
+            params: { name: "djl_report_result", arguments: args },
+          })
+        ).json()) as { result: { isError?: boolean; content: Array<{ text: string }> } };
+
+      const listed = (await (
+        await rpc(routine, { jsonrpc: "2.0", id: 1, method: "tools/list" })
+      ).json()) as { result: { tools: Array<{ name: string }> } };
+      expect(listed.result.tools.map((tool) => tool.name)).toContain("djl_report_result");
+
+      const recorded = await call(routine, {
+        headline: "3 new leads",
+        summary: "Three leads came in.",
+        metrics: [{ label: "New leads", value: 3 }],
+        severity: "alert",
+      });
+      expect(recorded.result.isError).toBe(false);
+      expect(reports).toEqual([
+        { threadId: "thread-routine", headline: "3 new leads", severity: "error" },
+      ]);
+
+      const noRun = await call(other, { headline: "x", summary: "y" });
+      expect(noRun.result.isError).toBe(true);
+      expect(noRun.result.content[0]?.text).toMatch(/No routine is running/);
+
+      const badInput = await call(routine, { summary: "no headline" });
+      expect(badInput.result.isError).toBe(true);
+      expect(badInput.result.content[0]?.text).toMatch(/headline/);
+      expect(reports).toHaveLength(1);
+    } finally {
+      unregister();
+      await runtime.dispose();
+    }
+  });
+
   it("authenticates sessions and exposes scoped Office tools over Streamable HTTP", async () => {
     const runtime = ManagedRuntime.make(WorkMcpServerLive);
     const scope = await Effect.runPromise(Scope.make("sequential"));

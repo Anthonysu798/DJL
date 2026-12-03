@@ -104,6 +104,17 @@ export const AutomationRunStatus = Schema.Literals([
 ]);
 export type AutomationRunStatus = typeof AutomationRunStatus.Type;
 
+/** One number a routine reports, e.g. "New leads: 12". Shown with its change since the last run. */
+export const AutomationRunMetric = Schema.Struct({
+  label: TrimmedNonEmptyString.check(Schema.isMaxLength(40)),
+  value: Schema.Finite,
+  unit: Schema.optional(TrimmedNonEmptyString.check(Schema.isMaxLength(12))),
+});
+export type AutomationRunMetric = typeof AutomationRunMetric.Type;
+
+export const AUTOMATION_RUN_HEADLINE_MAX_CHARS = 120;
+export const AUTOMATION_RUN_METRICS_MAX = 8;
+
 export const AutomationRunResult = Schema.Struct({
   outcome: Schema.Literals([
     "findings",
@@ -114,6 +125,13 @@ export const AutomationRunResult = Schema.Struct({
   ]),
   summary: Schema.NullOr(TrimmedNonEmptyString.check(Schema.isMaxLength(2_000))),
   severity: Schema.optional(Schema.Literals(["info", "warning", "error"])),
+  /** Set when the run reported its own result (a bot's `djl_report_result`). */
+  headline: Schema.optional(
+    TrimmedNonEmptyString.check(Schema.isMaxLength(AUTOMATION_RUN_HEADLINE_MAX_CHARS)),
+  ),
+  metrics: Schema.optional(
+    Schema.Array(AutomationRunMetric).check(Schema.isMaxLength(AUTOMATION_RUN_METRICS_MAX)),
+  ),
   unread: Schema.Boolean,
   archivedAt: Schema.NullOr(AutomationIsoDateTime),
   completionEvaluation: Schema.optional(

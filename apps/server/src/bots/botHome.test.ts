@@ -67,6 +67,13 @@ describe("bot home", () => {
     expect(text).toContain("Never edit SOUL.md, AGENTS.md or CLAUDE.md.");
   });
 
+  it("instructions tell the bot to end every routine run with djl_report_result", () => {
+    const text = buildBotInstructions(input, { starterSkillsDir: starterDir });
+    expect(text).toContain("## Routines");
+    expect(text).toContain("djl_report_result");
+    expect(text).toContain("numbers first");
+  });
+
   it("drops unknown starter skills and omits empty sections", () => {
     const text = buildBotInstructions(
       { ...input, description: "", skills: [{ name: "nope", path: "djl-starter://nope" }] },

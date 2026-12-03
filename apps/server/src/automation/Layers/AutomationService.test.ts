@@ -40,6 +40,7 @@ import { ProjectionTurnRepository } from "../../persistence/Services/ProjectionT
 import { ServerSettingsService } from "../../serverSettings.ts";
 import { AutomationService, type AutomationServiceShape } from "../Services/AutomationService.ts";
 import { hashWebhookToken, wrapExternalInput } from "../automationWebhooks.ts";
+import { reportAutomationRunResult } from "../runResultReporter.ts";
 import { AutomationServiceLive } from "./AutomationService.ts";
 
 const now = "2026-06-16T10:00:00.000Z";
@@ -1197,6 +1198,68 @@ layer("AutomationService", (it) => {
       const reconciled = reloaded.runs.find((entry) => entry.id === run.id);
       assert.strictEqual(reconciled?.status, "succeeded");
       assert.strictEqual(reconciled?.turnId, TurnId.makeUnsafe("turn-reconcile"));
+    }),
+  );
+
+  it.effect("records a routine's own result and keeps it when the run succeeds", () =>
+    Effect.gen(function* () {
+      resetHarness();
+      const service = yield* AutomationService;
+
+      const created = yield* service.create(createInput("local"));
+      const { run } = yield* service.runNow({ automationId: created.id });
+      const threadId = run.threadId!;
+
+      yield* Effect.promise(() =>
+        reportAutomationRunResult(threadId, {
+          headline: "2 overdue invoices",
+          summary: "Two invoices are past due.",
+          metrics: [{ label: "Overdue", value: 2 }],
+          severity: "alert",
+        }),
+      );
+      const reported = (yield* service.list({ projectId })).runs.find(
+        (entry) => entry.id === run.id,
+      );
+      assert.strictEqual(reported?.status, "running");
+      assert.strictEqual(reported?.result?.headline, "2 overdue invoices");
+      assert.strictEqual(reported?.result?.outcome, "needs-attention");
+      assert.strictEqual(reported?.result?.severity, "error");
+
+      threadShell = Option.some(makeThreadShell({ latestTurn: makeLatestTurn("completed") }));
+      yield* service.reconcileThread({ threadId });
+
+      const finished = (yield* service.list({ projectId })).runs.find(
+        (entry) => entry.id === run.id,
+      );
+      assert.strictEqual(finished?.status, "succeeded");
+      assert.deepStrictEqual(finished?.result, {
+        outcome: "needs-attention",
+        summary: "Two invoices are past due.",
+        severity: "error",
+        headline: "2 overdue invoices",
+        metrics: [{ label: "Overdue", value: 2 }],
+        unread: true,
+        archivedAt: null,
+      });
+    }),
+  );
+
+  it.effect("refuses a result report from a chat with no running routine", () =>
+    Effect.gen(function* () {
+      resetHarness();
+      yield* AutomationService;
+
+      const message = yield* Effect.promise(() =>
+        reportAutomationRunResult(ThreadId.makeUnsafe("thread-without-run"), {
+          headline: "All quiet",
+          summary: "Nothing new.",
+        }).then(
+          () => "recorded",
+          (error: unknown) => (error instanceof Error ? error.message : String(error)),
+        ),
+      );
+      assert.match(message, /No routine is running in this chat/);
     }),
   );
 

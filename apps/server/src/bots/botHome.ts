@@ -103,6 +103,16 @@ export function buildBotInstructions(
         ]
       : []),
     [
+      "## Routines",
+      "",
+      "Your owner can give you routines: tasks that run on a schedule in this chat.",
+      "- End every routine run by calling djl_report_result once, before your last reply.",
+      "- Headline: one line, numbers first, for example `3 new leads, 1 overdue invoice`.",
+      "- Metrics: the numbers worth tracking, with the same labels every run so the change shows.",
+      "- Severity: info when all is well, warning when your owner should look, alert when something is wrong.",
+      "- If the tool is missing, or says no routine is running, just reply as usual.",
+    ].join("\n"),
+    [
       "## Rules",
       "",
       "- Never edit SOUL.md, AGENTS.md or CLAUDE.md. If your owner wants you to change, tell them to open your settings in DJL.",
