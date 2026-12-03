@@ -8,6 +8,8 @@ const { createRemoteProviderCatalog, effortKeyFor } = require("./remote-provider
 const { createHash, randomUUID } = require("crypto");
 const { createElectronBackendRpcClient } = require("./electron-backend-rpc");
 const {
+  BOT_ATTENTION_ACTIVITY_KIND,
+  botAttentionNotification,
   checkpointFileChangeItem,
   completedReasoningItemFromActivity,
   toolItemFromActivity,
@@ -498,6 +500,16 @@ function createElectronAppServerTransport({
     }
 
     for (const activity of thread.activities || []) {
+      // A mark added while the stream was down; one from before the gateway started was already
+      // pushed then.
+      if (
+        announceExisting &&
+        activity.kind === BOT_ATTENTION_ACTIVITY_KIND &&
+        !previous.activityIds.has(activity.id)
+      ) {
+        emitOutput(botAttentionNotification(thread.id, activity.id));
+        continue;
+      }
       if (activity.kind !== "approval.requested" || previous.activityIds.has(activity.id)) continue;
       const requestId = stringValue(activity.payload?.requestId);
       if (!requestId) continue;

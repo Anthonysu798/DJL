@@ -49,6 +49,7 @@ import {
   keepReportedRunResult,
   normalizeAutomationCompletionReason,
 } from "../runResult.ts";
+import { botAttentionCommand } from "../../bots/botAttention.ts";
 import { registerAutomationRunReporter } from "../runResultReporter.ts";
 import {
   WEBHOOK_ROUTE_PREFIX,
@@ -1630,6 +1631,16 @@ export const AutomationServiceLive = Layer.effect(
           })
           .pipe(Effect.mapError(toServiceError("Failed to save the routine result.")));
         yield* publish({ type: "run-upserted", run: updated });
+        // A result that needs a look wakes the phone. The result is saved either way.
+        if (report.severity !== "info") {
+          yield* orchestrationEngine
+            .dispatch(botAttentionCommand(threadId, { reason: "result", runId: run.id }, isoNow()))
+            .pipe(
+              Effect.catch((cause) =>
+                Effect.logWarning("routine result attention mark failed", { cause }),
+              ),
+            );
+        }
       });
     const unregisterReporter = registerAutomationRunReporter((threadId, report) =>
       Effect.runPromise(reportRunResult(threadId, report)),
@@ -2195,9 +2206,10 @@ export const AutomationServiceLive = Layer.effect(
           }
         }
         const runnableDefinition = yield* restartExhaustedBoundedDefinition(definition, now);
+        // Text sent to the routine's link is the only source of outside input.
         const { run, inserted } = yield* createPendingRun(
           runnableDefinition,
-          { type: "manual" },
+          { type: input.externalInput === undefined ? "manual" : "webhook" },
           now,
           now,
         );

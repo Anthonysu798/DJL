@@ -13,3 +13,6 @@ export function routineLinkUrl(path: string): string {
   const origin = new URL(resolveWsHttpUrl("/")).origin;
   return new URL(path, origin).toString();
 }
+
+/** The query that knows whether a routine has a link; shared by its row and its link dialog. */
+export const routineLinkStatusKey = (id: string) => ["automation", "webhook-status", id] as const;

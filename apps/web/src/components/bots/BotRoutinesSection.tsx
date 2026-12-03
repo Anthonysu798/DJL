@@ -1,15 +1,17 @@
 // FILE: BotRoutinesSection.tsx
 // Purpose: The Routines list in a bot's details pane (spec D13): each routine with its
-//          schedule, next run, a pause switch, Run now, Run from a link (D14) and Delete, and
-//          its latest reported result; plus "New routine".
+//          schedule, next run, whether it has a link, a pause switch, Run now, Run from a link
+//          (D14) and Delete, and its latest reported result; plus "New routine".
 // Layer: UI component
 // Depends on: useBotRoutines (automation.list / create / update / delete / runNow).
 
 import type { AutomationDefinition, AutomationRun, Bot } from "@djl/contracts";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { buildBotRoutineInput, isTidyRoutine, localTimezone } from "~/bots/botRoutines";
+import { routineLinkStatusKey } from "~/bots/routineLink";
 import { useBotRoutines } from "~/bots/useBotRoutines";
 import {
   AlertDialog,
@@ -26,6 +28,7 @@ import { useSelectedLocale } from "~/i18n/intl";
 import { formatCadence, formatDateTime } from "~/lib/automationForm";
 import { LinkIcon, PlayIcon, PlusIcon, Trash2 } from "~/lib/icons";
 import { cn } from "~/lib/utils";
+import { ensureNativeApi } from "~/nativeApi";
 
 import { NewRoutineDialog } from "./NewRoutineDialog";
 import { RoutineLinkDialog } from "./RoutineLinkDialog";
@@ -45,6 +48,12 @@ function RoutineRow(props: {
   const locale = useSelectedLocale();
   const { routine } = props;
   const name = isTidyRoutine(routine) ? t("bots.routines.tidyName") : routine.name;
+  // Same query as the link dialog, so turning a link on or off there shows here at once.
+  const hasLink =
+    useQuery({
+      queryKey: routineLinkStatusKey(routine.id),
+      queryFn: () => ensureNativeApi().automation.webhookStatus({ id: routine.id }),
+    }).data?.enabled ?? false;
   const status = !routine.enabled
     ? t("bots.routines.paused")
     : routine.nextRunAt
@@ -75,6 +84,7 @@ function RoutineRow(props: {
           </span>
           <span className="truncate text-[11px] leading-4 text-muted-foreground tabular-nums">
             {formatCadence(routine.schedule, locale)} · {status}
+            {hasLink ? ` · ${t("bots.routines.link.hasLink")}` : null}
           </span>
         </div>
         {/* Run now and Delete stay quiet until the row is hovered or focused. */}

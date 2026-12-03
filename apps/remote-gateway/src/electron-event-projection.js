@@ -242,6 +242,9 @@ function projectActivity(threadId, state, event) {
   if (activity.tone === "tool") {
     return projectToolActivity(threadId, state, activity);
   }
+  if (activity.kind === BOT_ATTENTION_ACTIVITY_KIND) {
+    return [botAttentionNotification(threadId, activityId)];
+  }
   if (activity.kind !== "approval.requested") return [];
   const requestId = stringValue(activity.payload?.requestId);
   if (!requestId) return [];
@@ -426,6 +429,14 @@ function notification(method, params) {
   return { kind: "notification", method, params };
 }
 
+// The server marks a chat when a bot draft waits for approval or a routine result needs a look.
+// Ids only: the push tracker turns this into a content-free "attention" push for the chat.
+const BOT_ATTENTION_ACTIVITY_KIND = "bot.attention";
+
+function botAttentionNotification(threadId, activityId) {
+  return notification("djl/bot/attention", { threadId, activityId });
+}
+
 function approvalMethodFor(kind) {
   return kind === "file-change"
     ? "item/fileChange/requestApproval"
@@ -452,6 +463,8 @@ function stringValue(value) {
 }
 
 module.exports = {
+  BOT_ATTENTION_ACTIVITY_KIND,
+  botAttentionNotification,
   checkpointFileChangeItem,
   completedReasoningItemFromActivity,
   toolItemFromActivity,

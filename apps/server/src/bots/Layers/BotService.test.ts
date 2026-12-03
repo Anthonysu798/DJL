@@ -1,5 +1,6 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
+  BOT_ATTENTION_ACTIVITY_KIND,
   BOT_CATALOG_URL,
   BotApprovalId,
   type BotCreateInput,
@@ -1204,6 +1205,30 @@ describe("BotService", () => {
       });
       expect(refused.message).toMatch(/only for a bot's chat/);
       expect(listed).toEqual([approval]);
+    });
+
+    it("a new draft adds one attention mark to the bot's chat, for the phone", async () => {
+      const approval = await run(
+        Effect.gen(function* () {
+          const service = yield* BotService;
+          const bot = yield* service.create(valid);
+          botChat(bot.projectId);
+          return yield* service.requestApproval(ThreadId.makeUnsafe("thread-bot"), request);
+        }),
+      );
+      const marks = dispatched.filter((command) => command.type === "thread.activity.append");
+      expect(marks).toHaveLength(1);
+      expect(marks[0]).toMatchObject({
+        threadId: "thread-bot",
+        activity: {
+          kind: BOT_ATTENTION_ACTIVITY_KIND,
+          turnId: null,
+          payload: { reason: "approval", approvalId: approval.id },
+        },
+      });
+      // The mark carries ids only: the push it becomes stays content-free.
+      expect(JSON.stringify(marks[0])).not.toContain("refund is on its way");
+      expect(JSON.stringify(marks[0])).not.toContain("Dana");
     });
 
     it("the Work tool reaches the running service", async () => {

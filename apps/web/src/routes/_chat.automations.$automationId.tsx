@@ -1183,6 +1183,12 @@ function RunRow({
       <RunStatusIndicator status={run.status} />
       <div className="min-w-0 flex-1 truncate">
         <span className="text-foreground/90">{runStatusLabel(run.status)}</span>
+        {run.trigger.type === "webhook" ? (
+          <span className="text-muted-foreground">
+            {" "}
+            · {t("automations.detail.fromWebhook", { ns: "work" })}
+          </span>
+        ) : null}
         <span className="text-muted-foreground"> · {runResultSummary(run)}</span>
       </div>
       {triageActionable ? (

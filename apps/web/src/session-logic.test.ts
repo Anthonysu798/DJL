@@ -1,4 +1,5 @@
 import {
+  BOT_ATTENTION_ACTIVITY_KIND,
   EventId,
   MessageId,
   ThreadId,
@@ -1106,6 +1107,29 @@ describe("deriveWorkLogEntries", () => {
         kind: "account.rate-limits.updated",
         summary: "Rate limits updated",
         tone: "info",
+      }),
+      makeActivity({
+        id: "tool-complete",
+        createdAt: "2026-02-23T00:00:02.000Z",
+        summary: "Ran command",
+        tone: "tool",
+        kind: "tool.completed",
+      }),
+    ];
+
+    const entries = deriveWorkLogEntries(activities, undefined);
+    expect(entries.map((entry) => entry.id)).toEqual(["tool-complete"]);
+  });
+
+  it("keeps the phone's attention mark out of the chat work log", () => {
+    const activities: OrchestrationThreadActivity[] = [
+      makeActivity({
+        id: "bot-attention",
+        createdAt: "2026-02-23T00:00:01.000Z",
+        kind: BOT_ATTENTION_ACTIVITY_KIND,
+        summary: "Draft waiting for approval",
+        tone: "info",
+        payload: { reason: "approval", approvalId: "approval-1" },
       }),
       makeActivity({
         id: "tool-complete",

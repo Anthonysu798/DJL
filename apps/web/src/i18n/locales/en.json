@@ -5971,7 +5971,9 @@
           "makeNew": "Make a new link",
           "turnOff": "Turn off",
           "done": "Done",
-          "failed": "Couldn't change the link. Check that DJL is running and try again."
+          "failed": "Couldn't change the link. Check that DJL is running and try again.",
+          "hasLink": "Has a link",
+          "stripeHint": "For failed-payment alerts: in Stripe → Developers → Webhooks, add this link for payment_intent.payment_failed. The bot then checks the failed payment and tells you."
         },
         "result": {
           "label": "Latest result of {{name}}",
@@ -5981,7 +5983,8 @@
           "down": "Down {{percent}} since the last run",
           "same": "No change since the last run",
           "upNoPercent": "Up since the last run",
-          "downNoPercent": "Down since the last run"
+          "downNoPercent": "Down since the last run",
+          "fromWebhook": "From a webhook"
         }
       },
       "groups": {
@@ -6302,6 +6305,7 @@
         "noRuns": "No runs yet.",
         "notFound": "Automation not found.",
         "previousRuns": "Previous runs",
+        "fromWebhook": "From a webhook",
         "runsInDescription": "Where the automation runs: a worktree, a local checkout, or auto",
         "threadUnavailable": "Thread unavailable",
         "unknownProject": "Unknown project"

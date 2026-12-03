@@ -87,6 +87,16 @@ describe("bot templates", () => {
     }
   });
 
+  it("the money bot knows a Stripe failed-payment webhook can start it, and never retries", () => {
+    const money = BOT_PRESETS.find((entry) => entry.id === "money")!;
+    for (const language of ["en", "zh-Hans", "zh-Hant"] as const) {
+      expect(money.soul[language], language).toContain("payment_intent.payment_failed");
+      expect(money.soul[language], language).toContain("Stripe");
+    }
+    expect(money.soul.en).toContain("Developers → Webhooks");
+    expect(money.soul.en).toMatch(/alert/);
+  });
+
   it("only the money and sales bots are limited to their own plugins", () => {
     for (const preset of BOT_PRESETS) {
       const draft = presetDraft({ preset, language: "en", translate, modelSelection });

@@ -10,6 +10,7 @@ import {
   AutomationSchedule,
   AutomationRunStatus,
   AutomationStreamEvent,
+  AutomationTrigger,
   AutomationWebhookEnableInput,
   DEFAULT_AUTOMATION_RUNTIME_MODE,
   DEFAULT_AUTOMATION_STOP_CONFIDENCE_THRESHOLD,
@@ -144,6 +145,17 @@ it.effect("accepts automation runs with immutable permission snapshots", () =>
     assert.strictEqual(parsed.permissionSnapshot.runtimeMode, "approval-required");
     assert.strictEqual(parsed.permissionSnapshot.completionPolicyVersion, 7);
     assert.strictEqual(parsed.status, "running");
+  }),
+);
+
+it.effect("records webhook-started runs and still reads manual and scheduled ones", () =>
+  Effect.gen(function* () {
+    for (const type of ["webhook", "manual", "scheduled"] as const) {
+      const parsed = yield* decode(AutomationTrigger, { type });
+      assert.strictEqual(parsed.type, type);
+    }
+    const unknown = yield* Effect.exit(decode(AutomationTrigger, { type: "email" }));
+    assert.strictEqual(unknown._tag, "Failure");
   }),
 );
 

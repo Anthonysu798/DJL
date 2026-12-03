@@ -256,6 +256,36 @@ test("approval activities become server requests exactly once", () => {
   assert.deepEqual(again, []);
 });
 
+test("a bot attention mark becomes one notification with ids only", () => {
+  const projection = createThreadEventProjection();
+  projection.hydrate(THREAD, 10);
+  const activity = {
+    id: "bot-attention-approval-a1",
+    tone: "info",
+    kind: "bot.attention",
+    summary: "Draft waiting for approval",
+    payload: { reason: "approval", approvalId: "a1" },
+    turnId: null,
+    createdAt: "2026-09-04T10:00:03.000Z",
+  };
+
+  const first = projection.applyThreadEvent(
+    threadEvent("thread.activity-appended", { threadId: "thread-1", activity }, 11),
+  );
+  const again = projection.applyThreadEvent(
+    threadEvent("thread.activity-appended", { threadId: "thread-1", activity }, 12),
+  );
+
+  assert.deepEqual(first, [
+    {
+      kind: "notification",
+      method: "djl/bot/attention",
+      params: { threadId: "thread-1", activityId: "bot-attention-approval-a1" },
+    },
+  ]);
+  assert.deepEqual(again, []);
+});
+
 test("meta title changes rename the thread", () => {
   const projection = createThreadEventProjection();
   projection.hydrate(THREAD, 10);

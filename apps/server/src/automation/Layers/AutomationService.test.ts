@@ -1,6 +1,7 @@
 import { assert, it } from "@effect/vitest";
 import {
   AutomationId,
+  BOT_ATTENTION_ACTIVITY_KIND,
   type AutomationListResult,
   AutomationRunId,
   CommandId,
@@ -1242,6 +1243,43 @@ layer("AutomationService", (it) => {
         unread: true,
         archivedAt: null,
       });
+    }),
+  );
+
+  it.effect("a result that needs a look adds one attention mark to the chat, for the phone", () =>
+    Effect.gen(function* () {
+      resetHarness();
+      const service = yield* AutomationService;
+
+      const created = yield* service.create(createInput("local"));
+      const { run } = yield* service.runNow({ automationId: created.id });
+      const threadId = run.threadId!;
+      const marks = () =>
+        dispatchedCommands.filter((command) => command.type === "thread.activity.append");
+
+      const report = (severity: string) =>
+        Effect.promise(() =>
+          reportAutomationRunResult(threadId, {
+            headline: "Payment failed",
+            summary: "A card was declined for order 1042.",
+            severity,
+          }),
+        );
+      yield* report("info");
+      assert.strictEqual(marks().length, 0);
+
+      yield* report("alert");
+      yield* report("warning");
+      const appended = marks();
+      // One per run, however often it reports, so the phone is woken once.
+      assert.strictEqual(new Set(appended.map((command) => command.commandId)).size, 1);
+      const first = appended[0];
+      if (first?.type !== "thread.activity.append") return assert.fail("Expected a mark.");
+      assert.strictEqual(first.threadId, threadId);
+      assert.strictEqual(first.activity.kind, BOT_ATTENTION_ACTIVITY_KIND);
+      assert.strictEqual(first.activity.turnId, null);
+      assert.deepStrictEqual(first.activity.payload, { reason: "result", runId: run.id });
+      assert.notInclude(JSON.stringify(first), "1042");
     }),
   );
 
@@ -3924,7 +3962,10 @@ layer("AutomationService", (it) => {
       const service = yield* AutomationService;
       const created = yield* service.create(createInput("local"));
 
-      yield* service.runNow({ automationId: created.id, externalInput: "build failed" });
+      const { run } = yield* service.runNow({
+        automationId: created.id,
+        externalInput: "build failed",
+      });
 
       const turnStart = dispatchedCommands.find((command) => command.type === "thread.turn.start");
       if (turnStart?.type !== "thread.turn.start") {
@@ -3938,6 +3979,11 @@ layer("AutomationService", (it) => {
       const listed = yield* service.list({ projectId });
       const stored = listed.definitions.find((definition) => definition.id === created.id);
       assert.strictEqual(stored?.prompt, "Check stale dependencies.");
+      // The run reads "From a webhook", and still does when read back from the database.
+      assert.deepStrictEqual(run.trigger, { type: "webhook" });
+      assert.deepStrictEqual(listed.runs.find((entry) => entry.id === run.id)?.trigger, {
+        type: "webhook",
+      });
     }),
   );
 });

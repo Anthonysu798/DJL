@@ -62,6 +62,15 @@ function createPushNotificationTracker({
       return;
     }
 
+    // A bot draft waits for approval, or a routine result needs a look (electron-event-projection).
+    if (message.method === "djl/bot/attention") {
+      const activityId = readString(message.params.activityId);
+      if (activityId) {
+        void notifyAttention({ threadId: message.threadId, turnId: null, requestId: activityId });
+      }
+      return;
+    }
+
     rememberMessageContext(message);
     clearFallbackSuppressionForNewRun(message);
 

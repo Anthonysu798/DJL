@@ -9,7 +9,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { routineLinkUrl } from "~/bots/routineLink";
+import { routineLinkStatusKey, routineLinkUrl } from "~/bots/routineLink";
 import { Button } from "~/components/ui/button";
 import {
   Dialog,
@@ -38,7 +38,7 @@ function RoutineLinkPanel(props: {
   const { t: tCommon } = useTranslation("common");
   const { routine } = props;
   const queryClient = useQueryClient();
-  const statusKey = ["automation", "webhook-status", routine.id] as const;
+  const statusKey = routineLinkStatusKey(routine.id);
   const status = useQuery({
     queryKey: statusKey,
     queryFn: () => ensureNativeApi().automation.webhookStatus({ id: routine.id }),
@@ -130,6 +130,7 @@ function RoutineLinkPanel(props: {
             ) : null}
           </p>
         ) : null}
+        <p className={HINT_CLASS_NAME}>{t("bots.routines.link.stripeHint")}</p>
         {isElectron ? <p className={HINT_CLASS_NAME}>{t("bots.routines.link.localOnly")}</p> : null}
       </DialogPanel>
       <DialogFooter className="px-5 pb-5">

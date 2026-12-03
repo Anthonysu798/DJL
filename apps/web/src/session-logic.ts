@@ -1,5 +1,6 @@
 import {
   ApprovalRequestId,
+  BOT_ATTENTION_ACTIVITY_KIND,
   isToolLifecycleItemType,
   PROVIDER_HANDOFF_ACTIVITY_KIND,
   ProviderHandoffActivityPayload,
@@ -905,6 +906,8 @@ export function deriveWorkLogEntries(
     .filter((activity) => activity.kind !== STUDIO_OUTPUTS_ACTIVITY_KIND)
     // Provider switches render as their own timeline divider, not as work.
     .filter((activity) => activity.kind !== PROVIDER_HANDOFF_ACTIVITY_KIND)
+    // Only a signal for the phone's push; the draft or result shows on the Bots page.
+    .filter((activity) => activity.kind !== BOT_ATTENTION_ACTIVITY_KIND)
     .filter((activity) => !isPlanBoundaryToolActivity(activity))
     .filter((activity) => !isUninformativeCommandStartActivity(activity))
     .map(toDerivedWorkLogEntry);

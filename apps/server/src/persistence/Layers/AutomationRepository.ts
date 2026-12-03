@@ -89,7 +89,7 @@ const AutomationRunDbRow = Schema.Struct({
   projectId: AutomationRun.fields.projectId,
   threadId: AutomationRun.fields.threadId,
   turnId: Schema.NullOr(TurnId),
-  triggerType: Schema.Literals(["manual", "scheduled"]),
+  triggerType: Schema.Literals(["manual", "scheduled", "webhook"]),
   status: AutomationRun.fields.status,
   scheduledFor: AutomationRun.fields.scheduledFor,
   claimedBy: AutomationRun.fields.claimedBy,

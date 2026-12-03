@@ -88,6 +88,8 @@ export type AutomationMode = typeof AutomationMode.Type;
 export const AutomationTrigger = Schema.Union([
   Schema.Struct({ type: Schema.Literal("manual") }),
   Schema.Struct({ type: Schema.Literal("scheduled") }),
+  // Started by a call to the routine's secret link (spec D14).
+  Schema.Struct({ type: Schema.Literal("webhook") }),
 ]);
 export type AutomationTrigger = typeof AutomationTrigger.Type;
 

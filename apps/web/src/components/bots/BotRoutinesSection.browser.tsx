@@ -243,6 +243,7 @@ describe("BotRoutinesSection", () => {
       id: `run-${at}`,
       automationId: "old-1",
       projectId: scout.projectId,
+      trigger: { type: "scheduled" },
       status: "succeeded",
       scheduledFor: at,
       startedAt: at,
@@ -289,10 +290,63 @@ describe("BotRoutinesSection", () => {
     await expect.element(card.getByText("Down 50% since the last run")).toBeInTheDocument();
     expect(card.getByText(/since the last run/).elements()).toHaveLength(2);
     await expect.element(card.getByText("900 USD")).toBeVisible();
+    expect(card.getByText("From a webhook").elements()).toHaveLength(0);
     // A routine that reported nothing shows no card.
     expect(
       page.getByRole("region", { name: "Latest result of Routine 2" }).elements(),
     ).toHaveLength(0);
+  });
+
+  it("a routine with a link says so, and a run started by it reads From a webhook", async () => {
+    state.definitions = [existing(1), existing(2)];
+    state.hooks.add("old-1");
+    state.runs = [
+      {
+        id: "run-hook",
+        automationId: "old-1",
+        projectId: scout.projectId,
+        trigger: { type: "webhook" },
+        status: "succeeded",
+        scheduledFor: "2026-12-03T09:00:00.000Z",
+        startedAt: "2026-12-03T09:00:00.000Z",
+        finishedAt: "2026-12-03T09:00:00.000Z",
+        result: {
+          outcome: "needs-attention",
+          severity: "error",
+          headline: "Payment failed",
+          summary: "A card was declined.",
+          unread: true,
+          archivedAt: null,
+        },
+      },
+    ];
+    await renderSection();
+
+    const rows = page.getByRole("listitem");
+    await expect.element(rows.nth(0).getByText(/Has a link/)).toBeVisible();
+    expect(
+      rows
+        .nth(1)
+        .getByText(/Has a link/)
+        .elements(),
+    ).toHaveLength(0);
+    const card = page.getByRole("region", { name: "Latest result of Routine 1" });
+    await expect.element(card.getByText("From a webhook")).toBeVisible();
+
+    // Turning a link on shows it on the row without a reload.
+    await page.getByRole("button", { name: "Run Routine 2 from a link" }).click();
+    await page.getByRole("button", { name: "Turn on link" }).click();
+    await page.getByRole("button", { name: "Done" }).click();
+    await expect.element(rows.nth(1).getByText(/Has a link/)).toBeVisible();
+  });
+
+  it("the link dialog shows how to point a Stripe failed-payment webhook at it", async () => {
+    state.definitions = [existing(1)];
+    await renderSection();
+    await page.getByRole("button", { name: "Run Routine 1 from a link" }).click();
+    await expect
+      .element(page.getByText(/Stripe → Developers → Webhooks/))
+      .toHaveTextContent(/payment_intent\.payment_failed/);
   });
 
   it("a full-access routine's link warning says so", async () => {

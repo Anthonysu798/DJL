@@ -5971,7 +5971,9 @@
           "makeNew": "Crear un enlace nuevo",
           "turnOff": "Desactivar",
           "done": "Listo",
-          "failed": "No se pudo cambiar el enlace. Comprueba que DJL esté abierto e inténtalo de nuevo."
+          "failed": "No se pudo cambiar el enlace. Comprueba que DJL esté abierto e inténtalo de nuevo.",
+          "hasLink": "Tiene un enlace",
+          "stripeHint": "Para alertas de pagos fallidos: en Stripe → Developers → Webhooks, agrega este enlace para payment_intent.payment_failed. El bot revisará el pago fallido y te avisará."
         },
         "result": {
           "label": "Último resultado de {{name}}",
@@ -5981,7 +5983,8 @@
           "down": "Bajó {{percent}} desde la última ejecución",
           "same": "Sin cambios desde la última ejecución",
           "upNoPercent": "Subió desde la última ejecución",
-          "downNoPercent": "Bajó desde la última ejecución"
+          "downNoPercent": "Bajó desde la última ejecución",
+          "fromWebhook": "Desde un webhook"
         }
       },
       "groups": {
@@ -6302,6 +6305,7 @@
         "noRuns": "Aún no hay ejecuciones.",
         "notFound": "No se encontró la automatización.",
         "previousRuns": "Ejecuciones anteriores",
+        "fromWebhook": "Desde un webhook",
         "runsInDescription": "Dónde se ejecuta: árbol de trabajo, copia local o auto",
         "threadUnavailable": "Hilo no disponible",
         "unknownProject": "Proyecto desconocido"

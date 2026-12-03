@@ -82,12 +82,10 @@ export function RoutineResultCard(props: {
     >
       <div className="flex items-baseline justify-between gap-2">
         <p className="min-w-0 text-[13px] leading-5 font-medium">{result.headline}</p>
-        <time
-          dateTime={runTime(latest)}
-          className="shrink-0 text-[11px] leading-4 text-muted-foreground tabular-nums"
-        >
-          {formatDateTime(runTime(latest), locale)}
-        </time>
+        <span className="shrink-0 text-[11px] leading-4 text-muted-foreground tabular-nums">
+          <time dateTime={runTime(latest)}>{formatDateTime(runTime(latest), locale)}</time>
+          {latest.trigger.type === "webhook" ? ` · ${t("bots.routines.result.fromWebhook")}` : null}
+        </span>
       </div>
       {severity === "info" ? null : (
         <span

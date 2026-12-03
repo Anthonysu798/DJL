@@ -58,6 +58,7 @@ import {
 } from "../botPackage";
 import { guardedFetch, isNonPublicAddress } from "../botNetwork";
 import { registerBotApprovalRequester } from "../botApprovalRequester";
+import { botAttentionCommand } from "../botAttention";
 import { BotService, BotServiceError, type BotServiceShape } from "../Services/BotService";
 
 type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
@@ -608,6 +609,20 @@ export const makeBotServiceLive = (
           yield* repository
             .insertApproval(approval)
             .pipe(Effect.mapError(io("Failed to save the approval")));
+          // Wakes the phone. The draft is saved either way, so a failure here is only logged.
+          yield* engine
+            .dispatch(
+              botAttentionCommand(
+                threadId,
+                { reason: "approval", approvalId: approval.id },
+                approval.createdAt,
+              ),
+            )
+            .pipe(
+              Effect.catch((cause) =>
+                Effect.logWarning("bot approval attention mark failed", { cause }),
+              ),
+            );
           return approval;
         });
 

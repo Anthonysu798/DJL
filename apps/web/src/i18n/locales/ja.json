@@ -5971,7 +5971,9 @@
           "makeNew": "新しいリンクを作成",
           "turnOff": "オフにする",
           "done": "完了",
-          "failed": "リンクを変更できませんでした。DJL が起動しているか確認して、もう一度お試しください。"
+          "failed": "リンクを変更できませんでした。DJL が起動しているか確認して、もう一度お試しください。",
+          "hasLink": "リンクあり",
+          "stripeHint": "支払い失敗のアラートを受けるには：Stripe → Developers → Webhooks で、payment_intent.payment_failed にこのリンクを追加します。ボットが失敗した支払いを確認してお知らせします。"
         },
         "result": {
           "label": "{{name}} の最新の結果",
@@ -5981,7 +5983,8 @@
           "down": "前回から {{percent}} 減少",
           "same": "前回から変化なし",
           "upNoPercent": "前回から増加",
-          "downNoPercent": "前回から減少"
+          "downNoPercent": "前回から減少",
+          "fromWebhook": "Webhook から"
         }
       },
       "groups": {
@@ -6302,6 +6305,7 @@
         "noRuns": "実行履歴はありません。",
         "notFound": "自動化が見つかりません。",
         "previousRuns": "以前の実行",
+        "fromWebhook": "Webhook から",
         "runsInDescription": "実行場所：ワークツリー、ローカルコピー、または自動",
         "threadUnavailable": "スレッドを利用できません",
         "unknownProject": "不明なプロジェクト"

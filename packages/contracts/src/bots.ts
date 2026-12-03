@@ -378,6 +378,13 @@ export const BOT_APPROVAL_TITLE_MAX = 120;
 export const BOT_APPROVAL_BODY_MAX = 8_000;
 export const BOT_APPROVAL_RECIPIENT_MAX = 200;
 
+/**
+ * A thread activity the server adds to a chat when something needs the person: a bot's draft
+ * waiting for approval, or a routine result that needs a look. It carries ids only. The phone
+ * gateway turns it into an "attention" push; the desktop chat does not show it.
+ */
+export const BOT_ATTENTION_ACTIVITY_KIND = "bot.attention";
+
 export const BotApprovalId = TrimmedNonEmptyString.pipe(Schema.brand("BotApprovalId"));
 export type BotApprovalId = typeof BotApprovalId.Type;
 
