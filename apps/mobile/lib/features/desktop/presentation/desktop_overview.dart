@@ -13,6 +13,7 @@ import '../../bots/presentation/bots_controller.dart';
 import '../../bots/presentation/bots_page.dart';
 import '../../bots/presentation/bot_drafts.dart';
 import '../../bots/presentation/business_profile_sheet.dart';
+import '../../bots/presentation/new_bot_sheet.dart';
 import '../../../app/desktop_deep_link.dart';
 import '../domain/desktop_attention.dart';
 import 'desktop_attention_list.dart';
@@ -240,6 +241,13 @@ class _DesktopOverviewState extends State<DesktopOverview> {
         // The Bots tab shows bot items; chats-only items stay on Chats.
         if (bots != null)
           [
+            if (bots.createSupported)
+              DjlMenuItem(
+                'bot-new',
+                context.l10n.botsNewBot,
+                DjlIcons.add,
+                enabled: bots.available,
+              ),
             DjlMenuItem(
               'bot-chat',
               context.l10n.botsMenuNewChatWith,
@@ -368,6 +376,8 @@ class _DesktopOverviewState extends State<DesktopOverview> {
         );
       case 'refresh':
         desktop.refreshThreads();
+      case 'bot-new':
+        await NewBotSheet.show(context, bots!);
       case 'bot-chat':
         await BotsList.startChatWith(context, bots!, _openBotChat);
       case 'bot-hidden':

@@ -170,6 +170,38 @@ class BotsController extends ChangeNotifier {
   Future<Map<String, String>> saveProfile(Map<String, String> profile) =>
       _repository.saveProfile(profile);
 
+  /// The computer makes a bot from a template for the phone.
+  bool get createSupported => link.createSupported;
+
+  /// The computer's bot templates, with each plugin's state there.
+  Future<List<BotTemplate>> templates() => _repository.templates();
+
+  /// Makes a bot from a template; the list shows it once the computer has.
+  Future<BotCreated> create({
+    required String templateId,
+    required String language,
+    required String name,
+    required String description,
+    required List<String> starters,
+    required Map<String, String> routines,
+    required bool confirmFullAccess,
+  }) async {
+    final created = await _repository.create(
+      templateId: templateId,
+      language: language,
+      name: name,
+      description: description,
+      starters: starters,
+      routines: routines,
+      confirmFullAccess: confirmFullAccess,
+    );
+    unawaited(refresh());
+    return created;
+  }
+
+  /// Shows a plugin's page on the computer; false when nothing could show it.
+  Future<bool> openPlugin(String pluginId) => _repository.openPlugin(pluginId);
+
   /// Starts a new chat with [bot] and returns its thread id.
   Future<String> newChat(Bot bot) async {
     final threadId = await _repository.newChat(bot.id);

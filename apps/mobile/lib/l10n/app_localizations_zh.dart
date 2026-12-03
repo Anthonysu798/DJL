@@ -5967,6 +5967,304 @@ class AppLocalizationsZh extends AppLocalizations {
   String desktopBotHandoffFrom(String name) {
     return '来自 $name';
   }
+
+  @override
+  String get botsNewBot => '新建机器人';
+
+  @override
+  String get botsNewBotPick => '选一个起点';
+
+  @override
+  String get botsNewBotReview => '调整成你想要的样子';
+
+  @override
+  String get botsNewBotCreate => '创建机器人';
+
+  @override
+  String get botsNewBotPlugins => '搭配使用效果最好';
+
+  @override
+  String get botsNewBotConnected => '已连接';
+
+  @override
+  String get botsNewBotRoutines => '设置这些例行任务';
+
+  @override
+  String get botsNewBotRoutinesHint => '它们按计划运行，并在机器人的对话里发布结果。之后可以修改或暂停。';
+
+  @override
+  String get botsNewBotBack => '返回';
+
+  @override
+  String get botsNewBotConnect => '在电脑上连接';
+
+  @override
+  String get botsNewBotConnectOpened => '已在电脑上打开，请在那里连接。';
+
+  @override
+  String get botsNewBotConnectNoDesktop => '请在电脑上打开 DJL 来连接。';
+
+  @override
+  String botsNewBotCreated(String name) {
+    return '$name 已准备好。';
+  }
+
+  @override
+  String get botsEmptyBodyNew => '选一个模板，做出你的第一个。';
+
+  @override
+  String botsNewBotRoutinesFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '有 $count 个例行任务没有设置成功，请在机器人的例行任务里添加。',
+      one: '有 $count 个例行任务没有设置成功，请在机器人的例行任务里添加。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get botsTemplateAssistantName => '助理';
+
+  @override
+  String get botsTemplateAssistantDescription => '日常帮忙：安排计划、写邮件、回答问题。';
+
+  @override
+  String get botsTemplateAssistantStarter1 => '帮我安排这一周';
+
+  @override
+  String get botsTemplateAssistantStarter2 => '给这封邮件写一个礼貌的回复';
+
+  @override
+  String get botsTemplateAssistantStarter3 => '用简单的话解释一下';
+
+  @override
+  String get botsTemplateResearcherName => '研究员';
+
+  @override
+  String get botsTemplateResearcherDescription => '查找并核实事实，并给出来源。';
+
+  @override
+  String get botsTemplateResearcherStarter1 => '这周 AI 有什么新变化？';
+
+  @override
+  String get botsTemplateResearcherStarter2 => '比较这三款产品';
+
+  @override
+  String get botsTemplateResearcherStarter3 => '为这个说法找来源';
+
+  @override
+  String get botsTemplateWriterName => '写手';
+
+  @override
+  String get botsTemplateWriterDescription => '起草并润色帖子、文章和文档。';
+
+  @override
+  String get botsTemplateWriterStarter1 => '为我的产品写一篇博客';
+
+  @override
+  String get botsTemplateWriterStarter2 => '把这段改得更短更清楚';
+
+  @override
+  String get botsTemplateWriterStarter3 => '把我的笔记整理成 Word 文档';
+
+  @override
+  String get botsTemplateDeveloperName => '开发者';
+
+  @override
+  String get botsTemplateDeveloperDescription => '写代码、修代码，并讲清楚改了什么。';
+
+  @override
+  String get botsTemplateDeveloperStarter1 => '修复这个错误';
+
+  @override
+  String get botsTemplateDeveloperStarter2 => '审查我最近的改动';
+
+  @override
+  String get botsTemplateDeveloperStarter3 => '做一个简单的落地页';
+
+  @override
+  String get botsTemplateAnalystName => '数据分析师';
+
+  @override
+  String get botsTemplateAnalystDescription => '把表格变成答案和看板。';
+
+  @override
+  String get botsTemplateAnalystStarter1 => '总结这个表格';
+
+  @override
+  String get botsTemplateAnalystStarter2 => '按月画出销售图表';
+
+  @override
+  String get botsTemplateAnalystStarter3 => '用这个 CSV 做一个看板';
+
+  @override
+  String get botsTemplateAnalystRoutineWeeklyMetrics => '每周数据回顾，周一 9:00';
+
+  @override
+  String get botsTemplateAnalystRoutineNameWeeklyMetrics => '每周数据回顾';
+
+  @override
+  String get botsTemplatePresenterName => '演示文稿助手';
+
+  @override
+  String get botsTemplatePresenterDescription => '根据你的笔记制作幻灯片。';
+
+  @override
+  String get botsTemplatePresenterStarter1 => '根据这些笔记做 8 页幻灯片';
+
+  @override
+  String get botsTemplatePresenterStarter2 => '把这份报告变成路演稿';
+
+  @override
+  String get botsTemplatePresenterStarter3 => '给我的幻灯片加演讲备注';
+
+  @override
+  String get botsTemplateSocialName => '社交媒体';
+
+  @override
+  String get botsTemplateSocialDescription => '为你的账号规划和起草帖子。';
+
+  @override
+  String get botsTemplateSocialStarter1 => '规划一周的帖子';
+
+  @override
+  String get botsTemplateSocialStarter2 => '写一条发布帖';
+
+  @override
+  String get botsTemplateSocialStarter3 => '把这段改写成小红书风格';
+
+  @override
+  String get botsTemplateComputerName => '电脑助手';
+
+  @override
+  String get botsTemplateComputerDescription => '在这台电脑的应用和网站上帮你办事。';
+
+  @override
+  String get botsTemplateComputerStarter1 => '帮我填好这个表单';
+
+  @override
+  String get botsTemplateComputerStarter2 => '找下个月去东京最便宜的机票';
+
+  @override
+  String get botsTemplateComputerStarter3 => '整理我的下载文件夹';
+
+  @override
+  String get botsTemplateTranslatorName => '翻译';
+
+  @override
+  String get botsTemplateTranslatorDescription => '在中文、英文等语言之间自然地翻译。';
+
+  @override
+  String get botsTemplateTranslatorStarter1 => '把这段翻译成英文';
+
+  @override
+  String get botsTemplateTranslatorStarter2 => '让这段中文读起来更自然';
+
+  @override
+  String get botsTemplateTranslatorStarter3 => '翻译并保留格式';
+
+  @override
+  String get botsTemplateSeoName => 'SEO 教练';
+
+  @override
+  String get botsTemplateSeoDescription => '通过网站检查、关键词和内容简报提升搜索流量。';
+
+  @override
+  String get botsTemplateSeoStarter1 => '检查我首页的 SEO';
+
+  @override
+  String get botsTemplateSeoStarter2 => '找 5 个我能排上去的关键词';
+
+  @override
+  String get botsTemplateSeoStarter3 => '为我的下一篇博客写简报';
+
+  @override
+  String get botsTemplateSeoRoutineWeeklyAudit => '每周 SEO 检查，周一 9:00';
+
+  @override
+  String get botsTemplateSeoRoutineNameWeeklyAudit => '每周 SEO 检查';
+
+  @override
+  String get botsTemplateSeoRoutineWeeklyBriefs => '两份内容简报，周五 10:00';
+
+  @override
+  String get botsTemplateSeoRoutineNameWeeklyBriefs => '内容简报';
+
+  @override
+  String get botsTemplateGrowthName => '增长营销';
+
+  @override
+  String get botsTemplateGrowthDescription => '规划能带来客户的帖子、邮件和实验。';
+
+  @override
+  String get botsTemplateGrowthStarter1 => '规划本周的帖子';
+
+  @override
+  String get botsTemplateGrowthStarter2 => '写一封新品发布邮件';
+
+  @override
+  String get botsTemplateGrowthStarter3 => '给我三个低成本的增长实验';
+
+  @override
+  String get botsTemplateGrowthRoutineWeeklyPlan => '每周营销计划，周一 10:00';
+
+  @override
+  String get botsTemplateGrowthRoutineNameWeeklyPlan => '每周营销计划';
+
+  @override
+  String get botsTemplateGrowthRoutineWeeklyResults => '每周效果回顾，周五 16:00';
+
+  @override
+  String get botsTemplateGrowthRoutineNameWeeklyResults => '每周效果回顾';
+
+  @override
+  String get botsTemplateSalesName => '销售助理';
+
+  @override
+  String get botsTemplateSalesDescription => '研究潜在客户、起草开发信，并按时跟进。';
+
+  @override
+  String get botsTemplateSalesStarter1 => '通话前帮我研究这家公司';
+
+  @override
+  String get botsTemplateSalesStarter2 => '为我的产品写一封开发信';
+
+  @override
+  String get botsTemplateSalesStarter3 => '今天该跟进谁？';
+
+  @override
+  String get botsTemplateSalesRoutineDailyFollowUps => '跟进邮件草稿，工作日 8:30';
+
+  @override
+  String get botsTemplateSalesRoutineNameDailyFollowUps => '跟进邮件草稿';
+
+  @override
+  String get botsTemplateMoneyName => '收支管家';
+
+  @override
+  String get botsTemplateMoneyDescription => '盯着销售、付款和发票，提醒你需要处理的事。';
+
+  @override
+  String get botsTemplateMoneyStarter1 => '上周销售怎么样？';
+
+  @override
+  String get botsTemplateMoneyStarter2 => '列出未付的发票';
+
+  @override
+  String get botsTemplateMoneyStarter3 => '哪些客户不再购买了？';
+
+  @override
+  String get botsTemplateMoneyRoutineDailyDigest => '收入简报，每天 8:00';
+
+  @override
+  String get botsTemplateMoneyRoutineNameDailyDigest => '收入简报';
+
+  @override
+  String get botsTemplateMoneyRoutineWeeklyUnpaid => '未付发票，周五 16:00';
+
+  @override
+  String get botsTemplateMoneyRoutineNameWeeklyUnpaid => '未付发票';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -11933,4 +12231,302 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String desktopBotHandoffFrom(String name) {
     return '來自 $name';
   }
+
+  @override
+  String get botsNewBot => '新增機器人';
+
+  @override
+  String get botsNewBotPick => '選一個起點';
+
+  @override
+  String get botsNewBotReview => '調整成你想要的樣子';
+
+  @override
+  String get botsNewBotCreate => '建立機器人';
+
+  @override
+  String get botsNewBotPlugins => '搭配使用效果最好';
+
+  @override
+  String get botsNewBotConnected => '已連接';
+
+  @override
+  String get botsNewBotRoutines => '設定這些例行任務';
+
+  @override
+  String get botsNewBotRoutinesHint => '它們按排程執行，並在機器人的對話裡發布結果。之後可以修改或暫停。';
+
+  @override
+  String get botsNewBotBack => '返回';
+
+  @override
+  String get botsNewBotConnect => '在電腦上連接';
+
+  @override
+  String get botsNewBotConnectOpened => '已在電腦上開啟，請在那裡連接。';
+
+  @override
+  String get botsNewBotConnectNoDesktop => '請在電腦上開啟 DJL 來連接。';
+
+  @override
+  String botsNewBotCreated(String name) {
+    return '$name 已準備好。';
+  }
+
+  @override
+  String get botsEmptyBodyNew => '選一個範本，做出你的第一個。';
+
+  @override
+  String botsNewBotRoutinesFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '有 $count 個例行任務沒有設定成功，請在機器人的例行任務裡新增。',
+      one: '有 $count 個例行任務沒有設定成功，請在機器人的例行任務裡新增。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get botsTemplateAssistantName => '助理';
+
+  @override
+  String get botsTemplateAssistantDescription => '日常幫忙：安排計畫、寫郵件、回答問題。';
+
+  @override
+  String get botsTemplateAssistantStarter1 => '幫我安排這一週';
+
+  @override
+  String get botsTemplateAssistantStarter2 => '幫這封郵件寫一個禮貌的回覆';
+
+  @override
+  String get botsTemplateAssistantStarter3 => '用簡單的話解釋一下';
+
+  @override
+  String get botsTemplateResearcherName => '研究員';
+
+  @override
+  String get botsTemplateResearcherDescription => '查找並核實事實，並附上來源。';
+
+  @override
+  String get botsTemplateResearcherStarter1 => '這週 AI 有什麼新變化？';
+
+  @override
+  String get botsTemplateResearcherStarter2 => '比較這三款產品';
+
+  @override
+  String get botsTemplateResearcherStarter3 => '幫這個說法找來源';
+
+  @override
+  String get botsTemplateWriterName => '寫手';
+
+  @override
+  String get botsTemplateWriterDescription => '起草並潤飾貼文、文章和文件。';
+
+  @override
+  String get botsTemplateWriterStarter1 => '為我的產品寫一篇部落格';
+
+  @override
+  String get botsTemplateWriterStarter2 => '把這段改得更短更清楚';
+
+  @override
+  String get botsTemplateWriterStarter3 => '把我的筆記整理成 Word 文件';
+
+  @override
+  String get botsTemplateDeveloperName => '開發者';
+
+  @override
+  String get botsTemplateDeveloperDescription => '寫程式、修程式，並說明改了什麼。';
+
+  @override
+  String get botsTemplateDeveloperStarter1 => '修正這個錯誤';
+
+  @override
+  String get botsTemplateDeveloperStarter2 => '審查我最近的修改';
+
+  @override
+  String get botsTemplateDeveloperStarter3 => '做一個簡單的到達頁';
+
+  @override
+  String get botsTemplateAnalystName => '資料分析師';
+
+  @override
+  String get botsTemplateAnalystDescription => '把試算表變成答案和儀表板。';
+
+  @override
+  String get botsTemplateAnalystStarter1 => '總結這份試算表';
+
+  @override
+  String get botsTemplateAnalystStarter2 => '按月畫出銷售圖表';
+
+  @override
+  String get botsTemplateAnalystStarter3 => '用這個 CSV 做一個儀表板';
+
+  @override
+  String get botsTemplateAnalystRoutineWeeklyMetrics => '每週數據回顧，週一 9:00';
+
+  @override
+  String get botsTemplateAnalystRoutineNameWeeklyMetrics => '每週數據回顧';
+
+  @override
+  String get botsTemplatePresenterName => '簡報助手';
+
+  @override
+  String get botsTemplatePresenterDescription => '根據你的筆記製作投影片。';
+
+  @override
+  String get botsTemplatePresenterStarter1 => '根據這些筆記做 8 頁投影片';
+
+  @override
+  String get botsTemplatePresenterStarter2 => '把這份報告變成提案簡報';
+
+  @override
+  String get botsTemplatePresenterStarter3 => '幫我的投影片加講者備忘稿';
+
+  @override
+  String get botsTemplateSocialName => '社群媒體';
+
+  @override
+  String get botsTemplateSocialDescription => '為你的帳號規劃和起草貼文。';
+
+  @override
+  String get botsTemplateSocialStarter1 => '規劃一週的貼文';
+
+  @override
+  String get botsTemplateSocialStarter2 => '寫一則發表貼文';
+
+  @override
+  String get botsTemplateSocialStarter3 => '把這段改寫成小紅書風格';
+
+  @override
+  String get botsTemplateComputerName => '電腦助手';
+
+  @override
+  String get botsTemplateComputerDescription => '在這台電腦的應用程式和網站上幫你辦事。';
+
+  @override
+  String get botsTemplateComputerStarter1 => '幫我填好這個表單';
+
+  @override
+  String get botsTemplateComputerStarter2 => '找下個月去東京最便宜的機票';
+
+  @override
+  String get botsTemplateComputerStarter3 => '整理我的下載資料夾';
+
+  @override
+  String get botsTemplateTranslatorName => '翻譯';
+
+  @override
+  String get botsTemplateTranslatorDescription => '在中文、英文等語言之間自然地翻譯。';
+
+  @override
+  String get botsTemplateTranslatorStarter1 => '把這段翻譯成英文';
+
+  @override
+  String get botsTemplateTranslatorStarter2 => '讓這段中文讀起來更自然';
+
+  @override
+  String get botsTemplateTranslatorStarter3 => '翻譯並保留格式';
+
+  @override
+  String get botsTemplateSeoName => 'SEO 教練';
+
+  @override
+  String get botsTemplateSeoDescription => '透過網站檢查、關鍵字和內容簡報提升搜尋流量。';
+
+  @override
+  String get botsTemplateSeoStarter1 => '檢查我首頁的 SEO';
+
+  @override
+  String get botsTemplateSeoStarter2 => '找 5 個我能排上去的關鍵字';
+
+  @override
+  String get botsTemplateSeoStarter3 => '為我的下一篇部落格寫簡報';
+
+  @override
+  String get botsTemplateSeoRoutineWeeklyAudit => '每週 SEO 檢查，週一 9:00';
+
+  @override
+  String get botsTemplateSeoRoutineNameWeeklyAudit => '每週 SEO 檢查';
+
+  @override
+  String get botsTemplateSeoRoutineWeeklyBriefs => '兩份內容簡報，週五 10:00';
+
+  @override
+  String get botsTemplateSeoRoutineNameWeeklyBriefs => '內容簡報';
+
+  @override
+  String get botsTemplateGrowthName => '成長行銷';
+
+  @override
+  String get botsTemplateGrowthDescription => '規劃能帶來客戶的貼文、郵件和實驗。';
+
+  @override
+  String get botsTemplateGrowthStarter1 => '規劃本週的貼文';
+
+  @override
+  String get botsTemplateGrowthStarter2 => '寫一封新品發表郵件';
+
+  @override
+  String get botsTemplateGrowthStarter3 => '給我三個低成本的成長實驗';
+
+  @override
+  String get botsTemplateGrowthRoutineWeeklyPlan => '每週行銷計畫，週一 10:00';
+
+  @override
+  String get botsTemplateGrowthRoutineNameWeeklyPlan => '每週行銷計畫';
+
+  @override
+  String get botsTemplateGrowthRoutineWeeklyResults => '每週成效回顧，週五 16:00';
+
+  @override
+  String get botsTemplateGrowthRoutineNameWeeklyResults => '每週成效回顧';
+
+  @override
+  String get botsTemplateSalesName => '業務助理';
+
+  @override
+  String get botsTemplateSalesDescription => '研究潛在客戶、起草開發信，並準時跟進。';
+
+  @override
+  String get botsTemplateSalesStarter1 => '通話前幫我研究這家公司';
+
+  @override
+  String get botsTemplateSalesStarter2 => '為我的產品寫一封開發信';
+
+  @override
+  String get botsTemplateSalesStarter3 => '今天該跟進誰？';
+
+  @override
+  String get botsTemplateSalesRoutineDailyFollowUps => '跟進郵件草稿，平日 8:30';
+
+  @override
+  String get botsTemplateSalesRoutineNameDailyFollowUps => '跟進郵件草稿';
+
+  @override
+  String get botsTemplateMoneyName => '收支管家';
+
+  @override
+  String get botsTemplateMoneyDescription => '盯著銷售、付款和發票，提醒你需要處理的事。';
+
+  @override
+  String get botsTemplateMoneyStarter1 => '上週銷售如何？';
+
+  @override
+  String get botsTemplateMoneyStarter2 => '列出未付的發票';
+
+  @override
+  String get botsTemplateMoneyStarter3 => '哪些客戶不再購買了？';
+
+  @override
+  String get botsTemplateMoneyRoutineDailyDigest => '收入簡報，每天 8:00';
+
+  @override
+  String get botsTemplateMoneyRoutineNameDailyDigest => '收入簡報';
+
+  @override
+  String get botsTemplateMoneyRoutineWeeklyUnpaid => '未付發票，週五 16:00';
+
+  @override
+  String get botsTemplateMoneyRoutineNameWeeklyUnpaid => '未付發票';
 }

@@ -14,6 +14,7 @@ class FakeBotsLink extends ChangeNotifier implements BotsLink {
     this.settingsSupported = true,
     this.approvalsSupported = true,
     this.profileSupported = true,
+    this.createSupported = false,
   });
 
   @override
@@ -24,6 +25,17 @@ class FakeBotsLink extends ChangeNotifier implements BotsLink {
   bool approvalsSupported;
   @override
   bool profileSupported;
+  @override
+  bool createSupported;
+
+  /// `djl/bots/templates` rows.
+  final templates = <RemoteJson>[];
+
+  /// Routine ids `djl/bots/create` fails to set up.
+  final failingRoutines = <String>{};
+
+  /// Whether `djl/bots/openPlugin` finds a desktop window to show it on.
+  bool pluginOpens = true;
 
   /// The business profile `djl/bots/profile/*` reads and saves.
   RemoteJson profile = {};
@@ -170,6 +182,38 @@ class FakeBotsLink extends ChangeNotifier implements BotsLink {
           'profile': {...profile},
           'djlMutation': {'id': 'm', 'status': 'confirmed', 'sequence': 3},
         };
+      case 'djl/bots/templates':
+        return {
+          'templates': [
+            for (final row in templates) {...row},
+          ],
+        };
+      case 'djl/bots/create':
+        final routines = params['routines'] as List;
+        // Like the gateway: a new bot acts on its own, so routines need the
+        // full-access consent.
+        if (routines.isNotEmpty && params['confirmFullAccess'] != true) {
+          throw const RemoteRpcException(-32000, 'confirm-full-access', null);
+        }
+        final made = fakeBot(
+          'made-${bots.length + 1}',
+          params['name'] as String,
+          description: params['description'] as String,
+        )..['presetId'] = params['presetId'];
+        bots.add(made);
+        return {
+          'bot': {...made},
+          'routines': [
+            for (final routine in routines)
+              {
+                'id': (routine as Map)['id'],
+                'ok': !failingRoutines.contains(routine['id']),
+              },
+          ],
+          'djlMutation': {'id': 'm', 'status': 'confirmed', 'sequence': 4},
+        };
+      case 'djl/bots/openPlugin':
+        return {'opened': pluginOpens};
       case 'djl/bots/memory/write':
         detailsOf(params['botId'] as String)['memory'] = params['memory'];
         return {'ok': true};
@@ -300,4 +344,26 @@ RemoteJson fakeApproval(
   'emoji': botName == null ? null : '✍️',
   'color': botName == null ? null : '#3366ff',
   'mascot': null,
+};
+
+RemoteJson fakeTemplate(
+  String id, {
+  String emoji = '🤖',
+  String color = '#3366ff',
+  String? mascot,
+  List<RemoteJson> plugins = const [],
+  List<String> routines = const [],
+}) => {
+  'id': id,
+  'emoji': emoji,
+  'mascot': mascot,
+  'color': color,
+  'plugins': plugins,
+  'routines': [
+    for (final routine in routines)
+      {
+        'id': routine,
+        'when': {'kind': 'daily', 'time': '09:00'},
+      },
+  ],
 };

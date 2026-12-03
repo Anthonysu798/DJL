@@ -6117,4 +6117,303 @@ class AppLocalizationsJa extends AppLocalizations {
   String desktopBotHandoffFrom(String name) {
     return '$name から';
   }
+
+  @override
+  String get botsNewBot => '新しいボット';
+
+  @override
+  String get botsNewBotPick => '出発点を選ぶ';
+
+  @override
+  String get botsNewBotReview => '自分好みに整える';
+
+  @override
+  String get botsNewBotCreate => 'ボットを作成';
+
+  @override
+  String get botsNewBotPlugins => '相性のよいプラグイン';
+
+  @override
+  String get botsNewBotConnected => '接続済み';
+
+  @override
+  String get botsNewBotRoutines => 'これらのルーティンを設定';
+
+  @override
+  String get botsNewBotRoutinesHint =>
+      'スケジュールどおりに実行され、ボットのチャットに結果を投稿します。あとで変更や一時停止ができます。';
+
+  @override
+  String get botsNewBotBack => '戻る';
+
+  @override
+  String get botsNewBotConnect => 'パソコンで接続';
+
+  @override
+  String get botsNewBotConnectOpened => 'パソコンで開きました。そちらで接続してください。';
+
+  @override
+  String get botsNewBotConnectNoDesktop => '接続するにはパソコンで DJL を開いてください。';
+
+  @override
+  String botsNewBotCreated(String name) {
+    return '$name の準備ができました。';
+  }
+
+  @override
+  String get botsEmptyBodyNew => 'テンプレートを選んで最初のボットを作りましょう。';
+
+  @override
+  String botsNewBotRoutinesFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ルーティン $count 件を設定できませんでした。ボットのルーティンから追加してください。',
+      one: 'ルーティン $count 件を設定できませんでした。ボットのルーティンから追加してください。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get botsTemplateAssistantName => 'アシスタント';
+
+  @override
+  String get botsTemplateAssistantDescription => '予定、メール、質問など日々の手伝い。';
+
+  @override
+  String get botsTemplateAssistantStarter1 => '今週の予定を立てて';
+
+  @override
+  String get botsTemplateAssistantStarter2 => 'このメールに丁寧な返信を書いて';
+
+  @override
+  String get botsTemplateAssistantStarter3 => 'これをやさしい言葉で説明して';
+
+  @override
+  String get botsTemplateResearcherName => 'リサーチャー';
+
+  @override
+  String get botsTemplateResearcherDescription => '事実を調べて確認し、出典を示します。';
+
+  @override
+  String get botsTemplateResearcherStarter1 => '今週の AI の動きは?';
+
+  @override
+  String get botsTemplateResearcherStarter2 => 'この 3 つの製品を比べて';
+
+  @override
+  String get botsTemplateResearcherStarter3 => 'この主張の出典を探して';
+
+  @override
+  String get botsTemplateWriterName => 'ライター';
+
+  @override
+  String get botsTemplateWriterDescription => '投稿、記事、文書の下書きと推敲。';
+
+  @override
+  String get botsTemplateWriterStarter1 => '自社製品のブログ記事を書いて';
+
+  @override
+  String get botsTemplateWriterStarter2 => 'これを短くわかりやすくして';
+
+  @override
+  String get botsTemplateWriterStarter3 => 'メモを Word 文書にまとめて';
+
+  @override
+  String get botsTemplateDeveloperName => 'デベロッパー';
+
+  @override
+  String get botsTemplateDeveloperDescription => 'コードを作って直し、変更点を説明します。';
+
+  @override
+  String get botsTemplateDeveloperStarter1 => 'このエラーを直して';
+
+  @override
+  String get botsTemplateDeveloperStarter2 => '最近の変更をレビューして';
+
+  @override
+  String get botsTemplateDeveloperStarter3 => '簡単なランディングページを作って';
+
+  @override
+  String get botsTemplateAnalystName => 'データアナリスト';
+
+  @override
+  String get botsTemplateAnalystDescription => 'スプレッドシートを答えとダッシュボードに。';
+
+  @override
+  String get botsTemplateAnalystStarter1 => 'このスプレッドシートを要約して';
+
+  @override
+  String get botsTemplateAnalystStarter2 => '月別の売上をグラフにして';
+
+  @override
+  String get botsTemplateAnalystStarter3 => 'この CSV からダッシュボードを作って';
+
+  @override
+  String get botsTemplateAnalystRoutineWeeklyMetrics => '週次の指標まとめ（月曜 9:00）';
+
+  @override
+  String get botsTemplateAnalystRoutineNameWeeklyMetrics => '週次の指標まとめ';
+
+  @override
+  String get botsTemplatePresenterName => 'プレゼンター';
+
+  @override
+  String get botsTemplatePresenterDescription => 'メモからスライドを作ります。';
+
+  @override
+  String get botsTemplatePresenterStarter1 => 'このメモから 8 枚のスライドを作って';
+
+  @override
+  String get botsTemplatePresenterStarter2 => 'このレポートをピッチ資料にして';
+
+  @override
+  String get botsTemplatePresenterStarter3 => 'スライドに発表者ノートを追加して';
+
+  @override
+  String get botsTemplateSocialName => 'SNS 担当';
+
+  @override
+  String get botsTemplateSocialDescription => 'アカウントの投稿を計画して下書きします。';
+
+  @override
+  String get botsTemplateSocialStarter1 => '1 週間分の投稿を計画して';
+
+  @override
+  String get botsTemplateSocialStarter2 => 'ローンチ投稿を書いて';
+
+  @override
+  String get botsTemplateSocialStarter3 => 'これを小紅書向けに書き直して';
+
+  @override
+  String get botsTemplateComputerName => 'PC ヘルパー';
+
+  @override
+  String get botsTemplateComputerDescription => 'このコンピューターのアプリやサイトで作業します。';
+
+  @override
+  String get botsTemplateComputerStarter1 => 'このフォームを入力して';
+
+  @override
+  String get botsTemplateComputerStarter2 => '来月の東京行きの最安便を探して';
+
+  @override
+  String get botsTemplateComputerStarter3 => 'ダウンロードフォルダーを整理して';
+
+  @override
+  String get botsTemplateTranslatorName => '翻訳者';
+
+  @override
+  String get botsTemplateTranslatorDescription => '中国語、英語などを自然に翻訳します。';
+
+  @override
+  String get botsTemplateTranslatorStarter1 => 'これを英語に翻訳して';
+
+  @override
+  String get botsTemplateTranslatorStarter2 => 'これを自然な中国語にして';
+
+  @override
+  String get botsTemplateTranslatorStarter3 => '書式を保ったまま翻訳して';
+
+  @override
+  String get botsTemplateSeoName => 'SEO コーチ';
+
+  @override
+  String get botsTemplateSeoDescription => 'サイト診断、キーワード、構成案で検索流入を伸ばします。';
+
+  @override
+  String get botsTemplateSeoStarter1 => 'トップページの SEO を診断して';
+
+  @override
+  String get botsTemplateSeoStarter2 => '勝てそうなキーワードを 5 つ探して';
+
+  @override
+  String get botsTemplateSeoStarter3 => '次のブログ記事の構成案を書いて';
+
+  @override
+  String get botsTemplateSeoRoutineWeeklyAudit => '週次 SEO チェック（月曜 9:00）';
+
+  @override
+  String get botsTemplateSeoRoutineNameWeeklyAudit => '週次 SEO チェック';
+
+  @override
+  String get botsTemplateSeoRoutineWeeklyBriefs => '記事の構成案 2 本（金曜 10:00）';
+
+  @override
+  String get botsTemplateSeoRoutineNameWeeklyBriefs => '記事の構成案';
+
+  @override
+  String get botsTemplateGrowthName => 'グロースマーケター';
+
+  @override
+  String get botsTemplateGrowthDescription => '顧客を増やす投稿、メール、施策を計画します。';
+
+  @override
+  String get botsTemplateGrowthStarter1 => '今週の投稿を計画して';
+
+  @override
+  String get botsTemplateGrowthStarter2 => 'ローンチのメールを書いて';
+
+  @override
+  String get botsTemplateGrowthStarter3 => '低コストのグロース施策を 3 つ考えて';
+
+  @override
+  String get botsTemplateGrowthRoutineWeeklyPlan => '週次マーケティング計画（月曜 10:00）';
+
+  @override
+  String get botsTemplateGrowthRoutineNameWeeklyPlan => '週次マーケティング計画';
+
+  @override
+  String get botsTemplateGrowthRoutineWeeklyResults => '週次の成果まとめ（金曜 16:00）';
+
+  @override
+  String get botsTemplateGrowthRoutineNameWeeklyResults => '週次の成果まとめ';
+
+  @override
+  String get botsTemplateSalesName => '営業アシスタント';
+
+  @override
+  String get botsTemplateSalesDescription => '見込み客を調べ、アプローチ文を下書きし、フォローを忘れません。';
+
+  @override
+  String get botsTemplateSalesStarter1 => '商談前にこの会社を調べて';
+
+  @override
+  String get botsTemplateSalesStarter2 => '製品の営業メールを書いて';
+
+  @override
+  String get botsTemplateSalesStarter3 => '今日フォローすべき相手は？';
+
+  @override
+  String get botsTemplateSalesRoutineDailyFollowUps => 'フォローメールの下書き（平日 8:30）';
+
+  @override
+  String get botsTemplateSalesRoutineNameDailyFollowUps => 'フォローメールの下書き';
+
+  @override
+  String get botsTemplateMoneyName => 'お金の管理';
+
+  @override
+  String get botsTemplateMoneyDescription => '売上、決済、請求書を見守り、対応が必要なものを知らせます。';
+
+  @override
+  String get botsTemplateMoneyStarter1 => '先週の売上はどうだった？';
+
+  @override
+  String get botsTemplateMoneyStarter2 => '未払いの請求書を一覧にして';
+
+  @override
+  String get botsTemplateMoneyStarter3 => '買わなくなった顧客は？';
+
+  @override
+  String get botsTemplateMoneyRoutineDailyDigest => 'お金のまとめ（毎日 8:00）';
+
+  @override
+  String get botsTemplateMoneyRoutineNameDailyDigest => 'お金のまとめ';
+
+  @override
+  String get botsTemplateMoneyRoutineWeeklyUnpaid => '未払いの請求書（金曜 16:00）';
+
+  @override
+  String get botsTemplateMoneyRoutineNameWeeklyUnpaid => '未払いの請求書';
 }

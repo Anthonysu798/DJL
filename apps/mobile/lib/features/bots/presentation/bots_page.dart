@@ -10,12 +10,14 @@ import 'bot_motion.dart';
 import 'bot_pickers.dart';
 import 'bot_sheet.dart';
 import 'bots_controller.dart';
+import 'new_bot_sheet.dart';
 import '../../../l10n/l10n.dart';
 import 'bot_sheet_parts.dart';
 
 /// The bots on the paired computer: pinned first, then the team, with
 /// hidden bots folded away. Meant to sit inside a page that already provides
-/// the app bar. Bots are made on the computer, not here.
+/// the app bar. A computer that makes bots for the phone offers a New bot
+/// when there are none.
 class BotsList extends StatefulWidget {
   const BotsList({super.key, required this.controller, required this.onOpen});
   final BotsController controller;
@@ -143,17 +145,31 @@ class _BotsListState extends State<BotsList> {
 
   List<Widget> _body(BuildContext context, double width) {
     final l10n = context.l10n;
-    Widget empty(Widget art, String title, String body, {bool retry = false}) =>
-        SliverFillRemaining(
-          hasScrollBody: false,
-          child: _Empty(
-            art: art,
-            title: title,
-            body: body,
-            action: retry ? l10n.commonTryAgain : null,
-            onAction: retry ? controller.refresh : null,
-          ),
-        );
+    Widget empty(
+      Widget art,
+      String title,
+      String body, {
+      bool retry = false,
+      bool create = false,
+    }) => SliverFillRemaining(
+      hasScrollBody: false,
+      child: _Empty(
+        art: art,
+        title: title,
+        body: body,
+        actionKey: create ? const Key('bots.empty.new') : null,
+        action: retry
+            ? l10n.commonTryAgain
+            : create
+            ? l10n.botsNewBot
+            : null,
+        onAction: retry
+            ? controller.refresh
+            : create
+            ? () => NewBotSheet.show(context, controller)
+            : null,
+      ),
+    );
     Widget icon(IconData glyph) =>
         Icon(glyph, size: 34, color: DjlColors.of(context).ink);
     if (!controller.loaded) {
@@ -190,8 +206,14 @@ class _BotsListState extends State<BotsList> {
     }
     final bots = controller.bots;
     if (bots.isEmpty) {
+      final create = controller.createSupported;
       return [
-        empty(const _EmptyArt(), l10n.botsEmptyTitle, l10n.botsEmptyBody),
+        empty(
+          const _EmptyArt(),
+          l10n.botsEmptyTitle,
+          create ? l10n.botsEmptyBodyNew : l10n.botsEmptyBody,
+          create: create,
+        ),
       ];
     }
     final pinned = [
@@ -369,11 +391,13 @@ class _Empty extends StatelessWidget {
     required this.title,
     required this.body,
     this.action,
+    this.actionKey,
     this.onAction,
   });
   final Widget art;
   final String title, body;
   final String? action;
+  final Key? actionKey;
   final VoidCallback? onAction;
 
   @override
@@ -404,6 +428,7 @@ class _Empty extends StatelessWidget {
           if (action != null) ...[
             const SizedBox(height: DjlSpace.xl),
             FilledButton(
+              key: actionKey,
               style: FilledButton.styleFrom(
                 minimumSize: const Size(0, 48),
                 padding: const EdgeInsets.symmetric(horizontal: DjlSpace.xxl),

@@ -559,6 +559,24 @@ final List<BotRoutineIdea> botRoutineIdeas = [
   ),
 ];
 
+/// The ideas that fit a bot's template, by idea id.
+const _ideasByTemplate = {
+  'seo': ['seoCheck', 'competitors'],
+  'sales': ['followUps'],
+  'money': ['salesDigest'],
+  'growth': ['weeklyPosts'],
+  'social': ['weeklyPosts'],
+};
+
+/// [botRoutineIdeas] with the ones that fit the bot's template first.
+List<BotRoutineIdea> botRoutineIdeasFor(String? presetId) {
+  final first = _ideasByTemplate[presetId] ?? const [];
+  return [
+    for (final id in first) ...botRoutineIdeas.where((idea) => idea.id == id),
+    ...botRoutineIdeas.where((idea) => !first.contains(idea.id)),
+  ];
+}
+
 /// The New routine form (Grok's New Task): what the bot should do, then
 /// when. A bot that acts on its own warns first and needs a second tap.
 class BotRoutineForm extends StatefulWidget {
@@ -1016,7 +1034,9 @@ class _BotRoutineFormState extends State<BotRoutineForm> {
                   clipBehavior: Clip.none,
                   child: Row(
                     children: [
-                      for (final idea in botRoutineIdeas)
+                      for (final idea in botRoutineIdeasFor(
+                        settings.details?.bot.presetId,
+                      ))
                         Padding(
                           padding: const EdgeInsets.only(right: DjlSpace.sm),
                           child: _IdeaChip(

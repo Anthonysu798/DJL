@@ -37,6 +37,7 @@ class Bot {
     required this.status,
     required this.pinned,
     required this.hidden,
+    this.presetId,
   });
 
   factory Bot.fromJson(RemoteJson json) => Bot(
@@ -54,6 +55,7 @@ class Bot {
     status: BotStatus.parse(json['status']),
     pinned: json['pinned'] == true,
     hidden: json['hidden'] == true,
+    presetId: json['presetId'] as String?,
   );
 
   Bot copyWith({
@@ -76,6 +78,7 @@ class Bot {
     status: status,
     pinned: pinned ?? this.pinned,
     hidden: hidden ?? this.hidden,
+    presetId: presetId,
   );
 
   final String id, name, description, emoji;
@@ -94,6 +97,10 @@ class Bot {
   final String? latestThreadId;
   final BotStatus status;
   final bool pinned, hidden;
+
+  /// The template the bot was made from (`seo`, `sales`, ...); null for a
+  /// blank or imported bot, or an older computer.
+  final String? presetId;
 }
 
 /// What the bots tab needs from the connection to the paired computer.
@@ -112,6 +119,10 @@ abstract interface class BotsLink implements Listenable {
   /// The computer serves the business profile every bot reads
   /// (`djl/bots/profile/*`).
   bool get profileSupported;
+
+  /// The computer makes a bot from a template for the phone
+  /// (`djl/bots/templates`, `create`, `openPlugin`).
+  bool get createSupported;
 
   /// The computer's model catalog (`model/list`), for the bot's AI picker.
   List<RemoteJson> get models;
@@ -151,6 +162,8 @@ class DesktopBotsLink implements BotsLink {
   @override
   bool get profileSupported =>
       desktop.supportsBots && desktop.supportsBotProfile;
+  @override
+  bool get createSupported => desktop.supportsBots && desktop.supportsBotCreate;
   @override
   List<RemoteJson> get models => desktop.models;
   @override
@@ -302,6 +315,57 @@ class BotsRepository {
     };
   }
 
+  /// The computer's bot templates, with each plugin's state there.
+  Future<List<BotTemplate>> templates() async {
+    final result = await link.request('djl/bots/templates', {});
+    return [
+      for (final value in result['templates'] as List? ?? const [])
+        BotTemplate.fromJson(Map<String, dynamic>.from(value as Map)),
+    ];
+  }
+
+  /// Makes a bot from [templateId] in the phone's words ([language] is its
+  /// locale, e.g. `zh-Hant`), with the template routines in [routines] by id
+  /// and the short name each gets.
+  Future<BotCreated> create({
+    required String templateId,
+    required String language,
+    required String name,
+    required String description,
+    required List<String> starters,
+    required Map<String, String> routines,
+    required bool confirmFullAccess,
+  }) async {
+    final result = await link.request('djl/bots/create', {
+      'presetId': templateId,
+      'language': language,
+      'name': name,
+      'description': description,
+      'starters': starters,
+      'routines': [
+        for (final MapEntry(:key, :value) in routines.entries)
+          {'id': key, 'name': value},
+      ],
+      'confirmFullAccess': confirmFullAccess,
+    });
+    return BotCreated(
+      bot: Bot.fromJson(Map<String, dynamic>.from(result['bot'] as Map)),
+      failedRoutines: [
+        for (final row in result['routines'] as List? ?? const [])
+          if (row is Map && row['ok'] != true) row['id'] as String,
+      ],
+    );
+  }
+
+  /// Shows the plugin's page on the computer, to add and sign in to there.
+  /// False when no DJL window is open to show it.
+  Future<bool> openPlugin(String pluginId) async {
+    final result = await link.request('djl/bots/openPlugin', {
+      'pluginId': pluginId,
+    });
+    return result['opened'] == true;
+  }
+
   /// Turns the nightly memory tidy-up on or off.
   Future<void> setTidy(
     String botId, {
@@ -312,6 +376,69 @@ class BotsRepository {
     'enabled': enabled,
     'confirmFullAccess': confirmFullAccess,
   });
+}
+
+/// A plugin a template works best with, as the computer has it.
+class BotTemplatePlugin {
+  const BotTemplatePlugin({
+    required this.id,
+    required this.name,
+    required this.connected,
+  });
+  final String id, name;
+
+  /// Added and signed in to on the computer.
+  final bool connected;
+}
+
+/// One of the computer's bot templates (`djl/bots/templates`). Its name,
+/// one-liner, questions and routine names are the phone's own words.
+class BotTemplate {
+  const BotTemplate({
+    required this.id,
+    required this.emoji,
+    required this.color,
+    required this.mascot,
+    required this.plugins,
+    required this.routines,
+  });
+
+  factory BotTemplate.fromJson(RemoteJson json) => BotTemplate(
+    id: json['id'] as String,
+    emoji: json['emoji'] as String? ?? '',
+    color: json['color'] as String?,
+    mascot: botMascots.contains(json['mascot'])
+        ? json['mascot'] as String
+        : null,
+    plugins: [
+      for (final row in json['plugins'] as List? ?? const [])
+        if (row is Map && row['id'] is String)
+          BotTemplatePlugin(
+            id: row['id'] as String,
+            name: row['name'] as String? ?? row['id'] as String,
+            connected: row['connected'] == true,
+          ),
+    ],
+    routines: [
+      for (final row in json['routines'] as List? ?? const [])
+        if (row is Map && row['id'] is String) row['id'] as String,
+    ],
+  );
+
+  final String id, emoji;
+  final String? color, mascot;
+  final List<BotTemplatePlugin> plugins;
+
+  /// The routines it suggests, by id.
+  final List<String> routines;
+}
+
+/// A bot the computer made from a template, and the routines it couldn't
+/// set up (the bot stays either way).
+class BotCreated {
+  const BotCreated({required this.bot, required this.failedRoutines});
+  final Bot bot;
+  final List<String> failedRoutines;
 }
 
 /// The business profile's fields, in the order the form shows them

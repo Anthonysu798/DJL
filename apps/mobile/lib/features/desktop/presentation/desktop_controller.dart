@@ -965,6 +965,10 @@ class DesktopController extends ChangeNotifier {
   /// (`djl/bots/profile/*`).
   bool supportsBotProfile = false;
 
+  /// The computer makes a bot from a template for the phone
+  /// (`djl/bots/templates`, `create`, `openPlugin`).
+  bool supportsBotCreate = false;
+
   /// Threads that belong to group chats. The groups feature reads their events
   /// straight from the transport, so this controller leaves them alone.
   final groupThreads = <String>{};
@@ -1648,6 +1652,9 @@ class DesktopController extends ChangeNotifier {
         supportsBotProfile =
             (initialized['capabilities'] as RemoteJson?)?['djlBotProfile'] ==
             true;
+        supportsBotCreate =
+            (initialized['capabilities'] as RemoteJson?)?['djlBotCreate'] ==
+            true;
       } on RemoteRpcException catch (e) {
         if (generation != _connectGeneration) return;
         if (e.code != -32602 ||
@@ -1677,6 +1684,7 @@ class DesktopController extends ChangeNotifier {
         supportsBotSettings = false;
         supportsBotApprovals = false;
         supportsBotProfile = false;
+        supportsBotCreate = false;
       }
       if (generation != _connectGeneration) return;
       await transport.send({'method': 'initialized', 'params': {}});
