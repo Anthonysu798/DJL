@@ -99,6 +99,48 @@ const PROJECTS = [
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
+// What bots.listPresets answers: two of the desktop's templates.
+const PRESETS = [
+  {
+    id: "seo",
+    emoji: "📈",
+    mascot: "owl",
+    color: "#0EA5E9",
+    plugins: ["semrush", "wordpress", "zapier", "gone"],
+    routines: [
+      { id: "weeklyAudit", when: { kind: "weekly", day: 1, time: "09:00" } },
+      { id: "weeklyBriefs", when: { kind: "weekly", day: 5, time: "10:00" } },
+    ],
+  },
+  { id: "writer", emoji: "✍️", mascot: "fox", color: "#D97706", plugins: [], routines: [] },
+];
+
+function catalogPlugin(id, displayName, apps = []) {
+  return { id, name: id, displayName, builtIn: false, apps };
+}
+
+// plugins.getSnapshot: Semrush added but not signed in, WordPress added and signed in, Zapier not
+// added; "gone" is not in this catalog.
+const PLUGINS_SNAPSHOT = {
+  sources: [
+    {
+      plugins: [
+        catalogPlugin("semrush", "Semrush", [{ id: "semrush", auth: "oauth" }]),
+        catalogPlugin("wordpress", "WordPress", [{ id: "wp", auth: "apiKey" }]),
+        catalogPlugin("zapier", "Zapier", [{ id: "zapier", auth: "oauth" }]),
+      ],
+    },
+  ],
+  installed: [
+    { pluginId: "semrush", enabled: true },
+    { pluginId: "wordpress", enabled: true },
+  ],
+  connections: [
+    { pluginId: "semrush", appId: "semrush", state: "expired" },
+    { pluginId: "wordpress", appId: "wp", state: "connected" },
+  ],
+};
+
 function createBotsBackend({
   bots = BOTS,
   guestScope = null,
@@ -108,6 +150,10 @@ function createBotsBackend({
   extraThreads = [],
   approvals = [],
   profile = {},
+  presets = PRESETS,
+  pluginsSnapshot = PLUGINS_SNAPSHOT,
+  pluginsFail = false,
+  openScreen = null,
 } = {}) {
   const requests = [];
   // A thread.create lands in the snapshot, as it does on the desktop.
@@ -144,6 +190,16 @@ function createBotsBackend({
         };
       }
       if (tag === "bots.approvals.list") return { approvals: approvalRows };
+      if (tag === "bots.listPresets") return { presets };
+      if (tag === "plugins.getSnapshot") {
+        if (pluginsFail) throw new Error("catalog is offline");
+        return pluginsSnapshot;
+      }
+      if (tag === "bots.createFromPreset") {
+        const made = bot("made", { name: payload.name, presetId: payload.presetId });
+        botRows.push(made);
+        return { bot: made, routines: payload.routines.map(({ id }) => ({ id, ok: true })) };
+      }
       if (tag === "bots.profile.get") return savedProfile;
       if (tag === "bots.profile.set") {
         // Like the desktop: empty fields are left out.
@@ -224,6 +280,7 @@ function createBotsBackend({
     backend,
     now: () => "2026-12-01T12:00:00.000Z",
     guestScope,
+    openScreen,
   });
   transport.onMessage((raw) => outbound.push(JSON.parse(raw)));
   let sequence = 0;
@@ -249,6 +306,7 @@ test("initialize advertises bot support", async () => {
   assert.equal(response.result.capabilities.djlBotSettings, true);
   assert.equal(response.result.capabilities.djlBotApprovals, true);
   assert.equal(response.result.capabilities.djlBotProfile, true);
+  assert.equal(response.result.capabilities.djlBotCreate, true);
 });
 
 function row(id, latestThreadId, status, extra = {}) {
@@ -264,6 +322,7 @@ function row(id, latestThreadId, status, extra = {}) {
     status,
     pinned: false,
     hidden: false,
+    presetId: null,
     ...extra,
   };
 }
@@ -400,6 +459,9 @@ test("guests cannot call djl/bots/*", async () => {
       "djl/bots/approvals/resolve",
       "djl/bots/profile/get",
       "djl/bots/profile/set",
+      "djl/bots/templates",
+      "djl/bots/create",
+      "djl/bots/openPlugin",
     ]) {
       const response = await fake.call(method, {
         id: "approval-1",
@@ -413,6 +475,9 @@ test("guests cannot call djl/bots/*", async () => {
         when: { kind: "daily", time: "09:00" },
         timezone: "UTC",
         confirmFullAccess: true,
+        presetId: "seo",
+        routines: [],
+        pluginId: "semrush",
       });
       assert.match(response.error.message, /not available to guests/, `${role} ${method}`);
     }
@@ -431,6 +496,9 @@ test("guests cannot call djl/bots/*", async () => {
       "bots.approvals.resolve",
       "bots.profile.get",
       "bots.profile.set",
+      "bots.listPresets",
+      "bots.createFromPreset",
+      "plugins.getSnapshot",
     ])
       assert.equal(fake.backendCalls(tag).length, 0, `${role} ${tag}`);
     // Their phone shows no Bots tab and no bot settings.
@@ -439,6 +507,7 @@ test("guests cannot call djl/bots/*", async () => {
     assert.notEqual(initialize.result.capabilities.djlBotSettings, true, role);
     assert.notEqual(initialize.result.capabilities.djlBotApprovals, true, role);
     assert.notEqual(initialize.result.capabilities.djlBotProfile, true, role);
+    assert.notEqual(initialize.result.capabilities.djlBotCreate, true, role);
   }
 });
 
@@ -1234,4 +1303,126 @@ test("profile/set refuses bad fields before they reach the computer", async () =
     assert.ok(response.error, JSON.stringify(params).slice(0, 60));
   }
   assert.equal(fake.backendCalls("bots.profile.set").length, 0);
+});
+
+test("a bot's row says which template it was made from", async () => {
+  const fake = createBotsBackend({ bots: [bot("seo", { presetId: "seo" })] });
+  const response = await fake.call("djl/bots/list", {});
+  assert.equal(response.result.bots[0].presetId, "seo");
+});
+
+test("templates lists each template's look, routines and plugins with their state", async () => {
+  const fake = createBotsBackend();
+  const response = await fake.call("djl/bots/templates", {});
+  assert.deepEqual(response.result.templates[0], {
+    id: "seo",
+    emoji: "📈",
+    mascot: "owl",
+    color: "#0EA5E9",
+    // Only plugins this computer's catalog has, named as it names them.
+    plugins: [
+      { id: "semrush", name: "Semrush", connected: false },
+      { id: "wordpress", name: "WordPress", connected: true },
+      { id: "zapier", name: "Zapier", connected: false },
+    ],
+    routines: [
+      { id: "weeklyAudit", when: { kind: "weekly", day: 1, time: "09:00" } },
+      { id: "weeklyBriefs", when: { kind: "weekly", day: 5, time: "10:00" } },
+    ],
+  });
+  assert.deepEqual(response.result.templates[1].plugins, []);
+});
+
+test("templates still load when the plugin catalog can't be read", async () => {
+  const fake = createBotsBackend({ pluginsFail: true });
+  const response = await fake.call("djl/bots/templates", {});
+  assert.equal(response.result.templates.length, 2);
+  assert.deepEqual(response.result.templates[0].plugins, []);
+});
+
+test("create makes a template's bot on the phone's default AI, with the routines kept", async () => {
+  const fake = createBotsBackend();
+  const response = await fake.call("djl/bots/create", {
+    presetId: "seo",
+    language: "zh-Hant",
+    name: "  SEO 教練 ",
+    description: "讓更多人搜到你。",
+    starters: ["檢查我的首頁", ""],
+    routines: [{ id: "weeklyAudit", name: "每週 SEO 檢查" }],
+    confirmFullAccess: true,
+  });
+  assert.deepEqual(fake.backendCalls("bots.createFromPreset"), [
+    {
+      presetId: "seo",
+      language: "zh-Hant",
+      name: "SEO 教練",
+      description: "讓更多人搜到你。",
+      starters: ["檢查我的首頁"],
+      // The model a new chat from the phone starts on: the first in this computer's catalog.
+      modelSelection: { provider: "codex", model: "gpt-5.5" },
+      routines: [{ id: "weeklyAudit", name: "每週 SEO 檢查" }],
+      confirmFullAccess: true,
+    },
+  ]);
+  assert.equal(response.result.bot.presetId, "seo");
+  assert.equal(response.result.bot.name, "SEO 教練");
+  assert.deepEqual(response.result.routines, [{ id: "weeklyAudit", ok: true }]);
+  assert.equal(response.result.djlMutation.status, "confirmed");
+});
+
+test("create asks for the full-access consent before routines, and not without them", async () => {
+  const fake = createBotsBackend();
+  const refused = await fake.call("djl/bots/create", {
+    presetId: "seo",
+    language: "en",
+    name: "SEO coach",
+    routines: [{ id: "weeklyAudit" }],
+  });
+  assert.equal(refused.error.message, "confirm-full-access");
+  assert.equal(fake.backendCalls("bots.createFromPreset").length, 0);
+
+  const plain = await fake.call("djl/bots/create", {
+    presetId: "writer",
+    language: "en",
+    name: "Writer",
+    routines: [],
+  });
+  assert.equal(plain.result.bot.presetId, "writer");
+  assert.equal(fake.backendCalls("bots.createFromPreset")[0].confirmFullAccess, false);
+});
+
+test("create refuses what the computer would not make, before asking it", async () => {
+  const fake = createBotsBackend();
+  for (const params of [
+    { presetId: "nope", name: "X", routines: [] },
+    { presetId: "seo", name: "X", routines: [{ id: "nope" }], confirmFullAccess: true },
+    { presetId: "seo", name: "", routines: [] },
+    { presetId: "seo", name: "two\nlines", routines: [] },
+    { presetId: "seo", name: "X", description: "x".repeat(201), routines: [] },
+    { presetId: "seo", name: "X", routines: "weeklyAudit" },
+  ]) {
+    const response = await fake.call("djl/bots/create", { language: "en", ...params });
+    assert.ok(response.error, JSON.stringify(params));
+  }
+  assert.equal(fake.backendCalls("bots.createFromPreset").length, 0);
+});
+
+test("openPlugin brings a catalog plugin's page forward on the computer", async () => {
+  const opened = [];
+  const fake = createBotsBackend({ openScreen: (request) => opened.push(request) });
+  const response = await fake.call("djl/bots/openPlugin", { pluginId: "semrush" });
+  assert.deepEqual(response.result, { opened: true });
+  assert.deepEqual(opened, [{ screen: "plugin", pluginId: "semrush" }]);
+
+  for (const pluginId of ["gone", "../settings", "", 42]) {
+    const refused = await fake.call("djl/bots/openPlugin", { pluginId });
+    assert.ok(refused.error, String(pluginId));
+  }
+  assert.equal(opened.length, 1);
+
+  // A gateway with no desktop to show it says so.
+  const bare = createBotsBackend();
+  assert.deepEqual((await bare.call("djl/bots/openPlugin", { pluginId: "semrush" })).result, {
+    opened: false,
+  });
 });

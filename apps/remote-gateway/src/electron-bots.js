@@ -2,8 +2,9 @@
 // Purpose: Gives the paired phone its DJL Bots: maps djl/bots/* requests onto the backend (the
 //          roster with each bot's latest chat and status, a new chat in a bot's home, a bot's
 //          settings, memory, routines and nightly memory tidy-up, the drafts bots asked the
-//          person to approve, and the business profile every bot reads), and tells the chat list
-//          which projects belong to bots.
+//          person to approve, the business profile every bot reads, and a new bot from a
+//          template with its plugins and routines), and tells the chat list which projects
+//          belong to bots.
 // Layer: CLI helper
 // Exports: createElectronBots
 // Depends on: nothing
@@ -21,6 +22,15 @@ const BOTS_APPROVALS_LIST = "bots.approvals.list";
 const BOTS_APPROVALS_RESOLVE = "bots.approvals.resolve";
 // BOT_APPROVAL_BODY_MAX in packages/contracts/src/bots.ts.
 const APPROVAL_BODY_MAX = 8_000;
+const BOTS_LIST_PRESETS = "bots.listPresets";
+const BOTS_CREATE_FROM_PRESET = "bots.createFromPreset";
+const PLUGINS_GET_SNAPSHOT = "plugins.getSnapshot";
+// The desktop's own screen allow-list (remoteGatewayRuntime.ts) checks the same shape.
+const PLUGIN_ID = /^[A-Za-z0-9:._-]{1,200}$/;
+// BOT_PERMISSION_DEFAULT in packages/contracts/src/bots.ts: a new bot acts on its own.
+const NEW_BOT_PERMISSION = "auto";
+const STARTERS_MAX = 3;
+const STARTER_MAX = 200;
 const BOTS_PROFILE_GET = "bots.profile.get";
 const BOTS_PROFILE_SET = "bots.profile.set";
 // BusinessProfile in packages/contracts/src/bots.ts: each field and its longest length.
@@ -35,7 +45,7 @@ const PROFILE_FIELDS = {
 };
 const BOT_NOT_FOUND = "This bot was not found. Refresh the list and try again.";
 const ROUTINE_NOT_FOUND = "This routine was not found. Refresh and try again.";
-// botPermissionToRuntimeMode in apps/web/src/bots/botLogic.ts.
+// botPermissionToRuntimeMode in packages/shared/src/botRoutines.ts.
 const RUNTIME_MODE_BY_PERMISSION = { ask: "approval-required", auto: "full-access" };
 // GENERIC_CHAT_THREAD_TITLE in packages/shared: the server replaces it after the first turn.
 const NEW_CHAT_TITLE = "New thread";
@@ -72,7 +82,7 @@ const MASCOTS = new Set([
 const TIME_OF_DAY = /^([01]\d|2[0-3]):[0-5]\d$/;
 const EVERY_HOURS_MAX = 168;
 const ROUTINE_NAME_MAX = 60;
-// The nightly memory tidy-up, word for word as apps/web/src/bots/botRoutines.ts makes it: the
+// The nightly memory tidy-up, word for word as packages/shared/src/botRoutines.ts makes it: the
 // marker leads the prompt so the switch finds its routine again.
 const TIDY_MEMORY_NAME = "Tidy memory";
 const TIDY_MEMORY_MARKER = "[djl:tidy-memory]";
@@ -90,8 +100,18 @@ const LEGACY_TIDY_MEMORY_PROMPT = TIDY_MEMORY_PROMPT.slice(TIDY_MEMORY_MARKER.le
 
 // `readThreads` returns the snapshot's unarchived threads; `dispatchCommand` is the adapter's own
 // orchestration helper, so a new bot chat is created like any other chat. `effortKeyFor` names
-// the model option a provider keeps its thinking effort under.
-function createElectronBots({ request, readThreads, dispatchCommand, now, effortKeyFor }) {
+// the model option a provider keeps its thinking effort under. `defaultModel` is the AI a new
+// chat from the phone starts on; `openPluginScreen` shows a plugin's page on the desktop and
+// says whether there was one to show it on.
+function createElectronBots({
+  request,
+  readThreads,
+  dispatchCommand,
+  now,
+  effortKeyFor,
+  defaultModel,
+  openPluginScreen,
+}) {
   const listBots = async () => (await request(BOTS_LIST, {})).bots || [];
 
   async function findBot(botId) {
@@ -528,6 +548,96 @@ function createElectronBots({ request, readThreads, dispatchCommand, now, effort
     return { profile: await request(BOTS_PROFILE_SET, profile) };
   }
 
+  // The desktop's templates with each plugin's name and state on this computer. Only plugins its
+  // catalog has (as in the New bot dialog); a catalog that can't be read only loses the plugins.
+  async function templates() {
+    const [{ presets }, snapshot] = await Promise.all([
+      request(BOTS_LIST_PRESETS, {}),
+      request(PLUGINS_GET_SNAPSHOT, {}).catch(() => null),
+    ]);
+    return {
+      templates: (presets || []).map((preset) => ({
+        id: preset.id,
+        emoji: preset.emoji,
+        mascot: preset.mascot,
+        color: preset.color,
+        plugins: snapshot
+          ? (preset.plugins || []).flatMap((id) => {
+              const entry = catalogEntry(snapshot, id);
+              return entry
+                ? [
+                    {
+                      id,
+                      name: entry.displayName || entry.name || id,
+                      connected: pluginReady(snapshot, entry),
+                    },
+                  ]
+                : [];
+            })
+          : [],
+        routines: (preset.routines || []).map(({ id, when }) => ({ id, when })),
+      })),
+    };
+  }
+
+  // A bot from a template, in the phone's words, on the AI a new chat from the phone starts on.
+  // Its routines run with full access (a new bot acts on its own), so the phone shows its own
+  // warning first. Every check runs before the computer makes anything.
+  async function create(params) {
+    const { presets } = await request(BOTS_LIST_PRESETS, {});
+    const preset = (presets || []).find((entry) => entry.id === params.presetId);
+    if (!preset) throw new Error("This template was not found. Refresh and try again.");
+    const name = typeof params.name === "string" ? params.name.trim() : "";
+    if (!name || name.length > NAME_MAX || !SINGLE_LINE.test(name))
+      throw new Error(`A bot's name is 1 to ${NAME_MAX} characters on one line.`);
+    const description = typeof params.description === "string" ? params.description.trim() : "";
+    if (description.length > DESCRIPTION_MAX || !SINGLE_LINE.test(description))
+      throw new Error(`What a bot does is up to ${DESCRIPTION_MAX} characters on one line.`);
+    const starters = (Array.isArray(params.starters) ? params.starters : [])
+      .map((starter) => (typeof starter === "string" ? starter.trim() : ""))
+      .filter(Boolean)
+      .slice(0, STARTERS_MAX);
+    if (starters.some((starter) => starter.length > STARTER_MAX || !SINGLE_LINE.test(starter)))
+      throw new Error(`Each question is up to ${STARTER_MAX} characters on one line.`);
+    if (!Array.isArray(params.routines)) throw new Error("Pick the routines to set up.");
+    const routines = params.routines.map((choice) => {
+      const id = typeof choice?.id === "string" ? choice.id : "";
+      if (!(preset.routines || []).some((routine) => routine.id === id))
+        throw new Error("This routine was not found. Refresh and try again.");
+      const routineLabel = typeof choice.name === "string" ? choice.name.trim() : "";
+      return routineLabel ? { id, name: routineName(routineLabel) } : { id };
+    });
+    const confirmFullAccess = params.confirmFullAccess === true;
+    if (
+      routines.length > 0 &&
+      RUNTIME_MODE_BY_PERMISSION[NEW_BOT_PERMISSION] === "full-access" &&
+      !confirmFullAccess
+    )
+      throw new Error("confirm-full-access");
+    const language =
+      typeof params.language === "string" && params.language.trim() ? params.language.trim() : "en";
+    const result = await request(BOTS_CREATE_FROM_PRESET, {
+      presetId: preset.id,
+      language,
+      name,
+      description,
+      starters,
+      modelSelection: await defaultModel(),
+      routines,
+      confirmFullAccess,
+    });
+    return { bot: rowOf(result.bot, null), routines: result.routines || [] };
+  }
+
+  // A template's plugin, added and signed in to on the desktop's own plugin page.
+  async function openPlugin(params) {
+    const pluginId = typeof params.pluginId === "string" ? params.pluginId.trim() : "";
+    if (!PLUGIN_ID.test(pluginId)) throw new Error("This plugin was not found.");
+    if (!catalogEntry(await request(PLUGINS_GET_SNAPSHOT, {}), pluginId))
+      throw new Error("This plugin was not found.");
+    return { opened: await openPluginScreen(pluginId) };
+  }
+
   // Returns undefined for a method that is not a bot method.
   function handleRequest(method, params, mutation) {
     switch (method) {
@@ -559,6 +669,12 @@ function createElectronBots({ request, readThreads, dispatchCommand, now, effort
         return getProfile();
       case "djl/bots/profile/set":
         return setProfile(params || {});
+      case "djl/bots/templates":
+        return templates();
+      case "djl/bots/create":
+        return create(params || {});
+      case "djl/bots/openPlugin":
+        return openPlugin(params || {});
       default:
         return undefined;
     }
@@ -581,7 +697,36 @@ function rowOf(bot, thread) {
     status: botStatus(thread),
     pinned: bot.pinned === true,
     hidden: bot.hidden === true,
+    presetId: bot.presetId ?? null,
   };
+}
+
+// findPluginCatalogEntry in packages/contracts/src/plugins.ts.
+function catalogEntry(snapshot, pluginId) {
+  for (const source of snapshot?.sources || []) {
+    const entry = (source.plugins || []).find((plugin) => plugin.id === pluginId);
+    if (entry) return entry;
+  }
+  return null;
+}
+
+// The New bot dialog's pluginStatus (BotPresetSetup.tsx): added, and signed in to every app
+// that needs it.
+function pluginReady(snapshot, entry) {
+  const installed =
+    entry.builtIn === true ||
+    (snapshot.installed || []).some((installed) => installed.pluginId === entry.id);
+  if (!installed) return false;
+  return (entry.apps || [])
+    .filter((app) => app.auth !== "none")
+    .every((app) =>
+      (snapshot.connections || []).some(
+        (connection) =>
+          connection.pluginId === entry.id &&
+          connection.appId === app.id &&
+          connection.state === "connected",
+      ),
+    );
 }
 
 // What a routine last reported (djl_report_result), newest first: two, so the phone can show

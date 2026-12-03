@@ -171,5 +171,10 @@ export function remoteOpenScreenMenuAction(message: unknown): string | null {
     if (!threadId || !OPEN_SCREEN_ID.test(threadId)) return null;
     return `remote-open-screen:${new URLSearchParams({ screen: "multipostAccounts", threadId })}`;
   }
+  if (record.screen === "plugin") {
+    const pluginId = text(record.pluginId);
+    if (!pluginId || !OPEN_SCREEN_ID.test(pluginId)) return null;
+    return `remote-open-screen:${new URLSearchParams({ screen: "plugin", pluginId })}`;
+  }
   return null;
 }

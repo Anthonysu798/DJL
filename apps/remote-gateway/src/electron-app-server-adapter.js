@@ -97,6 +97,8 @@ const MUTATION_METHODS = new Set([
   "djl/bots/approvals/resolve",
   // Saving rewrites every bot's instructions.
   "djl/bots/profile/set",
+  // Makes a bot, and a chat for its routines.
+  "djl/bots/create",
 ]);
 
 const { GUEST_DENIED_MESSAGE, guestAdapterRequest, redactGuestThread } = require("./guest-scope");
@@ -158,6 +160,12 @@ function createElectronAppServerTransport({
     dispatchCommand: (command, mutation) => dispatchCommand(command, mutation),
     now,
     effortKeyFor,
+    defaultModel: () => providerCatalog.resolve({}, null),
+    openPluginScreen: async (pluginId) => {
+      if (typeof openScreen !== "function") return false;
+      await openScreen({ screen: "plugin", pluginId });
+      return true;
+    },
   });
   const multipost = createElectronMultiPost({
     endpoint: typeof endpoint === "string" && endpoint.trim() ? endpoint.trim() : null,
@@ -723,6 +731,8 @@ function createElectronAppServerTransport({
             djlBotApprovals: !guestScope,
             // The business profile every bot reads (djl/bots/profile/get, set).
             djlBotProfile: !guestScope,
+            // A new bot from a template (djl/bots/templates, create, openPlugin).
+            djlBotCreate: !guestScope,
           },
           serverInfo: { name: "DJL Electron" },
         };
