@@ -104,3 +104,24 @@ to keep each piece real and testable; they are listed so the owner can overrule 
 - Security review of handoffs (`3ae188dea`): handed-off tasks run in their own "From <bot>" chat
   that always asks before each step; the team list is fenced as data, capped, and leaves out
   imported bots.
+- End to end on the dev desktop (CDP) and the iOS simulator, with real model turns (Sonnet 4.6,
+  Opus 5.5, Codex):
+  - Business profile saved on desktop, shown in every bot's AGENTS.md and on the phone.
+  - SEO bot called djl_request_approval (draft built from the profile) and djl_hand_off; the draft
+    showed in desktop "Needs you" and phone "Bot drafts"; approved from the phone; the "Approved:"
+    message reached the SEO chat; the Writer got a "From SEO coach" chat in approval-required mode.
+  - Routine created from a phone idea form, run from the phone, reported "0 files in the outputs
+    folder" (metric Files 0); shown in the phone routine card and the desktop "This week" strip.
+  - Phone New bot sheet: templates with mascots, plugins with "Connect on your computer" (opened
+    `#/plugins/semrush` on the desktop), routines checked, full-access note.
+- Bugs found end to end and fixed:
+  - "Handed to" card was folded into hidden steps (`e0d9dcd9b`).
+  - Full-access routines on Claude ran in ask mode and stalled: Claude's full access is
+    "bypass-permissions" (`dcb8d74a8`).
+  - A routine run's message didn't say it was a routine, so bots never reported results
+    (`e2c573378`).
+- Known, not fixed: a phone sheet doesn't refresh by itself when a run finishes (reopen shows it);
+  the Needs-you tab still lists old expired chat approvals (existing behaviour); a bot in Claude
+  Code can use the owner's own claude.ai connectors (the test SEO run used OpenSEO and created a
+  "Mugsmith" project there).
+
