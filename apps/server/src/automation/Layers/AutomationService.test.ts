@@ -1673,6 +1673,31 @@ layer("AutomationService", (it) => {
     }),
   );
 
+  it.effect("a heartbeat run tells the chat it is a routine and to report its result", () =>
+    Effect.gen(function* () {
+      resetHarness();
+      const service = yield* AutomationService;
+      const targetThreadId = ThreadId.makeUnsafe("routine-marked-thread");
+      threadShell = Option.some(makeThreadShell({ id: targetThreadId }));
+      const created = yield* service.create({
+        ...createInput("local"),
+        name: "Weekly SEO check",
+        prompt: "Check the site.",
+        mode: "heartbeat",
+        targetThreadId,
+      });
+      yield* service.runNow({ automationId: created.id });
+      const command = dispatchedCommands.find((entry) => entry.type === "thread.turn.start");
+      if (command?.type !== "thread.turn.start") assert.fail("Expected a turn start.");
+      // The instruction comes first, as written; the bot can't otherwise tell a routine from a
+      // message from its owner, so it would never report the run's numbers.
+      assert.strictEqual(
+        command.message.text,
+        'Check the site.\n\n(Routine "Weekly SEO check". When you\'re done, report the result with djl_report_result.)',
+      );
+    }),
+  );
+
   it.effect("a full-access routine on Claude runs in Claude's own full access", () =>
     Effect.gen(function* () {
       // Claude calls full access "bypass permissions"; sent as "full-access" it falls back to
@@ -3170,7 +3195,10 @@ layer("AutomationService", (it) => {
         assert.fail("Expected thread.turn.start command.");
       }
       assert.strictEqual(turnStart.threadId, targetThreadId);
-      assert.strictEqual(turnStart.message.text, "say hi");
+      assert.strictEqual(
+        turnStart.message.text,
+        'say hi\n\n(Routine "Say hi". When you\'re done, report the result with djl_report_result.)',
+      );
 
       const reloaded = yield* service.list({ projectId });
       const definition = reloaded.definitions.find((entry) => entry.id === automationId);

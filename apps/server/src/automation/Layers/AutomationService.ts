@@ -303,6 +303,15 @@ function hasOwn<T extends object, K extends PropertyKey>(
 }
 
 /**
+ * A heartbeat run's message: its instruction, then a line saying it is a routine. A heartbeat
+ * continues a chat the person also writes in, so without it a bot can't tell a routine from its
+ * owner and never reports the run's numbers (djl_report_result).
+ */
+function heartbeatRunText(definition: Pick<AutomationDefinition, "prompt" | "name">): string {
+  return `${definition.prompt}\n\n(Routine "${definition.name}". When you're done, report the result with djl_report_result.)`;
+}
+
+/**
  * The mode a run's turn starts in: the routine's own level, in its AI's words. Claude calls full
  * access "bypass permissions", and a turn sent to Claude as "full-access" falls back to asking
  * before every step, which stalls a routine no one is watching. The stored mode stays
@@ -1024,7 +1033,7 @@ export const AutomationServiceLive = Layer.effect(
               message: {
                 messageId,
                 role: "user",
-                text: definition.prompt,
+                text: heartbeatRunText(definition),
                 attachments: [],
               },
               modelSelection: definition.modelSelection,
