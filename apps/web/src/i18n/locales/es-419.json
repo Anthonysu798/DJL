@@ -6038,6 +6038,24 @@
         "skipped": "Omitido",
         "failed": "No se pudo responder este borrador",
         "aBot": "Un bot"
+      },
+      "business": {
+        "title": "Perfil del negocio",
+        "intro": "Todos los bots lo leen antes de trabajar, así ninguno vuelve a preguntarte por tu sitio o tus clientes.",
+        "site": "Sitio web",
+        "business": "A qué se dedica el negocio",
+        "products": "Productos y precios",
+        "customers": "Clientes",
+        "competitors": "Competencia",
+        "tone": "Tono de voz",
+        "notes": "Algo más",
+        "save": "Guardar",
+        "cancel": "Cancelar",
+        "saved": "Guardado. Cada bot lo usa desde su próximo mensaje.",
+        "failed": "No se pudo guardar el perfil del negocio",
+        "loadFailed": "No se pudo cargar el perfil del negocio",
+        "emptyHint": "Completa el perfil de tu negocio para que cada bot conozca tu sitio y tus clientes.",
+        "fillIn": "Completarlo"
       }
     }
   },

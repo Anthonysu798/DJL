@@ -6038,6 +6038,24 @@
         "skipped": "已略過",
         "failed": "無法處理這份草稿",
         "aBot": "機器人"
+      },
+      "business": {
+        "title": "業務資料",
+        "intro": "每個機器人工作前都會先讀這份資料，不用再問你網站和客戶。",
+        "site": "網站",
+        "business": "業務內容",
+        "products": "產品和價格",
+        "customers": "客戶",
+        "competitors": "競爭對手",
+        "tone": "語氣",
+        "notes": "其他",
+        "save": "儲存",
+        "cancel": "取消",
+        "saved": "已儲存。每個機器人從下一則訊息開始使用。",
+        "failed": "無法儲存業務資料",
+        "loadFailed": "無法讀取業務資料",
+        "emptyHint": "填寫業務資料，讓每個機器人都了解你的網站和客戶。",
+        "fillIn": "去填寫"
       }
     }
   },

@@ -3,8 +3,8 @@
 //          live status, Chat and Call, under a "This week" strip of what the routines did; a
 //          "Needs you" tab with the drafts bots asked to send; a
 //          Templates tab with the bundled templates; a Gallery tab
-//          with the online catalog (D18); and the New bot and Import entry points. Built for
-//          people who are not technical.
+//          with the online catalog (D18); and the New bot, Import and Business profile entry
+//          points. Built for people who are not technical.
 // Layer: UI component
 
 import type { Bot, BotCatalogEntry } from "@djl/contracts";
@@ -35,6 +35,7 @@ import { BotApprovalsPanel } from "./BotApprovalsPanel";
 import { BotAvatarTile } from "./BotAvatarTile";
 import { BotMenu } from "./BotMenu";
 import { BotPresenceAvatar } from "./BotPresenceAvatar";
+import { BusinessProfileDialog } from "./BusinessProfileDialog";
 import { ImportBotDialog } from "./ImportBotDialog";
 import { NewBotDialog } from "./NewBotDialog";
 import { NewBotGroupDialog } from "./NewBotGroupDialog";
@@ -318,6 +319,7 @@ export function BotsHomeScreen() {
   // A gallery entry's link; the import dialog remounts on it so it starts fresh.
   const [importLink, setImportLink] = useState<string | null>(null);
   const [grouping, setGrouping] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
 
   const openDialog = (preset: BotPreset | null) =>
     setDialog((current) => ({ preset, key: (current?.key ?? 0) + 1 }));
@@ -338,6 +340,9 @@ export function BotsHomeScreen() {
         <header className="flex items-center justify-between gap-4">
           <h1 className="text-[24px] font-semibold tracking-[-0.02em]">{t("bots.home.title")}</h1>
           <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={() => setProfileOpen(true)}>
+              {t("bots.business.title")}
+            </Button>
             <Button variant="outline" onClick={() => setImporting(true)}>
               {t("bots.import")}
             </Button>
@@ -444,6 +449,7 @@ export function BotsHomeScreen() {
         onImported={created}
       />
       {grouping ? <NewBotGroupDialog open onOpenChange={setGrouping} /> : null}
+      {profileOpen ? <BusinessProfileDialog open onOpenChange={setProfileOpen} /> : null}
     </div>
   );
 }

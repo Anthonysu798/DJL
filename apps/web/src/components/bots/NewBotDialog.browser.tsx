@@ -9,9 +9,12 @@ import { toastManager } from "~/components/ui/toast";
 import { NewBotDialog } from "./NewBotDialog";
 import "../../index.css";
 
+const profile = vi.hoisted(() => ({ value: {} as Record<string, string> }));
 const api = vi.hoisted(() => ({
   bots: {
     list: vi.fn(async () => ({ bots: [] })),
+    getProfile: vi.fn(async () => profile.value),
+    setProfile: vi.fn(async (next: Record<string, string>) => next),
     create: vi.fn(async (input: BotCreateInput) => ({
       ...input,
       id: "bot-1",
@@ -93,6 +96,7 @@ vi.mock("~/bots/useDefaultBotModelSelection", () => ({
 
 afterEach(() => {
   cleanup();
+  profile.value = {};
   api.bots.create.mockClear();
   api.plugins.install.mockClear();
   routines.create.mockClear();
@@ -112,6 +116,24 @@ const renderDialog = (props: { onCreated?: () => void; onImport?: () => void } =
   );
 
 describe("NewBotDialog", () => {
+  it("asks for the business profile while it is empty, and opens it", async () => {
+    await renderDialog();
+    const hint = page.getByText(
+      "Fill in your business profile so every bot knows your site and customers.",
+    );
+    await expect.element(hint).toBeVisible();
+    await page.getByRole("button", { name: "Fill it in" }).click();
+    await expect.element(page.getByRole("dialog", { name: "Business profile" })).toBeVisible();
+  });
+
+  it("says nothing about the business profile once it has something in it", async () => {
+    profile.value = { site: "https://mugs.example" };
+    await renderDialog();
+    await expect.element(page.getByText("Pick a starting point")).toBeVisible();
+    await vi.waitFor(() => expect(api.bots.getProfile).toHaveBeenCalled());
+    expect(page.getByRole("button", { name: "Fill it in" }).elements()).toHaveLength(0);
+  });
+
   it("shows a blank card and thirteen templates", async () => {
     await renderDialog();
     await expect.element(page.getByText("Pick a starting point")).toBeVisible();

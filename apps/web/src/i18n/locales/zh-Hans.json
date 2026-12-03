@@ -6038,6 +6038,24 @@
         "skipped": "已跳过",
         "failed": "无法处理这份草稿",
         "aBot": "机器人"
+      },
+      "business": {
+        "title": "业务资料",
+        "intro": "每个机器人工作前都会先读这份资料，不用再问你网站和客户。",
+        "site": "网站",
+        "business": "业务内容",
+        "products": "产品和价格",
+        "customers": "客户",
+        "competitors": "竞争对手",
+        "tone": "语气",
+        "notes": "其他",
+        "save": "保存",
+        "cancel": "取消",
+        "saved": "已保存。每个机器人从下一条消息开始使用。",
+        "failed": "无法保存业务资料",
+        "loadFailed": "无法读取业务资料",
+        "emptyHint": "填写业务资料，让每个机器人都了解你的网站和客户。",
+        "fillIn": "去填写"
       }
     }
   },

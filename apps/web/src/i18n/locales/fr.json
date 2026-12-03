@@ -6038,6 +6038,24 @@
         "skipped": "Ignoré",
         "failed": "Impossible de répondre à ce brouillon",
         "aBot": "Un bot"
+      },
+      "business": {
+        "title": "Profil de l'entreprise",
+        "intro": "Chaque bot le lit avant de travailler, et aucun n'aura à vous redemander votre site ou vos clients.",
+        "site": "Site web",
+        "business": "Ce que fait l'entreprise",
+        "products": "Produits et prix",
+        "customers": "Clients",
+        "competitors": "Concurrents",
+        "tone": "Ton",
+        "notes": "Autre chose",
+        "save": "Enregistrer",
+        "cancel": "Annuler",
+        "saved": "Enregistré. Chaque bot l'utilise dès son prochain message.",
+        "failed": "Impossible d'enregistrer le profil de l'entreprise",
+        "loadFailed": "Impossible de charger le profil de l'entreprise",
+        "emptyHint": "Remplissez le profil de votre entreprise pour que chaque bot connaisse votre site et vos clients.",
+        "fillIn": "Le remplir"
       }
     }
   },

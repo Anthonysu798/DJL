@@ -1,10 +1,12 @@
 // FILE: NewBotDialog.tsx
 // Purpose: Make a new DJL Bot in two steps: pick a starting point (blank, a template, or
 //          import), then "Make it yours" with the profile form prefilled. A template also
-//          offers the plugins it works best with and sets up its suggested routines.
+//          offers the plugins it works best with and sets up its suggested routines. While the
+//          business profile is empty, it suggests filling that in.
 // Layer: UI component
 
 import { type Bot, type BotCreateInput, BOT_LIMITS, BOT_PERMISSION_DEFAULT } from "@djl/contracts";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -23,13 +25,14 @@ import {
   DialogTitle,
 } from "~/components/ui/dialog";
 import { toastManager } from "~/components/ui/toast";
-import { useBotMutations } from "~/lib/botsReactQuery";
+import { businessProfileQueryOptions, useBotMutations } from "~/lib/botsReactQuery";
 import { cn } from "~/lib/utils";
 import { useAutomations } from "~/routes/-automations.shared";
 
 import { BotAvatarTile } from "./BotAvatarTile";
 import { BotPresetSetup } from "./BotPresetSetup";
 import { BotProfileForm } from "./BotProfileForm";
+import { BusinessProfileDialog, isBusinessProfileEmpty } from "./BusinessProfileDialog";
 import { RoutineFullAccessNotice } from "./NewRoutineDialog";
 
 const BLANK_AVATAR = { emoji: "✨", color: "#475569", image: null } as const;
@@ -67,6 +70,8 @@ export function NewBotDialog(props: {
   const permission = draft?.permission ?? BOT_PERMISSION_DEFAULT;
   const [creating, setCreating] = useState(false);
   const [failed, setFailed] = useState<"limit" | "other" | null>(null);
+  const business = useQuery(businessProfileQueryOptions());
+  const [profileOpen, setProfileOpen] = useState(false);
   const valid = draft ? Object.keys(validateBotDraft(draft)).length === 0 : false;
 
   const close = (open: boolean) => {
@@ -187,6 +192,16 @@ export function NewBotDialog(props: {
           </DialogTitle>
         </DialogHeader>
         <DialogPanel className="max-h-[min(68vh,620px)] px-5 pt-1 pb-4">
+          {business.data && isBusinessProfileEmpty(business.data) ? (
+            <div className="mb-3 flex items-center gap-3 rounded-xl border border-[color:var(--color-border-light)] px-3 py-2.5">
+              <p className="min-w-0 flex-1 text-[12px] leading-snug text-muted-foreground">
+                {t("bots.business.emptyHint")}
+              </p>
+              <Button size="sm" variant="secondary" onClick={() => setProfileOpen(true)}>
+                {t("bots.business.fillIn")}
+              </Button>
+            </div>
+          ) : null}
           {draft ? (
             <>
               {preset ? (
@@ -235,6 +250,7 @@ export function NewBotDialog(props: {
           </DialogFooter>
         ) : null}
       </DialogPopup>
+      {profileOpen ? <BusinessProfileDialog open onOpenChange={setProfileOpen} /> : null}
     </Dialog>
   );
 }

@@ -5,6 +5,7 @@ import { page } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
 
 import { useBotCallStore } from "~/bots/botCallStore";
+import { toastManager } from "~/components/ui/toast";
 
 import { BotsHomeScreen } from "./BotsHomeScreen";
 import "../../index.css";
@@ -15,6 +16,8 @@ const state = vi.hoisted(() => ({
   catalog: { version: 1, bots: [] as unknown[] } as unknown,
   automations: { definitions: [] as unknown[], runs: [] as unknown[] },
   approvals: [] as Array<Record<string, unknown>>,
+  profile: {} as Record<string, string>,
+  profileFails: false,
 }));
 const openBotChat = vi.hoisted(() => vi.fn(async (_bot: unknown) => "t-latest" as string | null));
 
@@ -37,6 +40,14 @@ const api = vi.hoisted(() => ({
         resolvedAt: "2026-12-02T12:00:00.000Z",
       });
       return approval;
+    }),
+    getProfile: vi.fn(async () => {
+      if (state.profileFails) throw new Error("offline");
+      return { ...state.profile };
+    }),
+    setProfile: vi.fn(async (profile: Record<string, string>) => {
+      state.profile = { ...profile };
+      return profile;
     }),
     previewImport: vi.fn(async (_source: unknown) => ({
       ok: true,
@@ -138,6 +149,9 @@ afterEach(async () => {
   state.catalog = { version: 1, bots: [] };
   state.automations = { definitions: [], runs: [] };
   state.approvals = [];
+  state.profile = {};
+  state.profileFails = false;
+  api.bots.setProfile.mockClear();
   api.bots.resolveApproval.mockClear();
   api.bots.fetchCatalog.mockClear();
   api.bots.previewImport.mockClear();
@@ -162,6 +176,67 @@ const makeApproval = (id: string, overrides: Record<string, unknown> = {}) => ({
 });
 
 describe("BotsHomeScreen", () => {
+  it("Business profile shows what was saved and saves the edits for every bot", async () => {
+    state.profile = { site: "https://mugs.example", tone: "Warm" };
+    const toasted = vi.spyOn(toastManager, "add").mockImplementation(() => "toast");
+    await renderScreen();
+    await page.getByRole("button", { name: "Business profile" }).click();
+    const dialog = page.getByRole("dialog", { name: "Business profile" });
+    await expect
+      .element(dialog.getByRole("textbox", { name: "Website" }))
+      .toHaveValue("https://mugs.example");
+    await expect
+      .element(dialog.getByRole("textbox", { name: "Tone of voice" }))
+      .toHaveValue("Warm");
+    await dialog.getByRole("textbox", { name: "Customers" }).fill("  Cafés in Toronto ");
+    await dialog.getByRole("textbox", { name: "Tone of voice" }).fill("");
+    await dialog.getByRole("button", { name: "Save" }).click();
+    // Empty fields are left out, so clearing one clears it.
+    expect(api.bots.setProfile).toHaveBeenCalledWith({
+      site: "https://mugs.example",
+      customers: "Cafés in Toronto",
+    });
+    await vi.waitFor(() =>
+      expect(toasted).toHaveBeenCalledWith({
+        type: "success",
+        title: "Saved. Every bot uses it from its next message.",
+      }),
+    );
+    await expect
+      .element(page.getByRole("dialog", { name: "Business profile" }))
+      .not.toBeInTheDocument();
+    toasted.mockRestore();
+  });
+
+  it("a business profile that can't be saved says so and keeps what was typed", async () => {
+    api.bots.setProfile.mockRejectedValueOnce(
+      new Error("Saved, but 1 of your bots couldn't be updated. Save again to retry."),
+    );
+    await renderScreen();
+    await page.getByRole("button", { name: "Business profile" }).click();
+    const dialog = page.getByRole("dialog", { name: "Business profile" });
+    await dialog.getByRole("textbox", { name: "What the business does" }).fill("Handmade mugs");
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect
+      .element(dialog.getByRole("alert"))
+      .toHaveTextContent("Couldn't save the business profile");
+    await expect.element(dialog.getByRole("alert")).toHaveTextContent("Save again to retry.");
+    await expect
+      .element(dialog.getByRole("textbox", { name: "What the business does" }))
+      .toHaveValue("Handmade mugs");
+  });
+
+  it("a business profile that can't be loaded can't be saved over", async () => {
+    state.profileFails = true;
+    await renderScreen();
+    await page.getByRole("button", { name: "Business profile" }).click();
+    const dialog = page.getByRole("dialog", { name: "Business profile" });
+    await expect
+      .element(dialog.getByRole("alert"))
+      .toHaveTextContent("Couldn't load the business profile");
+    await expect.element(dialog.getByRole("button", { name: "Save" })).toBeDisabled();
+  });
+
   it("Needs you counts pending drafts and approves the edited text", async () => {
     state.bots = [makeBot("scout", "Scout")];
     state.approvals = [

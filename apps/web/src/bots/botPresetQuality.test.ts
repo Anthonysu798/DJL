@@ -12,6 +12,14 @@ const OUTWARD = /\bdraft/i;
 const PLUGIN_NAMES =
   /\b(Semrush|WordPress|Webflow|Zapier|Mailchimp|Klaviyo|Bitly|Apollo|Close|Cal\.com|Stripe|Square|PayPal|PostHog|Amplitude|Mixpanel)\b/;
 const HOLD_BACK = /(don't send|don't publish|never send|ready to approve|ready for my yes)/i;
+// Asking the owner for a business fact (the site, what they sell, who buys it)...
+const ASKS_FOR_FACTS = {
+  en: /ask (me )?once|ask me and stop/i,
+  "zh-Hans": /问一次|先问我/,
+  "zh-Hant": /問一次|先問我/,
+} as const;
+// ...comes only after reading the business profile in the bot's instructions (its heading there).
+const BUSINESS_PROFILE = "Your owner's business";
 
 describe("every bot template", () => {
   for (const preset of BOT_PRESETS) {
@@ -43,6 +51,20 @@ describe("every bot template", () => {
             expect(routine.prompt.en, routine.id).toMatch(
               /(if (it's|they're|one is|none is|no .* is) connected|if .* connected|otherwise|without it|if it isn't)/i,
             );
+          }
+        }
+      });
+
+      it("reads the business profile before asking for business facts", () => {
+        for (const language of LANGUAGES) {
+          const texts = [
+            preset.soul[language],
+            ...preset.routines.map((routine) => routine.prompt[language]),
+          ];
+          for (const text of texts) {
+            if (ASKS_FOR_FACTS[language].test(text)) {
+              expect(text, language).toContain(BUSINESS_PROFILE);
+            }
           }
         }
       });

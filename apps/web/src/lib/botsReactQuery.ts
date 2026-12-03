@@ -13,6 +13,7 @@ import type {
   BotRestoreMemoryInput,
   BotUpdateInput,
   BotWriteMemoryInput,
+  BusinessProfile,
   ProjectId,
 } from "@djl/contracts";
 import { type QueryClient, queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -25,6 +26,7 @@ export const botsQueryKeys = {
   outputs: (botId: BotId) => ["bots", botId, "outputs"] as const,
   memoryHistory: (botId: BotId) => ["bots", botId, "memoryHistory"] as const,
   approvals: ["bots", "approvals"] as const,
+  profile: ["bots", "profile"] as const,
 };
 
 const EMPTY_BOTS: readonly Bot[] = [];
@@ -99,6 +101,33 @@ export function useResolveBotApproval() {
       return await ensureNativeApi().bots.resolveApproval(input);
     } finally {
       await queryClient.invalidateQueries({ queryKey: botsQueryKeys.approvals });
+    }
+  };
+}
+
+/** The owner's business profile, shared by every bot. */
+export function businessProfileQueryOptions() {
+  return queryOptions({
+    queryKey: botsQueryKeys.profile,
+    queryFn: () => ensureNativeApi().bots.getProfile(),
+    staleTime: 30_000,
+    // It comes from this computer's own server: one retry is enough before saying so.
+    retry: 1,
+  });
+}
+
+/** Saves the profile; the server rewrites every bot's instructions with it. */
+export function useSaveBusinessProfile() {
+  const queryClient = useQueryClient();
+  return async (profile: BusinessProfile) => {
+    try {
+      const saved = await ensureNativeApi().bots.setProfile(profile);
+      queryClient.setQueryData(botsQueryKeys.profile, saved);
+      return saved;
+    } catch (error) {
+      // A partly failed save may still have saved the profile.
+      await queryClient.invalidateQueries({ queryKey: botsQueryKeys.profile });
+      throw error;
     }
   };
 }

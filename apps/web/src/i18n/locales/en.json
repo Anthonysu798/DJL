@@ -6038,6 +6038,24 @@
         "skipped": "Skipped",
         "failed": "Couldn't answer this draft",
         "aBot": "A bot"
+      },
+      "business": {
+        "title": "Business profile",
+        "intro": "Every bot reads this before it works, so none of them has to ask for your site or customers again.",
+        "site": "Website",
+        "business": "What the business does",
+        "products": "Products and prices",
+        "customers": "Customers",
+        "competitors": "Competitors",
+        "tone": "Tone of voice",
+        "notes": "Anything else",
+        "save": "Save",
+        "cancel": "Cancel",
+        "saved": "Saved. Every bot uses it from its next message.",
+        "failed": "Couldn't save the business profile",
+        "loadFailed": "Couldn't load the business profile",
+        "emptyHint": "Fill in your business profile so every bot knows your site and customers.",
+        "fillIn": "Fill it in"
       }
     }
   },
