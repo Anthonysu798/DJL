@@ -200,7 +200,7 @@ describe("NewBotDialog", () => {
     toasted.mockRestore();
     // A bot that handles money may use only its own plugins.
     expect(api.bots.create).toHaveBeenCalledWith(
-      expect.objectContaining({ appIds: ["stripe", "square", "paypal"] }),
+      expect.objectContaining({ appIds: ["stripe", "square", "paypal", "zapier"] }),
     );
     logged.mockRestore();
   });
