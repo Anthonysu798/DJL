@@ -1775,5 +1775,13 @@
   "botsRoutineIdeaCompetitorsPrompt": "查看竞争对手本周的网站、价格和公告有什么变化，告诉我哪些值得应对。竞争对手记在你的记忆里；没有的话先问我一次并记住。",
   "botsRoutineIdeaReplaceTitle": "要替换你写的内容吗？",
   "botsRoutineIdeaReplaceBody": "灵感的内容会取代你写的内容。",
-  "botsRoutineIdeaReplace": "替换"
+  "botsRoutineIdeaReplace": "替换",
+  "botsRoutineResultTitle": "最新结果",
+  "botsRoutineResultAttention": "需要查看",
+  "botsRoutineResultAlert": "警报",
+  "botsRoutineResultUp": "{label} {value}，比上次增加 {percent}",
+  "botsRoutineResultDown": "{label} {value}，比上次减少 {percent}",
+  "botsRoutineResultSame": "{label} {value}，与上次相同",
+  "botsRoutineResultUpNoPercent": "{label} {value}，比上次增加",
+  "botsRoutineResultDownNoPercent": "{label} {value}，比上次减少"
 }

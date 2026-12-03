@@ -177,18 +177,25 @@ function createElectronBots({ request, readThreads, dispatchCommand, now, effort
 
   // A bot's routines are every automation in its project, oldest first (useBotRoutines.ts).
   async function projectAutomations(projectId) {
-    const definitions = (await request(AUTOMATION_LIST, { projectId })).definitions || [];
-    return definitions
-      .filter((definition) => definition.projectId === projectId)
-      .toSorted((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+    return (await projectAutomationList(projectId)).definitions;
+  }
+
+  async function projectAutomationList(projectId) {
+    const list = await request(AUTOMATION_LIST, { projectId });
+    return {
+      definitions: (list.definitions || [])
+        .filter((definition) => definition.projectId === projectId)
+        .toSorted((a, b) => String(a.createdAt).localeCompare(String(b.createdAt))),
+      runs: (list.runs || []).filter((run) => run.projectId === projectId),
+    };
   }
 
   async function get(params) {
     const bot = await findBot(params.botId);
-    const [thread, home, automations] = await Promise.all([
+    const [thread, home, { definitions: automations, runs }] = await Promise.all([
       latestThreadOf(bot),
       request(BOTS_READ_HOME, { botId: bot.id }),
-      projectAutomations(bot.projectId),
+      projectAutomationList(bot.projectId),
     ]);
     // On only while it runs, like the desktop's switch: a paused tidy-up reads as off.
     const tidy = automations.find(isTidyRoutine);
@@ -197,7 +204,9 @@ function createElectronBots({ request, readThreads, dispatchCommand, now, effort
       soul: home.soul ?? "",
       memory: home.memory ?? "",
       tidy: tidy?.enabled === true,
-      routines: automations.filter((entry) => !isTidyRoutine(entry)).map(routineRow),
+      routines: automations
+        .filter((entry) => !isTidyRoutine(entry))
+        .map((definition) => routineRow(definition, runs)),
     };
   }
 
@@ -496,8 +505,28 @@ function rowOf(bot, thread) {
   };
 }
 
-function routineRow(definition) {
+// What a routine last reported (djl_report_result), newest first: two, so the phone can show
+// how each number changed. Runs that reported nothing are not results.
+const LAST_RESULTS = 2;
+
+function lastResultsOf(definitionId, runs) {
+  return runs
+    .filter((run) => run.automationId === definitionId && run.result?.headline)
+    .map((run) => ({ run, at: run.finishedAt ?? run.startedAt ?? run.scheduledFor }))
+    .toSorted((a, b) => String(b.at).localeCompare(String(a.at)))
+    .slice(0, LAST_RESULTS)
+    .map(({ run, at }) => ({
+      headline: run.result.headline,
+      summary: run.result.summary ?? null,
+      severity: run.result.severity ?? "info",
+      metrics: run.result.metrics ?? [],
+      at,
+    }));
+}
+
+function routineRow(definition, runs = []) {
   const runAt = definition.schedule?.type === "once" ? definition.schedule.runAt : null;
+  const lastResults = lastResultsOf(definition.id, runs);
   return {
     id: definition.id,
     name: definition.name,
@@ -509,6 +538,8 @@ function routineRow(definition) {
     ...(typeof runAt === "string" && Number.isFinite(Date.parse(runAt))
       ? { localRunAt: wallTime(Date.parse(runAt), computerZone()) }
       : {}),
+    // Left out when there is none, so the row keeps the shape older phones know.
+    ...(lastResults.length > 0 ? { lastResults } : {}),
   };
 }
 

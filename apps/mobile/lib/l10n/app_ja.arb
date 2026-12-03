@@ -1670,5 +1670,13 @@
   "botsRoutineIdeaCompetitorsPrompt": "今週、競合のサイト、価格、発表に変化がないか確認し、対応すべきことを教えて。競合はあなたの記憶にあります。なければ一度だけ聞いて覚えて。",
   "botsRoutineIdeaReplaceTitle": "入力した内容を置き換えますか？",
   "botsRoutineIdeaReplaceBody": "アイデアの内容が、入力した内容の代わりになります。",
-  "botsRoutineIdeaReplace": "置き換える"
+  "botsRoutineIdeaReplace": "置き換える",
+  "botsRoutineResultTitle": "最新の結果",
+  "botsRoutineResultAttention": "要確認",
+  "botsRoutineResultAlert": "警告",
+  "botsRoutineResultUp": "{label} {value}、前回から {percent} 増加",
+  "botsRoutineResultDown": "{label} {value}、前回から {percent} 減少",
+  "botsRoutineResultSame": "{label} {value}、前回から変化なし",
+  "botsRoutineResultUpNoPercent": "{label} {value}、前回から増加",
+  "botsRoutineResultDownNoPercent": "{label} {value}、前回から減少"
 }

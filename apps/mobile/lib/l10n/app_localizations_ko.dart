@@ -6063,4 +6063,38 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get botsRoutineIdeaReplace => '바꾸기';
+
+  @override
+  String get botsRoutineResultTitle => '최근 결과';
+
+  @override
+  String get botsRoutineResultAttention => '확인 필요';
+
+  @override
+  String get botsRoutineResultAlert => '경고';
+
+  @override
+  String botsRoutineResultUp(String label, String value, String percent) {
+    return '$label $value, 지난 실행보다 $percent 증가';
+  }
+
+  @override
+  String botsRoutineResultDown(String label, String value, String percent) {
+    return '$label $value, 지난 실행보다 $percent 감소';
+  }
+
+  @override
+  String botsRoutineResultSame(String label, String value) {
+    return '$label $value, 지난 실행과 같음';
+  }
+
+  @override
+  String botsRoutineResultUpNoPercent(String label, String value) {
+    return '$label $value, 지난 실행보다 증가';
+  }
+
+  @override
+  String botsRoutineResultDownNoPercent(String label, String value) {
+    return '$label $value, 지난 실행보다 감소';
+  }
 }

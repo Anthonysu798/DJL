@@ -5994,4 +5994,38 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get botsRoutineIdeaReplace => '置き換える';
+
+  @override
+  String get botsRoutineResultTitle => '最新の結果';
+
+  @override
+  String get botsRoutineResultAttention => '要確認';
+
+  @override
+  String get botsRoutineResultAlert => '警告';
+
+  @override
+  String botsRoutineResultUp(String label, String value, String percent) {
+    return '$label $value、前回から $percent 増加';
+  }
+
+  @override
+  String botsRoutineResultDown(String label, String value, String percent) {
+    return '$label $value、前回から $percent 減少';
+  }
+
+  @override
+  String botsRoutineResultSame(String label, String value) {
+    return '$label $value、前回から変化なし';
+  }
+
+  @override
+  String botsRoutineResultUpNoPercent(String label, String value) {
+    return '$label $value、前回から増加';
+  }
+
+  @override
+  String botsRoutineResultDownNoPercent(String label, String value) {
+    return '$label $value、前回から減少';
+  }
 }

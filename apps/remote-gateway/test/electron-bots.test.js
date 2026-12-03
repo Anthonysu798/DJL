@@ -104,6 +104,7 @@ function createBotsBackend({
   guestScope = null,
   botsFail = false,
   automations = [],
+  runs = [],
   extraThreads = [],
 } = {}) {
   const requests = [];
@@ -143,7 +144,7 @@ function createBotsBackend({
           definitions: definitions.filter(
             (entry) => !payload.projectId || entry.projectId === payload.projectId,
           ),
-          runs: [],
+          runs: runs.filter((entry) => !payload.projectId || entry.projectId === payload.projectId),
         };
       }
       if (tag === "automation.create") {
@@ -517,6 +518,71 @@ test("get recognizes the first build's tidy-up and a paused one is off", async (
     automations: [automation("tidy", "project-idle", { prompt: TIDY_PROMPT, enabled: false })],
   });
   assert.equal((await paused.call("djl/bots/get", { botId: "idle" })).result.tidy, false);
+});
+
+test("get adds each routine's two latest reported results, newest first", async () => {
+  const run = (id, automationId, at, result) => ({
+    id,
+    automationId,
+    projectId: "project-idle",
+    status: "succeeded",
+    scheduledFor: at,
+    startedAt: at,
+    finishedAt: at,
+    result: result && { outcome: "findings", unread: true, archivedAt: null, ...result },
+  });
+  const fake = createBotsBackend({
+    automations: [automation("leads", "project-idle"), automation("quiet", "project-idle")],
+    runs: [
+      run("r1", "leads", "2026-12-01T09:00:00.000Z", {
+        headline: "Oldest",
+        summary: "Old.",
+        severity: "info",
+        metrics: [{ label: "Leads", value: 8 }],
+      }),
+      run("r2", "leads", "2026-12-03T09:00:00.000Z", {
+        outcome: "needs-attention",
+        headline: "12 leads, 2 refunds",
+        summary: "Two refunds.",
+        severity: "error",
+        metrics: [
+          { label: "Leads", value: 12 },
+          { label: "Revenue", value: 900, unit: "USD" },
+        ],
+      }),
+      // A run that reported nothing is skipped; it is not a result.
+      run("r3", "leads", "2026-12-04T09:00:00.000Z", { summary: null }),
+      run("r4", "leads", "2026-12-02T09:00:00.000Z", {
+        headline: "10 leads",
+        summary: null,
+        metrics: [{ label: "Leads", value: 10 }],
+      }),
+      run("r5", "quiet", "2026-12-04T09:00:00.000Z", null),
+    ],
+  });
+  const { routines } = (await fake.call("djl/bots/get", { botId: "idle" })).result;
+  const leads = routines.find((entry) => entry.id === "leads");
+  assert.deepEqual(leads.lastResults, [
+    {
+      headline: "12 leads, 2 refunds",
+      summary: "Two refunds.",
+      severity: "error",
+      metrics: [
+        { label: "Leads", value: 12 },
+        { label: "Revenue", value: 900, unit: "USD" },
+      ],
+      at: "2026-12-03T09:00:00.000Z",
+    },
+    {
+      headline: "10 leads",
+      summary: null,
+      severity: "info",
+      metrics: [{ label: "Leads", value: 10 }],
+      at: "2026-12-02T09:00:00.000Z",
+    },
+  ]);
+  // A routine with no reported result keeps the old shape.
+  assert.equal("lastResults" in routines.find((entry) => entry.id === "quiet"), false);
 });
 
 test("update maps the phone's fields onto bots.update", async () => {

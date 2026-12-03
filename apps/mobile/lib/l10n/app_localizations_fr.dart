@@ -6398,4 +6398,38 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get botsRoutineIdeaReplace => 'Remplacer';
+
+  @override
+  String get botsRoutineResultTitle => 'Dernier résultat';
+
+  @override
+  String get botsRoutineResultAttention => 'À vérifier';
+
+  @override
+  String get botsRoutineResultAlert => 'Alerte';
+
+  @override
+  String botsRoutineResultUp(String label, String value, String percent) {
+    return '$label $value, en hausse de $percent depuis la dernière exécution';
+  }
+
+  @override
+  String botsRoutineResultDown(String label, String value, String percent) {
+    return '$label $value, en baisse de $percent depuis la dernière exécution';
+  }
+
+  @override
+  String botsRoutineResultSame(String label, String value) {
+    return '$label $value, aucun changement depuis la dernière exécution';
+  }
+
+  @override
+  String botsRoutineResultUpNoPercent(String label, String value) {
+    return '$label $value, en hausse depuis la dernière exécution';
+  }
+
+  @override
+  String botsRoutineResultDownNoPercent(String label, String value) {
+    return '$label $value, en baisse depuis la dernière exécution';
+  }
 }

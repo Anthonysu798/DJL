@@ -1775,5 +1775,13 @@
   "botsRoutineIdeaCompetitorsPrompt": "查看競爭對手本週的網站、價格和公告有什麼變化，告訴我哪些值得因應。競爭對手記在你的記憶裡；沒有的話先問我一次並記住。",
   "botsRoutineIdeaReplaceTitle": "要取代你寫的內容嗎？",
   "botsRoutineIdeaReplaceBody": "靈感的內容會取代你寫的內容。",
-  "botsRoutineIdeaReplace": "取代"
+  "botsRoutineIdeaReplace": "取代",
+  "botsRoutineResultTitle": "最新結果",
+  "botsRoutineResultAttention": "需要查看",
+  "botsRoutineResultAlert": "警報",
+  "botsRoutineResultUp": "{label} {value}，比上次增加 {percent}",
+  "botsRoutineResultDown": "{label} {value}，比上次減少 {percent}",
+  "botsRoutineResultSame": "{label} {value}，與上次相同",
+  "botsRoutineResultUpNoPercent": "{label} {value}，比上次增加",
+  "botsRoutineResultDownNoPercent": "{label} {value}，比上次減少"
 }

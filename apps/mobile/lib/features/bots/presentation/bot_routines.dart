@@ -18,7 +18,7 @@ import 'bots_controller.dart';
 String? _locale(BuildContext context) =>
     Localizations.maybeLocaleOf(context)?.toLanguageTag();
 
-DateFormat _format(BuildContext context, DateFormat Function(String?) make) {
+T _format<T>(BuildContext context, T Function(String?) make) {
   try {
     return make(_locale(context));
   } catch (_) {
@@ -218,6 +218,13 @@ class BotRoutineCard extends StatelessWidget {
                       : l10n.botsRoutinePaused,
                   on: routine.enabled,
                 ),
+                if (routine.lastResults.isNotEmpty) ...[
+                  const SizedBox(height: DjlSpace.md),
+                  BotRoutineResultBlock(
+                    key: Key('bots.routine.${routine.id}.result'),
+                    results: routine.lastResults,
+                  ),
+                ],
               ],
             ),
           ),
@@ -241,6 +248,213 @@ class BotRoutineCard extends StatelessWidget {
               icon: const Icon(DjlIcons.more),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The desktop's warning amber; the phone's tokens have only danger.
+const _warning = Color(0xFFD97706);
+
+/// How [metric] moved since the newest of [earlier] (newest first) with a
+/// number of the same label, as on the desktop: null when there is none,
+/// and no percent when that number was zero.
+({String direction, double? percent})? botMetricChange(
+  BotRoutineMetric metric,
+  Iterable<BotRoutineResult> earlier,
+) {
+  for (final result in earlier) {
+    for (final before in result.metrics) {
+      if (before.label != metric.label) continue;
+      final difference = metric.value - before.value;
+      return (
+        direction: difference > 0
+            ? 'up'
+            : difference < 0
+            ? 'down'
+            : 'same',
+        percent: before.value == 0
+            ? null
+            : (difference / before.value.abs() * 1000).round() / 10,
+      );
+    }
+  }
+  return null;
+}
+
+/// A routine's latest result: the headline, a short summary and its numbers
+/// with how each moved, tinted when it needs a look.
+class BotRoutineResultBlock extends StatelessWidget {
+  const BotRoutineResultBlock({super.key, required this.results});
+
+  /// Newest first; the second is only there to compare numbers against.
+  final List<BotRoutineResult> results;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final colors = DjlColors.of(context);
+    final latest = results.first;
+    final tint = switch (latest.severity) {
+      'error' => colors.danger,
+      'warning' => _warning,
+      _ => null,
+    };
+    final at = latest.at;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(DjlSpace.md),
+      decoration: ShapeDecoration(
+        color:
+            tint?.withValues(alpha: .08) ??
+            (botIsLight(context) ? colors.surface : colors.surfaceSunken),
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(DjlRadius.sm),
+          side: tint == null
+              ? botOutline(context)
+              : BorderSide(color: tint.withValues(alpha: .35)),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.botsRoutineResultTitle,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: colors.inkMuted,
+                  ),
+                ),
+              ),
+              if (at != null)
+                Text(
+                  '${botDate(context, at)} '
+                  '${botClock(context, TimeOfDay.fromDateTime(at))}',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    fontSize: 12,
+                    color: colors.inkMuted,
+                  ),
+                ),
+            ],
+          ),
+          // Said in words too, never by the tint alone.
+          if (tint != null)
+            Text(
+              latest.severity == 'error'
+                  ? l10n.botsRoutineResultAlert
+                  : l10n.botsRoutineResultAttention,
+              style: theme.textTheme.labelSmall?.copyWith(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: tint,
+              ),
+            ),
+          const SizedBox(height: 4),
+          Text(
+            latest.headline,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              height: 1.3,
+            ),
+          ),
+          if (latest.summary case final summary? when summary.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(
+              summary,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontSize: 13,
+                color: colors.inkMuted,
+              ),
+            ),
+          ],
+          if (latest.metrics.isNotEmpty) ...[
+            const SizedBox(height: DjlSpace.sm),
+            Wrap(
+              spacing: DjlSpace.md,
+              runSpacing: 4,
+              children: [
+                for (final metric in latest.metrics)
+                  _MetricLine(
+                    metric: metric,
+                    change: botMetricChange(metric, results.skip(1)),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _MetricLine extends StatelessWidget {
+  const _MetricLine({required this.metric, required this.change});
+  final BotRoutineMetric metric;
+  final ({String direction, double? percent})? change;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final colors = DjlColors.of(context);
+    final number = _format(
+      context,
+      (locale) => NumberFormat.decimalPattern(locale),
+    ).format(metric.value);
+    final value = metric.unit == null ? number : '$number ${metric.unit}';
+    final change = this.change;
+    final percent = change?.percent == null
+        ? null
+        : (_format(
+            context,
+            (locale) => NumberFormat.percentPattern(locale),
+          )..maximumFractionDigits = 1).format(change!.percent!.abs() / 100);
+    // Up is not always good (refunds), so the mark stays neutral.
+    final mark = switch (change?.direction) {
+      'up' => percent == null ? '▲' : '▲ $percent',
+      'down' => percent == null ? '▼' : '▼ $percent',
+      'same' => '=',
+      _ => null,
+    };
+    final spoken = switch (change?.direction) {
+      'up' when percent != null => l10n.botsRoutineResultUp(
+        metric.label,
+        value,
+        percent,
+      ),
+      'up' => l10n.botsRoutineResultUpNoPercent(metric.label, value),
+      'down' when percent != null => l10n.botsRoutineResultDown(
+        metric.label,
+        value,
+        percent,
+      ),
+      'down' => l10n.botsRoutineResultDownNoPercent(metric.label, value),
+      'same' => l10n.botsRoutineResultSame(metric.label, value),
+      _ => '${metric.label} $value',
+    };
+    final small = theme.textTheme.bodySmall?.copyWith(fontSize: 13);
+    return Semantics(
+      label: spoken,
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(metric.label, style: small?.copyWith(color: colors.inkMuted)),
+          const SizedBox(width: 4),
+          Text(value, style: small?.copyWith(fontWeight: FontWeight.w600)),
+          if (mark != null) ...[
+            const SizedBox(width: 4),
+            Text(mark, style: small?.copyWith(color: colors.inkMuted)),
+          ],
         ],
       ),
     );

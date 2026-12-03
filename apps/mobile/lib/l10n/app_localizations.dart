@@ -10772,6 +10772,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Replace'**
   String get botsRoutineIdeaReplace;
+
+  /// No description provided for @botsRoutineResultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest result'**
+  String get botsRoutineResultTitle;
+
+  /// No description provided for @botsRoutineResultAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a look'**
+  String get botsRoutineResultAttention;
+
+  /// No description provided for @botsRoutineResultAlert.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert'**
+  String get botsRoutineResultAlert;
+
+  /// No description provided for @botsRoutineResultUp.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} {value}, up {percent} since the last run'**
+  String botsRoutineResultUp(String label, String value, String percent);
+
+  /// No description provided for @botsRoutineResultDown.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} {value}, down {percent} since the last run'**
+  String botsRoutineResultDown(String label, String value, String percent);
+
+  /// No description provided for @botsRoutineResultSame.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} {value}, no change since the last run'**
+  String botsRoutineResultSame(String label, String value);
+
+  /// No description provided for @botsRoutineResultUpNoPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} {value}, up since the last run'**
+  String botsRoutineResultUpNoPercent(String label, String value);
+
+  /// No description provided for @botsRoutineResultDownNoPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} {value}, down since the last run'**
+  String botsRoutineResultDownNoPercent(String label, String value);
 }
 
 class _AppLocalizationsDelegate

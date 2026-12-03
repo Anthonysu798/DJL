@@ -6378,4 +6378,38 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get botsRoutineIdeaReplace => 'Reemplazar';
+
+  @override
+  String get botsRoutineResultTitle => 'Último resultado';
+
+  @override
+  String get botsRoutineResultAttention => 'Requiere revisión';
+
+  @override
+  String get botsRoutineResultAlert => 'Alerta';
+
+  @override
+  String botsRoutineResultUp(String label, String value, String percent) {
+    return '$label $value, subió $percent desde la última ejecución';
+  }
+
+  @override
+  String botsRoutineResultDown(String label, String value, String percent) {
+    return '$label $value, bajó $percent desde la última ejecución';
+  }
+
+  @override
+  String botsRoutineResultSame(String label, String value) {
+    return '$label $value, sin cambios desde la última ejecución';
+  }
+
+  @override
+  String botsRoutineResultUpNoPercent(String label, String value) {
+    return '$label $value, subió desde la última ejecución';
+  }
+
+  @override
+  String botsRoutineResultDownNoPercent(String label, String value) {
+    return '$label $value, bajó desde la última ejecución';
+  }
 }

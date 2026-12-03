@@ -3340,5 +3340,69 @@
   "botsRoutineIdeaCompetitorsPrompt": "Check my competitors' websites, prices and announcements for changes this week, and tell me what's worth reacting to. My competitors are in your memory; if they aren't, ask me once and remember them.",
   "botsRoutineIdeaReplaceTitle": "Replace what you wrote?",
   "botsRoutineIdeaReplaceBody": "The idea's instructions take the place of yours.",
-  "botsRoutineIdeaReplace": "Replace"
+  "botsRoutineIdeaReplace": "Replace",
+  "botsRoutineResultTitle": "Latest result",
+  "botsRoutineResultAttention": "Needs a look",
+  "botsRoutineResultAlert": "Alert",
+  "botsRoutineResultUp": "{label} {value}, up {percent} since the last run",
+  "@botsRoutineResultUp": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "botsRoutineResultDown": "{label} {value}, down {percent} since the last run",
+  "@botsRoutineResultDown": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "botsRoutineResultSame": "{label} {value}, no change since the last run",
+  "@botsRoutineResultSame": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "botsRoutineResultUpNoPercent": "{label} {value}, up since the last run",
+  "@botsRoutineResultUpNoPercent": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "botsRoutineResultDownNoPercent": "{label} {value}, down since the last run",
+  "@botsRoutineResultDownNoPercent": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  }
 }

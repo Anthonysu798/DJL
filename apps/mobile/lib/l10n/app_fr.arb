@@ -1670,5 +1670,13 @@
   "botsRoutineIdeaCompetitorsPrompt": "Vérifie ce qui a changé cette semaine sur les sites, prix et annonces de mes concurrents, et dis-moi à quoi il vaut la peine de réagir. Mes concurrents sont dans ta mémoire ; sinon, demande-les-moi une fois et retiens-les.",
   "botsRoutineIdeaReplaceTitle": "Remplacer ce que vous avez écrit ?",
   "botsRoutineIdeaReplaceBody": "Les consignes de l'idée prennent la place des vôtres.",
-  "botsRoutineIdeaReplace": "Remplacer"
+  "botsRoutineIdeaReplace": "Remplacer",
+  "botsRoutineResultTitle": "Dernier résultat",
+  "botsRoutineResultAttention": "À vérifier",
+  "botsRoutineResultAlert": "Alerte",
+  "botsRoutineResultUp": "{label} {value}, en hausse de {percent} depuis la dernière exécution",
+  "botsRoutineResultDown": "{label} {value}, en baisse de {percent} depuis la dernière exécution",
+  "botsRoutineResultSame": "{label} {value}, aucun changement depuis la dernière exécution",
+  "botsRoutineResultUpNoPercent": "{label} {value}, en hausse depuis la dernière exécution",
+  "botsRoutineResultDownNoPercent": "{label} {value}, en baisse depuis la dernière exécution"
 }

@@ -1670,5 +1670,13 @@
   "botsRoutineIdeaCompetitorsPrompt": "이번 주 경쟁사의 웹사이트, 가격, 발표에 바뀐 점이 있는지 확인하고 대응할 만한 것을 알려 줘. 경쟁사는 네 기억에 있어. 없으면 한 번만 물어보고 기억해.",
   "botsRoutineIdeaReplaceTitle": "작성한 내용을 바꿀까요?",
   "botsRoutineIdeaReplaceBody": "아이디어의 내용이 작성한 내용을 대신합니다.",
-  "botsRoutineIdeaReplace": "바꾸기"
+  "botsRoutineIdeaReplace": "바꾸기",
+  "botsRoutineResultTitle": "최근 결과",
+  "botsRoutineResultAttention": "확인 필요",
+  "botsRoutineResultAlert": "경고",
+  "botsRoutineResultUp": "{label} {value}, 지난 실행보다 {percent} 증가",
+  "botsRoutineResultDown": "{label} {value}, 지난 실행보다 {percent} 감소",
+  "botsRoutineResultSame": "{label} {value}, 지난 실행과 같음",
+  "botsRoutineResultUpNoPercent": "{label} {value}, 지난 실행보다 증가",
+  "botsRoutineResultDownNoPercent": "{label} {value}, 지난 실행보다 감소"
 }

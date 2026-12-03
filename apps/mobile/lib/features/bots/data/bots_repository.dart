@@ -346,6 +346,60 @@ class RoutineOnce extends RoutineWhen {
 }
 
 /// One of the bot's routines: an automation in its project.
+/// One number a routine reported, e.g. "Leads 12".
+class BotRoutineMetric {
+  const BotRoutineMetric({required this.label, required this.value, this.unit});
+  final String label;
+  final num value;
+  final String? unit;
+}
+
+/// What a routine reported at the end of one run (`djl_report_result`).
+class BotRoutineResult {
+  const BotRoutineResult({
+    required this.headline,
+    required this.severity,
+    required this.metrics,
+    this.summary,
+    this.at,
+  });
+
+  /// Null when the row is not a result the phone can show.
+  static BotRoutineResult? tryParse(Object? raw) {
+    if (raw is! Map) return null;
+    final headline = raw['headline'];
+    if (headline is! String || headline.isEmpty) return null;
+    final severity = raw['severity'];
+    return BotRoutineResult(
+      headline: headline,
+      summary: raw['summary'] as String?,
+      severity: severity == 'warning' || severity == 'error'
+          ? severity
+          : 'info',
+      metrics: [
+        for (final metric in raw['metrics'] as List? ?? const [])
+          if (metric is Map &&
+              metric['label'] is String &&
+              metric['value'] is num)
+            BotRoutineMetric(
+              label: metric['label'] as String,
+              value: metric['value'] as num,
+              unit: metric['unit'] as String?,
+            ),
+      ],
+      at: DateTime.tryParse(raw['at'] as String? ?? '')?.toLocal(),
+    );
+  }
+
+  final String headline;
+  final String? summary;
+
+  /// "info", "warning" (needs a look) or "error" (an alert).
+  final String severity;
+  final List<BotRoutineMetric> metrics;
+  final DateTime? at;
+}
+
 class BotRoutine {
   const BotRoutine({
     required this.id,
@@ -355,6 +409,7 @@ class BotRoutine {
     required this.enabled,
     this.nextRunAt,
     this.localRunAt,
+    this.lastResults = const [],
   });
   factory BotRoutine.fromJson(RemoteJson json) => BotRoutine(
     id: json['id'] as String,
@@ -366,6 +421,10 @@ class BotRoutine {
     enabled: json['enabled'] != false,
     nextRunAt: DateTime.tryParse(json['nextRunAt'] as String? ?? '')?.toLocal(),
     localRunAt: DateTime.tryParse(json['localRunAt'] as String? ?? ''),
+    lastResults: [
+      for (final raw in json['lastResults'] as List? ?? const [])
+        ?BotRoutineResult.tryParse(raw),
+    ],
   );
 
   final String id, name, prompt;
@@ -381,6 +440,10 @@ class BotRoutine {
   /// shown as is, so the phone never moves it into its own time zone.
   final DateTime? localRunAt;
 
+  /// The newest results first; empty until the routine reports one, or on an
+  /// older computer.
+  final List<BotRoutineResult> lastResults;
+
   BotRoutine copyWith({bool? enabled}) => BotRoutine(
     id: id,
     name: name,
@@ -389,6 +452,7 @@ class BotRoutine {
     enabled: enabled ?? this.enabled,
     nextRunAt: nextRunAt,
     localRunAt: localRunAt,
+    lastResults: lastResults,
   );
 }
 

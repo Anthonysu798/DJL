@@ -940,6 +940,73 @@ void main() {
       );
     });
 
+    testWidgets('a routine shows its latest result and how numbers moved', (
+      tester,
+    ) async {
+      final link = FakeBotsLink()..bots.add(fakeBot('w', 'Writer'));
+      link.detailsOf('w')['routines'] = [
+        {
+          'id': 'r1',
+          'name': 'Sales',
+          'prompt': 'Check sales',
+          'schedule': {'type': 'daily', 'timeOfDay': '09:00'},
+          'enabled': true,
+          'nextRunAt': null,
+          'lastResults': [
+            {
+              'headline': '12 leads, 2 refunds',
+              'summary': 'Two customers asked for refunds.',
+              'severity': 'error',
+              'metrics': [
+                {'label': 'Leads', 'value': 12},
+                {'label': 'Revenue', 'value': 900, 'unit': 'USD'},
+                {'label': 'Refunds', 'value': 2},
+              ],
+              'at': '2026-12-03T09:00:00.000Z',
+            },
+            {
+              'headline': '10 leads',
+              'summary': null,
+              'severity': 'info',
+              'metrics': [
+                {'label': 'Leads', 'value': 10},
+                {'label': 'Refunds', 'value': 0},
+              ],
+              'at': '2026-12-02T09:00:00.000Z',
+            },
+          ],
+        },
+        {
+          'id': 'r2',
+          'name': 'Quiet',
+          'prompt': 'Do nothing',
+          'schedule': {'type': 'daily', 'timeOfDay': '10:00'},
+          'enabled': true,
+          'nextRunAt': null,
+        },
+      ];
+      await mountList(tester, link, height: 3200);
+      await openSheet(tester, 'w');
+
+      final result = find.byKey(const Key('bots.routine.r1.result'));
+      expect(result, findsOneWidget);
+      Finder inResult(String text) =>
+          find.descendant(of: result, matching: find.text(text));
+      expect(inResult('Latest result'), findsOneWidget);
+      expect(inResult('12 leads, 2 refunds'), findsOneWidget);
+      expect(inResult('Two customers asked for refunds.'), findsOneWidget);
+      expect(inResult('Alert'), findsOneWidget);
+      // Leads went from 10 to 12; Refunds from 0 has no percent; Revenue is new.
+      expect(inResult('▲ 20%'), findsOneWidget);
+      expect(inResult('▲'), findsOneWidget);
+      expect(inResult('900 USD'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(RegExp('Leads 12, up 20% since the last run')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('bots.routine.r2.result')), findsNothing);
+    });
+
     testWidgets('pause, run now and delete', (tester) async {
       final link = FakeBotsLink()..bots.add(fakeBot('w', 'Writer'));
       link.detailsOf('w')['routines'] = [

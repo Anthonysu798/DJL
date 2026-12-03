@@ -5845,6 +5845,40 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get botsRoutineIdeaReplace => '替换';
+
+  @override
+  String get botsRoutineResultTitle => '最新结果';
+
+  @override
+  String get botsRoutineResultAttention => '需要查看';
+
+  @override
+  String get botsRoutineResultAlert => '警报';
+
+  @override
+  String botsRoutineResultUp(String label, String value, String percent) {
+    return '$label $value，比上次增加 $percent';
+  }
+
+  @override
+  String botsRoutineResultDown(String label, String value, String percent) {
+    return '$label $value，比上次减少 $percent';
+  }
+
+  @override
+  String botsRoutineResultSame(String label, String value) {
+    return '$label $value，与上次相同';
+  }
+
+  @override
+  String botsRoutineResultUpNoPercent(String label, String value) {
+    return '$label $value，比上次增加';
+  }
+
+  @override
+  String botsRoutineResultDownNoPercent(String label, String value) {
+    return '$label $value，比上次减少';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -11689,4 +11723,38 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get botsRoutineIdeaReplace => '取代';
+
+  @override
+  String get botsRoutineResultTitle => '最新結果';
+
+  @override
+  String get botsRoutineResultAttention => '需要查看';
+
+  @override
+  String get botsRoutineResultAlert => '警報';
+
+  @override
+  String botsRoutineResultUp(String label, String value, String percent) {
+    return '$label $value，比上次增加 $percent';
+  }
+
+  @override
+  String botsRoutineResultDown(String label, String value, String percent) {
+    return '$label $value，比上次減少 $percent';
+  }
+
+  @override
+  String botsRoutineResultSame(String label, String value) {
+    return '$label $value，與上次相同';
+  }
+
+  @override
+  String botsRoutineResultUpNoPercent(String label, String value) {
+    return '$label $value，比上次增加';
+  }
+
+  @override
+  String botsRoutineResultDownNoPercent(String label, String value) {
+    return '$label $value，比上次減少';
+  }
 }
