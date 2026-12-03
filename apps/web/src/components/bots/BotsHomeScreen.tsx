@@ -1,6 +1,7 @@
 // FILE: BotsHomeScreen.tsx
 // Purpose: The Bots page, "Your team" (spec D7): a card per bot with its living avatar, label,
 //          live status, Chat and Call, under a "This week" strip of what the routines did; a
+//          "Needs you" tab with the drafts bots asked to send; a
 //          Templates tab with the bundled templates; a Gallery tab
 //          with the online catalog (D18); and the New bot and Import entry points. Built for
 //          people who are not technical.
@@ -21,7 +22,7 @@ import { Button } from "~/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { useOpenBotChat } from "~/hooks/useOpenBotChat";
 import { useProviderStatusesForLocalConfig } from "~/hooks/useProviderStatusesForLocalConfig";
-import { useBots } from "~/lib/botsReactQuery";
+import { useBotApprovals, useBots } from "~/lib/botsReactQuery";
 import { useAutomations } from "~/routes/-automations.shared";
 import { PhoneIcon } from "~/lib/icons";
 import { cn } from "~/lib/utils";
@@ -30,6 +31,7 @@ import { useStore } from "~/store";
 import { createSidebarThreadSummariesSelector } from "~/storeSelectors";
 import type { SidebarThreadSummary } from "~/types";
 
+import { BotApprovalsPanel } from "./BotApprovalsPanel";
 import { BotAvatarTile } from "./BotAvatarTile";
 import { BotMenu } from "./BotMenu";
 import { BotPresenceAvatar } from "./BotPresenceAvatar";
@@ -309,6 +311,8 @@ export function BotsHomeScreen() {
     () => botWeekSummaries(ordered, automations.definitions, automations.runs, new Date()),
     [ordered, automations],
   );
+  const approvals = useBotApprovals();
+  const pendingApprovals = approvals.filter((approval) => approval.status === "pending").length;
   const [dialog, setDialog] = useState<{ preset: BotPreset | null; key: number } | null>(null);
   const [importing, setImporting] = useState(false);
   // A gallery entry's link; the import dialog remounts on it so it starts fresh.
@@ -351,6 +355,14 @@ export function BotsHomeScreen() {
             <TabsTrigger value="mine" className="flex-none px-0">
               {t("bots.home.mine")}
             </TabsTrigger>
+            <TabsTrigger value="needs" className="flex-none gap-1.5 px-0">
+              {t("bots.approvals.tab")}
+              {pendingApprovals > 0 ? (
+                <span className="min-w-4 rounded-full bg-foreground px-1.5 text-[11px] leading-4 font-medium text-background tabular-nums">
+                  {pendingApprovals}
+                </span>
+              ) : null}
+            </TabsTrigger>
             <TabsTrigger value="templates" className="flex-none px-0">
               {t("bots.home.templates")}
             </TabsTrigger>
@@ -387,6 +399,10 @@ export function BotsHomeScreen() {
                 </ul>
               </div>
             )}
+          </TabsContent>
+
+          <TabsContent value="needs">
+            <BotApprovalsPanel approvals={approvals} bots={bots} />
           </TabsContent>
 
           <TabsContent value="templates">

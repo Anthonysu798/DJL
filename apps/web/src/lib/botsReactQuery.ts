@@ -5,6 +5,8 @@
 
 import type {
   Bot,
+  BotApproval,
+  BotApprovalResolveInput,
   BotCreateInput,
   BotId,
   BotListResult,
@@ -22,9 +24,11 @@ export const botsQueryKeys = {
   home: (botId: BotId) => ["bots", botId, "home"] as const,
   outputs: (botId: BotId) => ["bots", botId, "outputs"] as const,
   memoryHistory: (botId: BotId) => ["bots", botId, "memoryHistory"] as const,
+  approvals: ["bots", "approvals"] as const,
 };
 
 const EMPTY_BOTS: readonly Bot[] = [];
+const EMPTY_APPROVALS: readonly BotApproval[] = [];
 
 export function botsListQueryOptions() {
   return queryOptions<BotListResult>({
@@ -67,6 +71,36 @@ export function botOutputsQueryOptions(botId: BotId) {
     queryFn: () => ensureNativeApi().bots.listOutputs({ botId }),
     staleTime: 10_000,
   });
+}
+
+/**
+ * Drafts bots asked to send (`djl_request_approval`): pending first, then recently answered.
+ * Polled, since a bot can ask at any time and the phone can answer too.
+ */
+export function botApprovalsQueryOptions() {
+  return queryOptions({
+    queryKey: botsQueryKeys.approvals,
+    queryFn: () => ensureNativeApi().bots.listApprovals(),
+    staleTime: 5_000,
+    refetchInterval: 15_000,
+  });
+}
+
+export function useBotApprovals(): readonly BotApproval[] {
+  const query = useQuery(botApprovalsQueryOptions());
+  return query.data?.approvals ?? EMPTY_APPROVALS;
+}
+
+/** Approves or skips a draft; the list is fetched again either way, so a stale card goes. */
+export function useResolveBotApproval() {
+  const queryClient = useQueryClient();
+  return async (input: BotApprovalResolveInput) => {
+    try {
+      return await ensureNativeApi().bots.resolveApproval(input);
+    } finally {
+      await queryClient.invalidateQueries({ queryKey: botsQueryKeys.approvals });
+    }
+  };
 }
 
 export function useBots(): readonly Bot[] {

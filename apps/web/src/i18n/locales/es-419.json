@@ -6016,6 +6016,28 @@
         "explain": "Se copió el archivo de tu bot. GitHub se abre para que lo pegues y lo propongas a la galería. No se publica nada hasta que lo envíes allí.",
         "explainSaved": "Se guardó el archivo de tu bot. GitHub se abre para que lo agregues y lo propongas a la galería. No se publica nada hasta que lo envíes allí.",
         "open": "Abrir GitHub"
+      },
+      "approvals": {
+        "tab": "Te necesita",
+        "hint": "Aprobar le indica al bot que envíe exactamente este texto. Puedes editarlo antes.",
+        "empty": "Nada espera tu respuesta",
+        "emptyBody": "Cuando un bot quiera enviar, publicar o pagar algo, primero te lo pedirá aquí.",
+        "kind": {
+          "email": "Correo",
+          "post": "Publicación",
+          "message": "Mensaje",
+          "invoice": "Factura",
+          "other": "Otro"
+        },
+        "to": "Para: {{recipient}}",
+        "bodyLabel": "Texto a enviar",
+        "approve": "Aprobar",
+        "skip": "Omitir",
+        "recent": "Respondidos hace poco",
+        "approved": "Aprobado",
+        "skipped": "Omitido",
+        "failed": "No se pudo responder este borrador",
+        "aBot": "Un bot"
       }
     }
   },

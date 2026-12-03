@@ -6016,6 +6016,28 @@
         "explain": "机器人文件已复制。GitHub 会打开，你可以粘贴文件并提交到广场。在你提交之前，不会发布任何内容。",
         "explainSaved": "机器人文件已保存。GitHub 会打开，你可以添加文件并提交到广场。在你提交之前，不会发布任何内容。",
         "open": "打开 GitHub"
+      },
+      "approvals": {
+        "tab": "待你处理",
+        "hint": "批准后，机器人会原样发送这段文字。你可以先修改。",
+        "empty": "没有等你处理的内容",
+        "emptyBody": "机器人要发送、发布或付款时，会先在这里征求你的同意。",
+        "kind": {
+          "email": "邮件",
+          "post": "帖子",
+          "message": "消息",
+          "invoice": "发票",
+          "other": "其他"
+        },
+        "to": "收件人：{{recipient}}",
+        "bodyLabel": "要发送的文字",
+        "approve": "批准",
+        "skip": "跳过",
+        "recent": "最近处理",
+        "approved": "已批准",
+        "skipped": "已跳过",
+        "failed": "无法处理这份草稿",
+        "aBot": "机器人"
       }
     }
   },

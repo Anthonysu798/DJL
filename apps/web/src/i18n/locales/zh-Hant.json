@@ -6016,6 +6016,28 @@
         "explain": "機器人檔案已複製。GitHub 會開啟，你可以貼上檔案並提交到廣場。在你提交之前，不會發布任何內容。",
         "explainSaved": "機器人檔案已儲存。GitHub 會開啟，你可以新增檔案並提交到廣場。在你提交之前，不會發布任何內容。",
         "open": "開啟 GitHub"
+      },
+      "approvals": {
+        "tab": "待你處理",
+        "hint": "核准後，機器人會原樣傳送這段文字。你可以先修改。",
+        "empty": "沒有等你處理的內容",
+        "emptyBody": "機器人要傳送、發布或付款時，會先在這裡徵求你的同意。",
+        "kind": {
+          "email": "電子郵件",
+          "post": "貼文",
+          "message": "訊息",
+          "invoice": "發票",
+          "other": "其他"
+        },
+        "to": "收件人：{{recipient}}",
+        "bodyLabel": "要傳送的文字",
+        "approve": "核准",
+        "skip": "略過",
+        "recent": "最近處理",
+        "approved": "已核准",
+        "skipped": "已略過",
+        "failed": "無法處理這份草稿",
+        "aBot": "機器人"
       }
     }
   },

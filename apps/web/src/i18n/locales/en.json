@@ -6016,6 +6016,28 @@
         "explain": "Your bot file is copied. GitHub opens so you can paste it and propose it to the gallery. Nothing is posted until you submit it there.",
         "explainSaved": "Your bot file is saved. GitHub opens so you can add it and propose it to the gallery. Nothing is posted until you submit it there.",
         "open": "Open GitHub"
+      },
+      "approvals": {
+        "tab": "Needs you",
+        "hint": "Approve tells the bot to send exactly this text. You can edit it first.",
+        "empty": "Nothing is waiting for you",
+        "emptyBody": "When a bot wants to send, post or pay something, it asks here first.",
+        "kind": {
+          "email": "Email",
+          "post": "Post",
+          "message": "Message",
+          "invoice": "Invoice",
+          "other": "Other"
+        },
+        "to": "To: {{recipient}}",
+        "bodyLabel": "Text to send",
+        "approve": "Approve",
+        "skip": "Skip",
+        "recent": "Recently answered",
+        "approved": "Approved",
+        "skipped": "Skipped",
+        "failed": "Couldn't answer this draft",
+        "aBot": "A bot"
       }
     }
   },

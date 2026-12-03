@@ -6016,6 +6016,28 @@
         "explain": "Le fichier de votre bot est copié. GitHub s'ouvre pour que vous puissiez le coller et le proposer à la galerie. Rien n'est publié tant que vous ne l'avez pas envoyé là-bas.",
         "explainSaved": "Le fichier de votre bot est enregistré. GitHub s'ouvre pour que vous puissiez l'ajouter et le proposer à la galerie. Rien n'est publié tant que vous ne l'avez pas envoyé là-bas.",
         "open": "Ouvrir GitHub"
+      },
+      "approvals": {
+        "tab": "À valider",
+        "hint": "Approuver demande au bot d'envoyer exactement ce texte. Vous pouvez d'abord le modifier.",
+        "empty": "Rien ne vous attend",
+        "emptyBody": "Quand un bot veut envoyer, publier ou payer quelque chose, il vous le demande d'abord ici.",
+        "kind": {
+          "email": "E-mail",
+          "post": "Publication",
+          "message": "Message",
+          "invoice": "Facture",
+          "other": "Autre"
+        },
+        "to": "À : {{recipient}}",
+        "bodyLabel": "Texte à envoyer",
+        "approve": "Approuver",
+        "skip": "Ignorer",
+        "recent": "Réponses récentes",
+        "approved": "Approuvé",
+        "skipped": "Ignoré",
+        "failed": "Impossible de répondre à ce brouillon",
+        "aBot": "Un bot"
       }
     }
   },

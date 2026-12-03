@@ -169,6 +169,8 @@ describe("secondary locale catalog translations", () => {
                 "settings.computerUse.events.action",
                 "settings.localModels.setup.useCases.document",
                 "settings.subscriptions.international",
+                // "Message" is the French word too.
+                "shell.bots.approvals.kind.message",
                 "shell.bots.details.apps",
                 "shell.bots.details.routines",
                 "shell.bots.title",

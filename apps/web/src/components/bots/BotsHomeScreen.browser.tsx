@@ -14,6 +14,7 @@ const state = vi.hoisted(() => ({
   voice: true,
   catalog: { version: 1, bots: [] as unknown[] } as unknown,
   automations: { definitions: [] as unknown[], runs: [] as unknown[] },
+  approvals: [] as Array<Record<string, unknown>>,
 }));
 const openBotChat = vi.hoisted(() => vi.fn(async (_bot: unknown) => "t-latest" as string | null));
 
@@ -22,6 +23,21 @@ const api = vi.hoisted(() => ({
     list: vi.fn(async () => ({ bots: state.bots })),
     create: vi.fn(),
     fetchCatalog: vi.fn(async () => state.catalog),
+    listApprovals: vi.fn(async () => ({
+      approvals: state.approvals.map((approval) => ({ ...approval })),
+    })),
+    // Like the server: an answered draft is answered once, then shows as resolved.
+    resolveApproval: vi.fn(async (input: { id: string; action: string; body?: string }) => {
+      const approval = state.approvals.find((entry) => entry.id === input.id);
+      if (!approval || approval.status !== "pending")
+        throw new Error("This draft was already approved.");
+      Object.assign(approval, {
+        status: input.action === "approve" ? "approved" : "skipped",
+        finalBody: input.action === "approve" ? (input.body ?? approval.body) : null,
+        resolvedAt: "2026-12-02T12:00:00.000Z",
+      });
+      return approval;
+    }),
     previewImport: vi.fn(async (_source: unknown) => ({
       ok: true,
       package: {
@@ -121,6 +137,8 @@ afterEach(async () => {
   state.bots = [];
   state.catalog = { version: 1, bots: [] };
   state.automations = { definitions: [], runs: [] };
+  state.approvals = [];
+  api.bots.resolveApproval.mockClear();
   api.bots.fetchCatalog.mockClear();
   api.bots.previewImport.mockClear();
   state.voice = true;
@@ -128,7 +146,81 @@ afterEach(async () => {
   useBotCallStore.getState().close();
 });
 
+const makeApproval = (id: string, overrides: Record<string, unknown> = {}) => ({
+  id,
+  botId: "scout",
+  threadId: "t-scout",
+  kind: "email",
+  title: `Reply ${id}`,
+  body: "Hi Dana,\n\nThe refund is on its way.",
+  recipient: "dana@example.com",
+  status: "pending",
+  createdAt: "2026-12-02T10:00:00.000Z",
+  resolvedAt: null,
+  finalBody: null,
+  ...overrides,
+});
+
 describe("BotsHomeScreen", () => {
+  it("Needs you counts pending drafts and approves the edited text", async () => {
+    state.bots = [makeBot("scout", "Scout")];
+    state.approvals = [
+      makeApproval("a1", { title: "Reply to Dana" }),
+      makeApproval("a2", { kind: "post", title: "Launch post", recipient: null }),
+    ];
+    await renderScreen();
+    const tab = page.getByRole("tab", { name: /Needs you/ });
+    await expect.element(tab).toHaveTextContent("2");
+    await tab.click();
+    const card = page.getByRole("article", { name: "Reply to Dana" });
+    await expect.element(card.getByText("Scout", { exact: true })).toBeVisible();
+    await expect.element(card.getByText("Email", { exact: true })).toBeVisible();
+    await expect.element(card.getByText("To: dana@example.com")).toBeVisible();
+    const body = card.getByRole("textbox", { name: "Text to send" });
+    await expect.element(body).toHaveValue("Hi Dana,\n\nThe refund is on its way.");
+    await body.fill("Hi Dana, your refund went out today.");
+    await card.getByRole("button", { name: "Approve" }).click();
+    expect(api.bots.resolveApproval).toHaveBeenCalledWith({
+      id: "a1",
+      action: "approve",
+      body: "Hi Dana, your refund went out today.",
+    });
+    await expect.element(tab).toHaveTextContent("1");
+    expect(page.getByRole("article", { name: "Reply to Dana" }).elements()).toHaveLength(0);
+    // The answered draft moves to the recent list.
+    await expect.element(page.getByText("Approved", { exact: true })).toBeVisible();
+  });
+
+  it("Skip sends no text, and an unedited approve sends no body", async () => {
+    state.bots = [makeBot("scout", "Scout")];
+    state.approvals = [makeApproval("a1", { title: "Reply to Dana" }), makeApproval("a2")];
+    await renderScreen();
+    await page.getByRole("tab", { name: /Needs you/ }).click();
+    await page
+      .getByRole("article", { name: "Reply to Dana" })
+      .getByRole("button", { name: "Skip" })
+      .click();
+    expect(api.bots.resolveApproval).toHaveBeenLastCalledWith({ id: "a1", action: "skip" });
+    await page
+      .getByRole("article", { name: "Reply a2" })
+      .getByRole("button", { name: "Approve" })
+      .click();
+    expect(api.bots.resolveApproval).toHaveBeenLastCalledWith({ id: "a2", action: "approve" });
+    await expect.element(page.getByText("Nothing is waiting for you")).toBeVisible();
+  });
+
+  it("a draft answered elsewhere says so and leaves the list", async () => {
+    state.bots = [makeBot("scout", "Scout")];
+    state.approvals = [makeApproval("a1", { title: "Reply to Dana" })];
+    await renderScreen();
+    await page.getByRole("tab", { name: /Needs you/ }).click();
+    const card = page.getByRole("article", { name: "Reply to Dana" });
+    await expect.element(card).toBeVisible();
+    state.approvals[0]!.status = "approved";
+    await card.getByRole("button", { name: "Approve" }).click();
+    await expect.element(page.getByText("Nothing is waiting for you")).toBeVisible();
+  });
+
   it("empty state invites creating the first bot", async () => {
     await renderScreen();
     await expect.element(page.getByRole("heading", { name: "Your team" })).toBeVisible();
