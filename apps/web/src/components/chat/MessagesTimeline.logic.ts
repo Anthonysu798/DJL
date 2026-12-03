@@ -739,12 +739,13 @@ function collapseSettledTurns(
     if (row.leadingWorkEntries) collectWorkItems(row.leadingWorkEntries, collapsedItems);
     if (row.inlineWorkEntries) collectWorkItems(row.inlineWorkEntries, collapsedItems);
 
-    // Rows the user should still see stay above the answer: a site ready to publish, and a
-    // note that the chat moved to another subscription account.
+    // Rows the user should still see stay above the answer: a site ready to publish, a task
+    // handed to another bot, and a note that the chat moved to another subscription account.
     const isPinned = (item: (typeof collapsedItems)[number]) =>
       item.kind === "work" &&
       Boolean(
         item.entry.siteReady ||
+        item.entry.botHandoff ||
         item.entry.accountSwitch ||
         (item.entry.providerGoal && !isProviderGoalProgress(item.entry.providerGoal)) ||
         (options.simpleView && isSimpleViewResultEntry(item.entry)),
@@ -955,6 +956,7 @@ function workLogEntryContentEqual(a: WorkLogEntry, b: WorkLogEntry): boolean {
     workLogSubagentsEqual(a.subagents, b.subagents) &&
     workLogAutomationsEqual(a.automation, b.automation) &&
     JSON.stringify(a.siteReady) === JSON.stringify(b.siteReady) &&
+    JSON.stringify(a.botHandoff) === JSON.stringify(b.botHandoff) &&
     JSON.stringify(a.providerGoal) === JSON.stringify(b.providerGoal) &&
     workLogToolDetailsEqual(a.toolDetails, b.toolDetails)
   );

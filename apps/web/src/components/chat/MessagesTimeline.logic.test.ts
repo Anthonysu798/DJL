@@ -1237,6 +1237,38 @@ describe("deriveMessagesTimelineRows", () => {
     expect(terminal!.leadingWorkEntries?.map((entry) => entry.id)).toEqual(["site"]);
   });
 
+  it("keeps a bot's \"Handed to\" card visible when the turn's work folds away", () => {
+    const handoff: TimelineEntry = {
+      id: "entry-handoff",
+      kind: "work",
+      createdAt: "2026-01-01T00:00:08Z",
+      entry: {
+        id: "handoff",
+        createdAt: "2026-01-01T00:00:08Z",
+        label: "Handed to Writer",
+        tone: "info",
+        botHandoff: { botId: "writer", botName: "Writer", threadId: "writer-chat" },
+      },
+    };
+    const rows = deriveMessagesTimelineRows({
+      ...baseInput,
+      timelineEntries: [
+        userEntry("u1", "2026-01-01T00:00:00Z"),
+        workEntry("w1", "2026-01-01T00:00:05Z", "djl_hand_off"),
+        handoff,
+        assistantEntry("a1", "2026-01-01T00:00:10Z", {
+          turnId: "t1",
+          text: "Handed to the Writer.",
+          completedAt: "2026-01-01T00:00:10Z",
+        }),
+      ],
+    });
+
+    const terminal = messageRow(rows, "a1");
+    expect(collapsedSignature(terminal!)).toEqual(["work:w1"]);
+    expect(terminal!.leadingWorkEntries?.map((entry) => entry.id)).toEqual(["handoff"]);
+  });
+
   it("keeps the live turn expanded instead of collapsing while it streams", () => {
     const rows = deriveMessagesTimelineRows({
       ...baseInput,
