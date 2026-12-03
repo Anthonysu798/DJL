@@ -5962,6 +5962,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get botsBusinessLoadFailed => '无法读取业务资料';
+
+  @override
+  String desktopBotHandoffFrom(String name) {
+    return '来自 $name';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -11923,4 +11928,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get botsBusinessLoadFailed => '無法讀取業務資料';
+
+  @override
+  String desktopBotHandoffFrom(String name) {
+    return '來自 $name';
+  }
 }

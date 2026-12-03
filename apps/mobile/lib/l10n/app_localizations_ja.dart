@@ -6112,4 +6112,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get botsBusinessLoadFailed => 'ビジネスプロフィールを読み込めませんでした';
+
+  @override
+  String desktopBotHandoffFrom(String name) {
+    return '$name から';
+  }
 }

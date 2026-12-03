@@ -5,6 +5,7 @@ import 'package:markdown/markdown.dart' as md;
 import '../../pairing/data/pairing_repository.dart';
 import '../../chat/presentation/assistant_code_block.dart';
 import '../../settings/domain/appearance.dart';
+import '../domain/desktop_bot_handoff.dart';
 import '../domain/desktop_composer.dart';
 import 'desktop_composer_widgets.dart';
 import '../../../l10n/l10n.dart';
@@ -407,7 +408,10 @@ class DesktopConversationMessage extends StatelessWidget {
     final appearance = DjlAppearance.of(context), theme = Theme.of(context);
     final palette = desktopConversationPalette(context);
     final foreground = user ? palette.foreground : theme.colorScheme.onSurface;
-    final markdownText = desktopAssistantHeadings(text);
+    // A task another bot handed over shows who it is from instead of its
+    // header line.
+    final handoff = user ? desktopBotHandoff(item, text) : null;
+    final markdownText = desktopAssistantHeadings(handoff?.task ?? text);
     final markdownStyle = appearance.markdown(context, foreground: foreground);
     final streaming = !user && item['isStreaming'] == true;
     final lastMarker = streaming
@@ -503,6 +507,18 @@ class DesktopConversationMessage extends StatelessWidget {
               : CrossAxisAlignment.start,
           children: [
             if (hasAttachments) DesktopMessageAttachments(item: item),
+            if (handoff != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4, right: 4),
+                child: Text(
+                  context.l10n.desktopBotHandoffFrom(handoff.fromBotName),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
             if (hasAttachments && text.trim().isNotEmpty)
               const SizedBox(height: 4),
             if (text.trim().isNotEmpty)

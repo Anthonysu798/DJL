@@ -1705,5 +1705,6 @@
   "botsBusinessNotes": "Autre chose",
   "botsBusinessSaved": "Enregistré. Chaque bot l'utilise dès son prochain message.",
   "botsBusinessSaveFailed": "Impossible d'enregistrer le profil de l'entreprise",
-  "botsBusinessLoadFailed": "Impossible de charger le profil de l'entreprise"
+  "botsBusinessLoadFailed": "Impossible de charger le profil de l'entreprise",
+  "desktopBotHandoffFrom": "De {name}"
 }

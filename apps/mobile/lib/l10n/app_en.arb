@@ -3438,5 +3438,13 @@
   "botsBusinessNotes": "Anything else",
   "botsBusinessSaved": "Saved. Every bot uses it from its next message.",
   "botsBusinessSaveFailed": "Couldn't save the business profile",
-  "botsBusinessLoadFailed": "Couldn't load the business profile"
+  "botsBusinessLoadFailed": "Couldn't load the business profile",
+  "desktopBotHandoffFrom": "From {name}",
+  "@desktopBotHandoffFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -1705,5 +1705,6 @@
   "botsBusinessNotes": "기타",
   "botsBusinessSaved": "저장했어요. 모든 봇이 다음 메시지부터 사용해요.",
   "botsBusinessSaveFailed": "비즈니스 프로필을 저장하지 못했어요",
-  "botsBusinessLoadFailed": "비즈니스 프로필을 불러오지 못했어요"
+  "botsBusinessLoadFailed": "비즈니스 프로필을 불러오지 못했어요",
+  "desktopBotHandoffFrom": "{name}에게서"
 }

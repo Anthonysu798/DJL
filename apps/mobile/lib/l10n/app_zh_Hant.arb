@@ -1810,5 +1810,6 @@
   "botsBusinessNotes": "其他",
   "botsBusinessSaved": "已儲存。每個機器人從下一則訊息開始使用。",
   "botsBusinessSaveFailed": "無法儲存業務資料",
-  "botsBusinessLoadFailed": "無法讀取業務資料"
+  "botsBusinessLoadFailed": "無法讀取業務資料",
+  "desktopBotHandoffFrom": "來自 {name}"
 }

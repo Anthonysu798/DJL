@@ -1705,5 +1705,6 @@
   "botsBusinessNotes": "Algo más",
   "botsBusinessSaved": "Guardado. Cada bot lo usa desde su próximo mensaje.",
   "botsBusinessSaveFailed": "No se pudo guardar el perfil del negocio",
-  "botsBusinessLoadFailed": "No se pudo cargar el perfil del negocio"
+  "botsBusinessLoadFailed": "No se pudo cargar el perfil del negocio",
+  "desktopBotHandoffFrom": "De {name}"
 }

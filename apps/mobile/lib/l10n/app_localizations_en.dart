@@ -6414,4 +6414,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get botsBusinessLoadFailed => 'Couldn\'t load the business profile';
+
+  @override
+  String desktopBotHandoffFrom(String name) {
+    return 'From $name';
+  }
 }

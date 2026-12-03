@@ -1705,5 +1705,6 @@
   "botsBusinessNotes": "その他",
   "botsBusinessSaved": "保存しました。各ボットは次のメッセージから使います。",
   "botsBusinessSaveFailed": "ビジネスプロフィールを保存できませんでした",
-  "botsBusinessLoadFailed": "ビジネスプロフィールを読み込めませんでした"
+  "botsBusinessLoadFailed": "ビジネスプロフィールを読み込めませんでした",
+  "desktopBotHandoffFrom": "{name} から"
 }

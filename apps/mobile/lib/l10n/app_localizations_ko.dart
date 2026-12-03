@@ -6180,4 +6180,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get botsBusinessLoadFailed => '비즈니스 프로필을 불러오지 못했어요';
+
+  @override
+  String desktopBotHandoffFrom(String name) {
+    return '$name에게서';
+  }
 }

@@ -10982,6 +10982,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t load the business profile'**
   String get botsBusinessLoadFailed;
+
+  /// No description provided for @desktopBotHandoffFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From {name}'**
+  String desktopBotHandoffFrom(String name);
 }
 
 class _AppLocalizationsDelegate
