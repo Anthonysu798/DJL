@@ -237,7 +237,7 @@ describe("orderRoster", () => {
     const threads = [
       thread("t1", ProjectId.makeUnsafe("p-busy"), "2026-11-30T00:00:00.000Z"),
       thread("t2", ProjectId.makeUnsafe("p-pinned-new"), "2026-11-29T00:00:00.000Z"),
-      thread("t3", ProjectId.makeUnsafe("p-pinned-old"), "2026-11-02T00:00:00.000Z"),
+      thread("thread-3", ProjectId.makeUnsafe("p-pinned-old"), "2026-11-02T00:00:00.000Z"),
       thread("t4", ProjectId.makeUnsafe("p-hidden-pinned"), "2026-11-28T00:00:00.000Z"),
     ];
 

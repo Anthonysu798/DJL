@@ -84,7 +84,7 @@ const THREADS = [
   thread("asks-1", "project-asks", {
     updatedAt: "2026-12-01T10:02:00.000Z",
     hasPendingApprovals: true,
-    session: { status: "running", activeTurnId: "t3" },
+    session: { status: "running", activeTurnId: "turn-3" },
   }),
   thread("broke-1", "project-broke", {
     updatedAt: "2026-12-01T10:03:00.000Z",

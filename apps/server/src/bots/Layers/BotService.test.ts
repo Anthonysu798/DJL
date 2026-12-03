@@ -346,7 +346,7 @@ describe("BotService", () => {
           { id: ThreadId.makeUnsafe("t1"), projectId: bot.projectId, deletedAt: null },
           { id: ThreadId.makeUnsafe("t2"), projectId: bot.projectId, deletedAt: null },
           {
-            id: ThreadId.makeUnsafe("t3"),
+            id: ThreadId.makeUnsafe("thread-3"),
             projectId: ProjectId.makeUnsafe("other"),
             deletedAt: null,
           },
