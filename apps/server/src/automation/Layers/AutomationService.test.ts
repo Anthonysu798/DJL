@@ -1673,6 +1673,35 @@ layer("AutomationService", (it) => {
     }),
   );
 
+  it.effect("a full-access routine on Claude runs in Claude's own full access", () =>
+    Effect.gen(function* () {
+      // Claude calls full access "bypass permissions"; sent as "full-access" it falls back to
+      // asking before every step, so a routine no one is watching stalls.
+      for (const [modelSelection, expected] of [
+        [{ provider: "claudeAgent", model: "claude-sonnet-4-6" }, "bypass-permissions"],
+        [{ provider: "codex", model: "gpt-5-codex" }, "full-access"],
+      ] as const) {
+        resetHarness();
+        const service = yield* AutomationService;
+        const targetThreadId = ThreadId.makeUnsafe(`full-access-${modelSelection.provider}`);
+        threadShell = Option.some(makeThreadShell({ id: targetThreadId }));
+        const created = yield* service.create({
+          ...createInput("local"),
+          modelSelection,
+          runtimeMode: "full-access",
+          acknowledgedRisks: ["local-checkout", "full-access"],
+          mode: "heartbeat",
+          targetThreadId,
+        });
+        assert.strictEqual(created.runtimeMode, "full-access");
+        yield* service.runNow({ automationId: created.id });
+        const command = dispatchedCommands.find((entry) => entry.type === "thread.turn.start");
+        if (command?.type !== "thread.turn.start") assert.fail("Expected a turn start.");
+        assert.strictEqual(command.runtimeMode, expected);
+      }
+    }),
+  );
+
   it.effect("does not complete a queued heartbeat run from an unrelated latest turn", () =>
     Effect.gen(function* () {
       resetHarness();

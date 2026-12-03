@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import {
+  runtimeModeForProviderSwitch,
   AutomationId,
   AutomationRunId,
   BOT_LIMITS,
@@ -299,6 +300,18 @@ function hasOwn<T extends object, K extends PropertyKey>(
   key: K,
 ): value is T & Record<K, unknown> {
   return Object.prototype.hasOwnProperty.call(value, key);
+}
+
+/**
+ * The mode a run's turn starts in: the routine's own level, in its AI's words. Claude calls full
+ * access "bypass permissions", and a turn sent to Claude as "full-access" falls back to asking
+ * before every step, which stalls a routine no one is watching. The stored mode stays
+ * "full-access", so its risk acknowledgement still applies.
+ */
+function runRuntimeMode(
+  definition: Pick<AutomationDefinition, "runtimeMode" | "modelSelection">,
+): AutomationDefinition["runtimeMode"] {
+  return runtimeModeForProviderSwitch(definition.modelSelection.provider, definition.runtimeMode);
 }
 
 function allowedCapabilitiesFor(definition: AutomationDefinition): AutomationAllowedCapability[] {
@@ -1020,7 +1033,7 @@ export const AutomationServiceLive = Layer.effect(
                 : {}),
               dispatchMode: "queue",
               dispatchOrigin: "automation",
-              runtimeMode: definition.runtimeMode,
+              runtimeMode: runRuntimeMode(definition),
               interactionMode: definition.interactionMode,
               createdAt: now,
             })
@@ -1066,7 +1079,7 @@ export const AutomationServiceLive = Layer.effect(
             projectId: definition.projectId,
             title: `${definition.name} - ${now}`,
             modelSelection: definition.modelSelection,
-            runtimeMode: definition.runtimeMode,
+            runtimeMode: runRuntimeMode(definition),
             interactionMode: definition.interactionMode,
             envMode: environment.envMode,
             branch: environment.branch,
@@ -1107,7 +1120,7 @@ export const AutomationServiceLive = Layer.effect(
             ...(definition.providerOptions ? { providerOptions: definition.providerOptions } : {}),
             dispatchMode: "queue",
             dispatchOrigin: "automation",
-            runtimeMode: definition.runtimeMode,
+            runtimeMode: runRuntimeMode(definition),
             interactionMode: definition.interactionMode,
             createdAt: now,
           })
