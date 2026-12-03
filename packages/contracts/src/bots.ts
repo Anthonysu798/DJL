@@ -10,6 +10,7 @@ import {
   NonNegativeInt,
   PositiveInt,
   ProjectId,
+  ThreadId,
   TrimmedNonEmptyString,
 } from "./baseSchemas";
 import { NewTaskModelSelection } from "./orchestration";
@@ -369,3 +370,59 @@ export const BotCatalog = Schema.Struct({
   bots: Schema.Array(BotCatalogEntry).check(Schema.isMaxLength(BOT_CATALOG_MAX_ENTRIES)),
 });
 export type BotCatalog = typeof BotCatalog.Type;
+
+// Approvals: a bot never sends, posts, pays or replies on its own. It asks with the Work tool
+// `djl_request_approval`; only the person approves (with the text as sent, maybe edited) or skips.
+export const BOT_APPROVAL_TITLE_MAX = 120;
+export const BOT_APPROVAL_BODY_MAX = 8_000;
+export const BOT_APPROVAL_RECIPIENT_MAX = 200;
+
+export const BotApprovalId = TrimmedNonEmptyString.pipe(Schema.brand("BotApprovalId"));
+export type BotApprovalId = typeof BotApprovalId.Type;
+
+export const BOT_APPROVAL_KINDS = ["email", "post", "message", "invoice", "other"] as const;
+export const BotApprovalKind = Schema.Literals(BOT_APPROVAL_KINDS);
+export type BotApprovalKind = typeof BotApprovalKind.Type;
+
+export const BotApprovalStatus = Schema.Literals(["pending", "approved", "skipped"]);
+export type BotApprovalStatus = typeof BotApprovalStatus.Type;
+
+const BotApprovalTitle = TrimmedNonEmptyString.check(
+  Schema.isMaxLength(BOT_APPROVAL_TITLE_MAX),
+  Schema.isPattern(SINGLE_LINE),
+);
+const BotApprovalBody = TrimmedNonEmptyString.check(Schema.isMaxLength(BOT_APPROVAL_BODY_MAX));
+const BotApprovalRecipient = TrimmedNonEmptyString.check(
+  Schema.isMaxLength(BOT_APPROVAL_RECIPIENT_MAX),
+  Schema.isPattern(SINGLE_LINE),
+);
+
+export const BotApproval = Schema.Struct({
+  id: BotApprovalId,
+  botId: BotId,
+  /** The bot chat that asked; the approval or skip is posted back into it. */
+  threadId: ThreadId,
+  kind: BotApprovalKind,
+  title: BotApprovalTitle,
+  /** The draft as the bot wrote it. */
+  body: BotApprovalBody,
+  recipient: Schema.NullOr(BotApprovalRecipient),
+  status: BotApprovalStatus,
+  createdAt: IsoDateTime,
+  resolvedAt: Schema.NullOr(IsoDateTime),
+  /** The text the person approved, edited or not; null until approved. */
+  finalBody: Schema.NullOr(BotApprovalBody),
+});
+export type BotApproval = typeof BotApproval.Type;
+
+/** Pending first (oldest first), then the most recently resolved. */
+export const BotApprovalsListResult = Schema.Struct({ approvals: Schema.Array(BotApproval) });
+export type BotApprovalsListResult = typeof BotApprovalsListResult.Type;
+
+export const BotApprovalResolveInput = Schema.Struct({
+  id: BotApprovalId,
+  action: Schema.Literals(["approve", "skip"]),
+  /** The edited text to approve; left out, the bot's draft is approved as it is. */
+  body: Schema.optional(BotApprovalBody),
+});
+export type BotApprovalResolveInput = typeof BotApprovalResolveInput.Type;

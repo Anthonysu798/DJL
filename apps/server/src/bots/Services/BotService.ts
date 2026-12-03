@@ -5,6 +5,9 @@
 
 import type {
   Bot,
+  BotApproval,
+  BotApprovalResolveInput,
+  BotApprovalsListResult,
   BotCatalog,
   BotCreateInput,
   BotDeleteResult,
@@ -19,12 +22,15 @@ import type {
   BotRestoreMemoryInput,
   BotUpdateInput,
   BotWriteMemoryInput,
+  ThreadId,
 } from "@djl/contracts";
 import { Data, ServiceMap } from "effect";
 import type { Effect } from "effect";
 
+import type { BotApprovalRequest } from "../botApprovalRequester";
+
 export class BotServiceError extends Data.TaggedError("BotServiceError")<{
-  readonly reason: "not-found" | "io" | "dispatch" | "limit" | "unreachable";
+  readonly reason: "not-found" | "io" | "dispatch" | "limit" | "unreachable" | "invalid";
   readonly message: string;
   readonly cause?: unknown;
 }> {}
@@ -45,6 +51,14 @@ export interface BotServiceShape {
   readonly previewImport: (input: BotImportSource) => Op<BotImportPreviewResult>;
   /** The online gallery; fails with "unreachable" when it is offline, missing or malformed. */
   readonly fetchCatalog: () => Op<BotCatalog>;
+  /** A bot's chat asks its owner to approve a draft (`djl_request_approval`). */
+  readonly requestApproval: (threadId: ThreadId, request: BotApprovalRequest) => Op<BotApproval>;
+  readonly listApprovals: () => Op<BotApprovalsListResult>;
+  /**
+   * The person approves or skips a pending draft; the answer is posted into the bot's chat.
+   * Only the app's own calls reach this: no Work tool resolves an approval.
+   */
+  readonly resolveApproval: (input: BotApprovalResolveInput) => Op<BotApproval>;
 }
 
 export class BotService extends ServiceMap.Service<BotService, BotServiceShape>()(

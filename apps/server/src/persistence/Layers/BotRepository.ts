@@ -1,6 +1,7 @@
 import {
   BOT_VOICE_DEFAULT,
   Bot,
+  BotApproval,
   BotAvatar,
   BotId,
   BotPermission,
@@ -78,6 +79,16 @@ const toRow = (bot: Bot): BotDbRow => ({
   createdAt: bot.createdAt,
   updatedAt: bot.updatedAt,
 });
+
+const decodeApproval = Schema.decodeUnknownEffect(BotApproval);
+
+const toApproval = (row: unknown) =>
+  decodeApproval(row).pipe(
+    Effect.mapError(toPersistenceDecodeError("BotRepository.approvalRowToDomain")),
+  );
+
+/** How many answered approvals the list keeps after the pending ones. */
+const RESOLVED_APPROVALS_LISTED = 20;
 
 const makeBotRepository = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
@@ -201,12 +212,93 @@ const makeBotRepository = Effect.gen(function* () {
     sql
       .withTransaction(
         sql`UPDATE group_members SET bot_id = NULL WHERE bot_id = ${id}`.pipe(
+          Effect.andThen(sql`DELETE FROM bot_approvals WHERE bot_id = ${id}`),
           Effect.andThen(deleteRow({ id })),
         ),
       )
       .pipe(Effect.mapError(toPersistenceSqlError("BotRepository.remove")));
 
-  return { list, get, getByProjectId, upsert, remove } satisfies BotRepositoryShape;
+  const approvalColumns = sql`
+    approval_id AS "id",
+    bot_id AS "botId",
+    thread_id AS "threadId",
+    kind,
+    title,
+    body,
+    recipient,
+    status,
+    created_at AS "createdAt",
+    resolved_at AS "resolvedAt",
+    final_body AS "finalBody"
+  `;
+
+  const insertApproval: BotRepositoryShape["insertApproval"] = (approval) =>
+    sql`
+      INSERT INTO bot_approvals (
+        approval_id, bot_id, thread_id, kind, title, body, recipient, status, final_body,
+        created_at, resolved_at
+      )
+      VALUES (
+        ${approval.id}, ${approval.botId}, ${approval.threadId}, ${approval.kind},
+        ${approval.title}, ${approval.body}, ${approval.recipient}, ${approval.status},
+        ${approval.finalBody}, ${approval.createdAt}, ${approval.resolvedAt}
+      )
+    `.pipe(Effect.asVoid, Effect.mapError(toPersistenceSqlError("BotRepository.insertApproval")));
+
+  const listApprovals: BotRepositoryShape["listApprovals"] = () =>
+    Effect.all([
+      sql`
+        SELECT ${approvalColumns} FROM bot_approvals
+        WHERE status = 'pending'
+        ORDER BY created_at ASC, approval_id ASC
+      `,
+      sql`
+        SELECT ${approvalColumns} FROM bot_approvals
+        WHERE status <> 'pending'
+        ORDER BY resolved_at DESC, approval_id DESC
+        LIMIT ${RESOLVED_APPROVALS_LISTED}
+      `,
+    ]).pipe(
+      Effect.mapError(toPersistenceSqlError("BotRepository.listApprovals:query")),
+      Effect.flatMap(([pending, resolved]) =>
+        Effect.forEach([...pending, ...resolved], toApproval),
+      ),
+    );
+
+  const getApproval: BotRepositoryShape["getApproval"] = (id) =>
+    sql`SELECT ${approvalColumns} FROM bot_approvals WHERE approval_id = ${id}`.pipe(
+      Effect.mapError(toPersistenceSqlError("BotRepository.getApproval:query")),
+      Effect.flatMap(([row]) =>
+        row === undefined
+          ? Effect.succeed(Option.none())
+          : toApproval(row).pipe(Effect.map(Option.some)),
+      ),
+    );
+
+  // Only a pending row changes, so a second answer can never overwrite the first.
+  const resolveApproval: BotRepositoryShape["resolveApproval"] = (input) =>
+    sql`
+      UPDATE bot_approvals
+      SET status = ${input.status}, final_body = ${input.finalBody},
+        resolved_at = ${input.resolvedAt}
+      WHERE approval_id = ${input.id} AND status = 'pending'
+      RETURNING approval_id
+    `.pipe(
+      Effect.map((rows) => rows.length > 0),
+      Effect.mapError(toPersistenceSqlError("BotRepository.resolveApproval")),
+    );
+
+  return {
+    list,
+    get,
+    getByProjectId,
+    upsert,
+    remove,
+    insertApproval,
+    listApprovals,
+    getApproval,
+    resolveApproval,
+  } satisfies BotRepositoryShape;
 });
 
 export const BotRepositoryLive = Layer.effect(BotRepository, makeBotRepository);

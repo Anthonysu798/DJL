@@ -14,6 +14,7 @@ import { WorkMcpServer } from "../Services/WorkMcpServer.ts";
 import { attachmentIdForContentHash } from "../../streamingAttachmentUpload.ts";
 import { WorkMcpServerLive } from "./WorkMcpServer.ts";
 import { registerAutomationRunReporter } from "../../automation/runResultReporter.ts";
+import { registerBotApprovalRequester } from "../../bots/botApprovalRequester.ts";
 
 const roots: string[] = [];
 
@@ -46,6 +47,81 @@ async function rpc(
 }
 
 describe("WorkMcpServer", () => {
+  it("asks for an approval from the calling chat and has no tool that answers one", async () => {
+    const runtime = ManagedRuntime.make(WorkMcpServerLive);
+    const asked: Array<{ threadId: string; title: string; kind: string }> = [];
+    const unregister = registerBotApprovalRequester(async (threadId, request) => {
+      if (threadId !== "thread-bot") throw new Error("Approvals are only for a bot's chat.");
+      asked.push({ threadId, title: request.title, kind: request.kind });
+      return {
+        id: "approval-1" as never,
+        botId: "bot-1" as never,
+        threadId,
+        ...request,
+        status: "pending",
+        createdAt: "2026-12-02T10:00:00.000Z",
+        resolvedAt: null,
+        finalBody: null,
+      };
+    });
+    try {
+      const server = await runtime.runPromise(Effect.service(WorkMcpServer));
+      const register = (threadId: string) =>
+        runtime.runPromise(
+          server.registerSession({
+            threadId: ThreadId.makeUnsafe(threadId),
+            projectId: ProjectId.makeUnsafe("project-1"),
+            authorizedRoot: makeRoot(),
+          }),
+        );
+      const bot = await register("thread-bot");
+      const other = await register("thread-other");
+      const call = async (
+        registration: { url: string; bearerToken: string },
+        args: Record<string, unknown>,
+      ) =>
+        (await (
+          await rpc(registration, {
+            jsonrpc: "2.0",
+            id: 1,
+            method: "tools/call",
+            params: { name: "djl_request_approval", arguments: args },
+          })
+        ).json()) as { result: { isError?: boolean; content: Array<{ text: string }> } };
+
+      const listed = (await (
+        await rpc(bot, { jsonrpc: "2.0", id: 1, method: "tools/list" })
+      ).json()) as { result: { tools: Array<{ name: string }> } };
+      const names = listed.result.tools.map((tool) => tool.name);
+      expect(names).toContain("djl_request_approval");
+      // Only the person answers: no tool approves, resolves or skips a draft.
+      expect(names.filter((name) => /approv|resolve|skip/.test(name))).toEqual([
+        "djl_request_approval",
+      ]);
+
+      const requested = await call(bot, {
+        kind: "email",
+        title: "Reply to Dana",
+        body: "Hi Dana",
+        recipient: "dana@example.com",
+      });
+      expect(requested.result.isError).toBe(false);
+      expect(requested.result.content[0]?.text).toMatch(/Waiting for your owner's yes/);
+      expect(asked).toEqual([{ threadId: "thread-bot", title: "Reply to Dana", kind: "email" }]);
+
+      const elsewhere = await call(other, { title: "x", body: "y" });
+      expect(elsewhere.result.isError).toBe(true);
+      expect(elsewhere.result.content[0]?.text).toMatch(/only for a bot's chat/);
+
+      const badInput = await call(bot, { title: "No body" });
+      expect(badInput.result.isError).toBe(true);
+      expect(asked).toHaveLength(1);
+    } finally {
+      unregister();
+      await runtime.dispose();
+    }
+  });
+
   it("records a routine result for the calling chat only, with plain errors", async () => {
     const runtime = ManagedRuntime.make(WorkMcpServerLive);
     const reports: Array<{ threadId: string; headline: string; severity: string }> = [];

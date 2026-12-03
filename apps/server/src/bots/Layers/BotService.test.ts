@@ -1,6 +1,7 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
   BOT_CATALOG_URL,
+  BotApprovalId,
   type BotCreateInput,
   BotId,
   GroupId,
@@ -37,10 +38,17 @@ import { GroupRepository } from "../../persistence/Services/GroupRepository.ts";
 import { ServerRepository } from "../../persistence/Services/ServerRepository.ts";
 import { ServerSettingsService } from "../../serverSettings";
 import { BotService } from "../Services/BotService";
+import { requestBotApproval } from "../botApprovalRequester";
 import { makeBotServiceLive } from "./BotService";
 
 const dispatched: OrchestrationCommand[] = [];
-let readModelThreads: Array<{ id: ThreadId; projectId: ProjectId; deletedAt: string | null }> = [];
+let readModelThreads: Array<{
+  id: ThreadId;
+  projectId: ProjectId;
+  deletedAt: string | null;
+  runtimeMode?: string;
+  interactionMode?: string;
+}> = [];
 let baseDir: string;
 const fetchCalls: Array<{ url: string; init: RequestInit }> = [];
 let fetchBody = "";
@@ -1072,6 +1080,175 @@ describe("BotService", () => {
       expect(await catalogFailure()).toMatchObject({ reason: "unreachable" });
       fetchBody = JSON.stringify({ version: 1, bots: "nope" });
       expect(await catalogFailure()).toMatchObject({ reason: "unreachable" });
+    });
+  });
+
+  describe("approvals", () => {
+    const botChat = (projectId: ProjectId, deletedAt: string | null = null) => {
+      readModelThreads = [
+        {
+          id: ThreadId.makeUnsafe("thread-bot"),
+          projectId,
+          deletedAt,
+          runtimeMode: "approval-required",
+          interactionMode: "default",
+        },
+        {
+          id: ThreadId.makeUnsafe("thread-plain"),
+          projectId: ProjectId.makeUnsafe("project-plain"),
+          deletedAt: null,
+        },
+      ];
+    };
+    const request = {
+      kind: "email" as const,
+      title: "Reply to Dana",
+      body: "Hi Dana,\n\nThe refund is on its way.",
+      recipient: "dana@example.com",
+    };
+    const turnStarts = () => dispatched.filter((command) => command.type === "thread.turn.start");
+
+    it("a bot's chat asks; any other chat is refused", async () => {
+      const { approval, refused, listed } = await run(
+        Effect.gen(function* () {
+          const service = yield* BotService;
+          const bot = yield* service.create(valid);
+          botChat(bot.projectId);
+          const approval = yield* service.requestApproval(
+            ThreadId.makeUnsafe("thread-bot"),
+            request,
+          );
+          const refused = yield* Effect.flip(
+            service.requestApproval(ThreadId.makeUnsafe("thread-plain"), request),
+          );
+          return { approval, refused, listed: (yield* service.listApprovals()).approvals };
+        }),
+      );
+      expect(approval).toMatchObject({
+        ...request,
+        threadId: "thread-bot",
+        status: "pending",
+        resolvedAt: null,
+        finalBody: null,
+      });
+      expect(refused.message).toMatch(/only for a bot's chat/);
+      expect(listed).toEqual([approval]);
+    });
+
+    it("the Work tool reaches the running service", async () => {
+      const result = await run(
+        Effect.gen(function* () {
+          const service = yield* BotService;
+          const bot = yield* service.create(valid);
+          botChat(bot.projectId);
+          const result = yield* Effect.promise(() =>
+            requestBotApproval(ThreadId.makeUnsafe("thread-bot"), request),
+          );
+          const refused = yield* Effect.promise(() =>
+            requestBotApproval(ThreadId.makeUnsafe("thread-plain"), request).then(
+              () => null,
+              (error: unknown) => (error instanceof Error ? error.message : String(error)),
+            ),
+          );
+          return { result, refused, listed: (yield* service.listApprovals()).approvals };
+        }),
+      );
+      expect(result.listed.map((approval) => approval.id)).toEqual([result.result.id]);
+      // The bot reads the service's own sentence, not a wrapped failure.
+      expect(result.refused).toBe(
+        "Approvals are only for a bot's chat. Ask the person here in the chat instead.",
+      );
+    });
+
+    it("approving posts the final text into the bot's chat once, and starts a turn", async () => {
+      const { resolved, again, listed } = await run(
+        Effect.gen(function* () {
+          const service = yield* BotService;
+          const bot = yield* service.create(valid);
+          botChat(bot.projectId);
+          const { id } = yield* service.requestApproval(ThreadId.makeUnsafe("thread-bot"), request);
+          const resolved = yield* service.resolveApproval({
+            id,
+            action: "approve",
+            body: "Hi Dana,\n\nYour refund went out today.",
+          });
+          const again = yield* Effect.flip(service.resolveApproval({ id, action: "approve" }));
+          return { resolved, again, listed: (yield* service.listApprovals()).approvals };
+        }),
+      );
+      expect(resolved).toMatchObject({
+        status: "approved",
+        finalBody: "Hi Dana,\n\nYour refund went out today.",
+      });
+      expect(resolved.resolvedAt).not.toBeNull();
+      expect(turnStarts()).toHaveLength(1);
+      expect(turnStarts()[0]).toMatchObject({
+        threadId: "thread-bot",
+        runtimeMode: "approval-required",
+        interactionMode: "default",
+        message: {
+          role: "user",
+          text: [
+            "Approved: Reply to Dana. Go ahead and send it now, exactly as below.",
+            "To: dana@example.com",
+            "",
+            "Hi Dana,",
+            "",
+            "Your refund went out today.",
+          ].join("\n"),
+        },
+      });
+      expect(again.message).toMatch(/already approved/);
+      expect(listed).toEqual([resolved]);
+    });
+
+    it("skipping tells the bot not to send it", async () => {
+      const resolved = await run(
+        Effect.gen(function* () {
+          const service = yield* BotService;
+          const bot = yield* service.create(valid);
+          botChat(bot.projectId);
+          const { id } = yield* service.requestApproval(ThreadId.makeUnsafe("thread-bot"), request);
+          return yield* service.resolveApproval({ id, action: "skip" });
+        }),
+      );
+      expect(resolved).toMatchObject({ status: "skipped", finalBody: null });
+      expect(turnStarts()).toHaveLength(1);
+      expect(turnStarts()[0]).toMatchObject({
+        message: { text: "Skip Reply to Dana — don't send it." },
+      });
+    });
+
+    it("approving in a deleted chat fails and keeps it pending; skipping still works", async () => {
+      const { failure, pending, skipped } = await run(
+        Effect.gen(function* () {
+          const service = yield* BotService;
+          const bot = yield* service.create(valid);
+          botChat(bot.projectId);
+          const { id } = yield* service.requestApproval(ThreadId.makeUnsafe("thread-bot"), request);
+          botChat(bot.projectId, "2026-12-02T12:00:00.000Z");
+          const failure = yield* Effect.flip(service.resolveApproval({ id, action: "approve" }));
+          const pending = (yield* service.listApprovals()).approvals[0];
+          const skipped = yield* service.resolveApproval({ id, action: "skip" });
+          return { failure, pending, skipped };
+        }),
+      );
+      expect(failure.message).toMatch(/chat was deleted/);
+      expect(pending?.status).toBe("pending");
+      expect(skipped.status).toBe("skipped");
+      expect(turnStarts()).toHaveLength(0);
+    });
+
+    it("an unknown approval is not found", async () => {
+      const failure = await run(
+        Effect.gen(function* () {
+          const service = yield* BotService;
+          return yield* Effect.flip(
+            service.resolveApproval({ id: BotApprovalId.makeUnsafe("nope"), action: "skip" }),
+          );
+        }),
+      );
+      expect(failure.reason).toBe("not-found");
     });
   });
 });

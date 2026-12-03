@@ -5,6 +5,8 @@
 
 import {
   type Bot,
+  type BotApproval,
+  BotApprovalId,
   type BotAvatar,
   BOT_CATALOG_MAX_ENTRIES,
   BOT_CATALOG_URL,
@@ -17,9 +19,12 @@ import {
   BotId,
   type BotImportPreviewResult,
   CommandId,
+  DEFAULT_PROVIDER_INTERACTION_MODE,
+  MessageId,
   type OrchestrationCommand,
   ProjectId,
   ServerId,
+  type ThreadId,
 } from "@djl/contracts";
 import { Effect, Layer, Option, Schema, Semaphore } from "effect";
 import { execFile } from "node:child_process";
@@ -50,6 +55,7 @@ import {
   toRawGitHubUrl,
 } from "../botPackage";
 import { guardedFetch, isNonPublicAddress } from "../botNetwork";
+import { registerBotApprovalRequester } from "../botApprovalRequester";
 import { BotService, BotServiceError, type BotServiceShape } from "../Services/BotService";
 
 type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
@@ -547,6 +553,130 @@ export const makeBotServiceLive = (
           return catalog;
         });
 
+      // Approvals. One answer at a time, so a double tap can never post the approval twice.
+      const approvalLock = yield* Semaphore.make(1);
+
+      const notFound = (message: string) => new BotServiceError({ reason: "not-found", message });
+
+      const liveThread = (threadId: ThreadId) =>
+        engine
+          .getReadModel()
+          .pipe(
+            Effect.map(
+              (readModel) =>
+                readModel.threads.find(
+                  (thread) => thread.id === threadId && thread.deletedAt === null,
+                ) ?? null,
+            ),
+          );
+
+      const requestApproval: BotServiceShape["requestApproval"] = (threadId, request) =>
+        Effect.gen(function* () {
+          const thread = yield* liveThread(threadId);
+          const bot = thread
+            ? Option.getOrNull(
+                yield* repository
+                  .getByProjectId(thread.projectId)
+                  .pipe(Effect.mapError(io("Failed to read the bot"))),
+              )
+            : null;
+          if (!bot) {
+            return yield* new BotServiceError({
+              reason: "invalid",
+              message:
+                "Approvals are only for a bot's chat. Ask the person here in the chat instead.",
+            });
+          }
+          const approval: BotApproval = {
+            id: BotApprovalId.makeUnsafe(newId()),
+            botId: bot.id,
+            threadId,
+            ...request,
+            status: "pending",
+            createdAt: new Date().toISOString(),
+            resolvedAt: null,
+            finalBody: null,
+          };
+          yield* repository
+            .insertApproval(approval)
+            .pipe(Effect.mapError(io("Failed to save the approval")));
+          return approval;
+        });
+
+      const listApprovals: BotServiceShape["listApprovals"] = () =>
+        repository.listApprovals().pipe(
+          Effect.mapError(io("Failed to list approvals")),
+          Effect.map((approvals) => ({ approvals: [...approvals] })),
+        );
+
+      // The message the bot reads. Approve repeats the final text, so the bot sends exactly that.
+      const answerText = (approval: BotApproval, finalBody: string | null) =>
+        finalBody === null
+          ? `Skip ${approval.title} — don't send it.`
+          : [
+              `Approved: ${approval.title}. Go ahead and send it now, exactly as below.`,
+              ...(approval.recipient ? [`To: ${approval.recipient}`] : []),
+              "",
+              finalBody,
+            ].join("\n");
+
+      const resolveApproval: BotServiceShape["resolveApproval"] = (input) =>
+        Effect.gen(function* () {
+          const approval = Option.getOrNull(
+            yield* repository
+              .getApproval(input.id)
+              .pipe(Effect.mapError(io("Failed to read the approval"))),
+          );
+          if (!approval) return yield* notFound("This draft was not found. Refresh and try again.");
+          if (approval.status !== "pending") {
+            return yield* new BotServiceError({
+              reason: "invalid",
+              message: `This draft was already ${approval.status}.`,
+            });
+          }
+          const finalBody = input.action === "approve" ? (input.body ?? approval.body) : null;
+          const thread = yield* liveThread(approval.threadId);
+          // Approving needs the chat to act in; a skip in a deleted chat has no one to tell.
+          if (!thread && input.action === "approve") {
+            return yield* new BotServiceError({
+              reason: "invalid",
+              message: "The bot's chat was deleted, so it can't send this. Skip it instead.",
+            });
+          }
+          if (thread) {
+            yield* dispatch(
+              {
+                type: "thread.turn.start",
+                commandId: CommandId.makeUnsafe(`bot-approval:${approval.id}:${newId()}`),
+                threadId: approval.threadId,
+                message: {
+                  messageId: MessageId.makeUnsafe(`bot-approval-${approval.id}`),
+                  role: "user",
+                  text: answerText(approval, finalBody),
+                  attachments: [],
+                },
+                dispatchMode: "queue",
+                // The chat's own access: a bot that asks before acting still asks.
+                runtimeMode: thread.runtimeMode,
+                interactionMode: thread.interactionMode ?? DEFAULT_PROVIDER_INTERACTION_MODE,
+                createdAt: new Date().toISOString(),
+              },
+              "Failed to tell the bot",
+            );
+          }
+          const status = input.action === "approve" ? ("approved" as const) : ("skipped" as const);
+          const resolvedAt = new Date().toISOString();
+          yield* repository
+            .resolveApproval({ id: approval.id, status, finalBody, resolvedAt })
+            .pipe(Effect.mapError(io("Failed to save the answer")));
+          return { ...approval, status, finalBody, resolvedAt };
+        }).pipe(approvalLock.withPermits(1));
+
+      const unregisterRequester = registerBotApprovalRequester((threadId, request) =>
+        Effect.runPromise(requestApproval(threadId, request)),
+      );
+      yield* Effect.addFinalizer(() => Effect.sync(unregisterRequester));
+
       return {
         list,
         create,
@@ -560,6 +690,9 @@ export const makeBotServiceLive = (
         exportBot,
         previewImport,
         fetchCatalog,
+        requestApproval,
+        listApprovals,
+        resolveApproval,
       } satisfies BotServiceShape;
     }),
   );

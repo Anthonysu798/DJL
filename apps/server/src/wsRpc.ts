@@ -2411,6 +2411,10 @@ export const makeWsRpcLayer = () =>
           rpcEffect(botService.previewImport(source), "Failed to read bot file"),
         [WS_METHODS.botsFetchCatalog]: () =>
           rpcEffect(botService.fetchCatalog(), "The gallery isn't reachable right now"),
+        [WS_METHODS.botsApprovalsList]: () =>
+          rpcEffect(botService.listApprovals(), "Failed to list drafts to approve"),
+        [WS_METHODS.botsApprovalsResolve]: (input) =>
+          rpcEffect(botService.resolveApproval(input), "Failed to answer the draft"),
         [WS_METHODS.groupsList]: () =>
           rpcEffect(
             Effect.all({

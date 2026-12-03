@@ -143,6 +143,9 @@ import type {
 } from "./groups";
 import {
   Bot,
+  BotApproval,
+  BotApprovalResolveInput,
+  BotApprovalsListResult,
   BotCreateInput,
   BotDeleteResult,
   BotCatalog,
@@ -1243,6 +1246,10 @@ export interface NativeApi {
     exportBot: (input: BotRef) => Promise<BotExportResult>;
     previewImport: (input: BotImportSource) => Promise<BotImportPreviewResult>;
     fetchCatalog: () => Promise<BotCatalog>;
+    /** Drafts bots asked to send, pending first. */
+    listApprovals: () => Promise<BotApprovalsListResult>;
+    /** Approve (maybe with edited text) or skip; only the person can. */
+    resolveApproval: (input: BotApprovalResolveInput) => Promise<BotApproval>;
   };
   groups: {
     list: () => Promise<GroupListResult>;

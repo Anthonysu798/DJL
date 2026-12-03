@@ -1,5 +1,13 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { type Bot, BotId, ProjectId, ServerId } from "@djl/contracts";
+import {
+  type Bot,
+  type BotApproval,
+  BotApprovalId,
+  BotId,
+  ProjectId,
+  ServerId,
+  ThreadId,
+} from "@djl/contracts";
 import { Effect, Layer, Option } from "effect";
 import * as SqlClient from "effect/unstable/sql/SqlClient";
 import { describe, expect, it } from "vitest";
@@ -224,5 +232,90 @@ describe("BotRepository", () => {
     );
     expect(Option.getOrThrow(found.hit).id).toBe(scout.id);
     expect(Option.isNone(found.miss)).toBe(true);
+  });
+
+  describe("approvals", () => {
+    const draft = (id: string, overrides: Partial<BotApproval> = {}): BotApproval => ({
+      id: BotApprovalId.makeUnsafe(id),
+      botId: scout.id,
+      threadId: ThreadId.makeUnsafe("thread-scout"),
+      kind: "email",
+      title: `Draft ${id}`,
+      body: "Hi Dana,\n\nThe refund is on its way.",
+      recipient: "dana@example.com",
+      status: "pending",
+      createdAt: "2026-12-02T10:00:00.000Z",
+      resolvedAt: null,
+      finalBody: null,
+      ...overrides,
+    });
+
+    it("round-trips, lists pending oldest first then resolved newest first", async () => {
+      const listed = await run(
+        Effect.gen(function* () {
+          const repo = yield* BotRepository;
+          yield* repo.upsert(scout);
+          yield* repo.insertApproval(draft("p2", { createdAt: "2026-12-02T11:00:00.000Z" }));
+          yield* repo.insertApproval(draft("p1", { recipient: null }));
+          yield* repo.insertApproval(draft("r1", { createdAt: "2026-12-01T09:00:00.000Z" }));
+          yield* repo.insertApproval(draft("r2", { createdAt: "2026-12-01T08:00:00.000Z" }));
+          yield* repo.resolveApproval({
+            id: BotApprovalId.makeUnsafe("r1"),
+            status: "approved",
+            finalBody: "Edited",
+            resolvedAt: "2026-12-02T08:00:00.000Z",
+          });
+          yield* repo.resolveApproval({
+            id: BotApprovalId.makeUnsafe("r2"),
+            status: "skipped",
+            finalBody: null,
+            resolvedAt: "2026-12-02T09:00:00.000Z",
+          });
+          return yield* repo.listApprovals();
+        }),
+      );
+      expect(listed.map((approval) => approval.id)).toEqual(["p1", "p2", "r2", "r1"]);
+      expect(listed[0]).toEqual(draft("p1", { recipient: null }));
+      expect(listed[3]).toMatchObject({ status: "approved", finalBody: "Edited" });
+    });
+
+    it("resolves a pending approval once", async () => {
+      const result = await run(
+        Effect.gen(function* () {
+          const repo = yield* BotRepository;
+          yield* repo.upsert(scout);
+          yield* repo.insertApproval(draft("a1"));
+          const resolve = (status: "approved" | "skipped") =>
+            repo.resolveApproval({
+              id: BotApprovalId.makeUnsafe("a1"),
+              status,
+              finalBody: status === "approved" ? "Final" : null,
+              resolvedAt: "2026-12-02T12:00:00.000Z",
+            });
+          const first = yield* resolve("approved");
+          const second = yield* resolve("skipped");
+          return { first, second, stored: yield* repo.getApproval(BotApprovalId.makeUnsafe("a1")) };
+        }),
+      );
+      expect(result).toMatchObject({ first: true, second: false });
+      expect(Option.getOrThrow(result.stored)).toMatchObject({
+        status: "approved",
+        finalBody: "Final",
+        resolvedAt: "2026-12-02T12:00:00.000Z",
+      });
+    });
+
+    it("deleting a bot deletes its approvals", async () => {
+      const left = await run(
+        Effect.gen(function* () {
+          const repo = yield* BotRepository;
+          yield* repo.upsert(scout);
+          yield* repo.insertApproval(draft("a1"));
+          yield* repo.remove(scout.id);
+          return yield* repo.listApprovals();
+        }),
+      );
+      expect(left).toEqual([]);
+    });
   });
 });

@@ -4,6 +4,9 @@ import {
   BOT_CATALOG_URL,
   BOT_MASCOTS,
   BOT_COMMUNITY_REPO,
+  BOT_APPROVAL_BODY_MAX,
+  BotApproval,
+  BotApprovalResolveInput,
   BOT_SOUL_MAX_CHARS,
   BotCatalog,
   BotCatalogEntry,
@@ -185,5 +188,42 @@ describe("bot catalog", () => {
     const decodeCatalog = Schema.decodeUnknownSync(BotCatalog);
     expect(decodeCatalog({ version: 1, bots: [entry] }).bots).toHaveLength(1);
     expect(() => decodeCatalog({ version: 2, bots: [] })).toThrow();
+  });
+});
+
+describe("bot approvals", () => {
+  const approval = {
+    id: "a1",
+    botId: "b1",
+    threadId: "t1",
+    kind: "email",
+    title: "Reply to Dana about the refund",
+    body: "Hi Dana,\n\nThe refund is on its way.",
+    recipient: "dana@example.com",
+    status: "pending",
+    createdAt: "2026-12-02T10:00:00.000Z",
+    resolvedAt: null,
+    finalBody: null,
+  };
+  const decodeApproval = Schema.decodeUnknownSync(BotApproval);
+  const decodeResolve = Schema.decodeUnknownSync(BotApprovalResolveInput);
+
+  it("accepts a pending approval and keeps the body's lines", () => {
+    expect(decodeApproval(approval).body).toBe("Hi Dana,\n\nThe refund is on its way.");
+  });
+
+  it("refuses an unknown kind, a multi-line title or a body over the limit", () => {
+    expect(() => decodeApproval({ ...approval, kind: "tweet" })).toThrow();
+    expect(() => decodeApproval({ ...approval, title: "a\nb" })).toThrow();
+    expect(() =>
+      decodeApproval({ ...approval, body: "x".repeat(BOT_APPROVAL_BODY_MAX + 1) }),
+    ).toThrow();
+  });
+
+  it("resolves with approve or skip, and an optional edited body", () => {
+    expect(decodeResolve({ id: "a1", action: "approve", body: "Edited" }).body).toBe("Edited");
+    expect(decodeResolve({ id: "a1", action: "skip" }).action).toBe("skip");
+    expect(() => decodeResolve({ id: "a1", action: "send" })).toThrow();
+    expect(() => decodeResolve({ id: "a1", action: "approve", body: "  " })).toThrow();
   });
 });

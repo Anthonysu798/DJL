@@ -6,6 +6,7 @@ import { CuaComputerSession } from "../cuaComputerSession";
 import { ComputerService } from "../../computer/Services/ComputerService";
 import { isComputerActivityHistoryAuthorized } from "../computerTurnLifecycle";
 import { reportAutomationRunResult } from "../../automation/runResultReporter";
+import { requestBotApproval } from "../../bots/botApprovalRequester";
 import { COMPUTER_TOOLS, executeComputerTool, computerToolMcpResult } from "../computerTools";
 import { mediaEvidenceMcpResult, type MediaEvidence } from "../../marketing/mediaEvidence";
 import { MARKETING_TOOLS, type MarketingToolHandler } from "../../marketing/chatTools";
@@ -141,6 +142,30 @@ const TOOLS: ReadonlyArray<ToolDefinition> = [
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: true,
+      openWorldHint: false,
+    },
+    _meta: { "djl/tool-classification": "write-new" },
+  },
+  {
+    name: "djl_request_approval",
+    description:
+      'Ask your owner to approve something before it goes out. Never send an email, post, message, reply, invoice or payment yourself: call this with the exact text instead, then stop and wait. kind: email, post, message, invoice or other. title: one short line saying what it is ("Reply to Dana about the refund"). body: the exact text to send, in full. recipient: who it goes to, when there is one. When your owner approves, a message starting with "Approved:" arrives in this chat with the final text (they may have edited it); send exactly that. If they skip it, don\'t send it. Only works in a bot\'s chat.',
+    inputSchema: {
+      type: "object",
+      properties: {
+        kind: { type: "string", enum: ["email", "post", "message", "invoice", "other"] },
+        title: { type: "string", maxLength: 120 },
+        body: { type: "string", maxLength: 8000 },
+        recipient: { type: "string", maxLength: 200 },
+      },
+      required: ["kind", "title", "body"],
+      additionalProperties: false,
+    },
+    annotations: {
+      title: "Ask owner to approve",
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
       openWorldHint: false,
     },
     _meta: { "djl/tool-classification": "write-new" },
@@ -572,6 +597,8 @@ async function executeTool(
     }
     case "djl_report_result":
       return reportAutomationRunResult(scope.threadId, rawArguments);
+    case "djl_request_approval":
+      return requestBotApproval(scope.threadId, rawArguments);
     case "djl_system_info": {
       const processors = cpus();
       const disk = await statfs(scope.authorizedRoot);

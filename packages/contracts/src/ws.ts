@@ -74,6 +74,7 @@ import {
   GroupUpdateMemberInput,
 } from "./groups";
 import {
+  BotApprovalResolveInput,
   BotCreateInput,
   BotPreviewImportInput,
   BotRef,
@@ -461,6 +462,8 @@ export const WS_METHODS = {
   botsExport: "bots.export",
   botsPreviewImport: "bots.previewImport",
   botsFetchCatalog: "bots.fetchCatalog",
+  botsApprovalsList: "bots.approvals.list",
+  botsApprovalsResolve: "bots.approvals.resolve",
   groupsList: "groups.list",
   groupsCreate: "groups.create",
   groupsUpdate: "groups.update",
@@ -765,6 +768,8 @@ const WebSocketRequestBody = Schema.Union([
   tagRequestBody(WS_METHODS.botsExport, BotRef),
   tagRequestBody(WS_METHODS.botsPreviewImport, BotPreviewImportInput),
   tagRequestBody(WS_METHODS.botsFetchCatalog, Schema.Struct({})),
+  tagRequestBody(WS_METHODS.botsApprovalsList, Schema.Struct({})),
+  tagRequestBody(WS_METHODS.botsApprovalsResolve, BotApprovalResolveInput),
   tagRequestBody(WS_METHODS.groupsList, Schema.Struct({})),
   tagRequestBody(WS_METHODS.groupsCreate, GroupCreateInput),
   tagRequestBody(WS_METHODS.groupsUpdate, GroupUpdateInput),

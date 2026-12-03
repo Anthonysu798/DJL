@@ -74,6 +74,14 @@ describe("bot home", () => {
     expect(text).toContain("numbers first");
   });
 
+  it("instructions tell the bot to ask with djl_request_approval before anything goes out", () => {
+    const text = buildBotInstructions(input, { starterSkillsDir: starterDir });
+    expect(text).toContain("## Before anything goes out");
+    expect(text).toContain("Never send, post, pay, refund or reply to anyone on your own");
+    expect(text).toContain("djl_request_approval");
+    expect(text).toContain('a message starting with "Approved:"');
+  });
+
   it("drops unknown starter skills and omits empty sections", () => {
     const text = buildBotInstructions(
       { ...input, description: "", skills: [{ name: "nope", path: "djl-starter://nope" }] },
