@@ -52,10 +52,13 @@ describe("bot templates", () => {
     ]);
   });
 
-  it("presetSoul picks Simplified Chinese for zh locales", () => {
-    expect(presetSoul(BLANK_BOT_SOUL, "zh-Hant")).toBe(BLANK_BOT_SOUL["zh-Hans"]);
+  it("presetSoul picks the person's Chinese, or English told to reply in their language", () => {
+    expect(presetSoul(BLANK_BOT_SOUL, "zh-Hant")).toBe(BLANK_BOT_SOUL["zh-Hant"]);
     expect(presetSoul(BLANK_BOT_SOUL, "zh-Hans")).toBe(BLANK_BOT_SOUL["zh-Hans"]);
-    expect(presetSoul(BLANK_BOT_SOUL, "ja")).toBe(BLANK_BOT_SOUL.en);
+    expect(presetSoul(BLANK_BOT_SOUL, "en-US")).toBe(BLANK_BOT_SOUL.en);
+    expect(presetSoul(BLANK_BOT_SOUL, "ja")).toBe(
+      `${BLANK_BOT_SOUL.en}\n\n## Language\nReply in Japanese.`,
+    );
   });
 
   it("presetDraft builds a valid create input", () => {
@@ -92,6 +95,31 @@ describe("bot templates", () => {
         }
       }
     }
+  });
+
+  it("Traditional Chinese gets its own souls and routine instructions", () => {
+    // Characters that only exist in Simplified Chinese.
+    const simplifiedOnly =
+      /[这们为个说时会来对发后过还进问么东两买从关写办务动图实总数无点电确经给续网联让议记设读转软达选钱长间题风验页项顾预单]/;
+    for (const preset of BOT_PRESETS) {
+      const soul = presetSoul(preset.soul, "zh-Hant");
+      expect(soul, preset.id).not.toBe(preset.soul["zh-Hans"]);
+      expect(soul, preset.id).not.toMatch(simplifiedOnly);
+      for (const routine of presetRoutines(preset, "zh-Hant")) {
+        expect(routine.instruction, `${preset.id}.${routine.id}`).not.toMatch(simplifiedOnly);
+      }
+    }
+    expect(presetSoul(BLANK_BOT_SOUL, "zh-TW")).toBe(BLANK_BOT_SOUL["zh-Hant"]);
+    expect(presetSoul(BLANK_BOT_SOUL, "zh-Hans")).toBe(BLANK_BOT_SOUL["zh-Hans"]);
+  });
+
+  it("in other languages the bot is told to reply in that language", () => {
+    const writer = BOT_PRESETS.find((preset) => preset.id === "writer")!;
+    expect(presetSoul(writer.soul, "ja")).toMatch(/^## What I do[\s\S]*Reply in Japanese/);
+    expect(presetSoul(writer.soul, "es-419")).toContain("Reply in Spanish");
+    expect(presetSoul(writer.soul, "fr")).toContain("Reply in French");
+    expect(presetSoul(writer.soul, "ko")).toContain("Reply in Korean");
+    expect(presetSoul(writer.soul, "en")).not.toContain("Reply in");
   });
 
   it("every preset has its own mascot, which its draft uses", () => {
@@ -190,6 +218,9 @@ describe("bot templates", () => {
     const [first] = presetRoutines(seo, "zh-Hans");
     expect(first?.instruction).toBe(seo.routines[0]!.prompt["zh-Hans"]);
     expect(first?.when).toEqual(seo.routines[0]!.when);
-    expect(presetRoutines(seo, "fr")[0]?.instruction).toBe(seo.routines[0]!.prompt.en);
+    expect(presetRoutines(seo, "fr")[0]?.instruction).toBe(
+      `${seo.routines[0]!.prompt.en} Reply in French.`,
+    );
+    expect(presetRoutines(seo, "en")[0]?.instruction).toBe(seo.routines[0]!.prompt.en);
   });
 });
