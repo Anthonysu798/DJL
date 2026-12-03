@@ -31,10 +31,15 @@ it.effect("wakes a long sleep when an automation definition changes", () =>
       create: unusedEffect,
       update: unusedEffect,
       delete: unusedEffect,
+      restrictRuntimeMode: unusedEffect,
       runNow: unusedEffect,
       cancelRun: unusedEffect,
       markRunRead: unusedEffect,
       archiveRun: unusedEffect,
+      enableWebhook: unusedEffect,
+      disableWebhook: unusedEffect,
+      webhookStatus: unusedEffect,
+      resolveWebhookToken: unusedEffect,
       runDueOnce: () =>
         Effect.sync(() => {
           runDuePasses += 1;
@@ -83,10 +88,15 @@ it.effect("wakes a pending heartbeat sleep when a stop evaluation is recorded", 
       create: unusedEffect,
       update: unusedEffect,
       delete: unusedEffect,
+      restrictRuntimeMode: unusedEffect,
       runNow: unusedEffect,
       cancelRun: unusedEffect,
       markRunRead: unusedEffect,
       archiveRun: unusedEffect,
+      enableWebhook: unusedEffect,
+      disableWebhook: unusedEffect,
+      webhookStatus: unusedEffect,
+      resolveWebhookToken: unusedEffect,
       runDueOnce: () =>
         Effect.sync(() => {
           runDuePasses += 1;

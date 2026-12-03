@@ -1019,6 +1019,24 @@ export function createWsNativeApi(): NativeApi {
         };
       },
     },
+    bots: {
+      list: () => transport.request(WS_METHODS.botsList, {}),
+      create: (input) => transport.request(WS_METHODS.botsCreate, input),
+      update: (input) => transport.request(WS_METHODS.botsUpdate, input),
+      delete: (input) => transport.request(WS_METHODS.botsDelete, input),
+      readHome: (input) => transport.request(WS_METHODS.botsReadHome, input),
+      writeMemory: (input) => transport.request(WS_METHODS.botsWriteMemory, input),
+      memoryHistory: (input) => transport.request(WS_METHODS.botsMemoryHistory, input),
+      restoreMemory: (input) => transport.request(WS_METHODS.botsRestoreMemory, input),
+      listOutputs: (input) => transport.request(WS_METHODS.botsListOutputs, input),
+      exportBot: (input) => transport.request(WS_METHODS.botsExport, input),
+      previewImport: (source) => transport.request(WS_METHODS.botsPreviewImport, { source }),
+      fetchCatalog: () => transport.request(WS_METHODS.botsFetchCatalog, {}),
+      listApprovals: () => transport.request(WS_METHODS.botsApprovalsList, {}),
+      resolveApproval: (input) => transport.request(WS_METHODS.botsApprovalsResolve, input),
+      getProfile: () => transport.request(WS_METHODS.botsProfileGet, {}),
+      setProfile: (profile) => transport.request(WS_METHODS.botsProfileSet, profile),
+    },
     groups: {
       list: () => transport.request(WS_METHODS.groupsList, {}),
       create: (input) => transport.request(WS_METHODS.groupsCreate, input),
@@ -1055,6 +1073,9 @@ export function createWsNativeApi(): NativeApi {
       cancelRun: (input) => transport.request(WS_METHODS.automationCancelRun, input),
       markRunRead: (input) => transport.request(WS_METHODS.automationMarkRunRead, input),
       archiveRun: (input) => transport.request(WS_METHODS.automationArchiveRun, input),
+      webhookEnable: (input) => transport.request(WS_METHODS.automationWebhookEnable, input),
+      webhookDisable: (input) => transport.request(WS_METHODS.automationWebhookDisable, input),
+      webhookStatus: (input) => transport.request(WS_METHODS.automationWebhookStatus, input),
       onEvent: (callback) => {
         automationEventListeners.add(callback);
         return () => {

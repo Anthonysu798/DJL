@@ -1078,7 +1078,8 @@
         "git": "Git",
         "panel": "パネル",
         "side": "Side",
-        "terminal": "ターミナル"
+        "terminal": "ターミナル",
+        "bot": "詳細"
       },
       "sleepingTerminal": "ターミナルはスリープ中です。まもなく復元します。"
     },
@@ -1942,6 +1943,11 @@
       "busy": "現在の応答が完了してから別のエージェントに切り替えてください",
       "tooLong": "これまでの会話を引き継げるよう、このメッセージを短くしてください",
       "currentTab": "{{provider}}（このチャット）"
+    },
+    "botHandoff": {
+      "from": "{{name}} から",
+      "handedTo": "{{name}} に引き継ぎました",
+      "openChat": "チャットを開く"
     }
   },
   "common": {
@@ -5524,6 +5530,541 @@
         "data": "データ",
         "tools": "ツール"
       }
+    },
+    "bots": {
+      "title": "ボット",
+      "newBot": "新しいボット",
+      "import": "インポート",
+      "allBots": "すべてのボット",
+      "emptyTitle": "まだボットがありません",
+      "emptyBody": "ボットは、名前・ソウル・スキルを持つ AI ヘルパーです。1 分で作れます。",
+      "chat": "チャット",
+      "newChat": "新しいチャット",
+      "settings": "設定",
+      "share": "共有",
+      "shareDialog": {
+        "title": "{{name}} を共有",
+        "included": "含まれるもの",
+        "includedList": "名前、絵文字、ソウル、スキル名、おすすめの AI、「聞いてみる」の質問",
+        "left": "含まれないもの",
+        "leftList": "メモリー、チャット、ファイル、写真、アカウント、キー",
+        "secretFound": "ソウルの {{line}} 行目がキーのように見えます。削除すると共有できます。",
+        "save": "ファイルを保存",
+        "copy": "コピー",
+        "copied": "コピーしました",
+        "secretFoundProfile": "名前、説明、または「聞いてみる」にキーのようなものがあります。削除すると共有できます。",
+        "exportFailed": "ファイルを準備できませんでした。もう一度お試しください。"
+      },
+      "duplicate": "複製",
+      "delete": "削除",
+      "copyName": "{{name}} のコピー",
+      "notFound": "このボットは削除されました。",
+      "backToBots": "ボットに戻る",
+      "blank": {
+        "name": "空のボット",
+        "description": "ゼロから始めます。",
+        "defaultName": "マイボット"
+      },
+      "form": {
+        "picture": "アイコン",
+        "uploadPhoto": "写真をアップロード",
+        "removePhoto": "写真を削除",
+        "mascots": "マスコット",
+        "emoji": "絵文字",
+        "mascotLabels": {
+          "fox": "キツネのマスコット",
+          "owl": "フクロウのマスコット",
+          "panda": "パンダのマスコット",
+          "bunny": "ウサギのマスコット",
+          "cat": "ネコのマスコット",
+          "penguin": "ペンギンのマスコット",
+          "bear": "クマのマスコット",
+          "octopus": "タコのマスコット",
+          "bee": "ハチのマスコット",
+          "frog": "カエルのマスコット",
+          "koala": "コアラのマスコット",
+          "dragon": "ドラゴンのマスコット",
+          "robot": "ロボットのマスコット",
+          "unicorn": "ユニコーンのマスコット",
+          "hedgehog": "ハリネズミのマスコット",
+          "otter": "カワウソのマスコット"
+        },
+        "name": "名前",
+        "namePlaceholder": "名前をつけてください",
+        "nameRequired": "名前を入力してください",
+        "nameTooLong": "64 文字以内にしてください",
+        "description": "できること",
+        "descriptionPlaceholder": "1 行で。例:「事実を調べて確認します」",
+        "soul": "ソウル",
+        "soulHint": "{{name}} が誰で、どう話し、何を絶対にしないか。",
+        "soulTooLong": "ソウルが長すぎます。20,000 文字以内にしてください。",
+        "ai": "AI モデル",
+        "thinking": "思考レベル",
+        "thinkingHint": "深く考えるほど遅くなりますが、難しい問題に向いています。",
+        "computer": "コンピューター操作",
+        "computerHint": "{{name}} が画面を見て、このコンピューターのアプリやウェブサイトを使えるようにします。",
+        "skills": "スキル",
+        "skillsHint": "必要なときに {{name}} が読み込みます。チャットでは $ でどのスキルも使えます。",
+        "skillsEmpty": "このコンピューターにスキルが見つかりません。",
+        "starters": "聞いてみる",
+        "starterPlaceholder": "{{name}} に聞けること"
+      },
+      "dialog": {
+        "newTitle": "新しいボット",
+        "pickTemplate": "出発点を選ぶ",
+        "review": "自分好みに整える",
+        "create": "ボットを作成",
+        "back": "戻る",
+        "importLink": "ボットをインポート…",
+        "worksBestWith": "相性のよいプラグイン",
+        "connect": "接続",
+        "connected": "接続済み",
+        "suggestedRoutines": "これらのルーティンを設定",
+        "routinesHint": "スケジュールどおりに実行され、ボットのチャットに結果を投稿します。あとで変更や一時停止ができます。",
+        "signIn": "サインイン",
+        "connecting": "接続中…",
+        "reconnect": "再接続",
+        "builtIn": "組み込み",
+        "added": "追加済み",
+        "createWithRoutines_one": "ボットとルーティン {{count}} 件を作成",
+        "createWithRoutines_other": "ボットとルーティン {{count}} 件を作成",
+        "routinesFailed_one": "ルーティン {{count}} 件を設定できませんでした。ボットのルーティンから追加してください。",
+        "routinesFailed_other": "ルーティン {{count}} 件を設定できませんでした。ボットのルーティンから追加してください。",
+        "connectFailed": "{{name}} に接続できませんでした。もう一度試すか、プラグインで開いてください。",
+        "onlyThesePlugins": "このボットが使えるのはこれらのプラグインだけです。詳細で変更できます。"
+      },
+      "chatPersona": {
+        "fallback": "{{name}} に何でも聞いてください。",
+        "greeting": "こんにちは、{{name}} です"
+      },
+      "settingsPage": {
+        "profile": "プロフィール",
+        "memory": "メモリー",
+        "memoryHint": "{{name}} があなたについて覚えたこと。自分で追記していきます。",
+        "appliesToNewChats": "変更は新しいチャットから反映されます。",
+        "save": "変更を保存",
+        "discard": "破棄",
+        "saved": "保存しました",
+        "deleteTitle": "{{name}} を削除しますか?",
+        "deleteBody": "チャットとルーティンは削除されます。フォルダーはソウルとメモリーとともに {{path}} に残ります。",
+        "deleteConfirm": "ボットを削除",
+        "saveMemory": "メモリーを保存"
+      },
+      "importDialog": {
+        "title": "ボットをインポート",
+        "fromFile": "ファイル",
+        "fromLink": "リンク",
+        "fromText": "貼り付け",
+        "chooseFile": ".djlbot.md ファイルを選択",
+        "linkPlaceholder": "https://…",
+        "textPlaceholder": ".djlbot.md ファイルの内容を貼り付け",
+        "continue": "続ける",
+        "untrusted": "このボットは他の人が作ったものです。追加する前にソウルを読んでください。コンピューター操作はオフで始まります。",
+        "missingSkills": "このコンピューターにないためスキップ: {{names}}",
+        "ignored": "取り込まなかった項目: {{keys}}",
+        "add": "ボットを追加",
+        "errors": {
+          "notABot": "DJL のボットファイルではありません。",
+          "newerVersion": "このボットは新しいバージョンの DJL で作られています。DJL を更新してからもう一度お試しください。",
+          "invalid": "このボットファイルは壊れています: {{detail}}",
+          "fetchFailed": "リンクを開けませんでした。https:// で始まる公開リンクか確認してください。",
+          "tooLarge": "ボットファイルにしては大きすぎます。",
+          "readFailed": "このボットファイルを読み込めませんでした。もう一度お試しください。"
+        },
+        "suggestedAuto": "推奨：確認せずに実行。追加後は「実行前に確認する」で始まります。詳細で変更できます。",
+        "startsAsking": "追加後は「実行前に確認する」で始まります。詳細で変更できます。"
+      },
+      "presets": {
+        "assistant": {
+          "name": "アシスタント",
+          "description": "予定、メール、質問など日々の手伝い。",
+          "starter1": "今週の予定を立てて",
+          "starter2": "このメールに丁寧な返信を書いて",
+          "starter3": "これをやさしい言葉で説明して"
+        },
+        "researcher": {
+          "name": "リサーチャー",
+          "description": "事実を調べて確認し、出典を示します。",
+          "starter1": "今週の AI の動きは?",
+          "starter2": "この 3 つの製品を比べて",
+          "starter3": "この主張の出典を探して"
+        },
+        "writer": {
+          "name": "ライター",
+          "description": "投稿、記事、文書の下書きと推敲。",
+          "starter1": "自社製品のブログ記事を書いて",
+          "starter2": "これを短くわかりやすくして",
+          "starter3": "メモを Word 文書にまとめて"
+        },
+        "developer": {
+          "name": "デベロッパー",
+          "description": "コードを作って直し、変更点を説明します。",
+          "starter1": "このエラーを直して",
+          "starter2": "最近の変更をレビューして",
+          "starter3": "簡単なランディングページを作って"
+        },
+        "analyst": {
+          "name": "データアナリスト",
+          "description": "スプレッドシートを答えとダッシュボードに。",
+          "starter1": "このスプレッドシートを要約して",
+          "starter2": "月別の売上をグラフにして",
+          "starter3": "この CSV からダッシュボードを作って",
+          "routines": {
+            "weeklyMetrics": "週次の指標まとめ（月曜 9:00）"
+          },
+          "routineNames": {
+            "weeklyMetrics": "週次の指標まとめ"
+          }
+        },
+        "presenter": {
+          "name": "プレゼンター",
+          "description": "メモからスライドを作ります。",
+          "starter1": "このメモから 8 枚のスライドを作って",
+          "starter2": "このレポートをピッチ資料にして",
+          "starter3": "スライドに発表者ノートを追加して"
+        },
+        "social": {
+          "name": "SNS 担当",
+          "description": "アカウントの投稿を計画して下書きします。",
+          "starter1": "1 週間分の投稿を計画して",
+          "starter2": "ローンチ投稿を書いて",
+          "starter3": "これを小紅書向けに書き直して"
+        },
+        "computer": {
+          "name": "PC ヘルパー",
+          "description": "このコンピューターのアプリやサイトで作業します。",
+          "starter1": "このフォームを入力して",
+          "starter2": "来月の東京行きの最安便を探して",
+          "starter3": "ダウンロードフォルダーを整理して"
+        },
+        "translator": {
+          "name": "翻訳者",
+          "description": "中国語、英語などを自然に翻訳します。",
+          "starter1": "これを英語に翻訳して",
+          "starter2": "これを自然な中国語にして",
+          "starter3": "書式を保ったまま翻訳して"
+        },
+        "seo": {
+          "name": "SEO コーチ",
+          "description": "サイト診断、キーワード、構成案で検索流入を伸ばします。",
+          "starter1": "トップページの SEO を診断して",
+          "starter2": "勝てそうなキーワードを 5 つ探して",
+          "starter3": "次のブログ記事の構成案を書いて",
+          "routines": {
+            "weeklyAudit": "週次 SEO チェック（月曜 9:00）",
+            "weeklyBriefs": "記事の構成案 2 本（金曜 10:00）"
+          },
+          "routineNames": {
+            "weeklyAudit": "週次 SEO チェック",
+            "weeklyBriefs": "記事の構成案"
+          }
+        },
+        "growth": {
+          "name": "グロースマーケター",
+          "description": "顧客を増やす投稿、メール、施策を計画します。",
+          "starter1": "今週の投稿を計画して",
+          "starter2": "ローンチのメールを書いて",
+          "starter3": "低コストのグロース施策を 3 つ考えて",
+          "routines": {
+            "weeklyPlan": "週次マーケティング計画（月曜 10:00）",
+            "weeklyResults": "週次の成果まとめ（金曜 16:00）"
+          },
+          "routineNames": {
+            "weeklyPlan": "週次マーケティング計画",
+            "weeklyResults": "週次の成果まとめ"
+          }
+        },
+        "sales": {
+          "name": "営業アシスタント",
+          "description": "見込み客を調べ、アプローチ文を下書きし、フォローを忘れません。",
+          "starter1": "商談前にこの会社を調べて",
+          "starter2": "製品の営業メールを書いて",
+          "starter3": "今日フォローすべき相手は？",
+          "routines": {
+            "dailyFollowUps": "フォローメールの下書き（平日 8:30）"
+          },
+          "routineNames": {
+            "dailyFollowUps": "フォローメールの下書き"
+          }
+        },
+        "money": {
+          "name": "お金の管理",
+          "description": "売上、決済、請求書を見守り、対応が必要なものを知らせます。",
+          "starter1": "先週の売上はどうだった？",
+          "starter2": "未払いの請求書を一覧にして",
+          "starter3": "買わなくなった顧客は？",
+          "routines": {
+            "dailyDigest": "お金のまとめ（毎日 8:00）",
+            "weeklyUnpaid": "未払いの請求書（金曜 16:00）"
+          },
+          "routineNames": {
+            "dailyDigest": "お金のまとめ",
+            "weeklyUnpaid": "未払いの請求書"
+          }
+        }
+      },
+      "moreFor": "{{name}} のその他の操作",
+      "saveFailed": "ボットを保存できませんでした。もう一度お試しください。",
+      "limitReached": "ボットは {{count}} 個まで作れます。新しく作るには 1 つ削除してください。",
+      "presence": {
+        "idle": "待機中",
+        "thinking": "考え中…",
+        "working": "作業中…",
+        "waiting": "回答が必要です",
+        "blocked": "問題が発生しました",
+        "done": "完了"
+      },
+      "roster": {
+        "search": "ボットを検索",
+        "add": "ボットを追加",
+        "pinned": "ピン留め",
+        "hidden": "非表示のボット",
+        "noChats": "まだチャットがありません",
+        "noMatches": "一致するボットはありません",
+        "unread": "未読",
+        "waitingApproval": "承認待ち"
+      },
+      "menu": {
+        "pin": "ピン留め",
+        "unpin": "ピン留めを外す",
+        "hide": "非表示",
+        "show": "リストに表示"
+      },
+      "call": {
+        "start": "通話",
+        "title": "{{name}}と通話",
+        "end": "通話を終了",
+        "mute": "ミュート",
+        "unmute": "ミュート解除",
+        "listening": "聞いています…",
+        "muted": "マイクオフ",
+        "sending": "送信中…",
+        "thinking": "{{name}}が考えています…",
+        "speaking": "話しています…",
+        "paused": "チャットでの回答を待っています",
+        "you": "あなた",
+        "errors": {
+          "transcription": "聞き取れませんでした。もう一度話してください。",
+          "send": "チャットに送信できませんでした。もう一度話してください。",
+          "microphone": "マイクを開始できませんでした。マイクへのアクセスを確認してから、ミュート解除を押してください。",
+          "noise": "聞き取れませんでした。まもなくもう一度聞きます。"
+        }
+      },
+      "home": {
+        "title": "あなたのチーム",
+        "mine": "自分のボット",
+        "templates": "テンプレート",
+        "createFirst": "最初のボットを作る",
+        "week": {
+          "title": "今週",
+          "runs_one": "{{count}} 回実行",
+          "runs_other": "{{count}} 回実行",
+          "attention_one": "{{count}} 件が要確認",
+          "attention_other": "{{count}} 件が要確認",
+          "noHeadline": "まだ結果の報告はありません"
+        }
+      },
+      "header": {
+        "changeAi": "AI を変更",
+        "aiPill": "AI"
+      },
+      "details": {
+        "title": "詳細",
+        "soulEmpty": "ソウルはまだありません。開いて書きましょう。",
+        "memoryEmpty": "まだ何も覚えていません。",
+        "askBeforeActing": "実行前に確認する",
+        "askBeforeActingHint": "{{name}} はファイルの変更やコマンドの実行前に確認します。新しいチャットとそのルーティンに適用されます。",
+        "runsOn": "実行場所",
+        "thisComputer": "このコンピューター",
+        "off": "オフ",
+        "runsOnServerHint": "{{name}} はこのサーバーでコマンドを実行します。自分のファイルはこのコンピューターに残ります。",
+        "runsOnOffHint": "{{name}} は画面を見られません。",
+        "apps": "アプリ",
+        "allApps": "すべてのアプリ",
+        "noApps": "プラグインでアプリをオンにすると、ここで選べます。",
+        "voice": "音声",
+        "readAloud": "返信を読み上げる",
+        "speed": "速度",
+        "systemVoice": "システムの音声",
+        "routines": "ルーティン",
+        "library": "ライブラリ",
+        "libraryEmpty": "{{name}} が作ったファイルがここに表示されます。",
+        "libraryFailed": "ファイルを表示できませんでした。もう一度お試しください。",
+        "openFile": "{{name}} を開く",
+        "showInFolder": "{{name}} をフォルダーで表示",
+        "removedServer": "削除されたサーバー",
+        "openFailed": "このファイルを開けませんでした。移動または削除された可能性があります。",
+        "claudeAsksHint": "DJL では、Claude はリスクのある操作の前に必ず確認します。"
+      },
+      "memory": {
+        "history": "履歴",
+        "historyEmpty": "履歴はまだありません",
+        "historyFailed": "履歴を読み込めませんでした。もう一度お試しください。",
+        "restore": "このバージョンに戻す",
+        "restoreLabel": "{{date}} のバージョンに戻す",
+        "restoreTitle": "このバージョンに戻しますか？",
+        "restoreBody": "現在のメモリは先に履歴に保存されます。",
+        "restoreConfirm": "戻す",
+        "restoreFailed": "このバージョンに戻せませんでした。別のバージョンを選ぶか、もう一度お試しください。",
+        "saveFailed": "メモリを保存できませんでした。もう一度お試しください。",
+        "diff": "+{{added}} −{{removed}}",
+        "diffLabel_one": "{{count}} 行追加、{{removed}} 行削除",
+        "diffLabel_other": "{{count}} 行追加、{{removed}} 行削除",
+        "changedElsewhere": "開いた後にメモリが変更されました。",
+        "loadNew": "新しいバージョンを読み込む",
+        "loadNewTitle": "新しいバージョンを読み込みますか？",
+        "loadNewConfirm": "読み込む",
+        "unsavedLost": "保存していない変更は失われます。",
+        "discardTitle": "変更を破棄しますか？",
+        "discard": "破棄",
+        "keepEditing": "編集を続ける"
+      },
+      "routines": {
+        "new": "新しいルーティン",
+        "empty": "{{name}} にはまだルーティンがありません。追加すると決まった時間に動きます。",
+        "dialogHint": "{{name}} が予定どおり自分で実行し、結果をチャットに投稿します。",
+        "what": "{{name}} に何をさせますか?",
+        "whatPlaceholder": "競合他社のニュースを確認して、変わった点をまとめて",
+        "when": "タイミング",
+        "kinds": {
+          "daily": "毎日",
+          "weekdays": "平日",
+          "weekly": "毎週",
+          "every": "間隔",
+          "once": "1回だけ"
+        },
+        "at": "の",
+        "hours": "時間ごと",
+        "timeLabel": "時刻",
+        "dayLabel": "曜日",
+        "hoursLabel": "実行の間隔(時間)",
+        "dateLabel": "日時",
+        "timezoneHint": "時刻はお使いのタイムゾーン({{timezone}})です。結果は {{name}} のチャットに投稿されます。",
+        "badTime": "時刻を選んでください。",
+        "badHours": "1〜{{max}} の整数で時間を入力してください。",
+        "pastTime": "未来の日時を選んでください。",
+        "create": "ルーティンを追加",
+        "createFailed": "ルーティンを追加できませんでした。DJL が起動しているか確認して、もう一度お試しください。",
+        "limit": "このボットには {{count}} 個のルーティンがあります。追加するには 1 つ削除してください。",
+        "nextRun": "次回 {{when}}",
+        "paused": "一時停止中",
+        "notScheduled": "予定なし",
+        "runNow": "今すぐ実行",
+        "runNowLabel": "{{name}} を今すぐ実行",
+        "delete": "削除",
+        "deleteLabel": "{{name}} を削除",
+        "deleteTitle": "このルーティンを削除しますか?",
+        "deleteBody": "実行は止まります。{{name}} がすでに投稿した内容はチャットに残ります。",
+        "deleteConfirm": "削除",
+        "toggleLabel": "{{name}} を予定どおり実行",
+        "tidy": "毎晩メモリーを整理",
+        "tidyHint": "3:00 に {{name}} が重複をまとめ、古い行を削除します。新しい事実は追加しません。",
+        "tidyName": "メモリーの整理",
+        "tidyFailed": "毎晩の整理を変更できませんでした。もう一度お試しください。",
+        "link": {
+          "title": "リンクから実行",
+          "openLabel": "{{name}} をリンクから実行",
+          "body": "秘密のリンクに POST リクエストを送ると、このルーティンをすぐに開始できます。リクエスト本文は最大 16 KB のテキストとしてルーティンに届きます。",
+          "warning": "このリンクを知っている人は誰でも、このルーティンを開始してテキストを送れます。テキストはデータとして扱われますが、ルーティンはその権限のまま実行されます。",
+          "fullAccess": "このルーティンはフルアクセスで実行されるため、リンクへの呼び出しで確認なしに変更が加えられることがあります。",
+          "localOnly": "リンクは、このコンピューターの DJL サーバーにアクセスできる場所でのみ使えます。",
+          "turnOn": "リンクをオンにする",
+          "urlLabel": "リンク",
+          "copied": "コピーしました",
+          "onceHint": "今すぐコピーしてください。安全のため、このリンクは二度と表示できません。",
+          "onHint": "このルーティンにはリンクがあります。安全のため、再表示はできません。紛失した場合は新しいリンクを作成してください。古いリンクは使えなくなります。",
+          "makeNew": "新しいリンクを作成",
+          "turnOff": "オフにする",
+          "done": "完了",
+          "failed": "リンクを変更できませんでした。DJL が起動しているか確認して、もう一度お試しください。",
+          "hasLink": "リンクあり",
+          "stripeHint": "支払い失敗のアラートを受けるには：Stripe → Developers → Webhooks で、payment_intent.payment_failed にこのリンクを追加します。ボットが失敗した支払いを確認してお知らせします。"
+        },
+        "result": {
+          "label": "{{name}} の最新の結果",
+          "attention": "要確認",
+          "alert": "警告",
+          "up": "前回から {{percent}} 増加",
+          "down": "前回から {{percent}} 減少",
+          "same": "前回から変化なし",
+          "upNoPercent": "前回から増加",
+          "downNoPercent": "前回から減少",
+          "fromWebhook": "Webhook から"
+        }
+      },
+      "groups": {
+        "newGroup": "ボットで新しいグループ",
+        "body": "ボットを2〜6体選んでください。それぞれが自分のソウルとメモリを持ち込みます。",
+        "pickTwo": "ボットを2体以上選んでください。",
+        "limit": "グループに入れられるボットは6体までです。",
+        "cantJoin": "このボットのAIはまだグループに参加できません。",
+        "name": "グループ名",
+        "brief": "このグループの目的は？",
+        "briefPlaceholder": "任意。グループ内のすべてのボットがこれを読みます。"
+      },
+      "speech": {
+        "readAloud": "読み上げる",
+        "stopReading": "読み上げを停止",
+        "codeOmitted": "コードは省略"
+      },
+      "gallery": {
+        "tab": "ギャラリー",
+        "loading": "ギャラリーを読み込んでいます…",
+        "unreachable": "現在ギャラリーに接続できません。",
+        "empty": "ギャラリーにはまだボットがありません。",
+        "templatesInstead": "代わりに内蔵テンプレートをご覧ください。",
+        "all": "すべて",
+        "categories": "カテゴリ",
+        "by": "作成者: {{author}}",
+        "add": "追加",
+        "addNamed": "{{name}} を追加"
+      },
+      "publish": {
+        "button": "ギャラリーに公開",
+        "explain": "ボットのファイルをコピーしました。GitHub が開くので、貼り付けてギャラリーに提案してください。そこで送信するまで何も投稿されません。",
+        "explainSaved": "ボットのファイルを保存しました。GitHub が開くので、ファイルを追加してギャラリーに提案してください。そこで送信するまで何も投稿されません。",
+        "open": "GitHub を開く"
+      },
+      "approvals": {
+        "tab": "要対応",
+        "hint": "承認すると、ボットはこのテキストをそのまま送信します。先に編集することもできます。",
+        "empty": "対応待ちはありません",
+        "emptyBody": "ボットが何かを送信・投稿・支払いするときは、まずここで確認を求めます。",
+        "kind": {
+          "email": "メール",
+          "post": "投稿",
+          "message": "メッセージ",
+          "invoice": "請求書",
+          "other": "その他"
+        },
+        "to": "宛先: {{recipient}}",
+        "bodyLabel": "送信するテキスト",
+        "approve": "承認",
+        "skip": "スキップ",
+        "recent": "最近の対応",
+        "approved": "承認済み",
+        "skipped": "スキップ済み",
+        "failed": "この下書きに回答できませんでした",
+        "aBot": "ボット"
+      },
+      "business": {
+        "title": "ビジネスプロフィール",
+        "intro": "すべてのボットが作業前にこれを読むので、サイトやお客様について何度も聞かれることはありません。",
+        "site": "ウェブサイト",
+        "business": "事業内容",
+        "products": "商品と価格",
+        "customers": "お客様",
+        "competitors": "競合",
+        "tone": "文章のトーン",
+        "notes": "その他",
+        "save": "保存",
+        "cancel": "キャンセル",
+        "saved": "保存しました。各ボットは次のメッセージから使います。",
+        "failed": "ビジネスプロフィールを保存できませんでした",
+        "loadFailed": "ビジネスプロフィールを読み込めませんでした",
+        "emptyHint": "ビジネスプロフィールを入力すると、すべてのボットがあなたのサイトとお客様を把握できます。",
+        "fillIn": "入力する"
+      }
     }
   },
   "whatsNew": {
@@ -5769,6 +6310,7 @@
         "noRuns": "実行履歴はありません。",
         "notFound": "自動化が見つかりません。",
         "previousRuns": "以前の実行",
+        "fromWebhook": "Webhook から",
         "runsInDescription": "実行場所：ワークツリー、ローカルコピー、または自動",
         "threadUnavailable": "スレッドを利用できません",
         "unknownProject": "不明なプロジェクト"

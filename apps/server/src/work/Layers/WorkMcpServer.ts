@@ -5,6 +5,9 @@ import { COMPUTER_QA_TOOLS } from "@djl/shared/computerQaScope";
 import { CuaComputerSession } from "../cuaComputerSession";
 import { ComputerService } from "../../computer/Services/ComputerService";
 import { isComputerActivityHistoryAuthorized } from "../computerTurnLifecycle";
+import { reportAutomationRunResult } from "../../automation/runResultReporter";
+import { requestBotApproval } from "../../bots/botApprovalRequester";
+import { handOffToBot } from "../../bots/botHandoff";
 import { COMPUTER_TOOLS, executeComputerTool, computerToolMcpResult } from "../computerTools";
 import { mediaEvidenceMcpResult, type MediaEvidence } from "../../marketing/mediaEvidence";
 import { MARKETING_TOOLS, type MarketingToolHandler } from "../../marketing/chatTools";
@@ -103,6 +106,89 @@ const TOOLS: ReadonlyArray<ToolDefinition> = [
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: true,
+      openWorldHint: false,
+    },
+    _meta: { "djl/tool-classification": "write-new" },
+  },
+  {
+    name: "djl_report_result",
+    description:
+      'Finish a routine run with its result card. Call it once, at the end of every routine run, before your final reply. headline: one line, numbers first ("3 new leads, 1 overdue invoice"). summary: a few plain sentences. metrics: up to 8 numbers worth tracking from run to run; use the same labels every run so the change shows. severity: info when all is well, warning when the person should look, alert when something is wrong. Only works while a routine run is in progress in this chat.',
+    inputSchema: {
+      type: "object",
+      properties: {
+        headline: { type: "string", maxLength: 120 },
+        summary: { type: "string", maxLength: 2000 },
+        metrics: {
+          type: "array",
+          maxItems: 8,
+          items: {
+            type: "object",
+            properties: {
+              label: { type: "string", maxLength: 40 },
+              value: { type: "number" },
+              unit: { type: "string", maxLength: 12 },
+            },
+            required: ["label", "value"],
+            additionalProperties: false,
+          },
+        },
+        severity: { type: "string", enum: ["info", "warning", "alert"] },
+      },
+      required: ["headline", "summary"],
+      additionalProperties: false,
+    },
+    annotations: {
+      title: "Report routine result",
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+    _meta: { "djl/tool-classification": "write-new" },
+  },
+  {
+    name: "djl_request_approval",
+    description:
+      'Ask your owner to approve something before it goes out. Never send an email, post, message, reply, invoice or payment yourself: call this with the exact text instead, then stop and wait. kind: email, post, message, invoice or other. title: one short line saying what it is ("Reply to Dana about the refund"). body: the exact text to send, in full. recipient: who it goes to, when there is one. When your owner approves, a message starting with "Approved:" arrives in this chat with the final text (they may have edited it); send exactly that. If they skip it, don\'t send it. Only works in a bot\'s chat.',
+    inputSchema: {
+      type: "object",
+      properties: {
+        kind: { type: "string", enum: ["email", "post", "message", "invoice", "other"] },
+        title: { type: "string", maxLength: 120 },
+        body: { type: "string", maxLength: 8000 },
+        recipient: { type: "string", maxLength: 200 },
+      },
+      required: ["kind", "title", "body"],
+      additionalProperties: false,
+    },
+    annotations: {
+      title: "Ask owner to approve",
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: false,
+    },
+    _meta: { "djl/tool-classification": "write-new" },
+  },
+  {
+    name: "djl_hand_off",
+    description:
+      "Hand a task to another of your owner's bots (listed under \"Your team\" in your instructions) when it is clearly that bot's job. bot: its name or id. task: what it should do, with everything it needs (it can't see this chat). The task arrives in that bot's own chat, marked as from you, and it starts working; it still asks your owner before anything goes out. Don't hand a task back to the bot that gave it to you. Only works in a bot's chat.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        bot: { type: "string", maxLength: 200 },
+        task: { type: "string", maxLength: 4000 },
+      },
+      required: ["bot", "task"],
+      additionalProperties: false,
+    },
+    annotations: {
+      title: "Hand off to another bot",
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
       openWorldHint: false,
     },
     _meta: { "djl/tool-classification": "write-new" },
@@ -532,6 +618,12 @@ async function executeTool(
       if (!scope.prepareSite) throw new Error("Publishing sites is unavailable in this runtime.");
       return scope.prepareSite();
     }
+    case "djl_report_result":
+      return reportAutomationRunResult(scope.threadId, rawArguments);
+    case "djl_request_approval":
+      return requestBotApproval(scope.threadId, rawArguments);
+    case "djl_hand_off":
+      return handOffToBot(scope.threadId, rawArguments);
     case "djl_system_info": {
       const processors = cpus();
       const disk = await statfs(scope.authorizedRoot);

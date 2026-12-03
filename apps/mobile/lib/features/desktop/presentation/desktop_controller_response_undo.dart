@@ -186,7 +186,11 @@ extension DesktopResponseUndo on DesktopController {
         _responseRunRevision++;
       }
       threadList.scheduleSave();
-      _notify();
+      if (DesktopController._isFrequentUpdate(method)) {
+        _notifySoon();
+      } else {
+        _notify();
+      }
     }
   }
 

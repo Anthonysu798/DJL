@@ -1078,7 +1078,8 @@
         "git": "Git",
         "panel": "Panel",
         "side": "Side",
-        "terminal": "Terminal"
+        "terminal": "Terminal",
+        "bot": "Details"
       },
       "sleepingTerminal": "Terminal is sleeping. Restoring shortly."
     },
@@ -1942,6 +1943,11 @@
       "busy": "Finish the current turn before switching to another agent",
       "tooLong": "Shorten this message so the next agent has room for the earlier conversation",
       "currentTab": "{{provider}} (this chat)"
+    },
+    "botHandoff": {
+      "from": "From {{name}}",
+      "handedTo": "Handed to {{name}}",
+      "openChat": "Open chat"
     }
   },
   "common": {
@@ -5524,6 +5530,541 @@
         "data": "Data",
         "tools": "Tools"
       }
+    },
+    "bots": {
+      "title": "Bots",
+      "newBot": "New bot",
+      "import": "Import",
+      "allBots": "All bots",
+      "emptyTitle": "No bots yet",
+      "emptyBody": "A bot is an AI helper with its own name, soul and skills. Make one in a minute.",
+      "chat": "Chat",
+      "newChat": "New chat",
+      "settings": "Settings",
+      "share": "Share",
+      "shareDialog": {
+        "title": "Share {{name}}",
+        "included": "Included",
+        "includedList": "Name, emoji, soul, skill names, suggested AI and Try asking questions",
+        "left": "Not included",
+        "leftList": "Memory, chats, files, photo, accounts and keys",
+        "secretFound": "Line {{line}} of the soul looks like a key. Remove it to share.",
+        "save": "Save file",
+        "copy": "Copy",
+        "copied": "Copied",
+        "secretFoundProfile": "The name, description or Try asking questions look like they hold a key. Remove it to share.",
+        "exportFailed": "Couldn't prepare the file. Try again."
+      },
+      "duplicate": "Duplicate",
+      "delete": "Delete",
+      "copyName": "{{name}} copy",
+      "notFound": "This bot was deleted.",
+      "backToBots": "Back to bots",
+      "blank": {
+        "name": "Blank bot",
+        "description": "Start from scratch.",
+        "defaultName": "My bot"
+      },
+      "form": {
+        "picture": "Picture",
+        "uploadPhoto": "Upload photo",
+        "removePhoto": "Remove photo",
+        "mascots": "Mascots",
+        "emoji": "Emoji",
+        "mascotLabels": {
+          "fox": "Fox mascot",
+          "owl": "Owl mascot",
+          "panda": "Panda mascot",
+          "bunny": "Bunny mascot",
+          "cat": "Cat mascot",
+          "penguin": "Penguin mascot",
+          "bear": "Bear mascot",
+          "octopus": "Octopus mascot",
+          "bee": "Bee mascot",
+          "frog": "Frog mascot",
+          "koala": "Koala mascot",
+          "dragon": "Dragon mascot",
+          "robot": "Robot mascot",
+          "unicorn": "Unicorn mascot",
+          "hedgehog": "Hedgehog mascot",
+          "otter": "Otter mascot"
+        },
+        "name": "Name",
+        "namePlaceholder": "Give it a name",
+        "nameRequired": "Add a name",
+        "nameTooLong": "Use 64 characters or fewer",
+        "description": "What it does",
+        "descriptionPlaceholder": "One line, like “Finds and checks facts for you”",
+        "soul": "Soul",
+        "soulHint": "Who {{name}} is, how it talks, and what it must never do.",
+        "soulTooLong": "The soul is too long. Keep it under 20,000 characters.",
+        "ai": "AI",
+        "thinking": "Thinking",
+        "thinkingHint": "More thinking is slower but better for hard problems.",
+        "computer": "Computer use",
+        "computerHint": "Lets {{name}} see your screen and use apps and websites on this computer.",
+        "skills": "Skills",
+        "skillsHint": "{{name}} reads these when a task needs them. You can still use any skill with $ in chat.",
+        "skillsEmpty": "No skills found on this computer.",
+        "starters": "Try asking",
+        "starterPlaceholder": "Something people can ask {{name}}"
+      },
+      "dialog": {
+        "newTitle": "New bot",
+        "pickTemplate": "Pick a starting point",
+        "review": "Make it yours",
+        "create": "Create bot",
+        "back": "Back",
+        "importLink": "Import a bot…",
+        "worksBestWith": "Works best with",
+        "connect": "Connect",
+        "connected": "Connected",
+        "suggestedRoutines": "Set up these routines",
+        "routinesHint": "They run on a schedule and post in the bot's chat. You can change or pause them later.",
+        "signIn": "Sign in",
+        "connecting": "Connecting…",
+        "reconnect": "Reconnect",
+        "builtIn": "Built in",
+        "added": "Added",
+        "createWithRoutines_one": "Create bot and {{count}} routine",
+        "createWithRoutines_other": "Create bot and {{count}} routines",
+        "routinesFailed_one": "Couldn't set up {{count}} routine. Add it in the bot's Routines.",
+        "routinesFailed_other": "Couldn't set up {{count}} routines. Add them in the bot's Routines.",
+        "connectFailed": "Couldn't connect {{name}}. Try again, or open it in Plugins.",
+        "onlyThesePlugins": "This bot can use only these plugins. You can change that in its details."
+      },
+      "chatPersona": {
+        "fallback": "Ask {{name}} anything.",
+        "greeting": "Hi, I'm {{name}}"
+      },
+      "settingsPage": {
+        "profile": "Profile",
+        "memory": "Memory",
+        "memoryHint": "What {{name}} has learned about you. It adds to this itself.",
+        "appliesToNewChats": "Changes apply to new chats.",
+        "save": "Save changes",
+        "discard": "Discard",
+        "saved": "Saved",
+        "deleteTitle": "Delete {{name}}?",
+        "deleteBody": "Its chats and routines are deleted. Its folder stays at {{path}}, with its soul and memory.",
+        "deleteConfirm": "Delete bot",
+        "saveMemory": "Save memory"
+      },
+      "importDialog": {
+        "title": "Import a bot",
+        "fromFile": "File",
+        "fromLink": "Link",
+        "fromText": "Paste",
+        "chooseFile": "Choose a .djlbot.md file",
+        "linkPlaceholder": "https://…",
+        "textPlaceholder": "Paste the text of a .djlbot.md file",
+        "continue": "Continue",
+        "untrusted": "Someone else made this bot. Read its soul before you add it. Computer use starts off.",
+        "missingSkills": "Not on this computer, skipped: {{names}}",
+        "ignored": "Left out: {{keys}}",
+        "add": "Add bot",
+        "errors": {
+          "notABot": "This isn't a DJL bot file.",
+          "newerVersion": "This bot was made with a newer DJL. Update DJL, then try again.",
+          "invalid": "This bot file is damaged: {{detail}}",
+          "fetchFailed": "Couldn't open that link. Check that it starts with https:// and is public.",
+          "tooLarge": "That file is too big to be a bot.",
+          "readFailed": "Couldn't read that bot file. Try again."
+        },
+        "suggestedAuto": "Suggested: acts without asking. Starts as Ask before acting; change it in Details.",
+        "startsAsking": "Starts as Ask before acting; change it in Details."
+      },
+      "presets": {
+        "assistant": {
+          "name": "Assistant",
+          "description": "Everyday help with plans, emails and questions.",
+          "starter1": "Plan my week",
+          "starter2": "Draft a polite reply to this email",
+          "starter3": "Explain this in simple words"
+        },
+        "researcher": {
+          "name": "Researcher",
+          "description": "Finds and checks facts, with sources.",
+          "starter1": "What changed in AI this week?",
+          "starter2": "Compare these three products",
+          "starter3": "Find sources for this claim"
+        },
+        "writer": {
+          "name": "Writer",
+          "description": "Drafts and polishes posts, articles and documents.",
+          "starter1": "Write a blog post about my product",
+          "starter2": "Make this shorter and clearer",
+          "starter3": "Turn my notes into a Word document"
+        },
+        "developer": {
+          "name": "Developer",
+          "description": "Builds and fixes code, and explains what it changed.",
+          "starter1": "Fix this error",
+          "starter2": "Review my last change",
+          "starter3": "Build a small landing page"
+        },
+        "analyst": {
+          "name": "Data analyst",
+          "description": "Turns spreadsheets into answers and dashboards.",
+          "starter1": "Summarize this spreadsheet",
+          "starter2": "Chart sales by month",
+          "starter3": "Build a dashboard from this CSV",
+          "routines": {
+            "weeklyMetrics": "Weekly metrics recap, Mondays at 9:00"
+          },
+          "routineNames": {
+            "weeklyMetrics": "Weekly metrics recap"
+          }
+        },
+        "presenter": {
+          "name": "Presenter",
+          "description": "Makes slide decks from your notes.",
+          "starter1": "Make 8 slides from these notes",
+          "starter2": "Turn this report into a pitch deck",
+          "starter3": "Add speaker notes to my slides"
+        },
+        "social": {
+          "name": "Social media",
+          "description": "Plans and drafts posts for your accounts.",
+          "starter1": "Plan a week of posts",
+          "starter2": "Write a launch post",
+          "starter3": "Rewrite this for Xiaohongshu"
+        },
+        "computer": {
+          "name": "Computer helper",
+          "description": "Does tasks in apps and websites on this computer.",
+          "starter1": "Fill in this form for me",
+          "starter2": "Find the cheapest flight to Tokyo next month",
+          "starter3": "Tidy my Downloads folder"
+        },
+        "translator": {
+          "name": "Translator",
+          "description": "Translates between Chinese, English and more, naturally.",
+          "starter1": "Translate this into English",
+          "starter2": "Make this sound natural in Chinese",
+          "starter3": "Translate and keep the formatting"
+        },
+        "seo": {
+          "name": "SEO coach",
+          "description": "Grows your search traffic with audits, keywords and briefs.",
+          "starter1": "Audit my homepage for SEO",
+          "starter2": "Find 5 keywords I can win",
+          "starter3": "Write a brief for my next blog post",
+          "routines": {
+            "weeklyAudit": "Weekly SEO check, Mondays at 9:00",
+            "weeklyBriefs": "Two content briefs, Fridays at 10:00"
+          },
+          "routineNames": {
+            "weeklyAudit": "Weekly SEO check",
+            "weeklyBriefs": "Content briefs"
+          }
+        },
+        "growth": {
+          "name": "Growth marketer",
+          "description": "Plans posts, emails and experiments that bring in customers.",
+          "starter1": "Plan this week's posts",
+          "starter2": "Write a launch email",
+          "starter3": "Give me three cheap growth experiments",
+          "routines": {
+            "weeklyPlan": "Weekly marketing plan, Mondays at 10:00",
+            "weeklyResults": "Weekly results recap, Fridays at 16:00"
+          },
+          "routineNames": {
+            "weeklyPlan": "Weekly marketing plan",
+            "weeklyResults": "Weekly results recap"
+          }
+        },
+        "sales": {
+          "name": "Sales assistant",
+          "description": "Researches leads, drafts outreach and keeps follow-ups on time.",
+          "starter1": "Research this company before my call",
+          "starter2": "Draft a cold email for my product",
+          "starter3": "Who should I follow up with today?",
+          "routines": {
+            "dailyFollowUps": "Follow-up drafts, weekdays at 8:30"
+          },
+          "routineNames": {
+            "dailyFollowUps": "Follow-up drafts"
+          }
+        },
+        "money": {
+          "name": "Money manager",
+          "description": "Watches sales, payments and invoices, and flags what needs you.",
+          "starter1": "How were sales last week?",
+          "starter2": "List my unpaid invoices",
+          "starter3": "Which customers stopped buying?",
+          "routines": {
+            "dailyDigest": "Money digest, daily at 8:00",
+            "weeklyUnpaid": "Unpaid invoices, Fridays at 16:00"
+          },
+          "routineNames": {
+            "dailyDigest": "Money digest",
+            "weeklyUnpaid": "Unpaid invoices"
+          }
+        }
+      },
+      "moreFor": "More for {{name}}",
+      "saveFailed": "Couldn't save the bot. Try again.",
+      "limitReached": "You can have up to {{count}} bots. Delete one to make another.",
+      "presence": {
+        "idle": "Ready",
+        "thinking": "Thinking…",
+        "working": "Working…",
+        "waiting": "Needs your answer",
+        "blocked": "Something went wrong",
+        "done": "Done"
+      },
+      "roster": {
+        "search": "Search bots",
+        "add": "Add a bot",
+        "pinned": "Pinned",
+        "hidden": "Hidden bots",
+        "noChats": "No chats yet",
+        "noMatches": "No bots match",
+        "unread": "Unread",
+        "waitingApproval": "Waiting for approval"
+      },
+      "menu": {
+        "pin": "Pin",
+        "unpin": "Unpin",
+        "hide": "Hide",
+        "show": "Show in list"
+      },
+      "call": {
+        "start": "Call",
+        "title": "Call with {{name}}",
+        "end": "End call",
+        "mute": "Mute",
+        "unmute": "Unmute",
+        "listening": "Listening…",
+        "muted": "Microphone off",
+        "sending": "Sending…",
+        "thinking": "{{name}} is thinking…",
+        "speaking": "Speaking…",
+        "paused": "Waiting for your answer in the chat",
+        "you": "You",
+        "errors": {
+          "transcription": "Couldn't make out what you said. Say it again.",
+          "send": "Couldn't send that to the chat. Say it again.",
+          "microphone": "The microphone didn't start. Check microphone access, then press Unmute.",
+          "noise": "Didn't catch that. Listening again shortly."
+        }
+      },
+      "home": {
+        "title": "Your team",
+        "mine": "Mine",
+        "templates": "Templates",
+        "createFirst": "Create your first bot",
+        "week": {
+          "title": "This week",
+          "runs_one": "{{count}} run",
+          "runs_other": "{{count}} runs",
+          "attention_one": "{{count}} needs attention",
+          "attention_other": "{{count}} need attention",
+          "noHeadline": "No results reported yet"
+        }
+      },
+      "header": {
+        "changeAi": "Change AI",
+        "aiPill": "AI"
+      },
+      "details": {
+        "title": "Details",
+        "soulEmpty": "No soul yet. Open to write one.",
+        "memoryEmpty": "Nothing learned yet.",
+        "askBeforeActing": "Ask before acting",
+        "askBeforeActingHint": "{{name}} asks you before it changes files or runs commands. Applies to new chats and to its routines.",
+        "runsOn": "Runs on",
+        "thisComputer": "This computer",
+        "off": "Off",
+        "runsOnServerHint": "{{name}} runs commands on this server. Its own files stay on this computer.",
+        "runsOnOffHint": "{{name}} can't see your screen.",
+        "apps": "Apps",
+        "allApps": "All my apps",
+        "noApps": "Turn on apps in Plugins to choose them here.",
+        "voice": "Voice",
+        "readAloud": "Read replies aloud",
+        "speed": "Speed",
+        "systemVoice": "System voice",
+        "routines": "Routines",
+        "library": "Library",
+        "libraryEmpty": "Files {{name}} makes show up here.",
+        "libraryFailed": "Couldn't list the files. Try again.",
+        "openFile": "Open {{name}}",
+        "showInFolder": "Show {{name}} in folder",
+        "removedServer": "Removed server",
+        "openFailed": "Couldn't open this file. It may have been moved or deleted.",
+        "claudeAsksHint": "Claude always asks before risky steps in DJL."
+      },
+      "memory": {
+        "history": "History",
+        "historyEmpty": "No history yet",
+        "historyFailed": "Couldn't load the history. Try again.",
+        "restore": "Restore this version",
+        "restoreLabel": "Restore this version from {{date}}",
+        "restoreTitle": "Restore this version?",
+        "restoreBody": "The current memory is saved in history first.",
+        "restoreConfirm": "Restore",
+        "restoreFailed": "Couldn't restore this version. Pick another one or try again.",
+        "saveFailed": "Couldn't save the memory. Try again.",
+        "diff": "+{{added}} −{{removed}}",
+        "diffLabel_one": "{{count}} line added, {{removed}} removed",
+        "diffLabel_other": "{{count}} lines added, {{removed}} removed",
+        "changedElsewhere": "Memory changed since you opened it.",
+        "loadNew": "Load the new version",
+        "loadNewTitle": "Load the new version?",
+        "loadNewConfirm": "Load",
+        "unsavedLost": "Your unsaved changes will be lost.",
+        "discardTitle": "Discard your changes?",
+        "discard": "Discard",
+        "keepEditing": "Keep editing"
+      },
+      "routines": {
+        "new": "New routine",
+        "empty": "{{name}} has no routines yet. Add one to have it work on a schedule.",
+        "dialogHint": "{{name}} does this on its own, on schedule, and posts the result in its chat.",
+        "what": "What should {{name}} do?",
+        "whatPlaceholder": "Check the news about our competitors and summarize what changed",
+        "when": "When",
+        "kinds": {
+          "daily": "Every day at",
+          "weekdays": "Weekdays at",
+          "weekly": "Every week on",
+          "every": "Every",
+          "once": "Once at"
+        },
+        "at": "at",
+        "hours": "hours",
+        "timeLabel": "Time",
+        "dayLabel": "Day",
+        "hoursLabel": "Hours between runs",
+        "dateLabel": "Date and time",
+        "timezoneHint": "Times are in your time zone, {{timezone}}. Results post in {{name}}'s chat.",
+        "badTime": "Pick a time.",
+        "badHours": "Enter a whole number of hours from 1 to {{max}}.",
+        "pastTime": "Pick a time in the future.",
+        "create": "Add routine",
+        "createFailed": "Couldn't add the routine. Check that DJL is running and try again.",
+        "limit": "This bot has {{count}} routines. Delete one to add another.",
+        "nextRun": "Next {{when}}",
+        "paused": "Paused",
+        "notScheduled": "Not scheduled",
+        "runNow": "Run now",
+        "runNowLabel": "Run {{name}} now",
+        "delete": "Delete",
+        "deleteLabel": "Delete {{name}}",
+        "deleteTitle": "Delete this routine?",
+        "deleteBody": "It stops running. What {{name}} already posted stays in its chat.",
+        "deleteConfirm": "Delete",
+        "toggleLabel": "{{name}} runs on schedule",
+        "tidy": "Tidy memory every night",
+        "tidyHint": "At 3:00 {{name}} merges duplicates and drops stale lines. It never adds new facts.",
+        "tidyName": "Tidy memory",
+        "tidyFailed": "Couldn't change the nightly tidy-up. Try again.",
+        "link": {
+          "title": "Run from a link",
+          "openLabel": "Run {{name}} from a link",
+          "body": "Send a POST request to a secret link to start this routine now. The request body reaches the routine as text, up to 16 KB.",
+          "warning": "Anyone with this link can start this routine and send it text. The text is treated as data, but the routine still runs with its permissions.",
+          "fullAccess": "This routine runs with full access, so a call to the link can make changes without asking.",
+          "localOnly": "The link works only where this computer's DJL server can be reached.",
+          "turnOn": "Turn on link",
+          "urlLabel": "Link",
+          "copied": "Copied",
+          "onceHint": "Copy it now. For safety, this link can't be shown again.",
+          "onHint": "This routine has a link. For safety, it can't be shown again. If you lost it, make a new one; the old link then stops working.",
+          "makeNew": "Make a new link",
+          "turnOff": "Turn off",
+          "done": "Done",
+          "failed": "Couldn't change the link. Check that DJL is running and try again.",
+          "hasLink": "Has a link",
+          "stripeHint": "For failed-payment alerts: in Stripe → Developers → Webhooks, add this link for payment_intent.payment_failed. The bot then checks the failed payment and tells you."
+        },
+        "result": {
+          "label": "Latest result of {{name}}",
+          "attention": "Needs a look",
+          "alert": "Alert",
+          "up": "Up {{percent}} since the last run",
+          "down": "Down {{percent}} since the last run",
+          "same": "No change since the last run",
+          "upNoPercent": "Up since the last run",
+          "downNoPercent": "Down since the last run",
+          "fromWebhook": "From a webhook"
+        }
+      },
+      "groups": {
+        "newGroup": "New group with bots",
+        "body": "Pick 2 to 6 bots. Each one brings its soul and memory to the chat.",
+        "pickTwo": "Pick at least 2 bots.",
+        "limit": "A group can have up to 6 bots.",
+        "cantJoin": "This bot's AI can't join groups yet.",
+        "name": "Group name",
+        "brief": "What's the group for?",
+        "briefPlaceholder": "Optional. Every bot in the group reads this."
+      },
+      "speech": {
+        "readAloud": "Read aloud",
+        "stopReading": "Stop reading",
+        "codeOmitted": "code omitted"
+      },
+      "gallery": {
+        "tab": "Gallery",
+        "loading": "Loading the gallery…",
+        "unreachable": "The gallery isn't reachable right now.",
+        "empty": "The gallery has no bots yet.",
+        "templatesInstead": "Here are the bundled templates instead.",
+        "all": "All",
+        "categories": "Categories",
+        "by": "By {{author}}",
+        "add": "Add",
+        "addNamed": "Add {{name}}"
+      },
+      "publish": {
+        "button": "Publish to the gallery",
+        "explain": "Your bot file is copied. GitHub opens so you can paste it and propose it to the gallery. Nothing is posted until you submit it there.",
+        "explainSaved": "Your bot file is saved. GitHub opens so you can add it and propose it to the gallery. Nothing is posted until you submit it there.",
+        "open": "Open GitHub"
+      },
+      "approvals": {
+        "tab": "Needs you",
+        "hint": "Approve tells the bot to send exactly this text. You can edit it first.",
+        "empty": "Nothing is waiting for you",
+        "emptyBody": "When a bot wants to send, post or pay something, it asks here first.",
+        "kind": {
+          "email": "Email",
+          "post": "Post",
+          "message": "Message",
+          "invoice": "Invoice",
+          "other": "Other"
+        },
+        "to": "To: {{recipient}}",
+        "bodyLabel": "Text to send",
+        "approve": "Approve",
+        "skip": "Skip",
+        "recent": "Recently answered",
+        "approved": "Approved",
+        "skipped": "Skipped",
+        "failed": "Couldn't answer this draft",
+        "aBot": "A bot"
+      },
+      "business": {
+        "title": "Business profile",
+        "intro": "Every bot reads this before it works, so none of them has to ask for your site or customers again.",
+        "site": "Website",
+        "business": "What the business does",
+        "products": "Products and prices",
+        "customers": "Customers",
+        "competitors": "Competitors",
+        "tone": "Tone of voice",
+        "notes": "Anything else",
+        "save": "Save",
+        "cancel": "Cancel",
+        "saved": "Saved. Every bot uses it from its next message.",
+        "failed": "Couldn't save the business profile",
+        "loadFailed": "Couldn't load the business profile",
+        "emptyHint": "Fill in your business profile so every bot knows your site and customers.",
+        "fillIn": "Fill it in"
+      }
     }
   },
   "whatsNew": {
@@ -5769,6 +6310,7 @@
         "noRuns": "No runs yet.",
         "notFound": "Automation not found.",
         "previousRuns": "Previous runs",
+        "fromWebhook": "From a webhook",
         "runsInDescription": "Where the automation runs: a worktree, a local checkout, or auto",
         "threadUnavailable": "Thread unavailable",
         "unknownProject": "Unknown project"

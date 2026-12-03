@@ -600,3 +600,76 @@ test("push tracker wakes the phone once when an agent asks for an answer", async
     ],
   );
 });
+
+test("a bot attention mark wakes the phone once per mark, for that chat", async () => {
+  const notifications = [];
+  const tracker = createPushNotificationTracker({
+    sessionId: "session-1",
+    goalPushStatePath: null,
+    pushServiceClient: {
+      hasConfiguredBaseUrl: true,
+      async notifyCompletion(payload) {
+        notifications.push(payload);
+        return { ok: true };
+      },
+    },
+  });
+  const mark = (activityId) =>
+    tracker.handleOutbound(
+      JSON.stringify({
+        method: "djl/bot/attention",
+        params: { threadId: "bot-chat", activityId },
+      }),
+    );
+  mark("bot-attention-approval-a1");
+  mark("bot-attention-result-run-1");
+  // Without a chat or a mark id there is nothing to open, so nothing is sent.
+  tracker.handleOutbound(JSON.stringify({ method: "djl/bot/attention", params: {} }));
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.deepEqual(
+    notifications.map(({ threadId, turnId, result, dedupeKey }) => ({
+      threadId,
+      turnId,
+      result,
+      dedupeKey,
+    })),
+    [
+      {
+        threadId: "bot-chat",
+        turnId: null,
+        result: "attention",
+        // The relay drops a second push with the same key.
+        dedupeKey: "session-1|bot-chat|attention||bot-attention-approval-a1",
+      },
+      {
+        threadId: "bot-chat",
+        turnId: null,
+        result: "attention",
+        dedupeKey: "session-1|bot-chat|attention||bot-attention-result-run-1",
+      },
+    ],
+  );
+});
+
+test("a bot attention mark sends nothing when phone alerts are not set up", async () => {
+  let calls = 0;
+  const tracker = createPushNotificationTracker({
+    sessionId: "session-1",
+    goalPushStatePath: null,
+    pushServiceClient: {
+      hasConfiguredBaseUrl: false,
+      async notifyCompletion() {
+        calls += 1;
+      },
+    },
+  });
+  tracker.handleOutbound(
+    JSON.stringify({
+      method: "djl/bot/attention",
+      params: { threadId: "bot-chat", activityId: "bot-attention-approval-a1" },
+    }),
+  );
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(calls, 0);
+});

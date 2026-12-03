@@ -38,7 +38,11 @@ import {
   TriangleAlertIcon,
   WorktreeIcon,
   XIcon,
+  AGENT_ROBOT_ICON_NAME,
+  BotIcon,
 } from "~/lib/icons";
+import { BotRosterSidebar } from "~/components/bots/BotRosterSidebar";
+import { SidebarBotsSection } from "~/components/bots/SidebarBotsSection";
 import { PinStatusIcon, pinActionLabel } from "~/lib/pin";
 import { ensureNativeApi } from "~/nativeApi";
 import { autoAnimate } from "@formkit/auto-animate";
@@ -78,6 +82,7 @@ import { CSS } from "@dnd-kit/utilities";
 import {
   type AutomationDefinition,
   type AutomationListResult,
+  type Bot,
   MAX_PINNED_PROJECTS,
   type DesktopUpdateState,
   type OrchestrationShellSnapshot,
@@ -210,6 +215,7 @@ import {
 import { useHandleNewChat } from "../hooks/useHandleNewChat";
 import { useHandleNewStudioChat } from "../hooks/useHandleNewStudioChat";
 import { useHandleNewThread } from "../hooks/useHandleNewThread";
+import { useOpenBotChat } from "../hooks/useOpenBotChat";
 import { useStageProviderSwitch } from "../hooks/useStageProviderSwitch";
 import { useProviderStatusesForLocalConfig } from "../hooks/useProviderStatusesForLocalConfig";
 import { selectThreadTerminalState, useTerminalStateStore } from "../terminalStateStore";
@@ -296,6 +302,7 @@ import {
   getVisibleSidebarEntriesForPreview,
   groupSidebarThreadsByProjectId,
   partitionSidebarThreadsByProjectIds,
+  collectBotProjectIds,
   collectGroupProjectIds,
   excludeGroupThreads,
   isLatestPinnedProjectMutation,
@@ -1496,6 +1503,7 @@ export default function Sidebar() {
   const isOnPlugins = pathname.startsWith("/plugins");
   const isOnAutomations = pathname.startsWith("/automations");
   const isOnMultiAgents = pathname.startsWith("/multi-agents");
+  const isOnBots = pathname.startsWith("/bots");
   const isOnSocial = pathname.startsWith("/social/");
   // Lightweight read of automations to drive the sidebar attention badge. Shares the
   // ["automations"] query cache with the Automations route (and its live stream updates).
@@ -1529,6 +1537,15 @@ export default function Sidebar() {
   const studioSectionVisible = appSettings.showStudioSection;
   const workspaceSectionVisible = appSettings.showWorkspaceSection;
   const { handleNewThread } = useHandleNewThread();
+  // In bots mode Mod+1..9 open the roster's nth visible bot; the roster reports its order here.
+  // Both live in refs so summary updates don't re-register the window key handler.
+  const openBotChat = useOpenBotChat();
+  const openBotChatRef = useRef(openBotChat);
+  openBotChatRef.current = openBotChat;
+  const botJumpTargetsRef = useRef<readonly Bot[]>([]);
+  const handleBotJumpTargetsChange = useCallback((bots: readonly Bot[]) => {
+    botJumpTargetsRef.current = bots;
+  }, []);
   const { handleNewChat } = useHandleNewChat();
   const { handleNewStudioChat } = useHandleNewStudioChat();
   const { stageProviderSwitch } = useStageProviderSwitch();
@@ -1723,7 +1740,11 @@ export default function Sidebar() {
   }, [activeSidebarThreadId, navigate, t]);
   const selectSidebarThreads = useMemo(() => createSidebarThreadSummariesSelector(), []);
   const selectSidebarDisplayThreads = useMemo(() => createSidebarDisplayThreadsSelector(), []);
-  const groupProjectIdSet = useMemo(() => collectGroupProjectIds(projects), [projects]);
+  // Group and bot chats live in their own sections, never in the normal thread lists.
+  const groupProjectIdSet = useMemo(
+    () => new Set([...collectGroupProjectIds(projects), ...collectBotProjectIds(projects)]),
+    [projects],
+  );
   // Multi agents group chats live in their own section, never in the normal thread lists.
   const allSidebarThreads = useStore(selectSidebarThreads);
   const allSidebarDisplayThreads = useStore(selectSidebarDisplayThreads);
@@ -1855,6 +1876,9 @@ export default function Sidebar() {
   const activeRouteProject = activeRouteProjectId
     ? (projectById.get(activeRouteProjectId) ?? null)
     : null;
+  // Bots mode (spec D1): the Bots pages and any chat in a bot's project show the bot roster in
+  // place of the threads surface.
+  const isInBotsMode = isOnBots || activeRouteProject?.kind === "bot";
   // Same predicate the Studio collectors use — trusting `kind` alone here would let a drifted
   // studio-kind row (root outside the configured Studio root) activate the Studio segment while
   // every Studio list excludes it, stranding the active thread in neither segment.
@@ -6175,6 +6199,12 @@ export default function Sidebar() {
       if (jumpIndex !== null) {
         event.preventDefault();
         event.stopPropagation();
+        // In bots mode the roster is the list, so the nth row is a bot.
+        if (isInBotsMode) {
+          const bot = botJumpTargetsRef.current[jumpIndex];
+          if (bot) void openBotChatRef.current(bot);
+          return;
+        }
         const threadJumpTargetId = threadJumpThreadIds[jumpIndex];
         if (threadJumpTargetId) {
           activateThreadFromSidebarIntent(threadJumpTargetId);
@@ -6238,6 +6268,7 @@ export default function Sidebar() {
     keybindings,
     getCurrentSidebarShortcutContext,
     homeDir,
+    isInBotsMode,
     navigate,
     searchPaletteMode,
     threadJumpCommandByThreadId,
@@ -6711,6 +6742,7 @@ export default function Sidebar() {
     !isOnPlugins &&
     !isOnSettings &&
     !isOnMultiAgents &&
+    !isOnBots &&
     !isOnSocial &&
     !isOnAutomations &&
     !isOnKanban &&
@@ -6740,17 +6772,19 @@ export default function Sidebar() {
                   ? t("sidebar.settings", { ns: "shell" })
                   : isOnMultiAgents
                     ? t("multiAgents.title", { ns: "shell" })
-                    : isOnSocial
-                      ? t("sidebar.actions.social", { ns: "shell" })
-                      : isOnAutomations
-                        ? t("sidebar.actions.automations", { ns: "shell" })
-                        : isOnKanban
-                          ? t("sidebar.actions.kanban", { ns: "shell" })
-                          : isOnWorkspace
-                            ? t("sidebar.views.workspace", { ns: "shell" })
-                            : ((routeActiveSidebarThreadId
-                                ? sidebarThreadSummaryById[routeActiveSidebarThreadId]?.title
-                                : undefined) ?? t("sidebar.actions.newChat", { ns: "shell" }))
+                    : isOnBots
+                      ? t("bots.title", { ns: "shell" })
+                      : isOnSocial
+                        ? t("sidebar.actions.social", { ns: "shell" })
+                        : isOnAutomations
+                          ? t("sidebar.actions.automations", { ns: "shell" })
+                          : isOnKanban
+                            ? t("sidebar.actions.kanban", { ns: "shell" })
+                            : isOnWorkspace
+                              ? t("sidebar.views.workspace", { ns: "shell" })
+                              : ((routeActiveSidebarThreadId
+                                  ? sidebarThreadSummaryById[routeActiveSidebarThreadId]?.title
+                                  : undefined) ?? t("sidebar.actions.newChat", { ns: "shell" }))
             }
             titleProvider={activeChatTabProviders?.current ?? null}
             titlePreviousProvider={activeChatTabProviders?.previous ?? null}
@@ -6770,6 +6804,7 @@ export default function Sidebar() {
                   !isOnKanban &&
                   !isOnAutomations &&
                   !isOnMultiAgents &&
+                  !isOnBots &&
                   !isOnSocial &&
                   !isOnPlugins,
                 onClick: () => {
@@ -6784,6 +6819,14 @@ export default function Sidebar() {
                 active: isOnMultiAgents,
                 onClick: () => {
                   void navigate({ to: "/multi-agents" });
+                },
+              },
+              {
+                label: t("bots.title", { ns: "shell" }),
+                icon: AGENT_ROBOT_ICON_NAME,
+                active: isOnBots,
+                onClick: () => {
+                  void navigate({ to: "/bots" });
                 },
               },
               {
@@ -6962,7 +7005,10 @@ export default function Sidebar() {
                 Workspace) remounts the content with a short enter animation
                 instead of a hard cut. The picker above stays outside the key so
                 its thumb can glide across the switch. */}
-            <div key={isOnWorkspace ? "workspace" : "threads"} className="sidebar-surface-enter">
+            <div
+              key={isOnWorkspace ? "workspace" : isInBotsMode ? "bots" : "threads"}
+              className="sidebar-surface-enter"
+            >
               {/* Primary sidebar actions stay limited to features we currently ship. */}
               <SidebarGroup className="px-1.5 pt-1 pb-1.5">
                 <SidebarMenu className="gap-0.5">
@@ -7011,6 +7057,14 @@ export default function Sidebar() {
                         active={isOnMultiAgents}
                         onClick={() => {
                           void navigate({ to: "/multi-agents" });
+                        }}
+                      />
+                      <SidebarPrimaryAction
+                        icon={BotIcon}
+                        label={t("bots.title", { ns: "shell" })}
+                        active={isOnBots}
+                        onClick={() => {
+                          void navigate({ to: "/bots" });
                         }}
                       />
                       <SidebarPrimaryAction
@@ -7137,6 +7191,13 @@ export default function Sidebar() {
                       </SortableContext>
                     </SidebarMenu>
                   </DndContext>
+                </SidebarGroup>
+              ) : isInBotsMode ? (
+                <SidebarGroup className="p-0">
+                  <BotRosterSidebar
+                    activeProjectId={activeRouteProjectId}
+                    onJumpTargetsChange={handleBotJumpTargetsChange}
+                  />
                 </SidebarGroup>
               ) : (
                 <SidebarGroup className="px-1.5 py-1.5">
@@ -7335,7 +7396,16 @@ export default function Sidebar() {
             </div>
           </>
         )}
-        {!isOnSettings && chatsSectionVisible ? (
+        {!isOnSettings && !isInBotsMode ? (
+          <SidebarBotsSection
+            activeProjectId={
+              routeActiveSidebarThreadId
+                ? (sidebarThreadSummaryById[routeActiveSidebarThreadId]?.projectId ?? null)
+                : null
+            }
+          />
+        ) : null}
+        {!isOnSettings && !isInBotsMode && chatsSectionVisible ? (
           // sidebar-surface-enter: mounts on the Studio -> Projects switch, so it
           // animates in step with the keyed surface wrapper above.
           <SidebarGroup className="sidebar-surface-enter px-1.5 pt-1 pb-2">

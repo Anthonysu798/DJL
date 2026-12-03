@@ -674,7 +674,9 @@ export function makeDroidAdapter(
           // chat from starting. The bearer lives only in this session's ACP setup, never in
           // Droid's own MCP config.
           const pluginSession = pluginsService
-            ? yield* pluginsService.registerSession.pipe(Effect.orElseSucceed(() => undefined))
+            ? yield* pluginsService
+                .registerSession({ threadId: input.threadId, cwd: input.cwd })
+                .pipe(Effect.orElseSucceed(() => undefined))
             : undefined;
           if (pluginsService && pluginSession) {
             yield* Scope.addFinalizer(

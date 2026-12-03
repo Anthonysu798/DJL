@@ -124,8 +124,14 @@ class DesktopChatPage extends StatefulWidget {
     this.draft,
     this.onCloud,
     this.runStatus,
+    this.fromComposer = false,
   });
   final DesktopController controller;
+
+  /// Opened by tapping the home composer: this page's composer is the same
+  /// one grown into place, the page has no Back while the chat is still an
+  /// empty draft, and a tap on the empty middle shrinks it back home.
+  final bool fromComposer;
   final VoidCallback? onCloud;
   final RunStatusProjector? runStatus;
   final DesktopNewChatDraft? draft;
@@ -137,6 +143,8 @@ class DesktopChatPage extends StatefulWidget {
 }
 
 final _agentDetail = Expando<bool>('agentDetail');
+
+Widget _plainComposer({required Widget child}) => child;
 
 class _DesktopChatPageState extends State<DesktopChatPage>
     with WidgetsBindingObserver {
@@ -168,6 +176,8 @@ class _DesktopChatPageState extends State<DesktopChatPage>
   Object? _draftToolbarOwner;
   Key _draftToolbarKey = UniqueKey();
   final _drawer = GlobalKey<DesktopPhoneDrawerState>();
+  // The chat menu button: the Git panel opens anchored to it.
+  final _threadMenuAnchor = GlobalKey();
   // The page body, and the room the floating header and composer cover at
   // its top and bottom, measured from the gap left between them.
   final _bodyStack = GlobalKey();
@@ -691,6 +701,17 @@ class _DesktopChatPageState extends State<DesktopChatPage>
       !_menuNavigating &&
       _route?.isCurrent == true &&
       widget.controller.navigationTarget == null;
+
+  void _collapseHomeDraft() {
+    final empty =
+        _text.text.trim().isEmpty &&
+        _composer.slots.isEmpty &&
+        _composer.contexts.isEmpty;
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (!empty || _route?.isCurrent != true) return;
+    DjlHaptics.selection();
+    Navigator.of(context).maybePop();
+  }
 
   void _replaceWithChat({DesktopNewChatDraft? draft}) {
     final navigator = Navigator.of(context), previous = _route!;
@@ -1960,7 +1981,10 @@ class _DesktopChatPageState extends State<DesktopChatPage>
                   kToolbarHeight)
               .clamp(0.0, double.infinity) *
           .8;
-      final canGoBack = ModalRoute.of(context)?.canPop ?? false;
+      // Grown from the home composer, an untouched new chat is the home
+      // itself: it closes by a tap on the middle, not by Back.
+      final homeDraft = widget.fromComposer && desktop.thread == null;
+      final canGoBack = !homeDraft && (ModalRoute.of(context)?.canPop ?? false);
       final page = Scaffold(
         extendBodyBehindAppBar: true,
         appBar: AppBar(
@@ -1973,6 +1997,28 @@ class _DesktopChatPageState extends State<DesktopChatPage>
           systemOverlayStyle: Theme.of(context).brightness == Brightness.dark
               ? SystemUiOverlayStyle.light
               : SystemUiOverlayStyle.dark,
+          // The page fades out under the header, so the plain title reads
+          // over messages scrolling behind it.
+          flexibleSpace: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Theme.of(context).scaffoldBackgroundColor,
+                    Theme.of(
+                      context,
+                    ).scaffoldBackgroundColor.withValues(alpha: .88),
+                    Theme.of(
+                      context,
+                    ).scaffoldBackgroundColor.withValues(alpha: 0),
+                  ],
+                  stops: const [0, .7, 1],
+                ),
+              ),
+            ),
+          ),
           centerTitle: false,
           titleSpacing: 4,
           clipBehavior: Clip.none,
@@ -2124,30 +2170,30 @@ class _DesktopChatPageState extends State<DesktopChatPage>
               )
             else
               DesktopToolbarActions(
-                onNewChat: desktop.runtimeReady && desktop.thread != null
-                    ? () => _newMenuChat()
-                    : null,
-                showGit: savedPath != null,
                 gitStatus: _gitContextReady && _gitStatusOwner == _gitOwner
                     ? _gitStatus
                     : null,
                 gitBusy: _gitStatusOwner == _gitOwner && _gitBusy,
-                onGit: _gitContextReady && savedPath != null && ownsToolbar()
-                    ? (buttonContext) {
-                        if (ownsToolbar()) {
-                          unawaited(
-                            _openGit(buttonContext, toolbarCwd as String),
-                          );
-                        }
-                      }
-                    : null,
                 threadActions: DesktopThreadMenu(
+                  key: _threadMenuAnchor,
                   enabled: toolbarThread != null,
                   isCurrent: ownsToolbar,
                   onSelected: (action) async {
                     if (!ownsToolbar()) return;
                     final selected = toolbarThread;
                     if (selected == null) return;
+                    if (action == 'git') {
+                      // Opens from the ⋯ button, where the item was.
+                      if (_gitContextReady && savedPath != null) {
+                        unawaited(
+                          _openGit(
+                            _threadMenuAnchor.currentContext ?? context,
+                            toolbarCwd as String,
+                          ),
+                        );
+                      }
+                      return;
+                    }
                     if (action == 'worktree-handoff' ||
                         action == 'worktree-fork') {
                       await _openWorktreeFlow(
@@ -2237,6 +2283,29 @@ class _DesktopChatPageState extends State<DesktopChatPage>
                   },
                   primaryBuilder: (menuContext) => [
                     PopupMenuItem(
+                      value: 'new-chat',
+                      enabled: ownsToolbar() && desktop.runtimeReady,
+                      child: DesktopThreadMenuLabel(
+                        title: menuContext.l10n.chatUiNewChat,
+                        icon: DjlIcons.compose,
+                      ),
+                    ),
+                    if (savedPath != null)
+                      PopupMenuItem(
+                        value: 'git',
+                        enabled:
+                            ownsToolbar() &&
+                            _gitContextReady &&
+                            !(_gitStatusOwner == _gitOwner && _gitBusy),
+                        child: DesktopGitMenuLabel(
+                          status:
+                              _gitContextReady && _gitStatusOwner == _gitOwner
+                              ? _gitStatus
+                              : null,
+                          busy: _gitStatusOwner == _gitOwner && _gitBusy,
+                        ),
+                      ),
+                    PopupMenuItem(
                       value: 'handoff',
                       enabled: ownsToolbar() && desktop.host.canHandoff,
                       child: DesktopThreadMenuLabel(
@@ -2258,14 +2327,6 @@ class _DesktopChatPageState extends State<DesktopChatPage>
                         title: isManagedWorktreePath(toolbarCwd)
                             ? menuContext.l10n.chatUiHandOffToLocal
                             : menuContext.l10n.chatUiHandOffToWorktree,
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: 'new-chat',
-                      enabled: ownsToolbar() && desktop.runtimeReady,
-                      child: DesktopThreadMenuLabel(
-                        title: menuContext.l10n.chatUiNewChat,
-                        icon: DjlIcons.compose,
                       ),
                     ),
                   ],
@@ -2349,24 +2410,32 @@ class _DesktopChatPageState extends State<DesktopChatPage>
                     child: Column(
                       children: [
                         Expanded(
-                          child: DesktopConversationHero(
-                            draft: desktop.thread == null,
-                            generalDraft:
-                                desktop.thread == null &&
-                                widget.draft?.source ==
-                                    DesktopDraftSource.generalChat,
-                            folderPicker:
-                                isDraft &&
-                                    widget.draft?.source ==
-                                        DesktopDraftSource.generalChat &&
-                                    draftPath != null
-                                ? _draftFolderPicker()
-                                : null,
-                            folder: desktop.thread != null
-                                ? desktopConversationFolder(desktop.thread)
-                                : draftPath == null
-                                ? null
-                                : desktopConversationPathLabel(draftPath),
+                          child: GestureDetector(
+                            // A tap on the middle of a home draft shrinks
+                            // the composer back home; with words in it, the
+                            // keyboard only steps down so nothing is lost.
+                            behavior: HitTestBehavior.opaque,
+                            excludeFromSemantics: true,
+                            onTap: homeDraft ? _collapseHomeDraft : null,
+                            child: DesktopConversationHero(
+                              draft: desktop.thread == null,
+                              generalDraft:
+                                  desktop.thread == null &&
+                                  widget.draft?.source ==
+                                      DesktopDraftSource.generalChat,
+                              folderPicker:
+                                  isDraft &&
+                                      widget.draft?.source ==
+                                          DesktopDraftSource.generalChat &&
+                                      draftPath != null
+                                  ? _draftFolderPicker()
+                                  : null,
+                              folder: desktop.thread != null
+                                  ? desktopConversationFolder(desktop.thread)
+                                  : draftPath == null
+                                  ? null
+                                  : desktopConversationPathLabel(draftPath),
+                            ),
                           ),
                         ),
                         // Posts made from the composer show even before the
@@ -3355,129 +3424,154 @@ class _DesktopChatPageState extends State<DesktopChatPage>
                                           maxHeight: composerMaxHeight,
                                         ),
                                         child: SingleChildScrollView(
-                                          child: DesktopComposerPanel(
-                                            controller: _text,
-                                            topEffort:
-                                                desktop.model != null &&
-                                                desktopIsTopEffort(
-                                                  desktop.reasoningEfforts,
-                                                  desktop.effort,
-                                                ),
-                                            focusRequest:
-                                                _popupFocusRequest ??
-                                                (_questionComposerFocus
-                                                                ?.owner ==
-                                                            _gitOwner &&
-                                                        _route?.isCurrent ==
-                                                            true &&
-                                                        !_navigationOpen
-                                                    ? _questionComposerFocus
-                                                          ?.request
-                                                    : null),
-                                            autofocus: widget.draft != null,
-                                            placeholder:
-                                                desktop.timeline.isEmpty
-                                                ? context.l10n.chatUiAskDjl
-                                                : context.l10n.chatUiFollowUp,
-                                            hasAccessories:
-                                                _composer.slots.isNotEmpty ||
-                                                _composer.contexts.isNotEmpty ||
-                                                _composer.contextScopeError !=
-                                                    null ||
-                                                desktop.plan ||
-                                                (desktop.supportsFastMode &&
-                                                    desktop.serviceTier ==
-                                                        'fast'),
-                                            accessories: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                DesktopComposerAttachments(
-                                                  controller: _composer,
-                                                ),
-                                                if (desktop.plan ||
-                                                    (desktop.supportsFastMode &&
-                                                        desktop.serviceTier ==
-                                                            'fast'))
-                                                  Wrap(
-                                                    spacing: 6,
-                                                    children: [
-                                                      if (desktop.plan)
-                                                        Chip(
-                                                          label: Text(
-                                                            context
-                                                                .l10n
-                                                                .chatUiPlanMode,
-                                                          ),
-                                                        ),
-                                                      if (desktop
-                                                              .supportsFastMode &&
+                                          child:
+                                              (widget.fromComposer
+                                              ? DesktopComposerHero.new
+                                              : _plainComposer)(
+                                                child: DesktopComposerPanel(
+                                                  controller: _text,
+                                                  topEffort:
+                                                      desktop.model != null &&
+                                                      desktopIsTopEffort(
+                                                        desktop
+                                                            .reasoningEfforts,
+                                                        desktop.effort,
+                                                      ),
+                                                  focusRequest:
+                                                      _popupFocusRequest ??
+                                                      (_questionComposerFocus
+                                                                      ?.owner ==
+                                                                  _gitOwner &&
+                                                              _route?.isCurrent ==
+                                                                  true &&
+                                                              !_navigationOpen
+                                                          ? _questionComposerFocus
+                                                                ?.request
+                                                          : null),
+                                                  autofocus:
+                                                      widget.draft != null,
+                                                  placeholder:
+                                                      desktop.timeline.isEmpty
+                                                      ? context
+                                                            .l10n
+                                                            .chatUiAskDjl
+                                                      : context
+                                                            .l10n
+                                                            .chatUiFollowUp,
+                                                  hasAccessories:
+                                                      _composer
+                                                          .slots
+                                                          .isNotEmpty ||
+                                                      _composer
+                                                          .contexts
+                                                          .isNotEmpty ||
+                                                      _composer
+                                                              .contextScopeError !=
+                                                          null ||
+                                                      desktop.plan ||
+                                                      (desktop.supportsFastMode &&
                                                           desktop.serviceTier ==
-                                                              'fast')
-                                                        Chip(
-                                                          label: Text(
-                                                            context
-                                                                .l10n
-                                                                .chatUiFastMode,
-                                                          ),
+                                                              'fast'),
+                                                  accessories: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      DesktopComposerAttachments(
+                                                        controller: _composer,
+                                                      ),
+                                                      if (desktop.plan ||
+                                                          (desktop.supportsFastMode &&
+                                                              desktop.serviceTier ==
+                                                                  'fast'))
+                                                        Wrap(
+                                                          spacing: 6,
+                                                          children: [
+                                                            if (desktop.plan)
+                                                              Chip(
+                                                                label: Text(
+                                                                  context
+                                                                      .l10n
+                                                                      .chatUiPlanMode,
+                                                                ),
+                                                              ),
+                                                            if (desktop
+                                                                    .supportsFastMode &&
+                                                                desktop.serviceTier ==
+                                                                    'fast')
+                                                              Chip(
+                                                                label: Text(
+                                                                  context
+                                                                      .l10n
+                                                                      .chatUiFastMode,
+                                                                ),
+                                                              ),
+                                                          ],
                                                         ),
                                                     ],
                                                   ),
-                                              ],
-                                            ),
-                                            options: _composerOptions(),
-                                            runtimeControl: _runtimeControl(),
-                                            accessControl: _accessControl(),
-                                            onVoice: () {
-                                              if (_voice.listening) {
-                                                _voice.stop();
-                                              } else {
-                                                _voice.start(_text.text);
-                                              }
-                                            },
-                                            listening: _voice.listening,
-                                            voiceInitializing:
-                                                _voice.initializing,
-                                            starting:
-                                                _sending &&
-                                                desktop.turnId == null,
-                                            stoppingTurn: desktop.stoppingTurn,
-                                            queuePaused:
-                                                desktop.queuePauseMessage !=
-                                                    null &&
-                                                queuedCount > 0,
-                                            onResumeQueued:
-                                                desktop.queuedActionInProgress
-                                                ? null
-                                                : () {
-                                                    if (_ownsPage) {
-                                                      unawaited(
-                                                        desktop
-                                                            .resumeQueuedDrafts(),
-                                                      );
+                                                  options: _composerOptions(),
+                                                  runtimeControl:
+                                                      _runtimeControl(),
+                                                  accessControl:
+                                                      _accessControl(),
+                                                  onVoice: () {
+                                                    if (_voice.listening) {
+                                                      _voice.stop();
+                                                    } else {
+                                                      _voice.start(_text.text);
                                                     }
                                                   },
-                                            onSend:
-                                                !desktop.connected ||
-                                                    desktop.busy ||
-                                                    desktop.projectMoveBusy ||
-                                                    _worktreeFlow != null ||
-                                                    _sending ||
-                                                    !_composer.canSend
-                                                ? null
-                                                : _send,
-                                            onStop:
-                                                desktop.canStopTurn ||
-                                                    desktop.stoppingTurn
-                                                ? () {
-                                                    if (_ownsPage &&
-                                                        _gitOwner ==
-                                                            toolbarGitOwner) {
-                                                      unawaited(desktop.stop());
-                                                    }
-                                                  }
-                                                : null,
-                                          ),
+                                                  listening: _voice.listening,
+                                                  voiceInitializing:
+                                                      _voice.initializing,
+                                                  starting:
+                                                      _sending &&
+                                                      desktop.turnId == null,
+                                                  stoppingTurn:
+                                                      desktop.stoppingTurn,
+                                                  queuePaused:
+                                                      desktop.queuePauseMessage !=
+                                                          null &&
+                                                      queuedCount > 0,
+                                                  onResumeQueued:
+                                                      desktop
+                                                          .queuedActionInProgress
+                                                      ? null
+                                                      : () {
+                                                          if (_ownsPage) {
+                                                            unawaited(
+                                                              desktop
+                                                                  .resumeQueuedDrafts(),
+                                                            );
+                                                          }
+                                                        },
+                                                  onSend:
+                                                      !desktop.connected ||
+                                                          desktop.busy ||
+                                                          desktop
+                                                              .projectMoveBusy ||
+                                                          _worktreeFlow !=
+                                                              null ||
+                                                          _sending ||
+                                                          !_composer.canSend
+                                                      ? null
+                                                      : _send,
+                                                  onStop:
+                                                      desktop.canStopTurn ||
+                                                          desktop.stoppingTurn
+                                                      ? () {
+                                                          if (_ownsPage &&
+                                                              _gitOwner ==
+                                                                  toolbarGitOwner) {
+                                                            unawaited(
+                                                              desktop.stop(),
+                                                            );
+                                                          }
+                                                        }
+                                                      : null,
+                                                ),
+                                              ),
                                         ),
                                       ),
                                     ),

@@ -90,6 +90,11 @@ import type {
   AutomationRunNowResult,
   AutomationStreamEvent,
   AutomationUpdateInput,
+  AutomationWebhookDisableInput,
+  AutomationWebhookEnableInput,
+  AutomationWebhookEnableResult,
+  AutomationWebhookStatus,
+  AutomationWebhookStatusInput,
 } from "./automation";
 import type { AppLocale, AppLocalePreference } from "./locale";
 import type {
@@ -136,6 +141,27 @@ import type {
   GroupUpdateInput,
   GroupUpdateMemberInput,
 } from "./groups";
+import {
+  Bot,
+  BotApproval,
+  BotApprovalResolveInput,
+  BotApprovalsListResult,
+  BusinessProfile,
+  BotCreateInput,
+  BotDeleteResult,
+  BotCatalog,
+  BotExportResult,
+  BotHome,
+  BotImportPreviewResult,
+  BotImportSource,
+  BotListResult,
+  BotMemoryHistoryResult,
+  BotOutputsResult,
+  BotRef,
+  BotRestoreMemoryInput,
+  BotUpdateInput,
+  BotWriteMemoryInput,
+} from "./bots";
 import type {
   GitCheckoutInput,
   GitActionProgressEvent,
@@ -1208,6 +1234,28 @@ export interface NativeApi {
     listCommands: (input: ServerListCommandsInput) => Promise<ServerListCommandsResult>;
     onEvent: (callback: (event: ServerCommandStreamEvent) => void) => () => void;
   };
+  bots: {
+    list: () => Promise<BotListResult>;
+    create: (input: BotCreateInput) => Promise<Bot>;
+    update: (input: BotUpdateInput) => Promise<Bot>;
+    delete: (input: BotRef) => Promise<BotDeleteResult>;
+    readHome: (input: BotRef) => Promise<BotHome>;
+    writeMemory: (input: BotWriteMemoryInput) => Promise<BotHome>;
+    memoryHistory: (input: BotRef) => Promise<BotMemoryHistoryResult>;
+    restoreMemory: (input: BotRestoreMemoryInput) => Promise<BotHome>;
+    listOutputs: (input: BotRef) => Promise<BotOutputsResult>;
+    exportBot: (input: BotRef) => Promise<BotExportResult>;
+    previewImport: (input: BotImportSource) => Promise<BotImportPreviewResult>;
+    fetchCatalog: () => Promise<BotCatalog>;
+    /** Drafts bots asked to send, pending first. */
+    listApprovals: () => Promise<BotApprovalsListResult>;
+    /** Approve (maybe with edited text) or skip; only the person can. */
+    resolveApproval: (input: BotApprovalResolveInput) => Promise<BotApproval>;
+    /** The owner's business profile, shared by every bot. */
+    getProfile: () => Promise<BusinessProfile>;
+    /** Saves the profile and rewrites every bot's instructions with it. */
+    setProfile: (profile: BusinessProfile) => Promise<BusinessProfile>;
+  };
   groups: {
     list: () => Promise<GroupListResult>;
     create: (input: GroupCreateInput) => Promise<Group>;
@@ -1239,6 +1287,9 @@ export interface NativeApi {
     cancelRun: (input: AutomationCancelRunInput) => Promise<AutomationCancelRunResult>;
     markRunRead: (input: AutomationMarkRunReadInput) => Promise<AutomationRunActionResult>;
     archiveRun: (input: AutomationArchiveRunInput) => Promise<AutomationRunActionResult>;
+    webhookEnable: (input: AutomationWebhookEnableInput) => Promise<AutomationWebhookEnableResult>;
+    webhookDisable: (input: AutomationWebhookDisableInput) => Promise<void>;
+    webhookStatus: (input: AutomationWebhookStatusInput) => Promise<AutomationWebhookStatus>;
     onEvent: (callback: (event: AutomationStreamEvent) => void) => () => void;
   };
   browser: {

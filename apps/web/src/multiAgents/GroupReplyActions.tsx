@@ -185,7 +185,8 @@ export function GroupReplyActions(props: {
                 });
               }}
             >
-              <GroupAgentAvatar provider={member.provider} size="xs" />@{member.handle}
+              <GroupAgentAvatar provider={member.provider} botId={member.botId} size="xs" />@
+              {member.handle}
             </button>
           ))}
         </div>
@@ -357,7 +358,7 @@ export function GroupReplyActions(props: {
                         })
                       }
                     >
-                      <GroupAgentAvatar provider={member.provider} size="sm" />
+                      <GroupAgentAvatar provider={member.provider} botId={member.botId} size="sm" />
                       {member.handle}
                     </MenuItem>
                   ))}

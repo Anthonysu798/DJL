@@ -1078,7 +1078,8 @@
         "git": "Git",
         "panel": "Groupe",
         "side": "Side",
-        "terminal": "Console"
+        "terminal": "Console",
+        "bot": "Détails"
       },
       "sleepingTerminal": "Le terminal est en veille. Restauration imminente."
     },
@@ -1942,6 +1943,11 @@
       "busy": "Terminez le tour en cours avant de changer d'agent",
       "tooLong": "Raccourcissez ce message pour laisser de la place à la conversation précédente",
       "currentTab": "{{provider}} (cette discussion)"
+    },
+    "botHandoff": {
+      "from": "De {{name}}",
+      "handedTo": "Confié à {{name}}",
+      "openChat": "Ouvrir la discussion"
     }
   },
   "common": {
@@ -5524,6 +5530,541 @@
         "data": "Données",
         "tools": "Outils"
       }
+    },
+    "bots": {
+      "title": "Bots",
+      "newBot": "Nouveau bot",
+      "import": "Importer",
+      "allBots": "Tous les bots",
+      "emptyTitle": "Aucun bot pour l’instant",
+      "emptyBody": "Un bot est un assistant IA avec son propre nom, son âme et ses compétences. Créez-en un en une minute.",
+      "chat": "Discuter",
+      "newChat": "Nouvelle conversation",
+      "settings": "Réglages",
+      "share": "Partager",
+      "shareDialog": {
+        "title": "Partager {{name}}",
+        "included": "Inclus",
+        "includedList": "Nom, emoji, âme, noms des compétences, IA suggérée et questions « Essayez de demander »",
+        "left": "Non inclus",
+        "leftList": "Mémoire, conversations, fichiers, photo, comptes et clés",
+        "secretFound": "La ligne {{line}} de l’âme ressemble à une clé. Retirez-la pour partager.",
+        "save": "Enregistrer le fichier",
+        "copy": "Copier",
+        "copied": "Copié",
+        "secretFoundProfile": "Le nom, la description ou les questions « Essayez de demander » semblent contenir une clé. Retirez-la pour partager.",
+        "exportFailed": "Impossible de préparer le fichier. Réessayez."
+      },
+      "duplicate": "Dupliquer",
+      "delete": "Supprimer",
+      "copyName": "Copie de {{name}}",
+      "notFound": "Ce bot a été supprimé.",
+      "backToBots": "Retour aux bots",
+      "blank": {
+        "name": "Bot vierge",
+        "description": "Partir de zéro.",
+        "defaultName": "Mon bot"
+      },
+      "form": {
+        "picture": "Image",
+        "uploadPhoto": "Importer une photo",
+        "removePhoto": "Retirer la photo",
+        "mascots": "Mascottes",
+        "emoji": "Émojis",
+        "mascotLabels": {
+          "fox": "Mascotte renard",
+          "owl": "Mascotte hibou",
+          "panda": "Mascotte panda",
+          "bunny": "Mascotte lapin",
+          "cat": "Mascotte chat",
+          "penguin": "Mascotte manchot",
+          "bear": "Mascotte ours",
+          "octopus": "Mascotte pieuvre",
+          "bee": "Mascotte abeille",
+          "frog": "Mascotte grenouille",
+          "koala": "Mascotte koala",
+          "dragon": "Mascotte dragon",
+          "robot": "Mascotte robot",
+          "unicorn": "Mascotte licorne",
+          "hedgehog": "Mascotte hérisson",
+          "otter": "Mascotte loutre"
+        },
+        "name": "Nom",
+        "namePlaceholder": "Donnez-lui un nom",
+        "nameRequired": "Ajoutez un nom",
+        "nameTooLong": "64 caractères maximum",
+        "description": "Ce qu’il fait",
+        "descriptionPlaceholder": "Une ligne, par exemple « Trouve et vérifie les faits pour vous »",
+        "soul": "Âme",
+        "soulHint": "Qui est {{name}}, comment il parle et ce qu’il ne doit jamais faire.",
+        "soulTooLong": "L’âme est trop longue. Restez sous 20 000 caractères.",
+        "ai": "IA",
+        "thinking": "Réflexion",
+        "thinkingHint": "Plus de réflexion est plus lent, mais meilleur pour les problèmes difficiles.",
+        "computer": "Utilisation de l’ordinateur",
+        "computerHint": "Permet à {{name}} de voir votre écran et d’utiliser les apps et sites web de cet ordinateur.",
+        "skills": "Compétences",
+        "skillsHint": "{{name}} les lit quand une tâche en a besoin. Dans le chat, vous pouvez toujours utiliser n’importe quelle compétence avec $.",
+        "skillsEmpty": "Aucune compétence trouvée sur cet ordinateur.",
+        "starters": "Essayez de demander",
+        "starterPlaceholder": "Une question à poser à {{name}}"
+      },
+      "dialog": {
+        "newTitle": "Nouveau bot",
+        "pickTemplate": "Choisissez un point de départ",
+        "review": "Personnalisez-le",
+        "create": "Créer le bot",
+        "back": "Retour",
+        "importLink": "Importer un bot…",
+        "worksBestWith": "Fonctionne mieux avec",
+        "connect": "Connecter",
+        "connected": "Connecté",
+        "suggestedRoutines": "Configurer ces routines",
+        "routinesHint": "Elles s'exécutent selon leur horaire et publient dans la discussion du bot. Vous pourrez les modifier ou les mettre en pause.",
+        "signIn": "Se connecter",
+        "connecting": "Connexion…",
+        "reconnect": "Reconnecter",
+        "builtIn": "Intégré",
+        "added": "Ajouté",
+        "createWithRoutines_one": "Créer le bot et {{count}} routine",
+        "createWithRoutines_other": "Créer le bot et {{count}} routines",
+        "routinesFailed_one": "Impossible de configurer {{count}} routine. Ajoutez-la dans les routines du bot.",
+        "routinesFailed_other": "Impossible de configurer {{count}} routines. Ajoutez-les dans les routines du bot.",
+        "connectFailed": "Impossible de connecter {{name}}. Réessayez, ou ouvrez-le dans Plugins.",
+        "onlyThesePlugins": "Ce bot ne peut utiliser que ces plugins. Vous pouvez changer cela dans ses détails."
+      },
+      "chatPersona": {
+        "fallback": "Demandez ce que vous voulez à {{name}}.",
+        "greeting": "Bonjour, je suis {{name}}"
+      },
+      "settingsPage": {
+        "profile": "Profil",
+        "memory": "Mémoire",
+        "memoryHint": "Ce que {{name}} a appris sur vous. Il la complète lui-même.",
+        "appliesToNewChats": "Les modifications s’appliquent aux nouvelles conversations.",
+        "save": "Enregistrer",
+        "discard": "Annuler",
+        "saved": "Enregistré",
+        "deleteTitle": "Supprimer {{name}} ?",
+        "deleteBody": "Ses conversations et ses routines sont supprimées. Son dossier reste dans {{path}}, avec son âme et sa mémoire.",
+        "deleteConfirm": "Supprimer le bot",
+        "saveMemory": "Enregistrer la mémoire"
+      },
+      "importDialog": {
+        "title": "Importer un bot",
+        "fromFile": "Fichier",
+        "fromLink": "Lien",
+        "fromText": "Coller",
+        "chooseFile": "Choisir un fichier .djlbot.md",
+        "linkPlaceholder": "https://…",
+        "textPlaceholder": "Collez le texte d’un fichier .djlbot.md",
+        "continue": "Continuer",
+        "untrusted": "Quelqu’un d’autre a créé ce bot. Lisez son âme avant de l’ajouter. L’utilisation de l’ordinateur est désactivée au départ.",
+        "missingSkills": "Absentes de cet ordinateur, ignorées : {{names}}",
+        "ignored": "Non repris : {{keys}}",
+        "add": "Ajouter le bot",
+        "errors": {
+          "notABot": "Ce n’est pas un fichier de bot DJL.",
+          "newerVersion": "Ce bot a été créé avec une version plus récente de DJL. Mettez DJL à jour, puis réessayez.",
+          "invalid": "Ce fichier de bot est endommagé : {{detail}}",
+          "fetchFailed": "Impossible d’ouvrir ce lien. Vérifiez qu’il commence par https:// et qu’il est public.",
+          "tooLarge": "Ce fichier est trop volumineux pour être un bot.",
+          "readFailed": "Impossible de lire ce fichier de bot. Réessayez."
+        },
+        "suggestedAuto": "Suggestion : agit sans demander. Commence avec « Demander avant d’agir » ; modifiable dans Détails.",
+        "startsAsking": "Commence avec « Demander avant d’agir » ; modifiable dans Détails."
+      },
+      "presets": {
+        "assistant": {
+          "name": "Assistant personnel",
+          "description": "De l’aide au quotidien pour les plans, les e-mails et les questions.",
+          "starter1": "Planifie ma semaine",
+          "starter2": "Rédige une réponse polie à cet e-mail",
+          "starter3": "Explique ceci simplement"
+        },
+        "researcher": {
+          "name": "Chercheur",
+          "description": "Trouve et vérifie les faits, avec les sources.",
+          "starter1": "Qu’est-ce qui a changé dans l’IA cette semaine ?",
+          "starter2": "Compare ces trois produits",
+          "starter3": "Trouve des sources pour cette affirmation"
+        },
+        "writer": {
+          "name": "Rédacteur",
+          "description": "Rédige et peaufine publications, articles et documents.",
+          "starter1": "Écris un article de blog sur mon produit",
+          "starter2": "Rends ceci plus court et plus clair",
+          "starter3": "Transforme mes notes en document Word"
+        },
+        "developer": {
+          "name": "Développeur",
+          "description": "Écrit et corrige du code, et explique ce qu’il a changé.",
+          "starter1": "Corrige cette erreur",
+          "starter2": "Relis ma dernière modification",
+          "starter3": "Crée une petite page d’accueil"
+        },
+        "analyst": {
+          "name": "Analyste de données",
+          "description": "Transforme les tableurs en réponses et tableaux de bord.",
+          "starter1": "Résume ce tableur",
+          "starter2": "Fais un graphique des ventes par mois",
+          "starter3": "Crée un tableau de bord à partir de ce CSV",
+          "routines": {
+            "weeklyMetrics": "Bilan hebdomadaire des indicateurs, le lundi à 9 h"
+          },
+          "routineNames": {
+            "weeklyMetrics": "Bilan des indicateurs"
+          }
+        },
+        "presenter": {
+          "name": "Présentateur",
+          "description": "Crée des diaporamas à partir de vos notes.",
+          "starter1": "Fais 8 diapositives avec ces notes",
+          "starter2": "Transforme ce rapport en pitch",
+          "starter3": "Ajoute des notes d’orateur à mes diapositives"
+        },
+        "social": {
+          "name": "Réseaux sociaux",
+          "description": "Planifie et rédige les publications de vos comptes.",
+          "starter1": "Planifie une semaine de publications",
+          "starter2": "Écris une publication de lancement",
+          "starter3": "Réécris ceci pour Xiaohongshu"
+        },
+        "computer": {
+          "name": "Aide ordinateur",
+          "description": "Effectue des tâches dans les apps et sites web de cet ordinateur.",
+          "starter1": "Remplis ce formulaire pour moi",
+          "starter2": "Trouve le vol le moins cher pour Tokyo le mois prochain",
+          "starter3": "Range mon dossier Téléchargements"
+        },
+        "translator": {
+          "name": "Traducteur",
+          "description": "Traduit naturellement entre le chinois, l’anglais et d’autres langues.",
+          "starter1": "Traduis ceci en anglais",
+          "starter2": "Rends ceci naturel en chinois",
+          "starter3": "Traduis en gardant la mise en forme"
+        },
+        "seo": {
+          "name": "Coach SEO",
+          "description": "Fait grandir votre trafic de recherche : audits, mots-clés et briefs.",
+          "starter1": "Audite le SEO de ma page d'accueil",
+          "starter2": "Trouve 5 mots-clés que je peux gagner",
+          "starter3": "Rédige le brief de mon prochain article",
+          "routines": {
+            "weeklyAudit": "Contrôle SEO hebdomadaire, le lundi à 9 h",
+            "weeklyBriefs": "Deux briefs de contenu, le vendredi à 10 h"
+          },
+          "routineNames": {
+            "weeklyAudit": "Contrôle SEO hebdomadaire",
+            "weeklyBriefs": "Briefs de contenu"
+          }
+        },
+        "growth": {
+          "name": "Marketing de croissance",
+          "description": "Planifie posts, e-mails et expériences qui amènent des clients.",
+          "starter1": "Planifie les posts de la semaine",
+          "starter2": "Rédige un e-mail de lancement",
+          "starter3": "Propose trois expériences de croissance peu coûteuses",
+          "routines": {
+            "weeklyPlan": "Plan marketing de la semaine, le lundi à 10 h",
+            "weeklyResults": "Bilan des résultats, le vendredi à 16 h"
+          },
+          "routineNames": {
+            "weeklyPlan": "Plan marketing de la semaine",
+            "weeklyResults": "Bilan des résultats"
+          }
+        },
+        "sales": {
+          "name": "Assistant commercial",
+          "description": "Étudie les prospects, rédige les messages et tient les relances à l'heure.",
+          "starter1": "Renseigne-toi sur cette entreprise avant mon appel",
+          "starter2": "Rédige un e-mail de prospection pour mon produit",
+          "starter3": "Qui dois-je relancer aujourd'hui ?",
+          "routines": {
+            "dailyFollowUps": "Brouillons de relance, en semaine à 8 h 30"
+          },
+          "routineNames": {
+            "dailyFollowUps": "Brouillons de relance"
+          }
+        },
+        "money": {
+          "name": "Suivi des finances",
+          "description": "Surveille ventes, paiements et factures, et signale ce qui vous attend.",
+          "starter1": "Comment se sont passées les ventes la semaine dernière ?",
+          "starter2": "Liste mes factures impayées",
+          "starter3": "Quels clients ont arrêté d'acheter ?",
+          "routines": {
+            "dailyDigest": "Point argent, chaque jour à 8 h",
+            "weeklyUnpaid": "Factures impayées, le vendredi à 16 h"
+          },
+          "routineNames": {
+            "dailyDigest": "Point argent",
+            "weeklyUnpaid": "Factures impayées"
+          }
+        }
+      },
+      "moreFor": "Plus d’options pour {{name}}",
+      "saveFailed": "Impossible d’enregistrer le bot. Réessayez.",
+      "limitReached": "Vous pouvez avoir jusqu’à {{count}} bots. Supprimez-en un pour en créer un autre.",
+      "presence": {
+        "idle": "Disponible",
+        "thinking": "Réflexion…",
+        "working": "Au travail…",
+        "waiting": "Attend votre réponse",
+        "blocked": "Un problème est survenu",
+        "done": "Terminé"
+      },
+      "roster": {
+        "search": "Rechercher des bots",
+        "add": "Ajouter un bot",
+        "pinned": "Épinglés",
+        "hidden": "Bots masqués",
+        "noChats": "Aucune discussion pour l’instant",
+        "noMatches": "Aucun bot ne correspond",
+        "unread": "Non lu",
+        "waitingApproval": "En attente d’approbation"
+      },
+      "menu": {
+        "pin": "Épingler",
+        "unpin": "Désépingler",
+        "hide": "Masquer",
+        "show": "Afficher dans la liste"
+      },
+      "call": {
+        "start": "Appeler",
+        "title": "Appel avec {{name}}",
+        "end": "Raccrocher",
+        "mute": "Couper le micro",
+        "unmute": "Réactiver le micro",
+        "listening": "À l’écoute…",
+        "muted": "Micro coupé",
+        "sending": "Envoi…",
+        "thinking": "{{name}} réfléchit…",
+        "speaking": "Parle…",
+        "paused": "En attente de votre réponse dans le chat",
+        "you": "Vous",
+        "errors": {
+          "transcription": "Impossible de comprendre ce que vous avez dit. Répétez.",
+          "send": "Impossible d’envoyer ceci dans le chat. Répétez.",
+          "microphone": "Le micro n’a pas démarré. Vérifiez l’accès au micro, puis appuyez sur Réactiver le micro.",
+          "noise": "Je n’ai pas compris. J’écoute à nouveau dans un instant."
+        }
+      },
+      "home": {
+        "title": "Votre équipe",
+        "mine": "Les miens",
+        "templates": "Modèles",
+        "createFirst": "Créez votre premier bot",
+        "week": {
+          "title": "Cette semaine",
+          "runs_one": "{{count}} exécution",
+          "runs_other": "{{count}} exécutions",
+          "attention_one": "{{count}} à vérifier",
+          "attention_other": "{{count}} à vérifier",
+          "noHeadline": "Aucun résultat pour l’instant"
+        }
+      },
+      "header": {
+        "changeAi": "Changer d’IA",
+        "aiPill": "AI"
+      },
+      "details": {
+        "title": "Détails",
+        "soulEmpty": "Pas encore d’âme. Ouvrez pour en écrire une.",
+        "memoryEmpty": "Rien d’appris pour l’instant.",
+        "askBeforeActing": "Demander avant d’agir",
+        "askBeforeActingHint": "{{name}} vous demande avant de modifier des fichiers ou d’exécuter des commandes. S’applique aux nouveaux chats et à ses routines.",
+        "runsOn": "S’exécute sur",
+        "thisComputer": "Cet ordinateur",
+        "off": "Désactivé",
+        "runsOnServerHint": "{{name}} exécute les commandes sur ce serveur. Ses propres fichiers restent sur cet ordinateur.",
+        "runsOnOffHint": "{{name}} ne peut pas voir votre écran.",
+        "apps": "Apps",
+        "allApps": "Toutes mes apps",
+        "noApps": "Activez des apps dans Plugins pour les choisir ici.",
+        "voice": "Voix",
+        "readAloud": "Lire les réponses à voix haute",
+        "speed": "Vitesse",
+        "systemVoice": "Voix du système",
+        "routines": "Routines",
+        "library": "Bibliothèque",
+        "libraryEmpty": "Les fichiers que crée {{name}} apparaissent ici.",
+        "libraryFailed": "Impossible d’afficher les fichiers. Réessayez.",
+        "openFile": "Ouvrir {{name}}",
+        "showInFolder": "Afficher {{name}} dans le dossier",
+        "removedServer": "Serveur supprimé",
+        "openFailed": "Impossible d’ouvrir ce fichier. Il a peut-être été déplacé ou supprimé.",
+        "claudeAsksHint": "Dans DJL, Claude demande toujours avant une étape risquée."
+      },
+      "memory": {
+        "history": "Historique",
+        "historyEmpty": "Pas encore d'historique",
+        "historyFailed": "Impossible de charger l'historique. Réessayez.",
+        "restore": "Restaurer cette version",
+        "restoreLabel": "Restaurer la version du {{date}}",
+        "restoreTitle": "Restaurer cette version ?",
+        "restoreBody": "La mémoire actuelle est d'abord enregistrée dans l'historique.",
+        "restoreConfirm": "Restaurer",
+        "restoreFailed": "Impossible de restaurer cette version. Choisissez-en une autre ou réessayez.",
+        "saveFailed": "Impossible d'enregistrer la mémoire. Réessayez.",
+        "diff": "+{{added}} −{{removed}}",
+        "diffLabel_one": "{{count}} ligne ajoutée, {{removed}} supprimées",
+        "diffLabel_other": "{{count}} lignes ajoutées, {{removed}} supprimées",
+        "changedElsewhere": "La mémoire a changé depuis son ouverture.",
+        "loadNew": "Charger la nouvelle version",
+        "loadNewTitle": "Charger la nouvelle version ?",
+        "loadNewConfirm": "Charger",
+        "unsavedLost": "Les modifications non enregistrées seront perdues.",
+        "discardTitle": "Abandonner vos modifications ?",
+        "discard": "Abandonner",
+        "keepEditing": "Continuer à modifier"
+      },
+      "routines": {
+        "new": "Nouvelle routine",
+        "empty": "{{name}} n'a pas encore de routine. Ajoutez-en une pour qu'il travaille selon un horaire.",
+        "dialogHint": "{{name}} s'en charge seul, à l'heure prévue, et publie le résultat dans sa discussion.",
+        "what": "Que doit faire {{name}} ?",
+        "whatPlaceholder": "Vérifie l'actualité de nos concurrents et résume ce qui a changé",
+        "when": "Quand",
+        "kinds": {
+          "daily": "Chaque jour à",
+          "weekdays": "En semaine à",
+          "weekly": "Chaque semaine le",
+          "every": "Toutes les",
+          "once": "Une fois le"
+        },
+        "at": "à",
+        "hours": "heures",
+        "timeLabel": "Heure",
+        "dayLabel": "Jour",
+        "hoursLabel": "Heures entre deux exécutions",
+        "dateLabel": "Date et heure",
+        "timezoneHint": "Les heures sont dans votre fuseau horaire, {{timezone}}. Les résultats arrivent dans la discussion de {{name}}.",
+        "badTime": "Choisissez une heure.",
+        "badHours": "Saisissez un nombre entier d'heures entre 1 et {{max}}.",
+        "pastTime": "Choisissez un moment dans le futur.",
+        "create": "Ajouter la routine",
+        "createFailed": "Impossible d'ajouter la routine. Vérifiez que DJL est ouvert, puis réessayez.",
+        "limit": "Ce bot a {{count}} routines. Supprimez-en une pour en ajouter une autre.",
+        "nextRun": "Prochaine : {{when}}",
+        "paused": "En pause",
+        "notScheduled": "Non planifiée",
+        "runNow": "Lancer maintenant",
+        "runNowLabel": "Lancer {{name}} maintenant",
+        "delete": "Supprimer",
+        "deleteLabel": "Supprimer {{name}}",
+        "deleteTitle": "Supprimer cette routine ?",
+        "deleteBody": "Elle cesse de s'exécuter. Ce que {{name}} a déjà publié reste dans sa discussion.",
+        "deleteConfirm": "Supprimer",
+        "toggleLabel": "{{name}} s'exécute selon l'horaire",
+        "tidy": "Ranger la mémoire chaque nuit",
+        "tidyHint": "À 3:00, {{name}} fusionne les doublons et retire les lignes périmées. Il n'ajoute jamais de nouveaux faits.",
+        "tidyName": "Ranger la mémoire",
+        "tidyFailed": "Impossible de modifier le rangement nocturne. Réessayez.",
+        "link": {
+          "title": "Lancer depuis un lien",
+          "openLabel": "Lancer {{name}} depuis un lien",
+          "body": "Envoyez une requête POST à un lien secret pour lancer cette routine maintenant. Le corps de la requête parvient à la routine sous forme de texte, jusqu'à 16 Ko.",
+          "warning": "Toute personne qui a ce lien peut lancer cette routine et lui envoyer du texte. Le texte est traité comme des données, mais la routine s'exécute quand même avec ses autorisations.",
+          "fullAccess": "Cette routine s'exécute avec un accès complet : un appel au lien peut donc faire des modifications sans demander.",
+          "localOnly": "Le lien ne fonctionne que là où le serveur DJL de cet ordinateur est accessible.",
+          "turnOn": "Activer le lien",
+          "urlLabel": "Lien",
+          "copied": "Copié",
+          "onceHint": "Copiez-le maintenant. Par sécurité, ce lien ne pourra plus être affiché.",
+          "onHint": "Cette routine a un lien. Par sécurité, il ne peut plus être affiché. Si vous l'avez perdu, créez-en un nouveau ; l'ancien lien cessera alors de fonctionner.",
+          "makeNew": "Créer un nouveau lien",
+          "turnOff": "Désactiver",
+          "done": "Terminé",
+          "failed": "Impossible de modifier le lien. Vérifiez que DJL est ouvert, puis réessayez.",
+          "hasLink": "A un lien",
+          "stripeHint": "Pour les alertes de paiement échoué : dans Stripe → Developers → Webhooks, ajoutez ce lien pour payment_intent.payment_failed. Le bot vérifie alors le paiement échoué et vous prévient."
+        },
+        "result": {
+          "label": "Dernier résultat de {{name}}",
+          "attention": "À vérifier",
+          "alert": "Alerte",
+          "up": "En hausse de {{percent}} depuis la dernière exécution",
+          "down": "En baisse de {{percent}} depuis la dernière exécution",
+          "same": "Aucun changement depuis la dernière exécution",
+          "upNoPercent": "En hausse depuis la dernière exécution",
+          "downNoPercent": "En baisse depuis la dernière exécution",
+          "fromWebhook": "Depuis un webhook"
+        }
+      },
+      "groups": {
+        "newGroup": "Nouveau groupe de bots",
+        "body": "Choisissez de 2 à 6 bots. Chacun apporte son âme et sa mémoire à la discussion.",
+        "pickTwo": "Choisissez au moins 2 bots.",
+        "limit": "Un groupe peut compter jusqu'à 6 bots.",
+        "cantJoin": "L'IA de ce bot ne peut pas encore rejoindre de groupe.",
+        "name": "Nom du groupe",
+        "brief": "À quoi sert le groupe ?",
+        "briefPlaceholder": "Facultatif. Chaque bot du groupe le lit."
+      },
+      "speech": {
+        "readAloud": "Lire à voix haute",
+        "stopReading": "Arrêter la lecture",
+        "codeOmitted": "code omis"
+      },
+      "gallery": {
+        "tab": "Galerie",
+        "loading": "Chargement de la galerie…",
+        "unreachable": "La galerie n'est pas accessible pour le moment.",
+        "empty": "La galerie n'a pas encore de bots.",
+        "templatesInstead": "Voici plutôt les modèles inclus.",
+        "all": "Tous",
+        "categories": "Catégories",
+        "by": "Par {{author}}",
+        "add": "Ajouter",
+        "addNamed": "Ajouter {{name}}"
+      },
+      "publish": {
+        "button": "Publier dans la galerie",
+        "explain": "Le fichier de votre bot est copié. GitHub s'ouvre pour que vous puissiez le coller et le proposer à la galerie. Rien n'est publié tant que vous ne l'avez pas envoyé là-bas.",
+        "explainSaved": "Le fichier de votre bot est enregistré. GitHub s'ouvre pour que vous puissiez l'ajouter et le proposer à la galerie. Rien n'est publié tant que vous ne l'avez pas envoyé là-bas.",
+        "open": "Ouvrir GitHub"
+      },
+      "approvals": {
+        "tab": "À valider",
+        "hint": "Approuver demande au bot d'envoyer exactement ce texte. Vous pouvez d'abord le modifier.",
+        "empty": "Rien ne vous attend",
+        "emptyBody": "Quand un bot veut envoyer, publier ou payer quelque chose, il vous le demande d'abord ici.",
+        "kind": {
+          "email": "E-mail",
+          "post": "Publication",
+          "message": "Message",
+          "invoice": "Facture",
+          "other": "Autre"
+        },
+        "to": "À : {{recipient}}",
+        "bodyLabel": "Texte à envoyer",
+        "approve": "Approuver",
+        "skip": "Ignorer",
+        "recent": "Réponses récentes",
+        "approved": "Approuvé",
+        "skipped": "Ignoré",
+        "failed": "Impossible de répondre à ce brouillon",
+        "aBot": "Un bot"
+      },
+      "business": {
+        "title": "Profil de l'entreprise",
+        "intro": "Chaque bot le lit avant de travailler, et aucun n'aura à vous redemander votre site ou vos clients.",
+        "site": "Site web",
+        "business": "Ce que fait l'entreprise",
+        "products": "Produits et prix",
+        "customers": "Clients",
+        "competitors": "Concurrents",
+        "tone": "Ton",
+        "notes": "Autre chose",
+        "save": "Enregistrer",
+        "cancel": "Annuler",
+        "saved": "Enregistré. Chaque bot l'utilise dès son prochain message.",
+        "failed": "Impossible d'enregistrer le profil de l'entreprise",
+        "loadFailed": "Impossible de charger le profil de l'entreprise",
+        "emptyHint": "Remplissez le profil de votre entreprise pour que chaque bot connaisse votre site et vos clients.",
+        "fillIn": "Le remplir"
+      }
     }
   },
   "whatsNew": {
@@ -5769,6 +6310,7 @@
         "noRuns": "Aucune exécution.",
         "notFound": "Automatisation introuvable.",
         "previousRuns": "Exécutions précédentes",
+        "fromWebhook": "Depuis un webhook",
         "runsInDescription": "Emplacement d’exécution : arbre de travail, copie locale ou auto",
         "threadUnavailable": "Discussion indisponible",
         "unknownProject": "Projet inconnu"

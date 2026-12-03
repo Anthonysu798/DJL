@@ -5,6 +5,7 @@
 
 import {
   type EditorId,
+  type BotAvatar,
   type ProjectId,
   type ProjectScript,
   PROVIDER_DISPLAY_NAMES,
@@ -34,6 +35,8 @@ import { formatRelativeTime } from "~/lib/relativeTime";
 import { useSelectedLocale } from "~/i18n/intl";
 import { ChatHeaderButton, ChatHeaderIconButton, SurfaceTabChip } from "./chatHeaderControls";
 import { IconButton } from "../ui/icon-button";
+import { ChatHeaderBotActions, ChatHeaderBotPersona } from "./ChatHeaderBotPersona";
+import type { BotPresence } from "~/bots/botPresence";
 import { Badge } from "../ui/badge";
 import { Menu, MenuItem, MenuTrigger } from "../ui/menu";
 import { ComposerPickerMenuPopup } from "./ComposerPickerMenuPopup";
@@ -73,6 +76,21 @@ interface ChatHeaderProps {
   activeThreadEntryPoint: ThreadPrimarySurface;
   activeProvider: ProviderKind;
   activeProjectName: string | undefined;
+  /** Set in a DJL Bot's chat: the bot's living avatar, name and label, and its actions. */
+  botPersona?: {
+    name: string;
+    avatar: BotAvatar;
+    description: string;
+    presence: BotPresence;
+    modelLabel: string;
+    canCall: boolean;
+    detailsOpen: boolean;
+    canOpenDetails: boolean;
+    onOpenDetails: () => void;
+    onToggleDetails: () => void;
+    onNewChat: () => void;
+    onOpenAi: () => void;
+  } | null;
   threadBreadcrumbs: ReadonlyArray<{
     threadId: ThreadId;
     title: string;
@@ -566,6 +584,7 @@ export const ChatHeader = memo(function ChatHeader({
   activeThreadEntryPoint,
   activeProvider,
   activeProjectName,
+  botPersona = null,
   threadBreadcrumbs,
   className,
   hideSidebarControls = false,
@@ -701,6 +720,15 @@ export const ChatHeader = memo(function ChatHeader({
                     "rounded-lg bg-secondary py-1 pl-2 pr-1 text-secondary-foreground",
                 )}
               >
+                {botPersona ? (
+                  <ChatHeaderBotPersona
+                    name={botPersona.name}
+                    avatar={botPersona.avatar}
+                    description={botPersona.description}
+                    presence={botPersona.presence}
+                    onOpenDetails={botPersona.onOpenDetails}
+                  />
+                ) : null}
                 {threadIconKind === "terminal" ? (
                   <span
                     className="inline-flex size-3.5 shrink-0 items-center justify-center"
@@ -776,6 +804,18 @@ export const ChatHeader = memo(function ChatHeader({
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-2 [-webkit-app-region:no-drag]">
+        {botPersona ? (
+          <ChatHeaderBotActions
+            threadId={activeThreadId}
+            modelLabel={botPersona.modelLabel}
+            canCall={botPersona.canCall}
+            onNewChat={botPersona.onNewChat}
+            onOpenAi={botPersona.onOpenAi}
+            detailsOpen={botPersona.detailsOpen}
+            canOpenDetails={botPersona.canOpenDetails}
+            onToggleDetails={botPersona.onToggleDetails}
+          />
+        ) : null}
         {!hideHandoffControls && !environment ? (
           <ProviderUsageMenuControl provider={activeProvider} />
         ) : null}

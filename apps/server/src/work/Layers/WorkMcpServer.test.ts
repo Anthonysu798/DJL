@@ -13,6 +13,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { WorkMcpServer } from "../Services/WorkMcpServer.ts";
 import { attachmentIdForContentHash } from "../../streamingAttachmentUpload.ts";
 import { WorkMcpServerLive } from "./WorkMcpServer.ts";
+import { registerAutomationRunReporter } from "../../automation/runResultReporter.ts";
+import { registerBotApprovalRequester } from "../../bots/botApprovalRequester.ts";
+import { registerBotHandoff } from "../../bots/botHandoff.ts";
 
 const roots: string[] = [];
 
@@ -45,6 +48,199 @@ async function rpc(
 }
 
 describe("WorkMcpServer", () => {
+  it("asks for an approval from the calling chat and has no tool that answers one", async () => {
+    const runtime = ManagedRuntime.make(WorkMcpServerLive);
+    const asked: Array<{ threadId: string; title: string; kind: string }> = [];
+    const unregister = registerBotApprovalRequester(async (threadId, request) => {
+      if (threadId !== "thread-bot") throw new Error("Approvals are only for a bot's chat.");
+      asked.push({ threadId, title: request.title, kind: request.kind });
+      return {
+        id: "approval-1" as never,
+        botId: "bot-1" as never,
+        threadId,
+        ...request,
+        status: "pending",
+        createdAt: "2026-12-02T10:00:00.000Z",
+        resolvedAt: null,
+        finalBody: null,
+      };
+    });
+    try {
+      const server = await runtime.runPromise(Effect.service(WorkMcpServer));
+      const register = (threadId: string) =>
+        runtime.runPromise(
+          server.registerSession({
+            threadId: ThreadId.makeUnsafe(threadId),
+            projectId: ProjectId.makeUnsafe("project-1"),
+            authorizedRoot: makeRoot(),
+          }),
+        );
+      const bot = await register("thread-bot");
+      const other = await register("thread-other");
+      const call = async (
+        registration: { url: string; bearerToken: string },
+        args: Record<string, unknown>,
+      ) =>
+        (await (
+          await rpc(registration, {
+            jsonrpc: "2.0",
+            id: 1,
+            method: "tools/call",
+            params: { name: "djl_request_approval", arguments: args },
+          })
+        ).json()) as { result: { isError?: boolean; content: Array<{ text: string }> } };
+
+      const listed = (await (
+        await rpc(bot, { jsonrpc: "2.0", id: 1, method: "tools/list" })
+      ).json()) as { result: { tools: Array<{ name: string }> } };
+      const names = listed.result.tools.map((tool) => tool.name);
+      expect(names).toContain("djl_request_approval");
+      // Only the person answers: no tool approves, resolves or skips a draft.
+      expect(names.filter((name) => /approv|resolve|skip/.test(name))).toEqual([
+        "djl_request_approval",
+      ]);
+
+      const requested = await call(bot, {
+        kind: "email",
+        title: "Reply to Dana",
+        body: "Hi Dana",
+        recipient: "dana@example.com",
+      });
+      expect(requested.result.isError).toBe(false);
+      expect(requested.result.content[0]?.text).toMatch(/Waiting for your owner's yes/);
+      expect(asked).toEqual([{ threadId: "thread-bot", title: "Reply to Dana", kind: "email" }]);
+
+      const elsewhere = await call(other, { title: "x", body: "y" });
+      expect(elsewhere.result.isError).toBe(true);
+      expect(elsewhere.result.content[0]?.text).toMatch(/only for a bot's chat/);
+
+      const badInput = await call(bot, { title: "No body" });
+      expect(badInput.result.isError).toBe(true);
+      expect(asked).toHaveLength(1);
+    } finally {
+      unregister();
+      await runtime.dispose();
+    }
+  });
+
+  it("hands a task to another bot from the calling chat, with plain errors", async () => {
+    const runtime = ManagedRuntime.make(WorkMcpServerLive);
+    const handed: Array<{ threadId: string; bot: string; task: string }> = [];
+    const unregister = registerBotHandoff(async (threadId, request) => {
+      if (threadId !== "thread-bot") throw new Error("Handing off is only for a bot's chat.");
+      handed.push({ threadId, ...request });
+      return { botId: "bot-2", botName: "Writer", threadId: "thread-writer" };
+    });
+    try {
+      const server = await runtime.runPromise(Effect.service(WorkMcpServer));
+      const register = (threadId: string) =>
+        runtime.runPromise(
+          server.registerSession({
+            threadId: ThreadId.makeUnsafe(threadId),
+            projectId: ProjectId.makeUnsafe("project-1"),
+            authorizedRoot: makeRoot(),
+          }),
+        );
+      const bot = await register("thread-bot");
+      const other = await register("thread-other");
+      const call = async (
+        registration: { url: string; bearerToken: string },
+        args: Record<string, unknown>,
+      ) =>
+        (await (
+          await rpc(registration, {
+            jsonrpc: "2.0",
+            id: 1,
+            method: "tools/call",
+            params: { name: "djl_hand_off", arguments: args },
+          })
+        ).json()) as { result: { isError?: boolean; content: Array<{ text: string }> } };
+
+      const listed = (await (
+        await rpc(bot, { jsonrpc: "2.0", id: 1, method: "tools/list" })
+      ).json()) as { result: { tools: Array<{ name: string }> } };
+      expect(listed.result.tools.map((tool) => tool.name)).toContain("djl_hand_off");
+
+      const done = await call(bot, { bot: "Writer", task: "Write a post." });
+      expect(done.result.isError).toBe(false);
+      expect(done.result.content[0]?.text).toContain('"threadId": "thread-writer"');
+      expect(handed).toEqual([{ threadId: "thread-bot", bot: "Writer", task: "Write a post." }]);
+
+      const elsewhere = await call(other, { bot: "Writer", task: "Write a post." });
+      expect(elsewhere.result.isError).toBe(true);
+      expect(elsewhere.result.content[0]?.text).toMatch(/only for a bot's chat/);
+
+      const noTask = await call(bot, { bot: "Writer" });
+      expect(noTask.result.isError).toBe(true);
+      expect(handed).toHaveLength(1);
+    } finally {
+      unregister();
+      await runtime.dispose();
+    }
+  });
+
+  it("records a routine result for the calling chat only, with plain errors", async () => {
+    const runtime = ManagedRuntime.make(WorkMcpServerLive);
+    const reports: Array<{ threadId: string; headline: string; severity: string }> = [];
+    const unregister = registerAutomationRunReporter(async (threadId, report) => {
+      if (threadId !== "thread-routine") throw new Error("No routine is running in this chat.");
+      reports.push({ threadId, headline: report.headline, severity: report.severity });
+    });
+    try {
+      const server = await runtime.runPromise(Effect.service(WorkMcpServer));
+      const register = (threadId: string) =>
+        runtime.runPromise(
+          server.registerSession({
+            threadId: ThreadId.makeUnsafe(threadId),
+            projectId: ProjectId.makeUnsafe("project-1"),
+            authorizedRoot: makeRoot(),
+          }),
+        );
+      const routine = await register("thread-routine");
+      const other = await register("thread-other");
+      const call = async (
+        registration: { url: string; bearerToken: string },
+        args: Record<string, unknown>,
+      ) =>
+        (await (
+          await rpc(registration, {
+            jsonrpc: "2.0",
+            id: 1,
+            method: "tools/call",
+            params: { name: "djl_report_result", arguments: args },
+          })
+        ).json()) as { result: { isError?: boolean; content: Array<{ text: string }> } };
+
+      const listed = (await (
+        await rpc(routine, { jsonrpc: "2.0", id: 1, method: "tools/list" })
+      ).json()) as { result: { tools: Array<{ name: string }> } };
+      expect(listed.result.tools.map((tool) => tool.name)).toContain("djl_report_result");
+
+      const recorded = await call(routine, {
+        headline: "3 new leads",
+        summary: "Three leads came in.",
+        metrics: [{ label: "New leads", value: 3 }],
+        severity: "alert",
+      });
+      expect(recorded.result.isError).toBe(false);
+      expect(reports).toEqual([
+        { threadId: "thread-routine", headline: "3 new leads", severity: "error" },
+      ]);
+
+      const noRun = await call(other, { headline: "x", summary: "y" });
+      expect(noRun.result.isError).toBe(true);
+      expect(noRun.result.content[0]?.text).toMatch(/No routine is running/);
+
+      const badInput = await call(routine, { summary: "no headline" });
+      expect(badInput.result.isError).toBe(true);
+      expect(badInput.result.content[0]?.text).toMatch(/headline/);
+      expect(reports).toHaveLength(1);
+    } finally {
+      unregister();
+      await runtime.dispose();
+    }
+  });
+
   it("authenticates sessions and exposes scoped Office tools over Streamable HTTP", async () => {
     const runtime = ManagedRuntime.make(WorkMcpServerLive);
     const scope = await Effect.runPromise(Scope.make("sequential"));

@@ -1,6 +1,8 @@
 import 'package:djl_mobile/core/presentation/djl_glass_menu.dart';
 import 'package:djl_mobile/features/desktop/presentation/desktop_controller.dart';
 import 'package:djl_mobile/features/desktop/presentation/desktop_chat_page.dart';
+import 'package:djl_mobile/features/desktop/presentation/desktop_draft_toolbar.dart';
+import 'package:djl_mobile/features/desktop/presentation/desktop_thread_menu.dart';
 import 'package:djl_mobile/features/git/presentation/git_page.dart';
 import 'package:djl_mobile/features/pairing/data/pairing_repository.dart';
 import 'package:flutter/material.dart';
@@ -11,6 +13,64 @@ import 'git_branch_picker_widget_test.dart'
 import 'desktop_conversation_fidelity_test.dart' show showConversation;
 import 'desktop_new_chat_draft_test.dart'
     show DraftTransport, draftDesktop, finishDraft;
+
+/// Opens Git from the chat's ⋯ menu (it has no header button of its own).
+Future<void> openGitFromMenu(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('Thread actions'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byType(DesktopGitMenuLabel));
+  await tester.pumpAndSettle();
+}
+
+/// What the ⋯ menu's Git item says about the repository, and whether it can
+/// be chosen; null when the menu has no Git item. Leaves the menu closed.
+Future<({String status, bool enabled})?> gitMenuItem(
+  WidgetTester tester,
+) async {
+  await tester.tap(find.byTooltip('Thread actions'));
+  await tester.pumpAndSettle();
+  final label = find.byType(DesktopGitMenuLabel);
+  ({String status, bool enabled})? item;
+  if (label.evaluate().isNotEmpty) {
+    final texts = tester
+        .widgetList<Text>(
+          find.descendant(of: label, matching: find.byType(Text)),
+        )
+        .map((text) => text.data)
+        .toList();
+    final row = tester.widget<Semantics>(
+      find
+          .ancestor(
+            of: label,
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is Semantics && widget.properties.button == true,
+            ),
+          )
+          .first,
+    );
+    item = (status: texts.last ?? '', enabled: row.properties.enabled ?? false);
+  }
+  await tester.binding.handlePopRoute();
+  await tester.pumpAndSettle();
+  return item;
+}
+
+/// The draft's Git action as it is now, to call later (a stale callback).
+VoidCallback capturedDraftGit(WidgetTester tester) {
+  final actions = find.byType(DesktopDraftActions);
+  final open = tester.widget<DesktopDraftActions>(actions).onGit!;
+  final anchor = tester.element(actions);
+  return () => open(anchor);
+}
+
+/// A saved chat's ⋯ menu Git action as it is now, to call later.
+VoidCallback capturedSavedGit(WidgetTester tester) {
+  final select = tester
+      .widget<DesktopThreadMenu>(find.byType(DesktopThreadMenu))
+      .onSelected;
+  return () => select('git');
+}
 
 class DraftGitTransport extends DraftTransport {
   DraftGitTransport(super.pairings);
@@ -69,14 +129,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        final oldGit = tester
-            .widget<IconButton>(
-              find.byWidgetPredicate(
-                (widget) =>
-                    widget is IconButton && widget.tooltip == 'Git actions',
-              ),
-            )
-            .onPressed!;
+        final oldGit = capturedDraftGit(tester);
         if (menuOpened) {
           await tester.tap(find.byTooltip('Thread actions'));
           await tester.pumpAndSettle();
@@ -117,14 +170,9 @@ void main() {
       if (gate == 'busy') desktop.busy = true;
       await showConversation(tester, desktop, draft: draft);
       if (gate == 'rootless') {
-        expect(find.byTooltip('Git actions'), findsNothing);
+        expect(find.byType(DesktopGitMenuLabel), findsNothing);
       } else {
-        final git = tester.widget<IconButton>(
-          find.byWidgetPredicate(
-            (w) => w is IconButton && w.tooltip == 'Git actions',
-          ),
-        );
-        expect(git.onPressed, isNull);
+        // Git lives in the ⋯ menu, which cannot open while Git cannot.
         final actions = tester.widget<DjlGlassMenuButton<String>>(
           find.byWidgetPredicate(
             (w) =>
@@ -147,13 +195,7 @@ void main() {
     final desktop = await draftDesktop(remote);
     final draft = desktop.beginNewChatDraft(cwd: '/repo/Chosen folder')!;
     await showConversation(tester, desktop, draft: draft);
-    final openGit = tester
-        .widget<IconButton>(
-          find.byWidgetPredicate(
-            (w) => w is IconButton && w.tooltip == 'Git actions',
-          ),
-        )
-        .onPressed!;
+    final openGit = capturedDraftGit(tester);
     final replacement = desktop.beginNewChatDraft(cwd: '/repo/New owner')!;
     await tester.pumpAndSettle();
     openGit();
@@ -173,13 +215,7 @@ void main() {
       final desktop = await draftDesktop(remote);
       final draft = desktop.beginNewChatDraft(cwd: '/repo/Chosen folder')!;
       await showConversation(tester, desktop, draft: draft);
-      final openGit = tester
-          .widget<IconButton>(
-            find.byWidgetPredicate(
-              (w) => w is IconButton && w.tooltip == 'Git actions',
-            ),
-          )
-          .onPressed!;
+      final openGit = capturedDraftGit(tester);
       await tester.enterText(
         find.byKey(const Key('desktop_composer')),
         'Create the real chat',
@@ -245,7 +281,7 @@ void main() {
       {'id': 'vendor-chat', 'model': 'vendor-chat', 'djlProvider': 'vendor'},
     ];
     await showConversation(tester, desktop);
-    await tester.tap(find.byTooltip('Git actions'));
+    await openGitFromMenu(tester);
     await tester.pumpAndSettle();
     final page = tester.widget<GitPage>(find.byType(GitPage));
     expect(page.writerModels, ['gpt-5.4-mini']);
@@ -352,7 +388,7 @@ void main() {
         find.byKey(const Key('desktop_composer')),
         'Unsent Git review',
       );
-      await tester.tap(find.byTooltip('Git actions'));
+      await openGitFromMenu(tester);
       await tester.pumpAndSettle();
       expect(find.byType(GitPage), findsOneWidget);
       expect(remote.calls.map((call) => call['method']), [

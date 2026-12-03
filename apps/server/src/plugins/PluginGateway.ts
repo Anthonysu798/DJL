@@ -89,7 +89,8 @@ export class PluginGateway {
   readonly #onOAuthCallback:
     | ((params: URLSearchParams) => Promise<OAuthCallbackResult>)
     | undefined;
-  readonly #sessions = new Set<string>();
+  /** Live tokens, each with the plugin ids it may reach; null reaches every plugin. */
+  readonly #sessions = new Map<string, ReadonlySet<string> | null>();
   #server: http.Server | null = null;
   #origin: Promise<string> | null = null;
 
@@ -106,13 +107,20 @@ export class PluginGateway {
     return `${await this.#listen()}/oauth/callback`;
   }
 
-  /** Returns nothing to register when no plugin app is usable, so no port is opened for it. */
-  async registerSession(): Promise<PluginGatewaySession | undefined> {
-    const apps = await this.#resolveApps();
+  /**
+   * Returns nothing to register when no plugin app is usable, so no port is opened for it.
+   * `allowed` limits the token to those plugin ids (a bot's apps); null or absent allows all.
+   */
+  async registerSession(
+    allowed?: ReadonlyArray<string> | null,
+  ): Promise<PluginGatewaySession | undefined> {
+    const scope = allowed == null ? null : new Set(allowed);
+    const apps = (await this.#resolveApps()).filter((app) => !scope || scope.has(app.pluginId));
+    // An empty scope gets no token at all, so nothing can be reached with it.
     if (apps.length === 0) return undefined;
     const origin = await this.#listen();
     const bearerToken = randomBytes(32).toString("base64url");
-    this.#sessions.add(tokenKey(bearerToken));
+    this.#sessions.set(tokenKey(bearerToken), scope);
     return {
       bearerToken,
       servers: apps.map((app) => ({
@@ -192,14 +200,19 @@ export class PluginGateway {
     }
     const authorization = request.headers.authorization;
     const token = authorization?.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
-    if (!token || !this.#sessions.has(tokenKey(token))) {
+    const scope = token ? this.#sessions.get(tokenKey(token)) : undefined;
+    if (scope === undefined) {
       reply(response, 401, "Unauthorized");
       return;
     }
     const match = /^\/mcp\/([^/?]+)$/.exec(request.url ?? "");
     // Looked up per request: a plugin that was disabled or disconnected stops answering at once.
+    // An app outside the token's scope answers exactly like one that does not exist.
     const app = match
-      ? (await this.#resolveApps()).find((item) => item.key === decodeURIComponent(match[1]!))
+      ? (await this.#resolveApps()).find(
+          (item) =>
+            item.key === decodeURIComponent(match[1]!) && (!scope || scope.has(item.pluginId)),
+        )
       : undefined;
     if (!app) {
       reply(response, 404, "This plugin is not available. Check it in Plugins.");

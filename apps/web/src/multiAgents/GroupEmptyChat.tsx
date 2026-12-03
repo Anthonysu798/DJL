@@ -45,6 +45,7 @@ export function GroupEmptyChat(props: { group: Group; onPick: (text: string) => 
           <GroupAgentAvatar
             key={member.id}
             provider={member.provider}
+            botId={member.botId}
             className="size-9 rounded-[10px] ring-[3px] ring-background [&_svg]:size-[18px]"
           />
         ))}

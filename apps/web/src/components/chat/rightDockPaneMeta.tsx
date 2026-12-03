@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 
 import type { LucideIcon } from "~/lib/icons";
 import {
+  BotIcon,
   DiffIcon,
   FileIcon,
   FoldersIcon,
@@ -37,6 +38,7 @@ export const RIGHT_DOCK_PANE_META: Record<RightDockPaneKind, RightDockPaneMeta> 
   terminal: { labelKey: "panels.names.terminal", Icon: TerminalIcon },
   sidechat: { labelKey: "panels.names.side", Icon: MessageCircleIcon },
   git: { labelKey: "panels.names.git", Icon: GitCommitIcon },
+  bot: { labelKey: "panels.names.bot", Icon: BotIcon },
 };
 
 // Neutral fallback for any pane kind we no longer recognize (e.g. stale
@@ -57,9 +59,10 @@ export function getRightDockPaneMeta(kind: RightDockPaneKind): RightDockPaneMeta
 // source of truth, so they stay in sync as kinds are added or removed. The
 // "file" kind is intentionally excluded: single-file preview tabs are opened by
 // clicking a file reference in chat, while the add menu offers the richer
-// "explorer" pane (file tree + search + viewer) in its place.
+// "explorer" pane (file tree + search + viewer) in its place. The "bot" kind opens
+// from a bot chat's header, since it only means something in a bot's chats.
 export const RIGHT_DOCK_ADD_MENU_KINDS: readonly RightDockPaneKind[] = RIGHT_DOCK_PANE_KINDS.filter(
-  (kind) => kind !== "file",
+  (kind) => kind !== "file" && kind !== "bot",
 );
 
 // Resolves a tab label, preferring caller-provided per-pane overrides (e.g. the

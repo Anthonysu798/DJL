@@ -148,6 +148,9 @@ describe("remoteOpenScreenMenuAction", () => {
         threadId: "t-1",
       }),
     ).toBe("remote-open-screen:screen=multipostAccounts&threadId=t-1");
+    expect(
+      remoteOpenScreenMenuAction({ type: "open-screen", screen: "plugin", pluginId: "semrush" }),
+    ).toBe("remote-open-screen:screen=plugin&pluginId=semrush");
   });
 
   it("rejects anything else", () => {
@@ -157,6 +160,8 @@ describe("remoteOpenScreenMenuAction", () => {
       { type: "open-screen", screen: "aiAccountSignIn", provider: "x".repeat(81) },
       { type: "open-screen", screen: "aiAccountSignIn", provider: "a b" },
       { type: "open-screen", screen: "multipostAccounts" },
+      { type: "open-screen", screen: "plugin" },
+      { type: "open-screen", screen: "plugin", pluginId: "../settings" },
       null,
     ])
       expect(remoteOpenScreenMenuAction(message)).toBeNull();

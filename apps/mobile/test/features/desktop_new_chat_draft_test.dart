@@ -12,7 +12,6 @@ import 'package:djl_mobile/features/pairing/presentation/pairing_page.dart';
 import 'desktop_composer_picker_test.dart' show PendingImagePicker;
 import 'package:djl_mobile/features/desktop/presentation/desktop_chat_page.dart';
 import 'package:djl_mobile/features/desktop/presentation/desktop_controller.dart';
-import 'package:djl_mobile/features/desktop/domain/desktop_overview.dart';
 import 'package:djl_mobile/features/pairing/data/pairing_repository.dart';
 import 'package:djl_mobile/features/settings/presentation/app_lock_controller.dart';
 import 'settings/app_lock_controller_test.dart' show FakeOwnerAuth;
@@ -21,7 +20,6 @@ import 'cloud_deep_links_test.dart' show client;
 import 'desktop_composer_widget_test.dart'
     show DelayedComposerCreationTransport;
 import 'desktop_recovery_test.dart' show RecoveryMemoryStore;
-import 'desktop_overview_test.dart' show chooseOverviewScope;
 import 'desktop_root_routing_test.dart' show savedPair;
 
 const projectPath = '/Users/mac/Projects/Exact opaque folder';
@@ -153,20 +151,31 @@ Future<void> enterDraft(
   await tester.pumpWidget(MaterialApp(home: PairingPage(controller: desktop)));
   await tester.pumpAndSettle();
   acknowledgeOverviewSetup(desktop.transport as DraftTransport);
-  if (project) await chooseOverviewScope(tester, 'Projects');
-  final folder = desktopConversationPathLabel(projectPath);
-  final entry = project
-      ? find.byTooltip('New chat in $folder')
-      : find.bySemanticsLabel('New chat');
+  // Ask DJL starts in Code: the latest project folder, when there is one.
+  final entry = find.bySemanticsLabel('New chat');
   await tester.ensureVisible(entry);
   await tester.tap(entry);
   await tester.pumpAndSettle();
   if (project) {
-    await tester.tap(find.bySemanticsLabel('New thread, $folder'));
+    // The folder is then picked through the explicit folder browser.
+    await tester.tap(find.byTooltip('Select folder'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Browse local folders…'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Use'));
     await tester.pumpAndSettle();
   }
+}
+
+/// Taps a chat in the ☰ drawer's list, where the home's chats live; the
+/// caller pumps the chat page in.
+Future<void> tapDrawerChat(WidgetTester tester, String id) async {
+  await tester.tap(find.byTooltip('Open navigation'));
+  await tester.pumpAndSettle();
+  final row = find.byKey(ValueKey('navigation.thread.$id'));
+  await tester.ensureVisible(row);
+  await tester.pumpAndSettle();
+  await tester.tap(row);
 }
 
 void main() {
@@ -255,9 +264,10 @@ void main() {
       ]);
       final owner = desktop.newChatDraft!;
       expect(owner.cwd, projectPath);
-      expect(owner.source, DesktopDraftSource.folderChat);
+      expect(owner.source, DesktopDraftSource.generalChat);
       expect(find.text(projectPath), findsNothing);
-      expect(find.text('Exact opaque folder'), findsOneWidget);
+      // The folder name shows under the title and on the folder menu.
+      expect(find.text('Exact opaque folder'), findsNWidgets(2));
       await tester.enterText(
         find.byKey(const Key('desktop_composer')),
         'project text',

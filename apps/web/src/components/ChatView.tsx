@@ -275,6 +275,7 @@ import {
   type PendingUserInputDraftAnswer,
 } from "../pendingUserInput";
 import { selectRightDockState, useRightDockStore } from "../rightDockStore";
+import { resolveActivePane } from "../rightDockStore.logic";
 import { useStore } from "../store";
 import { useNativeSessionPrewarm } from "../hooks/useNativeSessionPrewarm";
 import { RenameThreadDialog } from "./RenameThreadDialog";
@@ -436,7 +437,11 @@ import {
   deriveLatestContextWindowSnapshot,
   derivePendingContextWindowSnapshot,
 } from "../lib/contextWindow";
-import { formatVoiceRecordingDuration, useVoiceRecorder } from "../lib/voiceRecorder";
+import {
+  formatVoiceRecordingDuration,
+  type VoiceRecordingPayload,
+  useVoiceRecorder,
+} from "../lib/voiceRecorder";
 import {
   composerFooterPlanForTier,
   resolveNextComposerFooterTier,
@@ -453,6 +458,15 @@ import {
 import { ComposerPromptEditor, type ComposerPromptEditorHandle } from "./ComposerPromptEditor";
 import { PullRequestThreadDialog } from "./PullRequestThreadDialog";
 import { ChatHeader } from "./chat/ChatHeader";
+import { BotCallOverlay } from "./bots/BotCallOverlay";
+import { ChatEmptyStateHero } from "./chat/ChatEmptyStateHero";
+import { useBotForProject } from "~/lib/botsReactQuery";
+import { useOpenBotChat } from "~/hooks/useOpenBotChat";
+import { isBotCallSendAllowed } from "~/bots/botCall";
+import { isBotCallAvailable, useBotCallStore } from "~/bots/botCallStore";
+import { openBotDetails, toggleBotDetails } from "~/bots/botDetailsStore";
+import { useBotAutoRead } from "~/bots/useBotAutoRead";
+import { useBotPresence } from "~/bots/useBotPresence";
 import { dispatchThreadNotes } from "~/pinnedMessages";
 import {
   mergeProjectInstructionsIntoThreadNotes,
@@ -611,6 +625,7 @@ import {
 import {
   buildModelSelection,
   buildNextProviderOptions,
+  formatProviderModelOptionName,
   mergeDynamicModelOptions,
   type ProviderModelOption,
 } from "../providerModelOptions";
@@ -1160,7 +1175,6 @@ export default function ChatView({
   const setStoreThreadError = useStore((store) => store.setError);
   const setStoreThreadWorkspace = useStore((store) => store.setThreadWorkspace);
   const { settings, updateSettings } = useAppSettings();
-  const computerChatControl = useComputerChatControl(threadId, settings.computerControlEnabled);
   const computerEngineAvailable = window.desktopBridge?.computer?.engine !== "legacy";
   const assistantDeliveryMode = resolveAssistantDeliveryMode(settings);
   const desktopTopBarTrafficLightGutterClassName = useDesktopTopBarTrafficLightGutterClassName();
@@ -1868,6 +1882,39 @@ export default function ChatView({
   const activeProjectId = activeThread?.projectId ?? draftThread?.projectId ?? null;
   const activeProject = useStore(
     useMemo(() => createProjectSelector(activeProjectId), [activeProjectId]),
+  );
+  // A DJL Bot's chat: its project is the bot's hidden "bot" container.
+  const activeBot = useBotForProject(activeProject?.kind === "bot" ? activeProject.id : null);
+  const isBotContainer = activeBot !== null;
+  const activeBotPresence = useBotPresence(activeBot);
+  const canOpenBotDetails = surfaceMode === "single";
+  // A voice call is open on this chat (only the single surface shows one).
+  const botCallOpen =
+    useBotCallStore((store) => store.openThreadId === threadId) &&
+    activeBot !== null &&
+    canOpenBotDetails;
+  const botCallTurn = useMemo(
+    () => ({
+      latestTurn: activeLatestTurn,
+      settled: latestTurnSettled,
+      messages: activeThread?.messages ?? EMPTY_MESSAGES,
+    }),
+    [activeLatestTurn, latestTurnSettled, activeThread?.messages],
+  );
+  // Auto-read a bot's new final answers; any chat stops its reading when it closes. A call
+  // speaks the answers itself, so auto-read stays quiet during one.
+  useBotAutoRead({
+    threadId,
+    voice: botCallOpen ? null : (activeBot?.voice ?? null),
+    ...botCallTurn,
+  });
+  const botDetailsOpen = useRightDockStore(
+    (store) => resolveActivePane(selectRightDockState(threadId)(store))?.kind === "bot",
+  );
+  const openBotChat = useOpenBotChat();
+  const computerChatControl = useComputerChatControl(
+    threadId,
+    activeBot ? activeBot.computerUse : settings.computerControlEnabled,
   );
   const automationProjects = useStore((state) => state.projects);
   const automationThreads = useStore((state) => state.threads);
@@ -4355,7 +4402,8 @@ export default function ChatView({
     isCenteredEmptyLanding &&
     Boolean(homeDir) &&
     (isContainerLandingProject || isLocalDraftThread) &&
-    !isZeroConfigHomeLanding;
+    !isZeroConfigHomeLanding &&
+    !isBotContainer;
   homeSkillsForSendRef.current = showHomeStarter ? homeSkills : [];
   useEffect(() => {
     // Leaving the start screen (sent, or opened another chat) drops the topic's skills.
@@ -9574,6 +9622,67 @@ export default function ChatView({
       onSubmitPlanFollowUpRef.current({ text, interactionMode: "default", dispatchMode: "queue" }),
     [],
   );
+  // A bot call sends what it heard as a captured turn: the composer's send path, without
+  // touching whatever draft is in the composer.
+  const sendBotCallText = useCallback(
+    (text: string) =>
+      // With a pending approval or question, onSend would answer it with the composer's draft.
+      !isBotCallSendAllowed({
+        pendingApprovals: pendingApprovals.length,
+        pendingUserInputs: pendingUserInputs.length,
+      })
+        ? Promise.resolve(false)
+        : onSendRef.current(undefined, "queue", {
+            id: randomUUID(),
+            kind: "chat",
+            createdAt: new Date().toISOString(),
+            previewText: text,
+            prompt: text,
+            images: [],
+            files: [],
+            assistantSelections: [],
+            terminalContexts: [],
+            fileComments: [],
+            pastedTexts: [],
+            skills: [],
+            mentions: [],
+            selectedProvider,
+            selectedModel,
+            selectedPromptEffort,
+            modelSelection: selectedModelSelection,
+            ...(providerOptionsForDispatch ? { providerOptionsForDispatch } : {}),
+            runtimeMode,
+            interactionMode,
+            envMode,
+          }),
+    [
+      envMode,
+      interactionMode,
+      pendingApprovals.length,
+      pendingUserInputs.length,
+      providerOptionsForDispatch,
+      runtimeMode,
+      selectedModel,
+      selectedModelSelection,
+      selectedPromptEffort,
+      selectedProvider,
+    ],
+  );
+  // The composer's transcription (Codex), for a bot call.
+  const transcribeBotCallVoice = useCallback(
+    async (payload: VoiceRecordingPayload) => {
+      const api = readNativeApi();
+      if (!api || !activeProject) throw new Error("Voice transcription is unavailable.");
+      const result = await api.server.transcribeVoice({
+        provider: "codex",
+        cwd: activeProject.cwd,
+        ...(activeThread ? { threadId: activeThread.id } : {}),
+        ...payload,
+      });
+      return result.text;
+    },
+    [activeProject, activeThread],
+  );
   useStartupDraftBridge({
     threadId,
     surface: isStudioContainer ? "work" : "home",
@@ -12236,6 +12345,35 @@ export default function ChatView({
             activeProvider={activeThread.session?.provider ?? activeThread.modelSelection.provider}
             activeProjectName={isEditorRail ? undefined : activeProjectDisplayName}
             threadBreadcrumbs={threadBreadcrumbs}
+            botPersona={
+              activeBot && !isEditorRail
+                ? {
+                    name: activeBot.name,
+                    avatar: activeBot.avatar,
+                    description: activeBot.description,
+                    presence: activeBotPresence,
+                    modelLabel: formatProviderModelOptionName({
+                      provider: activeBot.modelSelection.provider,
+                      slug: activeBot.modelSelection.model,
+                    }),
+                    canCall: canOpenBotDetails && isBotCallAvailable(providerStatuses),
+                    detailsOpen: botDetailsOpen,
+                    // Only the single chat surface shows a right dock; elsewhere the bot's
+                    // settings page holds the same controls.
+                    canOpenDetails: canOpenBotDetails,
+                    onOpenDetails: () =>
+                      canOpenBotDetails
+                        ? openBotDetails(threadId)
+                        : void navigate({ to: "/bots/$botId", params: { botId: activeBot.id } }),
+                    onToggleDetails: () => toggleBotDetails(threadId),
+                    onNewChat: () => void openBotChat(activeBot, { fresh: true }),
+                    onOpenAi: () =>
+                      canOpenBotDetails
+                        ? openBotDetails(threadId, "ai")
+                        : void navigate({ to: "/bots/$botId", params: { botId: activeBot.id } }),
+                  }
+                : null
+            }
             {...(isEditorRail
               ? { className: cn(CHAT_SURFACE_HEADER_PADDING_X_CLASS, "h-full") }
               : {})}
@@ -12371,6 +12509,23 @@ export default function ChatView({
       <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
         {/* Chat column */}
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+          {botCallOpen && activeBot && isBotCallAvailable(providerStatuses) ? (
+            <BotCallOverlay
+              threadId={threadId}
+              name={activeBot.name}
+              avatar={activeBot.avatar}
+              voice={activeBot.voice}
+              paused={pendingApprovals.length > 0 || pendingUserInputs.length > 0}
+              turn={botCallTurn}
+              transcribe={transcribeBotCallVoice}
+              send={sendBotCallText}
+              onClose={() => {
+                // Only this chat's call: another chat may have opened one since.
+                const call = useBotCallStore.getState();
+                if (call.openThreadId === threadId) call.close();
+              }}
+            />
+          ) : null}
           <div
             aria-hidden={terminalWorkspaceTerminalTabActive}
             className={cn(
@@ -12391,7 +12546,24 @@ export default function ChatView({
                     view instead of the composer being centered with the list hanging
                     below it. */}
                 <div className="flex w-full flex-col justify-center">
-                  {isZeroConfigHomeLanding ? null : (
+                  {isZeroConfigHomeLanding ? null : activeBot ? (
+                    // A bot's empty chat greets as the bot, with its "Try asking" questions.
+                    <div
+                      className={cn("flex justify-center px-6 pb-5", CHAT_COLUMN_FRAME_CLASS_NAME)}
+                    >
+                      <ChatEmptyStateHero
+                        projectName={undefined}
+                        persona={{
+                          name: activeBot.name,
+                          description: activeBot.description,
+                          avatar: activeBot.avatar,
+                          presence: activeBotPresence,
+                          starters: activeBot.starters,
+                          onStarter: (starter) => setComposerPromptValue(starter),
+                        }}
+                      />
+                    </div>
+                  ) : (
                     <div
                       className={cn(
                         "flex flex-col items-center gap-4 px-6 pb-5 text-center select-none",
@@ -12527,6 +12699,7 @@ export default function ChatView({
                       pinnedMessageIds={pinnedMessageIds}
                       canPinMessage={(messageId) => !isPendingSetupBubbleId(messageId)}
                       onTogglePinMessage={handleTogglePinMessageGuarded}
+                      readAloudVoice={activeBot?.voice ?? null}
                       threadMarkers={threadMarkers}
                       enteringUserMessageIds={enteringUserMessageIds}
                       timelineEntries={timelineEntries}
@@ -12535,7 +12708,7 @@ export default function ChatView({
                           ? NO_TURN_DIFF_SUMMARIES
                           : turnDiffSummaryByAssistantMessageId
                       }
-                      simpleView={isStudioContainer}
+                      simpleView={isStudioContainer || isBotContainer}
                       {...(workFilesByAssistantMessageId ? { workFilesByAssistantMessageId } : {})}
                       onOpenTurnDiff={onOpenTurnDiff}
                       onOpenThread={onNavigateToThread}
@@ -12553,7 +12726,23 @@ export default function ChatView({
                       chatFontSizePx={settings.chatFontSizePx}
                       timestampFormat={timestampFormat}
                       workspaceRoot={activeProject?.cwd ?? undefined}
-                      emptyStateContent={isEditorRail ? <span aria-hidden="true" /> : undefined}
+                      emptyStateContent={
+                        isEditorRail ? (
+                          <span aria-hidden="true" />
+                        ) : activeBot ? (
+                          <ChatEmptyStateHero
+                            projectName={undefined}
+                            persona={{
+                              name: activeBot.name,
+                              description: activeBot.description,
+                              avatar: activeBot.avatar,
+                              presence: activeBotPresence,
+                              starters: activeBot.starters,
+                              onStarter: (starter) => setComposerPromptValue(starter),
+                            }}
+                          />
+                        ) : undefined
+                      }
                       emptyStateProjectName={activeProjectDisplayName}
                       terminalWorkspaceTerminalTabActive={terminalWorkspaceTerminalTabActive}
                       onMessagesScroll={onMessagesScroll}

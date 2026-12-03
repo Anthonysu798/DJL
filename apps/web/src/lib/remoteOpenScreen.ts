@@ -9,7 +9,9 @@ export const REMOTE_OPEN_SCREEN_PREFIX = "remote-open-screen:";
 
 export type RemoteOpenScreenRequest =
   | { screen: "aiAccountSignIn"; provider: string; accountId: string | null }
-  | { screen: "multipostAccounts"; threadId: string };
+  | { screen: "multipostAccounts"; threadId: string }
+  // A bot template's plugin, to add and sign in to here.
+  | { screen: "plugin"; pluginId: string };
 
 export function parseRemoteOpenScreenAction(action: string): RemoteOpenScreenRequest | null {
   if (!action.startsWith(REMOTE_OPEN_SCREEN_PREFIX)) return null;
@@ -24,6 +26,10 @@ export function parseRemoteOpenScreenAction(action: string): RemoteOpenScreenReq
     const threadId = params.get("threadId");
     return threadId ? { screen, threadId } : null;
   }
+  if (screen === "plugin") {
+    const pluginId = params.get("pluginId");
+    return pluginId ? { screen, pluginId } : null;
+  }
   return null;
 }
 
@@ -34,6 +40,8 @@ export function remoteOpenScreenNavigation(request: RemoteOpenScreenRequest, non
       params: { socialThreadId: request.threadId },
       search: { multipostView: "accounts" as const },
     };
+  if (request.screen === "plugin")
+    return { to: "/plugins/$pluginId" as const, params: { pluginId: request.pluginId } };
   const { provider, accountId } = request;
   // Coding plans take an API key typed on this computer; show where to enter it.
   if (provider.startsWith("codingPlan:"))

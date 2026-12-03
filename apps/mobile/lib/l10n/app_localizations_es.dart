@@ -2372,6 +2372,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsHaptics => 'Respuesta háptica';
 
   @override
+  String get settingsNewChats => 'Chats nuevos';
+
+  @override
+  String get settingsNewChatMode => 'Empezar en';
+
+  @override
   String get settingsHapticsDetail =>
       'Vibraciones suaves al pulsar, elegir y enviar.';
 
@@ -5925,4 +5931,926 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get multipostAutopilotTurnOn => 'Activar piloto automático';
+
+  @override
+  String get botsTab => 'Bots';
+
+  @override
+  String get botsPinned => 'Fijados';
+
+  @override
+  String get botsYourTeam => 'Tu equipo';
+
+  @override
+  String get botsHidden => 'Bots ocultos';
+
+  @override
+  String get botsWorking => 'Trabajando…';
+
+  @override
+  String get botsNeedsAnswer => 'Necesita tu respuesta';
+
+  @override
+  String get botsFailed => 'Algo salió mal';
+
+  @override
+  String get botsDone => 'Listo';
+
+  @override
+  String get botsEmptyTitle => 'Aún no tienes bots';
+
+  @override
+  String get botsEmptyBody => 'Crea bots en tu computadora.';
+
+  @override
+  String get botsConnectBody =>
+      'Tus bots viven en tu computadora. Aparecen aquí cuando está conectada.';
+
+  @override
+  String get botsLoadFailed => 'No se pudieron cargar tus bots';
+
+  @override
+  String get botsChat => 'Chatear';
+
+  @override
+  String botsHiddenCount(int count) {
+    return 'Bots ocultos · $count';
+  }
+
+  @override
+  String botsOpenSettings(String name) {
+    return 'Configuración de $name';
+  }
+
+  @override
+  String get botsPin => 'Fijar';
+
+  @override
+  String get botsUnpin => 'Dejar de fijar';
+
+  @override
+  String get botsHide => 'Ocultar';
+
+  @override
+  String get botsShow => 'Mostrar en la lista';
+
+  @override
+  String get botsProfile => 'Perfil';
+
+  @override
+  String get botsName => 'Nombre';
+
+  @override
+  String get botsNamePlaceholder => 'Ponle un nombre';
+
+  @override
+  String get botsWhatItDoes => 'Qué hace';
+
+  @override
+  String get botsWhatItDoesPlaceholder =>
+      'Una línea, como “Busca y verifica datos por ti”';
+
+  @override
+  String get botsLook => 'Aspecto';
+
+  @override
+  String get botsEmoji => 'Emoji';
+
+  @override
+  String get botsColor => 'Color';
+
+  @override
+  String botsMascot(String name) {
+    return 'Mascota $name';
+  }
+
+  @override
+  String get botsMascotFox => 'Zorro';
+
+  @override
+  String get botsMascotOwl => 'Búho';
+
+  @override
+  String get botsMascotPanda => 'Panda';
+
+  @override
+  String get botsMascotBunny => 'Conejito';
+
+  @override
+  String get botsMascotCat => 'Gato';
+
+  @override
+  String get botsMascotPenguin => 'Pingüino';
+
+  @override
+  String get botsMascotBear => 'Oso';
+
+  @override
+  String get botsMascotOctopus => 'Pulpo';
+
+  @override
+  String get botsMascotBee => 'Abeja';
+
+  @override
+  String get botsMascotFrog => 'Rana';
+
+  @override
+  String get botsMascotKoala => 'Koala';
+
+  @override
+  String get botsMascotDragon => 'Dragón';
+
+  @override
+  String get botsMascotRobot => 'Robot';
+
+  @override
+  String get botsMascotUnicorn => 'Unicornio';
+
+  @override
+  String get botsMascotHedgehog => 'Erizo';
+
+  @override
+  String get botsMascotOtter => 'Nutria';
+
+  @override
+  String get botsPersonality => 'Personalidad';
+
+  @override
+  String botsPersonalityHint(String name) {
+    return 'Quién es $name, cómo habla y qué no debe hacer nunca.';
+  }
+
+  @override
+  String get botsPersonalityEmpty =>
+      'Aún no tiene personalidad. Ábrela para escribirla.';
+
+  @override
+  String get botsMemory => 'Memoria';
+
+  @override
+  String botsMemoryHint(String name) {
+    return 'Lo que $name ha aprendido de ti. Lo amplía por su cuenta.';
+  }
+
+  @override
+  String get botsMemoryEmpty => 'Todavía no ha aprendido nada.';
+
+  @override
+  String get botsTidy => 'Ordenar la memoria cada noche';
+
+  @override
+  String botsTidyHint(String name) {
+    return 'A las 3:00, $name une duplicados y quita líneas obsoletas. Nunca agrega datos nuevos.';
+  }
+
+  @override
+  String get botsAi => 'IA';
+
+  @override
+  String get botsNoModel => 'Sin elegir';
+
+  @override
+  String get botsBehavior => 'Comportamiento';
+
+  @override
+  String get botsAskBeforeActing => 'Preguntar antes de actuar';
+
+  @override
+  String botsAskBeforeActingHint(String name) {
+    return '$name te pregunta antes de cambiar archivos o ejecutar comandos. Se aplica a los chats nuevos y a sus rutinas.';
+  }
+
+  @override
+  String get botsComputerUse => 'Uso de la computadora';
+
+  @override
+  String botsComputerUseHint(String name) {
+    return 'Permite que $name vea tu pantalla y use apps y sitios web en esta computadora.';
+  }
+
+  @override
+  String get botsVoice => 'Voz';
+
+  @override
+  String get botsReadAloud => 'Leer las respuestas en voz alta';
+
+  @override
+  String botsReadAloudHint(String name) {
+    return 'Tu computadora lee en voz alta las respuestas de $name.';
+  }
+
+  @override
+  String get botsSpeed => 'Velocidad';
+
+  @override
+  String get botsRoutines => 'Rutinas';
+
+  @override
+  String botsRoutinesEmpty(String name) {
+    return '$name aún no tiene rutinas. Agrega una para que trabaje según un horario.';
+  }
+
+  @override
+  String get botsRoutineNew => 'Nueva rutina';
+
+  @override
+  String get botsRoutineScheduled => 'Programada';
+
+  @override
+  String get botsRoutinePaused => 'En pausa';
+
+  @override
+  String get botsRoutineRunNow => 'Ejecutar ahora';
+
+  @override
+  String get botsRoutineStarted => 'Iniciada';
+
+  @override
+  String get botsRoutineDelete => 'Eliminar';
+
+  @override
+  String get botsRoutineDeleteTitle => '¿Eliminar esta rutina?';
+
+  @override
+  String botsRoutineDeleteBody(String name) {
+    return 'Dejará de ejecutarse. Lo que $name ya publicó se queda en su chat.';
+  }
+
+  @override
+  String botsRoutineToggle(String name) {
+    return '$name se ejecuta según el horario';
+  }
+
+  @override
+  String botsRoutineMore(String name) {
+    return 'Más para $name';
+  }
+
+  @override
+  String botsScheduleDaily(String time) {
+    return 'Todos los días a las $time';
+  }
+
+  @override
+  String botsScheduleWeekdays(String time) {
+    return 'Entre semana a las $time';
+  }
+
+  @override
+  String botsScheduleWeekly(String day, String time) {
+    return '$day a las $time';
+  }
+
+  @override
+  String botsScheduleEvery(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cada $count horas',
+      one: 'Cada hora',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String botsScheduleOnce(String date, String time) {
+    return '$date a las $time';
+  }
+
+  @override
+  String botsRoutineWhat(String name) {
+    return '¿Qué debe hacer $name?';
+  }
+
+  @override
+  String get botsRoutinePlaceholder =>
+      'Revisa las noticias de nuestros competidores y resume qué cambió';
+
+  @override
+  String botsRoutineHint(String name) {
+    return '$name lo hace por su cuenta, según el horario, y publica el resultado en su chat.';
+  }
+
+  @override
+  String get botsRoutineSchedule => 'Horario';
+
+  @override
+  String get botsRoutineFrequency => 'Frecuencia';
+
+  @override
+  String get botsRoutineOnce => 'Una vez';
+
+  @override
+  String get botsRoutineDaily => 'Diaria';
+
+  @override
+  String get botsRoutineWeekdays => 'Entre semana';
+
+  @override
+  String get botsRoutineWeekly => 'Semanal';
+
+  @override
+  String get botsRoutineEveryFew => 'Cada pocas horas';
+
+  @override
+  String get botsRoutineTime => 'Hora';
+
+  @override
+  String get botsRoutineDate => 'Fecha';
+
+  @override
+  String get botsRoutineDay => 'Día';
+
+  @override
+  String get botsRoutineHours => 'Horas entre ejecuciones';
+
+  @override
+  String get botsRoutineFewerHours => 'Menos horas';
+
+  @override
+  String get botsRoutineMoreHours => 'Más horas';
+
+  @override
+  String get botsRoutineClock => 'Las horas siguen el reloj de tu computadora.';
+
+  @override
+  String get botsRoutineCreate => 'Crear';
+
+  @override
+  String get botsRoutineCreateAnyway => 'Crear de todos modos';
+
+  @override
+  String get botsFullAccessTitle => 'Acceso completo';
+
+  @override
+  String botsFullAccessBody(String name) {
+    return '$name actúa sin preguntar, así que las ejecuciones programadas pueden hacer cambios sin aprobación en cada paso.';
+  }
+
+  @override
+  String get botsSaved => 'Guardado';
+
+  @override
+  String get botsSave => 'Guardar';
+
+  @override
+  String get botsMenuNewChatWith => 'Nuevo chat con…';
+
+  @override
+  String get botsMenuShowHidden => 'Mostrar bots ocultos';
+
+  @override
+  String get botsMenuHideHidden => 'Ocultar bots ocultos';
+
+  @override
+  String get botsPickTitle => 'Empezar un chat con';
+
+  @override
+  String get botsClose => 'Cerrar';
+
+  @override
+  String get botsTurnOn => 'Activar';
+
+  @override
+  String get botsMemoryChangedTitle =>
+      'La memoria cambió desde que la abriste.';
+
+  @override
+  String botsMemoryChangedBody(String name) {
+    return '$name escribió en su memoria mientras editabas. Si guardas la tuya, reemplazas lo que escribió.';
+  }
+
+  @override
+  String get botsMemoryOverwrite => 'Sobrescribir';
+
+  @override
+  String get botsMemoryKeepTheirs => 'Conservar la suya';
+
+  @override
+  String get botsMemorySaveFailed =>
+      'No se pudo guardar la memoria. Vuelve a intentarlo.';
+
+  @override
+  String get botsRoutineIdeas => 'Ideas';
+
+  @override
+  String get botsRoutineIdeaSeoCheck => 'Revisión SEO semanal';
+
+  @override
+  String get botsRoutineIdeaSeoCheckPrompt =>
+      'Revisa el SEO de mi sitio (la dirección está en tu memoria; si no está, pregúntamela una vez y recuérdala): títulos, descripciones, encabezados, enlaces rotos y páginas lentas. Termina con las tres correcciones que más ayudarán, en orden. Si Semrush está conectado, agrega en qué posición están mis palabras clave principales.';
+
+  @override
+  String get botsRoutineIdeaSalesDigest => 'Resumen diario de ventas';
+
+  @override
+  String get botsRoutineIdeaSalesDigestPrompt =>
+      'Resume las ventas y los pagos de ayer desde mi app de pagos conectada (Stripe, Square o PayPal). Señala reembolsos, pagos fallidos y cualquier cosa inusual, y compara con el mismo día de la semana pasada. Si no hay ninguna conectada, dime cuál conectar. Enumera los pagos fallidos, pero nunca los reintentes.';
+
+  @override
+  String get botsRoutineIdeaFollowUps => 'Seguimientos';
+
+  @override
+  String get botsRoutineIdeaFollowUpsPrompt =>
+      'Enumera los prospectos y clientes a los que debo responder hoy, con un borrador de mensaje breve para cada uno. No envíes nada.';
+
+  @override
+  String get botsRoutineIdeaWeeklyPosts =>
+      'Ideas de publicaciones de la semana';
+
+  @override
+  String get botsRoutineIdeaWeeklyPostsPrompt =>
+      'Planea las publicaciones de esta semana en redes: tres ideas, cada una con un gancho, el texto y el mejor día para publicar.';
+
+  @override
+  String get botsRoutineIdeaCompetitors => 'Vigilar a la competencia';
+
+  @override
+  String get botsRoutineIdeaCompetitorsPrompt =>
+      'Revisa si cambiaron esta semana los sitios, precios y anuncios de mi competencia, y dime qué vale la pena responder. Mis competidores están en tu memoria; si no, pregúntame una vez y recuérdalos.';
+
+  @override
+  String get botsRoutineIdeaReplaceTitle => '¿Reemplazar lo que escribiste?';
+
+  @override
+  String get botsRoutineIdeaReplaceBody =>
+      'Las instrucciones de la idea toman el lugar de las tuyas.';
+
+  @override
+  String get botsRoutineIdeaReplace => 'Reemplazar';
+
+  @override
+  String get botsRoutineResultTitle => 'Último resultado';
+
+  @override
+  String get botsRoutineResultAttention => 'Requiere revisión';
+
+  @override
+  String get botsRoutineResultAlert => 'Alerta';
+
+  @override
+  String botsRoutineResultUp(String label, String value, String percent) {
+    return '$label $value, subió $percent desde la última ejecución';
+  }
+
+  @override
+  String botsRoutineResultDown(String label, String value, String percent) {
+    return '$label $value, bajó $percent desde la última ejecución';
+  }
+
+  @override
+  String botsRoutineResultSame(String label, String value) {
+    return '$label $value, sin cambios desde la última ejecución';
+  }
+
+  @override
+  String botsRoutineResultUpNoPercent(String label, String value) {
+    return '$label $value, subió desde la última ejecución';
+  }
+
+  @override
+  String botsRoutineResultDownNoPercent(String label, String value) {
+    return '$label $value, bajó desde la última ejecución';
+  }
+
+  @override
+  String get botDraftsTitle => 'Borradores de bots';
+
+  @override
+  String get botDraftApprove => 'Aprobar';
+
+  @override
+  String get botDraftEdit => 'Editar';
+
+  @override
+  String get botDraftSkip => 'Omitir';
+
+  @override
+  String botDraftTo(String recipient) {
+    return 'Para: $recipient';
+  }
+
+  @override
+  String get botDraftKindEmail => 'Correo';
+
+  @override
+  String get botDraftKindPost => 'Publicación';
+
+  @override
+  String get botDraftKindMessage => 'Mensaje';
+
+  @override
+  String get botDraftKindInvoice => 'Factura';
+
+  @override
+  String get botDraftKindOther => 'Otro';
+
+  @override
+  String get botDraftUnknownBot => 'Un bot';
+
+  @override
+  String get botDraftEditTitle => 'Editar antes de aprobar';
+
+  @override
+  String get botDraftEditHint => 'El bot envía exactamente este texto.';
+
+  @override
+  String get botDraftApproved => 'Aprobado. El bot lo enviará ahora.';
+
+  @override
+  String get botDraftSkipped => 'Omitido. El bot no lo enviará.';
+
+  @override
+  String get botsBusinessProfile => 'Perfil del negocio';
+
+  @override
+  String get botsBusinessIntro =>
+      'Todos los bots lo leen antes de trabajar, así ninguno vuelve a preguntarte por tu sitio o tus clientes.';
+
+  @override
+  String get botsBusinessSite => 'Sitio web';
+
+  @override
+  String get botsBusinessWhat => 'A qué se dedica el negocio';
+
+  @override
+  String get botsBusinessProducts => 'Productos y precios';
+
+  @override
+  String get botsBusinessCustomers => 'Clientes';
+
+  @override
+  String get botsBusinessCompetitors => 'Competencia';
+
+  @override
+  String get botsBusinessTone => 'Tono de voz';
+
+  @override
+  String get botsBusinessNotes => 'Algo más';
+
+  @override
+  String get botsBusinessSaved =>
+      'Guardado. Cada bot lo usa desde su próximo mensaje.';
+
+  @override
+  String get botsBusinessSaveFailed =>
+      'No se pudo guardar el perfil del negocio';
+
+  @override
+  String get botsBusinessLoadFailed =>
+      'No se pudo cargar el perfil del negocio';
+
+  @override
+  String desktopBotHandoffFrom(String name) {
+    return 'De $name';
+  }
+
+  @override
+  String get botsNewBot => 'Nuevo bot';
+
+  @override
+  String get botsNewBotPick => 'Elige un punto de partida';
+
+  @override
+  String get botsNewBotReview => 'Hazlo tuyo';
+
+  @override
+  String get botsNewBotCreate => 'Crear bot';
+
+  @override
+  String get botsNewBotPlugins => 'Funciona mejor con';
+
+  @override
+  String get botsNewBotConnected => 'Conectado';
+
+  @override
+  String get botsNewBotRoutines => 'Configurar estas rutinas';
+
+  @override
+  String get botsNewBotRoutinesHint =>
+      'Se ejecutan según su horario y publican en el chat del bot. Puedes cambiarlas o pausarlas después.';
+
+  @override
+  String get botsNewBotBack => 'Atrás';
+
+  @override
+  String get botsNewBotConnect => 'Conectar en tu computadora';
+
+  @override
+  String get botsNewBotConnectOpened =>
+      'Se abrió en tu computadora. Conéctalo ahí.';
+
+  @override
+  String get botsNewBotConnectNoDesktop =>
+      'Abre DJL en tu computadora para conectarlo.';
+
+  @override
+  String botsNewBotCreated(String name) {
+    return '$name está listo.';
+  }
+
+  @override
+  String get botsEmptyBodyNew => 'Elige una plantilla para crear el primero.';
+
+  @override
+  String botsNewBotRoutinesFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'No se pudieron configurar $count rutinas. Agrégalas en las rutinas del bot.',
+      one:
+          'No se pudo configurar $count rutina. Agrégala en las rutinas del bot.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get botsTemplateAssistantName => 'Asistente';
+
+  @override
+  String get botsTemplateAssistantDescription =>
+      'Ayuda diaria con planes, correos y preguntas.';
+
+  @override
+  String get botsTemplateAssistantStarter1 => 'Planifica mi semana';
+
+  @override
+  String get botsTemplateAssistantStarter2 =>
+      'Redacta una respuesta amable a este correo';
+
+  @override
+  String get botsTemplateAssistantStarter3 =>
+      'Explícalo con palabras sencillas';
+
+  @override
+  String get botsTemplateResearcherName => 'Investigador';
+
+  @override
+  String get botsTemplateResearcherDescription =>
+      'Busca y verifica datos, con fuentes.';
+
+  @override
+  String get botsTemplateResearcherStarter1 =>
+      '¿Qué cambió en la IA esta semana?';
+
+  @override
+  String get botsTemplateResearcherStarter2 => 'Compara estos tres productos';
+
+  @override
+  String get botsTemplateResearcherStarter3 =>
+      'Busca fuentes para esta afirmación';
+
+  @override
+  String get botsTemplateWriterName => 'Redactor';
+
+  @override
+  String get botsTemplateWriterDescription =>
+      'Redacta y pule publicaciones, artículos y documentos.';
+
+  @override
+  String get botsTemplateWriterStarter1 =>
+      'Escribe una entrada de blog sobre mi producto';
+
+  @override
+  String get botsTemplateWriterStarter2 => 'Haz esto más corto y claro';
+
+  @override
+  String get botsTemplateWriterStarter3 =>
+      'Convierte mis notas en un documento de Word';
+
+  @override
+  String get botsTemplateDeveloperName => 'Desarrollador';
+
+  @override
+  String get botsTemplateDeveloperDescription =>
+      'Crea y corrige código, y explica qué cambió.';
+
+  @override
+  String get botsTemplateDeveloperStarter1 => 'Corrige este error';
+
+  @override
+  String get botsTemplateDeveloperStarter2 => 'Revisa mi último cambio';
+
+  @override
+  String get botsTemplateDeveloperStarter3 =>
+      'Crea una página de inicio sencilla';
+
+  @override
+  String get botsTemplateAnalystName => 'Analista de datos';
+
+  @override
+  String get botsTemplateAnalystDescription =>
+      'Convierte hojas de cálculo en respuestas y paneles.';
+
+  @override
+  String get botsTemplateAnalystStarter1 => 'Resume esta hoja de cálculo';
+
+  @override
+  String get botsTemplateAnalystStarter2 => 'Grafica las ventas por mes';
+
+  @override
+  String get botsTemplateAnalystStarter3 => 'Crea un panel con este CSV';
+
+  @override
+  String get botsTemplateAnalystRoutineWeeklyMetrics =>
+      'Resumen semanal de métricas, lunes a las 9:00';
+
+  @override
+  String get botsTemplateAnalystRoutineNameWeeklyMetrics =>
+      'Resumen semanal de métricas';
+
+  @override
+  String get botsTemplatePresenterName => 'Presentador';
+
+  @override
+  String get botsTemplatePresenterDescription =>
+      'Crea presentaciones a partir de tus notas.';
+
+  @override
+  String get botsTemplatePresenterStarter1 =>
+      'Haz 8 diapositivas con estas notas';
+
+  @override
+  String get botsTemplatePresenterStarter2 =>
+      'Convierte este informe en un pitch';
+
+  @override
+  String get botsTemplatePresenterStarter3 =>
+      'Agrega notas del orador a mis diapositivas';
+
+  @override
+  String get botsTemplateSocialName => 'Redes sociales';
+
+  @override
+  String get botsTemplateSocialDescription =>
+      'Planifica y redacta publicaciones para tus cuentas.';
+
+  @override
+  String get botsTemplateSocialStarter1 =>
+      'Planifica una semana de publicaciones';
+
+  @override
+  String get botsTemplateSocialStarter2 =>
+      'Escribe una publicación de lanzamiento';
+
+  @override
+  String get botsTemplateSocialStarter3 => 'Reescribe esto para Xiaohongshu';
+
+  @override
+  String get botsTemplateComputerName => 'Ayudante de computadora';
+
+  @override
+  String get botsTemplateComputerDescription =>
+      'Hace tareas en apps y sitios web de esta computadora.';
+
+  @override
+  String get botsTemplateComputerStarter1 => 'Llena este formulario por mí';
+
+  @override
+  String get botsTemplateComputerStarter2 =>
+      'Busca el vuelo más barato a Tokio el próximo mes';
+
+  @override
+  String get botsTemplateComputerStarter3 => 'Ordena mi carpeta de Descargas';
+
+  @override
+  String get botsTemplateTranslatorName => 'Traductor';
+
+  @override
+  String get botsTemplateTranslatorDescription =>
+      'Traduce entre chino, inglés y más, con naturalidad.';
+
+  @override
+  String get botsTemplateTranslatorStarter1 => 'Traduce esto al inglés';
+
+  @override
+  String get botsTemplateTranslatorStarter2 =>
+      'Haz que esto suene natural en chino';
+
+  @override
+  String get botsTemplateTranslatorStarter3 => 'Traduce y conserva el formato';
+
+  @override
+  String get botsTemplateSeoName => 'Coach de SEO';
+
+  @override
+  String get botsTemplateSeoDescription =>
+      'Hace crecer tu tráfico de búsqueda con auditorías, palabras clave y briefs.';
+
+  @override
+  String get botsTemplateSeoStarter1 => 'Audita el SEO de mi página de inicio';
+
+  @override
+  String get botsTemplateSeoStarter2 =>
+      'Encuentra 5 palabras clave que pueda ganar';
+
+  @override
+  String get botsTemplateSeoStarter3 =>
+      'Escribe un brief para mi próximo artículo';
+
+  @override
+  String get botsTemplateSeoRoutineWeeklyAudit =>
+      'Revisión SEO semanal, lunes a las 9:00';
+
+  @override
+  String get botsTemplateSeoRoutineNameWeeklyAudit => 'Revisión SEO semanal';
+
+  @override
+  String get botsTemplateSeoRoutineWeeklyBriefs =>
+      'Dos briefs de contenido, viernes a las 10:00';
+
+  @override
+  String get botsTemplateSeoRoutineNameWeeklyBriefs => 'Briefs de contenido';
+
+  @override
+  String get botsTemplateGrowthName => 'Marketing de crecimiento';
+
+  @override
+  String get botsTemplateGrowthDescription =>
+      'Planea publicaciones, correos y experimentos que atraen clientes.';
+
+  @override
+  String get botsTemplateGrowthStarter1 =>
+      'Planea las publicaciones de esta semana';
+
+  @override
+  String get botsTemplateGrowthStarter2 => 'Escribe un correo de lanzamiento';
+
+  @override
+  String get botsTemplateGrowthStarter3 =>
+      'Dame tres experimentos de crecimiento baratos';
+
+  @override
+  String get botsTemplateGrowthRoutineWeeklyPlan =>
+      'Plan de marketing semanal, lunes a las 10:00';
+
+  @override
+  String get botsTemplateGrowthRoutineNameWeeklyPlan =>
+      'Plan de marketing semanal';
+
+  @override
+  String get botsTemplateGrowthRoutineWeeklyResults =>
+      'Resumen de resultados, viernes a las 16:00';
+
+  @override
+  String get botsTemplateGrowthRoutineNameWeeklyResults =>
+      'Resumen de resultados';
+
+  @override
+  String get botsTemplateSalesName => 'Asistente de ventas';
+
+  @override
+  String get botsTemplateSalesDescription =>
+      'Investiga prospectos, redacta mensajes y mantiene los seguimientos a tiempo.';
+
+  @override
+  String get botsTemplateSalesStarter1 =>
+      'Investiga esta empresa antes de mi llamada';
+
+  @override
+  String get botsTemplateSalesStarter2 =>
+      'Escribe un correo en frío para mi producto';
+
+  @override
+  String get botsTemplateSalesStarter3 => '¿A quién debo dar seguimiento hoy?';
+
+  @override
+  String get botsTemplateSalesRoutineDailyFollowUps =>
+      'Borradores de seguimiento, días hábiles a las 8:30';
+
+  @override
+  String get botsTemplateSalesRoutineNameDailyFollowUps =>
+      'Borradores de seguimiento';
+
+  @override
+  String get botsTemplateMoneyName => 'Finanzas del negocio';
+
+  @override
+  String get botsTemplateMoneyDescription =>
+      'Vigila ventas, pagos y facturas, y te avisa lo que necesita tu atención.';
+
+  @override
+  String get botsTemplateMoneyStarter1 =>
+      '¿Cómo fueron las ventas la semana pasada?';
+
+  @override
+  String get botsTemplateMoneyStarter2 => 'Lista mis facturas sin pagar';
+
+  @override
+  String get botsTemplateMoneyStarter3 => '¿Qué clientes dejaron de comprar?';
+
+  @override
+  String get botsTemplateMoneyRoutineDailyDigest =>
+      'Resumen de dinero, diario a las 8:00';
+
+  @override
+  String get botsTemplateMoneyRoutineNameDailyDigest => 'Resumen de dinero';
+
+  @override
+  String get botsTemplateMoneyRoutineWeeklyUnpaid =>
+      'Facturas sin pagar, viernes a las 16:00';
+
+  @override
+  String get botsTemplateMoneyRoutineNameWeeklyUnpaid => 'Facturas sin pagar';
 }

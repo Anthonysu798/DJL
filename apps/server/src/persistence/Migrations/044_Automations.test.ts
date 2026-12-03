@@ -48,6 +48,7 @@ layer("automation migration", (it) => {
         "automation_definitions",
         "automation_runs",
         "automation_scheduler_leases",
+        "automation_webhooks",
       ]);
       assert.includeMembers(yield* indexNames(sql), [
         "idx_automation_definitions_due",

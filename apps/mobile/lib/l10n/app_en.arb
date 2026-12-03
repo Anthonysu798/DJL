@@ -1208,6 +1208,8 @@
   "settingsFont": "Font",
   "settingsLiquidGlass": "Liquid Glass",
   "settingsHaptics": "Haptic feedback",
+  "settingsNewChats": "New chats",
+  "settingsNewChatMode": "Start in",
   "settingsHapticsDetail": "Gentle taps when you press, pick and send.",
   "settingsTheme": "Theme",
   "settingsNotifications": "Notifications",
@@ -3050,5 +3052,509 @@
   "multipostWhyClosed": "The posting window closed before the post was finished. Try again and leave it open.",
   "multipostWhyMedia": "The photo or video couldn't be added. Try again, or use a different file.",
   "multipostWhyUnknown": "Something went wrong while posting. Try again.",
-  "multipostAutopilotTurnOn": "Turn on Autopilot"
+  "multipostAutopilotTurnOn": "Turn on Autopilot",
+  "botsTab": "Bots",
+  "botsPinned": "Pinned",
+  "botsYourTeam": "Your team",
+  "botsHidden": "Hidden bots",
+  "botsWorking": "Working…",
+  "botsNeedsAnswer": "Needs your answer",
+  "botsFailed": "Something went wrong",
+  "botsDone": "Done",
+  "botsEmptyTitle": "No bots yet",
+  "botsEmptyBody": "Create bots on your computer.",
+  "botsConnectBody": "Your bots live on your computer. They appear here once it is connected.",
+  "botsLoadFailed": "Couldn't load your bots",
+  "botsChat": "Chat",
+  "botsHiddenCount": "Hidden bots · {count}",
+  "@botsHiddenCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "botsOpenSettings": "Settings for {name}",
+  "@botsOpenSettings": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsPin": "Pin",
+  "botsUnpin": "Unpin",
+  "botsHide": "Hide",
+  "botsShow": "Show in list",
+  "botsProfile": "Profile",
+  "botsName": "Name",
+  "botsNamePlaceholder": "Give it a name",
+  "botsWhatItDoes": "What it does",
+  "botsWhatItDoesPlaceholder": "One line, like “Finds and checks facts for you”",
+  "botsLook": "Look",
+  "botsEmoji": "Emoji",
+  "botsColor": "Color",
+  "botsMascot": "{name} mascot",
+  "@botsMascot": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsMascotFox": "Fox",
+  "botsMascotOwl": "Owl",
+  "botsMascotPanda": "Panda",
+  "botsMascotBunny": "Bunny",
+  "botsMascotCat": "Cat",
+  "botsMascotPenguin": "Penguin",
+  "botsMascotBear": "Bear",
+  "botsMascotOctopus": "Octopus",
+  "botsMascotBee": "Bee",
+  "botsMascotFrog": "Frog",
+  "botsMascotKoala": "Koala",
+  "botsMascotDragon": "Dragon",
+  "botsMascotRobot": "Robot",
+  "botsMascotUnicorn": "Unicorn",
+  "botsMascotHedgehog": "Hedgehog",
+  "botsMascotOtter": "Otter",
+  "botsPersonality": "Personality",
+  "botsPersonalityHint": "Who {name} is, how it talks, and what it must never do.",
+  "@botsPersonalityHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsPersonalityEmpty": "No personality yet. Open to write one.",
+  "botsMemory": "Memory",
+  "botsMemoryHint": "What {name} has learned about you. It adds to this itself.",
+  "@botsMemoryHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsMemoryEmpty": "Nothing learned yet.",
+  "botsTidy": "Tidy memory every night",
+  "botsTidyHint": "At 3:00 {name} merges duplicates and drops stale lines. It never adds new facts.",
+  "@botsTidyHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsAi": "AI",
+  "botsNoModel": "Not set",
+  "botsBehavior": "Behavior",
+  "botsAskBeforeActing": "Ask before acting",
+  "botsAskBeforeActingHint": "{name} asks you before it changes files or runs commands. Applies to new chats and to its routines.",
+  "@botsAskBeforeActingHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsComputerUse": "Computer use",
+  "botsComputerUseHint": "Lets {name} see your screen and use apps and websites on this computer.",
+  "@botsComputerUseHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsVoice": "Voice",
+  "botsReadAloud": "Read replies aloud",
+  "botsReadAloudHint": "Your computer reads {name}’s replies aloud.",
+  "@botsReadAloudHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsSpeed": "Speed",
+  "botsRoutines": "Routines",
+  "botsRoutinesEmpty": "{name} has no routines yet. Add one to have it work on a schedule.",
+  "@botsRoutinesEmpty": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsRoutineNew": "New routine",
+  "botsRoutineScheduled": "Scheduled",
+  "botsRoutinePaused": "Paused",
+  "botsRoutineRunNow": "Run now",
+  "botsRoutineStarted": "Started",
+  "botsRoutineDelete": "Delete",
+  "botsRoutineDeleteTitle": "Delete this routine?",
+  "botsRoutineDeleteBody": "It stops running. What {name} already posted stays in its chat.",
+  "@botsRoutineDeleteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsRoutineToggle": "{name} runs on schedule",
+  "@botsRoutineToggle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsRoutineMore": "More for {name}",
+  "@botsRoutineMore": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsScheduleDaily": "Daily at {time}",
+  "@botsScheduleDaily": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "botsScheduleWeekdays": "Weekdays at {time}",
+  "@botsScheduleWeekdays": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "botsScheduleWeekly": "{day} at {time}",
+  "@botsScheduleWeekly": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "botsScheduleEvery": "{count, plural, =1{Every hour} other{Every {count} hours}}",
+  "@botsScheduleEvery": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "botsScheduleOnce": "{date} at {time}",
+  "@botsScheduleOnce": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "botsRoutineWhat": "What should {name} do?",
+  "@botsRoutineWhat": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsRoutinePlaceholder": "Check the news about our competitors and summarize what changed",
+  "botsRoutineHint": "{name} does this on its own, on schedule, and posts the result in its chat.",
+  "@botsRoutineHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsRoutineSchedule": "Schedule",
+  "botsRoutineFrequency": "Frequency",
+  "botsRoutineOnce": "Once",
+  "botsRoutineDaily": "Daily",
+  "botsRoutineWeekdays": "Weekdays",
+  "botsRoutineWeekly": "Weekly",
+  "botsRoutineEveryFew": "Every few hours",
+  "botsRoutineTime": "Time",
+  "botsRoutineDate": "Date",
+  "botsRoutineDay": "Day",
+  "botsRoutineHours": "Hours between runs",
+  "botsRoutineFewerHours": "Fewer hours",
+  "botsRoutineMoreHours": "More hours",
+  "botsRoutineClock": "Times follow your computer’s clock.",
+  "botsRoutineCreate": "Create",
+  "botsRoutineCreateAnyway": "Create anyway",
+  "botsFullAccessTitle": "Full access",
+  "botsFullAccessBody": "{name} acts without asking, so scheduled runs can make changes without per-step approval.",
+  "@botsFullAccessBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsSaved": "Saved",
+  "botsSave": "Save",
+  "botsMenuNewChatWith": "New chat with…",
+  "botsMenuShowHidden": "Show hidden bots",
+  "botsMenuHideHidden": "Hide hidden bots",
+  "botsPickTitle": "Start a chat with",
+  "botsClose": "Close",
+  "botsTurnOn": "Turn on",
+  "botsMemoryChangedTitle": "Memory changed since you opened it.",
+  "botsMemoryChangedBody": "{name} wrote to its memory while you were editing. Saving yours replaces what it wrote.",
+  "@botsMemoryChangedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsMemoryOverwrite": "Overwrite",
+  "botsMemoryKeepTheirs": "Keep theirs",
+  "botsMemorySaveFailed": "Couldn't save the memory. Try again.",
+  "botsRoutineIdeas": "Ideas",
+  "botsRoutineIdeaSeoCheck": "Weekly SEO check",
+  "botsRoutineIdeaSeoCheckPrompt": "Check my website's SEO (the address is in your memory; if it isn't, ask me once and remember it): page titles, descriptions, headings, broken links and slow pages. End with the three fixes that will help most, in order. If Semrush is connected, add where my main keywords rank.",
+  "botsRoutineIdeaSalesDigest": "Daily sales digest",
+  "botsRoutineIdeaSalesDigestPrompt": "Sum up yesterday's sales and payments from my connected payments app (Stripe, Square or PayPal). Flag refunds, failed payments and anything unusual, and compare with the same day last week. If none is connected, tell me which one to connect. List failed payments, but never retry them.",
+  "botsRoutineIdeaFollowUps": "Follow-ups",
+  "botsRoutineIdeaFollowUpsPrompt": "List the leads and customers I should get back to today, with a short draft message for each. Don't send anything.",
+  "botsRoutineIdeaWeeklyPosts": "Post ideas for the week",
+  "botsRoutineIdeaWeeklyPostsPrompt": "Plan this week's social posts: three ideas, each with a hook, the post text and the best day to publish.",
+  "botsRoutineIdeaCompetitors": "Competitor watch",
+  "botsRoutineIdeaCompetitorsPrompt": "Check my competitors' websites, prices and announcements for changes this week, and tell me what's worth reacting to. My competitors are in your memory; if they aren't, ask me once and remember them.",
+  "botsRoutineIdeaReplaceTitle": "Replace what you wrote?",
+  "botsRoutineIdeaReplaceBody": "The idea's instructions take the place of yours.",
+  "botsRoutineIdeaReplace": "Replace",
+  "botsRoutineResultTitle": "Latest result",
+  "botsRoutineResultAttention": "Needs a look",
+  "botsRoutineResultAlert": "Alert",
+  "botsRoutineResultUp": "{label} {value}, up {percent} since the last run",
+  "@botsRoutineResultUp": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "botsRoutineResultDown": "{label} {value}, down {percent} since the last run",
+  "@botsRoutineResultDown": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "botsRoutineResultSame": "{label} {value}, no change since the last run",
+  "@botsRoutineResultSame": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "botsRoutineResultUpNoPercent": "{label} {value}, up since the last run",
+  "@botsRoutineResultUpNoPercent": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "botsRoutineResultDownNoPercent": "{label} {value}, down since the last run",
+  "@botsRoutineResultDownNoPercent": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "botDraftsTitle": "Bot drafts",
+  "botDraftApprove": "Approve",
+  "botDraftEdit": "Edit",
+  "botDraftSkip": "Skip",
+  "botDraftTo": "To: {recipient}",
+  "@botDraftTo": {
+    "placeholders": {
+      "recipient": {
+        "type": "String"
+      }
+    }
+  },
+  "botDraftKindEmail": "Email",
+  "botDraftKindPost": "Post",
+  "botDraftKindMessage": "Message",
+  "botDraftKindInvoice": "Invoice",
+  "botDraftKindOther": "Other",
+  "botDraftUnknownBot": "A bot",
+  "botDraftEditTitle": "Edit before approving",
+  "botDraftEditHint": "The bot sends exactly this text.",
+  "botDraftApproved": "Approved. The bot will send it now.",
+  "botDraftSkipped": "Skipped. The bot won't send it.",
+  "botsBusinessProfile": "Business profile",
+  "botsBusinessIntro": "Every bot reads this before it works, so none of them has to ask for your site or customers again.",
+  "botsBusinessSite": "Website",
+  "botsBusinessWhat": "What the business does",
+  "botsBusinessProducts": "Products and prices",
+  "botsBusinessCustomers": "Customers",
+  "botsBusinessCompetitors": "Competitors",
+  "botsBusinessTone": "Tone of voice",
+  "botsBusinessNotes": "Anything else",
+  "botsBusinessSaved": "Saved. Every bot uses it from its next message.",
+  "botsBusinessSaveFailed": "Couldn't save the business profile",
+  "botsBusinessLoadFailed": "Couldn't load the business profile",
+  "desktopBotHandoffFrom": "From {name}",
+  "@desktopBotHandoffFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsNewBot": "New bot",
+  "botsNewBotPick": "Pick a starting point",
+  "botsNewBotReview": "Make it yours",
+  "botsNewBotCreate": "Create bot",
+  "botsNewBotPlugins": "Works best with",
+  "botsNewBotConnected": "Connected",
+  "botsNewBotRoutines": "Set up these routines",
+  "botsNewBotRoutinesHint": "They run on a schedule and post in the bot's chat. You can change or pause them later.",
+  "botsNewBotBack": "Back",
+  "botsNewBotConnect": "Connect on your computer",
+  "botsNewBotConnectOpened": "Opened on your computer. Connect it there.",
+  "botsNewBotConnectNoDesktop": "Open DJL on your computer to connect it.",
+  "botsNewBotCreated": "{name} is ready.",
+  "@botsNewBotCreated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsEmptyBodyNew": "Pick a template to make your first one.",
+  "botsNewBotRoutinesFailed": "{count, plural, =1{Couldn't set up {count} routine. Add it in the bot's Routines.} other{Couldn't set up {count} routines. Add them in the bot's Routines.}}",
+  "@botsNewBotRoutinesFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "botsTemplateAssistantName": "Assistant",
+  "botsTemplateAssistantDescription": "Everyday help with plans, emails and questions.",
+  "botsTemplateAssistantStarter1": "Plan my week",
+  "botsTemplateAssistantStarter2": "Draft a polite reply to this email",
+  "botsTemplateAssistantStarter3": "Explain this in simple words",
+  "botsTemplateResearcherName": "Researcher",
+  "botsTemplateResearcherDescription": "Finds and checks facts, with sources.",
+  "botsTemplateResearcherStarter1": "What changed in AI this week?",
+  "botsTemplateResearcherStarter2": "Compare these three products",
+  "botsTemplateResearcherStarter3": "Find sources for this claim",
+  "botsTemplateWriterName": "Writer",
+  "botsTemplateWriterDescription": "Drafts and polishes posts, articles and documents.",
+  "botsTemplateWriterStarter1": "Write a blog post about my product",
+  "botsTemplateWriterStarter2": "Make this shorter and clearer",
+  "botsTemplateWriterStarter3": "Turn my notes into a Word document",
+  "botsTemplateDeveloperName": "Developer",
+  "botsTemplateDeveloperDescription": "Builds and fixes code, and explains what it changed.",
+  "botsTemplateDeveloperStarter1": "Fix this error",
+  "botsTemplateDeveloperStarter2": "Review my last change",
+  "botsTemplateDeveloperStarter3": "Build a small landing page",
+  "botsTemplateAnalystName": "Data analyst",
+  "botsTemplateAnalystDescription": "Turns spreadsheets into answers and dashboards.",
+  "botsTemplateAnalystStarter1": "Summarize this spreadsheet",
+  "botsTemplateAnalystStarter2": "Chart sales by month",
+  "botsTemplateAnalystStarter3": "Build a dashboard from this CSV",
+  "botsTemplateAnalystRoutineWeeklyMetrics": "Weekly metrics recap, Mondays at 9:00",
+  "botsTemplateAnalystRoutineNameWeeklyMetrics": "Weekly metrics recap",
+  "botsTemplatePresenterName": "Presenter",
+  "botsTemplatePresenterDescription": "Makes slide decks from your notes.",
+  "botsTemplatePresenterStarter1": "Make 8 slides from these notes",
+  "botsTemplatePresenterStarter2": "Turn this report into a pitch deck",
+  "botsTemplatePresenterStarter3": "Add speaker notes to my slides",
+  "botsTemplateSocialName": "Social media",
+  "botsTemplateSocialDescription": "Plans and drafts posts for your accounts.",
+  "botsTemplateSocialStarter1": "Plan a week of posts",
+  "botsTemplateSocialStarter2": "Write a launch post",
+  "botsTemplateSocialStarter3": "Rewrite this for Xiaohongshu",
+  "botsTemplateComputerName": "Computer helper",
+  "botsTemplateComputerDescription": "Does tasks in apps and websites on this computer.",
+  "botsTemplateComputerStarter1": "Fill in this form for me",
+  "botsTemplateComputerStarter2": "Find the cheapest flight to Tokyo next month",
+  "botsTemplateComputerStarter3": "Tidy my Downloads folder",
+  "botsTemplateTranslatorName": "Translator",
+  "botsTemplateTranslatorDescription": "Translates between Chinese, English and more, naturally.",
+  "botsTemplateTranslatorStarter1": "Translate this into English",
+  "botsTemplateTranslatorStarter2": "Make this sound natural in Chinese",
+  "botsTemplateTranslatorStarter3": "Translate and keep the formatting",
+  "botsTemplateSeoName": "SEO coach",
+  "botsTemplateSeoDescription": "Grows your search traffic with audits, keywords and briefs.",
+  "botsTemplateSeoStarter1": "Audit my homepage for SEO",
+  "botsTemplateSeoStarter2": "Find 5 keywords I can win",
+  "botsTemplateSeoStarter3": "Write a brief for my next blog post",
+  "botsTemplateSeoRoutineWeeklyAudit": "Weekly SEO check, Mondays at 9:00",
+  "botsTemplateSeoRoutineNameWeeklyAudit": "Weekly SEO check",
+  "botsTemplateSeoRoutineWeeklyBriefs": "Two content briefs, Fridays at 10:00",
+  "botsTemplateSeoRoutineNameWeeklyBriefs": "Content briefs",
+  "botsTemplateGrowthName": "Growth marketer",
+  "botsTemplateGrowthDescription": "Plans posts, emails and experiments that bring in customers.",
+  "botsTemplateGrowthStarter1": "Plan this week's posts",
+  "botsTemplateGrowthStarter2": "Write a launch email",
+  "botsTemplateGrowthStarter3": "Give me three cheap growth experiments",
+  "botsTemplateGrowthRoutineWeeklyPlan": "Weekly marketing plan, Mondays at 10:00",
+  "botsTemplateGrowthRoutineNameWeeklyPlan": "Weekly marketing plan",
+  "botsTemplateGrowthRoutineWeeklyResults": "Weekly results recap, Fridays at 16:00",
+  "botsTemplateGrowthRoutineNameWeeklyResults": "Weekly results recap",
+  "botsTemplateSalesName": "Sales assistant",
+  "botsTemplateSalesDescription": "Researches leads, drafts outreach and keeps follow-ups on time.",
+  "botsTemplateSalesStarter1": "Research this company before my call",
+  "botsTemplateSalesStarter2": "Draft a cold email for my product",
+  "botsTemplateSalesStarter3": "Who should I follow up with today?",
+  "botsTemplateSalesRoutineDailyFollowUps": "Follow-up drafts, weekdays at 8:30",
+  "botsTemplateSalesRoutineNameDailyFollowUps": "Follow-up drafts",
+  "botsTemplateMoneyName": "Money manager",
+  "botsTemplateMoneyDescription": "Watches sales, payments and invoices, and flags what needs you.",
+  "botsTemplateMoneyStarter1": "How were sales last week?",
+  "botsTemplateMoneyStarter2": "List my unpaid invoices",
+  "botsTemplateMoneyStarter3": "Which customers stopped buying?",
+  "botsTemplateMoneyRoutineDailyDigest": "Money digest, daily at 8:00",
+  "botsTemplateMoneyRoutineNameDailyDigest": "Money digest",
+  "botsTemplateMoneyRoutineWeeklyUnpaid": "Unpaid invoices, Fridays at 16:00",
+  "botsTemplateMoneyRoutineNameWeeklyUnpaid": "Unpaid invoices"
 }

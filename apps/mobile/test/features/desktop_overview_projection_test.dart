@@ -7,6 +7,22 @@ void main() {
   List<String> ids(List<DesktopOverviewGroup> groups) =>
       groups.expand((g) => g.threads).map((t) => t['id'] as String).toList();
 
+  test('a bot chat is named after the bot, not its hidden home folder', () {
+    final RemoteJson botChat = {
+      'id': 'bot',
+      'cwd': '/state/bots/82c99fca150d4503a573bd771ac6254d',
+      'djlScope': 'project',
+      'botId': '82c99fca150d4503a573bd771ac6254d',
+      'botName': 'Researcher copy',
+    };
+    expect(desktopConversationFolder(botChat), 'Researcher copy');
+    // An older computer sends no name: the folder stays the fallback.
+    expect(
+      desktopConversationFolder(Map.of(botChat)..remove('botName')),
+      '82c99fca150d4503a573bd771ac6254d',
+    );
+  });
+
   test('source scope precedence includes a project without a usable cwd', () {
     final rows = <RemoteJson>[
       {'id': 'studio', 'cwd': '/work/project', 'djlScope': 'studio'},

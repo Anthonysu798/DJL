@@ -1221,9 +1221,20 @@ void main() {
         MaterialApp(home: PairingPage(controller: desktop)),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('home.scope.projects')));
-      await tester.pumpAndSettle();
-      expect(find.text('Cached conversation'), findsOneWidget);
+      // The cached chats are in the drawer.
+      Finder cachedRow() => find.descendant(
+        of: find.byKey(const Key('navigation.list')),
+        matching: find.text('Cached conversation'),
+      );
+      Future<void> drawer() async {
+        await tester.tap(find.byTooltip('Open navigation'));
+        await tester.pumpAndSettle();
+        expect(cachedRow(), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+      }
+
+      await drawer();
       final history = desktop.threadList.data;
       final selectedThread = desktop.thread, timeline = desktop.timeline;
       await more(tester, 'Connections');
@@ -1233,7 +1244,7 @@ void main() {
       expect(desktop.thread, same(selectedThread));
       expect(desktop.timeline, same(timeline));
       expect(transport.rpc, isEmpty);
-      expect(find.text('Cached conversation'), findsOneWidget);
+      await drawer();
       expect(transport.attempts, 0);
       await finish(tester, desktop);
     },

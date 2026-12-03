@@ -50,7 +50,12 @@ export function GroupMemberReactions(props: {
             title={label}
             className="flex h-6 animate-in items-center gap-1 rounded-full border border-[color:var(--color-border-light)] bg-[var(--color-background-surface)] pr-1.5 pl-0.5 text-xs duration-300 zoom-in-75 fade-in motion-reduce:animate-none"
           >
-            <GroupAgentAvatar provider={member.provider} size="xs" className="rounded-full" />
+            <GroupAgentAvatar
+              provider={member.provider}
+              botId={member.botId}
+              size="xs"
+              className="rounded-full"
+            />
             <span
               aria-hidden
               className={cn(

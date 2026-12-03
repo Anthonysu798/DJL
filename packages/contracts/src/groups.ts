@@ -11,6 +11,7 @@ import {
   ThreadId,
   TrimmedNonEmptyString,
 } from "./baseSchemas";
+import { BotId } from "./bots";
 
 export const GroupId = TrimmedNonEmptyString.pipe(Schema.brand("GroupId"));
 export type GroupId = typeof GroupId.Type;
@@ -113,6 +114,11 @@ export const GroupMember = Schema.Struct({
    * subscription. It reads the conversation and writes text; it never touches the group's folder.
    */
   guestId: Schema.optional(GroupGuestId),
+  /**
+   * Set for a member that is a DJL Bot: it brings the bot's soul and memory. Cleared when the bot
+   * is deleted; the member then stays as a plain provider member.
+   */
+  botId: Schema.optional(BotId),
 });
 export type GroupMember = typeof GroupMember.Type;
 
@@ -384,14 +390,30 @@ export const GroupEvent = Schema.Union([
 ]);
 export type GroupEvent = typeof GroupEvent.Type;
 
-const NewGroupMember = Schema.Struct({
-  provider: GroupMemberProvider,
+const NewGroupMemberSettings = {
   role: Schema.optional(GroupRole),
   /** Messages without `@` go to this member. */
   lead: Schema.optional(Schema.Boolean),
   /** This member checks the others' file changes automatically. */
   reviewer: Schema.optional(Schema.Boolean),
-});
+};
+/**
+ * A provider, or a DJL Bot: the server takes the bot's provider, model and name, and its label as
+ * the role unless one is given.
+ */
+const NewGroupMember = Schema.Union([
+  // The other key is refused, so a member with both is an error rather than a silent provider.
+  Schema.Struct({
+    provider: GroupMemberProvider,
+    botId: Schema.optional(Schema.Never),
+    ...NewGroupMemberSettings,
+  }),
+  Schema.Struct({
+    botId: BotId,
+    provider: Schema.optional(Schema.Never),
+    ...NewGroupMemberSettings,
+  }),
+]);
 
 export const GroupCreateInput = Schema.Struct({
   name: GroupName,
@@ -414,11 +436,19 @@ export const GroupUpdateInput = Schema.Struct({
 });
 export type GroupUpdateInput = typeof GroupUpdateInput.Type;
 
+/** Exactly one of `provider` or `botId`; a bot brings its own provider, model and name. */
 export const GroupAddMemberInput = Schema.Struct({
   groupId: GroupId,
-  provider: GroupMemberProvider,
+  provider: Schema.optional(GroupMemberProvider),
+  botId: Schema.optional(BotId),
   role: Schema.optional(GroupRole),
-});
+}).check(
+  Schema.makeFilter((input) =>
+    (input.provider === undefined) !== (input.botId === undefined)
+      ? undefined
+      : { path: [], message: "Add either a provider or a bot" },
+  ),
+);
 export type GroupAddMemberInput = typeof GroupAddMemberInput.Type;
 
 export const GroupUpdateMemberInput = Schema.Struct({

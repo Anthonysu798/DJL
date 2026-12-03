@@ -24,6 +24,7 @@ import { Route as ChatWorkIndexRouteImport } from './routes/_chat.work.index'
 import { Route as ChatStudioIndexRouteImport } from './routes/_chat.studio.index'
 import { Route as ChatPluginsIndexRouteImport } from './routes/_chat.plugins.index'
 import { Route as ChatKanbanIndexRouteImport } from './routes/_chat.kanban.index'
+import { Route as ChatBotsIndexRouteImport } from './routes/_chat.bots.index'
 import { Route as ChatAutomationsIndexRouteImport } from './routes/_chat.automations.index'
 import { Route as ChatWorkspacesProjectIdRouteImport } from './routes/_chat.workspaces.$projectId'
 import { Route as ChatWorkspaceWorkspaceIdRouteImport } from './routes/_chat.workspace.$workspaceId'
@@ -31,6 +32,7 @@ import { Route as ChatWorkAiWritingCheckRouteImport } from './routes/_chat.work.
 import { Route as ChatSocialSocialThreadIdRouteImport } from './routes/_chat.social.$socialThreadId'
 import { Route as ChatPluginsPluginIdRouteImport } from './routes/_chat.plugins.$pluginId'
 import { Route as ChatKanbanProjectIdRouteImport } from './routes/_chat.kanban.$projectId'
+import { Route as ChatBotsBotIdRouteImport } from './routes/_chat.bots.$botId'
 import { Route as ChatAutomationsAutomationIdRouteImport } from './routes/_chat.automations.$automationId'
 import { Route as ChatPluginsPluginIdIndexRouteImport } from './routes/_chat.plugins.$pluginId.index'
 import { Route as ChatPluginsPluginIdManageRouteImport } from './routes/_chat.plugins.$pluginId.manage'
@@ -109,6 +111,11 @@ const ChatKanbanIndexRoute = ChatKanbanIndexRouteImport.update({
   path: '/kanban/',
   getParentRoute: () => ChatRoute,
 } as any)
+const ChatBotsIndexRoute = ChatBotsIndexRouteImport.update({
+  id: '/bots/',
+  path: '/bots/',
+  getParentRoute: () => ChatRoute,
+} as any)
 const ChatAutomationsIndexRoute = ChatAutomationsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -146,6 +153,11 @@ const ChatKanbanProjectIdRoute = ChatKanbanProjectIdRouteImport.update({
   path: '/kanban/$projectId',
   getParentRoute: () => ChatRoute,
 } as any)
+const ChatBotsBotIdRoute = ChatBotsBotIdRouteImport.update({
+  id: '/bots/$botId',
+  path: '/bots/$botId',
+  getParentRoute: () => ChatRoute,
+} as any)
 const ChatAutomationsAutomationIdRoute =
   ChatAutomationsAutomationIdRouteImport.update({
     id: '/$automationId',
@@ -175,6 +187,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof ChatSettingsRoute
   '/worldcup': typeof ChatWorldcupRoute
   '/automations/$automationId': typeof ChatAutomationsAutomationIdRoute
+  '/bots/$botId': typeof ChatBotsBotIdRoute
   '/kanban/$projectId': typeof ChatKanbanProjectIdRoute
   '/plugins/$pluginId': typeof ChatPluginsPluginIdRouteWithChildren
   '/social/$socialThreadId': typeof ChatSocialSocialThreadIdRoute
@@ -182,6 +195,7 @@ export interface FileRoutesByFullPath {
   '/workspace/$workspaceId': typeof ChatWorkspaceWorkspaceIdRoute
   '/workspaces/$projectId': typeof ChatWorkspacesProjectIdRoute
   '/automations/': typeof ChatAutomationsIndexRoute
+  '/bots/': typeof ChatBotsIndexRoute
   '/kanban/': typeof ChatKanbanIndexRoute
   '/plugins/': typeof ChatPluginsIndexRoute
   '/studio/': typeof ChatStudioIndexRoute
@@ -199,12 +213,14 @@ export interface FileRoutesByTo {
   '/worldcup': typeof ChatWorldcupRoute
   '/': typeof ChatIndexRoute
   '/automations/$automationId': typeof ChatAutomationsAutomationIdRoute
+  '/bots/$botId': typeof ChatBotsBotIdRoute
   '/kanban/$projectId': typeof ChatKanbanProjectIdRoute
   '/social/$socialThreadId': typeof ChatSocialSocialThreadIdRoute
   '/work/ai-writing-check': typeof ChatWorkAiWritingCheckRoute
   '/workspace/$workspaceId': typeof ChatWorkspaceWorkspaceIdRoute
   '/workspaces/$projectId': typeof ChatWorkspacesProjectIdRoute
   '/automations': typeof ChatAutomationsIndexRoute
+  '/bots': typeof ChatBotsIndexRoute
   '/kanban': typeof ChatKanbanIndexRoute
   '/plugins': typeof ChatPluginsIndexRoute
   '/studio': typeof ChatStudioIndexRoute
@@ -226,6 +242,7 @@ export interface FileRoutesById {
   '/_chat/worldcup': typeof ChatWorldcupRoute
   '/_chat/': typeof ChatIndexRoute
   '/_chat/automations/$automationId': typeof ChatAutomationsAutomationIdRoute
+  '/_chat/bots/$botId': typeof ChatBotsBotIdRoute
   '/_chat/kanban/$projectId': typeof ChatKanbanProjectIdRoute
   '/_chat/plugins/$pluginId': typeof ChatPluginsPluginIdRouteWithChildren
   '/_chat/social/$socialThreadId': typeof ChatSocialSocialThreadIdRoute
@@ -233,6 +250,7 @@ export interface FileRoutesById {
   '/_chat/workspace/$workspaceId': typeof ChatWorkspaceWorkspaceIdRoute
   '/_chat/workspaces/$projectId': typeof ChatWorkspacesProjectIdRoute
   '/_chat/automations/': typeof ChatAutomationsIndexRoute
+  '/_chat/bots/': typeof ChatBotsIndexRoute
   '/_chat/kanban/': typeof ChatKanbanIndexRoute
   '/_chat/plugins/': typeof ChatPluginsIndexRoute
   '/_chat/studio/': typeof ChatStudioIndexRoute
@@ -254,6 +272,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/worldcup'
     | '/automations/$automationId'
+    | '/bots/$botId'
     | '/kanban/$projectId'
     | '/plugins/$pluginId'
     | '/social/$socialThreadId'
@@ -261,6 +280,7 @@ export interface FileRouteTypes {
     | '/workspace/$workspaceId'
     | '/workspaces/$projectId'
     | '/automations/'
+    | '/bots/'
     | '/kanban/'
     | '/plugins/'
     | '/studio/'
@@ -278,12 +298,14 @@ export interface FileRouteTypes {
     | '/worldcup'
     | '/'
     | '/automations/$automationId'
+    | '/bots/$botId'
     | '/kanban/$projectId'
     | '/social/$socialThreadId'
     | '/work/ai-writing-check'
     | '/workspace/$workspaceId'
     | '/workspaces/$projectId'
     | '/automations'
+    | '/bots'
     | '/kanban'
     | '/plugins'
     | '/studio'
@@ -304,6 +326,7 @@ export interface FileRouteTypes {
     | '/_chat/worldcup'
     | '/_chat/'
     | '/_chat/automations/$automationId'
+    | '/_chat/bots/$botId'
     | '/_chat/kanban/$projectId'
     | '/_chat/plugins/$pluginId'
     | '/_chat/social/$socialThreadId'
@@ -311,6 +334,7 @@ export interface FileRouteTypes {
     | '/_chat/workspace/$workspaceId'
     | '/_chat/workspaces/$projectId'
     | '/_chat/automations/'
+    | '/_chat/bots/'
     | '/_chat/kanban/'
     | '/_chat/plugins/'
     | '/_chat/studio/'
@@ -432,6 +456,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ChatKanbanIndexRouteImport
       parentRoute: typeof ChatRoute
     }
+    '/_chat/bots/': {
+      id: '/_chat/bots/'
+      path: '/bots'
+      fullPath: '/bots/'
+      preLoaderRoute: typeof ChatBotsIndexRouteImport
+      parentRoute: typeof ChatRoute
+    }
     '/_chat/automations/': {
       id: '/_chat/automations/'
       path: '/'
@@ -479,6 +510,13 @@ declare module '@tanstack/react-router' {
       path: '/kanban/$projectId'
       fullPath: '/kanban/$projectId'
       preLoaderRoute: typeof ChatKanbanProjectIdRouteImport
+      parentRoute: typeof ChatRoute
+    }
+    '/_chat/bots/$botId': {
+      id: '/_chat/bots/$botId'
+      path: '/bots/$botId'
+      fullPath: '/bots/$botId'
+      preLoaderRoute: typeof ChatBotsBotIdRouteImport
       parentRoute: typeof ChatRoute
     }
     '/_chat/automations/$automationId': {
@@ -555,11 +593,13 @@ interface ChatRouteChildren {
   ChatSettingsRoute: typeof ChatSettingsRoute
   ChatWorldcupRoute: typeof ChatWorldcupRoute
   ChatIndexRoute: typeof ChatIndexRoute
+  ChatBotsBotIdRoute: typeof ChatBotsBotIdRoute
   ChatKanbanProjectIdRoute: typeof ChatKanbanProjectIdRoute
   ChatSocialSocialThreadIdRoute: typeof ChatSocialSocialThreadIdRoute
   ChatWorkAiWritingCheckRoute: typeof ChatWorkAiWritingCheckRoute
   ChatWorkspaceWorkspaceIdRoute: typeof ChatWorkspaceWorkspaceIdRoute
   ChatWorkspacesProjectIdRoute: typeof ChatWorkspacesProjectIdRoute
+  ChatBotsIndexRoute: typeof ChatBotsIndexRoute
   ChatKanbanIndexRoute: typeof ChatKanbanIndexRoute
   ChatStudioIndexRoute: typeof ChatStudioIndexRoute
   ChatWorkIndexRoute: typeof ChatWorkIndexRoute
@@ -576,11 +616,13 @@ const ChatRouteChildren: ChatRouteChildren = {
   ChatSettingsRoute: ChatSettingsRoute,
   ChatWorldcupRoute: ChatWorldcupRoute,
   ChatIndexRoute: ChatIndexRoute,
+  ChatBotsBotIdRoute: ChatBotsBotIdRoute,
   ChatKanbanProjectIdRoute: ChatKanbanProjectIdRoute,
   ChatSocialSocialThreadIdRoute: ChatSocialSocialThreadIdRoute,
   ChatWorkAiWritingCheckRoute: ChatWorkAiWritingCheckRoute,
   ChatWorkspaceWorkspaceIdRoute: ChatWorkspaceWorkspaceIdRoute,
   ChatWorkspacesProjectIdRoute: ChatWorkspacesProjectIdRoute,
+  ChatBotsIndexRoute: ChatBotsIndexRoute,
   ChatKanbanIndexRoute: ChatKanbanIndexRoute,
   ChatStudioIndexRoute: ChatStudioIndexRoute,
   ChatWorkIndexRoute: ChatWorkIndexRoute,

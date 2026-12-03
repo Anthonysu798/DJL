@@ -1253,6 +1253,13 @@ export function collectGroupProjectIds(
   return new Set(projects.filter((project) => project.kind === "group").map((p) => p.id));
 }
 
+/** Projects that back DJL Bots; their chats live under the Bots section instead. */
+export function collectBotProjectIds(
+  projects: readonly Pick<Project, "id" | "kind">[],
+): Set<ProjectId> {
+  return new Set(projects.filter((project) => project.kind === "bot").map((p) => p.id));
+}
+
 export function excludeGroupThreads<T extends Pick<SidebarThreadSummary, "projectId">>(
   threads: readonly T[],
   groupProjectIds: ReadonlySet<ProjectId>,

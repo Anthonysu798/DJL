@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../../core/design/djl_tokens.dart';
-import '../../../core/presentation/djl_control_surface.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:markdown/markdown.dart' as md;
 import '../../pairing/data/pairing_repository.dart';
 import '../../chat/presentation/assistant_code_block.dart';
 import '../../settings/domain/appearance.dart';
+import '../domain/desktop_bot_handoff.dart';
 import '../domain/desktop_composer.dart';
 import 'desktop_composer_widgets.dart';
 import '../../../l10n/l10n.dart';
@@ -31,9 +31,10 @@ class DesktopConversationTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final titleStyle = theme.textTheme.bodyMedium!.copyWith(
-      fontSize: 16,
+      fontSize: 17,
       fontWeight: FontWeight.w600,
       height: 1.2,
+      letterSpacing: -.2,
     );
     final subtitleStyle = theme.textTheme.bodyMedium!.copyWith(
       fontSize: 12,
@@ -43,7 +44,7 @@ class DesktopConversationTitle extends StatelessWidget {
     );
     return Align(
       alignment: AlignmentDirectional.centerStart,
-      // Hug the pill, so the title's own box is exactly what can be tapped.
+      // Hug the words, so the title's own box is exactly what can be tapped.
       widthFactor: 1,
       heightFactor: 1,
       child: Semantics(
@@ -52,65 +53,64 @@ class DesktopConversationTitle extends StatelessWidget {
         button: onTap != null,
         onTap: onTap,
         excludeSemantics: true,
-        // A pill like the buttons beside it, so the title stays legible
-        // while the conversation scrolls behind the floating header.
-        child: DjlControlSurface(
-          child: GestureDetector(
-            onTap: onTap,
-            excludeFromSemantics: true,
-            behavior: HitTestBehavior.opaque,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: titleStyle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (subtitle != null) ...[
-                    const SizedBox(height: 1),
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        final scaler = MediaQuery.textScalerOf(context);
-                        bool fits(String value) =>
-                            (TextPainter(
-                              text: TextSpan(text: value, style: subtitleStyle),
-                              textDirection: Directionality.of(context),
-                              textScaler: scaler,
-                            )..layout()).width <=
-                            constraints.maxWidth;
-                        var displayed = subtitle!;
-                        if (!fits(displayed)) {
-                          final chars = displayed.characters.toList();
-                          var low = 0, high = chars.length;
-                          while (low < high) {
-                            final count = (low + high + 1) ~/ 2;
-                            final candidate =
-                                '${chars.take((count + 1) ~/ 2).join()}…${chars.skip(chars.length - count ~/ 2).join()}';
-                            if (fits(candidate)) {
-                              low = count;
-                            } else {
-                              high = count - 1;
-                            }
+        // Plain words, no pill: the page fades out under the header (see
+        // the chat page's app bar), which keeps them legible over the
+        // conversation scrolling behind.
+        child: GestureDetector(
+          onTap: onTap,
+          excludeFromSemantics: true,
+          behavior: HitTestBehavior.opaque,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: titleStyle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 1),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final scaler = MediaQuery.textScalerOf(context);
+                      bool fits(String value) =>
+                          (TextPainter(
+                            text: TextSpan(text: value, style: subtitleStyle),
+                            textDirection: Directionality.of(context),
+                            textScaler: scaler,
+                          )..layout()).width <=
+                          constraints.maxWidth;
+                      var displayed = subtitle!;
+                      if (!fits(displayed)) {
+                        final chars = displayed.characters.toList();
+                        var low = 0, high = chars.length;
+                        while (low < high) {
+                          final count = (low + high + 1) ~/ 2;
+                          final candidate =
+                              '${chars.take((count + 1) ~/ 2).join()}…${chars.skip(chars.length - count ~/ 2).join()}';
+                          if (fits(candidate)) {
+                            low = count;
+                          } else {
+                            high = count - 1;
                           }
-                          displayed =
-                              '${chars.take((low + 1) ~/ 2).join()}…${chars.skip(chars.length - low ~/ 2).join()}';
                         }
-                        return Text(
-                          displayed,
-                          style: subtitleStyle,
-                          maxLines: 1,
-                          overflow: TextOverflow.clip,
-                        );
-                      },
-                    ),
-                  ],
+                        displayed =
+                            '${chars.take((low + 1) ~/ 2).join()}…${chars.skip(chars.length - low ~/ 2).join()}';
+                      }
+                      return Text(
+                        displayed,
+                        style: subtitleStyle,
+                        maxLines: 1,
+                        overflow: TextOverflow.clip,
+                      );
+                    },
+                  ),
                 ],
-              ),
+              ],
             ),
           ),
         ),
@@ -328,6 +328,61 @@ int? _lastListMarker(String markdown) {
   return _lastListMarkers[markdown] = last;
 }
 
+/// The largest ordered-list number in [markdown], read from the lines alone:
+/// for an answer still streaming, where a full parse on every word cost more
+/// than the frame. It may count a numbered line in a code block, which only
+/// widens the gutter a little.
+int? _streamingListMarker(String markdown) {
+  int? last;
+  for (final match in RegExp(
+    r'^\s*(\d+)[.)]\s',
+    multiLine: true,
+  ).allMatches(markdown)) {
+    final number = int.tryParse(match[1]!);
+    if (number != null && (last == null || number > last)) last = number;
+  }
+  return last;
+}
+
+final _fenceLine = RegExp(r'^\s{0,3}(`{3,}|~{3,})');
+final _continuesBlock = RegExp(r'^(\s|[-*+>|]|\d+[.)]\s)');
+
+/// Where a streaming answer splits into its finished part and the part still
+/// being written: after the last blank line, outside code blocks, that is
+/// followed by a block which can't continue the one before it (not a list
+/// item, quote, table row or indented line). Null when there is none.
+///
+/// The finished part's text then stays the same while words arrive, so it
+/// is not parsed or laid out again; only the short tail is.
+@visibleForTesting
+int? desktopStreamingSplit(String markdown) {
+  final lines = markdown.split('\n');
+  String? fence;
+  int? split;
+  var offset = 0;
+  for (var i = 0; i < lines.length; i++) {
+    final line = lines[i];
+    final marker = _fenceLine.firstMatch(line)?[1];
+    if (fence == null && marker != null) {
+      if (i > 0 && lines[i - 1].trim().isEmpty) split = offset;
+      fence = marker;
+    } else if (fence != null) {
+      if (marker != null &&
+          marker.startsWith(fence[0]) &&
+          marker.length >= fence.length) {
+        fence = null;
+      }
+    } else if (i > 0 &&
+        lines[i - 1].trim().isEmpty &&
+        line.trim().isNotEmpty &&
+        !_continuesBlock.hasMatch(line)) {
+      split = offset;
+    }
+    offset += line.length + 1;
+  }
+  return split;
+}
+
 class DesktopConversationMessage extends StatelessWidget {
   const DesktopConversationMessage({
     super.key,
@@ -353,9 +408,15 @@ class DesktopConversationMessage extends StatelessWidget {
     final appearance = DjlAppearance.of(context), theme = Theme.of(context);
     final palette = desktopConversationPalette(context);
     final foreground = user ? palette.foreground : theme.colorScheme.onSurface;
-    final markdownText = desktopAssistantHeadings(text);
+    // A task another bot handed over shows who it is from instead of its
+    // header line.
+    final handoff = user ? desktopBotHandoff(item, text) : null;
+    final markdownText = desktopAssistantHeadings(handoff?.task ?? text);
     final markdownStyle = appearance.markdown(context, foreground: foreground);
-    final lastMarker = _lastListMarker(markdownText);
+    final streaming = !user && item['isStreaming'] == true;
+    final lastMarker = streaming
+        ? _streamingListMarker(markdownText)
+        : _lastListMarker(markdownText);
     var listIndent = markdownStyle.listIndent!;
     if (lastMarker != null) {
       final painter = TextPainter(
@@ -373,8 +434,8 @@ class DesktopConversationMessage extends StatelessWidget {
               {'skill', 'mention'}.contains(part['type']),
         ) ||
         (item['fileMentions'] as List? ?? []).isNotEmpty;
-    final markdown = MarkdownBody(
-      data: markdownText,
+    MarkdownBody body(String data) => MarkdownBody(
+      data: data,
       selectable: true,
       sizedImageBuilder: imageBuilder == null
           ? null
@@ -420,6 +481,19 @@ class DesktopConversationMessage extends StatelessWidget {
       ),
       onTapLink: onTapLink,
     );
+    final split = streaming ? desktopStreamingSplit(markdownText) : null;
+    final markdown = split == null
+        ? body(markdownText)
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              body(markdownText.substring(0, split).trimRight()),
+              // The space MarkdownBody puts between two blocks, so nothing
+              // moves when the answer completes as one body.
+              SizedBox(height: markdownStyle.blockSpacing ?? 8),
+              body(markdownText.substring(split)),
+            ],
+          );
     return Semantics(
       container: true,
       label: user
@@ -433,6 +507,18 @@ class DesktopConversationMessage extends StatelessWidget {
               : CrossAxisAlignment.start,
           children: [
             if (hasAttachments) DesktopMessageAttachments(item: item),
+            if (handoff != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4, right: 4),
+                child: Text(
+                  context.l10n.desktopBotHandoffFrom(handoff.fromBotName),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
             if (hasAttachments && text.trim().isNotEmpty)
               const SizedBox(height: 4),
             if (text.trim().isNotEmpty)

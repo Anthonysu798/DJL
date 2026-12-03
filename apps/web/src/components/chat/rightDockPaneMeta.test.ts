@@ -11,9 +11,10 @@ describe("RIGHT_DOCK_ADD_MENU_KINDS", () => {
     expect(RIGHT_DOCK_ADD_MENU_KINDS).not.toContain("file");
   });
 
-  it("keeps the canonical kind order minus the file pane", () => {
+  it("keeps the canonical kind order minus the file and bot panes", () => {
+    // A bot's details open from its chat header, and only in a bot's chat.
     expect([...RIGHT_DOCK_ADD_MENU_KINDS]).toEqual(
-      RIGHT_DOCK_PANE_KINDS.filter((kind) => kind !== "file"),
+      RIGHT_DOCK_PANE_KINDS.filter((kind) => kind !== "file" && kind !== "bot"),
     );
   });
 

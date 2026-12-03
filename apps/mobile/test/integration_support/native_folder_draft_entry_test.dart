@@ -17,7 +17,7 @@ import '../features/desktop_new_chat_draft_test.dart'
 
 void main() {
   testWidgets(
-    'native folder draft helper uses project compose and exactly two picker reads',
+    'native folder draft helper uses Ask DJL and exactly two picker reads',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
       final remote = DraftTransport(PairingRepository(TestCredentials()));
@@ -36,7 +36,7 @@ void main() {
       expect(find.byType(ProjectPickerPage), findsOneWidget);
       expect(find.byType(BottomSheet), findsOneWidget);
       final owner = desktop.newChatDraft!;
-      expect(owner.source.name, 'folderChat');
+      expect(owner.source.name, 'generalChat');
       expect(owner.cwd, projectPath);
       expect(desktop.thread, isNull);
       expect(requests(remote, 'thread/start'), isEmpty);

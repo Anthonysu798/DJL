@@ -12,16 +12,16 @@ or a destructive action is said in words, in ink.
 
 All colours come from `DjlColors` in `lib/core/design/djl_tokens.dart`:
 
-| Token | Use |
-| --- | --- |
+| Token           | Use                                                                               |
+| --------------- | --------------------------------------------------------------------------------- |
 | `ink` / `onInk` | Primary text, filled buttons, the person's own chat bubble, and what sits on them |
-| `inkMuted` | Secondary text. Passes AA on `surface` and `surfaceRaised` |
-| `inkFaint` | Placeholder glyphs and disabled controls. Not body text |
-| `surface` | The page |
-| `surfaceRaised` | Agent bubbles, grouped rows, inputs, quiet buttons |
-| `surfaceSunken` | Pressed and selected fills |
-| `hairline` | Dividers and avatar rings |
-| `danger` | Destructive actions (delete, remove, disconnect, sign out); ink, never red |
+| `inkMuted`      | Secondary text. Passes AA on `surface` and `surfaceRaised`                        |
+| `inkFaint`      | Placeholder glyphs and disabled controls. Not body text                           |
+| `surface`       | The page                                                                          |
+| `surfaceRaised` | Agent bubbles, grouped rows, inputs, quiet buttons                                |
+| `surfaceSunken` | Pressed and selected fills                                                        |
+| `hairline`      | Dividers and avatar rings                                                         |
+| `danger`        | Destructive actions (delete, remove, disconnect, sign out); ink, never red        |
 
 `lib/app/djl_theme.dart` maps every Material colour role onto these tokens, so a widget that reads
 `Theme.of(context).colorScheme` is already on the palette. Do not write `Color(0x…)`, `Colors.blue`
@@ -47,9 +47,13 @@ Cupertino text theme and `settingsTextStyle` names it explicitly.
 
 ## Icons
 
-One family, Phosphor, reached only through `DjlIcons` in `lib/core/design/djl_icons.dart`. Screens
-name what an icon means (`DjlIcons.send`); the glyph set is chosen in that one file. Do not use
-`Icons.*` or `CupertinoIcons.*` in feature code.
+One family, Hugeicons (stroke rounded), reached only through `DjlIcons` in
+`lib/core/design/djl_icons.dart`. Screens name what an icon means (`DjlIcons.send`); the glyph set
+is chosen in that one file. Do not use `Icons.*` or `CupertinoIcons.*` in feature code.
+
+The glyphs live in a font, `assets/fonts/DjlIcons.ttf`, so members stay plain `IconData`. To add or
+change one, edit `tool/icons/djl_icons_map.json` and rerun `tool/icons/build_icon_font.py` (see its
+header). Selected states use the `bold` style, a heavier stroke of the same icon.
 
 ## Glass
 

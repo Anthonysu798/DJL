@@ -14,7 +14,7 @@ import {
   createGroupMemberClaudeDriver,
   createLentClaudeDriver,
 } from "./claude";
-import type { ProviderModelDescriptor } from "@djl/contracts";
+import { BotId, type ProviderModelDescriptor } from "@djl/contracts";
 import { CodingPlans } from "../../codingPlans/CodingPlans";
 import { buildClaudeBackendEnv } from "../../codingPlans/backend";
 import { LocalModelsService } from "../../localModels/LocalModelsService";
@@ -148,11 +148,17 @@ export const makeConfiguredNativeAdapter = (
         return baseFactory(input, sink, registration);
       const service = plugins.value;
       // A chat must still start when plugins cannot be loaded; it just runs without them.
+      // The chat's thread and folder let a bot's chat get only the bot's apps.
       const session = await Effect.runPromise(
-        service.registerSession.pipe(
-          Effect.tapError((cause) => Effect.logWarning("plugins unavailable for session", cause)),
-          Effect.orElseSucceed(() => undefined),
-        ),
+        service
+          .registerSession({ threadId: input.threadId, cwd: input.cwd })
+          .pipe(
+            Effect.catchCause((cause) =>
+              Effect.logWarning("plugins unavailable for session", cause).pipe(
+                Effect.as(undefined),
+              ),
+            ),
+          ),
       );
       if (!session) return baseFactory(input, sink, registration);
       const release = () => void Effect.runPromise(service.unregisterSession(session.bearerToken));
@@ -318,6 +324,29 @@ const NativeGroupAdapterLive = Layer.effect(
     const settings = yield* ServerSettingsService;
     const bridge = yield* GroupDriverBridge;
     const config = yield* ServerConfig;
+    const plugins = yield* Effect.serviceOption(PluginsService);
+    // A member that is a DJL Bot gets a session of its own, limited to the bot's apps. When it
+    // cannot be registered the member runs with no apps, never with the group's.
+    const botPlugins = async (botId: string) => {
+      if (Option.isNone(plugins)) return null;
+      const service = plugins.value;
+      const session = await Effect.runPromise(
+        service
+          .registerSession({ botId: BotId.makeUnsafe(botId) })
+          .pipe(
+            Effect.catchCause((cause) =>
+              Effect.logWarning("plugins unavailable for a bot group member", cause).pipe(
+                Effect.as(undefined),
+              ),
+            ),
+          ),
+      );
+      if (!session) return null;
+      return {
+        session,
+        release: () => void Effect.runPromise(service.unregisterSession(session.bearerToken)),
+      };
+    };
     // Members run the plain drivers: DJL's work tools are registered per thread, and every
     // member shares the group's thread.
     const childFactories = {
@@ -351,6 +380,7 @@ const NativeGroupAdapterLive = Layer.effect(
           resolveAttachmentPath({ attachmentsDir: config.attachmentsDir, attachment }),
         readSkill: async (path) =>
           (await readFile(path, "utf8")).trim().slice(0, MAX_PASTED_SKILL_CHARS),
+        botPlugins,
       }),
     );
   }),

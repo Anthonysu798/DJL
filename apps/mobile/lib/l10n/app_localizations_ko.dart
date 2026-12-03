@@ -2246,6 +2246,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsHaptics => '햅틱 피드백';
 
   @override
+  String get settingsNewChats => '새 채팅';
+
+  @override
+  String get settingsNewChatMode => '시작 모드';
+
+  @override
   String get settingsHapticsDetail => '누르고, 고르고, 보낼 때 가볍게 진동해요.';
 
   @override
@@ -5619,4 +5625,864 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get multipostAutopilotTurnOn => '자동 게시 켜기';
+
+  @override
+  String get botsTab => '봇';
+
+  @override
+  String get botsPinned => '고정됨';
+
+  @override
+  String get botsYourTeam => '내 팀';
+
+  @override
+  String get botsHidden => '숨긴 봇';
+
+  @override
+  String get botsWorking => '작업하는 중…';
+
+  @override
+  String get botsNeedsAnswer => '답변이 필요합니다';
+
+  @override
+  String get botsFailed => '문제가 발생했습니다';
+
+  @override
+  String get botsDone => '완료';
+
+  @override
+  String get botsEmptyTitle => '아직 봇이 없습니다';
+
+  @override
+  String get botsEmptyBody => '봇은 컴퓨터에서 만드세요.';
+
+  @override
+  String get botsConnectBody => '봇은 컴퓨터에 저장돼요. 컴퓨터가 연결되면 여기에 표시돼요.';
+
+  @override
+  String get botsLoadFailed => '봇을 불러오지 못했어요';
+
+  @override
+  String get botsChat => '채팅';
+
+  @override
+  String botsHiddenCount(int count) {
+    return '숨긴 봇 · $count';
+  }
+
+  @override
+  String botsOpenSettings(String name) {
+    return '$name 설정';
+  }
+
+  @override
+  String get botsPin => '고정';
+
+  @override
+  String get botsUnpin => '고정 해제';
+
+  @override
+  String get botsHide => '숨기기';
+
+  @override
+  String get botsShow => '목록에 표시';
+
+  @override
+  String get botsProfile => '프로필';
+
+  @override
+  String get botsName => '이름';
+
+  @override
+  String get botsNamePlaceholder => '이름을 지어 주세요';
+
+  @override
+  String get botsWhatItDoes => '하는 일';
+
+  @override
+  String get botsWhatItDoesPlaceholder => '한 줄로. 예: “사실을 찾아 확인해 드려요”';
+
+  @override
+  String get botsLook => '모습';
+
+  @override
+  String get botsEmoji => '이모지';
+
+  @override
+  String get botsColor => '색상';
+
+  @override
+  String botsMascot(String name) {
+    return '$name 마스코트';
+  }
+
+  @override
+  String get botsMascotFox => '여우';
+
+  @override
+  String get botsMascotOwl => '부엉이';
+
+  @override
+  String get botsMascotPanda => '판다';
+
+  @override
+  String get botsMascotBunny => '토끼';
+
+  @override
+  String get botsMascotCat => '고양이';
+
+  @override
+  String get botsMascotPenguin => '펭귄';
+
+  @override
+  String get botsMascotBear => '곰';
+
+  @override
+  String get botsMascotOctopus => '문어';
+
+  @override
+  String get botsMascotBee => '벌';
+
+  @override
+  String get botsMascotFrog => '개구리';
+
+  @override
+  String get botsMascotKoala => '코알라';
+
+  @override
+  String get botsMascotDragon => '드래곤';
+
+  @override
+  String get botsMascotRobot => '로봇';
+
+  @override
+  String get botsMascotUnicorn => '유니콘';
+
+  @override
+  String get botsMascotHedgehog => '고슴도치';
+
+  @override
+  String get botsMascotOtter => '수달';
+
+  @override
+  String get botsPersonality => '성격';
+
+  @override
+  String botsPersonalityHint(String name) {
+    return '$name이(가) 누구인지, 어떻게 말하는지, 절대 하면 안 되는 일은 무엇인지.';
+  }
+
+  @override
+  String get botsPersonalityEmpty => '아직 성격이 없어요. 열어서 작성하세요.';
+
+  @override
+  String get botsMemory => '메모리';
+
+  @override
+  String botsMemoryHint(String name) {
+    return '$name이(가) 당신에 대해 알게 된 것. 스스로 덧붙입니다.';
+  }
+
+  @override
+  String get botsMemoryEmpty => '아직 배운 것이 없어요.';
+
+  @override
+  String get botsTidy => '매일 밤 메모리 정리';
+
+  @override
+  String botsTidyHint(String name) {
+    return '3:00에 $name이(가) 중복을 합치고 오래된 줄을 지웁니다. 새로운 사실은 추가하지 않습니다.';
+  }
+
+  @override
+  String get botsAi => 'AI 모델';
+
+  @override
+  String get botsNoModel => '설정 안 됨';
+
+  @override
+  String get botsBehavior => '동작';
+
+  @override
+  String get botsAskBeforeActing => '실행 전에 묻기';
+
+  @override
+  String botsAskBeforeActingHint(String name) {
+    return '$name이(가) 파일을 바꾸거나 명령을 실행하기 전에 물어봅니다. 새 채팅과 이 봇의 루틴에 적용돼요.';
+  }
+
+  @override
+  String get botsComputerUse => '컴퓨터 사용';
+
+  @override
+  String botsComputerUseHint(String name) {
+    return '$name이(가) 화면을 보고 이 컴퓨터의 앱과 웹사이트를 사용하게 합니다.';
+  }
+
+  @override
+  String get botsVoice => '음성';
+
+  @override
+  String get botsReadAloud => '답장을 소리 내어 읽기';
+
+  @override
+  String botsReadAloudHint(String name) {
+    return '컴퓨터가 $name의 답장을 소리 내어 읽습니다.';
+  }
+
+  @override
+  String get botsSpeed => '속도';
+
+  @override
+  String get botsRoutines => '루틴';
+
+  @override
+  String botsRoutinesEmpty(String name) {
+    return '$name에게 아직 루틴이 없습니다. 루틴을 추가하면 정해진 시간에 일합니다.';
+  }
+
+  @override
+  String get botsRoutineNew => '새 루틴';
+
+  @override
+  String get botsRoutineScheduled => '예약됨';
+
+  @override
+  String get botsRoutinePaused => '일시 중지됨';
+
+  @override
+  String get botsRoutineRunNow => '지금 실행';
+
+  @override
+  String get botsRoutineStarted => '시작됨';
+
+  @override
+  String get botsRoutineDelete => '삭제';
+
+  @override
+  String get botsRoutineDeleteTitle => '이 루틴을 삭제할까요?';
+
+  @override
+  String botsRoutineDeleteBody(String name) {
+    return '더 이상 실행되지 않습니다. $name이(가) 이미 올린 내용은 채팅에 남습니다.';
+  }
+
+  @override
+  String botsRoutineToggle(String name) {
+    return '$name 예약대로 실행';
+  }
+
+  @override
+  String botsRoutineMore(String name) {
+    return '$name 더 보기';
+  }
+
+  @override
+  String botsScheduleDaily(String time) {
+    return '매일 $time';
+  }
+
+  @override
+  String botsScheduleWeekdays(String time) {
+    return '평일 $time';
+  }
+
+  @override
+  String botsScheduleWeekly(String day, String time) {
+    return '$day $time';
+  }
+
+  @override
+  String botsScheduleEvery(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count시간마다',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String botsScheduleOnce(String date, String time) {
+    return '$date $time';
+  }
+
+  @override
+  String botsRoutineWhat(String name) {
+    return '$name이(가) 무엇을 할까요?';
+  }
+
+  @override
+  String get botsRoutinePlaceholder => '경쟁사 뉴스를 확인하고 달라진 점을 요약해 줘';
+
+  @override
+  String botsRoutineHint(String name) {
+    return '$name이(가) 일정에 맞춰 스스로 실행하고 결과를 채팅에 올립니다.';
+  }
+
+  @override
+  String get botsRoutineSchedule => '일정';
+
+  @override
+  String get botsRoutineFrequency => '빈도';
+
+  @override
+  String get botsRoutineOnce => '한 번만';
+
+  @override
+  String get botsRoutineDaily => '매일';
+
+  @override
+  String get botsRoutineWeekdays => '평일';
+
+  @override
+  String get botsRoutineWeekly => '매주';
+
+  @override
+  String get botsRoutineEveryFew => '몇 시간마다';
+
+  @override
+  String get botsRoutineTime => '시간';
+
+  @override
+  String get botsRoutineDate => '날짜';
+
+  @override
+  String get botsRoutineDay => '요일';
+
+  @override
+  String get botsRoutineHours => '실행 간격(시간)';
+
+  @override
+  String get botsRoutineFewerHours => '시간 줄이기';
+
+  @override
+  String get botsRoutineMoreHours => '시간 늘리기';
+
+  @override
+  String get botsRoutineClock => '시간은 컴퓨터 시계를 따릅니다.';
+
+  @override
+  String get botsRoutineCreate => '만들기';
+
+  @override
+  String get botsRoutineCreateAnyway => '그래도 만들기';
+
+  @override
+  String get botsFullAccessTitle => '전체 액세스';
+
+  @override
+  String botsFullAccessBody(String name) {
+    return '$name은(는) 묻지 않고 실행하므로 예약 실행은 단계별 승인 없이 변경할 수 있습니다.';
+  }
+
+  @override
+  String get botsSaved => '저장됨';
+
+  @override
+  String get botsSave => '저장';
+
+  @override
+  String get botsMenuNewChatWith => '새 채팅 상대…';
+
+  @override
+  String get botsMenuShowHidden => '숨긴 봇 보기';
+
+  @override
+  String get botsMenuHideHidden => '숨긴 봇 접기';
+
+  @override
+  String get botsPickTitle => '채팅을 시작할 상대';
+
+  @override
+  String get botsClose => '닫기';
+
+  @override
+  String get botsTurnOn => '켜기';
+
+  @override
+  String get botsMemoryChangedTitle => '연 뒤에 메모리가 바뀌었습니다.';
+
+  @override
+  String botsMemoryChangedBody(String name) {
+    return '편집하는 동안 $name이(가) 메모리에 내용을 썼습니다. 내 버전을 저장하면 그 내용이 바뀝니다.';
+  }
+
+  @override
+  String get botsMemoryOverwrite => '덮어쓰기';
+
+  @override
+  String get botsMemoryKeepTheirs => '봇의 버전 유지';
+
+  @override
+  String get botsMemorySaveFailed => '메모리를 저장하지 못했습니다. 다시 시도해 주세요.';
+
+  @override
+  String get botsRoutineIdeas => '아이디어';
+
+  @override
+  String get botsRoutineIdeaSeoCheck => '주간 SEO 점검';
+
+  @override
+  String get botsRoutineIdeaSeoCheckPrompt =>
+      '내 웹사이트 SEO를 점검해 줘(주소는 네 기억에 있어. 없으면 한 번만 물어보고 기억해): 페이지 제목, 설명, 제목 구조, 깨진 링크, 느린 페이지. 마지막에 가장 도움이 될 수정 3가지를 순서대로 알려 줘. Semrush가 연결돼 있으면 주요 키워드 순위도 알려 줘.';
+
+  @override
+  String get botsRoutineIdeaSalesDigest => '매일 매출 요약';
+
+  @override
+  String get botsRoutineIdeaSalesDigestPrompt =>
+      '연결된 결제 서비스(Stripe, Square, PayPal)에서 어제 매출과 결제를 요약해 줘. 환불, 실패한 결제, 평소와 다른 점을 짚고 지난주 같은 요일과 비교해 줘. 연결된 게 없으면 무엇을 연결해야 하는지 알려 줘. 실패한 결제는 정리만 하고 절대 다시 시도하지 마.';
+
+  @override
+  String get botsRoutineIdeaFollowUps => '후속 연락';
+
+  @override
+  String get botsRoutineIdeaFollowUpsPrompt =>
+      '오늘 다시 연락해야 할 잠재 고객과 고객을 정리하고, 각자에게 보낼 짧은 메시지 초안을 써 줘. 아무것도 보내지 마.';
+
+  @override
+  String get botsRoutineIdeaWeeklyPosts => '이번 주 게시물 아이디어';
+
+  @override
+  String get botsRoutineIdeaWeeklyPostsPrompt =>
+      '이번 주 SNS 게시물을 계획해 줘: 아이디어 3개, 각각 첫 문장, 본문, 올리기 좋은 요일을 포함해서.';
+
+  @override
+  String get botsRoutineIdeaCompetitors => '경쟁사 관찰';
+
+  @override
+  String get botsRoutineIdeaCompetitorsPrompt =>
+      '이번 주 경쟁사의 웹사이트, 가격, 발표에 바뀐 점이 있는지 확인하고 대응할 만한 것을 알려 줘. 경쟁사는 네 기억에 있어. 없으면 한 번만 물어보고 기억해.';
+
+  @override
+  String get botsRoutineIdeaReplaceTitle => '작성한 내용을 바꿀까요?';
+
+  @override
+  String get botsRoutineIdeaReplaceBody => '아이디어의 내용이 작성한 내용을 대신합니다.';
+
+  @override
+  String get botsRoutineIdeaReplace => '바꾸기';
+
+  @override
+  String get botsRoutineResultTitle => '최근 결과';
+
+  @override
+  String get botsRoutineResultAttention => '확인 필요';
+
+  @override
+  String get botsRoutineResultAlert => '경고';
+
+  @override
+  String botsRoutineResultUp(String label, String value, String percent) {
+    return '$label $value, 지난 실행보다 $percent 증가';
+  }
+
+  @override
+  String botsRoutineResultDown(String label, String value, String percent) {
+    return '$label $value, 지난 실행보다 $percent 감소';
+  }
+
+  @override
+  String botsRoutineResultSame(String label, String value) {
+    return '$label $value, 지난 실행과 같음';
+  }
+
+  @override
+  String botsRoutineResultUpNoPercent(String label, String value) {
+    return '$label $value, 지난 실행보다 증가';
+  }
+
+  @override
+  String botsRoutineResultDownNoPercent(String label, String value) {
+    return '$label $value, 지난 실행보다 감소';
+  }
+
+  @override
+  String get botDraftsTitle => '봇 초안';
+
+  @override
+  String get botDraftApprove => '승인';
+
+  @override
+  String get botDraftEdit => '수정';
+
+  @override
+  String get botDraftSkip => '건너뛰기';
+
+  @override
+  String botDraftTo(String recipient) {
+    return '받는 사람: $recipient';
+  }
+
+  @override
+  String get botDraftKindEmail => '이메일';
+
+  @override
+  String get botDraftKindPost => '게시물';
+
+  @override
+  String get botDraftKindMessage => '메시지';
+
+  @override
+  String get botDraftKindInvoice => '청구서';
+
+  @override
+  String get botDraftKindOther => '기타';
+
+  @override
+  String get botDraftUnknownBot => '봇';
+
+  @override
+  String get botDraftEditTitle => '승인 전에 수정';
+
+  @override
+  String get botDraftEditHint => '봇이 이 텍스트를 그대로 보냅니다.';
+
+  @override
+  String get botDraftApproved => '승인했어요. 봇이 지금 보냅니다.';
+
+  @override
+  String get botDraftSkipped => '건너뛰었어요. 봇이 보내지 않아요.';
+
+  @override
+  String get botsBusinessProfile => '비즈니스 프로필';
+
+  @override
+  String get botsBusinessIntro => '모든 봇이 일하기 전에 이걸 읽어서, 사이트나 고객을 다시 묻지 않아요.';
+
+  @override
+  String get botsBusinessSite => '웹사이트';
+
+  @override
+  String get botsBusinessWhat => '사업 내용';
+
+  @override
+  String get botsBusinessProducts => '제품과 가격';
+
+  @override
+  String get botsBusinessCustomers => '고객';
+
+  @override
+  String get botsBusinessCompetitors => '경쟁사';
+
+  @override
+  String get botsBusinessTone => '말투';
+
+  @override
+  String get botsBusinessNotes => '기타';
+
+  @override
+  String get botsBusinessSaved => '저장했어요. 모든 봇이 다음 메시지부터 사용해요.';
+
+  @override
+  String get botsBusinessSaveFailed => '비즈니스 프로필을 저장하지 못했어요';
+
+  @override
+  String get botsBusinessLoadFailed => '비즈니스 프로필을 불러오지 못했어요';
+
+  @override
+  String desktopBotHandoffFrom(String name) {
+    return '$name에게서';
+  }
+
+  @override
+  String get botsNewBot => '새 봇';
+
+  @override
+  String get botsNewBotPick => '시작점을 고르세요';
+
+  @override
+  String get botsNewBotReview => '원하는 대로 다듬기';
+
+  @override
+  String get botsNewBotCreate => '봇 만들기';
+
+  @override
+  String get botsNewBotPlugins => '함께 쓰면 좋은 플러그인';
+
+  @override
+  String get botsNewBotConnected => '연결됨';
+
+  @override
+  String get botsNewBotRoutines => '이 루틴 설정하기';
+
+  @override
+  String get botsNewBotRoutinesHint =>
+      '일정에 맞춰 실행되고 봇 채팅에 결과를 올립니다. 나중에 바꾸거나 멈출 수 있습니다.';
+
+  @override
+  String get botsNewBotBack => '뒤로';
+
+  @override
+  String get botsNewBotConnect => '컴퓨터에서 연결';
+
+  @override
+  String get botsNewBotConnectOpened => '컴퓨터에서 열었습니다. 거기서 연결하세요.';
+
+  @override
+  String get botsNewBotConnectNoDesktop => '연결하려면 컴퓨터에서 DJL을 여세요.';
+
+  @override
+  String botsNewBotCreated(String name) {
+    return '$name 준비가 끝났습니다.';
+  }
+
+  @override
+  String get botsEmptyBodyNew => '템플릿을 골라 첫 봇을 만드세요.';
+
+  @override
+  String botsNewBotRoutinesFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '루틴 $count개를 설정하지 못했습니다. 봇의 루틴에서 추가하세요.',
+      one: '루틴 $count개를 설정하지 못했습니다. 봇의 루틴에서 추가하세요.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get botsTemplateAssistantName => '어시스턴트';
+
+  @override
+  String get botsTemplateAssistantDescription => '일정, 이메일, 질문 등 일상 도움.';
+
+  @override
+  String get botsTemplateAssistantStarter1 => '이번 주 계획을 세워 줘';
+
+  @override
+  String get botsTemplateAssistantStarter2 => '이 이메일에 정중한 답장을 써 줘';
+
+  @override
+  String get botsTemplateAssistantStarter3 => '이걸 쉬운 말로 설명해 줘';
+
+  @override
+  String get botsTemplateResearcherName => '리서처';
+
+  @override
+  String get botsTemplateResearcherDescription => '사실을 찾아 확인하고 출처를 알려 줍니다.';
+
+  @override
+  String get botsTemplateResearcherStarter1 => '이번 주 AI 소식은?';
+
+  @override
+  String get botsTemplateResearcherStarter2 => '이 세 제품을 비교해 줘';
+
+  @override
+  String get botsTemplateResearcherStarter3 => '이 주장의 출처를 찾아 줘';
+
+  @override
+  String get botsTemplateWriterName => '작가';
+
+  @override
+  String get botsTemplateWriterDescription => '게시물, 글, 문서의 초안과 다듬기.';
+
+  @override
+  String get botsTemplateWriterStarter1 => '내 제품에 대한 블로그 글을 써 줘';
+
+  @override
+  String get botsTemplateWriterStarter2 => '이걸 더 짧고 명확하게 고쳐 줘';
+
+  @override
+  String get botsTemplateWriterStarter3 => '메모를 Word 문서로 정리해 줘';
+
+  @override
+  String get botsTemplateDeveloperName => '개발자';
+
+  @override
+  String get botsTemplateDeveloperDescription => '코드를 만들고 고치며, 무엇을 바꿨는지 설명합니다.';
+
+  @override
+  String get botsTemplateDeveloperStarter1 => '이 오류를 고쳐 줘';
+
+  @override
+  String get botsTemplateDeveloperStarter2 => '내 최근 변경을 리뷰해 줘';
+
+  @override
+  String get botsTemplateDeveloperStarter3 => '간단한 랜딩 페이지를 만들어 줘';
+
+  @override
+  String get botsTemplateAnalystName => '데이터 분석가';
+
+  @override
+  String get botsTemplateAnalystDescription => '스프레드시트를 답과 대시보드로 바꿉니다.';
+
+  @override
+  String get botsTemplateAnalystStarter1 => '이 스프레드시트를 요약해 줘';
+
+  @override
+  String get botsTemplateAnalystStarter2 => '월별 매출 차트를 그려 줘';
+
+  @override
+  String get botsTemplateAnalystStarter3 => '이 CSV로 대시보드를 만들어 줘';
+
+  @override
+  String get botsTemplateAnalystRoutineWeeklyMetrics => '주간 지표 요약, 월요일 9:00';
+
+  @override
+  String get botsTemplateAnalystRoutineNameWeeklyMetrics => '주간 지표 요약';
+
+  @override
+  String get botsTemplatePresenterName => '발표 도우미';
+
+  @override
+  String get botsTemplatePresenterDescription => '메모로 슬라이드를 만듭니다.';
+
+  @override
+  String get botsTemplatePresenterStarter1 => '이 메모로 슬라이드 8장을 만들어 줘';
+
+  @override
+  String get botsTemplatePresenterStarter2 => '이 보고서를 피치 덱으로 바꿔 줘';
+
+  @override
+  String get botsTemplatePresenterStarter3 => '슬라이드에 발표자 노트를 추가해 줘';
+
+  @override
+  String get botsTemplateSocialName => '소셜 미디어';
+
+  @override
+  String get botsTemplateSocialDescription => '계정용 게시물을 계획하고 초안을 씁니다.';
+
+  @override
+  String get botsTemplateSocialStarter1 => '일주일 치 게시물을 계획해 줘';
+
+  @override
+  String get botsTemplateSocialStarter2 => '출시 게시물을 써 줘';
+
+  @override
+  String get botsTemplateSocialStarter3 => '이걸 샤오홍슈 스타일로 다시 써 줘';
+
+  @override
+  String get botsTemplateComputerName => '컴퓨터 도우미';
+
+  @override
+  String get botsTemplateComputerDescription => '이 컴퓨터의 앱과 웹사이트에서 일을 처리합니다.';
+
+  @override
+  String get botsTemplateComputerStarter1 => '이 양식을 채워 줘';
+
+  @override
+  String get botsTemplateComputerStarter2 => '다음 달 도쿄행 최저가 항공편을 찾아 줘';
+
+  @override
+  String get botsTemplateComputerStarter3 => '다운로드 폴더를 정리해 줘';
+
+  @override
+  String get botsTemplateTranslatorName => '번역가';
+
+  @override
+  String get botsTemplateTranslatorDescription => '중국어, 영어 등을 자연스럽게 번역합니다.';
+
+  @override
+  String get botsTemplateTranslatorStarter1 => '이걸 영어로 번역해 줘';
+
+  @override
+  String get botsTemplateTranslatorStarter2 => '이걸 자연스러운 중국어로 바꿔 줘';
+
+  @override
+  String get botsTemplateTranslatorStarter3 => '서식을 유지하며 번역해 줘';
+
+  @override
+  String get botsTemplateSeoName => 'SEO 코치';
+
+  @override
+  String get botsTemplateSeoDescription => '사이트 점검, 키워드, 콘텐츠 브리프로 검색 유입을 늘립니다.';
+
+  @override
+  String get botsTemplateSeoStarter1 => '홈페이지 SEO를 점검해 줘';
+
+  @override
+  String get botsTemplateSeoStarter2 => '노려볼 만한 키워드 5개를 찾아 줘';
+
+  @override
+  String get botsTemplateSeoStarter3 => '다음 블로그 글의 브리프를 써 줘';
+
+  @override
+  String get botsTemplateSeoRoutineWeeklyAudit => '주간 SEO 점검, 월요일 9:00';
+
+  @override
+  String get botsTemplateSeoRoutineNameWeeklyAudit => '주간 SEO 점검';
+
+  @override
+  String get botsTemplateSeoRoutineWeeklyBriefs => '콘텐츠 브리프 2개, 금요일 10:00';
+
+  @override
+  String get botsTemplateSeoRoutineNameWeeklyBriefs => '콘텐츠 브리프';
+
+  @override
+  String get botsTemplateGrowthName => '그로스 마케터';
+
+  @override
+  String get botsTemplateGrowthDescription => '고객을 데려오는 게시물, 이메일, 실험을 계획합니다.';
+
+  @override
+  String get botsTemplateGrowthStarter1 => '이번 주 게시물을 계획해 줘';
+
+  @override
+  String get botsTemplateGrowthStarter2 => '출시 이메일을 써 줘';
+
+  @override
+  String get botsTemplateGrowthStarter3 => '저비용 그로스 실험 3가지를 알려 줘';
+
+  @override
+  String get botsTemplateGrowthRoutineWeeklyPlan => '주간 마케팅 계획, 월요일 10:00';
+
+  @override
+  String get botsTemplateGrowthRoutineNameWeeklyPlan => '주간 마케팅 계획';
+
+  @override
+  String get botsTemplateGrowthRoutineWeeklyResults => '주간 성과 요약, 금요일 16:00';
+
+  @override
+  String get botsTemplateGrowthRoutineNameWeeklyResults => '주간 성과 요약';
+
+  @override
+  String get botsTemplateSalesName => '영업 어시스턴트';
+
+  @override
+  String get botsTemplateSalesDescription =>
+      '잠재 고객을 조사하고, 연락 메일을 쓰고, 후속 연락을 챙깁니다.';
+
+  @override
+  String get botsTemplateSalesStarter1 => '통화 전에 이 회사를 조사해 줘';
+
+  @override
+  String get botsTemplateSalesStarter2 => '제품 영업 메일을 써 줘';
+
+  @override
+  String get botsTemplateSalesStarter3 => '오늘 누구에게 후속 연락할까?';
+
+  @override
+  String get botsTemplateSalesRoutineDailyFollowUps => '후속 메일 초안, 평일 8:30';
+
+  @override
+  String get botsTemplateSalesRoutineNameDailyFollowUps => '후속 메일 초안';
+
+  @override
+  String get botsTemplateMoneyName => '매출 관리';
+
+  @override
+  String get botsTemplateMoneyDescription => '매출, 결제, 청구서를 지켜보고 챙길 일을 알려 줍니다.';
+
+  @override
+  String get botsTemplateMoneyStarter1 => '지난주 매출은 어땠어?';
+
+  @override
+  String get botsTemplateMoneyStarter2 => '미납 청구서를 정리해 줘';
+
+  @override
+  String get botsTemplateMoneyStarter3 => '구매를 멈춘 고객은 누구야?';
+
+  @override
+  String get botsTemplateMoneyRoutineDailyDigest => '매출 요약, 매일 8:00';
+
+  @override
+  String get botsTemplateMoneyRoutineNameDailyDigest => '매출 요약';
+
+  @override
+  String get botsTemplateMoneyRoutineWeeklyUnpaid => '미납 청구서, 금요일 16:00';
+
+  @override
+  String get botsTemplateMoneyRoutineNameWeeklyUnpaid => '미납 청구서';
 }

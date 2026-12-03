@@ -107,13 +107,13 @@ function MemberRow(props: {
     member.model && !props.models.some((option) => option.slug === member.model)
       ? [{ slug: member.model, name: member.model }, ...props.models]
       : props.models;
-  const avatar = <GroupAgentAvatar provider={member.provider} size="md" />;
+  const avatar = <GroupAgentAvatar provider={member.provider} botId={member.botId} size="md" />;
 
   return (
     <li className="flex flex-col">
       <div className="flex h-11 items-center gap-2">
         <span className="relative flex shrink-0" title={stateLabel}>
-          <GroupAgentAvatar provider={member.provider} size="sm" />
+          <GroupAgentAvatar provider={member.provider} botId={member.botId} size="sm" />
           {state !== "idle" ? (
             <span
               role="img"
@@ -310,7 +310,7 @@ function GroupRoutingFields(props: { group: Group; onError: () => void }) {
     group.members.map((member, index) => ({
       value: member.id as string,
       label: member.handle,
-      icon: <GroupAgentAvatar provider={member.provider} size="xs" />,
+      icon: <GroupAgentAvatar provider={member.provider} botId={member.botId} size="xs" />,
       hint: t(`multiAgents.members.${hint}`, { name: member.handle }),
       divided: index === 0,
     }));

@@ -2,12 +2,14 @@
 // Purpose: Adapts DJL Electron orchestration state to the paired iOS app's app-server RPC contract.
 // Layer: CLI helper
 // Exports: createElectronAppServerTransport plus pure projection helpers.
-// Depends on: crypto, ./electron-backend-rpc, ./electron-groups
+// Depends on: crypto, ./electron-backend-rpc, ./electron-groups, ./electron-bots
 
 const { createRemoteProviderCatalog, effortKeyFor } = require("./remote-provider-catalog");
 const { createHash, randomUUID } = require("crypto");
 const { createElectronBackendRpcClient } = require("./electron-backend-rpc");
 const {
+  BOT_ATTENTION_ACTIVITY_KIND,
+  botAttentionNotification,
   checkpointFileChangeItem,
   completedReasoningItemFromActivity,
   toolItemFromActivity,
@@ -17,6 +19,7 @@ const {
 } = require("./electron-event-projection");
 const { createDesktopTerminalMirror, TERMINAL_BACKEND_TAGS } = require("./desktop-terminal-mirror");
 const { createElectronGroups } = require("./electron-groups");
+const { createElectronBots } = require("./electron-bots");
 const { createComposerCatalog } = require("./electron-composer-catalog");
 const { createElectronMultiPost } = require("./electron-multipost");
 const { createElectronAttachments } = require("./electron-attachments");
@@ -86,6 +89,16 @@ const MUTATION_METHODS = new Set([
   // These two dispatch orchestration commands, which need stable command ids.
   "djl/groups/send",
   "djl/groups/stop",
+  "djl/bots/newChat",
+  // These may make a bot its first chat for the routine to post into.
+  "djl/bots/routines/create",
+  "djl/bots/tidy",
+  // Approving posts into the bot's chat and starts its turn.
+  "djl/bots/approvals/resolve",
+  // Saving rewrites every bot's instructions.
+  "djl/bots/profile/set",
+  // Makes a bot, and a chat for its routines.
+  "djl/bots/create",
 ]);
 
 const { GUEST_DENIED_MESSAGE, guestAdapterRequest, redactGuestThread } = require("./guest-scope");
@@ -140,6 +153,19 @@ function createElectronAppServerTransport({
     endpoint: typeof endpoint === "string" && endpoint.trim() ? endpoint.trim() : null,
     fetchImpl,
     guestScope,
+  });
+  const bots = createElectronBots({
+    request: (tag, payload) => rpc.request(tag, payload),
+    readThreads: async () => readableThreads(await readSnapshot()),
+    dispatchCommand: (command, mutation) => dispatchCommand(command, mutation),
+    now,
+    effortKeyFor,
+    defaultModel: () => providerCatalog.resolve({}, null),
+    openPluginScreen: async (pluginId) => {
+      if (typeof openScreen !== "function") return false;
+      await openScreen({ screen: "plugin", pluginId });
+      return true;
+    },
   });
   const multipost = createElectronMultiPost({
     endpoint: typeof endpoint === "string" && endpoint.trim() ? endpoint.trim() : null,
@@ -482,6 +508,16 @@ function createElectronAppServerTransport({
     }
 
     for (const activity of thread.activities || []) {
+      // A mark added while the stream was down; one from before the gateway started was already
+      // pushed then.
+      if (
+        announceExisting &&
+        activity.kind === BOT_ATTENTION_ACTIVITY_KIND &&
+        !previous.activityIds.has(activity.id)
+      ) {
+        emitOutput(botAttentionNotification(thread.id, activity.id));
+        continue;
+      }
       if (activity.kind !== "approval.requested" || previous.activityIds.has(activity.id)) continue;
       const requestId = stringValue(activity.payload?.requestId);
       if (!requestId) continue;
@@ -687,14 +723,28 @@ function createElectronAppServerTransport({
             djlComposerCatalog: true,
             djlMultiPost: true,
             djlAttachments: true,
+            // A guest's phone has no Bots tab: djl/bots/* is not available to guests.
+            djlBots: !guestScope,
+            // The bot sheet's settings, memory and routines (djl/bots/get, update, ...).
+            djlBotSettings: !guestScope,
+            // The Needs-you tab's bot drafts (djl/bots/approvals/list, resolve).
+            djlBotApprovals: !guestScope,
+            // The business profile every bot reads (djl/bots/profile/get, set).
+            djlBotProfile: !guestScope,
+            // A new bot from a template (djl/bots/templates, create, openPlugin).
+            djlBotCreate: !guestScope,
           },
           serverInfo: { name: "DJL Electron" },
         };
-      case "thread/list":
-        return listThreads(await readSnapshot(), params);
+      case "thread/list": {
+        const [snapshot, botIds] = await Promise.all([readSnapshot(), bots.botIdsByProject()]);
+        return listThreads(snapshot, params, botIds);
+      }
       case "thread/read":
-      case "thread/resume":
-        return readThread(await readSnapshot(), readThreadId(params));
+      case "thread/resume": {
+        const [snapshot, botIds] = await Promise.all([readSnapshot(), bots.botIdsByProject()]);
+        return readThread(snapshot, readThreadId(params), botIds);
+      }
       case "thread/turns/list":
         return listTurns(await readSnapshot(), readThreadId(params), params);
       case "model/list":
@@ -751,6 +801,8 @@ function createElectronAppServerTransport({
       default: {
         const groupResult = groups.handleRequest(method, params, mutation);
         if (groupResult) return groupResult;
+        const botResult = bots.handleRequest(method, params, mutation);
+        if (botResult) return botResult;
         const multipostResult = multipost.handleRequest(method, params);
         if (multipostResult) return multipostResult;
         throw new Error(`DJL Electron does not support remote method: ${method}`);
@@ -786,11 +838,13 @@ function createElectronAppServerTransport({
     }
     cwd ||= defaultWorkspaceRoot(snapshot);
     if (!cwd) throw new Error("Choose a workspace before starting a DJL Electron chat.");
-    const modelSelection = await providerCatalog.resolve(params, null);
-    const runtimeMode = runtimeModeForAppServerParams(params, "approval-required");
     let project = (snapshot.projects || []).find(
       (entry) => entry.workspaceRoot === cwd && !entry.deletedAt,
     );
+    const botChat = project ? await bots.botChatSettings(project.id) : null;
+    const modelSelection = botChat?.modelSelection ?? (await providerCatalog.resolve(params, null));
+    const runtimeMode =
+      botChat?.runtimeMode ?? runtimeModeForAppServerParams(params, "approval-required");
     if (!project) {
       const projectId = mutation.entityId("djl-project", "project");
       await dispatchCommand(
@@ -838,7 +892,7 @@ function createElectronAppServerTransport({
       announceExisting: true,
       snapshotSequence: afterThread.snapshotSequence,
     });
-    return { thread: appServerThread(thread, afterThread), runtimeMode };
+    return { thread: appServerThread(thread, afterThread, botChat), runtimeMode };
   }
 
   async function startTurn(params, mutation) {
@@ -1342,7 +1396,8 @@ function shouldPreferThreadSnapshot(candidate, previous) {
   return (candidate.messages || []).length >= (previous.messages || []).length;
 }
 
-function listThreads(snapshot, params = {}) {
+// `botIdsByProject` maps a bot's project id to `{ botId, botName }`, so its chats are tagged as bot chats.
+function listThreads(snapshot, params = {}, botIdsByProject = new Map()) {
   const limit = Number.isFinite(Number(params.limit))
     ? Math.max(0, Number(params.limit))
     : undefined;
@@ -1351,14 +1406,16 @@ function listThreads(snapshot, params = {}) {
     .filter((thread) => thread?.modelSelection?.provider !== "group")
     .toSorted((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")))
     .slice(0, limit)
-    .map((thread) => appServerThread(thread, snapshot));
+    .map((thread) => appServerThread(thread, snapshot, botIdsByProject.get(thread.projectId)));
   return { data, nextCursor: null };
 }
 
-function readThread(snapshot, threadId) {
+function readThread(snapshot, threadId, botIdsByProject = new Map()) {
   const thread = readableThreads(snapshot).find((entry) => entry.id === threadId);
   if (!thread) throw new Error("DJL Electron chat was not found.");
-  return { thread: appServerThreadWithHistory(thread, snapshot) };
+  return {
+    thread: appServerThreadWithHistory(thread, snapshot, botIdsByProject.get(thread.projectId)),
+  };
 }
 
 function listTurns(snapshot, threadId, params = {}) {
@@ -1373,7 +1430,10 @@ function listTurns(snapshot, threadId, params = {}) {
   return { data: ordered.slice(0, limit), nextCursor: null, hasMore: false };
 }
 
-function appServerThread(thread, snapshot) {
+// `bot` is `{ botId, botName }` for a bot's chat: the phone names the chat after the bot, not its
+// hidden home folder.
+function appServerThread(thread, snapshot, bot = null) {
+  const botId = bot?.botId ?? null;
   const project = (snapshot?.projects || []).find((entry) => entry.id === thread.projectId);
   const latestMessage = (thread.messages || []).at(-1);
   return {
@@ -1386,10 +1446,13 @@ function appServerThread(thread, snapshot) {
     cwd: thread.worktreePath || project?.workspaceRoot || undefined,
     model: stringValue(thread.modelSelection?.model) || undefined,
     modelProvider: stringValue(thread.modelSelection?.provider) || undefined,
-    djlScope:
-      thread.workTask || project?.kind === "studio" || project?.kind === "chat"
+    djlScope: botId
+      ? "bot"
+      : thread.workTask || project?.kind === "studio" || project?.kind === "chat"
         ? "studio"
         : "project",
+    ...(botId ? { botId } : {}),
+    ...(botId && stringValue(bot.botName) ? { botName: bot.botName } : {}),
     reasoningEffort:
       stringValue(
         thread.modelSelection?.options?.[effortKeyFor(thread.modelSelection?.provider)],
@@ -1398,9 +1461,9 @@ function appServerThread(thread, snapshot) {
   };
 }
 
-function appServerThreadWithHistory(thread, snapshot) {
+function appServerThreadWithHistory(thread, snapshot, bot = null) {
   return {
-    ...appServerThread(thread, snapshot),
+    ...appServerThread(thread, snapshot, bot),
     turns: appServerTurns(thread),
   };
 }

@@ -80,7 +80,7 @@ Future<void> _rootlessFooterReplacement(
     );
     expect(freshPage, findsOneWidget);
     final incoming = ModalRoute.of(tester.element(freshPage))!;
-    expect(incoming.transitionDuration, const Duration(milliseconds: 450));
+    expect(incoming.transitionDuration, const Duration(milliseconds: 420));
     expect(incoming.animation!.status, AnimationStatus.forward);
     expect(oldState.mounted, isTrue);
     expect(allPages, findsNWidgets(2));

@@ -10,46 +10,38 @@ import 'pairing_presentation_test.dart'
 
 void main() {
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
-    testWidgets('cold overview offers chat without terminal on $platform', (
-      tester,
-    ) async {
-      tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(402, 874);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      addTearDown(tester.view.resetPhysicalSize);
-      final credentials = PairingWrites();
-      final pairs = PairingRepository(credentials);
-      final transport = ObservedPairingTransport(pairs);
-      final desktop = DesktopController(
-        pairs,
-        connection: transport,
-        localStore: ActivityCacheStore(),
-      );
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: djlTheme(Brightness.light).copyWith(platform: platform),
-          home: PairingPage(controller: desktop),
-        ),
-      );
-      await tester.pumpAndSettle();
-      // New chat sits in the header pill, right of the title, inside the
-      // screen margins and above the tab bar.
-      final chat = tester.getRect(find.byTooltip('New chat'));
-      final title = tester.getRect(find.text('DJL'));
-      final tabs = tester.getRect(find.byKey(const Key('home.tab.attention')));
-      expect(chat.left, greaterThan(title.right));
-      expect(chat.right, lessThanOrEqualTo(386));
-      expect(chat.top, greaterThanOrEqualTo(0));
-      expect(chat.bottom, lessThan(tabs.top));
-      expect(find.byTooltip('SSH terminals'), findsNothing);
-      expect(find.text('Terminal'), findsNothing);
-      expect(find.text('Workspaces'), findsNothing);
-      expect(credentials.writes, 0);
-      expect(transport.attempts, 0);
-      expect(transport.rpc, isEmpty);
-      expect(tester.takeException(), isNull);
-      await finish(tester, desktop);
-    });
+    testWidgets(
+      'cold overview has no terminal and stays offline on $platform',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(402, 874);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        final credentials = PairingWrites();
+        final pairs = PairingRepository(credentials);
+        final transport = ObservedPairingTransport(pairs);
+        final desktop = DesktopController(
+          pairs,
+          connection: transport,
+          localStore: ActivityCacheStore(),
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: djlTheme(Brightness.light).copyWith(platform: platform),
+            home: PairingPage(controller: desktop),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byTooltip('SSH terminals'), findsNothing);
+        expect(find.text('Terminal'), findsNothing);
+        expect(find.text('Workspaces'), findsNothing);
+        expect(credentials.writes, 0);
+        expect(transport.attempts, 0);
+        expect(transport.rpc, isEmpty);
+        expect(tester.takeException(), isNull);
+        await finish(tester, desktop);
+      },
+    );
 
     testWidgets('cold overview exposes status under the title on $platform', (
       tester,
@@ -87,7 +79,7 @@ void main() {
       );
       expect(
         statusRect.right,
-        lessThan(tester.getRect(find.byTooltip('New chat')).left),
+        lessThan(tester.getRect(find.byTooltip('More actions')).left),
       );
       expect(transport.attempts, 0);
       expect(transport.rpc, isEmpty);

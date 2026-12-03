@@ -185,6 +185,11 @@ const DockFilePane = lazy(() =>
     default: module.DockFilePane,
   })),
 );
+const BotDockPane = lazy(() =>
+  import("../components/bots/BotDetailsPane").then((module) => ({
+    default: module.BotDockPane,
+  })),
+);
 // Pre-measure approximation of the dock's 50/50 split (half the viewport minus
 // half a 16rem left sidebar). RightDock measures the actual shell on open and
 // pins the width to exactly half; this only covers the first paint before that
@@ -2195,6 +2200,12 @@ function SingleChatSurface(props: {
               onOpenTurnDiff={noop}
               onCloseThreadPane={() => closePane(props.threadId, pane.id)}
             />
+          );
+        case "bot":
+          return (
+            <Suspense fallback={null}>
+              <BotDockPane projectId={props.projectId} threadId={props.threadId} />
+            </Suspense>
           );
         default:
           return <RightDockPanePlaceholder kind={pane.kind} />;

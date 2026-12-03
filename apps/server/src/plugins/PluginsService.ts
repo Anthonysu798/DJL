@@ -15,9 +15,10 @@ import {
   type PluginSourceInput,
   type PluginsSnapshot,
 } from "@djl/contracts";
-import { Effect, Layer, Schema, ServiceMap } from "effect";
+import { Effect, Layer, Option, Schema, ServiceMap } from "effect";
 
 import { ServerSecretStore } from "../auth/Services/ServerSecretStore";
+import { BotSessionPolicy, type BotSessionIdentity } from "../bots/Services/BotSessionPolicy";
 import { ServerConfig } from "../config";
 import { invalidateSkillsCatalogCache, djlSkillsDir } from "../provider/skillsCatalog";
 import { createSkill } from "./createSkill";
@@ -72,8 +73,13 @@ export interface PluginsServiceShape {
   readonly removeMarketplace: (
     input: PluginSourceInput,
   ) => Effect.Effect<PluginsSnapshot, PluginsServiceError>;
-  /** Gateway access for one chat session; undefined when no plugin is usable. */
-  readonly registerSession: Effect.Effect<PluginGatewaySession | undefined, PluginsServiceError>;
+  /**
+   * Gateway access for one chat session; undefined when no plugin is usable. Naming the chat
+   * lets a DJL Bot's chat be limited to the bot's apps, both in the list and at the gateway.
+   */
+  readonly registerSession: (
+    session?: BotSessionIdentity,
+  ) => Effect.Effect<PluginGatewaySession | undefined, PluginsServiceError>;
   readonly unregisterSession: (bearerToken: string) => Effect.Effect<void>;
 }
 
@@ -87,6 +93,20 @@ const decoder = new TextDecoder();
 const make = Effect.gen(function* () {
   const config = yield* ServerConfig;
   const secretStore = yield* ServerSecretStore;
+  const botPolicy = yield* Effect.serviceOption(BotSessionPolicy);
+  // Null allows every plugin. A lookup that dies gives no apps rather than all of them.
+  const allowedFor = (session: BotSessionIdentity | undefined) =>
+    Option.isNone(botPolicy) || !session
+      ? Effect.succeed(null)
+      : botPolicy.value
+          .appIdsForSession(session)
+          .pipe(
+            Effect.catchCause((cause) =>
+              Effect.logWarning("bot app allowlist failed; starting with no apps", cause).pipe(
+                Effect.as<ReadonlyArray<string>>([]),
+              ),
+            ),
+          );
   // Sign-in happens in the browser, so the server log is the only record of how it ended.
   // Messages carry the plugin and the reason, never a code or a token.
   const runFork = Effect.runForkWith(yield* Effect.services<never>());
@@ -166,7 +186,10 @@ const make = Effect.gen(function* () {
     refreshMarketplace: (input) => run("refreshMarketplace", () => store.refreshMarketplace(input)),
     removeMarketplace: (input) =>
       run("removeMarketplace", () => withSkills(store.removeMarketplace(input))),
-    registerSession: run("registerSession", () => gateway.registerSession()),
+    registerSession: (session) =>
+      allowedFor(session).pipe(
+        Effect.flatMap((allowed) => run("registerSession", () => gateway.registerSession(allowed))),
+      ),
     unregisterSession: (bearerToken) => Effect.sync(() => gateway.unregisterSession(bearerToken)),
   } satisfies PluginsServiceShape;
 });

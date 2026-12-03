@@ -251,7 +251,7 @@ export function GroupMissionCard(props: { group: Group; mission: GroupMission })
                 </span>
                 {owner ? (
                   <span className="mt-px flex shrink-0" title={owner.handle}>
-                    <GroupAgentAvatar provider={owner.provider} size="xs" />
+                    <GroupAgentAvatar provider={owner.provider} botId={owner.botId} size="xs" />
                   </span>
                 ) : null}
                 <span

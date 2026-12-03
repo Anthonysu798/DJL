@@ -1,6 +1,7 @@
 import { assert, it } from "@effect/vitest";
 import {
   AutomationId,
+  BOT_ATTENTION_ACTIVITY_KIND,
   type AutomationListResult,
   AutomationRunId,
   CommandId,
@@ -19,6 +20,7 @@ import {
 } from "@djl/contracts";
 import { Duration, Effect, Layer, Option, Stream } from "effect";
 import { TestClock } from "effect/testing";
+import * as SqlClient from "effect/unstable/sql/SqlClient";
 
 import {
   GitCore,
@@ -38,6 +40,8 @@ import { AutomationRepository } from "../../persistence/Services/AutomationRepos
 import { ProjectionTurnRepository } from "../../persistence/Services/ProjectionTurns.ts";
 import { ServerSettingsService } from "../../serverSettings.ts";
 import { AutomationService, type AutomationServiceShape } from "../Services/AutomationService.ts";
+import { hashWebhookToken, wrapExternalInput } from "../automationWebhooks.ts";
+import { reportAutomationRunResult } from "../runResultReporter.ts";
 import { AutomationServiceLive } from "./AutomationService.ts";
 
 const now = "2026-06-16T10:00:00.000Z";
@@ -1198,6 +1202,105 @@ layer("AutomationService", (it) => {
     }),
   );
 
+  it.effect("records a routine's own result and keeps it when the run succeeds", () =>
+    Effect.gen(function* () {
+      resetHarness();
+      const service = yield* AutomationService;
+
+      const created = yield* service.create(createInput("local"));
+      const { run } = yield* service.runNow({ automationId: created.id });
+      const threadId = run.threadId!;
+
+      yield* Effect.promise(() =>
+        reportAutomationRunResult(threadId, {
+          headline: "2 overdue invoices",
+          summary: "Two invoices are past due.",
+          metrics: [{ label: "Overdue", value: 2 }],
+          severity: "alert",
+        }),
+      );
+      const reported = (yield* service.list({ projectId })).runs.find(
+        (entry) => entry.id === run.id,
+      );
+      assert.strictEqual(reported?.status, "running");
+      assert.strictEqual(reported?.result?.headline, "2 overdue invoices");
+      assert.strictEqual(reported?.result?.outcome, "needs-attention");
+      assert.strictEqual(reported?.result?.severity, "error");
+
+      threadShell = Option.some(makeThreadShell({ latestTurn: makeLatestTurn("completed") }));
+      yield* service.reconcileThread({ threadId });
+
+      const finished = (yield* service.list({ projectId })).runs.find(
+        (entry) => entry.id === run.id,
+      );
+      assert.strictEqual(finished?.status, "succeeded");
+      assert.deepStrictEqual(finished?.result, {
+        outcome: "needs-attention",
+        summary: "Two invoices are past due.",
+        severity: "error",
+        headline: "2 overdue invoices",
+        metrics: [{ label: "Overdue", value: 2 }],
+        unread: true,
+        archivedAt: null,
+      });
+    }),
+  );
+
+  it.effect("a result that needs a look adds one attention mark to the chat, for the phone", () =>
+    Effect.gen(function* () {
+      resetHarness();
+      const service = yield* AutomationService;
+
+      const created = yield* service.create(createInput("local"));
+      const { run } = yield* service.runNow({ automationId: created.id });
+      const threadId = run.threadId!;
+      const marks = () =>
+        dispatchedCommands.filter((command) => command.type === "thread.activity.append");
+
+      const report = (severity: string) =>
+        Effect.promise(() =>
+          reportAutomationRunResult(threadId, {
+            headline: "Payment failed",
+            summary: "A card was declined for order 1042.",
+            severity,
+          }),
+        );
+      yield* report("info");
+      assert.strictEqual(marks().length, 0);
+
+      yield* report("alert");
+      yield* report("warning");
+      const appended = marks();
+      // One per run, however often it reports, so the phone is woken once.
+      assert.strictEqual(new Set(appended.map((command) => command.commandId)).size, 1);
+      const first = appended[0];
+      if (first?.type !== "thread.activity.append") return assert.fail("Expected a mark.");
+      assert.strictEqual(first.threadId, threadId);
+      assert.strictEqual(first.activity.kind, BOT_ATTENTION_ACTIVITY_KIND);
+      assert.strictEqual(first.activity.turnId, null);
+      assert.deepStrictEqual(first.activity.payload, { reason: "result", runId: run.id });
+      assert.notInclude(JSON.stringify(first), "1042");
+    }),
+  );
+
+  it.effect("refuses a result report from a chat with no running routine", () =>
+    Effect.gen(function* () {
+      resetHarness();
+      yield* AutomationService;
+
+      const message = yield* Effect.promise(() =>
+        reportAutomationRunResult(ThreadId.makeUnsafe("thread-without-run"), {
+          headline: "All quiet",
+          summary: "Nothing new.",
+        }).then(
+          () => "recorded",
+          (error: unknown) => (error instanceof Error ? error.message : String(error)),
+        ),
+      );
+      assert.match(message, /No routine is running in this chat/);
+    }),
+  );
+
   it.effect("reconciles an error turn into a failed run with the session error", () =>
     Effect.gen(function* () {
       resetHarness();
@@ -1567,6 +1670,60 @@ layer("AutomationService", (it) => {
       assert.isUndefined(dispatchedCommands.find((entry) => entry.type === "thread.create"));
       assert.strictEqual(run.threadId, targetThreadId);
       assert.strictEqual(run.status, "running");
+    }),
+  );
+
+  it.effect("a heartbeat run tells the chat it is a routine and to report its result", () =>
+    Effect.gen(function* () {
+      resetHarness();
+      const service = yield* AutomationService;
+      const targetThreadId = ThreadId.makeUnsafe("routine-marked-thread");
+      threadShell = Option.some(makeThreadShell({ id: targetThreadId }));
+      const created = yield* service.create({
+        ...createInput("local"),
+        name: "Weekly SEO check",
+        prompt: "Check the site.",
+        mode: "heartbeat",
+        targetThreadId,
+      });
+      yield* service.runNow({ automationId: created.id });
+      const command = dispatchedCommands.find((entry) => entry.type === "thread.turn.start");
+      if (command?.type !== "thread.turn.start") assert.fail("Expected a turn start.");
+      // The instruction comes first, as written; the bot can't otherwise tell a routine from a
+      // message from its owner, so it would never report the run's numbers.
+      assert.strictEqual(
+        command.message.text,
+        'Check the site.\n\n(Routine "Weekly SEO check". When you\'re done, report the result with djl_report_result.)',
+      );
+    }),
+  );
+
+  it.effect("a full-access routine on Claude runs in Claude's own full access", () =>
+    Effect.gen(function* () {
+      // Claude calls full access "bypass permissions"; sent as "full-access" it falls back to
+      // asking before every step, so a routine no one is watching stalls.
+      for (const [modelSelection, expected] of [
+        [{ provider: "claudeAgent", model: "claude-sonnet-4-6" }, "bypass-permissions"],
+        [{ provider: "codex", model: "gpt-5-codex" }, "full-access"],
+      ] as const) {
+        resetHarness();
+        const service = yield* AutomationService;
+        const targetThreadId = ThreadId.makeUnsafe(`full-access-${modelSelection.provider}`);
+        threadShell = Option.some(makeThreadShell({ id: targetThreadId }));
+        const created = yield* service.create({
+          ...createInput("local"),
+          modelSelection,
+          runtimeMode: "full-access",
+          acknowledgedRisks: ["local-checkout", "full-access"],
+          mode: "heartbeat",
+          targetThreadId,
+        });
+        assert.strictEqual(created.runtimeMode, "full-access");
+        yield* service.runNow({ automationId: created.id });
+        const command = dispatchedCommands.find((entry) => entry.type === "thread.turn.start");
+        if (command?.type !== "thread.turn.start") assert.fail("Expected a turn start.");
+        assert.strictEqual(command.runtimeMode, expected);
+      }
     }),
   );
 
@@ -3038,7 +3195,10 @@ layer("AutomationService", (it) => {
         assert.fail("Expected thread.turn.start command.");
       }
       assert.strictEqual(turnStart.threadId, targetThreadId);
-      assert.strictEqual(turnStart.message.text, "say hi");
+      assert.strictEqual(
+        turnStart.message.text,
+        'say hi\n\n(Routine "Say hi". When you\'re done, report the result with djl_report_result.)',
+      );
 
       const reloaded = yield* service.list({ projectId });
       const definition = reloaded.definitions.find((entry) => entry.id === automationId);
@@ -3755,6 +3915,132 @@ layer("AutomationService", (it) => {
       assert.strictEqual(first.run.status, "running");
       assert.strictEqual(second.run.status, "running");
       assert.notStrictEqual(first.run.id, second.run.id);
+    }),
+  );
+
+  it.effect("turning on a link returns its token once and stores only the hash", () =>
+    Effect.gen(function* () {
+      resetHarness();
+      const service = yield* AutomationService;
+      const sql = yield* SqlClient.SqlClient;
+      const created = yield* service.create(createInput("local"));
+
+      assert.deepStrictEqual(yield* service.webhookStatus({ id: created.id }), { enabled: false });
+      const enabled = yield* service.enableWebhook({
+        id: created.id,
+        acknowledgeOutsideInput: true,
+      });
+
+      assert.strictEqual(enabled.url, `/hooks/automation/${enabled.token}`);
+      assert.deepStrictEqual(yield* service.webhookStatus({ id: created.id }), { enabled: true });
+      const rows = yield* sql<{ readonly tokenHash: string }>`
+        SELECT token_hash AS "tokenHash" FROM automation_webhooks
+        WHERE automation_id = ${created.id}
+      `;
+      assert.deepStrictEqual(rows, [{ tokenHash: hashWebhookToken(enabled.token) }]);
+      assert.deepStrictEqual(
+        yield* service.resolveWebhookToken(enabled.token),
+        Option.some({ automationId: created.id, enabled: true }),
+      );
+      yield* service.update({ id: created.id, enabled: false });
+      assert.deepStrictEqual(
+        yield* service.resolveWebhookToken(enabled.token),
+        Option.some({ automationId: created.id, enabled: false }),
+      );
+      assert.deepStrictEqual(yield* service.resolveWebhookToken("not-a-token"), Option.none());
+    }),
+  );
+
+  it.effect("making a new link retires the old one", () =>
+    Effect.gen(function* () {
+      resetHarness();
+      const service = yield* AutomationService;
+      const created = yield* service.create(createInput("local"));
+      const first = yield* service.enableWebhook({ id: created.id, acknowledgeOutsideInput: true });
+      const second = yield* service.enableWebhook({
+        id: created.id,
+        acknowledgeOutsideInput: true,
+      });
+
+      assert.notStrictEqual(first.token, second.token);
+      assert.deepStrictEqual(yield* service.resolveWebhookToken(first.token), Option.none());
+      assert.deepStrictEqual(
+        yield* service.resolveWebhookToken(second.token),
+        Option.some({ automationId: created.id, enabled: true }),
+      );
+    }),
+  );
+
+  it.effect("disable removes the hook", () =>
+    Effect.gen(function* () {
+      resetHarness();
+      const service = yield* AutomationService;
+      const created = yield* service.create(createInput("local"));
+      const { token } = yield* service.enableWebhook({
+        id: created.id,
+        acknowledgeOutsideInput: true,
+      });
+
+      yield* service.disableWebhook({ id: created.id });
+
+      assert.deepStrictEqual(yield* service.webhookStatus({ id: created.id }), { enabled: false });
+      assert.deepStrictEqual(yield* service.resolveWebhookToken(token), Option.none());
+    }),
+  );
+
+  it.effect("deleting an automation deletes its webhook row", () =>
+    Effect.gen(function* () {
+      resetHarness();
+      const service = yield* AutomationService;
+      const sql = yield* SqlClient.SqlClient;
+      const created = yield* service.create(createInput("local"));
+      const { token } = yield* service.enableWebhook({
+        id: created.id,
+        acknowledgeOutsideInput: true,
+      });
+
+      yield* service.delete({ id: created.id });
+
+      const rows = yield* sql`
+        SELECT 1 FROM automation_webhooks WHERE automation_id = ${created.id}
+      `;
+      assert.strictEqual(rows.length, 0);
+      assert.deepStrictEqual(yield* service.resolveWebhookToken(token), Option.none());
+      const enableAfterDelete = yield* Effect.exit(
+        service.enableWebhook({ id: created.id, acknowledgeOutsideInput: true }),
+      );
+      assert.strictEqual(enableAfterDelete._tag, "Failure");
+    }),
+  );
+
+  it.effect("runs with outside input wrapped as data, for that run only", () =>
+    Effect.gen(function* () {
+      resetHarness();
+      const service = yield* AutomationService;
+      const created = yield* service.create(createInput("local"));
+
+      const { run } = yield* service.runNow({
+        automationId: created.id,
+        externalInput: "build failed",
+      });
+
+      const turnStart = dispatchedCommands.find((command) => command.type === "thread.turn.start");
+      if (turnStart?.type !== "thread.turn.start") {
+        return assert.fail("Expected a thread.turn.start command.");
+      }
+      const nonce = /\(block ([0-9a-f]{16}); /.exec(turnStart.message.text)?.[1];
+      assert.strictEqual(
+        turnStart.message.text,
+        wrapExternalInput("Check stale dependencies.", "build failed", nonce),
+      );
+      const listed = yield* service.list({ projectId });
+      const stored = listed.definitions.find((definition) => definition.id === created.id);
+      assert.strictEqual(stored?.prompt, "Check stale dependencies.");
+      // The run reads "From a webhook", and still does when read back from the database.
+      assert.deepStrictEqual(run.trigger, { type: "webhook" });
+      assert.deepStrictEqual(listed.runs.find((entry) => entry.id === run.id)?.trigger, {
+        type: "webhook",
+      });
     }),
   );
 });

@@ -20,6 +20,9 @@ describe("remote open screen", () => {
     expect(
       parseRemoteOpenScreenAction("remote-open-screen:screen=multipostAccounts&threadId=t-1"),
     ).toEqual({ screen: "multipostAccounts", threadId: "t-1" });
+    expect(
+      parseRemoteOpenScreenAction("remote-open-screen:screen=plugin&pluginId=semrush"),
+    ).toEqual({ screen: "plugin", pluginId: "semrush" });
   });
 
   it("rejects other actions and incomplete requests", () => {
@@ -27,6 +30,7 @@ describe("remote open screen", () => {
     expect(parseRemoteOpenScreenAction("remote-open-screen:screen=x")).toBeNull();
     expect(parseRemoteOpenScreenAction("remote-open-screen:screen=multipostAccounts")).toBeNull();
     expect(parseRemoteOpenScreenAction("remote-open-screen:screen=aiAccountSignIn")).toBeNull();
+    expect(parseRemoteOpenScreenAction("remote-open-screen:screen=plugin")).toBeNull();
   });
 
   it("routes CLI accounts, harnesses, coding plans, DJL Cloud and MultiPost", () => {
@@ -70,6 +74,10 @@ describe("remote open screen", () => {
       to: "/social/$socialThreadId",
       params: { socialThreadId: "t-1" },
       search: { multipostView: "accounts" },
+    });
+    expect(remoteOpenScreenNavigation({ screen: "plugin", pluginId: "semrush" }, "n6")).toEqual({
+      to: "/plugins/$pluginId",
+      params: { pluginId: "semrush" },
     });
   });
 

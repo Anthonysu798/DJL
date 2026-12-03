@@ -3,6 +3,7 @@
 // Layer: Service
 
 import type {
+  BotId,
   Group,
   GroupAddMemberInput,
   GroupCreateInput,
@@ -69,6 +70,14 @@ export interface GroupServiceShape {
   readonly update: (input: GroupUpdateInput) => Op<Group>;
   readonly delete: (ref: GroupRef) => Op<GroupDeleteResult>;
   readonly addMember: (input: GroupAddMemberInput) => Op<Group>;
+  /**
+   * Runs `remove`, which deletes a bot (and clears its group members' bot id), then re-sends every
+   * group the bot was in, so open clients show those members as plain provider members.
+   */
+  readonly removingBot: <A, E>(
+    botId: BotId,
+    remove: Effect.Effect<A, E>,
+  ) => Effect.Effect<A, E | GroupServiceError>;
   readonly updateMember: (input: GroupUpdateMemberInput) => Op<Group>;
   readonly removeMember: (ref: GroupMemberRef) => Op<Group>;
   readonly stopMember: (ref: GroupMemberRef) => Op<void>;

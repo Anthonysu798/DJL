@@ -29,6 +29,10 @@ import { Open } from "./open";
 import * as SqlitePersistence from "./persistence/Layers/Sqlite";
 import { makeServerProviderLayer, makeServerRuntimeServicesLayer } from "./serverLayers";
 import { PluginsLive } from "./plugins/PluginsService";
+import { BotSessionPolicyLive } from "./bots/Layers/BotSessionPolicy";
+import { BotRepositoryLive } from "./persistence/Layers/BotRepository.ts";
+import { ProjectionProjectRepositoryLive } from "./persistence/Layers/ProjectionProjects.ts";
+import { ProjectionThreadRepositoryLive } from "./persistence/Layers/ProjectionThreads.ts";
 import { SkillsStoreLive } from "./skillsStore/SkillsStoreService";
 import { ServerSecretStoreLive } from "./auth/Layers/ServerSecretStore";
 import { LocalModelsLive } from "./localModels/LocalModelsLive";
@@ -329,11 +333,24 @@ const LayerLive = (input: CliInput) => {
     Layer.provideMerge(providerLayer),
     Layer.provideMerge(providerHealthLayer),
     Layer.provideMerge(providerSessionReaperLayer),
+    // Plugins sits above the bot policy, which needs the database below it: every chat session
+    // it registers is limited to a bot's apps.
+    Layer.provideMerge(PluginsLive.pipe(Layer.provide(ServerSecretStoreLive))),
+    Layer.provideMerge(
+      BotSessionPolicyLive.pipe(
+        Layer.provide(
+          Layer.mergeAll(
+            BotRepositoryLive,
+            ProjectionThreadRepositoryLive,
+            ProjectionProjectRepositoryLive,
+          ),
+        ),
+      ),
+    ),
     Layer.provideMerge(SqlitePersistence.layerConfig),
     Layer.provideMerge(ServerLoggerLive),
     // One bridge shared by GroupService (runtime layer) and the group harness (provider layer).
     Layer.provideMerge(GroupDriverBridgeLive),
-    Layer.provideMerge(PluginsLive.pipe(Layer.provide(ServerSecretStoreLive))),
     Layer.provideMerge(SkillsStoreLive),
     Layer.provideMerge(ServerConfigLive(input)),
   );

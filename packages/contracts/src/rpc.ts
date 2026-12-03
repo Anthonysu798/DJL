@@ -147,6 +147,30 @@ import {
   GroupUpdateInput,
   GroupUpdateMemberInput,
 } from "./groups";
+import {
+  Bot,
+  BotCreateInput,
+  BotDeleteResult,
+  BotCatalog,
+  BotExportResult,
+  BotHome,
+  BotImportPreviewResult,
+  BotPreviewImportInput,
+  BotListResult,
+  BotApproval,
+  BotApprovalResolveInput,
+  BotApprovalsListResult,
+  BusinessProfile,
+  BotCreateFromPresetInput,
+  BotCreateFromPresetResult,
+  BotPresetsListResult,
+  BotMemoryHistoryResult,
+  BotOutputsResult,
+  BotRef,
+  BotRestoreMemoryInput,
+  BotUpdateInput,
+  BotWriteMemoryInput,
+} from "./bots";
 import { CommandId } from "./baseSchemas";
 
 import {
@@ -164,6 +188,11 @@ import {
   AutomationRunNowResult,
   AutomationStreamEvent,
   AutomationUpdateInput,
+  AutomationWebhookDisableInput,
+  AutomationWebhookEnableInput,
+  AutomationWebhookEnableResult,
+  AutomationWebhookStatus,
+  AutomationWebhookStatusInput,
 } from "./automation";
 import { OpenInEditorInput } from "./editor";
 import { FilesystemBrowseInput, FilesystemBrowseResult } from "./filesystem";
@@ -1624,6 +1653,96 @@ export const WsSubscribeServerEventsRpc = Rpc.make(WS_METHODS.subscribeServerEve
   stream: true,
 });
 
+export const WsBotsListRpc = Rpc.make(WS_METHODS.botsList, {
+  payload: Schema.Struct({}),
+  success: BotListResult,
+  error: WsRpcError,
+});
+export const WsBotsCreateRpc = Rpc.make(WS_METHODS.botsCreate, {
+  payload: BotCreateInput,
+  success: Bot,
+  error: WsRpcError,
+});
+export const WsBotsUpdateRpc = Rpc.make(WS_METHODS.botsUpdate, {
+  payload: BotUpdateInput,
+  success: Bot,
+  error: WsRpcError,
+});
+export const WsBotsDeleteRpc = Rpc.make(WS_METHODS.botsDelete, {
+  payload: BotRef,
+  success: BotDeleteResult,
+  error: WsRpcError,
+});
+export const WsBotsReadHomeRpc = Rpc.make(WS_METHODS.botsReadHome, {
+  payload: BotRef,
+  success: BotHome,
+  error: WsRpcError,
+});
+export const WsBotsWriteMemoryRpc = Rpc.make(WS_METHODS.botsWriteMemory, {
+  payload: BotWriteMemoryInput,
+  success: BotHome,
+  error: WsRpcError,
+});
+export const WsBotsMemoryHistoryRpc = Rpc.make(WS_METHODS.botsMemoryHistory, {
+  payload: BotRef,
+  success: BotMemoryHistoryResult,
+  error: WsRpcError,
+});
+export const WsBotsRestoreMemoryRpc = Rpc.make(WS_METHODS.botsRestoreMemory, {
+  payload: BotRestoreMemoryInput,
+  success: BotHome,
+  error: WsRpcError,
+});
+export const WsBotsListOutputsRpc = Rpc.make(WS_METHODS.botsListOutputs, {
+  payload: BotRef,
+  success: BotOutputsResult,
+  error: WsRpcError,
+});
+export const WsBotsExportRpc = Rpc.make(WS_METHODS.botsExport, {
+  payload: BotRef,
+  success: BotExportResult,
+  error: WsRpcError,
+});
+export const WsBotsPreviewImportRpc = Rpc.make(WS_METHODS.botsPreviewImport, {
+  payload: BotPreviewImportInput,
+  success: BotImportPreviewResult,
+  error: WsRpcError,
+});
+export const WsBotsFetchCatalogRpc = Rpc.make(WS_METHODS.botsFetchCatalog, {
+  payload: Schema.Struct({}),
+  success: BotCatalog,
+  error: WsRpcError,
+});
+export const WsBotsApprovalsListRpc = Rpc.make(WS_METHODS.botsApprovalsList, {
+  payload: Schema.Struct({}),
+  success: BotApprovalsListResult,
+  error: WsRpcError,
+});
+export const WsBotsApprovalsResolveRpc = Rpc.make(WS_METHODS.botsApprovalsResolve, {
+  payload: BotApprovalResolveInput,
+  success: BotApproval,
+  error: WsRpcError,
+});
+export const WsBotsProfileGetRpc = Rpc.make(WS_METHODS.botsProfileGet, {
+  payload: Schema.Struct({}),
+  success: BusinessProfile,
+  error: WsRpcError,
+});
+export const WsBotsProfileSetRpc = Rpc.make(WS_METHODS.botsProfileSet, {
+  payload: BusinessProfile,
+  success: BusinessProfile,
+  error: WsRpcError,
+});
+export const WsBotsListPresetsRpc = Rpc.make(WS_METHODS.botsListPresets, {
+  payload: Schema.Struct({}),
+  success: BotPresetsListResult,
+  error: WsRpcError,
+});
+export const WsBotsCreateFromPresetRpc = Rpc.make(WS_METHODS.botsCreateFromPreset, {
+  payload: BotCreateFromPresetInput,
+  success: BotCreateFromPresetResult,
+  error: WsRpcError,
+});
 export const WsGroupsListRpc = Rpc.make(WS_METHODS.groupsList, {
   payload: Schema.Struct({}),
   success: GroupListResult,
@@ -1808,6 +1927,24 @@ export const WsAutomationMarkRunReadRpc = Rpc.make(WS_METHODS.automationMarkRunR
 export const WsAutomationArchiveRunRpc = Rpc.make(WS_METHODS.automationArchiveRun, {
   payload: AutomationArchiveRunInput,
   success: AutomationRunActionResult,
+  error: WsRpcError,
+});
+
+export const WsAutomationWebhookEnableRpc = Rpc.make(WS_METHODS.automationWebhookEnable, {
+  payload: AutomationWebhookEnableInput,
+  success: AutomationWebhookEnableResult,
+  error: WsRpcError,
+});
+
+export const WsAutomationWebhookDisableRpc = Rpc.make(WS_METHODS.automationWebhookDisable, {
+  payload: AutomationWebhookDisableInput,
+  success: Schema.Void,
+  error: WsRpcError,
+});
+
+export const WsAutomationWebhookStatusRpc = Rpc.make(WS_METHODS.automationWebhookStatus, {
+  payload: AutomationWebhookStatusInput,
+  success: AutomationWebhookStatus,
   error: WsRpcError,
 });
 
@@ -2194,6 +2331,27 @@ const WsModelAccessRpcGroup = RpcGroup.make(
   WsCodingPlansDisconnectRpc,
   WsCodingPlansImportFromOpenCodeRpc,
 );
+// Bots calls have their own group for the same reason.
+const WsBotsRpcGroup = RpcGroup.make(
+  WsBotsListRpc,
+  WsBotsCreateRpc,
+  WsBotsUpdateRpc,
+  WsBotsDeleteRpc,
+  WsBotsReadHomeRpc,
+  WsBotsWriteMemoryRpc,
+  WsBotsMemoryHistoryRpc,
+  WsBotsRestoreMemoryRpc,
+  WsBotsListOutputsRpc,
+  WsBotsExportRpc,
+  WsBotsPreviewImportRpc,
+  WsBotsFetchCatalogRpc,
+  WsBotsApprovalsListRpc,
+  WsBotsApprovalsResolveRpc,
+  WsBotsProfileGetRpc,
+  WsBotsProfileSetRpc,
+  WsBotsListPresetsRpc,
+  WsBotsCreateFromPresetRpc,
+);
 // Multi agents calls have their own group for the same reason.
 const WsGroupsRpcGroup = RpcGroup.make(
   WsGroupsListRpc,
@@ -2290,6 +2448,9 @@ const WsWorkspaceRpcGroup = RpcGroup.make(
   WsAutomationCancelRunRpc,
   WsAutomationMarkRunReadRpc,
   WsAutomationArchiveRunRpc,
+  WsAutomationWebhookEnableRpc,
+  WsAutomationWebhookDisableRpc,
+  WsAutomationWebhookStatusRpc,
   WsSubscribeAutomationEventsRpc,
 );
 export const WsRpcGroup: RpcGroup.RpcGroup<
@@ -2297,6 +2458,7 @@ export const WsRpcGroup: RpcGroup.RpcGroup<
   | RpcGroup.Rpcs<typeof WsPluginSourcesRpcGroup>
   | RpcGroup.Rpcs<typeof WsModelAccessRpcGroup>
   | RpcGroup.Rpcs<typeof WsGroupsRpcGroup>
+  | RpcGroup.Rpcs<typeof WsBotsRpcGroup>
   | RpcGroup.Rpcs<typeof WsSitesRpcGroup>
   | RpcGroup.Rpcs<typeof WsAccountsRpcGroup>
   | RpcGroup.Rpcs<typeof WsCliAccountsRpcGroup>
@@ -2306,6 +2468,7 @@ export const WsRpcGroup: RpcGroup.RpcGroup<
   WsPluginSourcesRpcGroup,
   WsModelAccessRpcGroup,
   WsGroupsRpcGroup,
+  WsBotsRpcGroup,
   WsSitesRpcGroup,
   WsAccountsRpcGroup,
   WsCliAccountsRpcGroup,

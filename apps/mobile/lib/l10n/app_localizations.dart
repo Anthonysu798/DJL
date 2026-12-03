@@ -4059,6 +4059,18 @@ abstract class AppLocalizations {
   /// **'Haptic feedback'**
   String get settingsHaptics;
 
+  /// No description provided for @settingsNewChats.
+  ///
+  /// In en, this message translates to:
+  /// **'New chats'**
+  String get settingsNewChats;
+
+  /// No description provided for @settingsNewChatMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Start in'**
+  String get settingsNewChatMode;
+
   /// No description provided for @settingsHapticsDetail.
   ///
   /// In en, this message translates to:
@@ -9992,6 +10004,1566 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Turn on Autopilot'**
   String get multipostAutopilotTurnOn;
+
+  /// No description provided for @botsTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Bots'**
+  String get botsTab;
+
+  /// No description provided for @botsPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get botsPinned;
+
+  /// No description provided for @botsYourTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Your team'**
+  String get botsYourTeam;
+
+  /// No description provided for @botsHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden bots'**
+  String get botsHidden;
+
+  /// No description provided for @botsWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Working…'**
+  String get botsWorking;
+
+  /// No description provided for @botsNeedsAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs your answer'**
+  String get botsNeedsAnswer;
+
+  /// No description provided for @botsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong'**
+  String get botsFailed;
+
+  /// No description provided for @botsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get botsDone;
+
+  /// No description provided for @botsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No bots yet'**
+  String get botsEmptyTitle;
+
+  /// No description provided for @botsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Create bots on your computer.'**
+  String get botsEmptyBody;
+
+  /// No description provided for @botsConnectBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your bots live on your computer. They appear here once it is connected.'**
+  String get botsConnectBody;
+
+  /// No description provided for @botsLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your bots'**
+  String get botsLoadFailed;
+
+  /// No description provided for @botsChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get botsChat;
+
+  /// No description provided for @botsHiddenCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden bots · {count}'**
+  String botsHiddenCount(int count);
+
+  /// No description provided for @botsOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings for {name}'**
+  String botsOpenSettings(String name);
+
+  /// No description provided for @botsPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin'**
+  String get botsPin;
+
+  /// No description provided for @botsUnpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin'**
+  String get botsUnpin;
+
+  /// No description provided for @botsHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get botsHide;
+
+  /// No description provided for @botsShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show in list'**
+  String get botsShow;
+
+  /// No description provided for @botsProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get botsProfile;
+
+  /// No description provided for @botsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get botsName;
+
+  /// No description provided for @botsNamePlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Give it a name'**
+  String get botsNamePlaceholder;
+
+  /// No description provided for @botsWhatItDoes.
+  ///
+  /// In en, this message translates to:
+  /// **'What it does'**
+  String get botsWhatItDoes;
+
+  /// No description provided for @botsWhatItDoesPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'One line, like “Finds and checks facts for you”'**
+  String get botsWhatItDoesPlaceholder;
+
+  /// No description provided for @botsLook.
+  ///
+  /// In en, this message translates to:
+  /// **'Look'**
+  String get botsLook;
+
+  /// No description provided for @botsEmoji.
+  ///
+  /// In en, this message translates to:
+  /// **'Emoji'**
+  String get botsEmoji;
+
+  /// No description provided for @botsColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Color'**
+  String get botsColor;
+
+  /// No description provided for @botsMascot.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} mascot'**
+  String botsMascot(String name);
+
+  /// No description provided for @botsMascotFox.
+  ///
+  /// In en, this message translates to:
+  /// **'Fox'**
+  String get botsMascotFox;
+
+  /// No description provided for @botsMascotOwl.
+  ///
+  /// In en, this message translates to:
+  /// **'Owl'**
+  String get botsMascotOwl;
+
+  /// No description provided for @botsMascotPanda.
+  ///
+  /// In en, this message translates to:
+  /// **'Panda'**
+  String get botsMascotPanda;
+
+  /// No description provided for @botsMascotBunny.
+  ///
+  /// In en, this message translates to:
+  /// **'Bunny'**
+  String get botsMascotBunny;
+
+  /// No description provided for @botsMascotCat.
+  ///
+  /// In en, this message translates to:
+  /// **'Cat'**
+  String get botsMascotCat;
+
+  /// No description provided for @botsMascotPenguin.
+  ///
+  /// In en, this message translates to:
+  /// **'Penguin'**
+  String get botsMascotPenguin;
+
+  /// No description provided for @botsMascotBear.
+  ///
+  /// In en, this message translates to:
+  /// **'Bear'**
+  String get botsMascotBear;
+
+  /// No description provided for @botsMascotOctopus.
+  ///
+  /// In en, this message translates to:
+  /// **'Octopus'**
+  String get botsMascotOctopus;
+
+  /// No description provided for @botsMascotBee.
+  ///
+  /// In en, this message translates to:
+  /// **'Bee'**
+  String get botsMascotBee;
+
+  /// No description provided for @botsMascotFrog.
+  ///
+  /// In en, this message translates to:
+  /// **'Frog'**
+  String get botsMascotFrog;
+
+  /// No description provided for @botsMascotKoala.
+  ///
+  /// In en, this message translates to:
+  /// **'Koala'**
+  String get botsMascotKoala;
+
+  /// No description provided for @botsMascotDragon.
+  ///
+  /// In en, this message translates to:
+  /// **'Dragon'**
+  String get botsMascotDragon;
+
+  /// No description provided for @botsMascotRobot.
+  ///
+  /// In en, this message translates to:
+  /// **'Robot'**
+  String get botsMascotRobot;
+
+  /// No description provided for @botsMascotUnicorn.
+  ///
+  /// In en, this message translates to:
+  /// **'Unicorn'**
+  String get botsMascotUnicorn;
+
+  /// No description provided for @botsMascotHedgehog.
+  ///
+  /// In en, this message translates to:
+  /// **'Hedgehog'**
+  String get botsMascotHedgehog;
+
+  /// No description provided for @botsMascotOtter.
+  ///
+  /// In en, this message translates to:
+  /// **'Otter'**
+  String get botsMascotOtter;
+
+  /// No description provided for @botsPersonality.
+  ///
+  /// In en, this message translates to:
+  /// **'Personality'**
+  String get botsPersonality;
+
+  /// No description provided for @botsPersonalityHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Who {name} is, how it talks, and what it must never do.'**
+  String botsPersonalityHint(String name);
+
+  /// No description provided for @botsPersonalityEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No personality yet. Open to write one.'**
+  String get botsPersonalityEmpty;
+
+  /// No description provided for @botsMemory.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory'**
+  String get botsMemory;
+
+  /// No description provided for @botsMemoryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What {name} has learned about you. It adds to this itself.'**
+  String botsMemoryHint(String name);
+
+  /// No description provided for @botsMemoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing learned yet.'**
+  String get botsMemoryEmpty;
+
+  /// No description provided for @botsTidy.
+  ///
+  /// In en, this message translates to:
+  /// **'Tidy memory every night'**
+  String get botsTidy;
+
+  /// No description provided for @botsTidyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'At 3:00 {name} merges duplicates and drops stale lines. It never adds new facts.'**
+  String botsTidyHint(String name);
+
+  /// No description provided for @botsAi.
+  ///
+  /// In en, this message translates to:
+  /// **'AI'**
+  String get botsAi;
+
+  /// No description provided for @botsNoModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get botsNoModel;
+
+  /// No description provided for @botsBehavior.
+  ///
+  /// In en, this message translates to:
+  /// **'Behavior'**
+  String get botsBehavior;
+
+  /// No description provided for @botsAskBeforeActing.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask before acting'**
+  String get botsAskBeforeActing;
+
+  /// No description provided for @botsAskBeforeActingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} asks you before it changes files or runs commands. Applies to new chats and to its routines.'**
+  String botsAskBeforeActingHint(String name);
+
+  /// No description provided for @botsComputerUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Computer use'**
+  String get botsComputerUse;
+
+  /// No description provided for @botsComputerUseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Lets {name} see your screen and use apps and websites on this computer.'**
+  String botsComputerUseHint(String name);
+
+  /// No description provided for @botsVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get botsVoice;
+
+  /// No description provided for @botsReadAloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Read replies aloud'**
+  String get botsReadAloud;
+
+  /// No description provided for @botsReadAloudHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your computer reads {name}’s replies aloud.'**
+  String botsReadAloudHint(String name);
+
+  /// No description provided for @botsSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get botsSpeed;
+
+  /// No description provided for @botsRoutines.
+  ///
+  /// In en, this message translates to:
+  /// **'Routines'**
+  String get botsRoutines;
+
+  /// No description provided for @botsRoutinesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has no routines yet. Add one to have it work on a schedule.'**
+  String botsRoutinesEmpty(String name);
+
+  /// No description provided for @botsRoutineNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New routine'**
+  String get botsRoutineNew;
+
+  /// No description provided for @botsRoutineScheduled.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled'**
+  String get botsRoutineScheduled;
+
+  /// No description provided for @botsRoutinePaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get botsRoutinePaused;
+
+  /// No description provided for @botsRoutineRunNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Run now'**
+  String get botsRoutineRunNow;
+
+  /// No description provided for @botsRoutineStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Started'**
+  String get botsRoutineStarted;
+
+  /// No description provided for @botsRoutineDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get botsRoutineDelete;
+
+  /// No description provided for @botsRoutineDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this routine?'**
+  String get botsRoutineDeleteTitle;
+
+  /// No description provided for @botsRoutineDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It stops running. What {name} already posted stays in its chat.'**
+  String botsRoutineDeleteBody(String name);
+
+  /// No description provided for @botsRoutineToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} runs on schedule'**
+  String botsRoutineToggle(String name);
+
+  /// No description provided for @botsRoutineMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More for {name}'**
+  String botsRoutineMore(String name);
+
+  /// No description provided for @botsScheduleDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily at {time}'**
+  String botsScheduleDaily(String time);
+
+  /// No description provided for @botsScheduleWeekdays.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekdays at {time}'**
+  String botsScheduleWeekdays(String time);
+
+  /// No description provided for @botsScheduleWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} at {time}'**
+  String botsScheduleWeekly(String day, String time);
+
+  /// No description provided for @botsScheduleEvery.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Every hour} other{Every {count} hours}}'**
+  String botsScheduleEvery(int count);
+
+  /// No description provided for @botsScheduleOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'{date} at {time}'**
+  String botsScheduleOnce(String date, String time);
+
+  /// No description provided for @botsRoutineWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'What should {name} do?'**
+  String botsRoutineWhat(String name);
+
+  /// No description provided for @botsRoutinePlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the news about our competitors and summarize what changed'**
+  String get botsRoutinePlaceholder;
+
+  /// No description provided for @botsRoutineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} does this on its own, on schedule, and posts the result in its chat.'**
+  String botsRoutineHint(String name);
+
+  /// No description provided for @botsRoutineSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule'**
+  String get botsRoutineSchedule;
+
+  /// No description provided for @botsRoutineFrequency.
+  ///
+  /// In en, this message translates to:
+  /// **'Frequency'**
+  String get botsRoutineFrequency;
+
+  /// No description provided for @botsRoutineOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'Once'**
+  String get botsRoutineOnce;
+
+  /// No description provided for @botsRoutineDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily'**
+  String get botsRoutineDaily;
+
+  /// No description provided for @botsRoutineWeekdays.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekdays'**
+  String get botsRoutineWeekdays;
+
+  /// No description provided for @botsRoutineWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get botsRoutineWeekly;
+
+  /// No description provided for @botsRoutineEveryFew.
+  ///
+  /// In en, this message translates to:
+  /// **'Every few hours'**
+  String get botsRoutineEveryFew;
+
+  /// No description provided for @botsRoutineTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get botsRoutineTime;
+
+  /// No description provided for @botsRoutineDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get botsRoutineDate;
+
+  /// No description provided for @botsRoutineDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get botsRoutineDay;
+
+  /// No description provided for @botsRoutineHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Hours between runs'**
+  String get botsRoutineHours;
+
+  /// No description provided for @botsRoutineFewerHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer hours'**
+  String get botsRoutineFewerHours;
+
+  /// No description provided for @botsRoutineMoreHours.
+  ///
+  /// In en, this message translates to:
+  /// **'More hours'**
+  String get botsRoutineMoreHours;
+
+  /// No description provided for @botsRoutineClock.
+  ///
+  /// In en, this message translates to:
+  /// **'Times follow your computer’s clock.'**
+  String get botsRoutineClock;
+
+  /// No description provided for @botsRoutineCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get botsRoutineCreate;
+
+  /// No description provided for @botsRoutineCreateAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Create anyway'**
+  String get botsRoutineCreateAnyway;
+
+  /// No description provided for @botsFullAccessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Full access'**
+  String get botsFullAccessTitle;
+
+  /// No description provided for @botsFullAccessBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} acts without asking, so scheduled runs can make changes without per-step approval.'**
+  String botsFullAccessBody(String name);
+
+  /// No description provided for @botsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get botsSaved;
+
+  /// No description provided for @botsSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get botsSave;
+
+  /// No description provided for @botsMenuNewChatWith.
+  ///
+  /// In en, this message translates to:
+  /// **'New chat with…'**
+  String get botsMenuNewChatWith;
+
+  /// No description provided for @botsMenuShowHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Show hidden bots'**
+  String get botsMenuShowHidden;
+
+  /// No description provided for @botsMenuHideHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide hidden bots'**
+  String get botsMenuHideHidden;
+
+  /// No description provided for @botsPickTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a chat with'**
+  String get botsPickTitle;
+
+  /// No description provided for @botsClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get botsClose;
+
+  /// No description provided for @botsTurnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get botsTurnOn;
+
+  /// No description provided for @botsMemoryChangedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory changed since you opened it.'**
+  String get botsMemoryChangedTitle;
+
+  /// No description provided for @botsMemoryChangedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wrote to its memory while you were editing. Saving yours replaces what it wrote.'**
+  String botsMemoryChangedBody(String name);
+
+  /// No description provided for @botsMemoryOverwrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Overwrite'**
+  String get botsMemoryOverwrite;
+
+  /// No description provided for @botsMemoryKeepTheirs.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep theirs'**
+  String get botsMemoryKeepTheirs;
+
+  /// No description provided for @botsMemorySaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the memory. Try again.'**
+  String get botsMemorySaveFailed;
+
+  /// No description provided for @botsRoutineIdeas.
+  ///
+  /// In en, this message translates to:
+  /// **'Ideas'**
+  String get botsRoutineIdeas;
+
+  /// No description provided for @botsRoutineIdeaSeoCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly SEO check'**
+  String get botsRoutineIdeaSeoCheck;
+
+  /// No description provided for @botsRoutineIdeaSeoCheckPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Check my website\'s SEO (the address is in your memory; if it isn\'t, ask me once and remember it): page titles, descriptions, headings, broken links and slow pages. End with the three fixes that will help most, in order. If Semrush is connected, add where my main keywords rank.'**
+  String get botsRoutineIdeaSeoCheckPrompt;
+
+  /// No description provided for @botsRoutineIdeaSalesDigest.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily sales digest'**
+  String get botsRoutineIdeaSalesDigest;
+
+  /// No description provided for @botsRoutineIdeaSalesDigestPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Sum up yesterday\'s sales and payments from my connected payments app (Stripe, Square or PayPal). Flag refunds, failed payments and anything unusual, and compare with the same day last week. If none is connected, tell me which one to connect. List failed payments, but never retry them.'**
+  String get botsRoutineIdeaSalesDigestPrompt;
+
+  /// No description provided for @botsRoutineIdeaFollowUps.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow-ups'**
+  String get botsRoutineIdeaFollowUps;
+
+  /// No description provided for @botsRoutineIdeaFollowUpsPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'List the leads and customers I should get back to today, with a short draft message for each. Don\'t send anything.'**
+  String get botsRoutineIdeaFollowUpsPrompt;
+
+  /// No description provided for @botsRoutineIdeaWeeklyPosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Post ideas for the week'**
+  String get botsRoutineIdeaWeeklyPosts;
+
+  /// No description provided for @botsRoutineIdeaWeeklyPostsPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan this week\'s social posts: three ideas, each with a hook, the post text and the best day to publish.'**
+  String get botsRoutineIdeaWeeklyPostsPrompt;
+
+  /// No description provided for @botsRoutineIdeaCompetitors.
+  ///
+  /// In en, this message translates to:
+  /// **'Competitor watch'**
+  String get botsRoutineIdeaCompetitors;
+
+  /// No description provided for @botsRoutineIdeaCompetitorsPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Check my competitors\' websites, prices and announcements for changes this week, and tell me what\'s worth reacting to. My competitors are in your memory; if they aren\'t, ask me once and remember them.'**
+  String get botsRoutineIdeaCompetitorsPrompt;
+
+  /// No description provided for @botsRoutineIdeaReplaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace what you wrote?'**
+  String get botsRoutineIdeaReplaceTitle;
+
+  /// No description provided for @botsRoutineIdeaReplaceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The idea\'s instructions take the place of yours.'**
+  String get botsRoutineIdeaReplaceBody;
+
+  /// No description provided for @botsRoutineIdeaReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get botsRoutineIdeaReplace;
+
+  /// No description provided for @botsRoutineResultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest result'**
+  String get botsRoutineResultTitle;
+
+  /// No description provided for @botsRoutineResultAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a look'**
+  String get botsRoutineResultAttention;
+
+  /// No description provided for @botsRoutineResultAlert.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert'**
+  String get botsRoutineResultAlert;
+
+  /// No description provided for @botsRoutineResultUp.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} {value}, up {percent} since the last run'**
+  String botsRoutineResultUp(String label, String value, String percent);
+
+  /// No description provided for @botsRoutineResultDown.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} {value}, down {percent} since the last run'**
+  String botsRoutineResultDown(String label, String value, String percent);
+
+  /// No description provided for @botsRoutineResultSame.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} {value}, no change since the last run'**
+  String botsRoutineResultSame(String label, String value);
+
+  /// No description provided for @botsRoutineResultUpNoPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} {value}, up since the last run'**
+  String botsRoutineResultUpNoPercent(String label, String value);
+
+  /// No description provided for @botsRoutineResultDownNoPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} {value}, down since the last run'**
+  String botsRoutineResultDownNoPercent(String label, String value);
+
+  /// No description provided for @botDraftsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bot drafts'**
+  String get botDraftsTitle;
+
+  /// No description provided for @botDraftApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get botDraftApprove;
+
+  /// No description provided for @botDraftEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get botDraftEdit;
+
+  /// No description provided for @botDraftSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get botDraftSkip;
+
+  /// No description provided for @botDraftTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To: {recipient}'**
+  String botDraftTo(String recipient);
+
+  /// No description provided for @botDraftKindEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get botDraftKindEmail;
+
+  /// No description provided for @botDraftKindPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Post'**
+  String get botDraftKindPost;
+
+  /// No description provided for @botDraftKindMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get botDraftKindMessage;
+
+  /// No description provided for @botDraftKindInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice'**
+  String get botDraftKindInvoice;
+
+  /// No description provided for @botDraftKindOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get botDraftKindOther;
+
+  /// No description provided for @botDraftUnknownBot.
+  ///
+  /// In en, this message translates to:
+  /// **'A bot'**
+  String get botDraftUnknownBot;
+
+  /// No description provided for @botDraftEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit before approving'**
+  String get botDraftEditTitle;
+
+  /// No description provided for @botDraftEditHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The bot sends exactly this text.'**
+  String get botDraftEditHint;
+
+  /// No description provided for @botDraftApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved. The bot will send it now.'**
+  String get botDraftApproved;
+
+  /// No description provided for @botDraftSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped. The bot won\'t send it.'**
+  String get botDraftSkipped;
+
+  /// No description provided for @botsBusinessProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Business profile'**
+  String get botsBusinessProfile;
+
+  /// No description provided for @botsBusinessIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Every bot reads this before it works, so none of them has to ask for your site or customers again.'**
+  String get botsBusinessIntro;
+
+  /// No description provided for @botsBusinessSite.
+  ///
+  /// In en, this message translates to:
+  /// **'Website'**
+  String get botsBusinessSite;
+
+  /// No description provided for @botsBusinessWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'What the business does'**
+  String get botsBusinessWhat;
+
+  /// No description provided for @botsBusinessProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Products and prices'**
+  String get botsBusinessProducts;
+
+  /// No description provided for @botsBusinessCustomers.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers'**
+  String get botsBusinessCustomers;
+
+  /// No description provided for @botsBusinessCompetitors.
+  ///
+  /// In en, this message translates to:
+  /// **'Competitors'**
+  String get botsBusinessCompetitors;
+
+  /// No description provided for @botsBusinessTone.
+  ///
+  /// In en, this message translates to:
+  /// **'Tone of voice'**
+  String get botsBusinessTone;
+
+  /// No description provided for @botsBusinessNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Anything else'**
+  String get botsBusinessNotes;
+
+  /// No description provided for @botsBusinessSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. Every bot uses it from its next message.'**
+  String get botsBusinessSaved;
+
+  /// No description provided for @botsBusinessSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the business profile'**
+  String get botsBusinessSaveFailed;
+
+  /// No description provided for @botsBusinessLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the business profile'**
+  String get botsBusinessLoadFailed;
+
+  /// No description provided for @desktopBotHandoffFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From {name}'**
+  String desktopBotHandoffFrom(String name);
+
+  /// No description provided for @botsNewBot.
+  ///
+  /// In en, this message translates to:
+  /// **'New bot'**
+  String get botsNewBot;
+
+  /// No description provided for @botsNewBotPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a starting point'**
+  String get botsNewBotPick;
+
+  /// No description provided for @botsNewBotReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Make it yours'**
+  String get botsNewBotReview;
+
+  /// No description provided for @botsNewBotCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create bot'**
+  String get botsNewBotCreate;
+
+  /// No description provided for @botsNewBotPlugins.
+  ///
+  /// In en, this message translates to:
+  /// **'Works best with'**
+  String get botsNewBotPlugins;
+
+  /// No description provided for @botsNewBotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get botsNewBotConnected;
+
+  /// No description provided for @botsNewBotRoutines.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up these routines'**
+  String get botsNewBotRoutines;
+
+  /// No description provided for @botsNewBotRoutinesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'They run on a schedule and post in the bot\'s chat. You can change or pause them later.'**
+  String get botsNewBotRoutinesHint;
+
+  /// No description provided for @botsNewBotBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get botsNewBotBack;
+
+  /// No description provided for @botsNewBotConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect on your computer'**
+  String get botsNewBotConnect;
+
+  /// No description provided for @botsNewBotConnectOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened on your computer. Connect it there.'**
+  String get botsNewBotConnectOpened;
+
+  /// No description provided for @botsNewBotConnectNoDesktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Open DJL on your computer to connect it.'**
+  String get botsNewBotConnectNoDesktop;
+
+  /// No description provided for @botsNewBotCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is ready.'**
+  String botsNewBotCreated(String name);
+
+  /// No description provided for @botsEmptyBodyNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a template to make your first one.'**
+  String get botsEmptyBodyNew;
+
+  /// No description provided for @botsNewBotRoutinesFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Couldn\'t set up {count} routine. Add it in the bot\'s Routines.} other{Couldn\'t set up {count} routines. Add them in the bot\'s Routines.}}'**
+  String botsNewBotRoutinesFailed(int count);
+
+  /// No description provided for @botsTemplateAssistantName.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant'**
+  String get botsTemplateAssistantName;
+
+  /// No description provided for @botsTemplateAssistantDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyday help with plans, emails and questions.'**
+  String get botsTemplateAssistantDescription;
+
+  /// No description provided for @botsTemplateAssistantStarter1.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan my week'**
+  String get botsTemplateAssistantStarter1;
+
+  /// No description provided for @botsTemplateAssistantStarter2.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft a polite reply to this email'**
+  String get botsTemplateAssistantStarter2;
+
+  /// No description provided for @botsTemplateAssistantStarter3.
+  ///
+  /// In en, this message translates to:
+  /// **'Explain this in simple words'**
+  String get botsTemplateAssistantStarter3;
+
+  /// No description provided for @botsTemplateResearcherName.
+  ///
+  /// In en, this message translates to:
+  /// **'Researcher'**
+  String get botsTemplateResearcherName;
+
+  /// No description provided for @botsTemplateResearcherDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Finds and checks facts, with sources.'**
+  String get botsTemplateResearcherDescription;
+
+  /// No description provided for @botsTemplateResearcherStarter1.
+  ///
+  /// In en, this message translates to:
+  /// **'What changed in AI this week?'**
+  String get botsTemplateResearcherStarter1;
+
+  /// No description provided for @botsTemplateResearcherStarter2.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare these three products'**
+  String get botsTemplateResearcherStarter2;
+
+  /// No description provided for @botsTemplateResearcherStarter3.
+  ///
+  /// In en, this message translates to:
+  /// **'Find sources for this claim'**
+  String get botsTemplateResearcherStarter3;
+
+  /// No description provided for @botsTemplateWriterName.
+  ///
+  /// In en, this message translates to:
+  /// **'Writer'**
+  String get botsTemplateWriterName;
+
+  /// No description provided for @botsTemplateWriterDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Drafts and polishes posts, articles and documents.'**
+  String get botsTemplateWriterDescription;
+
+  /// No description provided for @botsTemplateWriterStarter1.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a blog post about my product'**
+  String get botsTemplateWriterStarter1;
+
+  /// No description provided for @botsTemplateWriterStarter2.
+  ///
+  /// In en, this message translates to:
+  /// **'Make this shorter and clearer'**
+  String get botsTemplateWriterStarter2;
+
+  /// No description provided for @botsTemplateWriterStarter3.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn my notes into a Word document'**
+  String get botsTemplateWriterStarter3;
+
+  /// No description provided for @botsTemplateDeveloperName.
+  ///
+  /// In en, this message translates to:
+  /// **'Developer'**
+  String get botsTemplateDeveloperName;
+
+  /// No description provided for @botsTemplateDeveloperDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Builds and fixes code, and explains what it changed.'**
+  String get botsTemplateDeveloperDescription;
+
+  /// No description provided for @botsTemplateDeveloperStarter1.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix this error'**
+  String get botsTemplateDeveloperStarter1;
+
+  /// No description provided for @botsTemplateDeveloperStarter2.
+  ///
+  /// In en, this message translates to:
+  /// **'Review my last change'**
+  String get botsTemplateDeveloperStarter2;
+
+  /// No description provided for @botsTemplateDeveloperStarter3.
+  ///
+  /// In en, this message translates to:
+  /// **'Build a small landing page'**
+  String get botsTemplateDeveloperStarter3;
+
+  /// No description provided for @botsTemplateAnalystName.
+  ///
+  /// In en, this message translates to:
+  /// **'Data analyst'**
+  String get botsTemplateAnalystName;
+
+  /// No description provided for @botsTemplateAnalystDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Turns spreadsheets into answers and dashboards.'**
+  String get botsTemplateAnalystDescription;
+
+  /// No description provided for @botsTemplateAnalystStarter1.
+  ///
+  /// In en, this message translates to:
+  /// **'Summarize this spreadsheet'**
+  String get botsTemplateAnalystStarter1;
+
+  /// No description provided for @botsTemplateAnalystStarter2.
+  ///
+  /// In en, this message translates to:
+  /// **'Chart sales by month'**
+  String get botsTemplateAnalystStarter2;
+
+  /// No description provided for @botsTemplateAnalystStarter3.
+  ///
+  /// In en, this message translates to:
+  /// **'Build a dashboard from this CSV'**
+  String get botsTemplateAnalystStarter3;
+
+  /// No description provided for @botsTemplateAnalystRoutineWeeklyMetrics.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly metrics recap, Mondays at 9:00'**
+  String get botsTemplateAnalystRoutineWeeklyMetrics;
+
+  /// No description provided for @botsTemplateAnalystRoutineNameWeeklyMetrics.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly metrics recap'**
+  String get botsTemplateAnalystRoutineNameWeeklyMetrics;
+
+  /// No description provided for @botsTemplatePresenterName.
+  ///
+  /// In en, this message translates to:
+  /// **'Presenter'**
+  String get botsTemplatePresenterName;
+
+  /// No description provided for @botsTemplatePresenterDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Makes slide decks from your notes.'**
+  String get botsTemplatePresenterDescription;
+
+  /// No description provided for @botsTemplatePresenterStarter1.
+  ///
+  /// In en, this message translates to:
+  /// **'Make 8 slides from these notes'**
+  String get botsTemplatePresenterStarter1;
+
+  /// No description provided for @botsTemplatePresenterStarter2.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn this report into a pitch deck'**
+  String get botsTemplatePresenterStarter2;
+
+  /// No description provided for @botsTemplatePresenterStarter3.
+  ///
+  /// In en, this message translates to:
+  /// **'Add speaker notes to my slides'**
+  String get botsTemplatePresenterStarter3;
+
+  /// No description provided for @botsTemplateSocialName.
+  ///
+  /// In en, this message translates to:
+  /// **'Social media'**
+  String get botsTemplateSocialName;
+
+  /// No description provided for @botsTemplateSocialDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Plans and drafts posts for your accounts.'**
+  String get botsTemplateSocialDescription;
+
+  /// No description provided for @botsTemplateSocialStarter1.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan a week of posts'**
+  String get botsTemplateSocialStarter1;
+
+  /// No description provided for @botsTemplateSocialStarter2.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a launch post'**
+  String get botsTemplateSocialStarter2;
+
+  /// No description provided for @botsTemplateSocialStarter3.
+  ///
+  /// In en, this message translates to:
+  /// **'Rewrite this for Xiaohongshu'**
+  String get botsTemplateSocialStarter3;
+
+  /// No description provided for @botsTemplateComputerName.
+  ///
+  /// In en, this message translates to:
+  /// **'Computer helper'**
+  String get botsTemplateComputerName;
+
+  /// No description provided for @botsTemplateComputerDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Does tasks in apps and websites on this computer.'**
+  String get botsTemplateComputerDescription;
+
+  /// No description provided for @botsTemplateComputerStarter1.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in this form for me'**
+  String get botsTemplateComputerStarter1;
+
+  /// No description provided for @botsTemplateComputerStarter2.
+  ///
+  /// In en, this message translates to:
+  /// **'Find the cheapest flight to Tokyo next month'**
+  String get botsTemplateComputerStarter2;
+
+  /// No description provided for @botsTemplateComputerStarter3.
+  ///
+  /// In en, this message translates to:
+  /// **'Tidy my Downloads folder'**
+  String get botsTemplateComputerStarter3;
+
+  /// No description provided for @botsTemplateTranslatorName.
+  ///
+  /// In en, this message translates to:
+  /// **'Translator'**
+  String get botsTemplateTranslatorName;
+
+  /// No description provided for @botsTemplateTranslatorDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Translates between Chinese, English and more, naturally.'**
+  String get botsTemplateTranslatorDescription;
+
+  /// No description provided for @botsTemplateTranslatorStarter1.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate this into English'**
+  String get botsTemplateTranslatorStarter1;
+
+  /// No description provided for @botsTemplateTranslatorStarter2.
+  ///
+  /// In en, this message translates to:
+  /// **'Make this sound natural in Chinese'**
+  String get botsTemplateTranslatorStarter2;
+
+  /// No description provided for @botsTemplateTranslatorStarter3.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate and keep the formatting'**
+  String get botsTemplateTranslatorStarter3;
+
+  /// No description provided for @botsTemplateSeoName.
+  ///
+  /// In en, this message translates to:
+  /// **'SEO coach'**
+  String get botsTemplateSeoName;
+
+  /// No description provided for @botsTemplateSeoDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Grows your search traffic with audits, keywords and briefs.'**
+  String get botsTemplateSeoDescription;
+
+  /// No description provided for @botsTemplateSeoStarter1.
+  ///
+  /// In en, this message translates to:
+  /// **'Audit my homepage for SEO'**
+  String get botsTemplateSeoStarter1;
+
+  /// No description provided for @botsTemplateSeoStarter2.
+  ///
+  /// In en, this message translates to:
+  /// **'Find 5 keywords I can win'**
+  String get botsTemplateSeoStarter2;
+
+  /// No description provided for @botsTemplateSeoStarter3.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a brief for my next blog post'**
+  String get botsTemplateSeoStarter3;
+
+  /// No description provided for @botsTemplateSeoRoutineWeeklyAudit.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly SEO check, Mondays at 9:00'**
+  String get botsTemplateSeoRoutineWeeklyAudit;
+
+  /// No description provided for @botsTemplateSeoRoutineNameWeeklyAudit.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly SEO check'**
+  String get botsTemplateSeoRoutineNameWeeklyAudit;
+
+  /// No description provided for @botsTemplateSeoRoutineWeeklyBriefs.
+  ///
+  /// In en, this message translates to:
+  /// **'Two content briefs, Fridays at 10:00'**
+  String get botsTemplateSeoRoutineWeeklyBriefs;
+
+  /// No description provided for @botsTemplateSeoRoutineNameWeeklyBriefs.
+  ///
+  /// In en, this message translates to:
+  /// **'Content briefs'**
+  String get botsTemplateSeoRoutineNameWeeklyBriefs;
+
+  /// No description provided for @botsTemplateGrowthName.
+  ///
+  /// In en, this message translates to:
+  /// **'Growth marketer'**
+  String get botsTemplateGrowthName;
+
+  /// No description provided for @botsTemplateGrowthDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Plans posts, emails and experiments that bring in customers.'**
+  String get botsTemplateGrowthDescription;
+
+  /// No description provided for @botsTemplateGrowthStarter1.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan this week\'s posts'**
+  String get botsTemplateGrowthStarter1;
+
+  /// No description provided for @botsTemplateGrowthStarter2.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a launch email'**
+  String get botsTemplateGrowthStarter2;
+
+  /// No description provided for @botsTemplateGrowthStarter3.
+  ///
+  /// In en, this message translates to:
+  /// **'Give me three cheap growth experiments'**
+  String get botsTemplateGrowthStarter3;
+
+  /// No description provided for @botsTemplateGrowthRoutineWeeklyPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly marketing plan, Mondays at 10:00'**
+  String get botsTemplateGrowthRoutineWeeklyPlan;
+
+  /// No description provided for @botsTemplateGrowthRoutineNameWeeklyPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly marketing plan'**
+  String get botsTemplateGrowthRoutineNameWeeklyPlan;
+
+  /// No description provided for @botsTemplateGrowthRoutineWeeklyResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly results recap, Fridays at 16:00'**
+  String get botsTemplateGrowthRoutineWeeklyResults;
+
+  /// No description provided for @botsTemplateGrowthRoutineNameWeeklyResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly results recap'**
+  String get botsTemplateGrowthRoutineNameWeeklyResults;
+
+  /// No description provided for @botsTemplateSalesName.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales assistant'**
+  String get botsTemplateSalesName;
+
+  /// No description provided for @botsTemplateSalesDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Researches leads, drafts outreach and keeps follow-ups on time.'**
+  String get botsTemplateSalesDescription;
+
+  /// No description provided for @botsTemplateSalesStarter1.
+  ///
+  /// In en, this message translates to:
+  /// **'Research this company before my call'**
+  String get botsTemplateSalesStarter1;
+
+  /// No description provided for @botsTemplateSalesStarter2.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft a cold email for my product'**
+  String get botsTemplateSalesStarter2;
+
+  /// No description provided for @botsTemplateSalesStarter3.
+  ///
+  /// In en, this message translates to:
+  /// **'Who should I follow up with today?'**
+  String get botsTemplateSalesStarter3;
+
+  /// No description provided for @botsTemplateSalesRoutineDailyFollowUps.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow-up drafts, weekdays at 8:30'**
+  String get botsTemplateSalesRoutineDailyFollowUps;
+
+  /// No description provided for @botsTemplateSalesRoutineNameDailyFollowUps.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow-up drafts'**
+  String get botsTemplateSalesRoutineNameDailyFollowUps;
+
+  /// No description provided for @botsTemplateMoneyName.
+  ///
+  /// In en, this message translates to:
+  /// **'Money manager'**
+  String get botsTemplateMoneyName;
+
+  /// No description provided for @botsTemplateMoneyDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Watches sales, payments and invoices, and flags what needs you.'**
+  String get botsTemplateMoneyDescription;
+
+  /// No description provided for @botsTemplateMoneyStarter1.
+  ///
+  /// In en, this message translates to:
+  /// **'How were sales last week?'**
+  String get botsTemplateMoneyStarter1;
+
+  /// No description provided for @botsTemplateMoneyStarter2.
+  ///
+  /// In en, this message translates to:
+  /// **'List my unpaid invoices'**
+  String get botsTemplateMoneyStarter2;
+
+  /// No description provided for @botsTemplateMoneyStarter3.
+  ///
+  /// In en, this message translates to:
+  /// **'Which customers stopped buying?'**
+  String get botsTemplateMoneyStarter3;
+
+  /// No description provided for @botsTemplateMoneyRoutineDailyDigest.
+  ///
+  /// In en, this message translates to:
+  /// **'Money digest, daily at 8:00'**
+  String get botsTemplateMoneyRoutineDailyDigest;
+
+  /// No description provided for @botsTemplateMoneyRoutineNameDailyDigest.
+  ///
+  /// In en, this message translates to:
+  /// **'Money digest'**
+  String get botsTemplateMoneyRoutineNameDailyDigest;
+
+  /// No description provided for @botsTemplateMoneyRoutineWeeklyUnpaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpaid invoices, Fridays at 16:00'**
+  String get botsTemplateMoneyRoutineWeeklyUnpaid;
+
+  /// No description provided for @botsTemplateMoneyRoutineNameWeeklyUnpaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpaid invoices'**
+  String get botsTemplateMoneyRoutineNameWeeklyUnpaid;
 }
 
 class _AppLocalizationsDelegate

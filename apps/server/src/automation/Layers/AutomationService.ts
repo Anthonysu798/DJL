@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
 
 import {
+  runtimeModeForProviderSwitch,
   AutomationId,
   AutomationRunId,
+  BOT_LIMITS,
   CommandId,
   DEFAULT_AUTOMATION_FAST_INTERVAL_MAX_ITERATIONS,
   DEFAULT_AUTOMATION_MINIMUM_INTERVAL_SECONDS,
@@ -40,11 +42,23 @@ import { AutomationServiceError } from "../Errors.ts";
 import { AutomationService, type AutomationServiceShape } from "../Services/AutomationService.ts";
 import {
   type AutomationCompletionEvaluation,
+  type AutomationRunReport,
   automationCompletionRunResult,
+  automationReportedRunResult,
   automationRunResultSummary,
   failedAutomationCompletionEvaluation,
+  keepReportedRunResult,
   normalizeAutomationCompletionReason,
 } from "../runResult.ts";
+import { botAttentionCommand } from "../../bots/botAttention.ts";
+import { registerAutomationRunReporter } from "../runResultReporter.ts";
+import {
+  WEBHOOK_ROUTE_PREFIX,
+  hashWebhookToken,
+  newWebhookToken,
+  webhookHashesMatch,
+  wrapExternalInput,
+} from "../automationWebhooks.ts";
 import {
   computeAutomationScheduleSpacingSeconds,
   computeNextAutomationRunAt,
@@ -286,6 +300,27 @@ function hasOwn<T extends object, K extends PropertyKey>(
   key: K,
 ): value is T & Record<K, unknown> {
   return Object.prototype.hasOwnProperty.call(value, key);
+}
+
+/**
+ * A heartbeat run's message: its instruction, then a line saying it is a routine. A heartbeat
+ * continues a chat the person also writes in, so without it a bot can't tell a routine from its
+ * owner and never reports the run's numbers (djl_report_result).
+ */
+function heartbeatRunText(definition: Pick<AutomationDefinition, "prompt" | "name">): string {
+  return `${definition.prompt}\n\n(Routine "${definition.name}". When you're done, report the result with djl_report_result.)`;
+}
+
+/**
+ * The mode a run's turn starts in: the routine's own level, in its AI's words. Claude calls full
+ * access "bypass permissions", and a turn sent to Claude as "full-access" falls back to asking
+ * before every step, which stalls a routine no one is watching. The stored mode stays
+ * "full-access", so its risk acknowledgement still applies.
+ */
+function runRuntimeMode(
+  definition: Pick<AutomationDefinition, "runtimeMode" | "modelSelection">,
+): AutomationDefinition["runtimeMode"] {
+  return runtimeModeForProviderSwitch(definition.modelSelection.provider, definition.runtimeMode);
 }
 
 function allowedCapabilitiesFor(definition: AutomationDefinition): AutomationAllowedCapability[] {
@@ -998,7 +1033,7 @@ export const AutomationServiceLive = Layer.effect(
               message: {
                 messageId,
                 role: "user",
-                text: definition.prompt,
+                text: heartbeatRunText(definition),
                 attachments: [],
               },
               modelSelection: definition.modelSelection,
@@ -1007,7 +1042,7 @@ export const AutomationServiceLive = Layer.effect(
                 : {}),
               dispatchMode: "queue",
               dispatchOrigin: "automation",
-              runtimeMode: definition.runtimeMode,
+              runtimeMode: runRuntimeMode(definition),
               interactionMode: definition.interactionMode,
               createdAt: now,
             })
@@ -1053,7 +1088,7 @@ export const AutomationServiceLive = Layer.effect(
             projectId: definition.projectId,
             title: `${definition.name} - ${now}`,
             modelSelection: definition.modelSelection,
-            runtimeMode: definition.runtimeMode,
+            runtimeMode: runRuntimeMode(definition),
             interactionMode: definition.interactionMode,
             envMode: environment.envMode,
             branch: environment.branch,
@@ -1094,7 +1129,7 @@ export const AutomationServiceLive = Layer.effect(
             ...(definition.providerOptions ? { providerOptions: definition.providerOptions } : {}),
             dispatchMode: "queue",
             dispatchOrigin: "automation",
-            runtimeMode: definition.runtimeMode,
+            runtimeMode: runRuntimeMode(definition),
             interactionMode: definition.interactionMode,
             createdAt: now,
           })
@@ -1595,6 +1630,45 @@ export const AutomationServiceLive = Layer.effect(
       ),
     );
 
+    // A routine ends its run by reporting what it found (`djl_report_result` in the Work tools).
+    // Only the chat's own in-flight run takes it, keeping whatever read/archive state it has.
+    const reportRunResult = (threadId: ThreadId, report: AutomationRunReport) =>
+      Effect.gen(function* () {
+        const run = Option.getOrNull(
+          yield* automationRepository
+            .getRunByThreadId({ threadId })
+            .pipe(Effect.mapError(toServiceError("Failed to load automation run for thread."))),
+        );
+        if (!run || (run.status !== "running" && run.status !== "claimed")) {
+          return yield* new AutomationServiceError({
+            message:
+              "No routine is running in this chat, so there is no run to report on. Use djl_report_result only while a routine run is in progress.",
+          });
+        }
+        const updated = yield* automationRepository
+          .markRunCompletionResult({
+            id: run.id,
+            result: automationReportedRunResult({ baseResult: run.result, report }),
+            updatedAt: isoNow(),
+          })
+          .pipe(Effect.mapError(toServiceError("Failed to save the routine result.")));
+        yield* publish({ type: "run-upserted", run: updated });
+        // A result that needs a look wakes the phone. The result is saved either way.
+        if (report.severity !== "info") {
+          yield* orchestrationEngine
+            .dispatch(botAttentionCommand(threadId, { reason: "result", runId: run.id }, isoNow()))
+            .pipe(
+              Effect.catch((cause) =>
+                Effect.logWarning("routine result attention mark failed", { cause }),
+              ),
+            );
+        }
+      });
+    const unregisterReporter = registerAutomationRunReporter((threadId, report) =>
+      Effect.runPromise(reportRunResult(threadId, report)),
+    );
+    yield* Effect.addFinalizer(() => Effect.sync(unregisterReporter));
+
     yield* Effect.forEach(
       Array.from({ length: AUTOMATION_COMPLETION_EVALUATION_WORKERS }),
       () => Effect.forkScoped(completionEvaluationWorker),
@@ -1741,7 +1815,8 @@ export const AutomationServiceLive = Layer.effect(
             .markRunSucceeded({
               id: run.id,
               turnId: turn.turnId,
-              result: resultForRunStatus("succeeded", { now }),
+              // resultForRunStatus never returns null for "succeeded".
+              result: keepReportedRunResult(resultForRunStatus("succeeded", { now })!, run.result),
               finishedAt: turn.completedAt ?? now,
             })
             .pipe(Effect.mapError(toServiceError("Failed to update automation run.")));
@@ -1914,7 +1989,17 @@ export const AutomationServiceLive = Layer.effect(
     const create: AutomationServiceShape["create"] = (input) =>
       Effect.gen(function* () {
         const now = isoNow();
-        yield* requireProject(input.projectId);
+        const project = yield* requireProject(input.projectId);
+        if (project.kind === "bot") {
+          const existing = yield* automationRepository
+            .list({ projectId: input.projectId })
+            .pipe(Effect.mapError(toServiceError("Failed to list automations.")));
+          if (existing.definitions.length >= BOT_LIMITS.routines) {
+            return yield* new AutomationServiceError({
+              message: `This bot has ${BOT_LIMITS.routines} routines. Delete one to add another.`,
+            });
+          }
+        }
         yield* validateSchedulePolicy({
           schedule: input.schedule,
           enabled: input.enabled ?? true,
@@ -1971,6 +2056,17 @@ export const AutomationServiceLive = Layer.effect(
         yield* validateHeartbeatTarget(updated);
         const saved = yield* automationRepository
           .saveDefinition(updated)
+          .pipe(Effect.mapError(toServiceError("Failed to update automation.")));
+        yield* publish({ type: "definition-upserted", definition: saved });
+        return saved;
+      });
+
+    const restrictRuntimeMode: AutomationServiceShape["restrictRuntimeMode"] = ({ id }) =>
+      Effect.gen(function* () {
+        const current = yield* requireDefinition(id);
+        if (current.runtimeMode === "approval-required") return current;
+        const saved = yield* automationRepository
+          .saveDefinition({ ...current, runtimeMode: "approval-required", updatedAt: isoNow() })
           .pipe(Effect.mapError(toServiceError("Failed to update automation.")));
         yield* publish({ type: "definition-upserted", definition: saved });
         return saved;
@@ -2132,9 +2228,10 @@ export const AutomationServiceLive = Layer.effect(
           }
         }
         const runnableDefinition = yield* restartExhaustedBoundedDefinition(definition, now);
+        // Text sent to the routine's link is the only source of outside input.
         const { run, inserted } = yield* createPendingRun(
           runnableDefinition,
-          { type: "manual" },
+          { type: input.externalInput === undefined ? "manual" : "webhook" },
           now,
           now,
         );
@@ -2148,7 +2245,59 @@ export const AutomationServiceLive = Layer.effect(
         yield* automationRepository
           .incrementDefinitionIterationCount({ id: runnableDefinition.id, now })
           .pipe(Effect.mapError(toServiceError("Failed to update automation iteration count.")));
-        return yield* dispatchRun(runnableDefinition, run, now);
+        const externalInput = input.externalInput;
+        return yield* dispatchRun(
+          externalInput === undefined
+            ? runnableDefinition
+            : {
+                ...runnableDefinition,
+                prompt: wrapExternalInput(runnableDefinition.prompt, externalInput),
+              },
+          run,
+          now,
+        );
+      });
+
+    const enableWebhook: AutomationServiceShape["enableWebhook"] = (input) =>
+      Effect.gen(function* () {
+        yield* requireDefinition(input.id);
+        const token = newWebhookToken();
+        yield* automationRepository
+          .setWebhook({
+            automationId: input.id,
+            tokenHash: hashWebhookToken(token),
+            createdAt: isoNow(),
+          })
+          .pipe(Effect.mapError(toServiceError("Failed to turn on the routine's link.")));
+        return { url: `${WEBHOOK_ROUTE_PREFIX}${token}`, token };
+      });
+
+    const disableWebhook: AutomationServiceShape["disableWebhook"] = (input) =>
+      automationRepository
+        .deleteWebhook({ automationId: input.id })
+        .pipe(Effect.mapError(toServiceError("Failed to turn off the routine's link.")));
+
+    const webhookStatus: AutomationServiceShape["webhookStatus"] = (input) =>
+      automationRepository.hasWebhook({ automationId: input.id }).pipe(
+        Effect.map((enabled) => ({ enabled })),
+        Effect.mapError(toServiceError("Failed to load the routine's link.")),
+      );
+
+    const resolveWebhookToken: AutomationServiceShape["resolveWebhookToken"] = (token) =>
+      Effect.gen(function* () {
+        const tokenHash = hashWebhookToken(token);
+        const webhook = yield* automationRepository
+          .findWebhookByTokenHash({ tokenHash })
+          .pipe(Effect.mapError(toServiceError("Failed to look up the routine's link.")));
+        if (Option.isNone(webhook) || !webhookHashesMatch(webhook.value.tokenHash, tokenHash)) {
+          return Option.none();
+        }
+        const definition = yield* automationRepository
+          .getDefinitionById({ id: webhook.value.automationId })
+          .pipe(Effect.mapError(toServiceError("Failed to load automation.")));
+        return Option.isSome(definition) && !definition.value.archivedAt
+          ? Option.some({ automationId: definition.value.id, enabled: definition.value.enabled })
+          : Option.none();
       });
 
     const cancelRun: AutomationServiceShape["cancelRun"] = (input) =>
@@ -2353,7 +2502,12 @@ export const AutomationServiceLive = Layer.effect(
       create,
       update,
       delete: deleteAutomation,
+      restrictRuntimeMode,
       runNow,
+      enableWebhook,
+      disableWebhook,
+      webhookStatus,
+      resolveWebhookToken,
       cancelRun,
       markRunRead,
       archiveRun,

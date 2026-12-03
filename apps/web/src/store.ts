@@ -2028,6 +2028,7 @@ function resolveThreadSidebarMetadata(
   | "hasPendingUserInput"
   | "hasActionableProposedPlan"
   | "hasLiveTailWork"
+  | "hasLatestTurnToolActivity"
 > {
   const needsDerivedMetadata =
     thread.latestUserMessageAt === undefined ||
@@ -2059,7 +2060,34 @@ function resolveThreadSidebarMetadata(
         session: thread.session,
       }),
     ),
+    hasLatestTurnToolActivity: latestTurnHasToolActivity(thread),
   };
+}
+
+const TOOL_ACTIVITY_SCAN_LIMIT = 50;
+
+// The latest turn's rows sit at the end; skip late rows from other turns, within a small window.
+function latestTurnHasToolActivity(thread: Pick<Thread, "latestTurn" | "activities">): boolean {
+  const turnId = thread.latestTurn?.turnId;
+  if (!turnId) return false;
+  const stop = Math.max(0, thread.activities.length - TOOL_ACTIVITY_SCAN_LIMIT);
+  for (let index = thread.activities.length - 1; index >= stop; index -= 1) {
+    const activity = thread.activities[index];
+    if (activity?.turnId === turnId && activity.tone === "tool") return true;
+  }
+  return false;
+}
+
+// Live tool rows skip the summary rebuild, so the first tool of the latest turn forces one.
+function activityStartsLatestTurnTools(
+  state: AppState,
+  event: ThreadActivityAppendedEvent,
+): boolean {
+  const { activity, threadId } = event.payload;
+  if (activity.tone !== "tool" || activity.turnId === null) return false;
+  if (getThreadFromState(state, threadId)?.latestTurn?.turnId !== activity.turnId) return false;
+  const summary = state.sidebarThreadSummaryById[threadId];
+  return !(summary?.hasLatestTurnToolActivity && summary.latestTurn?.turnId === activity.turnId);
 }
 
 function threadMessageUpdatesSummary(event: ThreadMessageSentEvent): boolean {
@@ -2159,6 +2187,7 @@ function sidebarThreadSummariesEqual(
     left.hasPendingUserInput === right.hasPendingUserInput &&
     left.hasActionableProposedPlan === right.hasActionableProposedPlan &&
     left.hasLiveTailWork === right.hasLiveTailWork &&
+    (left.hasLatestTurnToolActivity ?? false) === (right.hasLatestTurnToolActivity ?? false) &&
     (left.forkSourceThreadId ?? null) === (right.forkSourceThreadId ?? null) &&
     (left.sidechatSourceThreadId ?? null) === (right.sidechatSourceThreadId ?? null) &&
     deepEqualJson(left.lastKnownPr ?? null, right.lastKnownPr ?? null) &&
@@ -2202,6 +2231,7 @@ function buildSidebarThreadSummary(
     hasPendingUserInput: metadata.hasPendingUserInput,
     hasActionableProposedPlan: metadata.hasActionableProposedPlan,
     hasLiveTailWork: metadata.hasLiveTailWork,
+    hasLatestTurnToolActivity: metadata.hasLatestTurnToolActivity ?? false,
     forkSourceThreadId: thread.forkSourceThreadId ?? null,
     sidechatSourceThreadId: thread.sidechatSourceThreadId ?? null,
     lastKnownPr: thread.lastKnownPr ?? null,
@@ -3769,7 +3799,9 @@ function applyOrchestrationEvent(
           ...options,
           recomputeSummarySignals: threadActivityUpdatesSummary(event),
           updateSidebarSummary:
-            options?.updateSidebarSummary === true || threadActivityUpdatesSummary(event),
+            options?.updateSidebarSummary === true ||
+            threadActivityUpdatesSummary(event) ||
+            activityStartsLatestTurnTools(state, event),
         },
       );
 
@@ -4052,7 +4084,10 @@ function applyThreadActivityEventBatch(
     {
       ...options,
       recomputeSummarySignals: updatesSummary,
-      updateSidebarSummary: options.updateSidebarSummary === true || updatesSummary,
+      updateSidebarSummary:
+        options.updateSidebarSummary === true ||
+        updatesSummary ||
+        events.some((event) => activityStartsLatestTurnTools(state, event)),
     },
   );
 }

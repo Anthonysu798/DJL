@@ -82,6 +82,9 @@ import Migration0063 from "./Migrations/063_Groups.ts";
 import Migration0064 from "./Migrations/064_GroupHarnessV2.ts";
 import Migration0065 from "./Migrations/065_GroupGuests.ts";
 import Migration0066 from "./Migrations/066_GroupMemberGuest.ts";
+import Migration0067 from "./Migrations/067_Bots.ts";
+import Migration0068 from "./Migrations/068_BotsV2.ts";
+import Migration0069 from "./Migrations/069_BotApprovals.ts";
 
 /**
  * Migration loader with all migrations defined inline.
@@ -160,6 +163,9 @@ export const migrationEntries = [
   [64, "GroupHarnessV2", Migration0064],
   [65, "GroupGuests", Migration0065],
   [66, "GroupMemberGuest", Migration0066],
+  [67, "Bots", Migration0067],
+  [68, "BotsV2", Migration0068],
+  [69, "BotApprovals", Migration0069],
 ] as const;
 
 export const makeMigrationLoader = (throughId?: number) =>

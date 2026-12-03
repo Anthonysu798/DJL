@@ -56,6 +56,8 @@ import { AccountFailoverReactorLive } from "./orchestration/Layers/AccountFailov
 import { AiDetectorServiceLive } from "./aiDetector/Layers/AiDetectorService";
 import { DictationServiceLive } from "./dictation/Layers/DictationService";
 import { GroupServiceLive } from "./groups/Layers/GroupService";
+import { BotServiceLive } from "./bots/Layers/BotService";
+import { BotRepositoryLive } from "./persistence/Layers/BotRepository.ts";
 import { GroupRepositoryLive } from "./persistence/Layers/GroupRepository";
 import { ComputerActivityGenerationLive } from "./work/Layers/ComputerActivityGeneration";
 
@@ -180,8 +182,18 @@ export function makeServerRuntimeServicesLayer() {
 
   const groupServiceLayer = GroupServiceLive.pipe(
     Layer.provideMerge(GroupRepositoryLive),
+    // Bot members bring their bot's provider, model, soul and memory.
+    Layer.provideMerge(BotRepositoryLive),
     Layer.provideMerge(OrchestrationLayerLive),
     Layer.provideMerge(ServerSettingsLive),
+  );
+
+  const botServiceLayer = BotServiceLive.pipe(
+    Layer.provideMerge(BotRepositoryLive),
+    // Deleting a bot deletes its routines; "ask before acting" reaches them too.
+    Layer.provideMerge(automationServiceLayer),
+    Layer.provideMerge(ServerRepositoryLive),
+    Layer.provideMerge(OrchestrationLayerLive),
   );
 
   return Layer.mergeAll(
@@ -192,6 +204,7 @@ export function makeServerRuntimeServicesLayer() {
     automationServiceLayer,
     serverRegistryLayer,
     groupServiceLayer,
+    botServiceLayer,
     serverCommandLayer,
     automationSchedulerLayer,
     automationRunReactorLayer,

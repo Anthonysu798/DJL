@@ -17,6 +17,8 @@ export const RIGHT_DOCK_PANE_KINDS = [
   "terminal",
   "sidechat",
   "git",
+  // A DJL Bot's details, in that bot's chats.
+  "bot",
 ] as const;
 
 export type RightDockPaneKind = (typeof RIGHT_DOCK_PANE_KINDS)[number];

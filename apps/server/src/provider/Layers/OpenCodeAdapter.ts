@@ -4242,9 +4242,9 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
                 // attached never stops the chat from starting.
                 if (Option.isSome(pluginsService)) {
                   const plugins = pluginsService.value;
-                  const pluginSession = yield* plugins.registerSession.pipe(
-                    Effect.orElseSucceed(() => undefined),
-                  );
+                  const pluginSession = yield* plugins
+                    .registerSession({ threadId: input.threadId, cwd: directory })
+                    .pipe(Effect.orElseSucceed(() => undefined));
                   if (pluginSession) {
                     yield* Effect.addFinalizer(() =>
                       plugins.unregisterSession(pluginSession.bearerToken),

@@ -17,6 +17,7 @@ import { formatGroupItemId } from "@djl/shared/groupChat";
 import { randomUUID } from "node:crypto";
 
 import type { GroupDriverRuntime } from "../../../groups/Services/GroupDriverBridge";
+import type { PluginGatewaySession } from "../../../plugins/PluginGateway";
 import type { NativeDriverFactory } from "../types";
 import { openChildSession, type ChildSession } from "./childSession";
 import { openGuestAgentChild } from "./guestAgentChild";
@@ -30,8 +31,16 @@ export function createGroupDriverFactory(deps: {
   childOptions: (provider: GroupMemberProvider) => Promise<ProviderStartOptions>;
   resolveAttachment: (attachment: ChatAttachment) => string | null;
   readSkill: (path: string) => Promise<string>;
+  /**
+   * Plugin access limited to one DJL Bot's own apps, for a member that is that bot; null when it
+   * may use none. `release` frees it.
+   */
+  botPlugins?: (
+    botId: string,
+  ) => Promise<{ session: PluginGatewaySession; release: () => void } | null>;
 }): NativeDriverFactory {
-  // The group's plugin access is shared by its members: they all work for the same user.
+  // The group's plugin access is shared by its members: they all work for the same user. A
+  // member that is a DJL Bot gets only its bot's apps instead, never more than the bot allows.
   return async (input, sink, _workTools, plugins) => {
     const children = new Map<string, ChildSession>();
     let round: Round | null = null;
@@ -99,20 +108,42 @@ export function createGroupDriverFactory(deps: {
       const modelSelection = member.model
         ? ({ provider: member.provider, model: member.model } as ModelSelection)
         : undefined;
-      const child = await openChildSession({
-        provider: member.provider,
-        factory: deps.childFactories[member.provider],
-        ...(plugins ? { plugins } : {}),
-        start: {
-          threadId: input.threadId,
+      const botAccess = member.botId ? ((await deps.botPlugins?.(member.botId)) ?? null) : null;
+      const memberPlugins = member.botId ? botAccess?.session : plugins;
+      let opened: ChildSession;
+      try {
+        opened = await openChildSession({
           provider: member.provider,
-          cwd,
-          runtimeMode: "approval-required",
-          providerOptions: await deps.childOptions(member.provider),
-          ...(modelSelection ? { modelSelection } : {}),
-          ...(resume ? { resumeCursor: { nativeSessionId: resume } } : {}),
-        },
-      });
+          factory: deps.childFactories[member.provider],
+          ...(memberPlugins ? { plugins: memberPlugins } : {}),
+          start: {
+            threadId: input.threadId,
+            provider: member.provider,
+            cwd,
+            // Bot members too: the group policy decides each request, whatever the bot's own
+            // permission is.
+            runtimeMode: "approval-required",
+            providerOptions: await deps.childOptions(member.provider),
+            ...(modelSelection ? { modelSelection } : {}),
+            ...(resume ? { resumeCursor: { nativeSessionId: resume } } : {}),
+          },
+        });
+      } catch (error) {
+        botAccess?.release();
+        throw error;
+      }
+      const child: ChildSession = botAccess
+        ? {
+            ...opened,
+            close: () => {
+              try {
+                opened.close();
+              } finally {
+                botAccess.release();
+              }
+            },
+          }
+        : opened;
       if ((generations.get(member.id) ?? 0) !== generation) {
         child.close();
         throw new Error("This member was stopped while it was starting.");

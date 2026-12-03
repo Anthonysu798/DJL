@@ -245,26 +245,28 @@ void main() {
       await tester.pumpAndSettle();
       final field = find.byKey(const Key('pairing_payload'));
       // The cached history home is shown, not the pairing screen.
-      expect(find.byKey(const Key('home.scope')), findsOneWidget);
+      expect(find.byKey(const Key('home.hero')), findsOneWidget);
       expect(
         field,
         findsNothing,
         reason: 'Secure entry is a secondary surface.',
       );
-      await tester.tap(find.byKey(const Key('home.scope.projects')));
+      // The cached chats are in the drawer.
+      await tester.tap(find.byTooltip('Open navigation'));
       await tester.pumpAndSettle();
-      expect(
-        tester.getSemantics(find.byKey(const Key('home.scope.projects'))),
-        matchesSemantics(
-          label: 'Code',
-          isButton: true,
-          isSelected: true,
-          hasSelectedState: true,
-          hasTapAction: true,
+      await tester.scrollUntilVisible(
+        find.text('Saved fixture 29'),
+        200,
+        scrollable: find.descendant(
+          of: find.byKey(const Key('navigation.list')),
+          matching: find.byType(Scrollable),
         ),
       );
       await reveal(tester, find.text('Saved fixture 29'));
       expect(find.text('Saved fixture 29').hitTestable(), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Saved fixture 29').hitTestable(), findsNothing);
       expect(await securePairingEntry(tester), same(desktop));
       await reveal(tester, field);
       expect(field.hitTestable(), findsOneWidget);

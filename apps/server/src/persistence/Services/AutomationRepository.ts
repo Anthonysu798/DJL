@@ -321,6 +321,24 @@ export interface AutomationRepositoryShape {
   readonly tryAcquireSchedulerLease: (
     input: AcquireAutomationSchedulerLeaseInput,
   ) => Effect.Effect<boolean, AutomationRepositoryError>;
+  /** Stores the link's token hash, replacing any earlier one (a new link retires the old). */
+  readonly setWebhook: (input: {
+    readonly automationId: AutomationId;
+    readonly tokenHash: string;
+    readonly createdAt: string;
+  }) => Effect.Effect<void, AutomationRepositoryError>;
+  readonly deleteWebhook: (input: {
+    readonly automationId: AutomationId;
+  }) => Effect.Effect<void, AutomationRepositoryError>;
+  readonly hasWebhook: (input: {
+    readonly automationId: AutomationId;
+  }) => Effect.Effect<boolean, AutomationRepositoryError>;
+  readonly findWebhookByTokenHash: (input: {
+    readonly tokenHash: string;
+  }) => Effect.Effect<
+    Option.Option<{ readonly automationId: AutomationId; readonly tokenHash: string }>,
+    AutomationRepositoryError
+  >;
 }
 
 export class AutomationRepository extends ServiceMap.Service<

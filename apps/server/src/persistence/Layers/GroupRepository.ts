@@ -71,6 +71,7 @@ const makeGroupRepository = Effect.gen(function* () {
         muted: member.muted === 1,
         contextUsage: jsonOrNull(member.context_json),
         ...(member.guest_id ? { guestId: member.guest_id } : {}),
+        ...(member.bot_id ? { botId: member.bot_id } : {}),
       })),
       createdAt: row.created_at,
       updatedAt: row.updated_at,
@@ -158,12 +159,12 @@ const makeGroupRepository = Effect.gen(function* () {
       "upsertMember",
       sql`
         INSERT INTO group_members (
-          member_id, group_id, provider, handle, role, model, position, muted, guest_id
+          member_id, group_id, provider, handle, role, model, position, muted, guest_id, bot_id
         )
         VALUES (
           ${member.id}, ${member.groupId}, ${member.provider}, ${member.handle},
           ${member.role}, ${member.model}, ${member.position}, ${member.muted ? 1 : 0},
-          ${member.guestId ?? null}
+          ${member.guestId ?? null}, ${member.botId ?? null}
         )
         ON CONFLICT (member_id) DO UPDATE SET
           provider = excluded.provider,

@@ -7,11 +7,11 @@ import 'package:djl_mobile/features/pairing/presentation/pairing_page.dart';
 import '../core/cloud_client_test.dart' show TestCredentials;
 import 'desktop_new_chat_draft_test.dart'
     show draftDesktop, finishDraft, requests, acknowledgeOverviewSetup;
-import 'desktop_overview_test.dart' show OverviewTransport, chooseOverviewScope;
+import 'desktop_overview_test.dart' show OverviewTransport;
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  for (final entry in ['menu', 'Projects', 'Studio']) {
+  for (final entry in ['menu', 'Code', 'Work']) {
     testWidgets(
       '$entry New Chat uses the source folder default without creating a thread',
       (tester) async {
@@ -54,14 +54,17 @@ void main() {
         desktop.threadList.data.pinned.add('old');
         desktop.threadList.data.archive('archived', true);
         desktop.threadList.data.deleted.add('deleted');
+        // Ask DJL starts in Code unless the setting chooses Work.
         await tester.pumpWidget(
-          MaterialApp(home: PairingPage(controller: desktop)),
+          MaterialApp(
+            home: PairingPage(
+              controller: desktop,
+              newChatsInCode: () => entry != 'Work',
+            ),
+          ),
         );
         await tester.pumpAndSettle();
         acknowledgeOverviewSetup(remote);
-        if (entry == 'Projects') {
-          await chooseOverviewScope(tester, 'Projects');
-        }
         final before = List.of(remote.calls);
         if (entry == 'menu') {
           await tester.tap(find.byTooltip('More actions'));
@@ -73,7 +76,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(
           desktop.newChatDraft?.cwd,
-          entry == 'Studio' ? null : '/work/Exact opaque folder',
+          entry == 'Work' ? null : '/work/Exact opaque folder',
         );
         expect(desktop.newChatDraft?.source, DesktopDraftSource.generalChat);
         expect(remote.calls, before);

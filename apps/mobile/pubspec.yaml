@@ -36,7 +36,6 @@ dependencies:
   path_provider: ^2.1.6
   re_editor: 0.10.0
   re_highlight: 0.0.3
-  phosphor_flutter: ^2.1.0
   liquid_glass_widgets: 0.18.1
 dev_dependencies:
   flutter_test:
@@ -65,6 +64,8 @@ flutter:
     - assets/icons/guide/central-devices-2.svg
     - assets/djl-logo.png
     - assets/agents/
+    - assets/mascots/
+    - assets/mascots/animated/
     - assets/platforms/
     - assets/icons/command/central-scan-code.svg
     - assets/icons/command/central-folder-2.svg
@@ -86,6 +87,9 @@ flutter:
     - assets/icons/command/central-circle-plus.svg
     - assets/icons/command/central-exclamation-circle.svg
   fonts:
+    - family: DjlIcons
+      fonts:
+        - asset: assets/fonts/DjlIcons.ttf
     - family: Geist
       fonts:
         - asset: assets/fonts/Geist-Regular.ttf

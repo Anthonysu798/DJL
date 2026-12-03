@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:djl_mobile/features/desktop/presentation/desktop_focus_timeline.dart';
 import 'package:flutter/material.dart';
 import 'package:djl_mobile/features/desktop/presentation/desktop_chat_page.dart';
@@ -53,6 +54,159 @@ void main() {
       },
     );
   }
+  for (final short in [false, true]) {
+    testWidgets('rows follow the finger frame by frame while dragging back '
+        'through ${short ? 'a short' : 'an uneven'} history (no flicker)', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      // Uneven heights make the list's estimate of the unbuilt history change
+      // as rows are built, which used to move the anchor mid-drag.
+      // Short: the oldest row is off screen (so only estimated) at the latest
+      // and real once it scrolls in, which used to flip the anchor mid-drag.
+      double height(int i) =>
+          short ? [300.0, 60.0, 900.0][i] : 40 + (i * 97 % 420).toDouble();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(platform: TargetPlatform.iOS),
+          home: Scaffold(
+            body: DesktopFocusTimeline(
+              count: short ? 3 : 40,
+              itemBuilder: (_, i) =>
+                  SizedBox(height: height(i), child: Text('Row $i')),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      Map<String, double> rows() => {
+        for (final element in find.byType(Text).evaluate())
+          if ((element.widget as Text).data case final String text)
+            text: tester.getTopLeft(find.byWidget(element.widget)).dy,
+      };
+      final gesture = await tester.startGesture(const Offset(180, 120));
+      // Past the touch slop first, so every later step moves the content.
+      await gesture.moveBy(const Offset(0, 40));
+      await tester.pump(const Duration(milliseconds: 16));
+      var before = rows();
+      final jumps = <String>[];
+      for (var step = 0; step < (short ? 30 : 120); step++) {
+        await gesture.moveBy(const Offset(0, 10));
+        await tester.pump(const Duration(milliseconds: 16));
+        // A second frame lets any post-frame correction land, as on a device.
+        await tester.pump(const Duration(milliseconds: 16));
+        final after = rows();
+        for (final row in after.keys.where(before.containsKey)) {
+          final moved = after[row]! - before[row]!;
+          if ((moved - 10).abs() > 1) jumps.add('step $step $row moved $moved');
+        }
+        before = after;
+      }
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(jumps, isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final rows in [3, 40]) {
+    testWidgets('mouse-wheel and trackpad scrolling back through $rows rows '
+        'stays where it is put (no snapping back to the latest)', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      double height(int i) =>
+          rows == 3 ? [260.0, 60.0, 700.0][i] : 40.0 + (i * 97 % 420);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(platform: TargetPlatform.iOS),
+          home: Scaffold(
+            body: DesktopFocusTimeline(
+              count: rows,
+              itemBuilder: (_, i) =>
+                  SizedBox(height: height(i), child: Text('Row $i')),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      ScrollPosition position() =>
+          tester.state<ScrollableState>(find.byType(Scrollable)).position;
+      var pixels = position().pixels;
+      final pointer = TestPointer(1, PointerDeviceKind.mouse);
+      pointer.hover(const Offset(180, 300));
+      final moves = <double>[];
+      for (var i = 0; i < 12; i++) {
+        await tester.sendEventToBinding(pointer.scroll(const Offset(0, -20)));
+        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(const Duration(milliseconds: 16));
+        final now = position().pixels;
+        moves.add(now - pixels);
+        pixels = now;
+      }
+      await tester.pumpAndSettle();
+      // Every tick moves back towards older rows (or, at the very top, not
+      // at all); never forward to the latest.
+      expect(moves.where((move) => move > 0.5), isEmpty, reason: '$moves');
+      expect(moves.fold<double>(0, (a, b) => a + b), lessThan(0));
+      final settled = position().pixels;
+      await tester.pump(const Duration(seconds: 1));
+      expect(position().pixels, settled);
+    });
+  }
+
+  testWidgets('the scroll-to-latest button comes and goes without rebuilding '
+      'the conversation, and does not flap at the bottom', (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final builds = <int, int>{};
+    const heights = [300.0, 60.0, 900.0];
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.iOS),
+        home: Scaffold(
+          body: DesktopFocusTimeline(
+            count: 3,
+            itemBuilder: (_, i) {
+              builds[i] = (builds[i] ?? 0) + 1;
+              return SizedBox(height: heights[i], child: Text('Row $i'));
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final latest = find.byTooltip('Scroll to latest message');
+    Finder shown() => latest;
+    expect(shown(), findsNothing);
+    final before = Map.of(builds);
+    // A small step back (under 96 points) does not show it yet.
+    await tester.dragFrom(const Offset(180, 300), const Offset(0, 60));
+    await tester.pumpAndSettle();
+    expect(shown(), findsNothing);
+    // Further back it shows.
+    await tester.dragFrom(const Offset(180, 300), const Offset(0, 120));
+    await tester.pumpAndSettle();
+    expect(shown(), findsOneWidget);
+    // Showing it rebuilt no row that was already on screen (the oldest row
+    // may be built once as it scrolls in).
+    expect(builds[1], before[1]);
+    expect(builds[2], before[2]);
+    // Back at the latest it goes again.
+    await tester.tap(latest);
+    await tester.pumpAndSettle();
+    expect(shown(), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   Future<void> viewport(WidgetTester tester) async {
     tester.view.physicalSize = const Size(360, 480);
     tester.view.devicePixelRatio = 1;
@@ -492,4 +646,144 @@ void main() {
     expect(tester.getTopLeft(find.text(label)).dy, closeTo(before, 1));
     expect(tester.takeException(), isNull);
   });
+
+  // Lifting the finger after reading back through a long reply (no fling)
+  // lets the deferred anchor change land: no row may move when it does.
+  for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+    for (final short in [true, false]) {
+      for (final distance in [150.0, 600.0]) {
+        testWidgets('rows stay still after letting go: $platform short=$short '
+            'back $distance', (tester) async {
+          tester.view.physicalSize = const Size(360, 640);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.resetPhysicalSize);
+          double height(int i) =>
+              short ? [300.0, 60.0, 900.0][i] : 40 + (i * 97 % 420).toDouble();
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: ThemeData(platform: platform),
+              home: Scaffold(
+                body: DesktopFocusTimeline(
+                  count: short ? 3 : 40,
+                  itemBuilder: (_, i) =>
+                      SizedBox(height: height(i), child: Text('Row $i')),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          Map<String, double> rows() => {
+            for (final e in find.byType(Text).evaluate())
+              (e.widget as Text).data!: tester
+                  .getTopLeft(find.byWidget(e.widget))
+                  .dy,
+          };
+          final gesture = await tester.startGesture(const Offset(180, 100));
+          await gesture.moveBy(const Offset(0, 30));
+          await tester.pump(const Duration(milliseconds: 16));
+          for (var moved = 0.0; moved < distance; moved += 10) {
+            await gesture.moveBy(const Offset(0, 10));
+            await tester.pump(const Duration(milliseconds: 16));
+          }
+          // Hold still, so letting go has no fling.
+          for (var i = 0; i < 10; i++) {
+            await tester.pump(const Duration(milliseconds: 16));
+          }
+          final held = rows();
+          await gesture.up();
+          for (var frame = 0; frame < 40; frame++) {
+            await tester.pump(const Duration(milliseconds: 16));
+            final now = rows();
+            for (final row in now.keys.where(held.containsKey)) {
+              expect(
+                now[row]! - held[row]!,
+                moreOrLessEquals(0, epsilon: 1),
+                reason: '$row moved in frame $frame after letting go',
+              );
+            }
+          }
+        });
+      }
+    }
+  }
+
+  testWidgets('the keyboard going away under a still finger moves no row', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 380);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.iOS),
+        home: Scaffold(
+          body: DesktopFocusTimeline(
+            count: 40,
+            itemBuilder: (_, i) => SizedBox(height: 100, child: Text('R $i')),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(DesktopFocusTimeline), const Offset(0, 400));
+    await tester.pumpAndSettle();
+    final gesture = await tester.startGesture(const Offset(180, 150));
+    await gesture.moveBy(const Offset(0, 40));
+    await tester.pump(const Duration(milliseconds: 16));
+    final row = find.text('R 33').evaluate().isNotEmpty ? 'R 33' : 'R 30';
+    final before = tester.getTopLeft(find.text(row)).dy;
+    // The keyboard is dismissed by the drag: the page grows under the finger.
+    tester.view.physicalSize = const Size(360, 680);
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(
+      tester.getTopLeft(find.text(row)).dy,
+      moreOrLessEquals(before, epsilon: 1),
+    );
+    await gesture.up();
+    await tester.pumpAndSettle();
+  });
+
+  // Tapping the composer at the latest message: as the keyboard rises the
+  // page shrinks a little every frame, and the newest line must stay just
+  // above the composer on every one of those frames, not catch up later.
+  for (final rows in [40, 3]) {
+    testWidgets(
+      'the latest row stays in place as the keyboard rises ($rows rows)',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 700);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: DesktopFocusTimeline(
+                count: rows,
+                itemBuilder: (_, i) => SizedBox(
+                  height: rows == 3 ? [200.0, 60.0, 900.0][i] : 100,
+                  child: Align(
+                    alignment: Alignment.bottomLeft,
+                    child: Text('K $i'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final latest = find.text('K ${rows - 1}');
+        final settled = 700 - tester.getBottomLeft(latest).dy;
+        for (var height = 670.0; height >= 400; height -= 30) {
+          tester.view.physicalSize = Size(360, height);
+          await tester.pump(const Duration(milliseconds: 16));
+          expect(
+            height - tester.getBottomLeft(latest).dy,
+            moreOrLessEquals(settled, epsilon: 1),
+            reason: 'at a $height pt page',
+          );
+        }
+        await tester.pumpAndSettle();
+      },
+    );
+  }
 }

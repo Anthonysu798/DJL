@@ -152,7 +152,7 @@ export function GroupMessageRow(props: {
   const reply = replyImages(row.text);
   return (
     <div className="group/row flex gap-3 py-3">
-      <GroupAgentAvatar provider={row.provider} />
+      <GroupAgentAvatar provider={row.provider} botId={row.botId} />
       <div className="min-w-0 flex-1">
         <p className="flex h-7 items-center gap-2 text-[13px]">
           <span className="font-medium text-foreground">{row.handle}</span>

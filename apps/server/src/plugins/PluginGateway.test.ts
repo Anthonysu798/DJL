@@ -188,4 +188,38 @@ describe("PluginGateway", () => {
     const response = await listTools(session.servers[0]!.url, session.bearerToken);
     expect(response.status).toBe(502);
   });
+
+  describe("scoped to a bot's apps", () => {
+    const twoApps = (url: string): ReadonlyArray<GatewayApp> => [
+      { key: "linear", pluginId: "linear", url },
+      { key: "notion", pluginId: "notion", url },
+    ];
+
+    it("serves only the allowed plugin and refuses the others", async () => {
+      const tools = await upstream();
+      const session = (await gateway(() => twoApps(tools.url)).registerSession(["linear"]))!;
+      expect(session.servers.map((server) => server.pluginId)).toEqual(["linear"]);
+      const linear = session.servers[0]!.url;
+      expect((await listTools(linear, session.bearerToken)).status).toBe(200);
+      // The token cannot reach an app outside its scope, even by naming its address.
+      const notion = linear.replace("/mcp/linear", "/mcp/notion");
+      expect((await listTools(notion, session.bearerToken)).status).toBe(404);
+      expect(tools.seen).toHaveLength(1);
+    });
+
+    it("keeps every plugin when the scope is null", async () => {
+      const tools = await upstream();
+      const session = (await gateway(() => twoApps(tools.url)).registerSession(null))!;
+      expect(session.servers.map((server) => server.pluginId)).toEqual(["linear", "notion"]);
+      const notion = session.servers[1]!.url;
+      expect((await listTools(notion, session.bearerToken)).status).toBe(200);
+    });
+
+    it("allowlist of only uninstalled ids yields no servers and no token (RF5)", async () => {
+      const tools = await upstream();
+      const instance = gateway(() => twoApps(tools.url));
+      expect(await instance.registerSession([])).toBeUndefined();
+      expect(await instance.registerSession(["gone"])).toBeUndefined();
+    });
+  });
 });

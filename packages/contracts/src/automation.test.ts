@@ -10,6 +10,8 @@ import {
   AutomationSchedule,
   AutomationRunStatus,
   AutomationStreamEvent,
+  AutomationTrigger,
+  AutomationWebhookEnableInput,
   DEFAULT_AUTOMATION_RUNTIME_MODE,
   DEFAULT_AUTOMATION_STOP_CONFIDENCE_THRESHOLD,
 } from "./automation";
@@ -146,6 +148,17 @@ it.effect("accepts automation runs with immutable permission snapshots", () =>
   }),
 );
 
+it.effect("records webhook-started runs and still reads manual and scheduled ones", () =>
+  Effect.gen(function* () {
+    for (const type of ["webhook", "manual", "scheduled"] as const) {
+      const parsed = yield* decode(AutomationTrigger, { type });
+      assert.strictEqual(parsed.type, type);
+    }
+    const unknown = yield* Effect.exit(decode(AutomationTrigger, { type: "email" }));
+    assert.strictEqual(unknown._tag, "Failure");
+  }),
+);
+
 it.effect("accepts one-shot automation schedules", () =>
   Effect.gen(function* () {
     const parsed = yield* decode(AutomationSchedule, {
@@ -228,6 +241,47 @@ it.effect("accepts automation run result completion evaluations", () =>
   }),
 );
 
+it.effect("accepts a reported headline and metrics on a run result", () =>
+  Effect.gen(function* () {
+    const parsed = yield* decode(AutomationRunResult, {
+      outcome: "findings",
+      summary: "Three new leads came in.",
+      severity: "info",
+      headline: "3 new leads, 1 overdue invoice",
+      metrics: [
+        { label: "New leads", value: 3 },
+        { label: "Revenue", value: 1250.5, unit: "USD" },
+      ],
+      unread: true,
+      archivedAt: null,
+    });
+
+    assert.strictEqual(parsed.headline, "3 new leads, 1 overdue invoice");
+    assert.strictEqual(parsed.metrics?.[1]?.unit, "USD");
+  }),
+);
+
+it.effect("rejects run results with too many metrics or a long headline", () =>
+  Effect.gen(function* () {
+    const base = { outcome: "findings", summary: null, unread: true, archivedAt: null };
+    const tooMany = yield* Effect.exit(
+      decode(AutomationRunResult, {
+        ...base,
+        metrics: Array.from({ length: 9 }, (_, index) => ({ label: `m${index}`, value: index })),
+      }),
+    );
+    const longHeadline = yield* Effect.exit(
+      decode(AutomationRunResult, { ...base, headline: "x".repeat(121) }),
+    );
+    const notANumber = yield* Effect.exit(
+      decode(AutomationRunResult, { ...base, metrics: [{ label: "Leads", value: Number.NaN }] }),
+    );
+    assert.strictEqual(tooMany._tag, "Failure");
+    assert.strictEqual(longHeadline._tag, "Failure");
+    assert.strictEqual(notANumber._tag, "Failure");
+  }),
+);
+
 it.effect("rejects invalid automation result outcomes", () =>
   Effect.gen(function* () {
     const result = yield* Effect.exit(
@@ -289,5 +343,24 @@ it.effect("accepts automation stream run updates", () =>
     });
 
     assert.strictEqual(parsed.type, "run-upserted");
+  }),
+);
+
+it.effect("turning on a routine's link needs the outside-input acknowledgement", () =>
+  Effect.gen(function* () {
+    const parsed = yield* decode(AutomationWebhookEnableInput, {
+      id: "automation-1",
+      acknowledgeOutsideInput: true,
+    });
+    assert.strictEqual(parsed.acknowledgeOutsideInput, true);
+
+    const missing = yield* Effect.exit(
+      decode(AutomationWebhookEnableInput, { id: "automation-1" }),
+    );
+    assert.strictEqual(missing._tag, "Failure");
+    const declined = yield* Effect.exit(
+      decode(AutomationWebhookEnableInput, { id: "automation-1", acknowledgeOutsideInput: false }),
+    );
+    assert.strictEqual(declined._tag, "Failure");
   }),
 );

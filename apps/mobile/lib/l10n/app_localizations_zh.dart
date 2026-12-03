@@ -2142,6 +2142,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsHaptics => '触感反馈';
 
   @override
+  String get settingsNewChats => '新对话';
+
+  @override
+  String get settingsNewChatMode => '默认模式';
+
+  @override
   String get settingsHapticsDetail => '按下、选择和发送时的轻微震动。';
 
   @override
@@ -5400,6 +5406,865 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get multipostAutopilotTurnOn => '开启自动发布';
+
+  @override
+  String get botsTab => '机器人';
+
+  @override
+  String get botsPinned => '已置顶';
+
+  @override
+  String get botsYourTeam => '你的团队';
+
+  @override
+  String get botsHidden => '已隐藏的机器人';
+
+  @override
+  String get botsWorking => '正在处理…';
+
+  @override
+  String get botsNeedsAnswer => '需要你的回答';
+
+  @override
+  String get botsFailed => '出了点问题';
+
+  @override
+  String get botsDone => '已完成';
+
+  @override
+  String get botsEmptyTitle => '还没有机器人';
+
+  @override
+  String get botsEmptyBody => '在电脑上创建机器人。';
+
+  @override
+  String get botsConnectBody => '机器人保存在你的电脑上，连接后就会显示在这里。';
+
+  @override
+  String get botsLoadFailed => '无法加载你的机器人';
+
+  @override
+  String get botsChat => '聊天';
+
+  @override
+  String botsHiddenCount(int count) {
+    return '隐藏的机器人 · $count';
+  }
+
+  @override
+  String botsOpenSettings(String name) {
+    return '$name 的设置';
+  }
+
+  @override
+  String get botsPin => '置顶';
+
+  @override
+  String get botsUnpin => '取消置顶';
+
+  @override
+  String get botsHide => '隐藏';
+
+  @override
+  String get botsShow => '在列表中显示';
+
+  @override
+  String get botsProfile => '资料';
+
+  @override
+  String get botsName => '名字';
+
+  @override
+  String get botsNamePlaceholder => '给它起个名字';
+
+  @override
+  String get botsWhatItDoes => '它做什么';
+
+  @override
+  String get botsWhatItDoesPlaceholder => '一句话，例如“帮你查找并核实事实”';
+
+  @override
+  String get botsLook => '外观';
+
+  @override
+  String get botsEmoji => '表情';
+
+  @override
+  String get botsColor => '颜色';
+
+  @override
+  String botsMascot(String name) {
+    return '$name吉祥物';
+  }
+
+  @override
+  String get botsMascotFox => '狐狸';
+
+  @override
+  String get botsMascotOwl => '猫头鹰';
+
+  @override
+  String get botsMascotPanda => '熊猫';
+
+  @override
+  String get botsMascotBunny => '兔子';
+
+  @override
+  String get botsMascotCat => '猫';
+
+  @override
+  String get botsMascotPenguin => '企鹅';
+
+  @override
+  String get botsMascotBear => '熊';
+
+  @override
+  String get botsMascotOctopus => '章鱼';
+
+  @override
+  String get botsMascotBee => '蜜蜂';
+
+  @override
+  String get botsMascotFrog => '青蛙';
+
+  @override
+  String get botsMascotKoala => '考拉';
+
+  @override
+  String get botsMascotDragon => '龙';
+
+  @override
+  String get botsMascotRobot => '机器人';
+
+  @override
+  String get botsMascotUnicorn => '独角兽';
+
+  @override
+  String get botsMascotHedgehog => '刺猬';
+
+  @override
+  String get botsMascotOtter => '水獭';
+
+  @override
+  String get botsPersonality => '性格';
+
+  @override
+  String botsPersonalityHint(String name) {
+    return '$name 是谁、怎么说话，以及绝不能做什么。';
+  }
+
+  @override
+  String get botsPersonalityEmpty => '还没有性格。打开来写一个。';
+
+  @override
+  String get botsMemory => '记忆';
+
+  @override
+  String botsMemoryHint(String name) {
+    return '$name 了解到的关于你的事。它会自己补充。';
+  }
+
+  @override
+  String get botsMemoryEmpty => '还没有记住任何内容。';
+
+  @override
+  String get botsTidy => '每晚整理记忆';
+
+  @override
+  String botsTidyHint(String name) {
+    return '$name 会在 3:00 合并重复内容、删除过时的行，从不添加新事实。';
+  }
+
+  @override
+  String get botsAi => 'AI 模型';
+
+  @override
+  String get botsNoModel => '未设置';
+
+  @override
+  String get botsBehavior => '行为';
+
+  @override
+  String get botsAskBeforeActing => '执行前先询问';
+
+  @override
+  String botsAskBeforeActingHint(String name) {
+    return '$name 在修改文件或运行命令前会先问你。对新聊天和它的例行任务生效。';
+  }
+
+  @override
+  String get botsComputerUse => '电脑操作';
+
+  @override
+  String botsComputerUseHint(String name) {
+    return '允许 $name 查看你的屏幕，并使用这台电脑上的应用和网站。';
+  }
+
+  @override
+  String get botsVoice => '语音';
+
+  @override
+  String get botsReadAloud => '朗读回复';
+
+  @override
+  String botsReadAloudHint(String name) {
+    return '你的电脑会朗读 $name 的回复。';
+  }
+
+  @override
+  String get botsSpeed => '语速';
+
+  @override
+  String get botsRoutines => '例行任务';
+
+  @override
+  String botsRoutinesEmpty(String name) {
+    return '$name 还没有例行任务。添加一个，让它按时工作。';
+  }
+
+  @override
+  String get botsRoutineNew => '新建例行任务';
+
+  @override
+  String get botsRoutineScheduled => '已安排';
+
+  @override
+  String get botsRoutinePaused => '已暂停';
+
+  @override
+  String get botsRoutineRunNow => '立即运行';
+
+  @override
+  String get botsRoutineStarted => '已开始';
+
+  @override
+  String get botsRoutineDelete => '删除';
+
+  @override
+  String get botsRoutineDeleteTitle => '删除这个例行任务？';
+
+  @override
+  String botsRoutineDeleteBody(String name) {
+    return '它将停止运行。$name 已发布的内容会保留在聊天中。';
+  }
+
+  @override
+  String botsRoutineToggle(String name) {
+    return '$name 按时运行';
+  }
+
+  @override
+  String botsRoutineMore(String name) {
+    return '$name 的更多操作';
+  }
+
+  @override
+  String botsScheduleDaily(String time) {
+    return '每天 $time';
+  }
+
+  @override
+  String botsScheduleWeekdays(String time) {
+    return '工作日 $time';
+  }
+
+  @override
+  String botsScheduleWeekly(String day, String time) {
+    return '$day $time';
+  }
+
+  @override
+  String botsScheduleEvery(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '每 $count 小时',
+      one: '每小时',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String botsScheduleOnce(String date, String time) {
+    return '$date $time';
+  }
+
+  @override
+  String botsRoutineWhat(String name) {
+    return '要让 $name 做什么？';
+  }
+
+  @override
+  String get botsRoutinePlaceholder => '查看竞争对手的新闻，总结有哪些变化';
+
+  @override
+  String botsRoutineHint(String name) {
+    return '$name 会按时自己完成，并把结果发到它的聊天里。';
+  }
+
+  @override
+  String get botsRoutineSchedule => '时间安排';
+
+  @override
+  String get botsRoutineFrequency => '频率';
+
+  @override
+  String get botsRoutineOnce => '仅一次';
+
+  @override
+  String get botsRoutineDaily => '每天';
+
+  @override
+  String get botsRoutineWeekdays => '工作日';
+
+  @override
+  String get botsRoutineWeekly => '每周';
+
+  @override
+  String get botsRoutineEveryFew => '每隔几小时';
+
+  @override
+  String get botsRoutineTime => '时刻';
+
+  @override
+  String get botsRoutineDate => '日期';
+
+  @override
+  String get botsRoutineDay => '星期';
+
+  @override
+  String get botsRoutineHours => '两次运行间隔的小时数';
+
+  @override
+  String get botsRoutineFewerHours => '减少小时数';
+
+  @override
+  String get botsRoutineMoreHours => '增加小时数';
+
+  @override
+  String get botsRoutineClock => '时间以你电脑上的时钟为准。';
+
+  @override
+  String get botsRoutineCreate => '创建';
+
+  @override
+  String get botsRoutineCreateAnyway => '仍然创建';
+
+  @override
+  String get botsFullAccessTitle => '完全访问';
+
+  @override
+  String botsFullAccessBody(String name) {
+    return '$name 不经询问就会执行，因此定时运行可以在无需逐步批准的情况下更改内容。';
+  }
+
+  @override
+  String get botsSaved => '已保存';
+
+  @override
+  String get botsSave => '保存';
+
+  @override
+  String get botsMenuNewChatWith => '新聊天对象…';
+
+  @override
+  String get botsMenuShowHidden => '显示隐藏的机器人';
+
+  @override
+  String get botsMenuHideHidden => '收起隐藏的机器人';
+
+  @override
+  String get botsPickTitle => '开始聊天';
+
+  @override
+  String get botsClose => '关闭';
+
+  @override
+  String get botsTurnOn => '开启';
+
+  @override
+  String get botsMemoryChangedTitle => '打开后记忆已有变化。';
+
+  @override
+  String botsMemoryChangedBody(String name) {
+    return '你编辑时 $name 写入了它的记忆。保存你的版本会替换它写的内容。';
+  }
+
+  @override
+  String get botsMemoryOverwrite => '覆盖';
+
+  @override
+  String get botsMemoryKeepTheirs => '保留它的版本';
+
+  @override
+  String get botsMemorySaveFailed => '无法保存记忆，请重试。';
+
+  @override
+  String get botsRoutineIdeas => '灵感';
+
+  @override
+  String get botsRoutineIdeaSeoCheck => '每周 SEO 检查';
+
+  @override
+  String get botsRoutineIdeaSeoCheckPrompt =>
+      '检查我网站的 SEO（网址在你的记忆里；没有的话先问我一次并记住）：页面标题、描述、各级标题、失效链接和加载慢的页面。最后按顺序给出最有帮助的三个修复。如果连接了 Semrush，再列出主要关键词的排名。';
+
+  @override
+  String get botsRoutineIdeaSalesDigest => '每日销售简报';
+
+  @override
+  String get botsRoutineIdeaSalesDigestPrompt =>
+      '根据已连接的支付工具（Stripe、Square 或 PayPal）总结昨天的销售和收款。标出退款、失败的付款和任何异常，并与上周同一天对比。如果还没有连接，告诉我该连接哪一个。列出失败的付款，但绝不重试。';
+
+  @override
+  String get botsRoutineIdeaFollowUps => '跟进提醒';
+
+  @override
+  String get botsRoutineIdeaFollowUpsPrompt =>
+      '列出我今天该回复的潜在客户和客户，并为每人起草一条简短消息。不要发送任何内容。';
+
+  @override
+  String get botsRoutineIdeaWeeklyPosts => '本周帖子灵感';
+
+  @override
+  String get botsRoutineIdeaWeeklyPostsPrompt =>
+      '规划本周的社交媒体帖子：三个想法，每个都包含开头钩子、正文和最佳发布日。';
+
+  @override
+  String get botsRoutineIdeaCompetitors => '竞品观察';
+
+  @override
+  String get botsRoutineIdeaCompetitorsPrompt =>
+      '查看竞争对手本周的网站、价格和公告有什么变化，告诉我哪些值得应对。竞争对手记在你的记忆里；没有的话先问我一次并记住。';
+
+  @override
+  String get botsRoutineIdeaReplaceTitle => '要替换你写的内容吗？';
+
+  @override
+  String get botsRoutineIdeaReplaceBody => '灵感的内容会取代你写的内容。';
+
+  @override
+  String get botsRoutineIdeaReplace => '替换';
+
+  @override
+  String get botsRoutineResultTitle => '最新结果';
+
+  @override
+  String get botsRoutineResultAttention => '需要查看';
+
+  @override
+  String get botsRoutineResultAlert => '警报';
+
+  @override
+  String botsRoutineResultUp(String label, String value, String percent) {
+    return '$label $value，比上次增加 $percent';
+  }
+
+  @override
+  String botsRoutineResultDown(String label, String value, String percent) {
+    return '$label $value，比上次减少 $percent';
+  }
+
+  @override
+  String botsRoutineResultSame(String label, String value) {
+    return '$label $value，与上次相同';
+  }
+
+  @override
+  String botsRoutineResultUpNoPercent(String label, String value) {
+    return '$label $value，比上次增加';
+  }
+
+  @override
+  String botsRoutineResultDownNoPercent(String label, String value) {
+    return '$label $value，比上次减少';
+  }
+
+  @override
+  String get botDraftsTitle => '机器人草稿';
+
+  @override
+  String get botDraftApprove => '批准';
+
+  @override
+  String get botDraftEdit => '编辑';
+
+  @override
+  String get botDraftSkip => '跳过';
+
+  @override
+  String botDraftTo(String recipient) {
+    return '收件人：$recipient';
+  }
+
+  @override
+  String get botDraftKindEmail => '邮件';
+
+  @override
+  String get botDraftKindPost => '帖子';
+
+  @override
+  String get botDraftKindMessage => '消息';
+
+  @override
+  String get botDraftKindInvoice => '发票';
+
+  @override
+  String get botDraftKindOther => '其他';
+
+  @override
+  String get botDraftUnknownBot => '机器人';
+
+  @override
+  String get botDraftEditTitle => '批准前编辑';
+
+  @override
+  String get botDraftEditHint => '机器人会原样发送这段文字。';
+
+  @override
+  String get botDraftApproved => '已批准，机器人现在会发送。';
+
+  @override
+  String get botDraftSkipped => '已跳过，机器人不会发送。';
+
+  @override
+  String get botsBusinessProfile => '业务资料';
+
+  @override
+  String get botsBusinessIntro => '每个机器人工作前都会先读这份资料，不用再问你网站和客户。';
+
+  @override
+  String get botsBusinessSite => '网站';
+
+  @override
+  String get botsBusinessWhat => '业务内容';
+
+  @override
+  String get botsBusinessProducts => '产品和价格';
+
+  @override
+  String get botsBusinessCustomers => '客户';
+
+  @override
+  String get botsBusinessCompetitors => '竞争对手';
+
+  @override
+  String get botsBusinessTone => '语气';
+
+  @override
+  String get botsBusinessNotes => '其他';
+
+  @override
+  String get botsBusinessSaved => '已保存。每个机器人从下一条消息开始使用。';
+
+  @override
+  String get botsBusinessSaveFailed => '无法保存业务资料';
+
+  @override
+  String get botsBusinessLoadFailed => '无法读取业务资料';
+
+  @override
+  String desktopBotHandoffFrom(String name) {
+    return '来自 $name';
+  }
+
+  @override
+  String get botsNewBot => '新建机器人';
+
+  @override
+  String get botsNewBotPick => '选一个起点';
+
+  @override
+  String get botsNewBotReview => '调整成你想要的样子';
+
+  @override
+  String get botsNewBotCreate => '创建机器人';
+
+  @override
+  String get botsNewBotPlugins => '搭配使用效果最好';
+
+  @override
+  String get botsNewBotConnected => '已连接';
+
+  @override
+  String get botsNewBotRoutines => '设置这些例行任务';
+
+  @override
+  String get botsNewBotRoutinesHint => '它们按计划运行，并在机器人的对话里发布结果。之后可以修改或暂停。';
+
+  @override
+  String get botsNewBotBack => '返回';
+
+  @override
+  String get botsNewBotConnect => '在电脑上连接';
+
+  @override
+  String get botsNewBotConnectOpened => '已在电脑上打开，请在那里连接。';
+
+  @override
+  String get botsNewBotConnectNoDesktop => '请在电脑上打开 DJL 来连接。';
+
+  @override
+  String botsNewBotCreated(String name) {
+    return '$name 已准备好。';
+  }
+
+  @override
+  String get botsEmptyBodyNew => '选一个模板，做出你的第一个。';
+
+  @override
+  String botsNewBotRoutinesFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '有 $count 个例行任务没有设置成功，请在机器人的例行任务里添加。',
+      one: '有 $count 个例行任务没有设置成功，请在机器人的例行任务里添加。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get botsTemplateAssistantName => '助理';
+
+  @override
+  String get botsTemplateAssistantDescription => '日常帮忙：安排计划、写邮件、回答问题。';
+
+  @override
+  String get botsTemplateAssistantStarter1 => '帮我安排这一周';
+
+  @override
+  String get botsTemplateAssistantStarter2 => '给这封邮件写一个礼貌的回复';
+
+  @override
+  String get botsTemplateAssistantStarter3 => '用简单的话解释一下';
+
+  @override
+  String get botsTemplateResearcherName => '研究员';
+
+  @override
+  String get botsTemplateResearcherDescription => '查找并核实事实，并给出来源。';
+
+  @override
+  String get botsTemplateResearcherStarter1 => '这周 AI 有什么新变化？';
+
+  @override
+  String get botsTemplateResearcherStarter2 => '比较这三款产品';
+
+  @override
+  String get botsTemplateResearcherStarter3 => '为这个说法找来源';
+
+  @override
+  String get botsTemplateWriterName => '写手';
+
+  @override
+  String get botsTemplateWriterDescription => '起草并润色帖子、文章和文档。';
+
+  @override
+  String get botsTemplateWriterStarter1 => '为我的产品写一篇博客';
+
+  @override
+  String get botsTemplateWriterStarter2 => '把这段改得更短更清楚';
+
+  @override
+  String get botsTemplateWriterStarter3 => '把我的笔记整理成 Word 文档';
+
+  @override
+  String get botsTemplateDeveloperName => '开发者';
+
+  @override
+  String get botsTemplateDeveloperDescription => '写代码、修代码，并讲清楚改了什么。';
+
+  @override
+  String get botsTemplateDeveloperStarter1 => '修复这个错误';
+
+  @override
+  String get botsTemplateDeveloperStarter2 => '审查我最近的改动';
+
+  @override
+  String get botsTemplateDeveloperStarter3 => '做一个简单的落地页';
+
+  @override
+  String get botsTemplateAnalystName => '数据分析师';
+
+  @override
+  String get botsTemplateAnalystDescription => '把表格变成答案和看板。';
+
+  @override
+  String get botsTemplateAnalystStarter1 => '总结这个表格';
+
+  @override
+  String get botsTemplateAnalystStarter2 => '按月画出销售图表';
+
+  @override
+  String get botsTemplateAnalystStarter3 => '用这个 CSV 做一个看板';
+
+  @override
+  String get botsTemplateAnalystRoutineWeeklyMetrics => '每周数据回顾，周一 9:00';
+
+  @override
+  String get botsTemplateAnalystRoutineNameWeeklyMetrics => '每周数据回顾';
+
+  @override
+  String get botsTemplatePresenterName => '演示文稿助手';
+
+  @override
+  String get botsTemplatePresenterDescription => '根据你的笔记制作幻灯片。';
+
+  @override
+  String get botsTemplatePresenterStarter1 => '根据这些笔记做 8 页幻灯片';
+
+  @override
+  String get botsTemplatePresenterStarter2 => '把这份报告变成路演稿';
+
+  @override
+  String get botsTemplatePresenterStarter3 => '给我的幻灯片加演讲备注';
+
+  @override
+  String get botsTemplateSocialName => '社交媒体';
+
+  @override
+  String get botsTemplateSocialDescription => '为你的账号规划和起草帖子。';
+
+  @override
+  String get botsTemplateSocialStarter1 => '规划一周的帖子';
+
+  @override
+  String get botsTemplateSocialStarter2 => '写一条发布帖';
+
+  @override
+  String get botsTemplateSocialStarter3 => '把这段改写成小红书风格';
+
+  @override
+  String get botsTemplateComputerName => '电脑助手';
+
+  @override
+  String get botsTemplateComputerDescription => '在这台电脑的应用和网站上帮你办事。';
+
+  @override
+  String get botsTemplateComputerStarter1 => '帮我填好这个表单';
+
+  @override
+  String get botsTemplateComputerStarter2 => '找下个月去东京最便宜的机票';
+
+  @override
+  String get botsTemplateComputerStarter3 => '整理我的下载文件夹';
+
+  @override
+  String get botsTemplateTranslatorName => '翻译';
+
+  @override
+  String get botsTemplateTranslatorDescription => '在中文、英文等语言之间自然地翻译。';
+
+  @override
+  String get botsTemplateTranslatorStarter1 => '把这段翻译成英文';
+
+  @override
+  String get botsTemplateTranslatorStarter2 => '让这段中文读起来更自然';
+
+  @override
+  String get botsTemplateTranslatorStarter3 => '翻译并保留格式';
+
+  @override
+  String get botsTemplateSeoName => 'SEO 教练';
+
+  @override
+  String get botsTemplateSeoDescription => '通过网站检查、关键词和内容简报提升搜索流量。';
+
+  @override
+  String get botsTemplateSeoStarter1 => '检查我首页的 SEO';
+
+  @override
+  String get botsTemplateSeoStarter2 => '找 5 个我能排上去的关键词';
+
+  @override
+  String get botsTemplateSeoStarter3 => '为我的下一篇博客写简报';
+
+  @override
+  String get botsTemplateSeoRoutineWeeklyAudit => '每周 SEO 检查，周一 9:00';
+
+  @override
+  String get botsTemplateSeoRoutineNameWeeklyAudit => '每周 SEO 检查';
+
+  @override
+  String get botsTemplateSeoRoutineWeeklyBriefs => '两份内容简报，周五 10:00';
+
+  @override
+  String get botsTemplateSeoRoutineNameWeeklyBriefs => '内容简报';
+
+  @override
+  String get botsTemplateGrowthName => '增长营销';
+
+  @override
+  String get botsTemplateGrowthDescription => '规划能带来客户的帖子、邮件和实验。';
+
+  @override
+  String get botsTemplateGrowthStarter1 => '规划本周的帖子';
+
+  @override
+  String get botsTemplateGrowthStarter2 => '写一封新品发布邮件';
+
+  @override
+  String get botsTemplateGrowthStarter3 => '给我三个低成本的增长实验';
+
+  @override
+  String get botsTemplateGrowthRoutineWeeklyPlan => '每周营销计划，周一 10:00';
+
+  @override
+  String get botsTemplateGrowthRoutineNameWeeklyPlan => '每周营销计划';
+
+  @override
+  String get botsTemplateGrowthRoutineWeeklyResults => '每周效果回顾，周五 16:00';
+
+  @override
+  String get botsTemplateGrowthRoutineNameWeeklyResults => '每周效果回顾';
+
+  @override
+  String get botsTemplateSalesName => '销售助理';
+
+  @override
+  String get botsTemplateSalesDescription => '研究潜在客户、起草开发信，并按时跟进。';
+
+  @override
+  String get botsTemplateSalesStarter1 => '通话前帮我研究这家公司';
+
+  @override
+  String get botsTemplateSalesStarter2 => '为我的产品写一封开发信';
+
+  @override
+  String get botsTemplateSalesStarter3 => '今天该跟进谁？';
+
+  @override
+  String get botsTemplateSalesRoutineDailyFollowUps => '跟进邮件草稿，工作日 8:30';
+
+  @override
+  String get botsTemplateSalesRoutineNameDailyFollowUps => '跟进邮件草稿';
+
+  @override
+  String get botsTemplateMoneyName => '收支管家';
+
+  @override
+  String get botsTemplateMoneyDescription => '盯着销售、付款和发票，提醒你需要处理的事。';
+
+  @override
+  String get botsTemplateMoneyStarter1 => '上周销售怎么样？';
+
+  @override
+  String get botsTemplateMoneyStarter2 => '列出未付的发票';
+
+  @override
+  String get botsTemplateMoneyStarter3 => '哪些客户不再购买了？';
+
+  @override
+  String get botsTemplateMoneyRoutineDailyDigest => '收入简报，每天 8:00';
+
+  @override
+  String get botsTemplateMoneyRoutineNameDailyDigest => '收入简报';
+
+  @override
+  String get botsTemplateMoneyRoutineWeeklyUnpaid => '未付发票，周五 16:00';
+
+  @override
+  String get botsTemplateMoneyRoutineNameWeeklyUnpaid => '未付发票';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -7539,6 +8404,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get settingsHaptics => '觸覺回饋';
+
+  @override
+  String get settingsNewChats => '新對話';
+
+  @override
+  String get settingsNewChatMode => '預設模式';
 
   @override
   String get settingsHapticsDetail => '按下、選擇和傳送時的輕微震動。';
@@ -10799,4 +11670,863 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get multipostAutopilotTurnOn => '開啟自動發布';
+
+  @override
+  String get botsTab => '機器人';
+
+  @override
+  String get botsPinned => '已置頂';
+
+  @override
+  String get botsYourTeam => '你的團隊';
+
+  @override
+  String get botsHidden => '已隱藏的機器人';
+
+  @override
+  String get botsWorking => '正在處理…';
+
+  @override
+  String get botsNeedsAnswer => '需要你的回答';
+
+  @override
+  String get botsFailed => '出了點問題';
+
+  @override
+  String get botsDone => '已完成';
+
+  @override
+  String get botsEmptyTitle => '還沒有機器人';
+
+  @override
+  String get botsEmptyBody => '在電腦上建立機器人。';
+
+  @override
+  String get botsConnectBody => '機器人儲存在你的電腦上，連線後就會顯示在這裡。';
+
+  @override
+  String get botsLoadFailed => '無法載入你的機器人';
+
+  @override
+  String get botsChat => '聊天';
+
+  @override
+  String botsHiddenCount(int count) {
+    return '隱藏的機器人 · $count';
+  }
+
+  @override
+  String botsOpenSettings(String name) {
+    return '$name 的設定';
+  }
+
+  @override
+  String get botsPin => '釘選';
+
+  @override
+  String get botsUnpin => '取消釘選';
+
+  @override
+  String get botsHide => '隱藏';
+
+  @override
+  String get botsShow => '在清單中顯示';
+
+  @override
+  String get botsProfile => '資料';
+
+  @override
+  String get botsName => '名字';
+
+  @override
+  String get botsNamePlaceholder => '幫它取個名字';
+
+  @override
+  String get botsWhatItDoes => '它做什麼';
+
+  @override
+  String get botsWhatItDoesPlaceholder => '一句話，例如「幫你查找並核實事實」';
+
+  @override
+  String get botsLook => '外觀';
+
+  @override
+  String get botsEmoji => '表情符號';
+
+  @override
+  String get botsColor => '顏色';
+
+  @override
+  String botsMascot(String name) {
+    return '$name吉祥物';
+  }
+
+  @override
+  String get botsMascotFox => '狐狸';
+
+  @override
+  String get botsMascotOwl => '貓頭鷹';
+
+  @override
+  String get botsMascotPanda => '熊貓';
+
+  @override
+  String get botsMascotBunny => '兔子';
+
+  @override
+  String get botsMascotCat => '貓';
+
+  @override
+  String get botsMascotPenguin => '企鵝';
+
+  @override
+  String get botsMascotBear => '熊';
+
+  @override
+  String get botsMascotOctopus => '章魚';
+
+  @override
+  String get botsMascotBee => '蜜蜂';
+
+  @override
+  String get botsMascotFrog => '青蛙';
+
+  @override
+  String get botsMascotKoala => '無尾熊';
+
+  @override
+  String get botsMascotDragon => '龍';
+
+  @override
+  String get botsMascotRobot => '機器人';
+
+  @override
+  String get botsMascotUnicorn => '獨角獸';
+
+  @override
+  String get botsMascotHedgehog => '刺蝟';
+
+  @override
+  String get botsMascotOtter => '水獺';
+
+  @override
+  String get botsPersonality => '個性';
+
+  @override
+  String botsPersonalityHint(String name) {
+    return '$name 是誰、怎麼說話，以及絕不能做什麼。';
+  }
+
+  @override
+  String get botsPersonalityEmpty => '還沒有個性。打開來寫一個。';
+
+  @override
+  String get botsMemory => '記憶';
+
+  @override
+  String botsMemoryHint(String name) {
+    return '$name 了解到關於你的事。它會自己補充。';
+  }
+
+  @override
+  String get botsMemoryEmpty => '還沒有記住任何內容。';
+
+  @override
+  String get botsTidy => '每晚整理記憶';
+
+  @override
+  String botsTidyHint(String name) {
+    return '$name 會在 3:00 合併重複內容、刪除過時的行，從不新增新事實。';
+  }
+
+  @override
+  String get botsAi => 'AI 模型';
+
+  @override
+  String get botsNoModel => '未設定';
+
+  @override
+  String get botsBehavior => '行為';
+
+  @override
+  String get botsAskBeforeActing => '執行前先詢問';
+
+  @override
+  String botsAskBeforeActingHint(String name) {
+    return '$name 在修改檔案或執行指令前會先問你。對新聊天和它的例行任務生效。';
+  }
+
+  @override
+  String get botsComputerUse => '電腦操作';
+
+  @override
+  String botsComputerUseHint(String name) {
+    return '允許 $name 查看你的螢幕，並使用這台電腦上的應用程式和網站。';
+  }
+
+  @override
+  String get botsVoice => '語音';
+
+  @override
+  String get botsReadAloud => '朗讀回覆';
+
+  @override
+  String botsReadAloudHint(String name) {
+    return '你的電腦會朗讀 $name 的回覆。';
+  }
+
+  @override
+  String get botsSpeed => '語速';
+
+  @override
+  String get botsRoutines => '例行任務';
+
+  @override
+  String botsRoutinesEmpty(String name) {
+    return '$name 還沒有例行任務。新增一個，讓它按時工作。';
+  }
+
+  @override
+  String get botsRoutineNew => '新增例行任務';
+
+  @override
+  String get botsRoutineScheduled => '已排定';
+
+  @override
+  String get botsRoutinePaused => '已暫停';
+
+  @override
+  String get botsRoutineRunNow => '立即執行';
+
+  @override
+  String get botsRoutineStarted => '已開始';
+
+  @override
+  String get botsRoutineDelete => '刪除';
+
+  @override
+  String get botsRoutineDeleteTitle => '刪除這個例行任務？';
+
+  @override
+  String botsRoutineDeleteBody(String name) {
+    return '它將停止執行。$name 已發布的內容會保留在聊天中。';
+  }
+
+  @override
+  String botsRoutineToggle(String name) {
+    return '$name 按時執行';
+  }
+
+  @override
+  String botsRoutineMore(String name) {
+    return '$name 的更多操作';
+  }
+
+  @override
+  String botsScheduleDaily(String time) {
+    return '每天 $time';
+  }
+
+  @override
+  String botsScheduleWeekdays(String time) {
+    return '平日 $time';
+  }
+
+  @override
+  String botsScheduleWeekly(String day, String time) {
+    return '$day $time';
+  }
+
+  @override
+  String botsScheduleEvery(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '每 $count 小時',
+      one: '每小時',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String botsScheduleOnce(String date, String time) {
+    return '$date $time';
+  }
+
+  @override
+  String botsRoutineWhat(String name) {
+    return '要讓 $name 做什麼？';
+  }
+
+  @override
+  String get botsRoutinePlaceholder => '查看競爭對手的新聞，總結有哪些變化';
+
+  @override
+  String botsRoutineHint(String name) {
+    return '$name 會按時自行完成，並把結果發到它的聊天中。';
+  }
+
+  @override
+  String get botsRoutineSchedule => '時間安排';
+
+  @override
+  String get botsRoutineFrequency => '頻率';
+
+  @override
+  String get botsRoutineOnce => '僅一次';
+
+  @override
+  String get botsRoutineDaily => '每天';
+
+  @override
+  String get botsRoutineWeekdays => '平日';
+
+  @override
+  String get botsRoutineWeekly => '每週';
+
+  @override
+  String get botsRoutineEveryFew => '每隔幾小時';
+
+  @override
+  String get botsRoutineTime => '時刻';
+
+  @override
+  String get botsRoutineDate => '日期';
+
+  @override
+  String get botsRoutineDay => '星期';
+
+  @override
+  String get botsRoutineHours => '兩次執行間隔的小時數';
+
+  @override
+  String get botsRoutineFewerHours => '減少小時數';
+
+  @override
+  String get botsRoutineMoreHours => '增加小時數';
+
+  @override
+  String get botsRoutineClock => '時間以你電腦上的時鐘為準。';
+
+  @override
+  String get botsRoutineCreate => '建立';
+
+  @override
+  String get botsRoutineCreateAnyway => '仍然建立';
+
+  @override
+  String get botsFullAccessTitle => '完整存取';
+
+  @override
+  String botsFullAccessBody(String name) {
+    return '$name 不經詢問就會執行，因此排程執行可在無需逐步核准的情況下變更內容。';
+  }
+
+  @override
+  String get botsSaved => '已儲存';
+
+  @override
+  String get botsSave => '儲存';
+
+  @override
+  String get botsMenuNewChatWith => '新聊天對象…';
+
+  @override
+  String get botsMenuShowHidden => '顯示隱藏的機器人';
+
+  @override
+  String get botsMenuHideHidden => '收起隱藏的機器人';
+
+  @override
+  String get botsPickTitle => '開始聊天';
+
+  @override
+  String get botsClose => '關閉';
+
+  @override
+  String get botsTurnOn => '開啟';
+
+  @override
+  String get botsMemoryChangedTitle => '開啟後記憶已有變更。';
+
+  @override
+  String botsMemoryChangedBody(String name) {
+    return '你編輯時 $name 寫入了它的記憶。儲存你的版本會取代它寫的內容。';
+  }
+
+  @override
+  String get botsMemoryOverwrite => '覆寫';
+
+  @override
+  String get botsMemoryKeepTheirs => '保留它的版本';
+
+  @override
+  String get botsMemorySaveFailed => '無法儲存記憶，請再試一次。';
+
+  @override
+  String get botsRoutineIdeas => '靈感';
+
+  @override
+  String get botsRoutineIdeaSeoCheck => '每週 SEO 檢查';
+
+  @override
+  String get botsRoutineIdeaSeoCheckPrompt =>
+      '檢查我網站的 SEO（網址在你的記憶裡；沒有的話先問我一次並記住）：頁面標題、描述、各級標題、失效連結和載入慢的頁面。最後依序給出最有幫助的三項修改。如果連接了 Semrush，再列出主要關鍵字的排名。';
+
+  @override
+  String get botsRoutineIdeaSalesDigest => '每日銷售簡報';
+
+  @override
+  String get botsRoutineIdeaSalesDigestPrompt =>
+      '根據已連接的付款工具（Stripe、Square 或 PayPal）總結昨天的銷售和收款。標出退款、失敗的付款和任何異常，並與上週同一天比較。如果還沒有連接，告訴我該連接哪一個。列出失敗的付款，但絕不重試。';
+
+  @override
+  String get botsRoutineIdeaFollowUps => '跟進提醒';
+
+  @override
+  String get botsRoutineIdeaFollowUpsPrompt =>
+      '列出我今天該回覆的潛在客戶和客戶，並為每人起草一則簡短訊息。不要傳送任何內容。';
+
+  @override
+  String get botsRoutineIdeaWeeklyPosts => '本週貼文靈感';
+
+  @override
+  String get botsRoutineIdeaWeeklyPostsPrompt =>
+      '規劃本週的社群貼文：三個想法，每個都包含開頭鉤子、內文和最佳發布日。';
+
+  @override
+  String get botsRoutineIdeaCompetitors => '競品觀察';
+
+  @override
+  String get botsRoutineIdeaCompetitorsPrompt =>
+      '查看競爭對手本週的網站、價格和公告有什麼變化，告訴我哪些值得因應。競爭對手記在你的記憶裡；沒有的話先問我一次並記住。';
+
+  @override
+  String get botsRoutineIdeaReplaceTitle => '要取代你寫的內容嗎？';
+
+  @override
+  String get botsRoutineIdeaReplaceBody => '靈感的內容會取代你寫的內容。';
+
+  @override
+  String get botsRoutineIdeaReplace => '取代';
+
+  @override
+  String get botsRoutineResultTitle => '最新結果';
+
+  @override
+  String get botsRoutineResultAttention => '需要查看';
+
+  @override
+  String get botsRoutineResultAlert => '警報';
+
+  @override
+  String botsRoutineResultUp(String label, String value, String percent) {
+    return '$label $value，比上次增加 $percent';
+  }
+
+  @override
+  String botsRoutineResultDown(String label, String value, String percent) {
+    return '$label $value，比上次減少 $percent';
+  }
+
+  @override
+  String botsRoutineResultSame(String label, String value) {
+    return '$label $value，與上次相同';
+  }
+
+  @override
+  String botsRoutineResultUpNoPercent(String label, String value) {
+    return '$label $value，比上次增加';
+  }
+
+  @override
+  String botsRoutineResultDownNoPercent(String label, String value) {
+    return '$label $value，比上次減少';
+  }
+
+  @override
+  String get botDraftsTitle => '機器人草稿';
+
+  @override
+  String get botDraftApprove => '核准';
+
+  @override
+  String get botDraftEdit => '編輯';
+
+  @override
+  String get botDraftSkip => '略過';
+
+  @override
+  String botDraftTo(String recipient) {
+    return '收件人：$recipient';
+  }
+
+  @override
+  String get botDraftKindEmail => '電子郵件';
+
+  @override
+  String get botDraftKindPost => '貼文';
+
+  @override
+  String get botDraftKindMessage => '訊息';
+
+  @override
+  String get botDraftKindInvoice => '發票';
+
+  @override
+  String get botDraftKindOther => '其他';
+
+  @override
+  String get botDraftUnknownBot => '機器人';
+
+  @override
+  String get botDraftEditTitle => '核准前編輯';
+
+  @override
+  String get botDraftEditHint => '機器人會原樣傳送這段文字。';
+
+  @override
+  String get botDraftApproved => '已核准，機器人現在會傳送。';
+
+  @override
+  String get botDraftSkipped => '已略過，機器人不會傳送。';
+
+  @override
+  String get botsBusinessProfile => '業務資料';
+
+  @override
+  String get botsBusinessIntro => '每個機器人工作前都會先讀這份資料，不用再問你網站和客戶。';
+
+  @override
+  String get botsBusinessSite => '網站';
+
+  @override
+  String get botsBusinessWhat => '業務內容';
+
+  @override
+  String get botsBusinessProducts => '產品和價格';
+
+  @override
+  String get botsBusinessCustomers => '客戶';
+
+  @override
+  String get botsBusinessCompetitors => '競爭對手';
+
+  @override
+  String get botsBusinessTone => '語氣';
+
+  @override
+  String get botsBusinessNotes => '其他';
+
+  @override
+  String get botsBusinessSaved => '已儲存。每個機器人從下一則訊息開始使用。';
+
+  @override
+  String get botsBusinessSaveFailed => '無法儲存業務資料';
+
+  @override
+  String get botsBusinessLoadFailed => '無法讀取業務資料';
+
+  @override
+  String desktopBotHandoffFrom(String name) {
+    return '來自 $name';
+  }
+
+  @override
+  String get botsNewBot => '新增機器人';
+
+  @override
+  String get botsNewBotPick => '選一個起點';
+
+  @override
+  String get botsNewBotReview => '調整成你想要的樣子';
+
+  @override
+  String get botsNewBotCreate => '建立機器人';
+
+  @override
+  String get botsNewBotPlugins => '搭配使用效果最好';
+
+  @override
+  String get botsNewBotConnected => '已連接';
+
+  @override
+  String get botsNewBotRoutines => '設定這些例行任務';
+
+  @override
+  String get botsNewBotRoutinesHint => '它們按排程執行，並在機器人的對話裡發布結果。之後可以修改或暫停。';
+
+  @override
+  String get botsNewBotBack => '返回';
+
+  @override
+  String get botsNewBotConnect => '在電腦上連接';
+
+  @override
+  String get botsNewBotConnectOpened => '已在電腦上開啟，請在那裡連接。';
+
+  @override
+  String get botsNewBotConnectNoDesktop => '請在電腦上開啟 DJL 來連接。';
+
+  @override
+  String botsNewBotCreated(String name) {
+    return '$name 已準備好。';
+  }
+
+  @override
+  String get botsEmptyBodyNew => '選一個範本，做出你的第一個。';
+
+  @override
+  String botsNewBotRoutinesFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '有 $count 個例行任務沒有設定成功，請在機器人的例行任務裡新增。',
+      one: '有 $count 個例行任務沒有設定成功，請在機器人的例行任務裡新增。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get botsTemplateAssistantName => '助理';
+
+  @override
+  String get botsTemplateAssistantDescription => '日常幫忙：安排計畫、寫郵件、回答問題。';
+
+  @override
+  String get botsTemplateAssistantStarter1 => '幫我安排這一週';
+
+  @override
+  String get botsTemplateAssistantStarter2 => '幫這封郵件寫一個禮貌的回覆';
+
+  @override
+  String get botsTemplateAssistantStarter3 => '用簡單的話解釋一下';
+
+  @override
+  String get botsTemplateResearcherName => '研究員';
+
+  @override
+  String get botsTemplateResearcherDescription => '查找並核實事實，並附上來源。';
+
+  @override
+  String get botsTemplateResearcherStarter1 => '這週 AI 有什麼新變化？';
+
+  @override
+  String get botsTemplateResearcherStarter2 => '比較這三款產品';
+
+  @override
+  String get botsTemplateResearcherStarter3 => '幫這個說法找來源';
+
+  @override
+  String get botsTemplateWriterName => '寫手';
+
+  @override
+  String get botsTemplateWriterDescription => '起草並潤飾貼文、文章和文件。';
+
+  @override
+  String get botsTemplateWriterStarter1 => '為我的產品寫一篇部落格';
+
+  @override
+  String get botsTemplateWriterStarter2 => '把這段改得更短更清楚';
+
+  @override
+  String get botsTemplateWriterStarter3 => '把我的筆記整理成 Word 文件';
+
+  @override
+  String get botsTemplateDeveloperName => '開發者';
+
+  @override
+  String get botsTemplateDeveloperDescription => '寫程式、修程式，並說明改了什麼。';
+
+  @override
+  String get botsTemplateDeveloperStarter1 => '修正這個錯誤';
+
+  @override
+  String get botsTemplateDeveloperStarter2 => '審查我最近的修改';
+
+  @override
+  String get botsTemplateDeveloperStarter3 => '做一個簡單的到達頁';
+
+  @override
+  String get botsTemplateAnalystName => '資料分析師';
+
+  @override
+  String get botsTemplateAnalystDescription => '把試算表變成答案和儀表板。';
+
+  @override
+  String get botsTemplateAnalystStarter1 => '總結這份試算表';
+
+  @override
+  String get botsTemplateAnalystStarter2 => '按月畫出銷售圖表';
+
+  @override
+  String get botsTemplateAnalystStarter3 => '用這個 CSV 做一個儀表板';
+
+  @override
+  String get botsTemplateAnalystRoutineWeeklyMetrics => '每週數據回顧，週一 9:00';
+
+  @override
+  String get botsTemplateAnalystRoutineNameWeeklyMetrics => '每週數據回顧';
+
+  @override
+  String get botsTemplatePresenterName => '簡報助手';
+
+  @override
+  String get botsTemplatePresenterDescription => '根據你的筆記製作投影片。';
+
+  @override
+  String get botsTemplatePresenterStarter1 => '根據這些筆記做 8 頁投影片';
+
+  @override
+  String get botsTemplatePresenterStarter2 => '把這份報告變成提案簡報';
+
+  @override
+  String get botsTemplatePresenterStarter3 => '幫我的投影片加講者備忘稿';
+
+  @override
+  String get botsTemplateSocialName => '社群媒體';
+
+  @override
+  String get botsTemplateSocialDescription => '為你的帳號規劃和起草貼文。';
+
+  @override
+  String get botsTemplateSocialStarter1 => '規劃一週的貼文';
+
+  @override
+  String get botsTemplateSocialStarter2 => '寫一則發表貼文';
+
+  @override
+  String get botsTemplateSocialStarter3 => '把這段改寫成小紅書風格';
+
+  @override
+  String get botsTemplateComputerName => '電腦助手';
+
+  @override
+  String get botsTemplateComputerDescription => '在這台電腦的應用程式和網站上幫你辦事。';
+
+  @override
+  String get botsTemplateComputerStarter1 => '幫我填好這個表單';
+
+  @override
+  String get botsTemplateComputerStarter2 => '找下個月去東京最便宜的機票';
+
+  @override
+  String get botsTemplateComputerStarter3 => '整理我的下載資料夾';
+
+  @override
+  String get botsTemplateTranslatorName => '翻譯';
+
+  @override
+  String get botsTemplateTranslatorDescription => '在中文、英文等語言之間自然地翻譯。';
+
+  @override
+  String get botsTemplateTranslatorStarter1 => '把這段翻譯成英文';
+
+  @override
+  String get botsTemplateTranslatorStarter2 => '讓這段中文讀起來更自然';
+
+  @override
+  String get botsTemplateTranslatorStarter3 => '翻譯並保留格式';
+
+  @override
+  String get botsTemplateSeoName => 'SEO 教練';
+
+  @override
+  String get botsTemplateSeoDescription => '透過網站檢查、關鍵字和內容簡報提升搜尋流量。';
+
+  @override
+  String get botsTemplateSeoStarter1 => '檢查我首頁的 SEO';
+
+  @override
+  String get botsTemplateSeoStarter2 => '找 5 個我能排上去的關鍵字';
+
+  @override
+  String get botsTemplateSeoStarter3 => '為我的下一篇部落格寫簡報';
+
+  @override
+  String get botsTemplateSeoRoutineWeeklyAudit => '每週 SEO 檢查，週一 9:00';
+
+  @override
+  String get botsTemplateSeoRoutineNameWeeklyAudit => '每週 SEO 檢查';
+
+  @override
+  String get botsTemplateSeoRoutineWeeklyBriefs => '兩份內容簡報，週五 10:00';
+
+  @override
+  String get botsTemplateSeoRoutineNameWeeklyBriefs => '內容簡報';
+
+  @override
+  String get botsTemplateGrowthName => '成長行銷';
+
+  @override
+  String get botsTemplateGrowthDescription => '規劃能帶來客戶的貼文、郵件和實驗。';
+
+  @override
+  String get botsTemplateGrowthStarter1 => '規劃本週的貼文';
+
+  @override
+  String get botsTemplateGrowthStarter2 => '寫一封新品發表郵件';
+
+  @override
+  String get botsTemplateGrowthStarter3 => '給我三個低成本的成長實驗';
+
+  @override
+  String get botsTemplateGrowthRoutineWeeklyPlan => '每週行銷計畫，週一 10:00';
+
+  @override
+  String get botsTemplateGrowthRoutineNameWeeklyPlan => '每週行銷計畫';
+
+  @override
+  String get botsTemplateGrowthRoutineWeeklyResults => '每週成效回顧，週五 16:00';
+
+  @override
+  String get botsTemplateGrowthRoutineNameWeeklyResults => '每週成效回顧';
+
+  @override
+  String get botsTemplateSalesName => '業務助理';
+
+  @override
+  String get botsTemplateSalesDescription => '研究潛在客戶、起草開發信，並準時跟進。';
+
+  @override
+  String get botsTemplateSalesStarter1 => '通話前幫我研究這家公司';
+
+  @override
+  String get botsTemplateSalesStarter2 => '為我的產品寫一封開發信';
+
+  @override
+  String get botsTemplateSalesStarter3 => '今天該跟進誰？';
+
+  @override
+  String get botsTemplateSalesRoutineDailyFollowUps => '跟進郵件草稿，平日 8:30';
+
+  @override
+  String get botsTemplateSalesRoutineNameDailyFollowUps => '跟進郵件草稿';
+
+  @override
+  String get botsTemplateMoneyName => '收支管家';
+
+  @override
+  String get botsTemplateMoneyDescription => '盯著銷售、付款和發票，提醒你需要處理的事。';
+
+  @override
+  String get botsTemplateMoneyStarter1 => '上週銷售如何？';
+
+  @override
+  String get botsTemplateMoneyStarter2 => '列出未付的發票';
+
+  @override
+  String get botsTemplateMoneyStarter3 => '哪些客戶不再購買了？';
+
+  @override
+  String get botsTemplateMoneyRoutineDailyDigest => '收入簡報，每天 8:00';
+
+  @override
+  String get botsTemplateMoneyRoutineNameDailyDigest => '收入簡報';
+
+  @override
+  String get botsTemplateMoneyRoutineWeeklyUnpaid => '未付發票，週五 16:00';
+
+  @override
+  String get botsTemplateMoneyRoutineNameWeeklyUnpaid => '未付發票';
 }

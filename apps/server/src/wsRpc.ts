@@ -64,6 +64,7 @@ import { AutomationService } from "./automation/Services/AutomationService";
 import { ServerCommandService } from "./servers/Services/ServerCommandService";
 import { ServerService } from "./servers/Services/ServerService";
 import { GroupService } from "./groups/Services/GroupService";
+import { BotService } from "./bots/Services/BotService";
 import { authErrorResponse, makeEffectAuthRequest } from "./auth/http";
 import { isLegacyTokenAuthorized } from "./http";
 import { ServerAuth } from "./auth/Services/ServerAuth";
@@ -413,6 +414,7 @@ export const makeWsRpcLayer = () =>
       const serverService = yield* ServerService;
       const serverCommandService = yield* ServerCommandService;
       const groupService = yield* GroupService;
+      const botService = yield* BotService;
       // Desktop-started git actions fan out here so remote observers (the
       // phone bridge) can follow progress that used to reach only the caller.
       const gitActionProgressPubSub = yield* PubSub.unbounded<GitActionProgressEvent>();
@@ -2382,6 +2384,45 @@ export const makeWsRpcLayer = () =>
             ),
             serverCommandService.streamEvents,
           ).pipe(Stream.mapError((cause) => toWsRpcError(cause, "Server event stream failed"))),
+        [WS_METHODS.botsList]: () => rpcEffect(botService.list(), "Failed to list bots"),
+        [WS_METHODS.botsCreate]: (input) =>
+          rpcEffect(botService.create(input), "Failed to create bot"),
+        [WS_METHODS.botsUpdate]: (input) =>
+          rpcEffect(botService.update(input), "Failed to update bot"),
+        [WS_METHODS.botsDelete]: (input) =>
+          rpcEffect(
+            // Groups the bot was in are re-sent, so open clients drop its look.
+            groupService.removingBot(input.botId, botService.delete(input)),
+            "Failed to delete bot",
+          ),
+        [WS_METHODS.botsReadHome]: (input) =>
+          rpcEffect(botService.readHome(input), "Failed to read bot"),
+        [WS_METHODS.botsWriteMemory]: (input) =>
+          rpcEffect(botService.writeMemory(input), "Failed to save bot memory"),
+        [WS_METHODS.botsMemoryHistory]: (input) =>
+          rpcEffect(botService.memoryHistory(input), "Failed to read memory history"),
+        [WS_METHODS.botsRestoreMemory]: (input) =>
+          rpcEffect(botService.restoreMemory(input), "Failed to restore bot memory"),
+        [WS_METHODS.botsListOutputs]: (input) =>
+          rpcEffect(botService.listOutputs(input), "Failed to list bot files"),
+        [WS_METHODS.botsExport]: (input) =>
+          rpcEffect(botService.exportBot(input), "Failed to share bot"),
+        [WS_METHODS.botsPreviewImport]: ({ source }) =>
+          rpcEffect(botService.previewImport(source), "Failed to read bot file"),
+        [WS_METHODS.botsFetchCatalog]: () =>
+          rpcEffect(botService.fetchCatalog(), "The gallery isn't reachable right now"),
+        [WS_METHODS.botsApprovalsList]: () =>
+          rpcEffect(botService.listApprovals(), "Failed to list drafts to approve"),
+        [WS_METHODS.botsApprovalsResolve]: (input) =>
+          rpcEffect(botService.resolveApproval(input), "Failed to answer the draft"),
+        [WS_METHODS.botsProfileGet]: () =>
+          rpcEffect(botService.getProfile(), "Failed to read the business profile"),
+        [WS_METHODS.botsProfileSet]: (input) =>
+          rpcEffect(botService.setProfile(input), "Failed to save the business profile"),
+        [WS_METHODS.botsListPresets]: () =>
+          rpcEffect(botService.listPresets(), "Failed to list bot templates"),
+        [WS_METHODS.botsCreateFromPreset]: (input) =>
+          rpcEffect(botService.createFromPreset(input), "Failed to create bot"),
         [WS_METHODS.groupsList]: () =>
           rpcEffect(
             Effect.all({
@@ -2470,6 +2511,15 @@ export const makeWsRpcLayer = () =>
           rpcEffect(automationService.markRunRead(input), "Failed to update automation run"),
         [WS_METHODS.automationArchiveRun]: (input) =>
           rpcEffect(automationService.archiveRun(input), "Failed to update automation run"),
+        [WS_METHODS.automationWebhookEnable]: (input) =>
+          rpcEffect(automationService.enableWebhook(input), "Failed to turn on the routine's link"),
+        [WS_METHODS.automationWebhookDisable]: (input) =>
+          rpcEffect(
+            automationService.disableWebhook(input),
+            "Failed to turn off the routine's link",
+          ),
+        [WS_METHODS.automationWebhookStatus]: (input) =>
+          rpcEffect(automationService.webhookStatus(input), "Failed to load the routine's link"),
         [WS_METHODS.subscribeAutomationEvents]: () =>
           Stream.merge(
             Stream.fromEffect(

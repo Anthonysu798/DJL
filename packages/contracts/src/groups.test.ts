@@ -5,9 +5,11 @@ import {
   GROUP_DEFAULT_HOP_LIMIT,
   GROUP_MODEL_SELECTION,
   GROUP_ROLE_PRESETS,
+  GroupAddMemberInput,
   GroupCreateInput,
   GroupEvent,
   GroupListResult,
+  GroupMember,
   GroupMemberProvider,
 } from "./groups";
 import { ModelSelection, NewTaskModelSelection } from "./orchestration";
@@ -49,6 +51,51 @@ describe("group contracts", () => {
         members: [{ provider: "codex", role: "reviewer" }],
       }).members[0]?.role,
     ).toBe("reviewer");
+  });
+  it("accepts a bot in place of a provider when creating a group or adding a member", () => {
+    const created = Schema.decodeUnknownSync(GroupCreateInput)({
+      name: "Team",
+      members: [{ botId: "b1", lead: true }, { provider: "codex" }],
+    });
+    expect(created.members[0]).toEqual({ botId: "b1", lead: true });
+    expect(created.members[1]).toEqual({ provider: "codex" });
+    expect(() =>
+      Schema.decodeUnknownSync(GroupCreateInput)({ name: "Team", members: [{ role: "x" }] }),
+    ).toThrow();
+    // A member is a provider or a bot, never both: the bot must not be dropped silently.
+    expect(() =>
+      Schema.decodeUnknownSync(GroupCreateInput)({
+        name: "Team",
+        members: [{ provider: "codex", botId: "b1" }],
+      }),
+    ).toThrow();
+    expect(Schema.decodeUnknownSync(GroupAddMemberInput)({ groupId: "g1", botId: "b1" })).toEqual({
+      groupId: "g1",
+      botId: "b1",
+    });
+    expect(() => Schema.decodeUnknownSync(GroupAddMemberInput)({ groupId: "g1" })).toThrow();
+    expect(() =>
+      Schema.decodeUnknownSync(GroupAddMemberInput)({
+        groupId: "g1",
+        provider: "codex",
+        botId: "b1",
+      }),
+    ).toThrow();
+  });
+  it("a member keeps the bot it came from", () => {
+    const member = {
+      id: "m1",
+      groupId: "g1",
+      provider: "codex",
+      handle: "Ada",
+      role: null,
+      model: null,
+      position: 0,
+      muted: false,
+      contextUsage: null,
+    };
+    expect(Schema.decodeUnknownSync(GroupMember)({ ...member, botId: "b1" }).botId).toBe("b1");
+    expect(Schema.decodeUnknownSync(GroupMember)(member)).not.toHaveProperty("botId");
   });
   it("decodes a live draft, and a snapshot with or without live state", () => {
     const decode = Schema.decodeUnknownSync(GroupEvent);

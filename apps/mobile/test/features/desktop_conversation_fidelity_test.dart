@@ -250,8 +250,8 @@ void main() {
     expect(find.text('/repo/workspace'), findsNothing);
     // The redesigned chat app bar starts the title after the leading button.
     expect(tester.widget<AppBar>(find.byType(AppBar)).centerTitle, isFalse);
-    // The title sits on a pill, 14 points in from its edge.
-    expect(tester.getRect(find.text('New thread')).left, closeTo(82, .5));
+    // Plain words (no pill), 4 points in from the title's tap area.
+    expect(tester.getRect(find.text('New thread')).left, closeTo(72, .5));
     await tester.tap(find.text('New thread'));
     await tester.pumpAndSettle();
     expect(find.byType(ProjectPickerPage), findsOneWidget);
@@ -523,7 +523,7 @@ void main() {
               findsNothing,
             );
             final title = tester.widget<Text>(find.text('New thread'));
-            expect(title.style?.fontSize, 16);
+            expect(title.style?.fontSize, 17);
             expect(
               title.style?.fontFamily,
               Theme.of(
@@ -533,7 +533,7 @@ void main() {
             expect(
               tester.getRect(find.text('New thread')).right,
               lessThanOrEqualTo(
-                tester.getRect(find.byTooltip('Git actions')).left,
+                tester.getRect(find.byTooltip('Thread actions')).left,
               ),
             );
             final hero = find.byType(DesktopConversationHero);

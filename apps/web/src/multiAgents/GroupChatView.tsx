@@ -291,7 +291,7 @@ export function GroupChatView(props: { group: Group; headerActions?: ReactNode }
                 drafts[member.id] ? "items-start" : "items-center",
               )}
             >
-              <GroupAgentAvatar provider={member.provider} />
+              <GroupAgentAvatar provider={member.provider} botId={member.botId} />
               {drafts[member.id] ? (
                 <span className="min-w-0 text-sm leading-relaxed wrap-break-word whitespace-pre-wrap">
                   {drafts[member.id]}

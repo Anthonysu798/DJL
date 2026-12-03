@@ -4,6 +4,8 @@ import type http from "node:http";
 import nodePath from "node:path";
 
 import Mime from "@effect/platform-node/Mime";
+import * as NodeHttpServerRequest from "@effect/platform-node/NodeHttpServerRequest";
+import * as NodeStream from "@effect/platform-node/NodeStream";
 import {
   type AiDetectorAnalysisEvent,
   AiDetectorLanguagePreference,
@@ -60,6 +62,13 @@ import { resolveFavicon, tryParseHost } from "./siteFaviconCache";
 import { isTrustedAppOrigin, normalizeCorsOrigin } from "./trustedOrigins";
 import { resolveDocumentPreviewGrant } from "./work/documentPreviewFiles";
 import { AiDetectorService } from "./aiDetector/Services/AiDetectorService";
+import { AutomationService } from "./automation/Services/AutomationService";
+import {
+  WEBHOOK_BODY_MAX_BYTES,
+  WEBHOOK_ROUTE_PREFIX,
+  makeWebhookRateLimiter,
+  readCappedBody,
+} from "./automation/automationWebhooks";
 import { ServerCommandService } from "./servers/Services/ServerCommandService";
 import { handleShimExec } from "./servers/shimExecRoute";
 import { SHIM_EXEC_ROUTE_PATH, ShimRuntime } from "./servers/shimRuntime";
@@ -206,6 +215,7 @@ export function makeEffectHttpRouteLayer(readiness: ServerReadiness) {
     marketingEffectRouteLayer,
     multiPostEffectRouteLayer,
     serverShimExecEffectRouteLayer,
+    makeAutomationWebhookRouteLayer(),
     attachmentsEffectRouteLayer,
     staticAndDevEffectRouteLayer,
   );
@@ -533,6 +543,76 @@ export const serverShimExecEffectRouteLayer = HttpRouter.add(
     });
   }) as Effect.Effect<HttpServerResponse.HttpServerResponse, never, unknown>,
 );
+
+// Longer than any token we issue (43 characters); anything longer is not looked up.
+const WEBHOOK_TOKEN_MAX_LENGTH = 128;
+
+const webhookJson = (status: number, body: unknown, headers: Record<string, string> = {}) =>
+  HttpServerResponse.jsonUnsafe(body, {
+    status,
+    headers: { "Cache-Control": "no-store", ...headers },
+  });
+
+// The routine link (spec D14). The token in the path is the credential, so there is no session
+// check and no Origin check; an unknown, retired or malformed token gets the same 404. Neither
+// the token nor the body is logged.
+export function makeAutomationWebhookRouteLayer() {
+  const limiter = makeWebhookRateLimiter();
+  const notFound = () => webhookJson(404, { error: "Not found." });
+  return HttpRouter.add(
+    "*",
+    `${WEBHOOK_ROUTE_PREFIX}*`,
+    Effect.gen(function* () {
+      const request = yield* HttpServerRequest.HttpServerRequest;
+      if (request.method !== "POST") {
+        return webhookJson(405, { error: "Use POST." }, { Allow: "POST" });
+      }
+      const url = HttpServerRequest.toURL(request);
+      const token = url?.pathname.startsWith(WEBHOOK_ROUTE_PREFIX)
+        ? url.pathname.slice(WEBHOOK_ROUTE_PREFIX.length)
+        : "";
+      if (!/^[A-Za-z0-9_-]+$/.test(token) || token.length > WEBHOOK_TOKEN_MAX_LENGTH) {
+        return notFound();
+      }
+      const automations = yield* AutomationService;
+      const hook = yield* automations.resolveWebhookToken(token);
+      if (Option.isNone(hook)) return notFound();
+      // Pausing a routine stops its link too, not just its schedule.
+      if (!hook.value.enabled) return webhookJson(409, { error: "This routine is paused." });
+      const automationId = hook.value.automationId;
+      if (!limiter.allow(automationId)) {
+        return webhookJson(
+          429,
+          { error: "Too many calls to this link. Wait a minute and try again." },
+          { "Retry-After": "60" },
+        );
+      }
+      // Read the raw request so stopping at the cap does not destroy it (that resets the
+      // connection before the caller sees the reply); the rest is then dropped unread.
+      const incoming = NodeHttpServerRequest.toIncomingMessage(request);
+      const body = yield* readCappedBody(
+        NodeStream.fromReadable<Uint8Array, unknown>({
+          evaluate: () => incoming,
+          onError: (cause) => cause,
+          closeOnDone: false,
+        }),
+        WEBHOOK_BODY_MAX_BYTES,
+      ).pipe(Effect.option);
+      if (Option.isNone(body)) {
+        return webhookJson(400, { error: "The request body could not be read." });
+      }
+      if (body.value.truncated) incoming.resume();
+      return yield* automations.runNow({ automationId, externalInput: body.value.text }).pipe(
+        Effect.map(({ run }) => webhookJson(202, { runId: run.id })),
+        Effect.orElseSucceed(() =>
+          webhookJson(409, {
+            error: "The routine could not start. It may already be running; try again later.",
+          }),
+        ),
+      );
+    }).pipe(Effect.orElseSucceed(() => webhookJson(500, { error: "Something went wrong." }))),
+  );
+}
 
 // With no startup token configured, only a caller on this machine is the owner. Everyone else
 // has to go through session auth, even when the server is bound to a LAN or wildcard address.

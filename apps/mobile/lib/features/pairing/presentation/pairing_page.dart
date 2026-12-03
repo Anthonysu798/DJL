@@ -30,6 +30,8 @@ import 'device_visibility_switch.dart';
 
 import '../../../core/design/djl_icons.dart';
 import '../../groups/presentation/groups_controller.dart';
+import '../../bots/data/bots_repository.dart';
+import '../../bots/presentation/bots_controller.dart';
 import '../../../core/design/djl_tokens.dart';
 import '../../../l10n/l10n.dart';
 part 'pairing_entries.dart';
@@ -265,8 +267,13 @@ class PairingPage extends StatefulWidget {
     this.onCloud,
     this.settings,
     this.runStatus,
+    this.newChatsInCode,
   });
   final DesktopController controller;
+
+  /// Whether the home composer starts chats in Code (a project folder)
+  /// rather than Work; read when a chat starts. Code when absent.
+  final bool Function()? newChatsInCode;
 
   /// Builds the home's Settings tab; `showHome` returns to the chats.
   final Widget Function(BuildContext context, VoidCallback showHome)? settings;
@@ -279,10 +286,12 @@ class PairingPage extends StatefulWidget {
 class _PairingPageState extends State<PairingPage> {
   String _payload = '', _code = '';
   late final _groups = GroupsController(DesktopGroupsLink(widget.controller));
+  late final _bots = BotsController(DesktopBotsLink(widget.controller));
 
   @override
   void dispose() {
     _groups.dispose();
+    _bots.dispose();
     super.dispose();
   }
 
@@ -394,6 +403,7 @@ class _PairingPageState extends State<PairingPage> {
     Map<String, dynamic>? thread, {
     String? cwd,
     DesktopDraftSource? source,
+    bool fromComposer = false,
   }) async {
     if (_openingChat ||
         ModalRoute.of(context)?.isCurrent != true ||
@@ -407,28 +417,42 @@ class _PairingPageState extends State<PairingPage> {
         revision = controller.navigationRevision,
         selection = controller.selectionRevision,
         data = controller.threadList.data;
-    bool current() =>
+    // Still the same computer, navigation and selection: the history read
+    // may land. It runs while the chat page is on top, so it cannot also
+    // require this page's route to be current.
+    bool selected() =>
         mounted &&
-        ModalRoute.of(context)?.isCurrent == true &&
         controller.active?.macDeviceId == pair?.macDeviceId &&
         controller.active?.data['macIdentityPublicKey'] ==
             pair?.data['macIdentityPublicKey'] &&
         controller.navigationRevision == revision &&
         controller.selectionRevision == selection &&
         identical(data, controller.threadList.data);
+    bool current() => selected() && ModalRoute.of(context)?.isCurrent == true;
     try {
       DesktopNewChatDraft? draft;
       if (thread == null) {
         draft = controller.beginNewChatDraft(cwd: cwd, source: source);
         if (draft == null) return;
       } else {
-        await controller.openThread(thread, isCurrent: current);
+        // openThread switches to the chat (with what the list already knows)
+        // before it reads the history, so the page opens at once and the
+        // history fills in; it presents its own read failures.
+        unawaited(
+          controller
+              .openThread(thread, isCurrent: selected)
+              .catchError((Object _) {}),
+        );
       }
       if (mounted &&
           (draft != null
               ? controller.isCurrentNewChatDraft(draft)
-              : current() && controller.thread != null)) {
-        await _showChat(controller, draft: draft);
+              : current() && controller.thread?['id'] == thread?['id'])) {
+        await _showChat(
+          controller,
+          draft: draft,
+          fromComposer: fromComposer && draft != null,
+        );
       }
     } finally {
       _openingChat = false;
@@ -438,12 +462,17 @@ class _PairingPageState extends State<PairingPage> {
   Future<void> _showChat(
     DesktopController controller, {
     DesktopNewChatDraft? draft,
+    bool fromComposer = false,
   }) => Navigator.push<void>(
     context,
     DesktopPhoneRoute(
+      // From the home composer the pages only cross-fade while the
+      // composer itself grows into place.
+      fade: fromComposer,
       builder: (_) => DesktopChatPage(
         controller: controller,
         draft: draft,
+        fromComposer: fromComposer,
         onCloud: widget.onCloud,
         runStatus: widget.runStatus,
       ),
@@ -866,8 +895,10 @@ class _PairingPageState extends State<PairingPage> {
           onProject: _project,
           onQuickChat: _startChat,
           onChat: _chat,
+          newChatsInCode: widget.newChatsInCode,
           settings: widget.settings,
           groups: _groups,
+          bots: _bots,
           emptyPanel: _emptyPanel(desktop),
           feedback: _feedback(desktop, homeList: true),
           navigationNotice:

@@ -111,6 +111,20 @@ Future<void> flush() async {
 }
 
 void main() {
+  test('a bot alert or draft push opens the bot\'s chat, with no turn', () {
+    // The relay sends attention pushes without a turn id when the gateway has none, as for a
+    // bot draft waiting for approval or a routine result that needs a look.
+    final tap = RemoteNotificationTap.parse({
+      'eventId': 'bot-alert',
+      'receivedAt': DateTime.now().millisecondsSinceEpoch,
+      'source': 'codex.structuredUserInput',
+      'threadId': 'bot-chat',
+    });
+    expect(tap?.desktop?.thread, 'bot-chat');
+    expect(tap?.desktop?.turn, isNull);
+    expect(tap?.cloudUri, isNull);
+  });
+
   test(
     'strict push parser rejects incoherent, foreign, stale and action-bearing URLs without tightening ordinary links',
     () {

@@ -951,6 +951,24 @@ class DesktopController extends ChangeNotifier {
   /// one relay frame.
   bool supportsAttachments = false;
 
+  /// The computer lists its bots and starts their chats (`djl/bots/*`).
+  bool supportsBots = false;
+
+  /// The computer lets the phone change a bot's settings and routines.
+  bool supportsBotSettings = false;
+
+  /// The computer lists the drafts bots asked to send and takes the phone's
+  /// approve or skip (`djl/bots/approvals/*`).
+  bool supportsBotApprovals = false;
+
+  /// The computer serves the business profile every bot reads
+  /// (`djl/bots/profile/*`).
+  bool supportsBotProfile = false;
+
+  /// The computer makes a bot from a template for the phone
+  /// (`djl/bots/templates`, `create`, `openPlugin`).
+  bool supportsBotCreate = false;
+
   /// Threads that belong to group chats. The groups feature reads their events
   /// straight from the transport, so this controller leaves them alone.
   final groupThreads = <String>{};
@@ -1623,6 +1641,20 @@ class DesktopController extends ChangeNotifier {
         supportsAttachments =
             (initialized['capabilities'] as RemoteJson?)?['djlAttachments'] ==
             true;
+        supportsBots =
+            (initialized['capabilities'] as RemoteJson?)?['djlBots'] == true;
+        supportsBotSettings =
+            (initialized['capabilities'] as RemoteJson?)?['djlBotSettings'] ==
+            true;
+        supportsBotApprovals =
+            (initialized['capabilities'] as RemoteJson?)?['djlBotApprovals'] ==
+            true;
+        supportsBotProfile =
+            (initialized['capabilities'] as RemoteJson?)?['djlBotProfile'] ==
+            true;
+        supportsBotCreate =
+            (initialized['capabilities'] as RemoteJson?)?['djlBotCreate'] ==
+            true;
       } on RemoteRpcException catch (e) {
         if (generation != _connectGeneration) return;
         if (e.code != -32602 ||
@@ -1648,6 +1680,11 @@ class DesktopController extends ChangeNotifier {
         supportsComposerCatalog = false;
         supportsMultiPost = false;
         supportsAttachments = false;
+        supportsBots = false;
+        supportsBotSettings = false;
+        supportsBotApprovals = false;
+        supportsBotProfile = false;
+        supportsBotCreate = false;
       }
       if (generation != _connectGeneration) return;
       await transport.send({'method': 'initialized', 'params': {}});
@@ -3639,8 +3676,12 @@ class DesktopController extends ChangeNotifier {
     if (rpc['djlReplayedEvent'] == true) params['djlReplayedEvent'] = true;
     if (method == null) return;
     // The bridge's five-second presence heartbeat changes nothing on screen;
-    // falling through would rebuild the page and rewrite the chat cache.
+    // falling through would rebuild the page and rewrite the chat cache. Token
+    // counts and tool progress arrive many times a turn, and nothing on the
+    // phone shows them either.
     if (method == 'djl/presence/heartbeat' ||
+        method == 'thread/tokenUsage/updated' ||
+        method == 'item/mcpToolCall/progress' ||
         method.startsWith('djl/groups/') ||
         groupThreads.contains(params['threadId'])) {
       return;
@@ -3969,7 +4010,11 @@ class DesktopController extends ChangeNotifier {
             _noteTimelineLive(projected.thread, projected.toRow());
           }
           _syncActivityRows();
-          _notify();
+          if (_isFrequentUpdate(method)) {
+            _notifySoon();
+          } else {
+            _notify();
+          }
         }
         return;
       }
@@ -4164,6 +4209,11 @@ class DesktopController extends ChangeNotifier {
           state = online ? 'connected' : 'desktop offline';
         }
     }
+    // The turn's diff changes the response's changes, not the chat history.
+    if (_isFrequentUpdate(method)) {
+      _notifySoon();
+      return;
+    }
     // A streaming reply is cached when it completes. Caching every delta
     // re-encrypted the whole chat cache several times a second.
     if (method != 'item/agentMessage/delta') _rememberCurrent();
@@ -4171,21 +4221,33 @@ class DesktopController extends ChangeNotifier {
       // More words for an answer already on screen: only that answer
       // redraws now; everything else catches up a few times a second.
       liveText.value++;
-      _textCatchUp ??= Timer(const Duration(milliseconds: 250), () {
-        _textCatchUp = null;
-        _notify();
-      });
+      _notifySoon();
       return;
     }
-    _textCatchUp?.cancel();
-    _textCatchUp = null;
+    _catchUp?.cancel();
+    _catchUp = null;
     _notify();
+  }
+
+  /// Updates that can arrive many times a second while a command runs: its
+  /// output and the turn's diff. Redrawing the whole page for each one
+  /// dropped frames while scrolling.
+  static bool _isFrequentUpdate(String method) =>
+      method == 'turn/diff/updated' || method.endsWith('/outputDelta');
+
+  /// Updates the page within 250 ms instead of at once, so a burst of
+  /// updates redraws it a few times a second.
+  void _notifySoon() {
+    _catchUp ??= Timer(const Duration(milliseconds: 250), () {
+      _catchUp = null;
+      _notify();
+    });
   }
 
   /// Bumped for each streamed word of an answer already on screen. Only the
   /// streaming answer listens, so the rest of the chat does not rebuild.
   final liveText = ValueNotifier<int>(0);
-  Timer? _textCatchUp;
+  Timer? _catchUp;
 
   void _disconnected(Object? failure, int? code) {
     _statusTransportLost = true;
@@ -4324,7 +4386,7 @@ class DesktopController extends ChangeNotifier {
 
   @override
   void dispose() {
-    _textCatchUp?.cancel();
+    _catchUp?.cancel();
     liveText.dispose();
     if (switchingDevice != null) unawaited(cancelSavedSwitch());
     _connectGeneration++;

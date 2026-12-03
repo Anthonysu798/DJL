@@ -1294,6 +1294,49 @@ test("Electron adapter re-hydrates a thread after its stream fails", async () =>
   transport.shutdown();
 });
 
+test("Electron adapter announces a new bot attention mark once, never an old one", async () => {
+  const withMark = (thread, id) => ({
+    ...structuredClone(thread),
+    activities: [
+      {
+        id,
+        tone: "info",
+        kind: "bot.attention",
+        summary: "Result needs a look",
+        payload: { reason: "result", runId: "run-1" },
+        turnId: null,
+        createdAt: "2026-09-04T10:00:03.000Z",
+      },
+    ],
+  });
+  const fake = createStreamingBackend({
+    ...snapshot,
+    threads: [withMark(snapshot.threads[0], "old-mark")],
+  });
+  const transport = createElectronAppServerTransport({
+    endpoint: "ws://electron.test/ws",
+    backend: fake.backend,
+  });
+  const outbound = [];
+  transport.onMessage((raw) => outbound.push(JSON.parse(raw)));
+  fake.start();
+  await flushMicrotasks();
+
+  const marks = () => outbound.filter((message) => message.method === "djl/bot/attention");
+  // A mark that was already there when the gateway started was announced back then.
+  assert.deepEqual(marks(), []);
+
+  const fresh = withMark(snapshot.threads[0], "new-mark");
+  fresh.activities.unshift(withMark(snapshot.threads[0], "old-mark").activities[0]);
+  fake.pushThread("electron-thread", [detailSnapshotChunk(fresh, 9)]);
+  fake.pushThread("electron-thread", [detailSnapshotChunk(fresh, 10)]);
+  assert.deepEqual(
+    marks().map((message) => message.params),
+    [{ threadId: "electron-thread", activityId: "new-mark" }],
+  );
+  transport.shutdown();
+});
+
 test("Electron adapter subscribes to threads announced on the shell stream", async () => {
   const fake = createStreamingBackend(snapshot);
   const transport = createElectronAppServerTransport({

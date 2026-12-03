@@ -308,6 +308,8 @@ export interface SidebarThreadSummary {
   hasPendingUserInput: boolean;
   hasActionableProposedPlan: boolean;
   hasLiveTailWork: boolean;
+  /** The latest turn has run at least one tool (bot presence tells "working" from "thinking"). */
+  hasLatestTurnToolActivity?: boolean;
   forkSourceThreadId?: ThreadId | null;
   sidechatSourceThreadId?: ThreadId | null;
   handoff?: ThreadHandoff | null;

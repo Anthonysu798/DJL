@@ -1,5 +1,7 @@
 import {
   ApprovalRequestId,
+  BOT_ATTENTION_ACTIVITY_KIND,
+  BOT_HANDOFF_ACTIVITY_KIND,
   isToolLifecycleItemType,
   PROVIDER_HANDOFF_ACTIVITY_KIND,
   ProviderHandoffActivityPayload,
@@ -83,6 +85,7 @@ export interface WorkLogEntry {
   subagentAction?: WorkLogSubagentAction;
   automation?: WorkLogAutomation;
   siteReady?: WorkLogSiteReady;
+  botHandoff?: WorkLogBotHandoff;
   accountSwitch?: WorkLogAccountSwitch;
   providerGoal?: WorkLogProviderGoal;
   // Source activity kind, kept so the timeline can pick a kind-specific icon
@@ -138,6 +141,13 @@ export interface WorkLogSiteReady {
   suggestedName: string;
   linkedSiteName: string | null;
   linkedSiteUrl: string | null;
+}
+
+// A task this bot handed to another bot: which bot and which of its chats got it.
+export interface WorkLogBotHandoff {
+  botId: string;
+  botName: string;
+  threadId: string;
 }
 
 export const WORK_LOG_PRESENTATION_VERSION = 7;
@@ -905,6 +915,8 @@ export function deriveWorkLogEntries(
     .filter((activity) => activity.kind !== STUDIO_OUTPUTS_ACTIVITY_KIND)
     // Provider switches render as their own timeline divider, not as work.
     .filter((activity) => activity.kind !== PROVIDER_HANDOFF_ACTIVITY_KIND)
+    // Only a signal for the phone's push; the draft or result shows on the Bots page.
+    .filter((activity) => activity.kind !== BOT_ATTENTION_ACTIVITY_KIND)
     .filter((activity) => !isPlanBoundaryToolActivity(activity))
     .filter((activity) => !isUninformativeCommandStartActivity(activity))
     .map(toDerivedWorkLogEntry);
@@ -945,8 +957,9 @@ function shouldKeepActivityForWorkLog(
   ) {
     return true;
   }
-  // The Website tool's Publish card has no turn id either (it comes from a tool server).
-  if (activity.kind === SITE_READY_ACTIVITY_KIND) {
+  // The Website tool's Publish card has no turn id either (it comes from a tool server), nor does
+  // a bot's "Handed to" mark.
+  if (activity.kind === SITE_READY_ACTIVITY_KIND || activity.kind === BOT_HANDOFF_ACTIVITY_KIND) {
     return true;
   }
 
@@ -1033,6 +1046,15 @@ function extractWorkLogSiteReady(payload: Record<string, unknown> | null): WorkL
     linkedSiteName: text(payload.linkedSiteName),
     linkedSiteUrl: text(payload.linkedSiteUrl),
   };
+}
+
+function extractWorkLogBotHandoff(
+  payload: Record<string, unknown> | null,
+): WorkLogBotHandoff | null {
+  const botId = payloadText(payload?.botId);
+  const botName = payloadText(payload?.botName);
+  const threadId = payloadText(payload?.threadId);
+  return botId && botName && threadId ? { botId, botName, threadId } : null;
 }
 
 function toDerivedWorkLogEntry(activity: OrchestrationThreadActivity): DerivedWorkLogEntry {
@@ -1145,6 +1167,12 @@ function toDerivedWorkLogEntry(activity: OrchestrationThreadActivity): DerivedWo
     const siteReady = extractWorkLogSiteReady(payload);
     if (siteReady) {
       entry.siteReady = siteReady;
+    }
+  }
+  if (activity.kind === BOT_HANDOFF_ACTIVITY_KIND) {
+    const botHandoff = extractWorkLogBotHandoff(payload);
+    if (botHandoff) {
+      entry.botHandoff = botHandoff;
     }
   }
   const readableTitle =

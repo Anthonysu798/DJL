@@ -1,4 +1,5 @@
 import {
+  BotId,
   GroupId,
   GroupMemberId,
   ProjectId,
@@ -477,6 +478,109 @@ describe("group rounds", () => {
     });
     await startRound(host, group, "@all look", { attachments: ["/attachments/t1/a.png"] }).done;
     expect(decisions.slice(0, 2)).toEqual(["accept", "decline"]);
+  });
+
+  it("a bot that asks before acting only proposes changes; an auto bot is unchanged", async () => {
+    group = {
+      ...group,
+      members: group.members.map((entry) =>
+        entry.handle === "Claude"
+          ? { ...entry, botId: BotId.makeUnsafe("bot-ask") }
+          : entry.handle === "Codex"
+            ? { ...entry, botId: BotId.makeUnsafe("bot-auto") }
+            : entry,
+      ),
+    };
+    runtime.botProfile = async (botId) => ({
+      name: botId === "bot-ask" ? "Asker" : "Doer",
+      soul: "",
+      memory: "",
+      permission: botId === "bot-ask" ? "ask" : "auto",
+    });
+    const decisions = new Map<string, string[]>();
+    const asked = new Map<string, string>();
+    host.openChild = async (entry) => ({
+      nativeSessionId: `native-${entry.handle}`,
+      contextUsage: () => null,
+      lastActivityAt: () => Date.now(),
+      async ask(prompt, onRequest) {
+        asked.set(entry.handle, prompt);
+        const read = await onRequest("file_read_approval", {
+          tool: "Read",
+          input: { file_path: "/tmp/g1/notes.md" },
+        });
+        const change = await onRequest("file_change_approval", { tool: "Edit" });
+        decisions.set(entry.handle, [String(read), String(change)]);
+        return { status: "ok", text: "done", work: { files: [], commands: [] } };
+      },
+      async stop() {},
+      close() {},
+    });
+    await startRound(host, group, "@Claude go").done;
+    await startRound(host, group, "@Codex go").done;
+    expect(decisions.get("Claude")).toEqual(["accept", "decline"]);
+    expect(decisions.get("Codex")).toEqual(["accept", "accept"]);
+    expect(asked.get("Claude")).toContain("Asker asks before acting");
+    expect(asked.get("Codex")).not.toContain("asks before acting");
+  });
+
+  it("a bot whose settings cannot be read only proposes changes", async () => {
+    group = {
+      ...group,
+      members: group.members.map((entry) =>
+        entry.handle === "Claude" ? { ...entry, botId: BotId.makeUnsafe("bot-x") } : entry,
+      ),
+    };
+    runtime.botProfile = async () => {
+      throw new Error("disk gone");
+    };
+    await startRound(host, group, "@Claude go").done;
+    expect(flags.get("Claude")).toEqual([true]);
+  });
+
+  it("an ask-bot's hand-off is a proposal: the target acts only after the person's go-ahead", async () => {
+    group = {
+      ...group,
+      members: group.members.map((entry) =>
+        entry.handle === "Claude" ? { ...entry, botId: BotId.makeUnsafe("bot-ask") } : entry,
+      ),
+    };
+    runtime.botProfile = async () => ({
+      name: "Asker",
+      soul: "",
+      memory: "",
+      permission: "ask",
+    });
+    script("Claude", ["@Codex do X"]);
+    script("Codex", ["Here is how I would do X"]);
+    await round("@Claude plan X").done;
+    // Codex is woken only to propose: its change is declined and its answer is a proposal.
+    expect(flags.get("Codex")).toEqual([true]);
+    const codexReply = runtime.replies.find((reply) => reply.memberId === idOf("Codex"))!;
+    expect(codexReply.proposeOnly).toBe(true);
+    // The ask-bot's own answer carries no go-ahead: that would only wake the ask-bot again.
+    const claudeReply = runtime.replies.find((reply) => reply.memberId === idOf("Claude"))!;
+    expect(claudeReply.proposeOnly).toBeUndefined();
+    // The person's go-ahead on Codex's proposal wakes Codex, which may now act.
+    await round("@Codex ✅ go with your proposal").done;
+    expect(flags.get("Codex")).toEqual([true, false]);
+  });
+
+  it("reads a bot's soul and memory only when it is briefed", async () => {
+    group = {
+      ...group,
+      members: group.members.map((entry) =>
+        entry.handle === "Claude" ? { ...entry, botId: BotId.makeUnsafe("bot-ada") } : entry,
+      ),
+    };
+    const reads: boolean[] = [];
+    runtime.botProfile = async (_botId, readHome) => {
+      reads.push(readHome);
+      return { name: "Ada", soul: readHome ? "soul" : "", memory: "", permission: "auto" };
+    };
+    await round("@Claude one").done;
+    await round("@Claude two").done;
+    expect(reads).toEqual([true, false]);
   });
 
   it("publishes a member's draft while it writes, and nothing once it is stopped", async () => {
