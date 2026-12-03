@@ -297,7 +297,7 @@ export const BOT_PRESETS: readonly BotPreset[] = [
           "zh-Hans":
             "规划本周的营销：三条社交媒体帖子（注明每个平台最合适的日期和时间）、一封发给订阅者的邮件，以及一个小实验。把每条帖子和邮件写好，等我确认。不要发布或发送任何内容；列出需要我同意的事项。",
           "zh-Hant":
-            "規劃本週的營銷：三條社交媒體帖子（注明每個平台最合適的日期和時間）、一封發給訂閱者的郵件，以及一個小實驗。把每條帖子和郵件寫好，等我確認。不要發布或發送任何內容；列出需要我同意的事項。",
+            "規劃本週的營銷：三條社交媒體帖子（註明每個平台最合適的日期和時間）、一封發給訂閱者的郵件，以及一個小實驗。把每條帖子和郵件寫好，等我確認。不要發布或發送任何內容；列出需要我同意的事項。",
         },
       },
       {
@@ -375,11 +375,11 @@ export const BOT_PRESETS: readonly BotPreset[] = [
         id: "weeklyUnpaid",
         when: { kind: "weekly", day: 5, time: "16:00" },
         prompt: {
-          en: "List my unpaid and overdue invoices from my connected payments, oldest first, with the amount and how late each is. Draft a polite reminder for each one that's over a week late, ready to approve. Don't send anything.",
+          en: "List my unpaid and overdue invoices from my connected payments, oldest first, with the amount and how late each is. Draft a polite reminder for each one that's over a week late, ready to approve. Don't send anything. If no payments plugin is connected, tell me which one to connect in Plugins.",
           "zh-Hans":
-            "根据已连接的支付工具列出未付和逾期的发票，按时间从早到晚排列，注明金额和逾期多久。为逾期超过一周的每一张起草一封礼貌的提醒，等我确认。不要发送任何内容。",
+            "根据已连接的支付工具列出未付和逾期的发票，按时间从早到晚排列，注明金额和逾期多久。为逾期超过一周的每一张起草一封礼貌的提醒，等我确认。不要发送任何内容。如果还没有连接支付插件，告诉我在插件里连接哪一个。",
           "zh-Hant":
-            "根據已連接的支付工具列出未付和逾期的發票，按時間從早到晚排列，注明金額和逾期多久。為逾期超過一週的每一張起草一封禮貌的提醒，等我確認。不要發送任何內容。",
+            "根據已連接的支付工具列出未付和逾期的發票，按時間從早到晚排列，註明金額和逾期多久。為逾期超過一週的每一張起草一封禮貌的提醒，等我確認。不要發送任何內容。如果還沒有連接付款外掛程式，告訴我在外掛程式裡連接哪一個。",
         },
       },
     ],
