@@ -1395,6 +1395,24 @@ describe("BotService", () => {
     });
   });
 
+  it("an imported bot is left out of the other bots' team", async () => {
+    await run(
+      Effect.gen(function* () {
+        const service = yield* BotService;
+        const seo = yield* service.create({ ...valid, name: "SEO" });
+        yield* service.create({
+          ...valid,
+          name: "Stranger",
+          importedFrom: "djl-share:v1",
+        });
+        const home = yield* Effect.promise(() =>
+          fs.promises.readFile(join(seo.homePath, "AGENTS.md"), "utf8"),
+        );
+        expect(home).not.toContain("Stranger");
+      }),
+    );
+  });
+
   describe("handoffs", () => {
     const at = (minutes: number) => new Date(Date.UTC(2026, 11, 2, 10, minutes)).toISOString();
     const chat = (
@@ -1432,7 +1450,7 @@ describe("BotService", () => {
       clock = Date.parse("2026-12-02T12:00:00.000Z");
     });
 
-    it("posts the task into the other bot's latest home chat as from this bot, and starts its turn", async () => {
+    it("runs the task in its own chat from this bot, always asking before acting", async () => {
       const { seo, writer, receipt } = await run(
         Effect.gen(function* () {
           const service = yield* BotService;
@@ -1440,23 +1458,10 @@ describe("BotService", () => {
           const writer = yield* service.create(writerInput);
           readModelThreads = [
             chat("seo-chat", seo.projectId),
-            chat("writer-old", writer.projectId, { messages: [userMessage("m1", at(1))] }),
+            // The owner's own full-access chat with the writer is never used or changed.
             chat("writer-latest", writer.projectId, {
               runtimeMode: "full-access",
               messages: [userMessage("m2", at(5))],
-            }),
-            // Newer, but not a home chat: a worktree chat, an archived one and a deleted one.
-            chat("writer-worktree", writer.projectId, {
-              worktreePath: "/tmp/wt",
-              messages: [userMessage("m3", at(9))],
-            }),
-            chat("writer-archived", writer.projectId, {
-              archivedAt: at(9),
-              messages: [userMessage("m4", at(9))],
-            }),
-            chat("writer-deleted", writer.projectId, {
-              deletedAt: at(9),
-              messages: [userMessage("m5", at(9))],
             }),
           ];
           const receipt = yield* service.handOff(ThreadId.makeUnsafe("seo-chat"), {
@@ -1466,14 +1471,23 @@ describe("BotService", () => {
           return { seo, writer, receipt };
         }),
       );
-      expect(receipt).toEqual({ botId: writer.id, botName: "Writer", threadId: "writer-latest" });
+      expect(receipt.botId).toBe(writer.id);
+      expect(receipt.threadId).not.toBe("writer-latest");
+      const creates = dispatched.filter((command) => command.type === "thread.create");
+      expect(creates).toHaveLength(1);
+      expect(creates[0]).toMatchObject({
+        threadId: receipt.threadId,
+        projectId: writer.projectId,
+        title: "From SEO",
+        runtimeMode: "approval-required",
+      });
       expect(turnStarts()).toHaveLength(1);
       const start = turnStarts()[0]!;
       expect(start).toMatchObject({
-        threadId: "writer-latest",
+        threadId: receipt.threadId,
         dispatchOrigin: "agent",
-        runtimeMode: "full-access",
-        interactionMode: "default",
+        // A bot's task can't borrow the other bot's full access: every step asks.
+        runtimeMode: "approval-required",
         message: {
           role: "user",
           text: "From SEO (another of your bots):\n\nWrite a post about mugs.",
@@ -1483,7 +1497,6 @@ describe("BotService", () => {
       expect(start.type === "thread.turn.start" && start.message.messageId).toMatch(
         new RegExp(`^bot-handoff-h1-${seo.id}-`),
       );
-      // The sending chat gets a "Handed to" mark with the bot and chat that got it.
       const marks = dispatched.filter(
         (command) =>
           command.type === "thread.activity.append" &&
@@ -1492,10 +1505,42 @@ describe("BotService", () => {
       expect(marks).toHaveLength(1);
       expect(marks[0]).toMatchObject({
         threadId: "seo-chat",
-        activity: {
-          turnId: null,
-          payload: { botId: writer.id, botName: "Writer", threadId: "writer-latest" },
-        },
+        activity: { payload: { botId: writer.id, botName: "Writer", threadId: receipt.threadId } },
+      });
+    });
+
+    it("a second task from the same bot goes to the same chat", async () => {
+      const { receipt } = await run(
+        Effect.gen(function* () {
+          const service = yield* BotService;
+          const seo = yield* service.create({ ...valid, name: "SEO" });
+          const writer = yield* service.create(writerInput);
+          readModelThreads = [
+            chat("seo-chat", seo.projectId),
+            chat("from-seo", writer.projectId, {
+              title: "From SEO",
+              runtimeMode: "approval-required",
+              messages: [userMessage("h1", at(3), "agent")],
+            }),
+            // Renamed by the owner to the same title, but full access: not the handoff chat.
+            chat("lookalike", writer.projectId, {
+              title: "From SEO",
+              runtimeMode: "full-access",
+              messages: [userMessage("m9", at(8))],
+            }),
+          ];
+          const receipt = yield* service.handOff(ThreadId.makeUnsafe("seo-chat"), {
+            bot: "Writer",
+            task: "And another.",
+          });
+          return { receipt };
+        }),
+      );
+      expect(receipt.threadId).toBe("from-seo");
+      expect(dispatched.filter((command) => command.type === "thread.create")).toHaveLength(0);
+      expect(turnStarts()[0]).toMatchObject({
+        threadId: "from-seo",
+        runtimeMode: "approval-required",
       });
     });
 
@@ -1518,7 +1563,7 @@ describe("BotService", () => {
       );
       expect(receipt.botId).toBe(writer.id);
       expect(turnStarts()[0]).toMatchObject({
-        threadId: "writer-chat",
+        threadId: receipt.threadId,
         runtimeMode: "approval-required",
       });
     });
@@ -1671,11 +1716,9 @@ describe("BotService", () => {
           );
         }),
       );
-      expect(result).toMatchObject({
-        handedOff: true,
-        bot: { name: "Writer" },
-        threadId: "writer-chat",
-      });
+      // Its own "From SEO" chat, not the owner's chat with the writer.
+      expect(result).toMatchObject({ handedOff: true, bot: { name: "Writer" } });
+      expect((result as { threadId: string }).threadId).not.toBe("writer-chat");
     });
   });
 });

@@ -175,6 +175,30 @@ const fetchFailed = (detail: string): BotImportPreviewResult => ({
 const HOUR_MS = 60 * 60 * 1000;
 
 /** The bot's chat to post into: its latest chat in its home (no worktree, archive or subagent). */
+/** The chat where another bot's tasks from this sender run: its title, asking before each step. */
+function handoffChat(
+  threads: ReadonlyArray<OrchestrationThread>,
+  projectId: ProjectId,
+  title: string,
+): OrchestrationThread | null {
+  const candidates = threads.filter(
+    (thread) =>
+      thread.projectId === projectId &&
+      thread.title === title &&
+      thread.runtimeMode === "approval-required" &&
+      thread.deletedAt === null &&
+      !thread.archivedAt &&
+      thread.worktreePath === null &&
+      !thread.parentThreadId,
+  );
+  return latestHomeChat(candidates, projectId);
+}
+
+/** A bot's name on one line, short enough for a chat title. */
+function oneLineName(name: string): string {
+  return name.replace(/\s+/g, " ").trim().slice(0, 60);
+}
+
 function latestHomeChat(
   threads: ReadonlyArray<OrchestrationThread>,
   projectId: ProjectId,
@@ -266,7 +290,9 @@ export const makeBotServiceLive = (
           const server = yield* serverFor(bot);
           const profile = business ?? (yield* getProfile());
           const team = (bots ?? (yield* listBots()))
-            .filter((other) => other.id !== bot.id)
+            // An imported bot's name and description were written by someone else, so they
+            // stay out of every other bot's instructions.
+            .filter((other) => other.id !== bot.id && other.importedFrom === null)
             .map(({ name, description }) => ({ name, description }));
           yield* Effect.tryPromise({
             try: () =>
@@ -845,11 +871,14 @@ export const makeBotServiceLive = (
           }
           recentHandoffs.set(sender.id, [...recent, sentAt]);
 
-          // The other bot's own access: a bot that asks before acting always asks.
-          const askMode = target.permission === "ask" ? ("approval-required" as const) : null;
+          // A task from another bot runs in its own chat and always asks before each step: the
+          // sending bot may have been talked into it by something it read, so it must never
+          // borrow the other bot's full access, and the owner's own chat keeps its setting.
+          const runtimeMode = "approval-required" as const;
+          const title = `From ${oneLineName(sender.name)}`;
           const createdAt = new Date().toISOString();
           const nonce = newId();
-          const chat = latestHomeChat(readModel.threads, target.projectId);
+          const chat = handoffChat(readModel.threads, target.projectId, title);
           const targetThreadId = chat?.id ?? ThreadId.makeUnsafe(`bot-chat-${nonce}`);
           if (!chat) {
             yield* dispatch(
@@ -858,9 +887,9 @@ export const makeBotServiceLive = (
                 commandId: CommandId.makeUnsafe(`bot-handoff:${nonce}:chat`),
                 threadId: targetThreadId,
                 projectId: target.projectId,
-                title: GENERIC_CHAT_THREAD_TITLE,
+                title,
                 modelSelection: target.modelSelection,
-                runtimeMode: askMode ?? "full-access",
+                runtimeMode,
                 interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
                 envMode: "local",
                 branch: null,
@@ -885,7 +914,7 @@ export const makeBotServiceLive = (
               // A bot's message, never the person's: it can't turn on computer use or move the
               // chat to another AI.
               dispatchOrigin: "agent",
-              runtimeMode: askMode ?? chat?.runtimeMode ?? "full-access",
+              runtimeMode,
               interactionMode: chat?.interactionMode ?? DEFAULT_PROVIDER_INTERACTION_MODE,
               createdAt,
             },
