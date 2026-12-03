@@ -1034,6 +1034,8 @@ export function createWsNativeApi(): NativeApi {
       fetchCatalog: () => transport.request(WS_METHODS.botsFetchCatalog, {}),
       listApprovals: () => transport.request(WS_METHODS.botsApprovalsList, {}),
       resolveApproval: (input) => transport.request(WS_METHODS.botsApprovalsResolve, input),
+      getProfile: () => transport.request(WS_METHODS.botsProfileGet, {}),
+      setProfile: (profile) => transport.request(WS_METHODS.botsProfileSet, profile),
     },
     groups: {
       list: () => transport.request(WS_METHODS.groupsList, {}),

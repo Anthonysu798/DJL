@@ -82,6 +82,40 @@ describe("bot home", () => {
     expect(text).toContain('a message starting with "Approved:"');
   });
 
+  it("instructions carry the owner's business profile after the soul", () => {
+    const text = buildBotInstructions(
+      {
+        ...input,
+        business: {
+          site: "https://mugs.example",
+          products: "Mugs, $20\nPlates, $30",
+          tone: "Warm and plain",
+          customers: "",
+        },
+      },
+      { starterSkillsDir: starterDir },
+    );
+    const section = text.slice(text.indexOf("## Your owner's business"), text.indexOf("## Memory"));
+    expect(text.indexOf("## Your owner's business")).toBeGreaterThan(text.indexOf("Research."));
+    expect(section).toContain("ask once and save the answer in MEMORY.md");
+    expect(section).toContain("- Website: https://mugs.example");
+    // A field over several lines stays under its own bullet.
+    expect(section).toContain("- Products and prices: Mugs, $20\n  Plates, $30");
+    expect(section).toContain("- Tone of voice: Warm and plain");
+    expect(section).not.toContain("Customers");
+    expect(section).not.toContain("Competitors");
+  });
+
+  it("leaves the business section out when the profile is empty", () => {
+    for (const business of [null, {}, { site: "  ", notes: "" }]) {
+      const text = buildBotInstructions({ ...input, business }, { starterSkillsDir: starterDir });
+      expect(text).not.toContain("## Your owner's business");
+    }
+    expect(buildBotInstructions(input, { starterSkillsDir: starterDir })).not.toContain(
+      "## Your owner's business",
+    );
+  });
+
   it("drops unknown starter skills and omits empty sections", () => {
     const text = buildBotInstructions(
       { ...input, description: "", skills: [{ name: "nope", path: "djl-starter://nope" }] },

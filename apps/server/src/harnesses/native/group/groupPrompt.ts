@@ -3,8 +3,9 @@
 //          group messages it has not seen, and the new message addressed to it.
 // Layer: Native harness (group)
 
-import { GROUP_PASS_TOKEN } from "@djl/contracts";
+import { type BusinessProfile, GROUP_PASS_TOKEN } from "@djl/contracts";
 
+import { businessProfileEntries } from "../../../bots/businessProfile";
 import { missionPlanInstructions } from "./groupMission";
 
 export type PromptMember = {
@@ -29,6 +30,8 @@ export type PromptBot = {
   soul: string;
   memory: string;
   permission?: "ask" | "auto";
+  /** The owner's business profile, shared by every bot. */
+  business?: BusinessProfile | null;
 };
 
 /** How much of a bot's memory a group member is briefed with: lines first, then characters. */
@@ -127,13 +130,21 @@ function botLines(bot: PromptBot): string[] {
     .join("\n")
     .slice(0, BOT_MEMORY_PROMPT_CHARS)
     .trim();
-  if (!soul && !memory) return [];
+  const business = businessProfileEntries(bot.business);
+  if (!soul && !memory && business.length === 0) return [];
   const lines = [
     `## Who you are (from ${bot.name}'s soul)`,
     `In this group you are also ${bot.name}. Keep this character and these habits, and follow the`,
     "group's rules above when they differ.",
   ];
   if (soul) lines.push("", soul);
+  if (business.length > 0) {
+    lines.push(
+      "",
+      "Your owner's business, from their business profile: " +
+        business.map(({ label, value }) => `${label}: ${quote(oneLine(value))}.`).join(" "),
+    );
+  }
   if (memory) {
     lines.push(
       "",

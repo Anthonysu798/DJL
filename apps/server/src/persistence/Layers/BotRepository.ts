@@ -6,6 +6,7 @@ import {
   BotId,
   BotPermission,
   BotVoice,
+  BusinessProfile,
   ProviderSkillReference,
 } from "@djl/contracts";
 import { NewTaskModelSelection } from "@djl/contracts";
@@ -86,6 +87,13 @@ const toApproval = (row: unknown) =>
   decodeApproval(row).pipe(
     Effect.mapError(toPersistenceDecodeError("BotRepository.approvalRowToDomain")),
   );
+
+const decodeProfile = Schema.decodeUnknownOption(Schema.fromJsonString(BusinessProfile));
+
+// The profile is one JSON document in the generic document store (migration 061): it needs no
+// columns or queries of its own, and the last save wins.
+const PROFILE_KIND = "bot-profile";
+const PROFILE_ID = "owner";
 
 /** How many answered approvals the list keeps after the pending ones. */
 const RESOLVED_APPROVALS_LISTED = 20;
@@ -288,6 +296,26 @@ const makeBotRepository = Effect.gen(function* () {
       Effect.mapError(toPersistenceSqlError("BotRepository.resolveApproval")),
     );
 
+  const getProfile: BotRepositoryShape["getProfile"] = () =>
+    sql<{ body: string }>`
+      SELECT body FROM marketing_documents WHERE kind = ${PROFILE_KIND} AND id = ${PROFILE_ID}
+    `.pipe(
+      Effect.mapError(toPersistenceSqlError("BotRepository.getProfile:query")),
+      Effect.map(([row]) =>
+        row === undefined ? {} : Option.getOrElse(decodeProfile(row.body), () => ({})),
+      ),
+    );
+
+  const saveProfile: BotRepositoryShape["saveProfile"] = (profile) =>
+    sql`
+      INSERT INTO marketing_documents (kind, id, body, version, updated_at)
+      VALUES (${PROFILE_KIND}, ${PROFILE_ID}, ${JSON.stringify(profile)}, 1, ${new Date().toISOString()})
+      ON CONFLICT (kind, id) DO UPDATE SET
+        body = excluded.body,
+        version = marketing_documents.version + 1,
+        updated_at = excluded.updated_at
+    `.pipe(Effect.asVoid, Effect.mapError(toPersistenceSqlError("BotRepository.saveProfile")));
+
   return {
     list,
     get,
@@ -298,6 +326,8 @@ const makeBotRepository = Effect.gen(function* () {
     listApprovals,
     getApproval,
     resolveApproval,
+    getProfile,
+    saveProfile,
   } satisfies BotRepositoryShape;
 });
 

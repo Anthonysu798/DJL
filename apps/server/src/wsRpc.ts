@@ -2415,6 +2415,10 @@ export const makeWsRpcLayer = () =>
           rpcEffect(botService.listApprovals(), "Failed to list drafts to approve"),
         [WS_METHODS.botsApprovalsResolve]: (input) =>
           rpcEffect(botService.resolveApproval(input), "Failed to answer the draft"),
+        [WS_METHODS.botsProfileGet]: () =>
+          rpcEffect(botService.getProfile(), "Failed to read the business profile"),
+        [WS_METHODS.botsProfileSet]: (input) =>
+          rpcEffect(botService.setProfile(input), "Failed to save the business profile"),
         [WS_METHODS.groupsList]: () =>
           rpcEffect(
             Effect.all({

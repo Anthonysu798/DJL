@@ -25,10 +25,12 @@ import {
   type BotId,
   type BotMemoryEntry,
   type BotOutputFile,
+  type BusinessProfile,
   type ProviderSkillReference,
 } from "@djl/contracts";
 
 import { resolveStarterSkillReferences, starterSkillsDir } from "../provider/starterSkills";
+import { businessProfileEntries } from "./businessProfile";
 
 export const BOT_MEMORY_SEED = "# Memory\n\nOne line per fact, newest first.\n";
 
@@ -39,6 +41,8 @@ export interface BotInstructionsInput {
   readonly skills: readonly ProviderSkillReference[];
   /** The registered server the bot's commands run on; null or absent means this computer. */
   readonly server?: { readonly name: string } | null;
+  /** The owner's business profile, shared by every bot; empty or absent leaves its section out. */
+  readonly business?: BusinessProfile | null;
 }
 
 export interface BotHomeOptions {
@@ -60,6 +64,7 @@ export function buildBotInstructions(
   // Name and description are one line each in the instructions, whatever a shared file held.
   const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
   const description = oneLine(input.description);
+  const business = businessProfileEntries(input.business);
   const sections = [
     "<!-- Written by DJL from this bot's settings. Change the bot in DJL, not in this file. -->\n" +
       `# You are ${oneLine(input.name)}`,
@@ -67,6 +72,18 @@ export function buildBotInstructions(
     "You are a bot in DJL. Your owner talks to you in DJL chats. This folder is your home.",
     "## Your soul\n\nThese are your standing instructions from your owner. Follow them in every conversation.",
     input.soul.trim(),
+    ...(business.length > 0
+      ? [
+          [
+            "## Your owner's business",
+            "",
+            "Your owner filled in this business profile in DJL. Use it instead of asking. If a detail you need is missing, ask once and save the answer in MEMORY.md.",
+            "",
+            // A field over several lines stays under its own bullet.
+            ...business.map(({ label, value }) => `- ${label}: ${value.replace(/\r?\n/g, "\n  ")}`),
+          ].join("\n"),
+        ]
+      : []),
     [
       "## Memory",
       "",

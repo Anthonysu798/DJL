@@ -179,6 +179,33 @@ describe("buildMemberPrompt", () => {
     expect(prompt).toContain(JSON.stringify(memory));
   });
 
+  it("briefs a bot with its owner's business in one quoted paragraph", () => {
+    const business = {
+      site: "https://mugs.example",
+      products: "Mugs, $20\nPlates, $30",
+      tone: "",
+    };
+    const prompt = buildMemberPrompt({
+      ...base,
+      briefing: true,
+      bot: { name: "Ada", soul: "", memory: "", business },
+    });
+    expect(prompt).toContain(
+      'Your owner\'s business, from their business profile: Website: "https://mugs.example". Products and prices: "Mugs, $20 Plates, $30".',
+    );
+    expect(prompt).not.toContain("Tone of voice");
+    // The paragraph sits inside the bot's section, not after it.
+    expect(prompt.indexOf("Your owner's business")).toBeLessThan(prompt.indexOf("## End of Ada"));
+    // An empty profile adds nothing.
+    expect(
+      buildMemberPrompt({
+        ...base,
+        briefing: true,
+        bot: { name: "Ada", soul: "", memory: "", business: {} },
+      }),
+    ).not.toContain("Who you are");
+  });
+
   it("cuts a bot's memory to 200 lines and 8,000 characters", () => {
     const huge = "x".repeat(100_000);
     const prompt = buildMemberPrompt({

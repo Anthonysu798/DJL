@@ -4,6 +4,7 @@ import type {
   BotApprovalId,
   BotApprovalStatus,
   BotId,
+  BusinessProfile,
   ProjectId,
 } from "@djl/contracts";
 import { ServiceMap } from "effect";
@@ -37,6 +38,9 @@ export interface BotRepositoryShape {
     readonly finalBody: string | null;
     readonly resolvedAt: string;
   }) => Effect.Effect<boolean, BotRepositoryError>;
+  /** The owner's business profile; empty until saved, or when the saved one no longer reads. */
+  readonly getProfile: () => Effect.Effect<BusinessProfile, BotRepositoryError>;
+  readonly saveProfile: (profile: BusinessProfile) => Effect.Effect<void, BotRepositoryError>;
 }
 
 export class BotRepository extends ServiceMap.Service<BotRepository, BotRepositoryShape>()(

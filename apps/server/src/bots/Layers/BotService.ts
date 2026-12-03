@@ -14,6 +14,8 @@ import {
   BOT_PACKAGE_MAX_BYTES,
   BOT_PERMISSION_DEFAULT,
   BOT_VOICE_DEFAULT,
+  BUSINESS_PROFILE_FIELDS,
+  type BusinessProfile,
   type BotCatalog,
   BotCatalogEntry,
   BotId,
@@ -200,9 +202,14 @@ export const makeBotServiceLive = (
                 Effect.map(Option.match({ onNone: () => null, onSome: ({ name }) => ({ name }) })),
               );
 
-      const writeHome = (bot: Bot, soul: string) =>
+      const getProfile: BotServiceShape["getProfile"] = () =>
+        repository.getProfile().pipe(Effect.mapError(io("Failed to read the business profile")));
+
+      // Every bot's instructions carry the owner's business profile.
+      const writeHome = (bot: Bot, soul: string, business?: BusinessProfile) =>
         Effect.gen(function* () {
           const server = yield* serverFor(bot);
+          const profile = business ?? (yield* getProfile());
           yield* Effect.tryPromise({
             try: () =>
               writeBotHome(bot.homePath, {
@@ -211,6 +218,7 @@ export const makeBotServiceLive = (
                 soul,
                 skills: bot.skills,
                 server,
+                business: profile,
               }),
             catch: io("Failed to write the bot's folder"),
           });
@@ -672,6 +680,40 @@ export const makeBotServiceLive = (
           return { ...approval, status, finalBody, resolvedAt };
         }).pipe(approvalLock.withPermits(1));
 
+      const setProfile: BotServiceShape["setProfile"] = (input) =>
+        Effect.gen(function* () {
+          const profile: BusinessProfile = Object.fromEntries(
+            BUSINESS_PROFILE_FIELDS.flatMap((field) => {
+              const value = input[field]?.trim();
+              return value ? [[field, value]] : [];
+            }),
+          );
+          yield* repository
+            .saveProfile(profile)
+            .pipe(Effect.mapError(io("Failed to save the business profile")));
+          // Every bot gets it at its next turn. One folder that can't be written doesn't stop
+          // the others; the save still reports it.
+          let failed = 0;
+          for (const bot of yield* repository
+            .list()
+            .pipe(Effect.mapError(io("Failed to list bots")))) {
+            yield* Effect.gen(function* () {
+              const { soul } = yield* Effect.tryPromise({
+                try: () => readBotHome(bot.homePath),
+                catch: io("Failed to read the bot's folder"),
+              });
+              yield* writeHome(bot, soul, profile);
+            }).pipe(Effect.catch(() => Effect.sync(() => void failed++)));
+          }
+          if (failed > 0) {
+            return yield* new BotServiceError({
+              reason: "io",
+              message: `Saved, but ${failed} of your bots couldn't be updated. Save again to retry.`,
+            });
+          }
+          return profile;
+        }).pipe(writeLock.withPermits(1));
+
       const unregisterRequester = registerBotApprovalRequester((threadId, request) =>
         Effect.runPromise(requestApproval(threadId, request)),
       );
@@ -693,6 +735,8 @@ export const makeBotServiceLive = (
         requestApproval,
         listApprovals,
         resolveApproval,
+        getProfile,
+        setProfile,
       } satisfies BotServiceShape;
     }),
   );

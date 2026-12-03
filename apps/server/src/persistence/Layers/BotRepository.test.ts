@@ -318,4 +318,32 @@ describe("BotRepository", () => {
       expect(left).toEqual([]);
     });
   });
+
+  describe("business profile", () => {
+    it("is empty until saved, then reads back what was saved last", async () => {
+      const result = await run(
+        Effect.gen(function* () {
+          const repo = yield* BotRepository;
+          const before = yield* repo.getProfile();
+          yield* repo.saveProfile({ site: "https://mugs.example", tone: "Warm" });
+          yield* repo.saveProfile({ site: "https://mugs.example", customers: "Cafés" });
+          return { before, after: yield* repo.getProfile() };
+        }),
+      );
+      expect(result.before).toEqual({});
+      expect(result.after).toEqual({ site: "https://mugs.example", customers: "Cafés" });
+    });
+
+    it("a saved profile that no longer reads reads as empty", async () => {
+      const profile = await run(
+        Effect.gen(function* () {
+          const sql = yield* SqlClient.SqlClient;
+          yield* sql`INSERT INTO marketing_documents (kind, id, body, version, updated_at)
+            VALUES ('bot-profile', 'owner', '{"site": 42}', 1, '2026-12-02T00:00:00.000Z')`;
+          return yield* (yield* BotRepository).getProfile();
+        }),
+      );
+      expect(profile).toEqual({});
+    });
+  });
 });

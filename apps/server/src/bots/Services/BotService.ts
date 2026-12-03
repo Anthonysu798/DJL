@@ -22,6 +22,7 @@ import type {
   BotRestoreMemoryInput,
   BotUpdateInput,
   BotWriteMemoryInput,
+  BusinessProfile,
   ThreadId,
 } from "@djl/contracts";
 import { Data, ServiceMap } from "effect";
@@ -59,6 +60,13 @@ export interface BotServiceShape {
    * Only the app's own calls reach this: no Work tool resolves an approval.
    */
   readonly resolveApproval: (input: BotApprovalResolveInput) => Op<BotApproval>;
+  /** The owner's business profile, shared by every bot. */
+  readonly getProfile: () => Op<BusinessProfile>;
+  /**
+   * Saves the profile without its empty fields and rewrites every bot's instructions with it, so
+   * each bot sees it from its next turn. Only the app's own calls reach this.
+   */
+  readonly setProfile: (profile: BusinessProfile) => Op<BusinessProfile>;
 }
 
 export class BotService extends ServiceMap.Service<BotService, BotServiceShape>()(

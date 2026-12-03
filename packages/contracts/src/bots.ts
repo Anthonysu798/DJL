@@ -12,6 +12,7 @@ import {
   ProjectId,
   ThreadId,
   TrimmedNonEmptyString,
+  TrimmedString,
 } from "./baseSchemas";
 import { NewTaskModelSelection } from "./orchestration";
 import { ProviderSkillReference } from "./providerDiscovery";
@@ -426,3 +427,43 @@ export const BotApprovalResolveInput = Schema.Struct({
   body: Schema.optional(BotApprovalBody),
 });
 export type BotApprovalResolveInput = typeof BotApprovalResolveInput.Type;
+
+// The business profile: one set of facts about the owner's business that every bot reads from
+// its instructions, so no bot has to ask for the site or the customers again.
+export const BUSINESS_PROFILE_SITE_MAX = 200;
+export const BUSINESS_PROFILE_FIELD_MAX = 1_000;
+export const BUSINESS_PROFILE_NOTES_MAX = 2_000;
+
+const BusinessProfileText = (max: number) =>
+  Schema.optional(TrimmedString.check(Schema.isMaxLength(max)));
+
+export const BusinessProfile = Schema.Struct({
+  site: Schema.optional(
+    TrimmedString.check(
+      Schema.isMaxLength(BUSINESS_PROFILE_SITE_MAX),
+      Schema.isPattern(SINGLE_LINE),
+    ),
+  ),
+  /** What the business does. */
+  business: BusinessProfileText(BUSINESS_PROFILE_FIELD_MAX),
+  /** Products and prices. */
+  products: BusinessProfileText(BUSINESS_PROFILE_FIELD_MAX),
+  customers: BusinessProfileText(BUSINESS_PROFILE_FIELD_MAX),
+  competitors: BusinessProfileText(BUSINESS_PROFILE_FIELD_MAX),
+  /** The tone of voice to write in. */
+  tone: BusinessProfileText(BUSINESS_PROFILE_FIELD_MAX),
+  /** Anything else the bots should know. */
+  notes: BusinessProfileText(BUSINESS_PROFILE_NOTES_MAX),
+});
+export type BusinessProfile = typeof BusinessProfile.Type;
+
+/** The profile's fields in the order every form and the bots' instructions show them. */
+export const BUSINESS_PROFILE_FIELDS = [
+  "site",
+  "business",
+  "products",
+  "customers",
+  "competitors",
+  "tone",
+  "notes",
+] as const satisfies ReadonlyArray<keyof BusinessProfile>;

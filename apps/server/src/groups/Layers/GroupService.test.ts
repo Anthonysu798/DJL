@@ -858,6 +858,7 @@ describe.skipIf(isWindows)("GroupService", () => {
         const bots = yield* BotRepository;
         yield* bots.upsert(ada);
         yield* bots.upsert(scout);
+        yield* bots.saveProfile({ site: "https://mugs.example" });
         const service = yield* GroupService;
         const group = yield* service.create({
           name: "Bots",
@@ -901,12 +902,14 @@ describe.skipIf(isWindows)("GroupService", () => {
       soul: "You are Ada.",
       memory: "- likes tea\n",
       permission: "auto",
+      business: { site: "https://mugs.example" },
     });
     expect(outcome.settingsOnly).toEqual({
       name: "Ada Lovelace",
       soul: "",
       memory: "",
       permission: "auto",
+      business: null,
     });
     expect(outcome.missing).toBeNull();
   });

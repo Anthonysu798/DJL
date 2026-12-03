@@ -890,6 +890,77 @@ describe("BotService", () => {
     expect(cleared).not.toContain("## Your computer");
   });
 
+  describe("business profile", () => {
+    const read = (bot: { homePath: string }, name: string) =>
+      fs.readFileSync(join(bot.homePath, name), "utf8");
+
+    it("saving it rewrites every bot's instructions and keeps each soul", async () => {
+      const { scout, writer, saved, profile } = await run(
+        Effect.gen(function* () {
+          const service = yield* BotService;
+          const scout = yield* service.create(valid);
+          const writer = yield* service.create({ ...valid, name: "Writer", soul: "I write." });
+          const saved = yield* service.setProfile({
+            site: "https://mugs.example",
+            customers: "Cafés in Toronto",
+            tone: "",
+          });
+          return { scout, writer, saved, profile: yield* service.getProfile() };
+        }),
+      );
+      // Empty fields are left out.
+      expect(saved).toEqual({ site: "https://mugs.example", customers: "Cafés in Toronto" });
+      expect(profile).toEqual(saved);
+      for (const bot of [scout, writer]) {
+        expect(read(bot, "AGENTS.md")).toContain("## Your owner's business");
+        expect(read(bot, "AGENTS.md")).toContain("- Customers: Cafés in Toronto");
+        expect(read(bot, "CLAUDE.md")).toBe(read(bot, "AGENTS.md"));
+      }
+      expect(read(scout, "SOUL.md")).toBe("## What I do\nResearch.\n");
+      expect(read(writer, "AGENTS.md")).toContain("I write.");
+      expect(read(writer, "AGENTS.md")).not.toContain("tone");
+    });
+
+    it("a bot folder that can't be written doesn't stop the others, and the save says so", async () => {
+      const { error, other, profile } = await run(
+        Effect.gen(function* () {
+          const service = yield* BotService;
+          const broken = yield* service.create(valid);
+          const other = yield* service.create({ ...valid, name: "Writer" });
+          fs.rmSync(broken.homePath, { recursive: true, force: true });
+          fs.writeFileSync(broken.homePath, "not a folder");
+          const error = yield* Effect.flip(service.setProfile({ site: "https://mugs.example" }));
+          return { error, other, profile: yield* service.getProfile() };
+        }),
+      );
+      expect(error.message).toBe(
+        "Saved, but 1 of your bots couldn't be updated. Save again to retry.",
+      );
+      expect(read(other, "AGENTS.md")).toContain("- Website: https://mugs.example");
+      expect(profile).toEqual({ site: "https://mugs.example" });
+    });
+
+    it("a bot created or changed later gets it, and an emptied profile leaves it out", async () => {
+      const { created, updated, cleared } = await run(
+        Effect.gen(function* () {
+          const service = yield* BotService;
+          yield* service.setProfile({ site: "https://mugs.example" });
+          const bot = yield* service.create(valid);
+          const created = read(bot, "AGENTS.md");
+          yield* service.update({ botId: bot.id, soul: "New soul" });
+          const updated = read(bot, "AGENTS.md");
+          yield* service.setProfile({ site: "  " });
+          return { created, updated, cleared: read(bot, "AGENTS.md") };
+        }),
+      );
+      expect(created).toContain("- Website: https://mugs.example");
+      expect(updated).toContain("- Website: https://mugs.example");
+      expect(updated).toContain("New soul");
+      expect(cleared).not.toContain("## Your owner's business");
+      expect(cleared).toContain("New soul");
+    });
+  });
+
   it.skipIf(process.platform === "win32")(
     "memoryHistory and restoreMemory use the bot's private history repository",
     async () => {

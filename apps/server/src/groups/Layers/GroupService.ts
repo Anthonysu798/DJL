@@ -1158,7 +1158,9 @@ const makeGroupService = Effect.gen(function* () {
       const { soul, memory } = readHome
         ? await readBotHome(bot.value.homePath)
         : { soul: "", memory: "" };
-      return { name: bot.value.name, soul, memory, permission: bot.value.permission };
+      // The owner's business profile comes with the soul, in the same briefings.
+      const business = readHome ? await run(bots.getProfile()) : null;
+      return { name: bot.value.name, soul, memory, permission: bot.value.permission, business };
     },
   };
   bridge.attach({

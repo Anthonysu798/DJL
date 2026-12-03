@@ -17,6 +17,9 @@ import {
   BotOutputFile,
   BotRestoreMemoryInput,
   BotUpdateInput,
+  BUSINESS_PROFILE_NOTES_MAX,
+  BUSINESS_PROFILE_SITE_MAX,
+  BusinessProfile,
 } from "./bots";
 import { ProjectKind } from "./project";
 
@@ -225,5 +228,25 @@ describe("bot approvals", () => {
     expect(decodeResolve({ id: "a1", action: "skip" }).action).toBe("skip");
     expect(() => decodeResolve({ id: "a1", action: "send" })).toThrow();
     expect(() => decodeResolve({ id: "a1", action: "approve", body: "  " })).toThrow();
+  });
+});
+
+describe("business profile", () => {
+  const decode = Schema.decodeUnknownSync(BusinessProfile);
+
+  it("trims every field and leaves out the ones not given", () => {
+    expect(
+      decode({ site: "  https://shop.example  ", products: "Mugs, $20\nPlates, $30 " }),
+    ).toEqual({ site: "https://shop.example", products: "Mugs, $20\nPlates, $30" });
+    expect(decode({})).toEqual({});
+  });
+
+  it("refuses a multi-line site, unknown types and fields over their limits", () => {
+    expect(() => decode({ site: "a\nb" })).toThrow();
+    expect(() => decode({ tone: 42 })).toThrow();
+    expect(() => decode({ site: "x".repeat(BUSINESS_PROFILE_SITE_MAX + 1) })).toThrow();
+    expect(() => decode({ business: "x".repeat(1_001) })).toThrow();
+    expect(decode({ notes: "x".repeat(BUSINESS_PROFILE_NOTES_MAX) }).notes).toHaveLength(2_000);
+    expect(() => decode({ notes: "x".repeat(BUSINESS_PROFILE_NOTES_MAX + 1) })).toThrow();
   });
 });

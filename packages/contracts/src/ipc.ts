@@ -146,6 +146,7 @@ import {
   BotApproval,
   BotApprovalResolveInput,
   BotApprovalsListResult,
+  BusinessProfile,
   BotCreateInput,
   BotDeleteResult,
   BotCatalog,
@@ -1250,6 +1251,10 @@ export interface NativeApi {
     listApprovals: () => Promise<BotApprovalsListResult>;
     /** Approve (maybe with edited text) or skip; only the person can. */
     resolveApproval: (input: BotApprovalResolveInput) => Promise<BotApproval>;
+    /** The owner's business profile, shared by every bot. */
+    getProfile: () => Promise<BusinessProfile>;
+    /** Saves the profile and rewrites every bot's instructions with it. */
+    setProfile: (profile: BusinessProfile) => Promise<BusinessProfile>;
   };
   groups: {
     list: () => Promise<GroupListResult>;
