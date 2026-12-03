@@ -1693,5 +1693,17 @@
   "botDraftEditTitle": "Editar antes de aprobar",
   "botDraftEditHint": "El bot envía exactamente este texto.",
   "botDraftApproved": "Aprobado. El bot lo enviará ahora.",
-  "botDraftSkipped": "Omitido. El bot no lo enviará."
+  "botDraftSkipped": "Omitido. El bot no lo enviará.",
+  "botsBusinessProfile": "Perfil del negocio",
+  "botsBusinessIntro": "Todos los bots lo leen antes de trabajar, así ninguno vuelve a preguntarte por tu sitio o tus clientes.",
+  "botsBusinessSite": "Sitio web",
+  "botsBusinessWhat": "A qué se dedica el negocio",
+  "botsBusinessProducts": "Productos y precios",
+  "botsBusinessCustomers": "Clientes",
+  "botsBusinessCompetitors": "Competencia",
+  "botsBusinessTone": "Tono de voz",
+  "botsBusinessNotes": "Algo más",
+  "botsBusinessSaved": "Guardado. Cada bot lo usa desde su próximo mensaje.",
+  "botsBusinessSaveFailed": "No se pudo guardar el perfil del negocio",
+  "botsBusinessLoadFailed": "No se pudo cargar el perfil del negocio"
 }

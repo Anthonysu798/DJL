@@ -10910,6 +10910,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Skipped. The bot won\'t send it.'**
   String get botDraftSkipped;
+
+  /// No description provided for @botsBusinessProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Business profile'**
+  String get botsBusinessProfile;
+
+  /// No description provided for @botsBusinessIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Every bot reads this before it works, so none of them has to ask for your site or customers again.'**
+  String get botsBusinessIntro;
+
+  /// No description provided for @botsBusinessSite.
+  ///
+  /// In en, this message translates to:
+  /// **'Website'**
+  String get botsBusinessSite;
+
+  /// No description provided for @botsBusinessWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'What the business does'**
+  String get botsBusinessWhat;
+
+  /// No description provided for @botsBusinessProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Products and prices'**
+  String get botsBusinessProducts;
+
+  /// No description provided for @botsBusinessCustomers.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers'**
+  String get botsBusinessCustomers;
+
+  /// No description provided for @botsBusinessCompetitors.
+  ///
+  /// In en, this message translates to:
+  /// **'Competitors'**
+  String get botsBusinessCompetitors;
+
+  /// No description provided for @botsBusinessTone.
+  ///
+  /// In en, this message translates to:
+  /// **'Tone of voice'**
+  String get botsBusinessTone;
+
+  /// No description provided for @botsBusinessNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Anything else'**
+  String get botsBusinessNotes;
+
+  /// No description provided for @botsBusinessSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. Every bot uses it from its next message.'**
+  String get botsBusinessSaved;
+
+  /// No description provided for @botsBusinessSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the business profile'**
+  String get botsBusinessSaveFailed;
+
+  /// No description provided for @botsBusinessLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the business profile'**
+  String get botsBusinessLoadFailed;
 }
 
 class _AppLocalizationsDelegate

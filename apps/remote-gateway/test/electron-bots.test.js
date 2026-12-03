@@ -107,6 +107,7 @@ function createBotsBackend({
   runs = [],
   extraThreads = [],
   approvals = [],
+  profile = {},
 } = {}) {
   const requests = [];
   // A thread.create lands in the snapshot, as it does on the desktop.
@@ -115,6 +116,7 @@ function createBotsBackend({
   const botRows = bots.map((entry) => ({ ...entry }));
   const definitions = automations.map((entry) => ({ ...entry }));
   const approvalRows = approvals.map((entry) => ({ ...entry }));
+  let savedProfile = { ...profile };
   let created = 0;
   const backend = {
     onStarted() {},
@@ -142,6 +144,12 @@ function createBotsBackend({
         };
       }
       if (tag === "bots.approvals.list") return { approvals: approvalRows };
+      if (tag === "bots.profile.get") return savedProfile;
+      if (tag === "bots.profile.set") {
+        // Like the desktop: empty fields are left out.
+        savedProfile = Object.fromEntries(Object.entries(payload).filter(([, value]) => value));
+        return savedProfile;
+      }
       if (tag === "bots.approvals.resolve") {
         const entry = approvalRows.find((candidate) => candidate.id === payload.id);
         if (!entry || entry.status !== "pending")
@@ -240,6 +248,7 @@ test("initialize advertises bot support", async () => {
   assert.equal(response.result.capabilities.djlBots, true);
   assert.equal(response.result.capabilities.djlBotSettings, true);
   assert.equal(response.result.capabilities.djlBotApprovals, true);
+  assert.equal(response.result.capabilities.djlBotProfile, true);
 });
 
 function row(id, latestThreadId, status, extra = {}) {
@@ -389,6 +398,8 @@ test("guests cannot call djl/bots/*", async () => {
       "djl/bots/tidy",
       "djl/bots/approvals/list",
       "djl/bots/approvals/resolve",
+      "djl/bots/profile/get",
+      "djl/bots/profile/set",
     ]) {
       const response = await fake.call(method, {
         id: "approval-1",
@@ -418,6 +429,8 @@ test("guests cannot call djl/bots/*", async () => {
       "automation.runNow",
       "bots.approvals.list",
       "bots.approvals.resolve",
+      "bots.profile.get",
+      "bots.profile.set",
     ])
       assert.equal(fake.backendCalls(tag).length, 0, `${role} ${tag}`);
     // Their phone shows no Bots tab and no bot settings.
@@ -425,6 +438,7 @@ test("guests cannot call djl/bots/*", async () => {
     assert.notEqual(initialize.result.capabilities.djlBots, true, role);
     assert.notEqual(initialize.result.capabilities.djlBotSettings, true, role);
     assert.notEqual(initialize.result.capabilities.djlBotApprovals, true, role);
+    assert.notEqual(initialize.result.capabilities.djlBotProfile, true, role);
   }
 });
 
@@ -1175,4 +1189,49 @@ test("approvals/resolve refuses bad input before it reaches the computer", async
     assert.ok(response.error, JSON.stringify(params).slice(0, 60));
   }
   assert.equal(fake.backendCalls("bots.approvals.resolve").length, 0);
+});
+
+test("profile/get and profile/set read and save the business profile", async () => {
+  const fake = createBotsBackend({ profile: { site: "https://mugs.example" } });
+  const read = await fake.call("djl/bots/profile/get", {});
+  assert.deepEqual(read.result.profile, { site: "https://mugs.example" });
+  const saved = await fake.call("djl/bots/profile/set", {
+    site: " https://mugs.example ",
+    customers: "Cafés\nBakeries",
+    tone: "  ",
+    other: "ignored",
+  });
+  assert.deepEqual(saved.result.profile, {
+    site: "https://mugs.example",
+    customers: "Cafés\nBakeries",
+  });
+  // Only the profile's fields reach the computer, trimmed.
+  assert.deepEqual(fake.backendCalls("bots.profile.set"), [
+    {
+      site: "https://mugs.example",
+      business: "",
+      products: "",
+      customers: "Cafés\nBakeries",
+      competitors: "",
+      tone: "",
+      notes: "",
+    },
+  ]);
+  // Saving carries a mutation receipt, like the other phone changes.
+  assert.equal(saved.result.djlMutation.status, "confirmed");
+});
+
+test("profile/set refuses bad fields before they reach the computer", async () => {
+  const fake = createBotsBackend();
+  for (const params of [
+    { site: 42 },
+    { site: "a\nb" },
+    { site: "x".repeat(201) },
+    { business: "x".repeat(1001) },
+    { notes: "x".repeat(2001) },
+  ]) {
+    const response = await fake.call("djl/bots/profile/set", params);
+    assert.ok(response.error, JSON.stringify(params).slice(0, 60));
+  }
+  assert.equal(fake.backendCalls("bots.profile.set").length, 0);
 });

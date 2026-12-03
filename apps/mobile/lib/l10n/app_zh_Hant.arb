@@ -1798,5 +1798,17 @@
   "botDraftEditTitle": "核准前編輯",
   "botDraftEditHint": "機器人會原樣傳送這段文字。",
   "botDraftApproved": "已核准，機器人現在會傳送。",
-  "botDraftSkipped": "已略過，機器人不會傳送。"
+  "botDraftSkipped": "已略過，機器人不會傳送。",
+  "botsBusinessProfile": "業務資料",
+  "botsBusinessIntro": "每個機器人工作前都會先讀這份資料，不用再問你網站和客戶。",
+  "botsBusinessSite": "網站",
+  "botsBusinessWhat": "業務內容",
+  "botsBusinessProducts": "產品和價格",
+  "botsBusinessCustomers": "客戶",
+  "botsBusinessCompetitors": "競爭對手",
+  "botsBusinessTone": "語氣",
+  "botsBusinessNotes": "其他",
+  "botsBusinessSaved": "已儲存。每個機器人從下一則訊息開始使用。",
+  "botsBusinessSaveFailed": "無法儲存業務資料",
+  "botsBusinessLoadFailed": "無法讀取業務資料"
 }

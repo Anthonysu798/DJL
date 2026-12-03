@@ -1693,5 +1693,17 @@
   "botDraftEditTitle": "Modifier avant d'approuver",
   "botDraftEditHint": "Le bot envoie exactement ce texte.",
   "botDraftApproved": "Approuvé. Le bot va l'envoyer maintenant.",
-  "botDraftSkipped": "Ignoré. Le bot ne l'enverra pas."
+  "botDraftSkipped": "Ignoré. Le bot ne l'enverra pas.",
+  "botsBusinessProfile": "Profil de l'entreprise",
+  "botsBusinessIntro": "Chaque bot le lit avant de travailler, et aucun n'aura à vous redemander votre site ou vos clients.",
+  "botsBusinessSite": "Site web",
+  "botsBusinessWhat": "Ce que fait l'entreprise",
+  "botsBusinessProducts": "Produits et prix",
+  "botsBusinessCustomers": "Clients",
+  "botsBusinessCompetitors": "Concurrents",
+  "botsBusinessTone": "Ton",
+  "botsBusinessNotes": "Autre chose",
+  "botsBusinessSaved": "Enregistré. Chaque bot l'utilise dès son prochain message.",
+  "botsBusinessSaveFailed": "Impossible d'enregistrer le profil de l'entreprise",
+  "botsBusinessLoadFailed": "Impossible de charger le profil de l'entreprise"
 }

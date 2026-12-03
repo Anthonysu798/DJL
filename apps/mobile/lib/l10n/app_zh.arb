@@ -1798,5 +1798,17 @@
   "botDraftEditTitle": "批准前编辑",
   "botDraftEditHint": "机器人会原样发送这段文字。",
   "botDraftApproved": "已批准，机器人现在会发送。",
-  "botDraftSkipped": "已跳过，机器人不会发送。"
+  "botDraftSkipped": "已跳过，机器人不会发送。",
+  "botsBusinessProfile": "业务资料",
+  "botsBusinessIntro": "每个机器人工作前都会先读这份资料，不用再问你网站和客户。",
+  "botsBusinessSite": "网站",
+  "botsBusinessWhat": "业务内容",
+  "botsBusinessProducts": "产品和价格",
+  "botsBusinessCustomers": "客户",
+  "botsBusinessCompetitors": "竞争对手",
+  "botsBusinessTone": "语气",
+  "botsBusinessNotes": "其他",
+  "botsBusinessSaved": "已保存。每个机器人从下一条消息开始使用。",
+  "botsBusinessSaveFailed": "无法保存业务资料",
+  "botsBusinessLoadFailed": "无法读取业务资料"
 }

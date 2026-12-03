@@ -961,6 +961,10 @@ class DesktopController extends ChangeNotifier {
   /// approve or skip (`djl/bots/approvals/*`).
   bool supportsBotApprovals = false;
 
+  /// The computer serves the business profile every bot reads
+  /// (`djl/bots/profile/*`).
+  bool supportsBotProfile = false;
+
   /// Threads that belong to group chats. The groups feature reads their events
   /// straight from the transport, so this controller leaves them alone.
   final groupThreads = <String>{};
@@ -1641,6 +1645,9 @@ class DesktopController extends ChangeNotifier {
         supportsBotApprovals =
             (initialized['capabilities'] as RemoteJson?)?['djlBotApprovals'] ==
             true;
+        supportsBotProfile =
+            (initialized['capabilities'] as RemoteJson?)?['djlBotProfile'] ==
+            true;
       } on RemoteRpcException catch (e) {
         if (generation != _connectGeneration) return;
         if (e.code != -32602 ||
@@ -1669,6 +1676,7 @@ class DesktopController extends ChangeNotifier {
         supportsBots = false;
         supportsBotSettings = false;
         supportsBotApprovals = false;
+        supportsBotProfile = false;
       }
       if (generation != _connectGeneration) return;
       await transport.send({'method': 'initialized', 'params': {}});

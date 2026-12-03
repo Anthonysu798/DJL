@@ -13,6 +13,7 @@ class FakeBotsLink extends ChangeNotifier implements BotsLink {
     this.online = true,
     this.settingsSupported = true,
     this.approvalsSupported = true,
+    this.profileSupported = true,
   });
 
   @override
@@ -21,6 +22,14 @@ class FakeBotsLink extends ChangeNotifier implements BotsLink {
   bool settingsSupported;
   @override
   bool approvalsSupported;
+  @override
+  bool profileSupported;
+
+  /// The business profile `djl/bots/profile/*` reads and saves.
+  RemoteJson profile = {};
+
+  /// While set, `djl/bots/profile/set` waits on it.
+  Completer<void>? profileGate;
 
   /// `djl/bots/approvals/list` rows; an answer changes their status, like the
   /// computer, which answers each draft once.
@@ -145,6 +154,21 @@ class FakeBotsLink extends ChangeNotifier implements BotsLink {
         return {
           'approval': {...row},
           'djlMutation': {'id': 'm', 'status': 'confirmed', 'sequence': 2},
+        };
+      case 'djl/bots/profile/get':
+        return {
+          'profile': {...profile},
+        };
+      case 'djl/bots/profile/set':
+        await profileGate?.future;
+        // Like the computer: empty fields are left out.
+        profile = {
+          for (final MapEntry(:key, :value) in params.entries)
+            if (value is String && value.isNotEmpty) key: value,
+        };
+        return {
+          'profile': {...profile},
+          'djlMutation': {'id': 'm', 'status': 'confirmed', 'sequence': 3},
         };
       case 'djl/bots/memory/write':
         detailsOf(params['botId'] as String)['memory'] = params['memory'];

@@ -6144,4 +6144,40 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get botDraftSkipped => '건너뛰었어요. 봇이 보내지 않아요.';
+
+  @override
+  String get botsBusinessProfile => '비즈니스 프로필';
+
+  @override
+  String get botsBusinessIntro => '모든 봇이 일하기 전에 이걸 읽어서, 사이트나 고객을 다시 묻지 않아요.';
+
+  @override
+  String get botsBusinessSite => '웹사이트';
+
+  @override
+  String get botsBusinessWhat => '사업 내용';
+
+  @override
+  String get botsBusinessProducts => '제품과 가격';
+
+  @override
+  String get botsBusinessCustomers => '고객';
+
+  @override
+  String get botsBusinessCompetitors => '경쟁사';
+
+  @override
+  String get botsBusinessTone => '말투';
+
+  @override
+  String get botsBusinessNotes => '기타';
+
+  @override
+  String get botsBusinessSaved => '저장했어요. 모든 봇이 다음 메시지부터 사용해요.';
+
+  @override
+  String get botsBusinessSaveFailed => '비즈니스 프로필을 저장하지 못했어요';
+
+  @override
+  String get botsBusinessLoadFailed => '비즈니스 프로필을 불러오지 못했어요';
 }

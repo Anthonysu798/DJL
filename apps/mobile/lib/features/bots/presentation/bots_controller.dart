@@ -160,6 +160,16 @@ class BotsController extends ChangeNotifier {
     _change();
   }
 
+  /// The computer serves the business profile every bot reads.
+  bool get profileSupported => link.profileSupported;
+
+  /// The business profile, each filled-in field by name.
+  Future<Map<String, String>> loadProfile() => _repository.profile();
+
+  /// Saves the business profile and returns it as the computer saved it.
+  Future<Map<String, String>> saveProfile(Map<String, String> profile) =>
+      _repository.saveProfile(profile);
+
   /// Starts a new chat with [bot] and returns its thread id.
   Future<String> newChat(Bot bot) async {
     final threadId = await _repository.newChat(bot.id);

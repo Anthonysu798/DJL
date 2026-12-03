@@ -6459,4 +6459,44 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get botDraftSkipped => 'Omitido. El bot no lo enviará.';
+
+  @override
+  String get botsBusinessProfile => 'Perfil del negocio';
+
+  @override
+  String get botsBusinessIntro =>
+      'Todos los bots lo leen antes de trabajar, así ninguno vuelve a preguntarte por tu sitio o tus clientes.';
+
+  @override
+  String get botsBusinessSite => 'Sitio web';
+
+  @override
+  String get botsBusinessWhat => 'A qué se dedica el negocio';
+
+  @override
+  String get botsBusinessProducts => 'Productos y precios';
+
+  @override
+  String get botsBusinessCustomers => 'Clientes';
+
+  @override
+  String get botsBusinessCompetitors => 'Competencia';
+
+  @override
+  String get botsBusinessTone => 'Tono de voz';
+
+  @override
+  String get botsBusinessNotes => 'Algo más';
+
+  @override
+  String get botsBusinessSaved =>
+      'Guardado. Cada bot lo usa desde su próximo mensaje.';
+
+  @override
+  String get botsBusinessSaveFailed =>
+      'No se pudo guardar el perfil del negocio';
+
+  @override
+  String get botsBusinessLoadFailed =>
+      'No se pudo cargar el perfil del negocio';
 }

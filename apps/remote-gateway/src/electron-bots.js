@@ -1,8 +1,9 @@
 // FILE: electron-bots.js
 // Purpose: Gives the paired phone its DJL Bots: maps djl/bots/* requests onto the backend (the
 //          roster with each bot's latest chat and status, a new chat in a bot's home, a bot's
-//          settings, memory, routines and nightly memory tidy-up, and the drafts bots asked the
-//          person to approve), and tells the chat list which projects belong to bots.
+//          settings, memory, routines and nightly memory tidy-up, the drafts bots asked the
+//          person to approve, and the business profile every bot reads), and tells the chat list
+//          which projects belong to bots.
 // Layer: CLI helper
 // Exports: createElectronBots
 // Depends on: nothing
@@ -20,6 +21,18 @@ const BOTS_APPROVALS_LIST = "bots.approvals.list";
 const BOTS_APPROVALS_RESOLVE = "bots.approvals.resolve";
 // BOT_APPROVAL_BODY_MAX in packages/contracts/src/bots.ts.
 const APPROVAL_BODY_MAX = 8_000;
+const BOTS_PROFILE_GET = "bots.profile.get";
+const BOTS_PROFILE_SET = "bots.profile.set";
+// BusinessProfile in packages/contracts/src/bots.ts: each field and its longest length.
+const PROFILE_FIELDS = {
+  site: 200,
+  business: 1_000,
+  products: 1_000,
+  customers: 1_000,
+  competitors: 1_000,
+  tone: 1_000,
+  notes: 2_000,
+};
 const BOT_NOT_FOUND = "This bot was not found. Refresh the list and try again.";
 const ROUTINE_NOT_FOUND = "This routine was not found. Refresh and try again.";
 // botPermissionToRuntimeMode in apps/web/src/bots/botLogic.ts.
@@ -496,6 +509,25 @@ function createElectronBots({ request, readThreads, dispatchCommand, now, effort
     return { approval: await request(BOTS_APPROVALS_RESOLVE, input) };
   }
 
+  async function getProfile() {
+    return { profile: await request(BOTS_PROFILE_GET, {}) };
+  }
+
+  // The whole profile is replaced: a field left out or empty is cleared. The computer then
+  // rewrites every bot's instructions with it.
+  async function setProfile(params) {
+    const profile = {};
+    for (const [field, max] of Object.entries(PROFILE_FIELDS)) {
+      const value = params[field] ?? "";
+      if (typeof value !== "string") throw new Error("Each business profile field is text.");
+      const text = value.trim();
+      if (text.length > max) throw new Error(`Keep each field under ${max} characters.`);
+      if (field === "site" && !SINGLE_LINE.test(text)) throw new Error("The website is one line.");
+      profile[field] = text;
+    }
+    return { profile: await request(BOTS_PROFILE_SET, profile) };
+  }
+
   // Returns undefined for a method that is not a bot method.
   function handleRequest(method, params, mutation) {
     switch (method) {
@@ -523,6 +555,10 @@ function createElectronBots({ request, readThreads, dispatchCommand, now, effort
         return listApprovals();
       case "djl/bots/approvals/resolve":
         return resolveApproval(params || {});
+      case "djl/bots/profile/get":
+        return getProfile();
+      case "djl/bots/profile/set":
+        return setProfile(params || {});
       default:
         return undefined;
     }

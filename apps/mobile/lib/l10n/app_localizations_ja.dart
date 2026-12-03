@@ -6075,4 +6075,41 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get botDraftSkipped => 'スキップしました。ボットは送信しません。';
+
+  @override
+  String get botsBusinessProfile => 'ビジネスプロフィール';
+
+  @override
+  String get botsBusinessIntro =>
+      'すべてのボットが作業前にこれを読むので、サイトやお客様について何度も聞かれることはありません。';
+
+  @override
+  String get botsBusinessSite => 'ウェブサイト';
+
+  @override
+  String get botsBusinessWhat => '事業内容';
+
+  @override
+  String get botsBusinessProducts => '商品と価格';
+
+  @override
+  String get botsBusinessCustomers => 'お客様';
+
+  @override
+  String get botsBusinessCompetitors => '競合';
+
+  @override
+  String get botsBusinessTone => '文章のトーン';
+
+  @override
+  String get botsBusinessNotes => 'その他';
+
+  @override
+  String get botsBusinessSaved => '保存しました。各ボットは次のメッセージから使います。';
+
+  @override
+  String get botsBusinessSaveFailed => 'ビジネスプロフィールを保存できませんでした';
+
+  @override
+  String get botsBusinessLoadFailed => 'ビジネスプロフィールを読み込めませんでした';
 }

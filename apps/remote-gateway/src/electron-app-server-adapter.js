@@ -93,6 +93,8 @@ const MUTATION_METHODS = new Set([
   "djl/bots/tidy",
   // Approving posts into the bot's chat and starts its turn.
   "djl/bots/approvals/resolve",
+  // Saving rewrites every bot's instructions.
+  "djl/bots/profile/set",
 ]);
 
 const { GUEST_DENIED_MESSAGE, guestAdapterRequest, redactGuestThread } = require("./guest-scope");
@@ -707,6 +709,8 @@ function createElectronAppServerTransport({
             djlBotSettings: !guestScope,
             // The Needs-you tab's bot drafts (djl/bots/approvals/list, resolve).
             djlBotApprovals: !guestScope,
+            // The business profile every bot reads (djl/bots/profile/get, set).
+            djlBotProfile: !guestScope,
           },
           serverInfo: { name: "DJL Electron" },
         };

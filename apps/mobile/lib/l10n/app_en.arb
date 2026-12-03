@@ -3426,5 +3426,17 @@
   "botDraftEditTitle": "Edit before approving",
   "botDraftEditHint": "The bot sends exactly this text.",
   "botDraftApproved": "Approved. The bot will send it now.",
-  "botDraftSkipped": "Skipped. The bot won't send it."
+  "botDraftSkipped": "Skipped. The bot won't send it.",
+  "botsBusinessProfile": "Business profile",
+  "botsBusinessIntro": "Every bot reads this before it works, so none of them has to ask for your site or customers again.",
+  "botsBusinessSite": "Website",
+  "botsBusinessWhat": "What the business does",
+  "botsBusinessProducts": "Products and prices",
+  "botsBusinessCustomers": "Customers",
+  "botsBusinessCompetitors": "Competitors",
+  "botsBusinessTone": "Tone of voice",
+  "botsBusinessNotes": "Anything else",
+  "botsBusinessSaved": "Saved. Every bot uses it from its next message.",
+  "botsBusinessSaveFailed": "Couldn't save the business profile",
+  "botsBusinessLoadFailed": "Couldn't load the business profile"
 }

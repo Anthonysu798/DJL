@@ -1693,5 +1693,17 @@
   "botDraftEditTitle": "承認する前に編集",
   "botDraftEditHint": "ボットはこのテキストをそのまま送信します。",
   "botDraftApproved": "承認しました。ボットが今から送信します。",
-  "botDraftSkipped": "スキップしました。ボットは送信しません。"
+  "botDraftSkipped": "スキップしました。ボットは送信しません。",
+  "botsBusinessProfile": "ビジネスプロフィール",
+  "botsBusinessIntro": "すべてのボットが作業前にこれを読むので、サイトやお客様について何度も聞かれることはありません。",
+  "botsBusinessSite": "ウェブサイト",
+  "botsBusinessWhat": "事業内容",
+  "botsBusinessProducts": "商品と価格",
+  "botsBusinessCustomers": "お客様",
+  "botsBusinessCompetitors": "競合",
+  "botsBusinessTone": "文章のトーン",
+  "botsBusinessNotes": "その他",
+  "botsBusinessSaved": "保存しました。各ボットは次のメッセージから使います。",
+  "botsBusinessSaveFailed": "ビジネスプロフィールを保存できませんでした",
+  "botsBusinessLoadFailed": "ビジネスプロフィールを読み込めませんでした"
 }

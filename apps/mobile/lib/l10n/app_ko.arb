@@ -1693,5 +1693,17 @@
   "botDraftEditTitle": "승인 전에 수정",
   "botDraftEditHint": "봇이 이 텍스트를 그대로 보냅니다.",
   "botDraftApproved": "승인했어요. 봇이 지금 보냅니다.",
-  "botDraftSkipped": "건너뛰었어요. 봇이 보내지 않아요."
+  "botDraftSkipped": "건너뛰었어요. 봇이 보내지 않아요.",
+  "botsBusinessProfile": "비즈니스 프로필",
+  "botsBusinessIntro": "모든 봇이 일하기 전에 이걸 읽어서, 사이트나 고객을 다시 묻지 않아요.",
+  "botsBusinessSite": "웹사이트",
+  "botsBusinessWhat": "사업 내용",
+  "botsBusinessProducts": "제품과 가격",
+  "botsBusinessCustomers": "고객",
+  "botsBusinessCompetitors": "경쟁사",
+  "botsBusinessTone": "말투",
+  "botsBusinessNotes": "기타",
+  "botsBusinessSaved": "저장했어요. 모든 봇이 다음 메시지부터 사용해요.",
+  "botsBusinessSaveFailed": "비즈니스 프로필을 저장하지 못했어요",
+  "botsBusinessLoadFailed": "비즈니스 프로필을 불러오지 못했어요"
 }

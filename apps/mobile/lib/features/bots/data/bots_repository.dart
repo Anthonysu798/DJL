@@ -109,6 +109,10 @@ abstract interface class BotsLink implements Listenable {
   /// approve or skip (`djl/bots/approvals/*`).
   bool get approvalsSupported;
 
+  /// The computer serves the business profile every bot reads
+  /// (`djl/bots/profile/*`).
+  bool get profileSupported;
+
   /// The computer's model catalog (`model/list`), for the bot's AI picker.
   List<RemoteJson> get models;
 
@@ -144,6 +148,9 @@ class DesktopBotsLink implements BotsLink {
   @override
   bool get approvalsSupported =>
       desktop.supportsBots && desktop.supportsBotApprovals;
+  @override
+  bool get profileSupported =>
+      desktop.supportsBots && desktop.supportsBotProfile;
   @override
   List<RemoteJson> get models => desktop.models;
   @override
@@ -270,6 +277,31 @@ class BotsRepository {
     if (approve) 'body': ?body,
   });
 
+  /// The owner's business profile: each filled-in field ([businessProfileFields])
+  /// by name.
+  Future<Map<String, String>> profile() async =>
+      _profileOf(await link.request('djl/bots/profile/get', {}));
+
+  /// Replaces the profile; an empty field is cleared. Every bot reads the
+  /// saved one from its next message.
+  Future<Map<String, String>> saveProfile(Map<String, String> profile) async =>
+      _profileOf(
+        await link.request('djl/bots/profile/set', {
+          for (final field in businessProfileFields)
+            field: profile[field]?.trim() ?? '',
+        }),
+      );
+
+  static Map<String, String> _profileOf(RemoteJson result) {
+    final profile = result['profile'];
+    return {
+      if (profile is Map)
+        for (final field in businessProfileFields)
+          if (profile[field] case final String value when value.isNotEmpty)
+            field: value,
+    };
+  }
+
   /// Turns the nightly memory tidy-up on or off.
   Future<void> setTidy(
     String botId, {
@@ -281,6 +313,18 @@ class BotsRepository {
     'confirmFullAccess': confirmFullAccess,
   });
 }
+
+/// The business profile's fields, in the order the form shows them
+/// (`BUSINESS_PROFILE_FIELDS` in the contracts).
+const businessProfileFields = [
+  'site',
+  'business',
+  'products',
+  'customers',
+  'competitors',
+  'tone',
+  'notes', //
+];
 
 /// What a bot asked to send: an email, post, message or invoice.
 enum BotApprovalKind {

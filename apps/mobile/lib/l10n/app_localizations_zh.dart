@@ -5926,6 +5926,42 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get botDraftSkipped => '已跳过，机器人不会发送。';
+
+  @override
+  String get botsBusinessProfile => '业务资料';
+
+  @override
+  String get botsBusinessIntro => '每个机器人工作前都会先读这份资料，不用再问你网站和客户。';
+
+  @override
+  String get botsBusinessSite => '网站';
+
+  @override
+  String get botsBusinessWhat => '业务内容';
+
+  @override
+  String get botsBusinessProducts => '产品和价格';
+
+  @override
+  String get botsBusinessCustomers => '客户';
+
+  @override
+  String get botsBusinessCompetitors => '竞争对手';
+
+  @override
+  String get botsBusinessTone => '语气';
+
+  @override
+  String get botsBusinessNotes => '其他';
+
+  @override
+  String get botsBusinessSaved => '已保存。每个机器人从下一条消息开始使用。';
+
+  @override
+  String get botsBusinessSaveFailed => '无法保存业务资料';
+
+  @override
+  String get botsBusinessLoadFailed => '无法读取业务资料';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -11851,4 +11887,40 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get botDraftSkipped => '已略過，機器人不會傳送。';
+
+  @override
+  String get botsBusinessProfile => '業務資料';
+
+  @override
+  String get botsBusinessIntro => '每個機器人工作前都會先讀這份資料，不用再問你網站和客戶。';
+
+  @override
+  String get botsBusinessSite => '網站';
+
+  @override
+  String get botsBusinessWhat => '業務內容';
+
+  @override
+  String get botsBusinessProducts => '產品和價格';
+
+  @override
+  String get botsBusinessCustomers => '客戶';
+
+  @override
+  String get botsBusinessCompetitors => '競爭對手';
+
+  @override
+  String get botsBusinessTone => '語氣';
+
+  @override
+  String get botsBusinessNotes => '其他';
+
+  @override
+  String get botsBusinessSaved => '已儲存。每個機器人從下一則訊息開始使用。';
+
+  @override
+  String get botsBusinessSaveFailed => '無法儲存業務資料';
+
+  @override
+  String get botsBusinessLoadFailed => '無法讀取業務資料';
 }

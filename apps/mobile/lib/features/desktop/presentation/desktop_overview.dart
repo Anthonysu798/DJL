@@ -12,6 +12,7 @@ import '../../groups/presentation/groups_page.dart';
 import '../../bots/presentation/bots_controller.dart';
 import '../../bots/presentation/bots_page.dart';
 import '../../bots/presentation/bot_drafts.dart';
+import '../../bots/presentation/business_profile_sheet.dart';
 import '../../../app/desktop_deep_link.dart';
 import '../domain/desktop_attention.dart';
 import 'desktop_attention_list.dart';
@@ -253,6 +254,13 @@ class _DesktopOverviewState extends State<DesktopOverview> {
                     : context.l10n.botsMenuShowHidden,
                 bots.showHidden ? DjlIcons.hidden : DjlIcons.visible,
               ),
+            if (bots.profileSupported)
+              DjlMenuItem(
+                'bot-profile',
+                context.l10n.botsBusinessProfile,
+                DjlIcons.globe,
+                enabled: bots.available,
+              ),
             DjlMenuItem(
               'bot-refresh',
               context.l10n.chatUiMenuRefresh,
@@ -364,6 +372,8 @@ class _DesktopOverviewState extends State<DesktopOverview> {
         await BotsList.startChatWith(context, bots!, _openBotChat);
       case 'bot-hidden':
         bots!.toggleHidden();
+      case 'bot-profile':
+        await BusinessProfileSheet.open(context, bots!);
       case 'bot-refresh':
         await bots!.refresh();
     }

@@ -6479,4 +6479,44 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get botDraftSkipped => 'Ignoré. Le bot ne l\'enverra pas.';
+
+  @override
+  String get botsBusinessProfile => 'Profil de l\'entreprise';
+
+  @override
+  String get botsBusinessIntro =>
+      'Chaque bot le lit avant de travailler, et aucun n\'aura à vous redemander votre site ou vos clients.';
+
+  @override
+  String get botsBusinessSite => 'Site web';
+
+  @override
+  String get botsBusinessWhat => 'Ce que fait l\'entreprise';
+
+  @override
+  String get botsBusinessProducts => 'Produits et prix';
+
+  @override
+  String get botsBusinessCustomers => 'Clients';
+
+  @override
+  String get botsBusinessCompetitors => 'Concurrents';
+
+  @override
+  String get botsBusinessTone => 'Ton';
+
+  @override
+  String get botsBusinessNotes => 'Autre chose';
+
+  @override
+  String get botsBusinessSaved =>
+      'Enregistré. Chaque bot l\'utilise dès son prochain message.';
+
+  @override
+  String get botsBusinessSaveFailed =>
+      'Impossible d\'enregistrer le profil de l\'entreprise';
+
+  @override
+  String get botsBusinessLoadFailed =>
+      'Impossible de charger le profil de l\'entreprise';
 }
