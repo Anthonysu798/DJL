@@ -597,7 +597,7 @@ export const MessagesTimeline = memo(function MessagesTimeline({
         if (known !== undefined) return known;
         const kind = singleLineKind(row);
         const height =
-          (kind && lineHeights.get(kind)) ??
+          (kind === undefined ? undefined : lineHeights.get(kind)) ??
           estimateTimelineMessageHeight(row.message, {
             timelineWidthPx: null,
             chatFontSizePx: normalizedChatFontSizePx,

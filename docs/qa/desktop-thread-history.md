@@ -1,5 +1,7 @@
 # Desktop thread history performance
 
+These measurements cover the first history-paging changes. The [20-worktree follow-up](./desktop-worktree-scrolling.md) measures scrolling, resizing, live context updates and concurrent replies.
+
 On the 10,000-message thread, median time to visible messages fell from 558 to 200 ms on reopen and from 4.84 to 3.86 seconds on cold launch. Cold typing fell from 3.16 to 2.01 seconds. After switching, process-tree RSS settled at 727 MiB and idle CPU averaged 5.7% in the median run.
 
 On a cold resume, a saved draft whose owner appears in the profile’s thread index accepts typing during the splash. The normal composer takes over its text and selection, and dispatches queued sends through the existing command path.
