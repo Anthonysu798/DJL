@@ -561,18 +561,54 @@ export const MessagesTimeline = memo(function MessagesTimeline({
   );
   // A streaming tail or a newly measured code block must not change the
   // estimated height of every unvisited message above a stationary reader.
-  const estimateRowSize = useMemo(() => {
+  const rowSizes = useMemo(() => {
     const cache = new WeakMap<MessagesTimelineRow, number>();
-    return (row: MessagesTimelineRow) => {
-      if (row.kind !== "message") return 90;
-      const known = cache.get(row);
-      if (known !== undefined) return known;
-      const height = estimateTimelineMessageHeight(row.message, {
-        timelineWidthPx: null,
-        chatFontSizePx: normalizedChatFontSizePx,
-      });
-      cache.set(row, height);
-      return height;
+    // Plain one-line rows share their role's chrome. Reuse a measured estimate;
+    // the virtualizer still measures every mounted row at its actual width.
+    const lineHeights = new Map<string, number>();
+    function singleLineKind(row: MessagesTimelineRow) {
+      if (
+        row.kind !== "message" ||
+        row.leadingWorkEntries?.length ||
+        row.inlineWorkEntries?.length ||
+        row.collapsedTurnItems?.length ||
+        row.assistantTurnDiffSummary ||
+        row.revertTurnCount
+      )
+        return;
+      const message = row.message;
+      if (
+        message.streaming ||
+        message.attachments?.length ||
+        message.skills?.length ||
+        message.mentions?.length ||
+        message.dispatchMode ||
+        message.dispatchOrigin ||
+        message.text.length > 32 ||
+        !/^[\p{L}\p{N}][\p{L}\p{N} ,.!?’'-]*$/u.test(message.text)
+      )
+        return;
+      return message.role + (row.showAssistantCopyButton ? "-footer" : "");
+    }
+    return {
+      estimate(row: MessagesTimelineRow) {
+        if (row.kind !== "message") return 90;
+        const known = cache.get(row);
+        if (known !== undefined) return known;
+        const kind = singleLineKind(row);
+        const height =
+          (kind && lineHeights.get(kind)) ??
+          estimateTimelineMessageHeight(row.message, {
+            timelineWidthPx: null,
+            chatFontSizePx: normalizedChatFontSizePx,
+          });
+        cache.set(row, height);
+        return height;
+      },
+      measure({ itemData, size }: { itemData: MessagesTimelineRow; size: number }) {
+        const kind = singleLineKind(itemData);
+        if (kind && size > 0 && !lineHeights.has(kind)) lineHeights.set(kind, size);
+      },
     };
   }, [normalizedChatFontSizePx]);
   const appTypographyScale = useMemo(
@@ -2037,7 +2073,8 @@ export const MessagesTimeline = memo(function MessagesTimeline({
         dataVersion={readingWindow.revision}
         renderItem={({ item }) => renderRowContent(item)}
         estimatedItemSize={90}
-        getEstimatedItemSize={estimateRowSize}
+        getEstimatedItemSize={rowSizes.estimate}
+        onItemSizeChanged={rowSizes.measure}
         // LegendList caches rendered rows, so every local expansion map that changes row content
         // has to be surfaced through extraData.
         extraData={timelineExtraData}

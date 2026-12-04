@@ -111,32 +111,33 @@ async function nextCold(page, size) {
     );
   }, threadId(size));
 }
+// Test viewport intersection and occlusion. An overscanned or splash-covered
+// DOM row does not count as visible. Capture the first and newest separately.
+function messagePaintMs(page, selector, start) {
+  return page
+    .waitForFunction((selector) => {
+      for (const e of document.querySelectorAll(selector)) {
+        if (e.closest("[inert]")) continue;
+        const r = e.getBoundingClientRect();
+        const list = e.closest("[data-chat-scroll-container]")?.getBoundingClientRect();
+        if (!list) continue;
+        const y = (Math.max(list.top, r.top) + Math.min(list.bottom, r.bottom)) / 2;
+        if (
+          y >= r.top &&
+          y < r.bottom &&
+          e.contains(document.elementFromPoint(r.left + r.width / 2, y))
+        )
+          return true;
+      }
+      return false;
+    }, selector)
+    .then(() => Date.now() - start);
+}
 async function milestones(page, size, start) {
   const id = threadId(size);
   const last = messageId(size, historyThreads[size] - 1);
-  // Test viewport intersection and occlusion. An overscanned or splash-covered
-  // DOM row does not count as visible. Capture the first and newest separately.
-  const paint = (selector) =>
-    page
-      .waitForFunction((selector) => {
-        for (const e of document.querySelectorAll(selector)) {
-          if (e.closest("[inert]")) continue;
-          const r = e.getBoundingClientRect();
-          const list = e.closest("[data-chat-scroll-container]")?.getBoundingClientRect();
-          if (!list) continue;
-          const y = (Math.max(list.top, r.top) + Math.min(list.bottom, r.bottom)) / 2;
-          if (
-            y >= r.top &&
-            y < r.bottom &&
-            e.contains(document.elementFromPoint(r.left + r.width / 2, y))
-          )
-            return true;
-        }
-        return false;
-      }, selector)
-      .then(() => Date.now() - start);
-  const visible = paint('[data-message-id^="' + id + '-"]');
-  const newest = paint('[data-message-id="' + last + '"]');
+  const visible = messagePaintMs(page, '[data-message-id^="' + id + '-"]', start);
+  const newest = messagePaintMs(page, '[data-message-id="' + last + '"]', start);
   const input = (async () => {
     const probe = "input probe " + start;
     await page.waitForFunction(
@@ -181,6 +182,11 @@ async function milestones(page, size, start) {
 // A separate launch measures resuming by keyboard without waiting for a mouse
 // target to stop moving. Confirm the typed draft survives the transcript paint.
 async function keyboardResume(app, size) {
+  const newest = messagePaintMs(
+    app.page,
+    '[data-message-id="' + messageId(size, historyThreads[size] - 1) + '"]',
+    app.start,
+  );
   const editor = app.page.getByTestId("composer-editor");
   await app.page.waitForFunction(
     (id) =>
@@ -201,12 +207,10 @@ async function keyboardResume(app, size) {
     probe,
   );
   const keyboardMs = Date.now() - app.start;
-  await app.page.waitForSelector(
-    '[data-message-id="' + messageId(size, historyThreads[size] - 1) + '"]',
-  );
+  const newestMs = await newest;
   const draftPreserved = (await editor.textContent()).includes(probe);
   await editor.fill("");
-  return { size, keyboardMs, draftPreserved };
+  return { size, keyboardMs, newestMs, draftPreserved };
 }
 async function frames(page) {
   return page.evaluate(async () => {

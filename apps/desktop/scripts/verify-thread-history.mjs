@@ -152,6 +152,8 @@ export async function verifyThreadHistory(page, root, residentMiB, withWorktrees
   }
   for (const row of tools)
     assert.deepEqual(outputs.get(row.activity_id), JSON.parse(row.payload_json));
+  const deepWheel = withWorktrees ? await verifyDeepWheel(page) : undefined;
+  if (deepWheel) console.log("Deep wheel traversal", deepWheel);
   await list.evaluate((node) => {
     node.scrollTop = 0;
   });
@@ -172,7 +174,6 @@ export async function verifyThreadHistory(page, root, residentMiB, withWorktrees
     const { usedSize } = await cdp.send("Runtime.getHeapUsage");
     return { rssMiB: residentMiB(), rendererHeapMiB: Math.round(usedSize / 1024 ** 2) };
   }
-  const deepWheel = withWorktrees ? await verifyDeepWheel(page) : undefined;
   const afterDeepScroll = await memory();
   for (let round = 0; round < 4; round++) {
     for (const size of withWorktrees

@@ -1,6 +1,7 @@
 // Scroll the same distance up and back. Count attached/replaced message nodes,
 // including a virtualizer reusing the same element for another message ID.
 import assert from "node:assert/strict";
+import { writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { messageId, threadId, worktreeThreads } from "./thread-history-fixture.mjs";
 
@@ -229,13 +230,28 @@ export async function verifyDeepWheel(page) {
   const list = page.locator("[data-chat-scroll-container]");
   const bounds = await list.boundingBox();
   await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
-  await list.evaluate((node) => {
-    node.scrollTop = node.scrollHeight - node.clientHeight - 1200;
-  });
+  const origin = page.locator('[data-message-id="' + messageId("large", 9990) + '"]');
+  for (let attempt = 0; attempt < 5; attempt++) {
+    await list.evaluate((node) => {
+      node.scrollTop = node.scrollHeight;
+    });
+    await sleep(200);
+    if (await origin.count()) break;
+  }
+  await origin.evaluate((row) => row.scrollIntoView({ block: "start" }));
   await sleep(400);
   await list.evaluate((node) => {
     const rect = node.getBoundingClientRect();
-    const result = { start: node.scrollTop, frames: [], blankFrames: 0, added: 0, raf: 0 };
+    const result = {
+      start: node.scrollTop,
+      frames: [],
+      blankFrames: 0,
+      added: 0,
+      raf: 0,
+      firstId: null,
+      lastId: null,
+    };
+    window.worktreeWheelReachedTarget = false;
     const observer = new MutationObserver((changes) => {
       for (const change of changes)
         for (const n of change.addedNodes)
@@ -249,14 +265,21 @@ export async function verifyDeepWheel(page) {
     const tick = (t) => {
       result.frames.push(t - previous);
       previous = t;
-      if (
-        ![0.2, 0.4, 0.6, 0.8].some((f) =>
-          document
-            .elementFromPoint(rect.left + rect.width / 2, rect.top + f * rect.height)
-            ?.closest("[data-timeline-row-kind]"),
-        )
-      )
-        result.blankFrames++;
+      let occupied = false;
+      for (const f of [0.03, 0.25, 0.5, 0.75]) {
+        const row = document
+          .elementFromPoint(rect.left + rect.width / 2, rect.top + f * rect.height)
+          ?.closest("[data-timeline-row-kind]");
+        if (row) occupied = true;
+        if (row?.dataset.messageId) {
+          result.lastId = row.dataset.messageId;
+          result.firstId ??= result.lastId;
+          if (Number(result.lastId.split("-").at(-1)) <= 9870)
+            window.worktreeWheelReachedTarget = true;
+          break;
+        }
+      }
+      if (!occupied) result.blankFrames++;
       result.raf = requestAnimationFrame(tick);
     };
     result.raf = requestAnimationFrame(tick);
@@ -266,6 +289,9 @@ export async function verifyDeepWheel(page) {
       const frames = result.frames.slice(1).sort((a, b) => a - b);
       return {
         travelPx: Math.round(result.start - node.scrollTop),
+        firstId: result.firstId,
+        lastId: result.lastId,
+        reachedTarget: window.worktreeWheelReachedTarget,
         sampledFrames: frames.length,
         blankFrames: result.blankFrames,
         mountedRows: result.added,
@@ -273,16 +299,35 @@ export async function verifyDeepWheel(page) {
       };
     };
   });
-  for (let i = 0; i < 100; i++) {
+  const profilePath = process.env.DJL_DEEP_SCROLL_PROFILE;
+  const profiler = profilePath ? await page.context().newCDPSession(page) : null;
+  if (profiler) {
+    await profiler.send("Profiler.enable");
+    await profiler.send("Profiler.start");
+  }
+  let inputs = 0;
+  while (inputs < 300 && !(await page.evaluate(() => window.worktreeWheelReachedTarget))) {
     await page.mouse.wheel(0, -240);
+    inputs++;
     await sleep(12);
+  }
+  if (profiler) {
+    const { profile } = await profiler.send("Profiler.stop");
+    writeFileSync(profilePath, JSON.stringify(profile));
+    await profiler.detach();
   }
   await sleep(120);
   const result = await page.evaluate(() => {
     const r = window.finishWorktreeWheel();
     delete window.finishWorktreeWheel;
+    delete window.worktreeWheelReachedTarget;
     return r;
   });
-  assert.ok(result.travelPx > 10_000, "Deep wheel traversal crossed the reading window");
-  return result;
+  assert.ok(
+    result.reachedTarget &&
+      result.travelPx > 10_000 &&
+      Number(result.firstId.split("-").at(-1)) >= 9989,
+    "Deep wheel traversal crossed the same message range",
+  );
+  return { ...result, inputs };
 }

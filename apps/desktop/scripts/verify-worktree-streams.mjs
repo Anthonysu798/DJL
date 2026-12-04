@@ -101,8 +101,12 @@ export async function verifyWorktreeStreams({ page }, root, resources) {
     const list = page.locator("[data-chat-scroll-container]");
     const box = await list.boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 3);
-    await page.mouse.wheel(0, -1500);
-    await sleep(500);
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll('[data-message-role="assistant"]')].some((e) =>
+        e.textContent.includes("Fixture reply"),
+      ),
+    );
+    await sleep(400);
     const meter = page.getByRole("button", { name: /^Context window/i });
     await meter.focus();
     await page.keyboard.press("Enter");
@@ -110,6 +114,19 @@ export async function verifyWorktreeStreams({ page }, root, resources) {
       .locator('[data-slot="popover-popup"]')
       .filter({ hasText: /context window/i });
     await popup.waitFor();
+    await page.mouse.wheel(0, -2600);
+    await page.waitForFunction(() => {
+      const n = document.querySelector("[data-chat-scroll-container]");
+      return n.scrollHeight - n.clientHeight - n.scrollTop > 1200;
+    });
+    await sleep(450);
+    const distanceFromEnd = await list.evaluate(
+      (n) => n.scrollHeight - n.clientHeight - n.scrollTop,
+    );
+    assert.ok(
+      distanceFromEnd > 1200,
+      "The verified reader must be in history, away from live output",
+    );
     const readAnchor = () =>
       list.evaluate((n) => {
         const b = n.getBoundingClientRect();
@@ -231,6 +248,7 @@ export async function verifyWorktreeStreams({ page }, root, resources) {
       completedReplies: 20,
       contextUpdates: labels.size,
       contextCapacities: [...capacities],
+      distanceFromEnd,
       wheelRoundTrip,
       wheelOffsetPx,
       anchorDriftPx: maxDrift,
