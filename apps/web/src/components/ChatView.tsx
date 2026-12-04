@@ -351,6 +351,7 @@ import {
 } from "~/projectScripts";
 import { runProjectCommandInTerminal } from "~/projectTerminalRunner";
 import { newCommandId, newMessageId, newProjectId, newThreadId } from "~/lib/utils";
+import { useThreadMessageHistory } from "../hooks/useThreadMessageHistory";
 import { ensureNativeApi, readNativeApi } from "~/nativeApi";
 import {
   confirmTerminalTabClose,
@@ -1393,7 +1394,9 @@ export default function ChatView({
   );
   const markTemporaryThread = useTemporaryThreadStore((store) => store.markTemporaryThread);
   const clearTemporaryThread = useTemporaryThreadStore((store) => store.clearTemporaryThread);
-  const serverThread = useStore(useMemo(() => createThreadSelector(threadId), [threadId]));
+  const threadTail = useStore(useMemo(() => createThreadSelector(threadId), [threadId]));
+  const history = useThreadMessageHistory(threadId, threadTail);
+  const serverThread = history.thread;
   const fallbackDraftProjectId = draftThread?.projectId ?? null;
   const fallbackDraftProject = useStore(
     useMemo(() => createProjectSelector(fallbackDraftProjectId), [fallbackDraftProjectId]),
@@ -1459,7 +1462,6 @@ export default function ChatView({
   const [composerCommandPicker, setComposerCommandPicker] = useState<
     null | "fork-target" | "review-target"
   >(null);
-  const [secondaryChromePlaceholderHeight, setSecondaryChromePlaceholderHeight] = useState(88);
   // Tracks whether the user explicitly dismissed the sidebar for the active turn.
   const planSidebarDismissedForTurnRef = useRef<string | null>(null);
   // When set, the thread-change reset effect will open the sidebar instead of closing it.
@@ -2311,7 +2313,9 @@ export default function ChatView({
   const isOpenCodeChosen =
     boundProvider === "opencode" ||
     (selectedProvider === "opencode" && (selectedProviderByThreadId !== null || isServerThread)) ||
-    isOpenCodeTheOnlyReadyRemoteProvider(providerStatuses);
+    (!isServerThread &&
+      selectedProviderByThreadId === null &&
+      isOpenCodeTheOnlyReadyRemoteProvider(providerStatuses));
   const openCodeModelDiscoveryEnabled =
     isOpenCodeChosen || isModelPickerOpen || isAgentMentionPickerOpen;
   const kiloModelDiscoveryEnabled =
@@ -3579,12 +3583,44 @@ export default function ChatView({
         // `handleNotesChange` already surfaces the save failure through the shared notes toast.
       });
   }, [activeThreadId, handleNotesChange, projectInstructions, t, threadNotes]);
-  const handleJumpToPinnedMessage = useCallback((messageId: MessageId) => {
-    timelineControllerRef.current?.scrollToMessage(messageId);
-  }, []);
-  const handleJumpToThreadMarker = useCallback((marker: ThreadMarker) => {
-    timelineControllerRef.current?.scrollToMarker(marker);
-  }, []);
+  const [pendingJump, setPendingJump] = useState<{
+    threadId: ThreadId;
+    messageId: MessageId;
+    marker?: ThreadMarker;
+  } | null>(null);
+  const handleJumpToPinnedMessage = useCallback(
+    (messageId: MessageId) => {
+      setPendingJump({ threadId, messageId });
+    },
+    [threadId],
+  );
+  const handleJumpToThreadMarker = useCallback(
+    (marker: ThreadMarker) => {
+      setPendingJump({ threadId, messageId: marker.messageId, marker });
+    },
+    [threadId],
+  );
+  useEffect(() => {
+    if (!pendingJump) return;
+    if (pendingJump.threadId === threadId) {
+      if (timelineMessages.some((message) => message.id === pendingJump.messageId)) {
+        if (pendingJump.marker) timelineControllerRef.current?.scrollToMarker(pendingJump.marker);
+        else timelineControllerRef.current?.scrollToMessage(pendingJump.messageId);
+      } else if (history.canLoad && !history.isError) {
+        if (!history.isFetching) history.loadEarlier();
+        return;
+      }
+    }
+    setPendingJump(null);
+  }, [
+    pendingJump,
+    threadId,
+    timelineMessages,
+    history.canLoad,
+    history.isError,
+    history.isFetching,
+    history.loadEarlier,
+  ]);
   const handleRemoveThreadMarker = useCallback(
     (markerId: ThreadMarkerId) => {
       if (!activeThreadId) {
@@ -3637,8 +3673,16 @@ export default function ChatView({
   // Empty top-level threads render the centered landing composer instead of the transcript pane.
   // Home-scoped chats get the global "What should we work on?" copy plus the project picker,
   // while project-scoped drafts reuse the same centered layout with folder-specific copy.
+  // A shell can identify a populated thread before its first detail snapshot.
+  // Mount the composer in its final position so typing survives that handoff.
+  const awaitingTranscript =
+    threadTail?.hasOlderMessages === undefined &&
+    Boolean(threadTail?.latestUserMessageAt || threadTail?.latestTurn);
   const isCenteredEmptyLanding =
-    timelineEntries.length === 0 && !activeThread?.parentThreadId && !isEditorRail;
+    !awaitingTranscript &&
+    timelineEntries.length === 0 &&
+    !activeThread?.parentThreadId &&
+    !isEditorRail;
   const isEmptyChatLanding =
     isCenteredEmptyLanding && Boolean(homeDir) && isContainerLandingProject;
   const isZeroConfigEntry = isCenteredEmptyLanding && !hasThreadStarted;
@@ -4788,26 +4832,24 @@ export default function ChatView({
   );
 
   const focusComposer = useCallback(() => {
-    // Secondary chrome is deferred during thread switches; replay focus once it
-    // mounts. A disabled editor (dispatch connecting, pending approval) cannot
-    // take focus either, so keep the request pending until it re-enables.
+    // Preserve focus requests while the editor is mounting or dispatch is disabled.
     const editor = composerEditorRef.current;
-    if (!secondaryChromeReady || !editor || isComposerEditorDisabled) {
+    if (!editor || isComposerEditorDisabled) {
       pendingComposerFocusRef.current = true;
       return;
     }
     pendingComposerFocusRef.current = false;
     editor.focusAtEnd();
-  }, [secondaryChromeReady, isComposerEditorDisabled]);
+  }, [isComposerEditorDisabled]);
   const toggleComposerFocus = useCallback(() => {
     const editor = composerEditorRef.current;
-    if (secondaryChromeReady && editor?.isFocused()) {
+    if (editor?.isFocused()) {
       pendingComposerFocusRef.current = false;
       editor.blur();
       return;
     }
     focusComposer();
-  }, [focusComposer, secondaryChromeReady]);
+  }, [focusComposer]);
   const scheduleComposerFocus = useCallback(() => {
     pendingComposerFocusRef.current = true;
     window.requestAnimationFrame(() => {
@@ -4825,14 +4867,14 @@ export default function ChatView({
     }
   }, [composerFocusRequestNonce, scheduleComposerFocus]);
   useEffect(() => {
-    if (!secondaryChromeReady || !pendingComposerFocusRef.current) return;
+    if (!shouldRenderChatPaneContent || !pendingComposerFocusRef.current) return;
     const frame = window.requestAnimationFrame(() => {
       focusComposer();
     });
     return () => {
       window.cancelAnimationFrame(frame);
     };
-  }, [focusComposer, secondaryChromeReady, secondaryChromeThreadId]);
+  }, [focusComposer, shouldRenderChatPaneContent, secondaryChromeThreadId]);
   // Keep the two composer picker menus mutually exclusive so shortcuts always open one surface.
   const handleModelPickerOpenChange = useCallback((open: boolean) => {
     setIsModelPickerOpen(open);
@@ -6182,11 +6224,6 @@ export default function ChatView({
 
     const measuredHeight = Math.ceil(composerForm.getBoundingClientRect().height);
     composerFormHeightRef.current = measuredHeight;
-    if (measuredHeight > 0) {
-      setSecondaryChromePlaceholderHeight((current) =>
-        current === measuredHeight ? current : measuredHeight,
-      );
-    }
     syncComposerFooterLayout();
     if (typeof ResizeObserver === "undefined") return;
 
@@ -6199,12 +6236,6 @@ export default function ChatView({
       const nextHeight = entry.contentRect.height;
       const previousHeight = composerFormHeightRef.current;
       composerFormHeightRef.current = nextHeight;
-      const roundedNextHeight = Math.ceil(nextHeight);
-      if (roundedNextHeight > 0) {
-        setSecondaryChromePlaceholderHeight((current) =>
-          current === roundedNextHeight ? current : roundedNextHeight,
-        );
-      }
       if (previousHeight > 0 && Math.abs(nextHeight - previousHeight) < 0.5) {
         return;
       }
@@ -11707,7 +11738,8 @@ export default function ChatView({
     ) : null;
 
   const composerSection =
-    secondaryChromeReady && shouldRenderChatPaneContent ? (
+    // The editor stays mounted while the secondary toolbars initialize.
+    shouldRenderChatPaneContent ? (
       <div
         className={cn(isCenteredEmptyLanding ? "w-full overflow-visible" : "contents")}
         data-empty-landing-composer-block={isCenteredEmptyLanding ? "true" : undefined}
@@ -12267,18 +12299,7 @@ export default function ChatView({
           </div>
         ) : null}
       </div>
-    ) : (
-      <div
-        aria-hidden="true"
-        className="w-full overflow-visible"
-        data-chat-composer-form="deferred"
-      >
-        <div
-          className={cn(COMPOSER_INPUT_SURFACE_CLASS_NAME, COMPOSER_COLUMN_FRAME_CLASS_NAME)}
-          style={{ height: secondaryChromePlaceholderHeight }}
-        />
-      </div>
-    );
+    ) : null;
 
   if (socialToolsPage) {
     return (
@@ -12683,6 +12704,9 @@ export default function ChatView({
                 <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
                   <SiteThreadContext.Provider value={activeThread.id}>
                     <ChatTranscriptPane
+                      loadEarlier={history.canLoad ? history.loadEarlier : undefined}
+                      loadingEarlier={history.isFetching}
+                      historyLoadFailed={history.isError}
                       onMarketingPrompt={handleMarketingPrompt}
                       activeThreadId={activeThread.id}
                       activeTurnId={activeThread.session?.activeTurnId ?? null}

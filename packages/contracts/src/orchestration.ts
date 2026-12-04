@@ -56,6 +56,7 @@ export const ORCHESTRATION_WS_METHODS = {
   importThread: "orchestration.importThread",
   repairState: "orchestration.repairState",
   getTurnDiff: "orchestration.getTurnDiff",
+  getMessagePage: "orchestration.getMessagePage",
   getFullThreadDiff: "orchestration.getFullThreadDiff",
   replayEvents: "orchestration.replayEvents",
   subscribeShell: "orchestration.subscribeShell",
@@ -1000,6 +1001,7 @@ export const OrchestrationThread = Schema.Struct({
   pinnedMessages: Schema.optional(ThreadPinnedMessages),
   threadMarkers: Schema.optional(ThreadMarkers),
   notes: Schema.optional(ThreadNotes),
+  hasOlderMessages: Schema.optional(Schema.Boolean),
   messages: Schema.Array(OrchestrationMessage),
   proposedPlans: Schema.Array(OrchestrationProposedPlan).pipe(Schema.withDecodingDefault(() => [])),
   activities: Schema.Array(OrchestrationThreadActivity),
@@ -2431,8 +2433,22 @@ export type OrchestrationSubscribeShellInput = typeof OrchestrationSubscribeShel
 export const OrchestrationUnsubscribeShellInput = Schema.Struct({});
 export type OrchestrationUnsubscribeShellInput = typeof OrchestrationUnsubscribeShellInput.Type;
 
+export const THREAD_MESSAGE_TAIL_SIZE = 64;
+export const OrchestrationGetMessagePageInput = Schema.Struct({
+  threadId: ThreadId,
+  before: Schema.Struct({ createdAt: IsoDateTime, id: MessageId }),
+});
+export type OrchestrationGetMessagePageInput = typeof OrchestrationGetMessagePageInput.Type;
+export const OrchestrationMessagePage = Schema.Struct({
+  activities: Schema.Array(OrchestrationThreadActivity),
+  messages: Schema.Array(OrchestrationMessage),
+  hasOlderMessages: Schema.Boolean,
+});
+export type OrchestrationMessagePage = typeof OrchestrationMessagePage.Type;
+
 export const OrchestrationSubscribeThreadInput = Schema.Struct({
   threadId: ThreadId,
+  recentMessages: Schema.optional(Schema.Boolean),
 });
 export type OrchestrationSubscribeThreadInput = typeof OrchestrationSubscribeThreadInput.Type;
 
@@ -2477,6 +2493,7 @@ export const OrchestrationRpcSchemas = {
     input: OrchestrationGetTurnDiffInput,
     output: OrchestrationGetTurnDiffResult,
   },
+  getMessagePage: { input: OrchestrationGetMessagePageInput, output: OrchestrationMessagePage },
   getFullThreadDiff: {
     input: OrchestrationGetFullThreadDiffInput,
     output: OrchestrationGetFullThreadDiffResult,

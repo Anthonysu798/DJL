@@ -638,7 +638,7 @@ const makeOrchestrationEngine = Effect.gen(function* () {
         const subscription = yield* PubSub.subscribe(eventPubSub);
         const lastDeliveredSequence = yield* Ref.make(fromSequenceExclusive);
         return Stream.concat(
-          eventStore.readFromSequence(fromSequenceExclusive),
+          eventStore.readFromSequence(fromSequenceExclusive, Number.MAX_SAFE_INTEGER),
           Stream.fromSubscription(subscription),
         ).pipe(
           Stream.mapEffect((event) =>

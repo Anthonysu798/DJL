@@ -23,6 +23,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { cn } from "~/lib/utils";
 import { DISCLOSURE_CONTENT_MOTION_CLASS } from "~/lib/disclosureMotion";
@@ -33,12 +34,11 @@ import {
   computeFocusedIndex,
   computeGaussianWeights,
   computeRestStyles,
-  computeSigma,
   computeTickStyles,
+  computeSigma,
   computeTrailGeometry,
   type ActiveTrailStore,
   type MessageTrailItem,
-  type TickStyle,
   type TrailGeometry,
 } from "./messageTrail.logic";
 
@@ -89,7 +89,9 @@ export function MessageTrail({ items, activeStore, onSelect }: MessageTrailProps
   const tooltipRef = useRef<HTMLDivElement | null>(null);
   const tooltipMessageRef = useRef<HTMLDivElement | null>(null);
   const tooltipResponseRef = useRef<HTMLDivElement | null>(null);
-  const tickRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const tickRefs = useRef(new Map<number, HTMLButtonElement>());
+  const [firstTick, setFirstTick] = useState(0);
+  const [viewportTicks, setViewportTicks] = useState(0);
   const tooltipId = useId();
 
   const [hasGutter, setHasGutter] = useState(false);
@@ -154,24 +156,6 @@ export function MessageTrail({ items, activeStore, onSelect }: MessageTrailProps
   const visibleRef = useRef(visible);
   visibleRef.current = visible;
 
-  // Keep the tick-ref array sized to the message count (drop stale trailing refs).
-  if (tickRefs.current.length !== items.length) {
-    tickRefs.current = Array.from<HTMLButtonElement | null>({ length: items.length }).fill(null);
-  }
-
-  // --- Imperative writers ----------------------------------------------------
-  const writeStyles = useCallback((styles: readonly TickStyle[]) => {
-    const refs = tickRefs.current;
-    for (let i = 0; i < styles.length; i += 1) {
-      const el = refs[i];
-      if (!el) {
-        continue;
-      }
-      el.style.width = `${styles[i]!.width}px`;
-      el.style.opacity = `${styles[i]!.opacity}`;
-    }
-  }, []);
-
   const hideTooltip = useCallback(() => {
     tooltipIndexRef.current = -1;
     const tip = tooltipRef.current;
@@ -212,54 +196,48 @@ export function MessageTrail({ items, activeStore, onSelect }: MessageTrailProps
     tip.style.visibility = "visible";
   }, []);
 
-  const applyHighlightFloors = useCallback((styles: TickStyle[]) => {
-    const anchorIndexValue = anchorIndexRef.current;
-    for (const index of visibleIndexesRef.current) {
-      const style = styles[index];
-      if (style) {
+  const paintTicks = useCallback((pointerY: number | null, focusedIndex: number) => {
+    const geometry = geometryRef.current;
+    const ticks = [...tickRefs.current.entries()];
+    const anchor = ticks.findIndex(([index]) => index === anchorIndexRef.current);
+    const styles =
+      pointerY !== null && geometry?.spacing && !reducedMotionRef.current
+        ? computeTickStyles(
+            computeGaussianWeights(
+              ticks.map(([i]) => geometry.centerYs[i]!),
+              pointerY,
+              computeSigma(geometry.spacing),
+            ),
+            anchor,
+            TICK_BASE_W,
+            TICK_MAX_W,
+            TICK_REST_OPACITY,
+            TICK_ANCHOR_OPACITY,
+          )
+        : computeRestStyles(
+            ticks.length,
+            anchor,
+            TICK_BASE_W,
+            TICK_REST_OPACITY,
+            TICK_ANCHOR_OPACITY,
+          );
+    for (const [slot, [index, element]] of ticks.entries()) {
+      const style = styles[slot]!;
+      if (index === focusedIndex) {
+        style.opacity = TICK_FOCUS_OPACITY;
+        if (reducedMotionRef.current || !geometry?.spacing) style.width = TICK_MAX_W;
+      } else if (visibleIndexesRef.current.includes(index)) {
         style.opacity = Math.max(style.opacity, TICK_VISIBLE_OPACITY);
       }
-    }
-    const anchorStyle = anchorIndexValue >= 0 ? styles[anchorIndexValue] : undefined;
-    if (anchorStyle) {
-      anchorStyle.opacity = Math.max(anchorStyle.opacity, TICK_ANCHOR_OPACITY);
+      element.style.width = `${style.width}px`;
+      element.style.opacity = String(style.opacity);
     }
   }, []);
 
-  // Pointer/keyboard away: restore the resting rail (anchor tick highlighted).
   const applyRest = useCallback(() => {
-    const styles = computeRestStyles(
-      itemsRef.current.length,
-      anchorIndexRef.current,
-      TICK_BASE_W,
-      TICK_REST_OPACITY,
-      TICK_ANCHOR_OPACITY,
-    );
-    applyHighlightFloors(styles);
-    writeStyles(styles);
+    paintTicks(null, -1);
     hideTooltip();
-  }, [applyHighlightFloors, hideTooltip, writeStyles]);
-
-  // Position the ticks vertically in content space and reset to rest when idle.
-  // Width changes never reflow this, so it only runs when the layout changes.
-  const layoutTicks = useCallback(() => {
-    const geometryValue = geometryRef.current;
-    if (!geometryValue) {
-      return;
-    }
-    const refs = tickRefs.current;
-    for (let i = 0; i < refs.length; i += 1) {
-      const el = refs[i];
-      if (!el) {
-        continue;
-      }
-      const centerY = geometryValue.centerYs[i] ?? 0;
-      el.style.top = `${centerY - TICK_HEIGHT_PX / 2}px`;
-    }
-    if (latestPointerClientYRef.current === null && focusOverrideIndexRef.current === null) {
-      applyRest();
-    }
-  }, [applyRest]);
+  }, [paintTicks, hideTooltip]);
 
   // --- The magnification frame (single coalesced rAF) ------------------------
   const renderFrame = useCallback(() => {
@@ -285,48 +263,10 @@ export function MessageTrail({ items, activeStore, onSelect }: MessageTrailProps
       applyRest();
       return;
     }
-    const anchor = anchorIndexRef.current;
     const focusedIndex = computeFocusedIndex(activeY, geometry);
-
-    let styles: TickStyle[];
-    if (geometry.spacing === 0 || reducedMotionRef.current) {
-      // Degenerate rail or reduced motion: the focused tick jumps to max width with
-      // no continuous morphing (its colour is set below, same as the Gaussian branch).
-      styles = computeRestStyles(
-        count,
-        anchor,
-        TICK_BASE_W,
-        TICK_REST_OPACITY,
-        TICK_ANCHOR_OPACITY,
-      );
-      const focusedStyle = styles[focusedIndex];
-      if (focusedStyle) {
-        focusedStyle.width = TICK_MAX_W;
-      }
-    } else {
-      // Width grows horizontally while ticks stack vertically (2px tall each), so
-      // the focal tick reaches the full TICK_MAX_W regardless of how tight the
-      // vertical spacing is — it never overlaps its neighbours.
-      const sigma = computeSigma(geometry.spacing);
-      const weights = computeGaussianWeights(geometry.centerYs, activeY, sigma);
-      styles = computeTickStyles(
-        weights,
-        anchor,
-        TICK_BASE_W,
-        TICK_MAX_W,
-        TICK_REST_OPACITY,
-        TICK_ANCHOR_OPACITY,
-      );
-    }
-    applyHighlightFloors(styles);
-    // Darken only the focused tick — neighbours keep their state colour.
-    const focusedStyle = styles[focusedIndex];
-    if (focusedStyle) {
-      focusedStyle.opacity = TICK_FOCUS_OPACITY;
-    }
-    writeStyles(styles);
+    paintTicks(activeY, focusedIndex);
     showTooltip(focusedIndex, geometry);
-  }, [applyHighlightFloors, applyRest, showTooltip, writeStyles]);
+  }, [applyRest, paintTicks, showTooltip]);
 
   const scheduleFrame = useCallback(() => {
     if (rafIdRef.current === null) {
@@ -354,6 +294,7 @@ export function MessageTrail({ items, activeStore, onSelect }: MessageTrailProps
     const measure = () => {
       pendingRaf = null;
       setHasGutter(pane.clientWidth >= MIN_PANE_WIDTH_PX);
+      setViewportTicks(Math.ceil((pane.clientHeight * RAIL_MAX_HEIGHT_RATIO) / TICK_SPACING_PX));
     };
     const schedule = () => {
       if (pendingRaf === null) {
@@ -371,17 +312,9 @@ export function MessageTrail({ items, activeStore, onSelect }: MessageTrailProps
     };
   }, []);
 
-  // Reposition the ticks whenever the layout changes (count → new centres).
   useEffect(() => {
-    layoutTicks();
-  }, [geometry, layoutTicks]);
-
-  // Refresh idle highlights when the current anchor or visible-message set changes.
-  useEffect(() => {
-    if (latestPointerClientYRef.current === null && focusOverrideIndexRef.current === null) {
-      applyRest();
-    }
-  }, [anchorIndex, applyRest, visibleIndexes]);
+    if (visible) scheduleFrame();
+  }, [anchorIndex, firstTick, geometry, scheduleFrame, viewportTicks, visible, visibleIndexes]);
 
   // Read the motion preference once (continuous width morphing is motion).
   useEffect(() => {
@@ -452,6 +385,7 @@ export function MessageTrail({ items, activeStore, onSelect }: MessageTrailProps
   // Rail scrolling under a stationary pointer changes which tick is focused, so
   // keep the magnification + tooltip in sync while the pointer/keyboard is engaged.
   const handleScroll = useCallback(() => {
+    setFirstTick(Math.floor((viewportRef.current?.scrollTop ?? 0) / TICK_SPACING_PX));
     if (latestPointerClientYRef.current !== null || focusOverrideIndexRef.current !== null) {
       scheduleFrame();
     }
@@ -474,8 +408,9 @@ export function MessageTrail({ items, activeStore, onSelect }: MessageTrailProps
 
   // --- Keyboard: one tab stop (roving), arrows move, Enter jumps -------------
   const focusTick = useCallback((index: number) => {
-    setRovingIndex(index);
-    tickRefs.current[index]?.focus();
+    if (tickRefs.current.has(index)) setRovingIndex(index);
+    else flushSync(() => setRovingIndex(index));
+    tickRefs.current.get(index)?.focus();
   }, []);
 
   const handleKeyDown = useCallback(
@@ -512,7 +447,7 @@ export function MessageTrail({ items, activeStore, onSelect }: MessageTrailProps
           break;
         }
         case "Escape":
-          tickRefs.current[current]?.blur();
+          tickRefs.current.get(current)?.blur();
           break;
         default:
           break;
@@ -549,6 +484,13 @@ export function MessageTrail({ items, activeStore, onSelect }: MessageTrailProps
 
   const tabStop = clampNumber(rovingIndex, 0, Math.max(0, items.length - 1));
 
+  // Absolute positions retain the full scroll range. Keep the roving tab stop
+  // mounted so keyboard Home/End and screen reader focus survive windowing.
+  const start = Math.max(0, Math.min(firstTick, items.length - viewportTicks) - 8);
+  const end = Math.min(items.length, start + viewportTicks + 16);
+  const indices = visible ? Array.from({ length: end - start }, (_, i) => start + i) : [];
+  if (visible && (tabStop < start || tabStop >= end)) indices.push(tabStop);
+
   return (
     <nav
       ref={rootRef}
@@ -579,37 +521,41 @@ export function MessageTrail({ items, activeStore, onSelect }: MessageTrailProps
         style={{ maxHeight: `${RAIL_MAX_HEIGHT_RATIO * 100}%` }}
       >
         <div ref={trackRef} className="relative w-full" style={{ height: geometry?.contentHeight }}>
-          {items.map((item, index) => (
-            <button
-              key={item.id}
-              ref={(el) => {
-                tickRefs.current[index] = el;
-              }}
-              type="button"
-              tabIndex={visible && index === tabStop ? 0 : -1}
-              aria-label={t("transcript.messagePreview", {
-                number: item.ordinal,
-                preview: item.preview.slice(0, 60),
-              })}
-              aria-describedby={tooltipId}
-              aria-current={index === anchorIndex ? "location" : undefined}
-              onFocus={() => handleTickFocus(index)}
-              className="absolute rounded-full transition-[width,opacity] duration-[90ms] ease-out outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-border)] motion-reduce:transition-none"
-              style={{
-                left: TICK_LEFT_PAD_PX,
-                height: TICK_HEIGHT_PX,
-                width: TICK_BASE_W,
-                opacity:
-                  index === anchorIndex
-                    ? TICK_ANCHOR_OPACITY
-                    : visibleIndexSet.has(index)
-                      ? TICK_VISIBLE_OPACITY
-                      : TICK_REST_OPACITY,
-                backgroundColor: "var(--color-text-foreground)",
-                willChange: "width, opacity",
-              }}
-            />
-          ))}
+          {indices.map((index) => {
+            const item = items[index]!;
+            return (
+              <button
+                key={item.id}
+                ref={(el) => {
+                  if (el) tickRefs.current.set(index, el);
+                  else tickRefs.current.delete(index);
+                }}
+                type="button"
+                tabIndex={visible && index === tabStop ? 0 : -1}
+                aria-label={t("transcript.messagePreview", {
+                  number: item.ordinal,
+                  preview: item.preview.slice(0, 60),
+                })}
+                aria-describedby={tooltipId}
+                aria-current={index === anchorIndex ? "location" : undefined}
+                onFocus={() => handleTickFocus(index)}
+                className="absolute rounded-full transition-[width,opacity] duration-[90ms] ease-out outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-border)] motion-reduce:transition-none"
+                style={{
+                  left: TICK_LEFT_PAD_PX,
+                  height: TICK_HEIGHT_PX,
+                  width: TICK_BASE_W,
+                  opacity:
+                    index === anchorIndex
+                      ? TICK_ANCHOR_OPACITY
+                      : visibleIndexSet.has(index)
+                        ? TICK_VISIBLE_OPACITY
+                        : TICK_REST_OPACITY,
+                  backgroundColor: "var(--color-text-foreground)",
+                  top: (geometry?.centerYs[index] ?? 0) - TICK_HEIGHT_PX / 2,
+                }}
+              />
+            );
+          })}
         </div>
       </div>
       <div

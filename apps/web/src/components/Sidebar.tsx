@@ -298,7 +298,6 @@ import {
   getPinnedThreadsForSidebar,
   orderPinnedProjectsForSidebar,
   getNextVisibleSidebarThreadId,
-  getSidebarThreadIdsToPrewarm,
   getVisibleSidebarEntriesForPreview,
   groupSidebarThreadsByProjectId,
   partitionSidebarThreadsByProjectIds,
@@ -382,7 +381,6 @@ import { useThreadActivationController } from "../hooks/useThreadActivationContr
 import { usePinnedProjectsStore } from "../pinnedProjectsStore";
 import { usePinnedThreadsStore } from "../pinnedThreadsStore";
 import { useThreadDetailPrewarm } from "../threadDetailPrewarm";
-import { retainThreadDetailSubscription } from "../threadDetailSubscriptionRetention";
 import { useWorkspaceStore, workspaceThreadId } from "../workspaceStore";
 import type {
   SidebarSearchAction,
@@ -5070,22 +5068,6 @@ export default function Sidebar() {
     }
     return partsByThreadId;
   }, [visibleThreadJumpLabelByThreadId]);
-
-  useEffect(() => {
-    const threadIdsToPrewarm = getSidebarThreadIdsToPrewarm({
-      visibleThreadIds: visibleSidebarThreadIds,
-      activeThreadId: activeSidebarThreadId,
-    });
-    const releaseCallbacks = threadIdsToPrewarm.map((threadId) =>
-      retainThreadDetailSubscription(threadId),
-    );
-
-    return () => {
-      for (const release of releaseCallbacks) {
-        release();
-      }
-    };
-  }, [activeSidebarThreadId, visibleSidebarThreadIds]);
 
   // Pinned rows should show the user-facing project label, not the raw folder basename.
   function resolvePinnedThreadProjectLabel(projectId: ProjectId): string | null {

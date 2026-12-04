@@ -1514,6 +1514,8 @@
       "variant": "Variante"
     },
     "transcript": {
+      "loadEarlier": "Charger les messages précédents",
+      "retryEarlier": "Échec du chargement. Réessayer",
       "addToChat": "Ajouter à la discussion",
       "editAndResend": "Modifier et renvoyer",
       "edited": "Modifié",

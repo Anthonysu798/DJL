@@ -244,7 +244,8 @@ function ProviderStatusRefreshCoordinator() {
   // coarse while still honoring the automatic update-check setting.
   useProviderStatusRefresh({
     enabled: providerUpdateChecksEnabled,
-    initialDelayMs: PROVIDER_UPDATE_INITIAL_REFRESH_DELAY_MS,
+    // The local backend already probes versions once command startup completes.
+    ...(!window.desktopBridge ? { initialDelayMs: PROVIDER_UPDATE_INITIAL_REFRESH_DELAY_MS } : {}),
     intervalMs: PROVIDER_UPDATE_REFRESH_INTERVAL_MS,
   });
 
@@ -946,6 +947,24 @@ function EventRouter() {
       }
     };
 
+    let catchupTimer: number | undefined;
+    const updateCatchupTimer = () => {
+      const needsCatchup =
+        !disposed && [...subscribedThreadIds].some(shouldPollThreadDetailCatchup);
+      if (needsCatchup && catchupTimer === undefined) {
+        catchupTimer = window.setInterval(() => {
+          for (const threadId of subscribedThreadIds) {
+            if (!shouldPollThreadDetailCatchup(threadId)) continue;
+            if (!threadSnapshotSequenceById.has(threadId)) void requestThreadSnapshot(threadId);
+            else void replayThreadEvents(threadId).catch(() => undefined);
+          }
+        }, THREAD_DETAIL_CATCHUP_INTERVAL_MS);
+      } else if (!needsCatchup && catchupTimer !== undefined) {
+        window.clearInterval(catchupTimer);
+        catchupTimer = undefined;
+      }
+    };
+
     const reconcileThreadSubscriptions = async (threadIds: readonly ThreadId[]) => {
       const nextThreadIds = new Set(threadIds);
       const removals = [...subscribedThreadIds].filter((threadId) => !nextThreadIds.has(threadId));
@@ -969,6 +988,7 @@ function EventRouter() {
         threadReplayRequestInFlight.delete(threadId);
         subscribedThreadIds.delete(threadId);
       }
+      updateCatchupTimer();
       await Promise.all(
         removals.map((threadId) =>
           api.orchestration.unsubscribeThread({ threadId }).catch(() => undefined),
@@ -1470,23 +1490,21 @@ function EventRouter() {
           remoteShellRefreshInFlight = null;
         });
     });
-    const threadDetailCatchupInterval = window.setInterval(() => {
-      for (const threadId of subscribedThreadIds) {
-        if (shouldPollThreadDetailCatchup(threadId)) {
-          if (!threadSnapshotSequenceById.has(threadId)) {
-            void requestThreadSnapshot(threadId);
-          } else {
-            void replayThreadEvents(threadId).catch(() => undefined);
-          }
-        }
-      }
-    }, THREAD_DETAIL_CATCHUP_INTERVAL_MS);
+    const unsubscribeCatchupState = useStore.subscribe((state, previous) => {
+      if (
+        state.threadSessionById !== previous.threadSessionById ||
+        state.threadTurnStateById !== previous.threadTurnStateById
+      )
+        updateCatchupTimer();
+    });
+    updateCatchupTimer();
 
     return () => {
       flushPendingDomainEvents();
       disposed = true;
       window.clearTimeout(shellBootstrapFallbackTimer);
-      window.clearInterval(threadDetailCatchupInterval);
+      unsubscribeCatchupState();
+      window.clearInterval(catchupTimer);
       needsProviderInvalidation = false;
       needsBroadGitInvalidation = false;
       pendingGitInvalidationThreadIds = new Set();

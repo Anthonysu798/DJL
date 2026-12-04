@@ -747,6 +747,33 @@ projectionSnapshotLayer("ProjectionSnapshotQuery", (it) => {
         `;
       }
 
+      const oldCommandId = "history-command";
+      yield* sql`INSERT INTO projection_thread_activities
+        (activity_id, thread_id, turn_id, tone, kind, summary, payload_json, created_at)
+        VALUES (${oldCommandId}, ${threadId}, 'old-turn', 'info', 'tool.completed',
+          'Read', '{"itemType":"command_execution","detail":"full output"}', '2026-02-24T00:00:02.000Z')`;
+      const recent = Option.getOrThrow(
+        yield* snapshotQuery.getThreadDetailSnapshotById(threadId, true),
+      ).thread;
+      assert.lengthOf(recent.messages, 64);
+      assert.isTrue(recent.hasOlderMessages);
+      assert.isFalse(recent.activities.some((a) => a.id === oldCommandId));
+      let complete = [...recent.messages];
+      let more: boolean = recent.hasOlderMessages;
+      const commands: string[] = [];
+      while (more) {
+        const first = complete[0]!;
+        const page = yield* snapshotQuery.getMessagePage({
+          threadId,
+          before: { id: first.id, createdAt: first.createdAt },
+        });
+        assert.isAtMost(page.messages.length, 256);
+        assert.isAbove(page.messages.length, 0);
+        complete = [...page.messages, ...complete];
+        commands.push(...page.activities.map((a) => a.id));
+        more = page.hasOlderMessages;
+      }
+      assert.deepEqual(commands, [oldCommandId]);
       const cappedDetail = yield* snapshotQuery.getThreadDetailById(threadId);
       const exportDetail = yield* snapshotQuery.getThreadDetailForExportById(threadId);
 
@@ -757,6 +784,7 @@ projectionSnapshotLayer("ProjectionSnapshotQuery", (it) => {
       assert.equal(cappedMessages.length, 2_000);
       assert.equal(cappedMessages[0]?.text, "message 5");
       assert.equal(cappedMessages.at(-1)?.text, "message 2004");
+      assert.deepEqual(complete, exportMessages);
       assert.equal(exportMessages.length, messageCount);
       assert.equal(exportMessages[0]?.text, "message 0");
       assert.equal(exportMessages.at(-1)?.text, "message 2004");

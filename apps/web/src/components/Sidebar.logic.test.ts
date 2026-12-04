@@ -17,7 +17,6 @@ import {
   getPinnedThreadsForSidebar,
   getNextVisibleSidebarThreadId,
   getSidebarThreadIdForJumpCommand,
-  getSidebarThreadIdsToPrewarm,
   getRenderedThreadsForSidebarProject,
   groupSidebarThreadsByProjectId,
   isLatestPinnedProjectMutation,
@@ -1422,45 +1421,6 @@ describe("getSidebarThreadIdForJumpCommand", () => {
         command: "thread.jump.9",
       }),
     ).toBeNull();
-  });
-});
-
-describe("getSidebarThreadIdsToPrewarm", () => {
-  it("returns the first visible sidebar rows up to the requested limit", () => {
-    expect(
-      getSidebarThreadIdsToPrewarm({
-        visibleThreadIds: [
-          ThreadId.makeUnsafe("thread-1"),
-          ThreadId.makeUnsafe("thread-2"),
-          ThreadId.makeUnsafe("thread-3"),
-        ],
-        limit: 2,
-      }),
-    ).toEqual([ThreadId.makeUnsafe("thread-1"), ThreadId.makeUnsafe("thread-2")]);
-  });
-
-  it("prioritizes the active thread neighborhood before filling the limit", () => {
-    expect(
-      getSidebarThreadIdsToPrewarm({
-        visibleThreadIds: [
-          ThreadId.makeUnsafe("thread-1"),
-          ThreadId.makeUnsafe("thread-2"),
-          ThreadId.makeUnsafe("thread-3"),
-          ThreadId.makeUnsafe("thread-4"),
-          ThreadId.makeUnsafe("thread-5"),
-          ThreadId.makeUnsafe("thread-6"),
-        ],
-        activeThreadId: ThreadId.makeUnsafe("thread-5"),
-        limit: 5,
-        neighborRadius: 1,
-      }),
-    ).toEqual([
-      ThreadId.makeUnsafe("thread-4"),
-      ThreadId.makeUnsafe("thread-5"),
-      ThreadId.makeUnsafe("thread-6"),
-      ThreadId.makeUnsafe("thread-1"),
-      ThreadId.makeUnsafe("thread-2"),
-    ]);
   });
 });
 

@@ -2099,6 +2099,8 @@ const makeOrchestrationProjectionPipeline = Effect.gen(function* () {
             yield* Stream.runForEach(
               eventStore.readFromSequence(
                 Option.isSome(stateRow) ? stateRow.value.lastAppliedSequence : 0,
+                // Bootstrap must drain the backlog. The store still fetches bounded SQL pages.
+                Number.MAX_SAFE_INTEGER,
               ),
               (event) => {
                 if (!(projector.shouldApply?.(event) ?? true)) {

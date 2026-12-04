@@ -729,17 +729,13 @@ export default function GitActionsControl({
   }, [gitCwd, t, updateActiveProgressToast]);
 
   useEffect(() => {
-    const interval = window.setInterval(() => {
-      if (!activeGitActionProgressRef.current) {
-        return;
-      }
-      updateActiveProgressToast();
-    }, 1000);
+    if (!runImmediateGitActionMutation.isPending) return;
+    const interval = window.setInterval(updateActiveProgressToast, 1000);
 
     return () => {
       window.clearInterval(interval);
     };
-  }, [updateActiveProgressToast]);
+  }, [runImmediateGitActionMutation.isPending, updateActiveProgressToast]);
 
   const openExistingPr = useCallback(async () => {
     const api = readNativeApi();

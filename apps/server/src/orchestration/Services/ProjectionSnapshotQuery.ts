@@ -7,6 +7,8 @@
  * @module ProjectionSnapshotQuery
  */
 import type {
+  OrchestrationGetMessagePageInput,
+  OrchestrationMessagePage,
   OrchestrationCheckpointSummary,
   OrchestrationProject,
   OrchestrationProjectShell,
@@ -193,11 +195,16 @@ export interface ProjectionSnapshotQueryShape {
     threadId: ThreadId,
   ) => Effect.Effect<Option.Option<OrchestrationThread>, ProjectionRepositoryError>;
 
+  readonly getMessagePage: (
+    input: OrchestrationGetMessagePageInput,
+  ) => Effect.Effect<OrchestrationMessagePage, ProjectionRepositoryError>;
+
   /**
    * Read a single active thread detail snapshot and its projection cursor in one transaction.
    */
   readonly getThreadDetailSnapshotById: (
     threadId: ThreadId,
+    recentMessages?: boolean | undefined,
   ) => Effect.Effect<Option.Option<OrchestrationThreadDetailSnapshot>, ProjectionRepositoryError>;
 }
 

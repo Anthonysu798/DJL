@@ -63,6 +63,7 @@ function makeLayer(input: {
         findSyntheticSubagentParentThread: () => unsupported(),
         getThreadDetailById: () => unsupported(),
         getThreadDetailForExportById: () => unsupported(),
+        getMessagePage: () => Effect.die("unused"),
         getThreadDetailSnapshotById: () => unsupported(),
       }),
     ),

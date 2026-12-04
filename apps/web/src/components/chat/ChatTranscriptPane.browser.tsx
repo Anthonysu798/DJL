@@ -436,8 +436,7 @@ describe("ChatTranscriptPane", () => {
           'nav[aria-label="Message navigation"] button',
         ),
       );
-      expect(ticks).toHaveLength(2);
-      expect(ticks.every((tick) => tick.tabIndex === -1)).toBe(true);
+      expect(ticks).toHaveLength(0);
     } finally {
       await screen.unmount();
     }

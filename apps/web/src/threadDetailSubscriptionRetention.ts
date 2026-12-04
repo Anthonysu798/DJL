@@ -8,8 +8,8 @@ import { useEffect, useSyncExternalStore } from "react";
 import { evictThreadDetail, useStore } from "./store";
 import { getThreadFromState } from "./threadDerivation";
 
-const THREAD_DETAIL_RETENTION_EVICTION_MS = 15 * 60 * 1000;
-const MAX_CACHED_THREAD_DETAIL_SUBSCRIPTIONS = 32;
+const THREAD_DETAIL_RETENTION_EVICTION_MS = 30_000;
+const MAX_CACHED_THREAD_DETAIL_SUBSCRIPTIONS = 4;
 
 type RetainedThreadEntry = {
   refCount: number;
@@ -47,11 +47,7 @@ function isNonIdleThread(threadId: ThreadId): boolean {
     }
 
     const orchestrationStatus = sidebarThread.session?.orchestrationStatus;
-    if (
-      orchestrationStatus &&
-      orchestrationStatus !== "idle" &&
-      orchestrationStatus !== "stopped"
-    ) {
+    if (orchestrationStatus === "starting" || orchestrationStatus === "running") {
       return true;
     }
 
@@ -67,9 +63,8 @@ function isNonIdleThread(threadId: ThreadId): boolean {
 
   const orchestrationStatus = thread.session?.orchestrationStatus;
   return (
-    Boolean(
-      orchestrationStatus && orchestrationStatus !== "idle" && orchestrationStatus !== "stopped",
-    ) ||
+    orchestrationStatus === "starting" ||
+    orchestrationStatus === "running" ||
     thread.latestTurn?.state === "running" ||
     thread.pendingSourceProposedPlan !== undefined
   );

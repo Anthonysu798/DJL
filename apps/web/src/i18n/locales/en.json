@@ -1514,6 +1514,8 @@
       "variant": "Variant"
     },
     "transcript": {
+      "loadEarlier": "Load earlier messages",
+      "retryEarlier": "Couldn’t load earlier messages. Retry",
       "addToChat": "Add to chat",
       "editAndResend": "Edit and resend",
       "edited": "Edited",

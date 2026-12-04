@@ -463,6 +463,9 @@ interface MessagesTimelineProps {
   onMessagesPointerCancel?: ComponentProps<typeof LegendList>["onPointerCancel"];
   onMessagesPointerDown?: ComponentProps<typeof LegendList>["onPointerDown"];
   onMessagesPointerUp?: ComponentProps<typeof LegendList>["onPointerUp"];
+  loadEarlier?: (() => void) | undefined;
+  loadingEarlier?: boolean;
+  historyLoadFailed?: boolean;
   onMessagesScroll?: ComponentProps<typeof LegendList>["onScroll"];
   onMessagesTouchEnd?: ComponentProps<typeof LegendList>["onTouchEnd"];
   onMessagesTouchMove?: ComponentProps<typeof LegendList>["onTouchMove"];
@@ -525,6 +528,9 @@ export const MessagesTimeline = memo(function MessagesTimeline({
   onMessagesPointerCancel,
   onMessagesPointerDown,
   onMessagesPointerUp,
+  loadEarlier,
+  loadingEarlier = false,
+  historyLoadFailed = false,
   onMessagesScroll,
   onMessagesTouchEnd,
   onMessagesTouchMove,
@@ -916,16 +922,36 @@ export const MessagesTimeline = memo(function MessagesTimeline({
     },
     [onTrailHighlightsChange],
   );
+  const lastScrollY = useRef(0);
   const handleListScroll = useCallback<NonNullable<MessagesTimelineProps["onMessagesScroll"]>>(
     (event) => {
       onMessagesScroll?.(event);
+      const { contentOffset, layoutMeasurement } = event.nativeEvent;
+      if (
+        loadEarlier &&
+        !loadingEarlier &&
+        !historyLoadFailed &&
+        contentOffset.y < lastScrollY.current &&
+        contentOffset.y < layoutMeasurement.height * 0.5
+      ) {
+        loadEarlier();
+      }
+      lastScrollY.current = contentOffset.y;
       const state = resolvedListRef.current?.getState?.();
       if (state) {
         onIsAtEndChange?.(state.isAtEnd);
         emitTrailHighlightsForViewport(state.start, state.end);
       }
     },
-    [emitTrailHighlightsForViewport, onIsAtEndChange, onMessagesScroll, resolvedListRef],
+    [
+      emitTrailHighlightsForViewport,
+      onIsAtEndChange,
+      onMessagesScroll,
+      resolvedListRef,
+      loadEarlier,
+      loadingEarlier,
+      historyLoadFailed,
+    ],
   );
   const handleViewableItemsChanged = useCallback<
     NonNullable<ComponentProps<typeof LegendList>["onViewableItemsChanged"]>
@@ -1993,12 +2019,26 @@ export const MessagesTimeline = memo(function MessagesTimeline({
         initialScrollAtEnd
         maintainScrollAtEnd={followLiveOutput}
         maintainScrollAtEndThreshold={0.1}
-        {...(!followLiveOutput ? { maintainVisibleContentPosition: true } : {})}
+        {...(!followLiveOutput || loadEarlier ? { maintainVisibleContentPosition: true } : {})}
         onClickCapture={onMessagesClickCapture}
         onMouseUp={onMessagesMouseUp}
         onPointerCancel={onMessagesPointerCancel}
         onPointerDown={onMessagesPointerDown}
         onPointerUp={onMessagesPointerUp}
+        ListHeaderComponent={
+          loadEarlier ? (
+            <div className="flex h-10 items-center justify-center">
+              <button
+                type="button"
+                className="text-xs text-muted-foreground hover:underline"
+                disabled={loadingEarlier}
+                onClick={loadEarlier}
+              >
+                {t(historyLoadFailed ? "transcript.retryEarlier" : "transcript.loadEarlier")}
+              </button>
+            </div>
+          ) : null
+        }
         onScroll={handleListScroll}
         {...(onTrailHighlightsChange
           ? {
