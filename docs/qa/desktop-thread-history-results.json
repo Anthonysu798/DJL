@@ -1,0 +1,2881 @@
+{
+  "base": "e6240d1c9",
+  "runs": [
+    {
+      "build": "before",
+      "cold": {
+        "size": "large",
+        "messagesMs": 4838,
+        "newestMs": 4839,
+        "inputMs": 3156
+      },
+      "switches": [
+        {
+          "size": "small",
+          "messagesMs": 651,
+          "newestMs": 652,
+          "inputMs": 719
+        },
+        {
+          "size": "medium",
+          "messagesMs": 469,
+          "newestMs": 469,
+          "inputMs": 616
+        },
+        {
+          "size": "large",
+          "messagesMs": 439,
+          "newestMs": 439,
+          "inputMs": 804
+        },
+        {
+          "size": "small",
+          "messagesMs": 413,
+          "newestMs": 414,
+          "inputMs": 564
+        },
+        {
+          "size": "large",
+          "messagesMs": 606,
+          "newestMs": 611,
+          "inputMs": 999
+        }
+      ],
+      "scrolling": [
+        0,
+        7.2,
+        16.3,
+        9.3,
+        8,
+        8.2,
+        8.7,
+        9,
+        8.7,
+        7.9,
+        8,
+        7,
+        7.5,
+        5.7,
+        8.4,
+        8.1,
+        14.2,
+        8.8,
+        7.8,
+        8,
+        8.7,
+        7.8,
+        8.8,
+        7.9,
+        8,
+        9.4,
+        7.6,
+        9,
+        7.1,
+        8.7,
+        6.9,
+        7.5,
+        7.9,
+        7.3,
+        8.8,
+        8.4,
+        7.1,
+        7.1,
+        7.5,
+        7.2,
+        8.1,
+        8.8,
+        6.2,
+        15.5,
+        7.4,
+        8.1,
+        8.8,
+        8,
+        8.4,
+        10.3,
+        9.7,
+        7.7,
+        9.3,
+        8.5,
+        8.7,
+        32.8,
+        33.9,
+        8,
+        8.5,
+        8,
+        8.7,
+        8.4,
+        8.1,
+        8.6,
+        8.1,
+        8.6,
+        8.5,
+        8.4,
+        7.7,
+        7.9,
+        8.5,
+        9.2,
+        8.4,
+        7.7,
+        8.6,
+        8.4,
+        8.6,
+        7.7,
+        8.6,
+        8,
+        8.8,
+        8.7,
+        7.4,
+        8.6,
+        9,
+        7.6,
+        8.9,
+        7.8,
+        8.7,
+        8.4,
+        5.4,
+        8.3,
+        7.1,
+        9,
+        8,
+        8.2,
+        8.1,
+        7.5,
+        9,
+        8.4,
+        7.5,
+        8.3,
+        8.4,
+        9.2,
+        8.5,
+        8.2,
+        8.6,
+        8.1,
+        8.3,
+        8.1,
+        8.6,
+        8,
+        8.7,
+        8.3,
+        8.3,
+        8.3,
+        8.5,
+        8.3,
+        8.2,
+        8.5
+      ],
+      "stages": [
+        {
+          "name": "shell-env-started",
+          "ms": 337
+        },
+        {
+          "name": "main-loaded",
+          "ms": 684
+        },
+        {
+          "name": "electron-ready",
+          "ms": 802
+        },
+        {
+          "name": "shell-env-ready",
+          "ms": 877
+        },
+        {
+          "name": "native-hosts-ready",
+          "ms": 944
+        },
+        {
+          "name": "backend-spawned",
+          "ms": 948
+        },
+        {
+          "name": "window-created",
+          "ms": 1074
+        },
+        {
+          "name": "splash-ready",
+          "ms": 1232
+        },
+        {
+          "name": "window-shown",
+          "ms": 1279
+        },
+        {
+          "name": "app-loaded",
+          "ms": 1658
+        },
+        {
+          "name": "backend-ready",
+          "ms": 2580
+        },
+        {
+          "name": "ws-open",
+          "ms": 2630
+        },
+        {
+          "name": "snapshot-applied",
+          "ms": 2745
+        },
+        {
+          "name": "reveal-requested",
+          "ms": 2927
+        },
+        {
+          "name": "interactive",
+          "ms": 2927
+        },
+        {
+          "name": "full-composer-ready",
+          "ms": 2928
+        },
+        {
+          "name": "splash-removed",
+          "ms": 3209
+        }
+      ],
+      "openedMB": 1386,
+      "switchedMB": 1759,
+      "idleStartMB": 2347,
+      "settledMB": 1918,
+      "idleCPU": 100.23
+    },
+    {
+      "build": "after",
+      "cold": {
+        "size": "large",
+        "messagesMs": 3862,
+        "newestMs": 3866,
+        "inputMs": 2009
+      },
+      "switches": [
+        {
+          "size": "small",
+          "messagesMs": 224,
+          "newestMs": 224,
+          "inputMs": 325
+        },
+        {
+          "size": "medium",
+          "messagesMs": 212,
+          "newestMs": 212,
+          "inputMs": 282
+        },
+        {
+          "size": "large",
+          "messagesMs": 206,
+          "newestMs": 206,
+          "inputMs": 298
+        },
+        {
+          "size": "small",
+          "messagesMs": 182,
+          "newestMs": 183,
+          "inputMs": 274
+        },
+        {
+          "size": "large",
+          "messagesMs": 189,
+          "newestMs": 189,
+          "inputMs": 281
+        }
+      ],
+      "scrolling": [
+        8.6,
+        7.5,
+        7.7,
+        10.5,
+        8.7,
+        9.5,
+        8,
+        8.1,
+        8.8,
+        8.7,
+        8.2,
+        6.1,
+        8.2,
+        8.4,
+        9.5,
+        8,
+        6.9,
+        8,
+        8.1,
+        8,
+        8.2,
+        7.5,
+        9.3,
+        8.3,
+        8.3,
+        8.4,
+        8.4,
+        8.1,
+        8.3,
+        7.8,
+        8.9,
+        8.4,
+        8.1,
+        8.5,
+        7.8,
+        8.8,
+        8.4,
+        8.5,
+        16.5,
+        8.4,
+        16.3,
+        6.4,
+        7.5,
+        8.2,
+        7.6,
+        8.5,
+        8.1,
+        8.3,
+        8.1,
+        8.3,
+        6.2,
+        7.4,
+        7.9,
+        8.3,
+        7.3,
+        9.1,
+        8.2,
+        8.1,
+        5.8,
+        8,
+        7.8,
+        5.9,
+        7.2,
+        7.8,
+        8.1,
+        8.2,
+        8,
+        8.1,
+        8.4,
+        8,
+        8.7,
+        8.4,
+        8.5,
+        8,
+        7.7,
+        9.4,
+        8.3,
+        8.4,
+        8.4,
+        7.4,
+        9,
+        8.3,
+        8.1,
+        8.1,
+        8.5,
+        8.5,
+        8.1,
+        8,
+        8.5,
+        8.7,
+        8.4,
+        8.6,
+        8.3,
+        8.1,
+        7.9,
+        8.6,
+        8.6,
+        8.4,
+        8.4,
+        8.5,
+        8,
+        7.9,
+        8.1,
+        9.1,
+        8,
+        8.4,
+        7.9,
+        8.5,
+        8.5,
+        8.6,
+        8.4,
+        8.5,
+        8.4,
+        8.1,
+        7.8,
+        8.7,
+        8.6,
+        8.5,
+        7.5,
+        9
+      ],
+      "stages": [
+        {
+          "name": "shell-env-started",
+          "ms": 266
+        },
+        {
+          "name": "main-loaded",
+          "ms": 630
+        },
+        {
+          "name": "electron-ready",
+          "ms": 758
+        },
+        {
+          "name": "shell-env-ready",
+          "ms": 829
+        },
+        {
+          "name": "native-hosts-ready",
+          "ms": 882
+        },
+        {
+          "name": "backend-spawned",
+          "ms": 886
+        },
+        {
+          "name": "window-created",
+          "ms": 985
+        },
+        {
+          "name": "splash-ready",
+          "ms": 1098
+        },
+        {
+          "name": "window-shown",
+          "ms": 1142
+        },
+        {
+          "name": "app-loaded",
+          "ms": 1563
+        },
+        {
+          "name": "backend-ready",
+          "ms": 2475
+        },
+        {
+          "name": "ws-open",
+          "ms": 2535
+        },
+        {
+          "name": "snapshot-applied",
+          "ms": 2881
+        },
+        {
+          "name": "reveal-requested",
+          "ms": 3090
+        },
+        {
+          "name": "interactive",
+          "ms": 3090
+        },
+        {
+          "name": "full-composer-ready",
+          "ms": 3091
+        },
+        {
+          "name": "splash-removed",
+          "ms": 3372
+        }
+      ],
+      "openedMB": 1284,
+      "switchedMB": 1174,
+      "idleStartMB": 771,
+      "settledMB": 743,
+      "idleCPU": 5.67
+    },
+    {
+      "build": "before",
+      "cold": {
+        "size": "small",
+        "messagesMs": 5444,
+        "newestMs": 5445,
+        "inputMs": 4191
+      },
+      "switches": [
+        {
+          "size": "large",
+          "messagesMs": 561,
+          "newestMs": 561,
+          "inputMs": 731
+        },
+        {
+          "size": "medium",
+          "messagesMs": 617,
+          "newestMs": 618,
+          "inputMs": 1018
+        },
+        {
+          "size": "small",
+          "messagesMs": 250,
+          "newestMs": 251,
+          "inputMs": 358
+        },
+        {
+          "size": "large",
+          "messagesMs": 608,
+          "newestMs": 609,
+          "inputMs": 946
+        }
+      ],
+      "scrolling": [
+        8.9,
+        7.8,
+        9.2,
+        7.8,
+        6.3,
+        7.7,
+        6.9,
+        7.9,
+        8.2,
+        8.4,
+        6.2,
+        7.6,
+        7.7,
+        5.3,
+        8.3,
+        6.7,
+        12.6,
+        7.9,
+        7.6,
+        5.1,
+        8,
+        7.8,
+        7.7,
+        7.9,
+        6.9,
+        9.7,
+        7.9,
+        8.5,
+        8.8,
+        7.8,
+        8.7,
+        7.7,
+        8.9,
+        8.9,
+        8.2,
+        8.8,
+        8.4,
+        8.4,
+        7.1,
+        7.9,
+        9.5,
+        6.5,
+        7.6,
+        7.6,
+        8.2,
+        8.1,
+        7.7,
+        8.5,
+        7.9,
+        6.6,
+        8,
+        7.7,
+        8.3,
+        7.9,
+        8.2,
+        7.9,
+        8.3,
+        8.4,
+        24.8,
+        8.6,
+        8.6,
+        7.8,
+        8.1,
+        9.1,
+        8.6,
+        7.7,
+        9.3,
+        8.3,
+        7.9,
+        8.5,
+        7.8,
+        8.3,
+        8.9,
+        8.2,
+        8.4,
+        8.6,
+        7.9,
+        8.3,
+        8.7,
+        8,
+        8.1,
+        7.9,
+        9.4,
+        8,
+        8.1,
+        9,
+        7.2,
+        8.7,
+        8.4,
+        7.1,
+        8.9,
+        8.3,
+        6.9,
+        7.8,
+        8,
+        7.9,
+        8.2,
+        7.9,
+        8.4,
+        9,
+        7.6,
+        8.5,
+        8.7,
+        8.2,
+        8.2,
+        7.7,
+        9.3,
+        7.9,
+        7.1,
+        9.4,
+        8.5,
+        8,
+        8.6,
+        8.7,
+        7.9,
+        8.6,
+        8.4,
+        7.4,
+        9.2,
+        7.8
+      ],
+      "stages": [
+        {
+          "name": "shell-env-started",
+          "ms": 287
+        },
+        {
+          "name": "main-loaded",
+          "ms": 674
+        },
+        {
+          "name": "electron-ready",
+          "ms": 779
+        },
+        {
+          "name": "shell-env-ready",
+          "ms": 821
+        },
+        {
+          "name": "native-hosts-ready",
+          "ms": 877
+        },
+        {
+          "name": "backend-spawned",
+          "ms": 881
+        },
+        {
+          "name": "window-created",
+          "ms": 973
+        },
+        {
+          "name": "splash-ready",
+          "ms": 1086
+        },
+        {
+          "name": "window-shown",
+          "ms": 1157
+        },
+        {
+          "name": "app-loaded",
+          "ms": 1813
+        },
+        {
+          "name": "backend-ready",
+          "ms": 2869
+        },
+        {
+          "name": "ws-open",
+          "ms": 2919
+        },
+        {
+          "name": "snapshot-applied",
+          "ms": 3818
+        },
+        {
+          "name": "reveal-requested",
+          "ms": 3995
+        },
+        {
+          "name": "interactive",
+          "ms": 3995
+        },
+        {
+          "name": "full-composer-ready",
+          "ms": 3995
+        },
+        {
+          "name": "splash-removed",
+          "ms": 4276
+        }
+      ],
+      "openedMB": 1601,
+      "switchedMB": 1764
+    },
+    {
+      "build": "after",
+      "cold": {
+        "size": "small",
+        "messagesMs": 4318,
+        "newestMs": 4320,
+        "inputMs": 2153
+      },
+      "switches": [
+        {
+          "size": "large",
+          "messagesMs": 252,
+          "newestMs": 252,
+          "inputMs": 358
+        },
+        {
+          "size": "medium",
+          "messagesMs": 199,
+          "newestMs": 199,
+          "inputMs": 270
+        },
+        {
+          "size": "small",
+          "messagesMs": 169,
+          "newestMs": 170,
+          "inputMs": 260
+        },
+        {
+          "size": "large",
+          "messagesMs": 200,
+          "newestMs": 200,
+          "inputMs": 296
+        }
+      ],
+      "scrolling": [
+        8,
+        8.1,
+        7.7,
+        8.3,
+        7.9,
+        6.2,
+        7.8,
+        8.1,
+        7.7,
+        8.1,
+        7.6,
+        8.9,
+        8.3,
+        8.1,
+        8,
+        8.4,
+        8.2,
+        8.3,
+        9,
+        8.5,
+        8.4,
+        8.1,
+        8.1,
+        8.4,
+        7.4,
+        7,
+        7.7,
+        7.7,
+        8.4,
+        8.1,
+        8.2,
+        8,
+        8.6,
+        7.8,
+        8.6,
+        8.2,
+        8.6,
+        8.6,
+        16.5,
+        16.6,
+        8.4,
+        8.4,
+        8.5,
+        8.4,
+        7.7,
+        8.8,
+        7.9,
+        8.4,
+        8,
+        8.5,
+        8.7,
+        8.4,
+        8.1,
+        8.8,
+        7.1,
+        9,
+        8.4,
+        7.9,
+        8.9,
+        8,
+        8.7,
+        7.9,
+        7.8,
+        9.2,
+        8.5,
+        7.2,
+        8.7,
+        8.8,
+        8.4,
+        8.3,
+        8.3,
+        7.9,
+        8.7,
+        8.5,
+        8.2,
+        8.4,
+        8.6,
+        8,
+        8.7,
+        7.9,
+        8.8,
+        8,
+        8.3,
+        8.5,
+        8.1,
+        8.4,
+        8.7,
+        8.1,
+        7.8,
+        8.9,
+        8.4,
+        8.1,
+        8.2,
+        8,
+        9.1,
+        8,
+        8.6,
+        8.2,
+        8.6,
+        8,
+        8.7,
+        8,
+        8.6,
+        8.6,
+        8.5,
+        7.6,
+        8.9,
+        8,
+        8.2,
+        8.5,
+        7.9,
+        9.2,
+        8.3,
+        8.1,
+        8,
+        7.9,
+        9.2,
+        7.9,
+        8.4,
+        8.4
+      ],
+      "stages": [
+        {
+          "name": "shell-env-started",
+          "ms": 259
+        },
+        {
+          "name": "main-loaded",
+          "ms": 635
+        },
+        {
+          "name": "electron-ready",
+          "ms": 736
+        },
+        {
+          "name": "shell-env-ready",
+          "ms": 813
+        },
+        {
+          "name": "native-hosts-ready",
+          "ms": 880
+        },
+        {
+          "name": "backend-spawned",
+          "ms": 883
+        },
+        {
+          "name": "window-created",
+          "ms": 999
+        },
+        {
+          "name": "splash-ready",
+          "ms": 1173
+        },
+        {
+          "name": "window-shown",
+          "ms": 1225
+        },
+        {
+          "name": "app-loaded",
+          "ms": 1642
+        },
+        {
+          "name": "backend-ready",
+          "ms": 2656
+        },
+        {
+          "name": "ws-open",
+          "ms": 2789
+        },
+        {
+          "name": "snapshot-applied",
+          "ms": 2984
+        },
+        {
+          "name": "reveal-requested",
+          "ms": 3201
+        },
+        {
+          "name": "interactive",
+          "ms": 3201
+        },
+        {
+          "name": "full-composer-ready",
+          "ms": 3201
+        },
+        {
+          "name": "splash-removed",
+          "ms": 3483
+        }
+      ],
+      "openedMB": 1358,
+      "switchedMB": 1148
+    },
+    {
+      "build": "after",
+      "cold": {
+        "size": "large",
+        "messagesMs": 3483,
+        "newestMs": 3483,
+        "inputMs": 1961
+      },
+      "switches": [
+        {
+          "size": "small",
+          "messagesMs": 259,
+          "newestMs": 260,
+          "inputMs": 382
+        },
+        {
+          "size": "medium",
+          "messagesMs": 174,
+          "newestMs": 174,
+          "inputMs": 239
+        },
+        {
+          "size": "large",
+          "messagesMs": 197,
+          "newestMs": 197,
+          "inputMs": 275
+        },
+        {
+          "size": "small",
+          "messagesMs": 182,
+          "newestMs": 183,
+          "inputMs": 269
+        },
+        {
+          "size": "large",
+          "messagesMs": 185,
+          "newestMs": 185,
+          "inputMs": 263
+        }
+      ],
+      "scrolling": [
+        8.4,
+        8,
+        8.6,
+        7.6,
+        9,
+        7.9,
+        8.7,
+        8,
+        8.3,
+        8.4,
+        8.7,
+        7.2,
+        9,
+        8.2,
+        8.7,
+        6.5,
+        6.9,
+        8.4,
+        7.6,
+        8.3,
+        8.5,
+        8.2,
+        8.8,
+        5.6,
+        7.9,
+        7.5,
+        8.4,
+        8,
+        8.2,
+        8.1,
+        8.8,
+        8.3,
+        8,
+        8.4,
+        8.5,
+        8,
+        8.5,
+        6.2,
+        6.9,
+        15.9,
+        8.4,
+        16,
+        8.7,
+        8.4,
+        6.5,
+        7.5,
+        7.9,
+        7.4,
+        8.7,
+        5.9,
+        7.4,
+        8.9,
+        5.2,
+        6.8,
+        8.5,
+        7.6,
+        7.6,
+        8.4,
+        7.9,
+        8.5,
+        7.8,
+        8.4,
+        8.8,
+        8.6,
+        6.3,
+        8.2,
+        7.3,
+        7.4,
+        8.9,
+        7.3,
+        8.8,
+        8.1,
+        7.9,
+        8.7,
+        8.6,
+        8.8,
+        7.6,
+        8,
+        9.3,
+        7.8,
+        7.8,
+        8.9,
+        7.7,
+        9.2,
+        7.9,
+        8.4,
+        8,
+        8.9,
+        8,
+        9,
+        7.5,
+        8.2,
+        8.8,
+        8.8,
+        6.1,
+        8.4,
+        7.2,
+        7.5,
+        8.6,
+        8.2,
+        7.5,
+        8.8,
+        8.4,
+        8.1,
+        7.8,
+        8.3,
+        8.4,
+        8.8,
+        8.6,
+        8.4,
+        8.2,
+        8.4,
+        8.3,
+        8.8,
+        8.3,
+        7.8,
+        8.4,
+        7.9,
+        8.1,
+        9
+      ],
+      "stages": [
+        {
+          "name": "shell-env-started",
+          "ms": 275
+        },
+        {
+          "name": "main-loaded",
+          "ms": 564
+        },
+        {
+          "name": "electron-ready",
+          "ms": 655
+        },
+        {
+          "name": "shell-env-ready",
+          "ms": 720
+        },
+        {
+          "name": "native-hosts-ready",
+          "ms": 778
+        },
+        {
+          "name": "backend-spawned",
+          "ms": 781
+        },
+        {
+          "name": "window-created",
+          "ms": 870
+        },
+        {
+          "name": "splash-ready",
+          "ms": 995
+        },
+        {
+          "name": "window-shown",
+          "ms": 1081
+        },
+        {
+          "name": "app-loaded",
+          "ms": 1447
+        },
+        {
+          "name": "backend-ready",
+          "ms": 2194
+        },
+        {
+          "name": "ws-open",
+          "ms": 2259
+        },
+        {
+          "name": "snapshot-applied",
+          "ms": 2560
+        },
+        {
+          "name": "reveal-requested",
+          "ms": 2770
+        },
+        {
+          "name": "interactive",
+          "ms": 2770
+        },
+        {
+          "name": "full-composer-ready",
+          "ms": 2771
+        },
+        {
+          "name": "splash-removed",
+          "ms": 3052
+        }
+      ],
+      "openedMB": 1474,
+      "switchedMB": 1090,
+      "idleStartMB": 751,
+      "settledMB": 727,
+      "idleCPU": 8.96
+    },
+    {
+      "build": "before",
+      "cold": {
+        "size": "large",
+        "messagesMs": 5622,
+        "newestMs": 5627,
+        "inputMs": 3926
+      },
+      "switches": [
+        {
+          "size": "small",
+          "messagesMs": 327,
+          "newestMs": 327,
+          "inputMs": 442
+        },
+        {
+          "size": "medium",
+          "messagesMs": 538,
+          "newestMs": 540,
+          "inputMs": 692
+        },
+        {
+          "size": "large",
+          "messagesMs": 436,
+          "newestMs": 437,
+          "inputMs": 755
+        },
+        {
+          "size": "small",
+          "messagesMs": 498,
+          "newestMs": 502,
+          "inputMs": 710
+        },
+        {
+          "size": "large",
+          "messagesMs": 561,
+          "newestMs": 573,
+          "inputMs": 757
+        }
+      ],
+      "scrolling": [
+        25.4,
+        8.7,
+        8.3,
+        8.4,
+        8.6,
+        8,
+        7.1,
+        9.6,
+        7.8,
+        9,
+        6,
+        7.9,
+        7.9,
+        5.8,
+        8.3,
+        17.3,
+        8.3,
+        9.5,
+        8.3,
+        7.9,
+        9.3,
+        7.6,
+        16.8,
+        8.6,
+        8.1,
+        7.6,
+        9,
+        8.5,
+        8.4,
+        7.5,
+        8.7,
+        8.7,
+        8.7,
+        7.6,
+        9,
+        8.3,
+        8.5,
+        6,
+        8,
+        5.3,
+        8.4,
+        4.4,
+        7,
+        8.1,
+        4.9,
+        8.4,
+        7,
+        7.9,
+        8.1,
+        7.7,
+        6.5,
+        7.4,
+        7.7,
+        7.9,
+        5.5,
+        16.2,
+        24,
+        8.8,
+        8.1,
+        7.9,
+        8,
+        8.5,
+        8.5,
+        7.9,
+        6.1,
+        7.8,
+        8.2,
+        7.9,
+        7.7,
+        8.7,
+        7.2,
+        7,
+        6.8,
+        8.9,
+        7.2,
+        8.2,
+        9.2,
+        7.5,
+        8.8,
+        7.9,
+        8.6,
+        8.6,
+        8.4,
+        8,
+        7.5,
+        8.8,
+        8.7,
+        8.1,
+        8.2,
+        8.4,
+        8.8,
+        7.7,
+        9,
+        7.8,
+        8.7,
+        7.5,
+        9.1,
+        8,
+        8.6,
+        7.7,
+        8.5,
+        9,
+        8.6,
+        7.4,
+        9.1,
+        7.4,
+        8.8,
+        8,
+        9.4,
+        8,
+        7.8,
+        9.2,
+        8.3,
+        7.8,
+        8.4,
+        8.2,
+        8.4,
+        8.4,
+        8.3,
+        8.1
+      ],
+      "stages": [
+        {
+          "name": "shell-env-started",
+          "ms": 299
+        },
+        {
+          "name": "main-loaded",
+          "ms": 662
+        },
+        {
+          "name": "electron-ready",
+          "ms": 789
+        },
+        {
+          "name": "shell-env-ready",
+          "ms": 855
+        },
+        {
+          "name": "native-hosts-ready",
+          "ms": 917
+        },
+        {
+          "name": "backend-spawned",
+          "ms": 921
+        },
+        {
+          "name": "window-created",
+          "ms": 1015
+        },
+        {
+          "name": "splash-ready",
+          "ms": 1139
+        },
+        {
+          "name": "window-shown",
+          "ms": 1256
+        },
+        {
+          "name": "app-loaded",
+          "ms": 1888
+        },
+        {
+          "name": "backend-ready",
+          "ms": 3121
+        },
+        {
+          "name": "ws-open",
+          "ms": 3183
+        },
+        {
+          "name": "snapshot-applied",
+          "ms": 3538
+        },
+        {
+          "name": "reveal-requested",
+          "ms": 3709
+        },
+        {
+          "name": "interactive",
+          "ms": 3709
+        },
+        {
+          "name": "full-composer-ready",
+          "ms": 3710
+        },
+        {
+          "name": "splash-removed",
+          "ms": 3991
+        }
+      ],
+      "openedMB": 1518,
+      "switchedMB": 2118,
+      "idleStartMB": 2404,
+      "settledMB": 2600,
+      "idleCPU": 106.44
+    },
+    {
+      "build": "after",
+      "cold": {
+        "size": "small",
+        "messagesMs": 4733,
+        "newestMs": 4735,
+        "inputMs": 2092
+      },
+      "switches": [
+        {
+          "size": "large",
+          "messagesMs": 340,
+          "newestMs": 340,
+          "inputMs": 476
+        },
+        {
+          "size": "medium",
+          "messagesMs": 488,
+          "newestMs": 488,
+          "inputMs": 607
+        },
+        {
+          "size": "small",
+          "messagesMs": 223,
+          "newestMs": 223,
+          "inputMs": 304
+        },
+        {
+          "size": "large",
+          "messagesMs": 209,
+          "newestMs": 209,
+          "inputMs": 297
+        }
+      ],
+      "scrolling": [
+        8.3,
+        7.9,
+        8.8,
+        8.1,
+        8.5,
+        7.9,
+        8.2,
+        8.7,
+        7.9,
+        8.8,
+        7.9,
+        8.5,
+        8.6,
+        8.6,
+        8.2,
+        9.8,
+        9.5,
+        8.6,
+        6.9,
+        7,
+        8.1,
+        7.9,
+        9.2,
+        7.6,
+        8.4,
+        8.8,
+        7.4,
+        9.4,
+        7.6,
+        8.4,
+        8.8,
+        7.5,
+        9.2,
+        8,
+        10.6,
+        9.5,
+        6.8,
+        7.7,
+        16.2,
+        7.5,
+        17.1,
+        7.8,
+        8.2,
+        8.8,
+        8.6,
+        7.7,
+        9.1,
+        7.6,
+        8.9,
+        8.3,
+        8.3,
+        7.6,
+        9.2,
+        7.5,
+        9.1,
+        7.6,
+        9.2,
+        7.6,
+        8.4,
+        8.2,
+        9,
+        7.6,
+        9.1,
+        8.3,
+        8,
+        7.9,
+        9.3,
+        7.4,
+        9.2,
+        7.5,
+        8.2,
+        9.3,
+        8.2,
+        7.7,
+        8.3,
+        8.3,
+        9.1,
+        7.8,
+        8.5,
+        7.9,
+        9,
+        8.2,
+        7.9,
+        9,
+        8.1,
+        8.5,
+        8.3,
+        7.6,
+        8.5,
+        8.6,
+        8.7,
+        8.3,
+        7.7,
+        8.6,
+        8.8,
+        7.7,
+        8.2,
+        9.1,
+        7.4,
+        8.8,
+        7.8,
+        8.4,
+        8.5,
+        8.6,
+        8.7,
+        7.8,
+        8.7,
+        7.7,
+        8.9,
+        7.9,
+        8.4,
+        8.4,
+        9,
+        7.6,
+        9,
+        8.3,
+        8.2,
+        7.7,
+        8.4,
+        9
+      ],
+      "stages": [
+        {
+          "name": "shell-env-started",
+          "ms": 296
+        },
+        {
+          "name": "main-loaded",
+          "ms": 672
+        },
+        {
+          "name": "electron-ready",
+          "ms": 791
+        },
+        {
+          "name": "shell-env-ready",
+          "ms": 864
+        },
+        {
+          "name": "native-hosts-ready",
+          "ms": 914
+        },
+        {
+          "name": "backend-spawned",
+          "ms": 917
+        },
+        {
+          "name": "window-created",
+          "ms": 1011
+        },
+        {
+          "name": "splash-ready",
+          "ms": 1129
+        },
+        {
+          "name": "window-shown",
+          "ms": 1189
+        },
+        {
+          "name": "app-loaded",
+          "ms": 1608
+        },
+        {
+          "name": "backend-ready",
+          "ms": 2854
+        },
+        {
+          "name": "ws-open",
+          "ms": 2927
+        },
+        {
+          "name": "snapshot-applied",
+          "ms": 3651
+        },
+        {
+          "name": "reveal-requested",
+          "ms": 3867
+        },
+        {
+          "name": "interactive",
+          "ms": 3867
+        },
+        {
+          "name": "full-composer-ready",
+          "ms": 3867
+        },
+        {
+          "name": "splash-removed",
+          "ms": 4149
+        }
+      ],
+      "openedMB": 1447,
+      "switchedMB": 1070
+    },
+    {
+      "build": "before",
+      "cold": {
+        "size": "small",
+        "messagesMs": 4503,
+        "newestMs": 4504,
+        "inputMs": 2782
+      },
+      "switches": [
+        {
+          "size": "large",
+          "messagesMs": 578,
+          "newestMs": 578,
+          "inputMs": 752
+        },
+        {
+          "size": "medium",
+          "messagesMs": 474,
+          "newestMs": 475,
+          "inputMs": 730
+        },
+        {
+          "size": "small",
+          "messagesMs": 250,
+          "newestMs": 250,
+          "inputMs": 354
+        },
+        {
+          "size": "large",
+          "messagesMs": 496,
+          "newestMs": 497,
+          "inputMs": 679
+        }
+      ],
+      "scrolling": [
+        15.9,
+        41.6,
+        16.7,
+        8,
+        8.6,
+        8.3,
+        8.5,
+        8.3,
+        8.3,
+        8.3,
+        8.6,
+        8.1,
+        8.6,
+        8.2,
+        8.4,
+        8.1,
+        8.2,
+        8.3,
+        8.3,
+        6.2,
+        7.7,
+        7.9,
+        8.1,
+        15.9,
+        8.9,
+        7.5,
+        6.8,
+        8.3,
+        6.8,
+        8.6,
+        7.5,
+        8.3,
+        8.4,
+        8.1,
+        8.4,
+        7.9,
+        8.7,
+        7.3,
+        9.3,
+        8.5,
+        8.4,
+        8.1,
+        8.5,
+        7.5,
+        8.5,
+        8.3,
+        9.2,
+        7.7,
+        8.8,
+        7.6,
+        9,
+        8.1,
+        8.4,
+        5.5,
+        9,
+        8,
+        9.8,
+        7.9,
+        8.8,
+        7.9,
+        9.6,
+        8.3,
+        8.9,
+        8.4,
+        8.3,
+        7.3,
+        9.3,
+        8,
+        8,
+        9.1,
+        8.4,
+        8,
+        8.5,
+        8.1,
+        7.9,
+        8.8,
+        8.4,
+        8.1,
+        8,
+        8.7,
+        8.5,
+        7.8,
+        8.3,
+        8.4,
+        8.9,
+        8,
+        8.1,
+        8.6,
+        8.6,
+        7.9,
+        8.2,
+        8.8,
+        7.9,
+        8.3,
+        9,
+        7.7,
+        8.9,
+        7.7,
+        8.4,
+        8.7,
+        8.5,
+        8.4,
+        8.6,
+        8,
+        8.5,
+        7.4,
+        9.3,
+        7.6,
+        8.4,
+        8.7,
+        8.1,
+        8.2,
+        8.9,
+        7.9,
+        8.8,
+        8,
+        8.7,
+        7.1,
+        9.5,
+        7.5
+      ],
+      "stages": [
+        {
+          "name": "shell-env-started",
+          "ms": 298
+        },
+        {
+          "name": "main-loaded",
+          "ms": 644
+        },
+        {
+          "name": "electron-ready",
+          "ms": 769
+        },
+        {
+          "name": "shell-env-ready",
+          "ms": 851
+        },
+        {
+          "name": "native-hosts-ready",
+          "ms": 908
+        },
+        {
+          "name": "backend-spawned",
+          "ms": 912
+        },
+        {
+          "name": "window-created",
+          "ms": 999
+        },
+        {
+          "name": "splash-ready",
+          "ms": 1162
+        },
+        {
+          "name": "window-shown",
+          "ms": 1230
+        },
+        {
+          "name": "app-loaded",
+          "ms": 1544
+        },
+        {
+          "name": "ws-open",
+          "ms": 2365
+        },
+        {
+          "name": "snapshot-applied",
+          "ms": 2446
+        },
+        {
+          "name": "reveal-requested",
+          "ms": 2622
+        },
+        {
+          "name": "interactive",
+          "ms": 2622
+        },
+        {
+          "name": "full-composer-ready",
+          "ms": 2623
+        },
+        {
+          "name": "splash-removed",
+          "ms": 2904
+        },
+        {
+          "name": "backend-ready",
+          "ms": 3273
+        }
+      ],
+      "openedMB": 1172,
+      "switchedMB": 1673
+    },
+    {
+      "build": "before",
+      "cold": {
+        "size": "large",
+        "messagesMs": 4324,
+        "newestMs": 4324,
+        "inputMs": 2928
+      },
+      "switches": [
+        {
+          "size": "small",
+          "messagesMs": 649,
+          "newestMs": 649,
+          "inputMs": 748
+        },
+        {
+          "size": "medium",
+          "messagesMs": 469,
+          "newestMs": 469,
+          "inputMs": 624
+        },
+        {
+          "size": "large",
+          "messagesMs": 415,
+          "newestMs": 416,
+          "inputMs": 752
+        },
+        {
+          "size": "small",
+          "messagesMs": 366,
+          "newestMs": 369,
+          "inputMs": 512
+        },
+        {
+          "size": "large",
+          "messagesMs": 598,
+          "newestMs": 599,
+          "inputMs": 793
+        }
+      ],
+      "scrolling": [
+        17.2,
+        9.3,
+        7.5,
+        8.7,
+        6.5,
+        7.2,
+        7.6,
+        8.8,
+        7.3,
+        8.9,
+        7.9,
+        5.9,
+        7.9,
+        7.5,
+        8.5,
+        15.5,
+        8.4,
+        8,
+        7.8,
+        9.7,
+        7.8,
+        7.7,
+        9,
+        8.5,
+        6.9,
+        9.8,
+        7.3,
+        9.4,
+        6,
+        8.4,
+        16,
+        15.6,
+        8.3,
+        8.7,
+        7.3,
+        9.1,
+        7.2,
+        7.3,
+        7.8,
+        7.9,
+        8,
+        7.7,
+        8.2,
+        8.9,
+        6.2,
+        8.1,
+        9.3,
+        8.4,
+        6.8,
+        8.5,
+        7.5,
+        7.6,
+        8.5,
+        5.6,
+        15.3,
+        22,
+        7.7,
+        8,
+        8,
+        7.9,
+        8.4,
+        8.7,
+        7.9,
+        8.1,
+        8.3,
+        8.4,
+        8.4,
+        8.5,
+        8.7,
+        7.7,
+        8.9,
+        8.5,
+        8.2,
+        8.3,
+        8.4,
+        6.3,
+        7,
+        7.7,
+        8,
+        8.9,
+        7.7,
+        8.8,
+        7.9,
+        8.4,
+        8.1,
+        8,
+        8.4,
+        8.8,
+        8.3,
+        7.8,
+        8.8,
+        8,
+        8.9,
+        8.3,
+        8.1,
+        8.6,
+        7.9,
+        8.1,
+        8.6,
+        7.7,
+        9.2,
+        8.3,
+        8.7,
+        8,
+        8.9,
+        8.4,
+        8.4,
+        7.7,
+        8,
+        8.4,
+        8.8,
+        8.6,
+        7.8,
+        8.7,
+        7.5,
+        8.9,
+        8.3,
+        8.8,
+        7.9,
+        8.4
+      ],
+      "stages": [
+        {
+          "name": "shell-env-started",
+          "ms": 310
+        },
+        {
+          "name": "main-loaded",
+          "ms": 578
+        },
+        {
+          "name": "electron-ready",
+          "ms": 707
+        },
+        {
+          "name": "shell-env-ready",
+          "ms": 775
+        },
+        {
+          "name": "native-hosts-ready",
+          "ms": 826
+        },
+        {
+          "name": "backend-spawned",
+          "ms": 829
+        },
+        {
+          "name": "window-created",
+          "ms": 922
+        },
+        {
+          "name": "splash-ready",
+          "ms": 1053
+        },
+        {
+          "name": "window-shown",
+          "ms": 1127
+        },
+        {
+          "name": "app-loaded",
+          "ms": 1563
+        },
+        {
+          "name": "backend-ready",
+          "ms": 2355
+        },
+        {
+          "name": "ws-open",
+          "ms": 2403
+        },
+        {
+          "name": "snapshot-applied",
+          "ms": 2544
+        },
+        {
+          "name": "reveal-requested",
+          "ms": 2719
+        },
+        {
+          "name": "interactive",
+          "ms": 2719
+        },
+        {
+          "name": "full-composer-ready",
+          "ms": 2719
+        },
+        {
+          "name": "splash-removed",
+          "ms": 3001
+        }
+      ],
+      "openedMB": 1499,
+      "switchedMB": 1930,
+      "idleStartMB": 1786,
+      "settledMB": 1706,
+      "idleCPU": 96.3
+    },
+    {
+      "build": "after",
+      "cold": {
+        "size": "large",
+        "messagesMs": 4065,
+        "newestMs": 4065,
+        "inputMs": 2130
+      },
+      "switches": [
+        {
+          "size": "small",
+          "messagesMs": 973,
+          "newestMs": 976,
+          "inputMs": 1091
+        },
+        {
+          "size": "medium",
+          "messagesMs": 208,
+          "newestMs": 208,
+          "inputMs": 295
+        },
+        {
+          "size": "large",
+          "messagesMs": 230,
+          "newestMs": 231,
+          "inputMs": 328
+        },
+        {
+          "size": "small",
+          "messagesMs": 161,
+          "newestMs": 162,
+          "inputMs": 249
+        },
+        {
+          "size": "large",
+          "messagesMs": 212,
+          "newestMs": 213,
+          "inputMs": 302
+        }
+      ],
+      "scrolling": [
+        15.7,
+        8.1,
+        8.2,
+        5.9,
+        7.4,
+        8.1,
+        7.2,
+        9,
+        8.1,
+        8.2,
+        5.6,
+        9.1,
+        6.7,
+        8.3,
+        7.5,
+        9,
+        5.8,
+        8.5,
+        6.8,
+        7.9,
+        8.2,
+        8.7,
+        5.6,
+        7.1,
+        8.3,
+        7.4,
+        8.9,
+        7.9,
+        8,
+        6.7,
+        8.3,
+        7.1,
+        8.5,
+        7.7,
+        8.3,
+        8.2,
+        8.3,
+        8.2,
+        16.8,
+        16.6,
+        8.1,
+        8.3,
+        8.3,
+        8.5,
+        8.1,
+        8.3,
+        8.4,
+        8.4,
+        8.6,
+        7.5,
+        9.3,
+        7.7,
+        8.9,
+        5.4,
+        7.8,
+        7.7,
+        7.8,
+        9,
+        8.2,
+        7.6,
+        8.6,
+        8.3,
+        8.3,
+        8.5,
+        8.2,
+        8.4,
+        8.5,
+        8,
+        8.5,
+        8.7,
+        7.6,
+        9,
+        8.3,
+        8.4,
+        7.9,
+        8.5,
+        8.6,
+        8.3,
+        8.3,
+        8.3,
+        8.2,
+        8.5,
+        8.1,
+        8.8,
+        8.2,
+        6,
+        8.1,
+        7.6,
+        8.3,
+        7,
+        8.4,
+        8,
+        9.1,
+        8.1,
+        8.1,
+        8.4,
+        8.4,
+        8.2,
+        8.5,
+        8.5,
+        7.8,
+        8.3,
+        7.9,
+        9.1,
+        8.4,
+        8.1,
+        7.7,
+        9,
+        8.1,
+        8.6,
+        7.8,
+        8.9,
+        7.8,
+        8.9,
+        7.7,
+        8.1,
+        9.4,
+        8,
+        8.5,
+        8.6
+      ],
+      "stages": [
+        {
+          "name": "shell-env-started",
+          "ms": 261
+        },
+        {
+          "name": "main-loaded",
+          "ms": 669
+        },
+        {
+          "name": "electron-ready",
+          "ms": 796
+        },
+        {
+          "name": "shell-env-ready",
+          "ms": 866
+        },
+        {
+          "name": "native-hosts-ready",
+          "ms": 919
+        },
+        {
+          "name": "backend-spawned",
+          "ms": 922
+        },
+        {
+          "name": "window-created",
+          "ms": 1018
+        },
+        {
+          "name": "splash-ready",
+          "ms": 1157
+        },
+        {
+          "name": "window-shown",
+          "ms": 1199
+        },
+        {
+          "name": "app-loaded",
+          "ms": 1742
+        },
+        {
+          "name": "backend-ready",
+          "ms": 2921
+        },
+        {
+          "name": "ws-open",
+          "ms": 2983
+        },
+        {
+          "name": "snapshot-applied",
+          "ms": 3068
+        },
+        {
+          "name": "reveal-requested",
+          "ms": 3286
+        },
+        {
+          "name": "interactive",
+          "ms": 3286
+        },
+        {
+          "name": "full-composer-ready",
+          "ms": 3286
+        },
+        {
+          "name": "splash-removed",
+          "ms": 3567
+        }
+      ],
+      "openedMB": 1169,
+      "switchedMB": 1170,
+      "idleStartMB": 783,
+      "settledMB": 672,
+      "idleCPU": 5.27
+    },
+    {
+      "build": "before",
+      "cold": {
+        "size": "small",
+        "messagesMs": 5495,
+        "newestMs": 5495,
+        "inputMs": 3668
+      },
+      "switches": [
+        {
+          "size": "large",
+          "messagesMs": 614,
+          "newestMs": 614,
+          "inputMs": 788
+        },
+        {
+          "size": "medium",
+          "messagesMs": 551,
+          "newestMs": 552,
+          "inputMs": 814
+        },
+        {
+          "size": "small",
+          "messagesMs": 289,
+          "newestMs": 290,
+          "inputMs": 390
+        },
+        {
+          "size": "large",
+          "messagesMs": 558,
+          "newestMs": 569,
+          "inputMs": 822
+        }
+      ],
+      "scrolling": [
+        8.3,
+        7.7,
+        8.5,
+        8.6,
+        7.5,
+        7,
+        7,
+        8.4,
+        8.6,
+        7.7,
+        7.9,
+        8.4,
+        8.4,
+        8.3,
+        8.4,
+        8.6,
+        8.1,
+        8.4,
+        8.3,
+        7.8,
+        8.8,
+        8.6,
+        7.6,
+        9,
+        8.4,
+        6.2,
+        6.8,
+        8.8,
+        5.6,
+        8.4,
+        8,
+        4.5,
+        8.9,
+        7.9,
+        4.6,
+        7,
+        8.2,
+        6.6,
+        8.9,
+        8.2,
+        8.1,
+        8.3,
+        7.9,
+        8.7,
+        7.9,
+        8.1,
+        8.7,
+        8.7,
+        8.4,
+        8.5,
+        7.7,
+        8.7,
+        8,
+        8.3,
+        8,
+        8.7,
+        8.4,
+        8.2,
+        16.4,
+        8.3,
+        9,
+        8.4,
+        8,
+        8.7,
+        8.3,
+        7.9,
+        8.7,
+        8.6,
+        7.7,
+        9.1,
+        8,
+        8.5,
+        8.4,
+        8.4,
+        8,
+        7.6,
+        9.4,
+        7.7,
+        8.3,
+        9,
+        7.7,
+        9.1,
+        6,
+        7.3,
+        7.9,
+        8,
+        8.2,
+        8.2,
+        8.5,
+        8.3,
+        8.3,
+        8.1,
+        7.6,
+        8.6,
+        9.2,
+        8.2,
+        7.5,
+        8.6,
+        8.8,
+        8,
+        8,
+        7.7,
+        9.1,
+        8.5,
+        7.9,
+        9.2,
+        8,
+        8.1,
+        8.5,
+        8.3,
+        8.6,
+        7.3,
+        7,
+        8.3,
+        7.3,
+        5.7,
+        7.4,
+        7.8,
+        5.7,
+        8.4
+      ],
+      "stages": [
+        {
+          "name": "shell-env-started",
+          "ms": 265
+        },
+        {
+          "name": "main-loaded",
+          "ms": 620
+        },
+        {
+          "name": "electron-ready",
+          "ms": 742
+        },
+        {
+          "name": "shell-env-ready",
+          "ms": 813
+        },
+        {
+          "name": "native-hosts-ready",
+          "ms": 863
+        },
+        {
+          "name": "backend-spawned",
+          "ms": 867
+        },
+        {
+          "name": "window-created",
+          "ms": 960
+        },
+        {
+          "name": "splash-ready",
+          "ms": 1062
+        },
+        {
+          "name": "window-shown",
+          "ms": 1119
+        },
+        {
+          "name": "app-loaded",
+          "ms": 1651
+        },
+        {
+          "name": "ws-open",
+          "ms": 2669
+        },
+        {
+          "name": "snapshot-applied",
+          "ms": 2986
+        },
+        {
+          "name": "reveal-requested",
+          "ms": 3166
+        },
+        {
+          "name": "interactive",
+          "ms": 3166
+        },
+        {
+          "name": "full-composer-ready",
+          "ms": 3167
+        },
+        {
+          "name": "splash-removed",
+          "ms": 3449
+        },
+        {
+          "name": "backend-ready",
+          "ms": 4669
+        }
+      ],
+      "openedMB": 1350,
+      "switchedMB": 1984
+    },
+    {
+      "build": "after",
+      "cold": {
+        "size": "small",
+        "messagesMs": 4150,
+        "newestMs": 4153,
+        "inputMs": 1970
+      },
+      "switches": [
+        {
+          "size": "large",
+          "messagesMs": 313,
+          "newestMs": 314,
+          "inputMs": 432
+        },
+        {
+          "size": "medium",
+          "messagesMs": 199,
+          "newestMs": 199,
+          "inputMs": 275
+        },
+        {
+          "size": "small",
+          "messagesMs": 180,
+          "newestMs": 180,
+          "inputMs": 274
+        },
+        {
+          "size": "large",
+          "messagesMs": 199,
+          "newestMs": 199,
+          "inputMs": 290
+        }
+      ],
+      "scrolling": [
+        8.5,
+        16.6,
+        8.2,
+        8.3,
+        8.3,
+        8.4,
+        8.2,
+        8.6,
+        8.1,
+        7.7,
+        9.3,
+        8.3,
+        6.1,
+        8.1,
+        5.1,
+        8.3,
+        8.3,
+        6.6,
+        8.4,
+        7.9,
+        8.2,
+        9.8,
+        8.2,
+        7.1,
+        8.4,
+        7.9,
+        8,
+        8.3,
+        8.4,
+        8.4,
+        8.6,
+        7.3,
+        8.9,
+        8.4,
+        8.5,
+        8.3,
+        8.4,
+        8.3,
+        16.5,
+        14.7,
+        7.2,
+        8.1,
+        8.2,
+        7.8,
+        8.4,
+        8,
+        8.2,
+        7.9,
+        8.8,
+        8,
+        8.9,
+        8.5,
+        7.4,
+        9.2,
+        8.4,
+        8.4,
+        8.4,
+        7.7,
+        8.9,
+        8.3,
+        8.3,
+        8.5,
+        8,
+        8.3,
+        8.4,
+        8.4,
+        8,
+        8.4,
+        8.4,
+        8.2,
+        8.4,
+        8.1,
+        8.7,
+        8.2,
+        8.4,
+        8.3,
+        8,
+        8.6,
+        8.4,
+        8.6,
+        7.8,
+        8.5,
+        8.9,
+        7.8,
+        8.7,
+        8.1,
+        8.3,
+        8.5,
+        8.2,
+        8.4,
+        8.6,
+        8.2,
+        8.6,
+        7.9,
+        8.4,
+        8.6,
+        7.6,
+        9,
+        8.4,
+        8.2,
+        8.4,
+        8.2,
+        8.3,
+        8.3,
+        8.2,
+        8.5,
+        8.5,
+        8.2,
+        8.2,
+        7.9,
+        9,
+        8.3,
+        8.5,
+        8.2,
+        8.4,
+        8.2,
+        8.3,
+        8.7,
+        7.8,
+        8.5
+      ],
+      "stages": [
+        {
+          "name": "shell-env-started",
+          "ms": 274
+        },
+        {
+          "name": "main-loaded",
+          "ms": 627
+        },
+        {
+          "name": "electron-ready",
+          "ms": 730
+        },
+        {
+          "name": "shell-env-ready",
+          "ms": 797
+        },
+        {
+          "name": "native-hosts-ready",
+          "ms": 847
+        },
+        {
+          "name": "backend-spawned",
+          "ms": 851
+        },
+        {
+          "name": "window-created",
+          "ms": 937
+        },
+        {
+          "name": "splash-ready",
+          "ms": 1054
+        },
+        {
+          "name": "window-shown",
+          "ms": 1100
+        },
+        {
+          "name": "app-loaded",
+          "ms": 1524
+        },
+        {
+          "name": "backend-ready",
+          "ms": 2756
+        },
+        {
+          "name": "ws-open",
+          "ms": 2813
+        },
+        {
+          "name": "snapshot-applied",
+          "ms": 2927
+        },
+        {
+          "name": "reveal-requested",
+          "ms": 3151
+        },
+        {
+          "name": "interactive",
+          "ms": 3151
+        },
+        {
+          "name": "full-composer-ready",
+          "ms": 3152
+        },
+        {
+          "name": "splash-removed",
+          "ms": 3434
+        }
+      ],
+      "openedMB": 1250,
+      "switchedMB": 1090
+    }
+  ],
+  "keyboard": [
+    {
+      "build": "before",
+      "size": "large",
+      "keyboardMs": 3120,
+      "draftPreserved": true
+    },
+    {
+      "build": "after",
+      "size": "large",
+      "keyboardMs": 2206,
+      "draftPreserved": true
+    },
+    {
+      "build": "before",
+      "size": "small",
+      "keyboardMs": 3338,
+      "draftPreserved": true
+    },
+    {
+      "build": "after",
+      "size": "small",
+      "keyboardMs": 2143,
+      "draftPreserved": true
+    },
+    {
+      "build": "after",
+      "size": "large",
+      "keyboardMs": 2108,
+      "draftPreserved": true
+    },
+    {
+      "build": "before",
+      "size": "large",
+      "keyboardMs": 3375,
+      "draftPreserved": true
+    },
+    {
+      "build": "after",
+      "size": "small",
+      "keyboardMs": 2021,
+      "draftPreserved": true
+    },
+    {
+      "build": "before",
+      "size": "small",
+      "keyboardMs": 4113,
+      "draftPreserved": true
+    },
+    {
+      "build": "before",
+      "size": "large",
+      "keyboardMs": 2947,
+      "draftPreserved": true
+    },
+    {
+      "build": "after",
+      "size": "large",
+      "keyboardMs": 2129,
+      "draftPreserved": true
+    },
+    {
+      "build": "before",
+      "size": "small",
+      "keyboardMs": 3115,
+      "draftPreserved": true
+    },
+    {
+      "build": "after",
+      "size": "small",
+      "keyboardMs": 2276,
+      "draftPreserved": true
+    }
+  ]
+}
