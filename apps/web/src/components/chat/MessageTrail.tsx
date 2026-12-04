@@ -17,7 +17,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
   type FocusEvent as ReactFocusEvent,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
@@ -97,32 +96,6 @@ export function MessageTrail({ items, activeStore, onSelect }: MessageTrailProps
   const [hasGutter, setHasGutter] = useState(false);
   const [rovingIndex, setRovingIndex] = useState(0);
 
-  // Reading-position highlights — fed by the timeline via a stable store so only
-  // this rail re-renders when they change.
-  const trailSnapshot = useSyncExternalStore(
-    activeStore.subscribe,
-    activeStore.get,
-    activeStore.get,
-  );
-  const anchorIndex = useMemo(
-    () => items.findIndex((item) => item.id === trailSnapshot.currentId),
-    [items, trailSnapshot.currentId],
-  );
-  const visibleIndexes = useMemo(() => {
-    if (trailSnapshot.visibleIds.length === 0) {
-      return [];
-    }
-    const visibleIds = new Set(trailSnapshot.visibleIds);
-    const indexes: number[] = [];
-    items.forEach((item, index) => {
-      if (visibleIds.has(item.id)) {
-        indexes.push(index);
-      }
-    });
-    return indexes;
-  }, [items, trailSnapshot.visibleIds]);
-  const visibleIndexSet = useMemo(() => new Set(visibleIndexes), [visibleIndexes]);
-
   const visible = hasGutter && items.length > 1;
 
   // Tick layout depends only on the message count (fixed spacing, natural content
@@ -147,10 +120,8 @@ export function MessageTrail({ items, activeStore, onSelect }: MessageTrailProps
   // Mirror render values into refs so the rAF/handlers stay stable and current.
   const itemsRef = useRef(items);
   itemsRef.current = items;
-  const anchorIndexRef = useRef(anchorIndex);
-  anchorIndexRef.current = anchorIndex;
-  const visibleIndexesRef = useRef(visibleIndexes);
-  visibleIndexesRef.current = visibleIndexes;
+  const activeStoreRef = useRef(activeStore);
+  activeStoreRef.current = activeStore;
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
   const visibleRef = useRef(visible);
@@ -199,7 +170,8 @@ export function MessageTrail({ items, activeStore, onSelect }: MessageTrailProps
   const paintTicks = useCallback((pointerY: number | null, focusedIndex: number) => {
     const geometry = geometryRef.current;
     const ticks = [...tickRefs.current.entries()];
-    const anchor = ticks.findIndex(([index]) => index === anchorIndexRef.current);
+    const position = activeStoreRef.current.get();
+    const anchor = ticks.findIndex(([index]) => itemsRef.current[index]?.id === position.currentId);
     const styles =
       pointerY !== null && geometry?.spacing && !reducedMotionRef.current
         ? computeTickStyles(
@@ -226,11 +198,19 @@ export function MessageTrail({ items, activeStore, onSelect }: MessageTrailProps
       if (index === focusedIndex) {
         style.opacity = TICK_FOCUS_OPACITY;
         if (reducedMotionRef.current || !geometry?.spacing) style.width = TICK_MAX_W;
-      } else if (visibleIndexesRef.current.includes(index)) {
+      } else if (
+        itemsRef.current[index] &&
+        position.visibleIds.includes(itemsRef.current[index].id)
+      ) {
         style.opacity = Math.max(style.opacity, TICK_VISIBLE_OPACITY);
       }
-      element.style.width = `${style.width}px`;
-      element.style.opacity = String(style.opacity);
+      const width = `${style.width}px`;
+      const opacity = String(style.opacity);
+      if (element.style.width !== width) element.style.width = width;
+      if (element.style.opacity !== opacity) element.style.opacity = opacity;
+      if (slot === anchor) {
+        if (element.ariaCurrent !== "location") element.ariaCurrent = "location";
+      } else if (element.hasAttribute("aria-current")) element.removeAttribute("aria-current");
     }
   }, []);
 
@@ -313,8 +293,10 @@ export function MessageTrail({ items, activeStore, onSelect }: MessageTrailProps
   }, []);
 
   useEffect(() => {
-    if (visible) scheduleFrame();
-  }, [anchorIndex, firstTick, geometry, scheduleFrame, viewportTicks, visible, visibleIndexes]);
+    if (!visible) return;
+    scheduleFrame();
+    return activeStore.subscribe(scheduleFrame);
+  }, [activeStore, firstTick, geometry, items, scheduleFrame, viewportTicks, visible]);
 
   // Read the motion preference once (continuous width morphing is motion).
   useEffect(() => {
@@ -537,19 +519,13 @@ export function MessageTrail({ items, activeStore, onSelect }: MessageTrailProps
                   preview: item.preview.slice(0, 60),
                 })}
                 aria-describedby={tooltipId}
-                aria-current={index === anchorIndex ? "location" : undefined}
                 onFocus={() => handleTickFocus(index)}
                 className="absolute rounded-full transition-[width,opacity] duration-[90ms] ease-out outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-border)] motion-reduce:transition-none"
                 style={{
                   left: TICK_LEFT_PAD_PX,
                   height: TICK_HEIGHT_PX,
                   width: TICK_BASE_W,
-                  opacity:
-                    index === anchorIndex
-                      ? TICK_ANCHOR_OPACITY
-                      : visibleIndexSet.has(index)
-                        ? TICK_VISIBLE_OPACITY
-                        : TICK_REST_OPACITY,
+                  opacity: TICK_REST_OPACITY,
                   backgroundColor: "var(--color-text-foreground)",
                   top: (geometry?.centerYs[index] ?? 0) - TICK_HEIGHT_PX / 2,
                 }}

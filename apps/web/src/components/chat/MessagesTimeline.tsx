@@ -16,6 +16,8 @@ import {
 } from "@djl/contracts";
 import { ProviderIcon } from "../ProviderIcon";
 import { resolveLatestTailUserMessageEditTarget } from "@djl/shared/conversationEdit";
+import { estimateTimelineMessageHeight } from "../timelineHeight";
+import { useTranscriptReadingWindow } from "./useTranscriptReadingWindow";
 import { LegendList, type LegendListRef } from "@legendapp/list/react";
 import {
   memo,
@@ -403,6 +405,8 @@ function WorktreeSetupCard({ steps }: { steps: ReadonlyArray<WorktreeSetupStep> 
   );
 }
 
+const timelineRowKey = (row: MessagesTimelineRow) => row.id;
+
 interface MessagesTimelineProps {
   marketingCards?: ReactNode;
   /** Discovered model names, so provider switch dividers read like the model picker. */
@@ -555,6 +559,22 @@ export const MessagesTimeline = memo(function MessagesTimeline({
     () => (contentInsetRightPx ? { paddingRight: contentInsetRightPx } : undefined),
     [contentInsetRightPx],
   );
+  // A streaming tail or a newly measured code block must not change the
+  // estimated height of every unvisited message above a stationary reader.
+  const estimateRowSize = useMemo(() => {
+    const cache = new WeakMap<MessagesTimelineRow, number>();
+    return (row: MessagesTimelineRow) => {
+      if (row.kind !== "message") return 90;
+      const known = cache.get(row);
+      if (known !== undefined) return known;
+      const height = estimateTimelineMessageHeight(row.message, {
+        timelineWidthPx: null,
+        chatFontSizePx: normalizedChatFontSizePx,
+      });
+      cache.set(row, height);
+      return height;
+    };
+  }, [normalizedChatFontSizePx]);
   const appTypographyScale = useMemo(
     () => getAppTypographyScale(normalizedChatFontSizePx),
     [normalizedChatFontSizePx],
@@ -677,6 +697,7 @@ export const MessagesTimeline = memo(function MessagesTimeline({
     ],
   );
   const rows = useStableRows(rawRows);
+  const readingWindow = useTranscriptReadingWindow(resolvedListRef, rows[0]?.id, rows.at(-1)?.id);
   const settledTurnCollapseTransitions = useSettledTurnCollapseTransitions(rows);
   const enteringMessageRowIds = useMessageSendEnterAnimations(rows, enteringUserMessageIds);
   const timelineExtraData = useMemo(
@@ -1039,6 +1060,7 @@ export const MessagesTimeline = memo(function MessagesTimeline({
           : null,
         enteringMessageRowIds.has(row.id) ? "chat-message-send-enter" : null,
       )}
+      data-timeline-row-id={row.id}
       data-timeline-row-kind={row.kind}
       data-message-id={row.kind === "message" ? row.message.id : undefined}
       data-message-role={row.kind === "message" ? row.message.role : undefined}
@@ -2010,9 +2032,12 @@ export const MessagesTimeline = memo(function MessagesTimeline({
       <LegendList<MessagesTimelineRow>
         ref={resolvedListRef}
         data={rows}
-        keyExtractor={(row) => row.id}
+        keyExtractor={timelineRowKey}
+        alwaysRender={{ keys: readingWindow.keys }}
+        dataVersion={readingWindow.revision}
         renderItem={({ item }) => renderRowContent(item)}
         estimatedItemSize={90}
+        getEstimatedItemSize={estimateRowSize}
         // LegendList caches rendered rows, so every local expansion map that changes row content
         // has to be surfaced through extraData.
         extraData={timelineExtraData}

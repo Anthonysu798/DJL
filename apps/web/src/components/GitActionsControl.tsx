@@ -94,6 +94,7 @@ import {
   gitRunStackedActionMutationOptions,
   gitStatusQueryOptions,
   invalidateGitQueries,
+  invalidateGitQueriesForCwds,
 } from "~/lib/gitReactQuery";
 import { cn, newCommandId, randomUUID } from "~/lib/utils";
 import { resolvePathLinkTarget } from "~/terminal-links";
@@ -500,12 +501,12 @@ export default function GitActionsControl({
       }),
     [currentBranch, gitStatus],
   );
-  const isGitStatusOutOfSync = liveThreadBranchUpdate !== null;
+  const isGitStatusOutOfSync = branchList !== null && liveThreadBranchUpdate !== null;
 
   useEffect(() => {
-    if (!isGitStatusOutOfSync) return;
-    void invalidateGitQueries(queryClient);
-  }, [isGitStatusOutOfSync, queryClient]);
+    if (!isGitStatusOutOfSync || !gitCwd) return;
+    void invalidateGitQueriesForCwds(queryClient, [gitCwd]);
+  }, [gitCwd, isGitStatusOutOfSync, queryClient]);
 
   const gitStatusForActions = isGitStatusOutOfSync ? null : gitStatus;
 
@@ -1770,7 +1771,7 @@ export default function GitActionsControl({
         ) : (
           <Menu
             onOpenChange={(open) => {
-              if (open) void invalidateGitQueries(queryClient);
+              if (open && gitCwd) void invalidateGitQueriesForCwds(queryClient, [gitCwd]);
             }}
           >
             <MenuTrigger
@@ -1880,7 +1881,7 @@ export default function GitActionsControl({
           <ChatHeaderSplitDivider />
           <Menu
             onOpenChange={(open) => {
-              if (open) void invalidateGitQueries(queryClient);
+              if (open && gitCwd) void invalidateGitQueriesForCwds(queryClient, [gitCwd]);
             }}
           >
             <MenuTrigger

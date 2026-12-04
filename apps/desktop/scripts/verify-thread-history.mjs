@@ -5,9 +5,10 @@ import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
-import { historyThreads, messageId, threadId } from "./thread-history-fixture.mjs";
+import { verifyDeepWheel } from "./measure-worktree-scroll.mjs";
+import { historyThreads, worktreeThreads, messageId, threadId } from "./thread-history-fixture.mjs";
 
-export async function verifyThreadHistory(page, root, residentMiB) {
+export async function verifyThreadHistory(page, root, residentMiB, withWorktrees = false) {
   const id = threadId("large");
   const db = new DatabaseSync(join(root, "state/userdata/state.sqlite"), { readOnly: true });
   const expected = db
@@ -171,16 +172,21 @@ export async function verifyThreadHistory(page, root, residentMiB) {
     const { usedSize } = await cdp.send("Runtime.getHeapUsage");
     return { rssMiB: residentMiB(), rendererHeapMiB: Math.round(usedSize / 1024 ** 2) };
   }
+  const deepWheel = withWorktrees ? await verifyDeepWheel(page) : undefined;
   const afterDeepScroll = await memory();
   for (let round = 0; round < 4; round++) {
-    for (const size of ["small", "medium", "large"]) {
+    for (const size of withWorktrees
+      ? ["worktree-2", "worktree-3", "large"]
+      : ["small", "medium", "large"]) {
       await page
         .locator("[data-thread-item]")
         .getByText("History " + size, { exact: true })
         .first()
         .click();
       await page.waitForSelector(
-        '[data-message-id="' + messageId(size, historyThreads[size] - 1) + '"]',
+        '[data-message-id="' +
+          messageId(size, (withWorktrees ? worktreeThreads : historyThreads)[size] - 1) +
+          '"]',
       );
       if (size === "large") {
         await page.waitForFunction(() =>
@@ -202,6 +208,7 @@ export async function verifyThreadHistory(page, root, residentMiB) {
     messages: expected.length,
     commandOutputs: tools.length,
     pages,
+    ...(deepWheel ? { deepWheel } : {}),
     anchorDriftPx: drift,
     railButtons: rendered,
     memory: { afterDeepScroll, afterSwitches, at32s, at42s, afterGC },

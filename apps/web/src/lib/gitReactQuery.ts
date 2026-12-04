@@ -1,5 +1,6 @@
 import type {
   GitReadWorkingTreeDiffInput,
+  GitStatusResult,
   GitStackedAction,
   ModelSelection,
   NativeApi,
@@ -100,6 +101,20 @@ export function gitStatusQueryOptions(cwd: string | null) {
     refetchOnWindowFocus: true,
     refetchOnReconnect: "always",
     refetchInterval: GIT_STATUS_REFETCH_INTERVAL_MS,
+  });
+}
+
+// Sidebar badges only consume the branch and PR. File/line-count changes
+// elsewhere in the workspace should not redraw every sidebar row.
+function selectBranchPr({ branch, pr }: GitStatusResult) {
+  return { branch, pr };
+}
+
+export function sidebarGitStatusQueryOptions(cwd: string) {
+  return queryOptions({
+    ...gitStatusQueryOptions(cwd),
+    select: selectBranchPr,
+    refetchInterval: (query) => (query.state.data?.pr ? 60_000 : GIT_STATUS_REFETCH_INTERVAL_MS),
   });
 }
 

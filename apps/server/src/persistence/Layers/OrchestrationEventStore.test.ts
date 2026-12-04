@@ -307,3 +307,33 @@ layer("OrchestrationEventStore", (it) => {
     }),
   );
 });
+
+layer("Scoped orchestration replay", (it) => {
+  it.effect("applies the per-thread cursor and limit before decoding unrelated events", () =>
+    Effect.gen(function* () {
+      const store = yield* OrchestrationEventStore;
+      const sql = yield* SqlClient.SqlClient;
+      const now = "2026-12-01T00:00:00.000Z";
+      for (const [index, id] of ["other", "wanted", "other", "wanted", "wanted"].entries()) {
+        yield* sql`INSERT INTO orchestration_events
+          (event_id, aggregate_kind, stream_id, stream_version, event_type, occurred_at, actor_kind, payload_json, metadata_json)
+          VALUES (${"evt-scoped-" + index}, 'thread', ${id}, ${index}, 'thread.message-sent', ${now}, 'client',
+          ${JSON.stringify({ threadId: id, messageId: "msg-" + index, role: "user", text: String(index), turnId: null, streaming: false, createdAt: now, updatedAt: now })}, '{}')`;
+      }
+      const first = yield* Stream.runCollect(
+        store.readFromSequence(0, 2, ThreadId.makeUnsafe("wanted")),
+      );
+      assert.deepEqual(
+        first.map((e) => e.eventId),
+        ["evt-scoped-1", "evt-scoped-3"],
+      );
+      const last = yield* Stream.runCollect(
+        store.readFromSequence(first[1]!.sequence, 2, ThreadId.makeUnsafe("wanted")),
+      );
+      assert.deepEqual(
+        last.map((e) => e.eventId),
+        ["evt-scoped-4"],
+      );
+    }),
+  );
+});

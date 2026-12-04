@@ -776,6 +776,63 @@ function CodeBlockHeaderTitle({ fence }: { fence: CodeFenceInfo }) {
   return <span className="chat-markdown-codeblock__lang">{fence.language}</span>;
 }
 
+// Large token trees can take several frames to construct. While traversing
+// unvisited history, show the complete code with the same wrapping and line
+// metrics. Highlight once near the viewport after motion stops.
+function CodeBlockBody({ code, children }: { code: string; children: ReactNode }) {
+  const body = useRef<HTMLDivElement>(null);
+  const [highlight, setHighlight] = useState(() => code.length < 2048);
+  useEffect(() => {
+    if (highlight || !body.current) return;
+    const element = body.current;
+    const scroller = element.closest<HTMLElement>("[data-chat-scroll-container]");
+    if (!scroller) {
+      setHighlight(true);
+      return;
+    }
+    let timer: number;
+    const upgrade = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        const selection = window.getSelection();
+        if (!selection?.isCollapsed && selection?.containsNode(element, true)) return;
+        setHighlight(true);
+      }, 160);
+    };
+    const unwatch = () => {
+      window.clearTimeout(timer);
+      scroller.removeEventListener("scroll", upgrade);
+      document.removeEventListener("selectionchange", upgrade);
+    };
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        unwatch();
+        if (!entry?.isIntersecting) return;
+        scroller.addEventListener("scroll", upgrade, { passive: true });
+        document.addEventListener("selectionchange", upgrade);
+        upgrade();
+      },
+      { root: scroller, rootMargin: "100% 0px" },
+    );
+    observer.observe(element);
+    return () => {
+      unwatch();
+      observer.disconnect();
+    };
+  }, [highlight]);
+  return (
+    <div className="chat-markdown-codeblock__body" ref={body}>
+      {highlight ? (
+        children
+      ) : (
+        <pre>
+          <code>{code}</code>
+        </pre>
+      )}
+    </div>
+  );
+}
+
 function MarkdownCodeBlock({
   code,
   fence,
@@ -844,16 +901,17 @@ function MarkdownCodeBlock({
           </IconButton>
         </div>
       </div>
-      <div className="chat-markdown-codeblock__body">{children}</div>
+      <CodeBlockBody code={code}>{children}</CodeBlockBody>
     </div>
   );
 }
+
+const StreamingCodeContext = React.createContext(false);
 
 interface SuspenseShikiCodeBlockProps {
   language: string;
   code: string;
   themeName: DiffThemeName;
-  isStreaming: boolean;
 }
 
 type SyntaxHighlightingModule = typeof import("../lib/syntaxHighlighting");
@@ -864,90 +922,31 @@ function getSyntaxHighlightingModulePromise(): Promise<SyntaxHighlightingModule>
   return syntaxHighlightingModulePromise;
 }
 
-function SuspenseShikiCodeBlock({
+const SuspenseShikiCodeBlock = memo(function SuspenseShikiCodeBlock({
   language,
   code,
   themeName,
-  isStreaming,
 }: SuspenseShikiCodeBlockProps) {
-  const syntaxHighlighting = use(getSyntaxHighlightingModulePromise());
-  return (
-    <LoadedShikiCodeBlock
-      syntaxHighlighting={syntaxHighlighting}
-      language={language}
-      code={code}
-      themeName={themeName}
-      isStreaming={isStreaming}
-    />
+  const isStreaming = use(StreamingCodeContext);
+  const syntax = use(getSyntaxHighlightingModulePromise());
+  const cacheKey = useMemo(
+    () => syntax.createSyntaxHighlightCacheKey(code, language, themeName),
+    [syntax, code, language, themeName],
   );
-}
-
-function LoadedShikiCodeBlock({
-  syntaxHighlighting,
-  language,
-  code,
-  themeName,
-  isStreaming,
-}: SuspenseShikiCodeBlockProps & { syntaxHighlighting: SyntaxHighlightingModule }) {
-  const cacheKey = syntaxHighlighting.createSyntaxHighlightCacheKey(code, language, themeName);
-  const cachedHighlightedHtml = !isStreaming
-    ? syntaxHighlighting.getCachedSyntaxHighlightedHtml(cacheKey)
-    : null;
-
-  if (cachedHighlightedHtml != null) {
-    return (
-      <div
-        className="chat-markdown-shiki"
-        dangerouslySetInnerHTML={{ __html: cachedHighlightedHtml }}
-      />
-    );
-  }
-
-  // The uncached path lives in its own component: an early return above must
-  // not change this component's hook order once the cache fills.
-  return (
-    <UncachedShikiCodeBlock
-      syntaxHighlighting={syntaxHighlighting}
-      cacheKey={cacheKey}
-      language={language}
-      code={code}
-      themeName={themeName}
-      isStreaming={isStreaming}
-    />
+  const cached = isStreaming ? null : syntax.getCachedSyntaxHighlightedHtml(cacheKey);
+  const highlighter = cached === null ? use(syntax.getSyntaxHighlighterPromise(language)) : null;
+  const html = useMemo(
+    () => cached ?? syntax.highlightCodeToHtmlWithFallback(highlighter!, code, language, themeName),
+    [cached, syntax, highlighter, code, language, themeName],
   );
-}
-
-function UncachedShikiCodeBlock({
-  syntaxHighlighting,
-  cacheKey,
-  language,
-  code,
-  themeName,
-  isStreaming,
-}: SuspenseShikiCodeBlockProps & {
-  syntaxHighlighting: SyntaxHighlightingModule;
-  cacheKey: string;
-}) {
-  const highlighter = use(syntaxHighlighting.getSyntaxHighlighterPromise(language));
-  const highlightedHtml = useMemo(() => {
-    return syntaxHighlighting.highlightCodeToHtmlWithFallback(
-      highlighter,
-      code,
-      language,
-      themeName,
-    );
-  }, [code, highlighter, language, syntaxHighlighting, themeName]);
-
   useEffect(() => {
-    if (!isStreaming) {
-      syntaxHighlighting.cacheSyntaxHighlightedHtml(cacheKey, highlightedHtml, code);
-    }
-  }, [cacheKey, code, highlightedHtml, isStreaming, syntaxHighlighting]);
-
-  return (
-    <div className="chat-markdown-shiki" dangerouslySetInnerHTML={{ __html: highlightedHtml }} />
-  );
-}
+    if (!isStreaming && cached === null) syntax.cacheSyntaxHighlightedHtml(cacheKey, html, code);
+  }, [isStreaming, cached, syntax, cacheKey, html, code]);
+  // A new innerHTML object can replace every token while only the surrounding
+  // paragraph is changing. Preserve selections and the scrollable code node.
+  const markup = useMemo(() => ({ __html: html }), [html]);
+  return <div className="chat-markdown-shiki" dangerouslySetInnerHTML={markup} />;
+});
 
 function ChatMarkdown({
   text,
@@ -1045,7 +1044,6 @@ function ChatMarkdown({
                   language={fence.language}
                   code={code}
                   themeName={diffThemeName}
-                  isStreaming={isStreaming}
                 />
               </Suspense>
             </CodeHighlightErrorBoundary>
@@ -1109,19 +1107,21 @@ function ChatMarkdown({
         return <input {...props} />;
       },
     }),
-    [cwd, diffThemeName, isStreaming, onImageExpand, onTaskToggle, resolvedTheme],
+    [cwd, diffThemeName, onImageExpand, onTaskToggle, resolvedTheme],
   );
 
   return (
     <div className={`chat-markdown w-full min-w-0 ${className} text-foreground`} style={style}>
-      <ReactMarkdown
-        remarkPlugins={remarkPlugins}
-        rehypePlugins={MARKDOWN_REHYPE_PLUGINS}
-        components={markdownComponents}
-        urlTransform={markdownUrlTransform}
-      >
-        {renderedText}
-      </ReactMarkdown>
+      <StreamingCodeContext.Provider value={isStreaming}>
+        <ReactMarkdown
+          remarkPlugins={remarkPlugins}
+          rehypePlugins={MARKDOWN_REHYPE_PLUGINS}
+          components={markdownComponents}
+          urlTransform={markdownUrlTransform}
+        >
+          {renderedText}
+        </ReactMarkdown>
+      </StreamingCodeContext.Provider>
     </div>
   );
 }

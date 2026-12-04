@@ -489,6 +489,15 @@ describe("EventRouter scoped orchestration sync", () => {
         },
       } satisfies Extract<OrchestrationEvent, { type: "thread.message-sent" }>;
 
+      const previousReplays = replayRequestCursors.length;
+      sendShellEventPush({
+        kind: "thread-upserted",
+        sequence: firstAssistantChunk.sequence,
+        thread: {
+          ...createShellSnapshotFromReadModel(fixture.snapshot).threads[0]!,
+          updatedAt: firstAssistantChunk.occurredAt,
+        },
+      });
       sendThreadEventPush(firstAssistantChunk);
 
       await vi.waitFor(
@@ -506,6 +515,7 @@ describe("EventRouter scoped orchestration sync", () => {
 
       await new Promise((resolve) => window.setTimeout(resolve, 120));
 
+      expect(replayRequestCursors).toHaveLength(previousReplays);
       const threadAfterDuplicate = useStore.getState();
       expect(
         getThreadFromState(threadAfterDuplicate, THREAD_ID)?.messages.filter(

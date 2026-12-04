@@ -1102,6 +1102,7 @@ export const makeWsRpcLayer = () =>
                   maximum: Number.MAX_SAFE_INTEGER,
                   minimum: 0,
                 }),
+                input.threadId,
               ),
             ).pipe(Effect.map((events) => Array.from(events))),
             "Failed to replay orchestration events",
@@ -1151,7 +1152,7 @@ export const makeWsRpcLayer = () =>
                         // Snapshot first, then persisted catch-up, then live events.
                         bufferLiveUiStream(
                           orchestrationEngine
-                            .streamDomainEventsFrom(value.snapshotSequence)
+                            .streamDomainEventsFrom(value.snapshotSequence, input.threadId)
                             .pipe(
                               Stream.filter((event) =>
                                 isThreadDetailEventFor(input.threadId, event),

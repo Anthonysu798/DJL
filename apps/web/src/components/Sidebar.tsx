@@ -143,7 +143,7 @@ import {
 import {
   gitRemoveWorktreeMutationOptions,
   gitResolvePullRequestQueryOptions,
-  gitStatusQueryOptions,
+  sidebarGitStatusQueryOptions,
 } from "../lib/gitReactQuery";
 import {
   providerComposerCapabilitiesQueryOptions,
@@ -4958,11 +4958,7 @@ export default function Sidebar() {
     [threadGitTargets],
   );
   const threadGitStatusQueries = useQueries({
-    queries: threadGitStatusCwds.map((cwd) => ({
-      ...gitStatusQueryOptions(cwd),
-      staleTime: 30_000,
-      refetchInterval: 60_000,
-    })),
+    queries: threadGitStatusCwds.map(sidebarGitStatusQueryOptions),
   });
   const threadStoredPrTargets = useMemo(
     () =>
@@ -4986,7 +4982,7 @@ export default function Sidebar() {
     })),
   });
   const prByThreadId = useMemo(() => {
-    const statusByCwd = new Map<string, GitStatusResult>();
+    const statusByCwd = new Map<string, Pick<GitStatusResult, "branch" | "pr">>();
     for (let index = 0; index < threadGitStatusCwds.length; index += 1) {
       const cwd = threadGitStatusCwds[index];
       if (!cwd) continue;

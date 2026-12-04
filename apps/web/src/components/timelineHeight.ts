@@ -3,7 +3,7 @@
 // Layer: Web chat virtualization utility
 // Exports: message/work height estimators used by MessagesTimeline and browser tests
 
-import type { TurnDiffFileChange } from "../types";
+import type { ChatMessage, TurnDiffFileChange } from "../types";
 import { DEFAULT_CHAT_FONT_SIZE_PX, normalizeChatFontSizePx } from "../appSettings";
 import { deriveDisplayedUserMessageState } from "../lib/terminalContext";
 import { buildInlineTerminalContextText } from "./chat/userMessageTerminalContexts";
@@ -68,7 +68,7 @@ interface TimelineMessageHeightInput {
     type?: "image" | "file" | "assistant-selection";
   }>;
   dispatchMode?: "queue" | "steer";
-  dispatchOrigin?: "user" | "automation";
+  dispatchOrigin?: ChatMessage["dispatchOrigin"];
   diffSummaryFiles?: ReadonlyArray<TurnDiffFileChange>;
   diffSummaryFileListExpanded?: boolean;
   inlineToolEntries?: ReadonlyArray<TimelineWorkEntryHeightInput>;

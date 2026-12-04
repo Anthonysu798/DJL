@@ -8,11 +8,14 @@ import { fileURLToPath } from "node:url";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import electron from "electron";
+import { cloneWorktreeFixture, verifyWorktreeStreams } from "./verify-worktree-streams.mjs";
+import { checkFloatingContext, measureWorktreeScroll } from "./measure-worktree-scroll.mjs";
 import { verifyThreadHistory } from "./verify-thread-history.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { buildSmokeEnvironment, terminateSmokeProcessTree } from "./smoke-test-process.mjs";
 import {
   historyThreads,
+  worktreeThreads,
   messageId,
   seedHistoryFixture,
   threadId,
@@ -25,13 +28,18 @@ const { values } = parseArgs({
     root: { type: "string" },
     baseline: { type: "string" },
     prepare: { type: "boolean" },
+    worktrees: { type: "boolean" },
+    "live-worktrees": { type: "boolean" },
     verify: { type: "boolean" },
     keyboard: { type: "boolean" },
     runs: { type: "string", default: "3" },
     out: { type: "string", default: "thread-history-results.json" },
   },
 });
-const root = values.root ?? mkdtempSync(join(tmpdir(), "djl-history-"));
+const live = values["live-worktrees"];
+if (live && !values.root) throw Error("Pass --root with a prepared worktree fixture to clone");
+const root = live || !values.root ? mkdtempSync(join(tmpdir(), "djl-history-")) : values.root;
+if (live) cloneWorktreeFixture(values.root, root);
 const runs = Number(values.runs);
 const port = 20000 + (process.pid % 15000);
 const trace = join(root, "trace.json");
@@ -46,7 +54,10 @@ async function launch(main = candidateMain) {
     electron,
     [main, "--user-data-dir=" + join(root, "profile"), "--remote-debugging-port=" + port],
     {
-      env: { ...buildSmokeEnvironment(process.env, root, "27971"), DJL_STARTUP_TRACE_FILE: trace },
+      env: {
+        ...buildSmokeEnvironment(process.env, root, "27971"),
+        DJL_STARTUP_TRACE_FILE: trace,
+      },
       detached: true,
       stdio: "ignore",
     },
@@ -286,15 +297,16 @@ try {
   await close(prep);
 }
 if (!values.root) {
-  seedHistoryFixture(root);
+  seedHistoryFixture(root, values.worktrees);
+  const threads = values.worktrees ? worktreeThreads : historyThreads;
   const setup = await launch();
   const db = new DatabaseSync(join(root, "state/userdata/state.sqlite"), { readOnly: true });
   try {
     const allProjected = db.prepare(
       "SELECT COUNT(*) AS n FROM projection_thread_messages WHERE thread_id LIKE 'history-fixture-%'",
     );
-    const expected = Object.values(historyThreads).reduce((sum, n) => sum + n, 0);
-    const deadline = Date.now() + 300_000;
+    const expected = Object.values(threads).reduce((sum, n) => sum + n, 0);
+    const deadline = Date.now() + (values.worktrees ? 900_000 : 300_000);
     const completed = db.prepare(
       "SELECT COUNT(*) AS n FROM projection_turns WHERE thread_id LIKE 'history-fixture-%' AND state = 'completed'",
     );
@@ -304,7 +316,7 @@ if (!values.root) {
     while (
       allProjected.get().n !== expected ||
       completed.get().n !== expected / 2 ||
-      shellRows.get().n !== Object.keys(historyThreads).length
+      shellRows.get().n !== Object.keys(threads).length
     ) {
       if (Date.now() > deadline) throw Error("Fixture projection timed out");
       await sleep(250);
@@ -322,13 +334,45 @@ if (!values.root) {
     await close(setup);
   }
 }
+function resources(app) {
+  const sample = processes(app.child.pid);
+  return { mb: mb(sample), cpu: sample.reduce((sum, p) => sum + p.seconds, 0) };
+}
+if (live) {
+  const app = await launch(values.baseline ? resolve(values.baseline) : candidateMain);
+  try {
+    const result = await verifyWorktreeStreams(app, root, () => resources(app));
+    console.log(result);
+    writeFileSync(resolve(values.out), JSON.stringify(result, null, 2) + "\n");
+    if (!values.baseline && (!result.sameNode || result.anchorDriftPx > 2))
+      throw Error("Live updates moved or replaced the reading anchor");
+  } finally {
+    await close(app);
+  }
+  process.exit(0);
+}
 if (values.verify) {
-  const app = await launch();
+  const app = await launch(values.baseline ? resolve(values.baseline) : candidateMain);
   try {
     console.log(
       "History integrity",
-      await verifyThreadHistory(app.page, root, () => mb(processes(app.child.pid))),
+      await verifyThreadHistory(
+        app.page,
+        root,
+        () => mb(processes(app.child.pid)),
+        values.worktrees,
+      ),
     );
+    if (values.worktrees) {
+      const result = await checkFloatingContext(app.page);
+      console.log("Context popover and resize", result);
+      if (
+        !result.popupDuringScroll ||
+        result.resizeDrift === null ||
+        Math.abs(result.resizeDrift) > 2
+      )
+        throw Error("Context popover or resize anchor changed during verification");
+    }
   } finally {
     await close(app);
   }
@@ -342,6 +386,32 @@ const builds = values.baseline
       ["after", candidateMain],
     ]
   : [["after", candidateMain]];
+if (values.worktrees) {
+  for (let round = 0; round < runs; round++) {
+    for (const [build, main] of round % 2 ? builds.toReversed() : builds) {
+      const app = await launch(main);
+      try {
+        const run = await measureWorktreeScroll(app, () => resources(app));
+        records.push({ build, ...run });
+        writeFileSync(resolve(values.out), JSON.stringify(records, null, 2) + "\n");
+        console.log(
+          build,
+          round + 1,
+          "initial/history row mounts",
+          run.initial.adds,
+          run.history.adds,
+          "RSS",
+          run.settledMiB,
+          "idle CPU",
+          run.idleCpu,
+        );
+      } finally {
+        await close(app);
+      }
+    }
+  }
+  process.exit(0);
+}
 const cases = [];
 for (let round = 0; round < runs; round++) {
   for (const size of ["large", "small"]) {

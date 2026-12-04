@@ -62,6 +62,7 @@ const OrchestrationEventPersistedRowSchema = Schema.Struct({
 });
 
 const ReadFromSequenceRequestSchema = Schema.Struct({
+  threadId: Schema.optional(ThreadId),
   sequenceExclusive: NonNegativeInt,
   limit: Schema.Number,
 });
@@ -275,6 +276,7 @@ const makeEventStore = Effect.gen(function* () {
           metadata_json AS "metadata"
         FROM orchestration_events
         WHERE sequence > ${request.sequenceExclusive}
+          ${request.threadId ? sql`AND aggregate_kind = 'thread' AND stream_id = ${request.threadId}` : sql``}
         ORDER BY sequence ASC
         LIMIT ${request.limit}
       `,
@@ -310,6 +312,7 @@ const makeEventStore = Effect.gen(function* () {
   const readFromSequence: OrchestrationEventStoreShape["readFromSequence"] = (
     sequenceExclusive,
     limit = DEFAULT_READ_FROM_SEQUENCE_LIMIT,
+    threadId,
   ) => {
     const normalizedLimit = Math.max(0, Math.floor(limit));
     if (normalizedLimit === 0) {
@@ -322,6 +325,7 @@ const makeEventStore = Effect.gen(function* () {
       Stream.fromEffect(
         readEventRowsFromSequence({
           sequenceExclusive: cursor,
+          ...(threadId ? { threadId } : {}),
           limit: Math.min(remaining, READ_PAGE_SIZE),
         }).pipe(
           Effect.mapError(
