@@ -92,10 +92,12 @@ export async function verifyThreadHistory(page, root, residentMiB) {
   const editor = page.getByTestId("composer-editor");
   await editor.click();
   await page.keyboard.insertText("Typing before the first snapshot");
+  const typedDraft = await editor.textContent();
+  assert.ok(typedDraft.includes("Typing before the first snapshot"));
   const owner = await editor.elementHandle();
   releaseTail();
   await page.waitForSelector('[data-message-id="' + messageId("large", 9999) + '"]');
-  assert.equal(await editor.textContent(), "Typing before the first snapshot");
+  assert.equal(await editor.textContent(), typedDraft);
   assert.ok(
     await owner.evaluate((node) => node.isConnected && node === document.activeElement),
     "The editor retains focus and text when the first snapshot arrives",

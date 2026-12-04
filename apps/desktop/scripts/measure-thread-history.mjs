@@ -26,6 +26,7 @@ const { values } = parseArgs({
     baseline: { type: "string" },
     prepare: { type: "boolean" },
     verify: { type: "boolean" },
+    keyboard: { type: "boolean" },
     runs: { type: "string", default: "3" },
     out: { type: "string", default: "thread-history-results.json" },
   },
@@ -87,7 +88,7 @@ async function nextCold(page, size) {
       "djl:startup:v1:" + scope + ":draft:home",
       JSON.stringify({
         version: 1,
-        id,
+        id: crypto.randomUUID(),
         surface: "home",
         threadId: id,
         text: "",
@@ -126,27 +127,75 @@ async function milestones(page, size, start) {
   const visible = paint('[data-message-id^="' + id + '-"]');
   const newest = paint('[data-message-id="' + last + '"]');
   const input = (async () => {
+    const probe = "input probe " + start;
     await page.waitForFunction(
       (id) =>
-        location.hash.endsWith("/" + id) &&
-        !!document.querySelector('a[href$="/' + id + '"]') &&
-        !document.getElementById("root")?.inert,
+        !!document.querySelector(
+          '#app-startup:not([inert]) textarea[data-resume-thread="' + id + '"]:not([readonly])',
+        ) ||
+        (location.hash.endsWith("/" + id) &&
+          !!document.querySelector('a[href$="/' + id + '"]') &&
+          !document.getElementById("root")?.inert),
       id,
     );
     const editor = page.getByTestId("composer-editor");
-    await editor.click();
-    await page.keyboard.insertText("input probe");
-    await page.waitForFunction(() =>
-      document
-        .querySelector('[data-testid="composer-editor"]')
-        ?.textContent.includes("input probe"),
+    const target = page
+      .locator(
+        '#app-startup:not([inert]) textarea[data-resume-thread="' +
+          id +
+          '"], #root:not([inert]) [data-testid="composer-editor"]',
+      )
+      .first();
+    await target.click();
+    await page.keyboard.insertText(probe);
+    await page.waitForFunction(
+      (probe) =>
+        document.querySelector('[data-testid="composer-editor"]')?.textContent.includes(probe) ||
+        document.querySelector("textarea[data-resume-thread]")?.value.includes(probe),
+      probe,
     );
     const time = Date.now() - start;
+    await page.waitForFunction(
+      (probe) =>
+        !document.getElementById("root")?.inert &&
+        document.querySelector('[data-testid="composer-editor"]')?.textContent.includes(probe),
+      probe,
+    );
     await editor.fill("");
     return time;
   })();
   const [messagesMs, newestMs, inputMs] = await Promise.all([visible, newest, input]);
   return { size, messagesMs, newestMs, inputMs };
+}
+// A separate launch measures resuming by keyboard without waiting for a mouse
+// target to stop moving. Confirm the typed draft survives the transcript paint.
+async function keyboardResume(app, size) {
+  const editor = app.page.getByTestId("composer-editor");
+  await app.page.waitForFunction(
+    (id) =>
+      document.activeElement?.matches(
+        'textarea[data-resume-thread="' + id + '"]:not([readonly])',
+      ) ||
+      (location.hash.endsWith("/" + id) &&
+        !document.getElementById("root")?.inert &&
+        document.activeElement?.matches('[data-testid="composer-editor"][contenteditable="true"]')),
+    threadId(size),
+  );
+  const probe = "keyboard resume probe " + app.start;
+  await app.page.keyboard.insertText(probe);
+  await app.page.waitForFunction(
+    (probe) =>
+      document.activeElement?.textContent?.includes(probe) ||
+      document.activeElement?.value?.includes(probe),
+    probe,
+  );
+  const keyboardMs = Date.now() - app.start;
+  await app.page.waitForSelector(
+    '[data-message-id="' + messageId(size, historyThreads[size] - 1) + '"]',
+  );
+  const draftPreserved = (await editor.textContent()).includes(probe);
+  await editor.fill("");
+  return { size, keyboardMs, draftPreserved };
 }
 async function frames(page) {
   return page.evaluate(async () => {
@@ -203,6 +252,10 @@ async function record(app, size) {
   }
   const scrolling = await frames(app.page);
   const switchedMB = mb(processes(app.child.pid));
+  const result = { cold, switches, scrolling, stages, openedMB, switchedMB };
+  // Both switch sequences end on the large thread. Sample the same 42-second
+  // settling interval once per build per round.
+  if (size !== "large") return result;
   await sleep(32_000);
   const before = processes(app.child.pid);
   const from = Date.now();
@@ -212,12 +265,7 @@ async function record(app, size) {
   const cpuSeconds = (sample) => sample.reduce((total, process) => total + process.seconds, 0);
   const cpu = ((cpuSeconds(after) - cpuSeconds(before)) * 100_000) / (Date.now() - from);
   return {
-    cold,
-    switches,
-    scrolling,
-    stages,
-    openedMB,
-    switchedMB,
+    ...result,
     idleStartMB: mb(before),
     settledMB: mb(after),
     idleCPU: cpu,
@@ -304,16 +352,22 @@ for (let round = 0; round < runs; round++) {
 for (const [i, scenario] of cases.entries()) {
   const app = await launch(scenario.main);
   try {
-    const result = await record(app, scenario.size);
+    const result = values.keyboard
+      ? await keyboardResume(app, scenario.size)
+      : await record(app, scenario.size);
     records.push({ build: scenario.build, ...result });
     writeFileSync(resolve(values.out), JSON.stringify(records, null, 2) + "\n");
     console.log(
       i + 1,
       scenario.build,
-      result.cold,
-      result.switchedMB,
-      result.settledMB,
-      result.idleCPU,
+      values.keyboard
+        ? result
+        : {
+            cold: result.cold,
+            switchedMB: result.switchedMB,
+            settledMB: result.settledMB,
+            idleCPU: result.idleCPU,
+          },
     );
     await nextCold(app.page, cases[i + 1]?.size ?? "large");
   } finally {

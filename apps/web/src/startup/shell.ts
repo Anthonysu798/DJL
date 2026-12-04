@@ -2,6 +2,7 @@ import { getStartupCopy } from "./copy";
 import { mountStartupParticles } from "./particles";
 import { mountStartupBackground } from "./background";
 import { remainingSplashDuration } from "./timing";
+import { MAX_STARTUP_TEXT_LENGTH } from "./storage";
 import { markStartup } from "./timeline";
 import type { StartupDraft, StartupShellHandle, StartupShellOptions, StartupStatus } from "./types";
 import "./shell.css";
@@ -22,6 +23,7 @@ export function mountStartupShell(options: StartupShellOptions): StartupShellHan
   let status: StartupStatus = "loading";
   let destroyed = false;
   let revealRequested = false;
+  let composing = false;
   let revealTimer: ReturnType<typeof setTimeout> | undefined;
   let removalTimer: ReturnType<typeof setTimeout> | undefined;
   const root = node("div", "djl-startup");
@@ -55,6 +57,60 @@ export function mountStartupShell(options: StartupShellOptions): StartupShellHan
   activity.append(node("span", "startup-activity-light"));
   const retry = button(copy.retry, options.onRetry, "startup-retry");
   content.append(art, heading, notice, activity, retry);
+  // Only accept early input for a saved draft whose owner is also in this
+  // profile's thread index. A fresh launch or another route keeps the splash.
+  const owner =
+    options.editable && draft.threadId
+      ? options.snapshot?.threads.find((thread) => thread.id === draft.threadId)
+      : undefined;
+  const editor = owner ? node("textarea", "startup-resume-editor") : null;
+  const send = button(copy.send, () => options.onSend(), "startup-resume-action");
+  const cancel = button(copy.cancel, options.onCancelSend, "startup-resume-action");
+  if (owner && editor) {
+    const form = node("div", "startup-resume-form");
+    const label = node("label", "startup-resume-label", owner.title);
+    editor.id = "startup-resume-editor";
+    editor.dataset.resumeThread = owner.id;
+    label.htmlFor = editor.id;
+    editor.placeholder = copy.placeholder;
+    editor.rows = 2;
+    editor.maxLength = MAX_STARTUP_TEXT_LENGTH;
+    editor.value = draft.text;
+    const listener = { signal: events.signal };
+    editor.addEventListener("input", () => options.onEdit(editor.value), listener);
+    editor.addEventListener(
+      "compositionstart",
+      () => {
+        composing = true;
+      },
+      listener,
+    );
+    editor.addEventListener(
+      "compositionend",
+      () => {
+        composing = false;
+      },
+      listener,
+    );
+    editor.addEventListener(
+      "keydown",
+      (event) => {
+        if (
+          event.key !== "Enter" ||
+          event.shiftKey ||
+          event.isComposing ||
+          composing ||
+          event.keyCode === 229
+        )
+          return;
+        event.preventDefault();
+        if (!send.disabled) options.onSend();
+      },
+      listener,
+    );
+    form.append(label, editor, send, cancel);
+    content.append(form);
+  }
   main.append(content);
   const backdrop = node("div", "startup-background");
   backdrop.setAttribute("aria-hidden", "true");
@@ -111,6 +167,14 @@ export function mountStartupShell(options: StartupShellOptions): StartupShellHan
         : status === "storage-error"
           ? copy.storageError
           : copy.loading;
+    if (editor) {
+      const locked = draft.sendState === "pending" || draft.sendState === "claimed";
+      editor.readOnly = locked || status === "runtime-error";
+      send.disabled = editor.readOnly || !draft.model || !editor.value.trim();
+      send.hidden = locked;
+      cancel.hidden = draft.sendState !== "pending";
+      if (locked && status === "loading") notice.textContent = copy.sending;
+    }
     particles.pause(status === "runtime-error");
     background.pause(status === "runtime-error");
     activity.hidden = status === "runtime-error";
@@ -129,17 +193,21 @@ export function mountStartupShell(options: StartupShellOptions): StartupShellHan
   }
   render();
   document.body.append(root);
+  if (editor && !editor.readOnly) editor.focus({ preventScroll: true });
   return {
     update(nextDraft: StartupDraft, nextStatus?: StartupStatus) {
       if (destroyed || root.dataset.state === "leaving") return;
       draft = nextDraft;
       if (nextStatus) status = nextStatus;
+      if (editor && !composing && editor.value !== draft.text) editor.value = draft.text;
       render();
     },
-    // Retain saved-draft handoff without exposing an editor during startup.
-    selection: () => ({ start: draft.text.length, end: draft.text.length }),
-    isFocused: () => false,
-    isComposing: () => false,
+    selection: () => ({
+      start: editor?.selectionStart ?? draft.text.length,
+      end: editor?.selectionEnd ?? draft.text.length,
+    }),
+    isFocused: () => editor !== null && document.activeElement === editor,
+    isComposing: () => composing,
     reveal(onReveal = () => {}) {
       if (destroyed || revealRequested) return;
       revealRequested = true;
