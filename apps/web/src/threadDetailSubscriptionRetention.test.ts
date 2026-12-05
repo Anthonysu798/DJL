@@ -81,7 +81,7 @@ describe("threadDetailSubscriptionRetention", () => {
 
     const firstRelease = retainThreadDetailSubscription(threadId);
     firstRelease();
-    vi.advanceTimersByTime(15 * 60 * 1000 - 1);
+    vi.advanceTimersByTime(30_000 - 1);
 
     const secondRelease = retainThreadDetailSubscription(threadId);
     vi.advanceTimersByTime(1);
@@ -138,6 +138,13 @@ describe("threadDetailSubscriptionRetention", () => {
         [threadId]: {
           ...useStore.getState().sidebarThreadSummaryById[threadId]!,
           hasLiveTailWork: false,
+          session: {
+            provider: "codex",
+            status: "ready",
+            orchestrationStatus: "ready",
+            createdAt: "2026-01-01T00:00:00Z",
+            updatedAt: "2026-01-01T00:01:00Z",
+          },
         },
       },
     });
@@ -168,7 +175,7 @@ describe("threadDetailSubscriptionRetention", () => {
       }));
       retainThreadDetailSubscription(threadId)();
     }
-    expect(Object.keys(useStore.getState().messageByThreadId ?? {}).length).toBeLessThanOrEqual(32);
+    expect(Object.keys(useStore.getState().messageByThreadId ?? {}).length).toBeLessThanOrEqual(4);
     vi.advanceTimersByTime(15 * 60 * 1000);
     expect(useStore.getState().messageByThreadId).toEqual({});
     expect(getRetainedThreadDetailIdsSnapshot()).toEqual([]);
@@ -185,6 +192,6 @@ describe("threadDetailSubscriptionRetention", () => {
       release();
     }
 
-    expect(getRetainedThreadDetailIdsSnapshot().length).toBeLessThanOrEqual(32);
+    expect(getRetainedThreadDetailIdsSnapshot().length).toBeLessThanOrEqual(4);
   });
 });

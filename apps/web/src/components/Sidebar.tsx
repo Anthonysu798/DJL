@@ -143,7 +143,7 @@ import {
 import {
   gitRemoveWorktreeMutationOptions,
   gitResolvePullRequestQueryOptions,
-  gitStatusQueryOptions,
+  sidebarGitStatusQueryOptions,
 } from "../lib/gitReactQuery";
 import {
   providerComposerCapabilitiesQueryOptions,
@@ -298,7 +298,6 @@ import {
   getPinnedThreadsForSidebar,
   orderPinnedProjectsForSidebar,
   getNextVisibleSidebarThreadId,
-  getSidebarThreadIdsToPrewarm,
   getVisibleSidebarEntriesForPreview,
   groupSidebarThreadsByProjectId,
   partitionSidebarThreadsByProjectIds,
@@ -382,7 +381,6 @@ import { useThreadActivationController } from "../hooks/useThreadActivationContr
 import { usePinnedProjectsStore } from "../pinnedProjectsStore";
 import { usePinnedThreadsStore } from "../pinnedThreadsStore";
 import { useThreadDetailPrewarm } from "../threadDetailPrewarm";
-import { retainThreadDetailSubscription } from "../threadDetailSubscriptionRetention";
 import { useWorkspaceStore, workspaceThreadId } from "../workspaceStore";
 import type {
   SidebarSearchAction,
@@ -4960,11 +4958,7 @@ export default function Sidebar() {
     [threadGitTargets],
   );
   const threadGitStatusQueries = useQueries({
-    queries: threadGitStatusCwds.map((cwd) => ({
-      ...gitStatusQueryOptions(cwd),
-      staleTime: 30_000,
-      refetchInterval: 60_000,
-    })),
+    queries: threadGitStatusCwds.map(sidebarGitStatusQueryOptions),
   });
   const threadStoredPrTargets = useMemo(
     () =>
@@ -4988,7 +4982,7 @@ export default function Sidebar() {
     })),
   });
   const prByThreadId = useMemo(() => {
-    const statusByCwd = new Map<string, GitStatusResult>();
+    const statusByCwd = new Map<string, Pick<GitStatusResult, "branch" | "pr">>();
     for (let index = 0; index < threadGitStatusCwds.length; index += 1) {
       const cwd = threadGitStatusCwds[index];
       if (!cwd) continue;
@@ -5070,22 +5064,6 @@ export default function Sidebar() {
     }
     return partsByThreadId;
   }, [visibleThreadJumpLabelByThreadId]);
-
-  useEffect(() => {
-    const threadIdsToPrewarm = getSidebarThreadIdsToPrewarm({
-      visibleThreadIds: visibleSidebarThreadIds,
-      activeThreadId: activeSidebarThreadId,
-    });
-    const releaseCallbacks = threadIdsToPrewarm.map((threadId) =>
-      retainThreadDetailSubscription(threadId),
-    );
-
-    return () => {
-      for (const release of releaseCallbacks) {
-        release();
-      }
-    };
-  }, [activeSidebarThreadId, visibleSidebarThreadIds]);
 
   // Pinned rows should show the user-facing project label, not the raw folder basename.
   function resolvePinnedThreadProjectLabel(projectId: ProjectId): string | null {

@@ -1514,6 +1514,8 @@
       "variant": "变体"
     },
     "transcript": {
+      "loadEarlier": "加载更早的消息",
+      "retryEarlier": "无法加载更早的消息，点击重试",
       "addToChat": "添加到聊天",
       "editAndResend": "编辑并重新发送",
       "edited": "已编辑",

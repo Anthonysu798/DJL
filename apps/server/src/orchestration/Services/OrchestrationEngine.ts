@@ -14,6 +14,7 @@ import type {
   OrchestrationCommand,
   OrchestrationEvent,
   OrchestrationReadModel,
+  ThreadId,
 } from "@djl/contracts";
 import { ServiceMap } from "effect";
 import type { Effect, Stream } from "effect";
@@ -36,6 +37,7 @@ export interface OrchestrationEngineShape {
    */
   readonly readEvents: (
     fromSequenceExclusive: number,
+    threadId?: ThreadId,
   ) => Stream.Stream<OrchestrationEvent, OrchestrationEventStoreError, never>;
 
   /**
@@ -45,6 +47,7 @@ export interface OrchestrationEngineShape {
    */
   readonly streamDomainEventsFrom: (
     fromSequenceExclusive: number,
+    threadId?: ThreadId,
   ) => Stream.Stream<OrchestrationEvent, OrchestrationEventStoreError, never>;
 
   /**

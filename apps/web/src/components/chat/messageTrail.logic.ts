@@ -79,6 +79,18 @@ export interface MessageTrailAnchor {
   rowIndex: number;
 }
 
+// First sent-message row at or below the viewport top.
+function firstAnchorAtOrAfter(anchors: readonly MessageTrailAnchor[], row: number): number {
+  let low = 0;
+  let high = anchors.length;
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2);
+    if (anchors[mid]!.rowIndex < row) low = mid + 1;
+    else high = mid;
+  }
+  return low;
+}
+
 /**
  * Resolve the active trail anchor from the topmost row currently in view.
  *
@@ -94,17 +106,10 @@ export function resolveActiveTrailMessageId(
   if (anchors.length === 0) {
     return null;
   }
-  // Default to the first anchor so a viewport sitting above the first sent
-  // message (e.g. a leading system bubble) still highlights something sensible.
-  let activeId: MessageId = anchors[0]!.id;
-  for (const anchor of anchors) {
-    if (anchor.rowIndex <= topVisibleRowIndex) {
-      activeId = anchor.id;
-    } else {
-      break;
-    }
-  }
-  return activeId;
+  const index = firstAnchorAtOrAfter(anchors, topVisibleRowIndex);
+  return anchors[index]?.rowIndex === topVisibleRowIndex
+    ? anchors[index]!.id
+    : anchors[Math.max(0, index - 1)]!.id;
 }
 
 /** Current reading anchor plus every sent-message row visible in the viewport. */
@@ -150,15 +155,17 @@ export function resolveActiveTrailSnapshot(
   if (anchors.length === 0 || !Number.isFinite(topVisibleRowIndex)) {
     return EMPTY_ACTIVE_TRAIL_SNAPSHOT;
   }
-  const currentId = resolveActiveTrailMessageId(anchors, topVisibleRowIndex);
+  const first = firstAnchorAtOrAfter(anchors, topVisibleRowIndex);
+  const currentId =
+    anchors[first]?.rowIndex === topVisibleRowIndex
+      ? anchors[first]!.id
+      : anchors[Math.max(0, first - 1)]!.id;
   const bottomRowIndex = Number.isFinite(bottomVisibleRowIndex)
     ? Math.max(topVisibleRowIndex, bottomVisibleRowIndex)
     : topVisibleRowIndex;
   const visibleIds: MessageId[] = [];
-  for (const anchor of anchors) {
-    if (anchor.rowIndex < topVisibleRowIndex) {
-      continue;
-    }
+  for (let i = first; i < anchors.length; i++) {
+    const anchor = anchors[i]!;
     if (anchor.rowIndex > bottomRowIndex) {
       break;
     }

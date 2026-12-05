@@ -1514,6 +1514,8 @@
       "variant": "バリアント"
     },
     "transcript": {
+      "loadEarlier": "以前のメッセージを読み込む",
+      "retryEarlier": "読み込めませんでした。再試行",
       "addToChat": "チャットに追加",
       "editAndResend": "編集して再送信します",
       "edited": "編集済み",

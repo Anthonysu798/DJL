@@ -295,6 +295,30 @@ it.layer(BaseTestLayer)("OrchestrationProjectionPipeline", (it) => {
   );
 });
 
+it.effect("rebuilds message history beyond the default 1000-event read limit", () =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    const pipeline = yield* OrchestrationProjectionPipeline;
+    const at = "2026-11-01T00:00:00.000Z";
+    yield* sql`
+      WITH RECURSIVE rows(i) AS (
+        VALUES(1) UNION ALL SELECT i + 1 FROM rows WHERE i < 1001
+      )
+      INSERT INTO orchestration_events
+        (event_id, aggregate_kind, stream_id, stream_version, event_type, occurred_at, actor_kind, payload_json, metadata_json)
+      SELECT 'evt-' || i, 'thread', 'long-history', i - 1, 'thread.message-sent', ${at}, 'client',
+        json_object('threadId', 'long-history', 'messageId', 'msg-' || i, 'role', 'user',
+          'text', 'fixture', 'turnId', NULL, 'streaming', json('false'), 'createdAt', ${at}, 'updatedAt', ${at}), '{}'
+      FROM rows
+    `;
+    yield* pipeline.bootstrap;
+    const [row] = yield* sql<{
+      count: number;
+    }>`SELECT COUNT(*) AS count FROM projection_thread_messages WHERE thread_id = 'long-history'`;
+    assert.equal(row?.count, 1001);
+  }).pipe(Effect.provide(makeProjectionPipelinePrefixedTestLayer("djl-long-replay-"))),
+);
+
 it.effect("fast-forwards lagging hot projector cursors before restart replay", () =>
   Effect.gen(function* () {
     const { dbPath } = yield* ServerConfig;

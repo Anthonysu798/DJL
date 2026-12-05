@@ -215,6 +215,7 @@ export interface Thread extends ThreadWorkspaceState {
   archivedAt?: string | null;
   updatedAt?: string | undefined;
   isPinned?: boolean;
+  hasOlderMessages?: boolean;
   pinnedMessages?: PinnedMessage[];
   threadMarkers?: ThreadMarker[];
   notes?: string;
@@ -255,6 +256,7 @@ export interface ThreadShell extends ThreadWorkspaceState {
   // `getThreadFromState` reconstructs them (the shell is the source of truth for a Thread).
   // These do not arrive on the sidebar shell snapshot, so the snapshot path preserves them
   // from the previous shell rather than clobbering with `undefined`.
+  hasOlderMessages?: boolean;
   pinnedMessages?: PinnedMessage[];
   threadMarkers?: ThreadMarker[];
   notes?: string;

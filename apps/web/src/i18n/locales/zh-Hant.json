@@ -1514,6 +1514,8 @@
       "variant": "變體"
     },
     "transcript": {
+      "loadEarlier": "載入更早的訊息",
+      "retryEarlier": "無法載入更早的訊息，點此重試",
       "addToChat": "新增至聊天",
       "editAndResend": "編輯並重新發送",
       "edited": "已編輯",

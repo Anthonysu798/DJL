@@ -625,11 +625,12 @@ const makeOrchestrationEngine = Effect.gen(function* () {
     Effect.annotateLogs({ sequence: commandReadModel.snapshotSequence }),
   );
 
-  const readEvents: OrchestrationEngineShape["readEvents"] = (fromSequenceExclusive) =>
-    eventStore.readFromSequence(fromSequenceExclusive);
+  const readEvents: OrchestrationEngineShape["readEvents"] = (fromSequenceExclusive, threadId) =>
+    eventStore.readFromSequence(fromSequenceExclusive, undefined, threadId);
 
   const streamDomainEventsFrom: OrchestrationEngineShape["streamDomainEventsFrom"] = (
     fromSequenceExclusive,
+    threadId,
   ) =>
     Stream.unwrap(
       Effect.gen(function* () {
@@ -638,8 +639,14 @@ const makeOrchestrationEngine = Effect.gen(function* () {
         const subscription = yield* PubSub.subscribe(eventPubSub);
         const lastDeliveredSequence = yield* Ref.make(fromSequenceExclusive);
         return Stream.concat(
-          eventStore.readFromSequence(fromSequenceExclusive),
-          Stream.fromSubscription(subscription),
+          eventStore.readFromSequence(fromSequenceExclusive, Number.MAX_SAFE_INTEGER, threadId),
+          threadId
+            ? Stream.fromSubscription(subscription).pipe(
+                Stream.filter(
+                  (event) => event.aggregateKind === "thread" && event.aggregateId === threadId,
+                ),
+              )
+            : Stream.fromSubscription(subscription),
         ).pipe(
           Stream.mapEffect((event) =>
             Ref.modify(lastDeliveredSequence, (lastSequence) =>

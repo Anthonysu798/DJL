@@ -94,6 +94,7 @@ import {
   gitRunStackedActionMutationOptions,
   gitStatusQueryOptions,
   invalidateGitQueries,
+  invalidateGitQueriesForCwds,
 } from "~/lib/gitReactQuery";
 import { cn, newCommandId, randomUUID } from "~/lib/utils";
 import { resolvePathLinkTarget } from "~/terminal-links";
@@ -500,12 +501,12 @@ export default function GitActionsControl({
       }),
     [currentBranch, gitStatus],
   );
-  const isGitStatusOutOfSync = liveThreadBranchUpdate !== null;
+  const isGitStatusOutOfSync = branchList !== null && liveThreadBranchUpdate !== null;
 
   useEffect(() => {
-    if (!isGitStatusOutOfSync) return;
-    void invalidateGitQueries(queryClient);
-  }, [isGitStatusOutOfSync, queryClient]);
+    if (!isGitStatusOutOfSync || !gitCwd) return;
+    void invalidateGitQueriesForCwds(queryClient, [gitCwd]);
+  }, [gitCwd, isGitStatusOutOfSync, queryClient]);
 
   const gitStatusForActions = isGitStatusOutOfSync ? null : gitStatus;
 
@@ -729,17 +730,13 @@ export default function GitActionsControl({
   }, [gitCwd, t, updateActiveProgressToast]);
 
   useEffect(() => {
-    const interval = window.setInterval(() => {
-      if (!activeGitActionProgressRef.current) {
-        return;
-      }
-      updateActiveProgressToast();
-    }, 1000);
+    if (!runImmediateGitActionMutation.isPending) return;
+    const interval = window.setInterval(updateActiveProgressToast, 1000);
 
     return () => {
       window.clearInterval(interval);
     };
-  }, [updateActiveProgressToast]);
+  }, [runImmediateGitActionMutation.isPending, updateActiveProgressToast]);
 
   const openExistingPr = useCallback(async () => {
     const api = readNativeApi();
@@ -1774,7 +1771,7 @@ export default function GitActionsControl({
         ) : (
           <Menu
             onOpenChange={(open) => {
-              if (open) void invalidateGitQueries(queryClient);
+              if (open && gitCwd) void invalidateGitQueriesForCwds(queryClient, [gitCwd]);
             }}
           >
             <MenuTrigger
@@ -1884,7 +1881,7 @@ export default function GitActionsControl({
           <ChatHeaderSplitDivider />
           <Menu
             onOpenChange={(open) => {
-              if (open) void invalidateGitQueries(queryClient);
+              if (open && gitCwd) void invalidateGitQueriesForCwds(queryClient, [gitCwd]);
             }}
           >
             <MenuTrigger

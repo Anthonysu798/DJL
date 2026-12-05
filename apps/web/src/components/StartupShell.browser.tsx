@@ -66,6 +66,42 @@ it("shows branded artwork and loading status without an input or navigation", as
   expect(options.onSend).not.toHaveBeenCalled();
 });
 
+it("hands off selection and composition only for the indexed owner of a resumed draft", async () => {
+  const draft = { ...initial, threadId: "returning", text: "saved text" };
+  const options = mount({
+    draft,
+    snapshot: {
+      version: 1,
+      savedAt: 1,
+      theme: "light",
+      locale: "en",
+      sidebarWidth: 260,
+      projects: [],
+      threads: [{ id: "returning", title: "Last conversation" }],
+      model: draft.model,
+    },
+  });
+  const editor = page.getByRole("textbox", { name: "Last conversation" });
+  await expect.element(editor).toHaveValue("saved text");
+  await editor.fill("edited text");
+  expect(options.onEdit).toHaveBeenCalledWith("edited text");
+  const field = document.querySelector<HTMLTextAreaElement>("[data-resume-thread]")!;
+  field.setSelectionRange(2, 5);
+  field.dispatchEvent(new CompositionEvent("compositionstart"));
+  field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  expect(options.onSend).not.toHaveBeenCalled();
+  expect(shell!.isComposing()).toBe(true);
+  expect(shell!.selection()).toEqual({ start: 2, end: 5 });
+  field.dispatchEvent(new CompositionEvent("compositionend"));
+  shell!.update({ ...draft, text: "edited text", sendState: "pending" });
+  expect(field.readOnly).toBe(true);
+  await page.getByRole("button", { name: getStartupCopy("en").cancel }).click();
+  expect(options.onCancelSend).toHaveBeenCalledOnce();
+  shell!.destroy();
+  mount({ ...options, draft: { ...draft, threadId: "unlisted" } });
+  expect(document.querySelector("[data-resume-thread]")).toBeNull();
+});
+
 it("keeps the app hidden until readiness, then reveals it and removes the splash", async () => {
   const root = document.createElement("div");
   root.id = "root";

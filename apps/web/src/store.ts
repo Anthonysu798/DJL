@@ -389,6 +389,7 @@ function threadShellsEqual(left: ThreadShell | undefined, right: ThreadShell): b
     (left.sidechatSourceThreadId ?? null) === (right.sidechatSourceThreadId ?? null) &&
     deepEqualJson(left.lastKnownPr ?? null, right.lastKnownPr ?? null) &&
     (left.handoff ?? null) === (right.handoff ?? null) &&
+    left.hasOlderMessages === right.hasOlderMessages &&
     deepEqualJson(left.pinnedMessages ?? null, right.pinnedMessages ?? null) &&
     deepEqualJson(left.threadMarkers ?? null, right.threadMarkers ?? null) &&
     (left.notes ?? "") === (right.notes ?? "") &&
@@ -439,6 +440,7 @@ function toThreadShell(thread: Thread): ThreadShell {
     lastKnownPr: thread.lastKnownPr ?? null,
     workTask: thread.workTask ?? null,
     handoff: thread.handoff ?? null,
+    ...(thread.hasOlderMessages !== undefined ? { hasOlderMessages: thread.hasOlderMessages } : {}),
     ...(thread.pinnedMessages !== undefined ? { pinnedMessages: thread.pinnedMessages } : {}),
     ...(thread.threadMarkers !== undefined ? { threadMarkers: thread.threadMarkers } : {}),
     ...(thread.notes !== undefined ? { notes: thread.notes } : {}),
@@ -853,7 +855,7 @@ function normalizeChatAttachments(
   return arraysShallowEqual(previous, nextAttachments) ? previous : nextAttachments;
 }
 
-function normalizeChatMessage(
+export function normalizeChatMessage(
   incoming: ReadModelMessage,
   previous: ChatMessage | undefined,
 ): ChatMessage {
@@ -1729,6 +1731,7 @@ function normalizeThreadFromReadModel(
     deepEqualJson(previous.lastKnownPr ?? null, lastKnownPr) &&
     deepEqualJson(previous.workTask ?? null, workTask) &&
     (previous.handoff ?? null) === handoff &&
+    previous.hasOlderMessages === incoming.hasOlderMessages &&
     previous.pinnedMessages === pinnedMessages &&
     previous.threadMarkers === threadMarkers &&
     previous.notes === notes &&
@@ -1739,6 +1742,9 @@ function normalizeThreadFromReadModel(
   }
 
   return {
+    ...(incoming.hasOlderMessages !== undefined
+      ? { hasOlderMessages: incoming.hasOlderMessages }
+      : {}),
     id: incoming.id,
     codexThreadId: null,
     projectId: incoming.projectId,
@@ -1843,6 +1849,9 @@ function normalizeThreadShellSnapshot(
     nextCreateBranchFlowCompleted: incoming.createBranchFlowCompleted,
   });
   const shell: ThreadShell = {
+    ...(previous?.hasOlderMessages !== undefined
+      ? { hasOlderMessages: previous.hasOlderMessages }
+      : {}),
     id: incoming.id,
     codexThreadId: previous?.codexThreadId ?? null,
     projectId: incoming.projectId,
@@ -3151,6 +3160,9 @@ function applyThreadMessageSentEvent(thread: Thread, event: ThreadMessageSentEve
     }
   } else {
     messages = [...thread.messages, incomingMessage].slice(-MAX_THREAD_MESSAGES);
+    if (thread.hasOlderMessages === false && thread.messages.length >= MAX_THREAD_MESSAGES) {
+      thread = { ...thread, hasOlderMessages: true };
+    }
   }
 
   const turnDiffSummaries =

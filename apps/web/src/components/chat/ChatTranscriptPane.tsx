@@ -43,6 +43,9 @@ import { AgentActivityDetailView } from "./AgentActivityDetailView";
 import type { AgentActivityDetail } from "./agentActivity.logic";
 
 interface ChatTranscriptPaneProps {
+  loadEarlier?: (() => void) | undefined;
+  loadingEarlier?: boolean;
+  historyLoadFailed?: boolean;
   onMarketingPrompt?: (text: string) => Promise<boolean>;
   activeThreadId: string;
   activeTurnId?: TurnId | null;
@@ -110,6 +113,9 @@ interface ChatTranscriptPaneProps {
 }
 
 export const ChatTranscriptPane = memo(function ChatTranscriptPane({
+  loadEarlier,
+  loadingEarlier = false,
+  historyLoadFailed = false,
   onMarketingPrompt,
   activeThreadId,
   activeTurnId,
@@ -230,6 +236,9 @@ export const ChatTranscriptPane = memo(function ChatTranscriptPane({
           />
         ) : (
           <MessagesTimeline
+            loadEarlier={loadEarlier}
+            loadingEarlier={loadingEarlier}
+            historyLoadFailed={historyLoadFailed}
             marketingCards={
               <MarketingChatCards
                 threadId={activeThreadId}

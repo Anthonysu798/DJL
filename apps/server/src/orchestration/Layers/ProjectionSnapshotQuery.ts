@@ -1,4 +1,6 @@
 import {
+  THREAD_MESSAGE_TAIL_SIZE,
+  OrchestrationGetMessagePageInput,
   ChatAttachment,
   CheckpointRef,
   IsoDateTime,
@@ -174,7 +176,8 @@ const ThreadTurnLookupInput = Schema.Struct({
 });
 const ThreadMessagesByThreadLookupInput = Schema.Struct({
   threadId: ThreadId,
-  maxMessages: Schema.NullOr(Schema.Number),
+  maxMessages: Schema.Number,
+  before: Schema.optional(OrchestrationGetMessagePageInput.fields.before),
 });
 const SyntheticSubagentParentLookupInput = Schema.Struct({
   threadId: ThreadId,
@@ -1201,7 +1204,7 @@ const makeProjectionSnapshotQuery = Effect.gen(function* () {
   const listThreadMessageRowsByThread = SqlSchema.findAll({
     Request: ThreadMessagesByThreadLookupInput,
     Result: ProjectionThreadMessageDbRowSchema,
-    execute: ({ threadId, maxMessages }) =>
+    execute: ({ threadId, maxMessages, before }) =>
       sql`
         SELECT
           message_id AS "messageId",
@@ -1218,21 +1221,64 @@ const makeProjectionSnapshotQuery = Effect.gen(function* () {
           source,
           created_at AS "createdAt",
           updated_at AS "updatedAt"
-        FROM (
-          SELECT
-            *,
-            ROW_NUMBER() OVER (
-              PARTITION BY thread_id
-              ORDER BY created_at DESC, message_id DESC
-            ) AS message_rank
-          FROM projection_thread_messages
-          WHERE thread_id = ${threadId}
-        )
+        FROM projection_thread_messages
         WHERE thread_id = ${threadId}
-          AND (${maxMessages} IS NULL OR message_rank <= ${maxMessages})
-        ORDER BY created_at ASC, message_id ASC
+          ${before ? sql`AND (created_at, message_id) < (${before.createdAt}, ${before.id})` : sql``}
+        ORDER BY created_at DESC, message_id DESC
+        LIMIT ${maxMessages}
       `,
   });
+
+  // Only ordinary completed shell output follows the scrollback window. Other
+  // activity drives file panels, approval prompts, usage, plans and live status.
+  const completedCommand = sql`kind = 'tool.completed' AND turn_id IS NOT NULL AND (
+    COALESCE(json_extract(payload_json, '$.itemType'), '') = 'command_execution'
+    OR COALESCE(json_extract(payload_json, '$.toolName'), '') IN ('shell', 'exec_command')
+  )`;
+  const activityColumns = sql`activity_id AS "activityId", thread_id AS "threadId",
+    turn_id AS "turnId", tone, kind, summary, payload_json AS "payload", sequence, created_at AS "createdAt"`;
+  const pageCommandRows = SqlSchema.findAll({
+    Request: Schema.Struct({
+      threadId: ThreadId,
+      start: Schema.NullOr(IsoDateTime),
+      end: IsoDateTime,
+    }),
+    Result: ProjectionThreadActivityDbRowSchema,
+    execute: ({ threadId, start, end }) => sql`
+      SELECT ${activityColumns} FROM projection_thread_activities
+      WHERE thread_id = ${threadId} AND created_at < ${end}
+      ${start ? sql`AND created_at >= ${start}` : sql``}
+      AND ${completedCommand}
+      ORDER BY sequence, created_at, activity_id
+    `,
+  });
+  const getMessagePage: ProjectionSnapshotQueryShape["getMessagePage"] = (input) =>
+    sql
+      .withTransaction(
+        Effect.gen(function* () {
+          const thread = yield* getThreadRowById({ threadId: input.threadId });
+          if (Option.isNone(thread))
+            return { messages: [], activities: [], hasOlderMessages: false };
+          const pageSize = 256;
+          const rows = yield* listThreadMessageRowsByThread({
+            ...input,
+            maxMessages: pageSize + 1,
+          });
+          const messages = rows.slice(0, pageSize).reverse().map(toProjectedMessage);
+          const hasOlderMessages = rows.length > pageSize;
+          const commands = yield* pageCommandRows({
+            threadId: input.threadId,
+            start: hasOlderMessages ? messages[0]!.createdAt : null,
+            end: input.before.createdAt,
+          });
+          return { messages, hasOlderMessages, activities: commands.map(toProjectedActivity) };
+        }),
+      )
+      .pipe(
+        Effect.mapError(
+          toPersistenceSqlOrDecodeError("getMessagePage:query", "getMessagePage:decode"),
+        ),
+      );
 
   const listThreadProposedPlanRowsByThread = SqlSchema.findAll({
     Request: ThreadIdLookupInput,
@@ -1255,37 +1301,25 @@ const makeProjectionSnapshotQuery = Effect.gen(function* () {
   });
 
   const listThreadActivityRowsByThread = SqlSchema.findAll({
-    Request: ThreadIdLookupInput,
+    Request: Schema.Struct({
+      threadId: ThreadId,
+      since: Schema.NullOr(IsoDateTime),
+      latestTurnId: Schema.NullOr(TurnId),
+    }),
     Result: ProjectionThreadActivityDbRowSchema,
-    execute: ({ threadId }) =>
+    execute: ({ threadId, since, latestTurnId }) =>
       sql`
-        SELECT
-          activity_id AS "activityId",
-          thread_id AS "threadId",
-          turn_id AS "turnId",
-          tone,
-          kind,
-          summary,
-          payload_json AS "payload",
-          sequence,
-          created_at AS "createdAt"
-        FROM (
-          SELECT
-            *,
-            ROW_NUMBER() OVER (
-              PARTITION BY thread_id
-              ORDER BY
-                CASE WHEN sequence IS NULL THEN 0 ELSE 1 END DESC,
-                sequence DESC,
-                created_at DESC,
-                activity_id DESC
-            ) AS activity_rank
-          FROM projection_thread_activities
-          WHERE thread_id = ${threadId}
-        ) AS ranked
+        SELECT ${activityColumns}
+        FROM projection_thread_activities AS ranked
         WHERE thread_id = ${threadId}
           AND (
-            activity_rank <= ${MAX_THREAD_ACTIVITIES}
+            activity_id IN (
+              SELECT activity_id FROM projection_thread_activities
+              WHERE thread_id = ${threadId}
+              ORDER BY CASE WHEN sequence IS NULL THEN 0 ELSE 1 END DESC,
+                       sequence DESC, created_at DESC, activity_id DESC
+              LIMIT ${MAX_THREAD_ACTIVITIES}
+            )
             OR (
               kind IN ('approval.requested', 'user-input.requested')
               AND json_extract(payload_json, '$.requestId') IS NOT NULL
@@ -1346,6 +1380,7 @@ const makeProjectionSnapshotQuery = Effect.gen(function* () {
               )
             )
           )
+        ${since ? sql`AND NOT (created_at < ${since} AND turn_id IS NOT ${latestTurnId} AND ${completedCommand})` : sql``}
         ORDER BY
           CASE WHEN sequence IS NULL THEN 0 ELSE 1 END ASC,
           sequence ASC,
@@ -2215,7 +2250,11 @@ const makeProjectionSnapshotQuery = Effect.gen(function* () {
   // Hydrate a full thread detail projection without opening its own transaction.
   const loadThreadDetail = (
     threadId: ThreadId,
-    options: { readonly messageLimit: number | null; readonly tracePrefix: string } = {
+    options: {
+      readonly messageLimit: number | null;
+      readonly tracePrefix: string;
+      readonly recentMessages?: boolean;
+    } = {
       messageLimit: MAX_THREAD_MESSAGES,
       tracePrefix: "ProjectionSnapshotQuery.getThreadDetailById",
     },
@@ -2239,63 +2278,77 @@ const makeProjectionSnapshotQuery = Effect.gen(function* () {
         return Option.none<OrchestrationThread>();
       }
 
-      const [
-        messageRows,
-        proposedPlanRows,
-        activityRows,
-        checkpointRows,
-        latestTurnRow,
-        sessionRow,
-      ] = yield* Effect.all([
-        listThreadMessageRowsByThread({ threadId, maxMessages: options.messageLimit }).pipe(
-          Effect.mapError(
-            toPersistenceSqlOrDecodeError(
-              `${options.tracePrefix}:listMessages:query`,
-              `${options.tracePrefix}:listMessages:decodeRows`,
-            ),
+      // Keep the existing jump-to-pin and jump-to-marker range for annotated threads.
+      const limit =
+        options.recentMessages &&
+        !threadRow.value.pinnedMessages?.length &&
+        !threadRow.value.threadMarkers?.length
+          ? THREAD_MESSAGE_TAIL_SIZE
+          : options.messageLimit;
+
+      const messageRows = yield* listThreadMessageRowsByThread({
+        threadId,
+        maxMessages: limit === null ? -1 : limit + (options.recentMessages ? 1 : 0),
+      }).pipe(
+        Effect.mapError(
+          toPersistenceSqlOrDecodeError(
+            `${options.tracePrefix}:listMessages:query`,
+            `${options.tracePrefix}:listMessages:decodeRows`,
           ),
         ),
-        listThreadProposedPlanRowsByThread({ threadId }).pipe(
-          Effect.mapError(
-            toPersistenceSqlOrDecodeError(
-              `${options.tracePrefix}:listPlans:query`,
-              `${options.tracePrefix}:listPlans:decodeRows`,
+      );
+      const messages = messageRows
+        .slice(0, limit ?? undefined)
+        .reverse()
+        .map(toProjectedMessage);
+      const hasOlderMessages = limit !== null && messageRows.length > limit;
+      const [proposedPlanRows, activityRows, checkpointRows, latestTurnRow, sessionRow] =
+        yield* Effect.all([
+          listThreadProposedPlanRowsByThread({ threadId }).pipe(
+            Effect.mapError(
+              toPersistenceSqlOrDecodeError(
+                `${options.tracePrefix}:listPlans:query`,
+                `${options.tracePrefix}:listPlans:decodeRows`,
+              ),
             ),
           ),
-        ),
-        listThreadActivityRowsByThread({ threadId }).pipe(
-          Effect.mapError(
-            toPersistenceSqlOrDecodeError(
-              `${options.tracePrefix}:listActivities:query`,
-              `${options.tracePrefix}:listActivities:decodeRows`,
+          listThreadActivityRowsByThread({
+            threadId,
+            since: options.recentMessages && hasOlderMessages ? messages[0]!.createdAt : null,
+            latestTurnId: threadRow.value.latestTurnId,
+          }).pipe(
+            Effect.mapError(
+              toPersistenceSqlOrDecodeError(
+                `${options.tracePrefix}:listActivities:query`,
+                `${options.tracePrefix}:listActivities:decodeRows`,
+              ),
             ),
           ),
-        ),
-        listCheckpointRowsByThread({ threadId }).pipe(
-          Effect.mapError(
-            toPersistenceSqlOrDecodeError(
-              `${options.tracePrefix}:listCheckpoints:query`,
-              `${options.tracePrefix}:listCheckpoints:decodeRows`,
+          listCheckpointRowsByThread({ threadId }).pipe(
+            Effect.mapError(
+              toPersistenceSqlOrDecodeError(
+                `${options.tracePrefix}:listCheckpoints:query`,
+                `${options.tracePrefix}:listCheckpoints:decodeRows`,
+              ),
             ),
           ),
-        ),
-        getLatestTurnRowByThread({ threadId }).pipe(
-          Effect.mapError(
-            toPersistenceSqlOrDecodeError(
-              `${options.tracePrefix}:getLatestTurn:query`,
-              `${options.tracePrefix}:getLatestTurn:decodeRow`,
+          getLatestTurnRowByThread({ threadId }).pipe(
+            Effect.mapError(
+              toPersistenceSqlOrDecodeError(
+                `${options.tracePrefix}:getLatestTurn:query`,
+                `${options.tracePrefix}:getLatestTurn:decodeRow`,
+              ),
             ),
           ),
-        ),
-        getThreadSessionRowByThread({ threadId }).pipe(
-          Effect.mapError(
-            toPersistenceSqlOrDecodeError(
-              `${options.tracePrefix}:getSession:query`,
-              `${options.tracePrefix}:getSession:decodeRow`,
+          getThreadSessionRowByThread({ threadId }).pipe(
+            Effect.mapError(
+              toPersistenceSqlOrDecodeError(
+                `${options.tracePrefix}:getSession:query`,
+                `${options.tracePrefix}:getSession:decodeRow`,
+              ),
             ),
           ),
-        ),
-      ]);
+        ]);
 
       const thread = toProjectedThread({
         threadRow: threadRow.value,
@@ -2303,7 +2356,7 @@ const makeProjectionSnapshotQuery = Effect.gen(function* () {
           onNone: () => null,
           onSome: (row) => toProjectedLatestTurn(row),
         }),
-        messages: messageRows.map((row) => toProjectedMessage(row)),
+        messages,
         proposedPlans: proposedPlanRows.map((row) => toProjectedProposedPlan(row)),
         activities: activityRows.map((row) => toProjectedActivity(row)),
         checkpoints: checkpointRows.map((row) => toProjectedCheckpoint(row)),
@@ -2313,7 +2366,9 @@ const makeProjectionSnapshotQuery = Effect.gen(function* () {
         }),
       });
 
-      return yield* decodeThreadDetail(thread).pipe(
+      return yield* decodeThreadDetail(
+        options.recentMessages ? { ...thread, hasOlderMessages } : thread,
+      ).pipe(
         Effect.map((decodedThread) => Option.some(decodedThread)),
         Effect.mapError(toPersistenceDecodeError(`${options.tracePrefix}:decodeThread`)),
       );
@@ -2353,12 +2408,17 @@ const makeProjectionSnapshotQuery = Effect.gen(function* () {
   // snapshot fence cannot advance past the detail payload the client receives.
   const getThreadDetailSnapshotById: ProjectionSnapshotQueryShape["getThreadDetailSnapshotById"] = (
     threadId,
+    recentMessages = false,
   ) =>
     sql
       .withTransaction(
         Effect.gen(function* () {
           const [threadDetail, stateRows] = yield* Effect.all([
-            loadThreadDetail(threadId),
+            loadThreadDetail(threadId, {
+              messageLimit: MAX_THREAD_MESSAGES,
+              recentMessages,
+              tracePrefix: "ProjectionSnapshotQuery.getThreadDetailSnapshotById",
+            }),
             listProjectionStateRows(undefined).pipe(
               Effect.mapError(
                 toPersistenceSqlOrDecodeError(
@@ -2411,6 +2471,7 @@ const makeProjectionSnapshotQuery = Effect.gen(function* () {
     getThreadShellById,
     findSyntheticSubagentParentThread,
     getThreadDetailById,
+    getMessagePage,
     getThreadDetailForExportById,
     getThreadDetailSnapshotById,
   } satisfies ProjectionSnapshotQueryShape;

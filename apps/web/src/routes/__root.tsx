@@ -115,6 +115,7 @@ import {
 
 const SHELL_SNAPSHOT_BOOTSTRAP_FALLBACK_DELAY_MS = 1_500;
 const THREAD_DETAIL_CATCHUP_INTERVAL_MS = 1_500;
+const SHELL_DETAIL_GRACE_MS = 50;
 const PENDING_SHELL_EVENT_BUFFER_LIMIT = 1_024;
 const PENDING_THREAD_EVENT_BUFFER_LIMIT = 512;
 const IMMEDIATE_ASSISTANT_FLUSH_ID_LIMIT = 512;
@@ -244,7 +245,8 @@ function ProviderStatusRefreshCoordinator() {
   // coarse while still honoring the automatic update-check setting.
   useProviderStatusRefresh({
     enabled: providerUpdateChecksEnabled,
-    initialDelayMs: PROVIDER_UPDATE_INITIAL_REFRESH_DELAY_MS,
+    // The local backend already probes versions once command startup completes.
+    ...(!window.desktopBridge ? { initialDelayMs: PROVIDER_UPDATE_INITIAL_REFRESH_DELAY_MS } : {}),
     intervalMs: PROVIDER_UPDATE_REFRESH_INTERVAL_MS,
   });
 
@@ -896,7 +898,10 @@ function EventRouter() {
     const threadSnapshotSequenceById = new Map<ThreadId, number>();
     const pendingThreadEventsById = new Map<ThreadId, OrchestrationEvent[]>();
     const threadSnapshotRequestInFlight = new Set<ThreadId>();
-    const threadReplayRequestInFlight = new Set<ThreadId>();
+    const threadReplayRequestInFlight = new Map<ThreadId, symbol>();
+    const liveSinceCatchup = new Set<ThreadId>();
+    const pendingReplayTargets = new Map<ThreadId, number>();
+    let shellReplayTimer: number | undefined;
     let reconcileThreadSubscriptionsChain = Promise.resolve();
 
     const beginThreadSubscription = (threadId: ThreadId) => {
@@ -946,6 +951,26 @@ function EventRouter() {
       }
     };
 
+    let catchupTimer: number | undefined;
+    const updateCatchupTimer = () => {
+      const needsCatchup =
+        !disposed && [...subscribedThreadIds].some(shouldPollThreadDetailCatchup);
+      if (needsCatchup && catchupTimer === undefined) {
+        catchupTimer = window.setInterval(() => {
+          for (const threadId of subscribedThreadIds) {
+            if (!shouldPollThreadDetailCatchup(threadId)) continue;
+            if (!threadSnapshotSequenceById.has(threadId)) void requestThreadSnapshot(threadId);
+            else if (!liveSinceCatchup.has(threadId))
+              void replayThreadEvents(threadId).catch(() => undefined);
+          }
+          liveSinceCatchup.clear();
+        }, THREAD_DETAIL_CATCHUP_INTERVAL_MS);
+      } else if (!needsCatchup && catchupTimer !== undefined) {
+        window.clearInterval(catchupTimer);
+        catchupTimer = undefined;
+      }
+    };
+
     const reconcileThreadSubscriptions = async (threadIds: readonly ThreadId[]) => {
       const nextThreadIds = new Set(threadIds);
       const removals = [...subscribedThreadIds].filter((threadId) => !nextThreadIds.has(threadId));
@@ -967,8 +992,11 @@ function EventRouter() {
         pendingThreadEventsById.delete(threadId);
         threadSnapshotRequestInFlight.delete(threadId);
         threadReplayRequestInFlight.delete(threadId);
+        liveSinceCatchup.delete(threadId);
+        pendingReplayTargets.delete(threadId);
         subscribedThreadIds.delete(threadId);
       }
+      updateCatchupTimer();
       await Promise.all(
         removals.map((threadId) =>
           api.orchestration.unsubscribeThread({ threadId }).catch(() => undefined),
@@ -1029,6 +1057,8 @@ function EventRouter() {
       threadSnapshotSequenceById.clear();
       pendingThreadEventsById.clear();
       threadReplayRequestInFlight.clear();
+      liveSinceCatchup.clear();
+      pendingReplayTargets.clear();
       await api.orchestration
         .subscribeShell()
         .catch(() => loadShellSnapshotOnce().catch(() => undefined));
@@ -1166,9 +1196,11 @@ function EventRouter() {
       ) {
         return;
       }
-      threadReplayRequestInFlight.add(threadId);
+      const request = Symbol();
+      threadReplayRequestInFlight.set(threadId, request);
       try {
-        const replayedEvents = await api.orchestration.replayEvents(fromSequence);
+        const replayedEvents = await api.orchestration.replayEvents(fromSequence, threadId);
+        if (disposed || threadReplayRequestInFlight.get(threadId) !== request) return;
         for (const event of replayedEvents
           .filter((candidate) => isThreadDetailEventForThread(candidate, threadId))
           .filter(
@@ -1183,8 +1215,26 @@ function EventRouter() {
           queueDomainEvent(event);
         }
       } finally {
-        threadReplayRequestInFlight.delete(threadId);
+        if (threadReplayRequestInFlight.get(threadId) === request) {
+          threadReplayRequestInFlight.delete(threadId);
+          if (pendingReplayTargets.has(threadId)) scheduleShellReplay();
+        }
       }
+    };
+
+    // A shell update and its detail event travel on separate streams. Give the
+    // normal delivery a chance to advance its cursor before reading SQLite.
+    const scheduleShellReplay = () => {
+      if (disposed || shellReplayTimer !== undefined) return;
+      shellReplayTimer = window.setTimeout(() => {
+        shellReplayTimer = undefined;
+        for (const [id, target] of pendingReplayTargets) {
+          if (threadReplayRequestInFlight.has(id)) continue;
+          pendingReplayTargets.delete(id);
+          if (subscribedThreadIds.has(id))
+            void replayThreadEvents(id, target).catch(() => undefined);
+        }
+      }, SHELL_DETAIL_GRACE_MS);
     };
 
     const domainEventFlushThrottler = new Throttler(
@@ -1231,7 +1281,14 @@ function EventRouter() {
         void requestThreadSnapshot(item.thread.id);
       }
       if (item.kind === "thread-upserted" && subscribedThreadIds.has(item.thread.id)) {
-        void replayThreadEvents(item.thread.id, item.sequence).catch(() => undefined);
+        const cursor = threadSnapshotSequenceById.get(item.thread.id);
+        if (cursor !== undefined && cursor < item.sequence) {
+          pendingReplayTargets.set(
+            item.thread.id,
+            Math.max(item.sequence, pendingReplayTargets.get(item.thread.id) ?? 0),
+          );
+          scheduleShellReplay();
+        }
       }
     });
     const unsubThreadEvent = api.orchestration.onThreadEvent((item) => {
@@ -1259,6 +1316,7 @@ function EventRouter() {
       if (item.event.sequence <= latestThreadSequence) {
         return;
       }
+      liveSinceCatchup.add(threadId);
       threadSnapshotSequenceById.set(threadId, item.event.sequence);
       queueDomainEvent(item.event);
     });
@@ -1470,23 +1528,22 @@ function EventRouter() {
           remoteShellRefreshInFlight = null;
         });
     });
-    const threadDetailCatchupInterval = window.setInterval(() => {
-      for (const threadId of subscribedThreadIds) {
-        if (shouldPollThreadDetailCatchup(threadId)) {
-          if (!threadSnapshotSequenceById.has(threadId)) {
-            void requestThreadSnapshot(threadId);
-          } else {
-            void replayThreadEvents(threadId).catch(() => undefined);
-          }
-        }
-      }
-    }, THREAD_DETAIL_CATCHUP_INTERVAL_MS);
+    const unsubscribeCatchupState = useStore.subscribe((state, previous) => {
+      if (
+        state.threadSessionById !== previous.threadSessionById ||
+        state.threadTurnStateById !== previous.threadTurnStateById
+      )
+        updateCatchupTimer();
+    });
+    updateCatchupTimer();
 
     return () => {
       flushPendingDomainEvents();
       disposed = true;
       window.clearTimeout(shellBootstrapFallbackTimer);
-      window.clearInterval(threadDetailCatchupInterval);
+      unsubscribeCatchupState();
+      window.clearInterval(catchupTimer);
+      window.clearTimeout(shellReplayTimer);
       needsProviderInvalidation = false;
       needsBroadGitInvalidation = false;
       pendingGitInvalidationThreadIds = new Set();

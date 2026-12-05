@@ -1084,6 +1084,11 @@ export const makeWsRpcLayer = () =>
           rpcEffect(orchestrationEngine.repairState(), "Failed to repair orchestration state"),
         [ORCHESTRATION_WS_METHODS.getTurnDiff]: (input) =>
           rpcEffect(checkpointDiffQuery.getTurnDiff(input), "Failed to load turn diff"),
+        [ORCHESTRATION_WS_METHODS.getMessagePage]: (input) =>
+          rpcEffect(
+            projectionReadModelQuery.getMessagePage(input),
+            "Failed to read earlier messages",
+          ),
         [ORCHESTRATION_WS_METHODS.getFullThreadDiff]: (input) =>
           rpcEffect(
             checkpointDiffQuery.getFullThreadDiff(input),
@@ -1097,6 +1102,7 @@ export const makeWsRpcLayer = () =>
                   maximum: Number.MAX_SAFE_INTEGER,
                   minimum: 0,
                 }),
+                input.threadId,
               ),
             ).pipe(Effect.map((events) => Array.from(events))),
             "Failed to replay orchestration events",
@@ -1134,41 +1140,45 @@ export const makeWsRpcLayer = () =>
         [ORCHESTRATION_WS_METHODS.unsubscribeShell]: () => Effect.void,
         [ORCHESTRATION_WS_METHODS.subscribeThread]: (input) =>
           Stream.unwrap(
-            projectionReadModelQuery.getThreadDetailSnapshotById(input.threadId).pipe(
-              Effect.map((snapshot) =>
-                Option.match(snapshot, {
-                  onNone: () => Stream.empty,
-                  onSome: (value) =>
-                    Stream.concat(
-                      Stream.succeed({ kind: "snapshot" as const, snapshot: value }),
-                      // Snapshot first, then persisted catch-up, then live events.
-                      bufferLiveUiStream(
-                        orchestrationEngine
-                          .streamDomainEventsFrom(value.snapshotSequence)
-                          .pipe(
-                            Stream.filter((event) => isThreadDetailEventFor(input.threadId, event)),
+            projectionReadModelQuery
+              .getThreadDetailSnapshotById(input.threadId, input.recentMessages)
+              .pipe(
+                Effect.map((snapshot) =>
+                  Option.match(snapshot, {
+                    onNone: () => Stream.empty,
+                    onSome: (value) =>
+                      Stream.concat(
+                        Stream.succeed({ kind: "snapshot" as const, snapshot: value }),
+                        // Snapshot first, then persisted catch-up, then live events.
+                        bufferLiveUiStream(
+                          orchestrationEngine
+                            .streamDomainEventsFrom(value.snapshotSequence, input.threadId)
+                            .pipe(
+                              Stream.filter((event) =>
+                                isThreadDetailEventFor(input.threadId, event),
+                              ),
+                            ),
+                          {
+                            label: "orchestration.thread-detail",
+                            onDroppedEvents: failLiveUiStreamForSnapshotResync,
+                          },
+                        ).pipe(
+                          Stream.map(
+                            (event): OrchestrationThreadStreamItem => ({
+                              kind: "event",
+                              event,
+                            }),
                           ),
-                        {
-                          label: "orchestration.thread-detail",
-                          onDroppedEvents: failLiveUiStreamForSnapshotResync,
-                        },
+                        ),
                       ).pipe(
-                        Stream.map(
-                          (event): OrchestrationThreadStreamItem => ({
-                            kind: "event",
-                            event,
-                          }),
+                        Stream.mapError((cause) =>
+                          toWsRpcError(cause, "Failed to resume thread event stream"),
                         ),
                       ),
-                    ).pipe(
-                      Stream.mapError((cause) =>
-                        toWsRpcError(cause, "Failed to resume thread event stream"),
-                      ),
-                    ),
-                }),
+                  }),
+                ),
+                Effect.mapError((cause) => toWsRpcError(cause, "Failed to load thread snapshot")),
               ),
-              Effect.mapError((cause) => toWsRpcError(cause, "Failed to load thread snapshot")),
-            ),
           ),
         [ORCHESTRATION_WS_METHODS.unsubscribeThread]: () => Effect.void,
         [WS_METHODS.subscribeOrchestrationDomainEvents]: (input) => {

@@ -460,6 +460,12 @@ export const WsOrchestrationGetTurnDiffRpc = Rpc.make(ORCHESTRATION_WS_METHODS.g
   error: WsRpcError,
 });
 
+export const WsOrchestrationGetMessagePageRpc = Rpc.make(ORCHESTRATION_WS_METHODS.getMessagePage, {
+  payload: OrchestrationRpcSchemas.getMessagePage.input,
+  success: OrchestrationRpcSchemas.getMessagePage.output,
+  error: WsRpcError,
+});
+
 export const WsOrchestrationGetFullThreadDiffRpc = Rpc.make(
   ORCHESTRATION_WS_METHODS.getFullThreadDiff,
   {
@@ -2173,6 +2179,7 @@ const WsCoreRpcGroup = RpcGroup.make(
   WsOrchestrationGetShellSnapshotRpc,
   WsOrchestrationRepairStateRpc,
   WsOrchestrationGetTurnDiffRpc,
+  WsOrchestrationGetMessagePageRpc,
   WsOrchestrationGetFullThreadDiffRpc,
   WsOrchestrationReplayEventsRpc,
   WsOrchestrationSubscribeShellRpc,

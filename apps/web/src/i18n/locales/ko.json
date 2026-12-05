@@ -1514,6 +1514,8 @@
       "variant": "변형"
     },
     "transcript": {
+      "loadEarlier": "이전 메시지 불러오기",
+      "retryEarlier": "메시지를 불러오지 못했습니다. 다시 시도",
       "addToChat": "채팅에 추가",
       "editAndResend": "수정하고 다시 보내기",
       "edited": "편집됨",

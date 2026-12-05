@@ -16,6 +16,8 @@ import {
 } from "@djl/contracts";
 import { ProviderIcon } from "../ProviderIcon";
 import { resolveLatestTailUserMessageEditTarget } from "@djl/shared/conversationEdit";
+import { estimateTimelineMessageHeight } from "../timelineHeight";
+import { useTranscriptReadingWindow } from "./useTranscriptReadingWindow";
 import { LegendList, type LegendListRef } from "@legendapp/list/react";
 import {
   memo,
@@ -403,6 +405,8 @@ function WorktreeSetupCard({ steps }: { steps: ReadonlyArray<WorktreeSetupStep> 
   );
 }
 
+const timelineRowKey = (row: MessagesTimelineRow) => row.id;
+
 interface MessagesTimelineProps {
   marketingCards?: ReactNode;
   /** Discovered model names, so provider switch dividers read like the model picker. */
@@ -463,6 +467,9 @@ interface MessagesTimelineProps {
   onMessagesPointerCancel?: ComponentProps<typeof LegendList>["onPointerCancel"];
   onMessagesPointerDown?: ComponentProps<typeof LegendList>["onPointerDown"];
   onMessagesPointerUp?: ComponentProps<typeof LegendList>["onPointerUp"];
+  loadEarlier?: (() => void) | undefined;
+  loadingEarlier?: boolean;
+  historyLoadFailed?: boolean;
   onMessagesScroll?: ComponentProps<typeof LegendList>["onScroll"];
   onMessagesTouchEnd?: ComponentProps<typeof LegendList>["onTouchEnd"];
   onMessagesTouchMove?: ComponentProps<typeof LegendList>["onTouchMove"];
@@ -525,6 +532,9 @@ export const MessagesTimeline = memo(function MessagesTimeline({
   onMessagesPointerCancel,
   onMessagesPointerDown,
   onMessagesPointerUp,
+  loadEarlier,
+  loadingEarlier = false,
+  historyLoadFailed = false,
   onMessagesScroll,
   onMessagesTouchEnd,
   onMessagesTouchMove,
@@ -549,6 +559,58 @@ export const MessagesTimeline = memo(function MessagesTimeline({
     () => (contentInsetRightPx ? { paddingRight: contentInsetRightPx } : undefined),
     [contentInsetRightPx],
   );
+  // A streaming tail or a newly measured code block must not change the
+  // estimated height of every unvisited message above a stationary reader.
+  const rowSizes = useMemo(() => {
+    const cache = new WeakMap<MessagesTimelineRow, number>();
+    // Plain one-line rows share their role's chrome. Reuse a measured estimate;
+    // the virtualizer still measures every mounted row at its actual width.
+    const lineHeights = new Map<string, number>();
+    function singleLineKind(row: MessagesTimelineRow) {
+      if (
+        row.kind !== "message" ||
+        row.leadingWorkEntries?.length ||
+        row.inlineWorkEntries?.length ||
+        row.collapsedTurnItems?.length ||
+        row.assistantTurnDiffSummary ||
+        row.revertTurnCount
+      )
+        return;
+      const message = row.message;
+      if (
+        message.streaming ||
+        message.attachments?.length ||
+        message.skills?.length ||
+        message.mentions?.length ||
+        message.dispatchMode ||
+        message.dispatchOrigin ||
+        message.text.length > 32 ||
+        !/^[\p{L}\p{N}][\p{L}\p{N} ,.!?’'-]*$/u.test(message.text)
+      )
+        return;
+      return message.role + (row.showAssistantCopyButton ? "-footer" : "");
+    }
+    return {
+      estimate(row: MessagesTimelineRow) {
+        if (row.kind !== "message") return 90;
+        const known = cache.get(row);
+        if (known !== undefined) return known;
+        const kind = singleLineKind(row);
+        const height =
+          (kind === undefined ? undefined : lineHeights.get(kind)) ??
+          estimateTimelineMessageHeight(row.message, {
+            timelineWidthPx: null,
+            chatFontSizePx: normalizedChatFontSizePx,
+          });
+        cache.set(row, height);
+        return height;
+      },
+      measure({ itemData, size }: { itemData: MessagesTimelineRow; size: number }) {
+        const kind = singleLineKind(itemData);
+        if (kind && size > 0 && !lineHeights.has(kind)) lineHeights.set(kind, size);
+      },
+    };
+  }, [normalizedChatFontSizePx]);
   const appTypographyScale = useMemo(
     () => getAppTypographyScale(normalizedChatFontSizePx),
     [normalizedChatFontSizePx],
@@ -671,6 +733,7 @@ export const MessagesTimeline = memo(function MessagesTimeline({
     ],
   );
   const rows = useStableRows(rawRows);
+  const readingWindow = useTranscriptReadingWindow(resolvedListRef, rows[0]?.id, rows.at(-1)?.id);
   const settledTurnCollapseTransitions = useSettledTurnCollapseTransitions(rows);
   const enteringMessageRowIds = useMessageSendEnterAnimations(rows, enteringUserMessageIds);
   const timelineExtraData = useMemo(
@@ -916,16 +979,36 @@ export const MessagesTimeline = memo(function MessagesTimeline({
     },
     [onTrailHighlightsChange],
   );
+  const lastScrollY = useRef(0);
   const handleListScroll = useCallback<NonNullable<MessagesTimelineProps["onMessagesScroll"]>>(
     (event) => {
       onMessagesScroll?.(event);
+      const { contentOffset, layoutMeasurement } = event.nativeEvent;
+      if (
+        loadEarlier &&
+        !loadingEarlier &&
+        !historyLoadFailed &&
+        contentOffset.y < lastScrollY.current &&
+        contentOffset.y < layoutMeasurement.height * 0.5
+      ) {
+        loadEarlier();
+      }
+      lastScrollY.current = contentOffset.y;
       const state = resolvedListRef.current?.getState?.();
       if (state) {
         onIsAtEndChange?.(state.isAtEnd);
         emitTrailHighlightsForViewport(state.start, state.end);
       }
     },
-    [emitTrailHighlightsForViewport, onIsAtEndChange, onMessagesScroll, resolvedListRef],
+    [
+      emitTrailHighlightsForViewport,
+      onIsAtEndChange,
+      onMessagesScroll,
+      resolvedListRef,
+      loadEarlier,
+      loadingEarlier,
+      historyLoadFailed,
+    ],
   );
   const handleViewableItemsChanged = useCallback<
     NonNullable<ComponentProps<typeof LegendList>["onViewableItemsChanged"]>
@@ -1013,6 +1096,7 @@ export const MessagesTimeline = memo(function MessagesTimeline({
           : null,
         enteringMessageRowIds.has(row.id) ? "chat-message-send-enter" : null,
       )}
+      data-timeline-row-id={row.id}
       data-timeline-row-kind={row.kind}
       data-message-id={row.kind === "message" ? row.message.id : undefined}
       data-message-role={row.kind === "message" ? row.message.role : undefined}
@@ -1984,21 +2068,39 @@ export const MessagesTimeline = memo(function MessagesTimeline({
       <LegendList<MessagesTimelineRow>
         ref={resolvedListRef}
         data={rows}
-        keyExtractor={(row) => row.id}
+        keyExtractor={timelineRowKey}
+        alwaysRender={{ keys: readingWindow.keys }}
+        dataVersion={readingWindow.revision}
         renderItem={({ item }) => renderRowContent(item)}
         estimatedItemSize={90}
+        getEstimatedItemSize={rowSizes.estimate}
+        onItemSizeChanged={rowSizes.measure}
         // LegendList caches rendered rows, so every local expansion map that changes row content
         // has to be surfaced through extraData.
         extraData={timelineExtraData}
         initialScrollAtEnd
         maintainScrollAtEnd={followLiveOutput}
         maintainScrollAtEndThreshold={0.1}
-        {...(!followLiveOutput ? { maintainVisibleContentPosition: true } : {})}
+        {...(!followLiveOutput || loadEarlier ? { maintainVisibleContentPosition: true } : {})}
         onClickCapture={onMessagesClickCapture}
         onMouseUp={onMessagesMouseUp}
         onPointerCancel={onMessagesPointerCancel}
         onPointerDown={onMessagesPointerDown}
         onPointerUp={onMessagesPointerUp}
+        ListHeaderComponent={
+          loadEarlier ? (
+            <div className="flex h-10 items-center justify-center">
+              <button
+                type="button"
+                className="text-xs text-muted-foreground hover:underline"
+                disabled={loadingEarlier}
+                onClick={loadEarlier}
+              >
+                {t(historyLoadFailed ? "transcript.retryEarlier" : "transcript.loadEarlier")}
+              </button>
+            </div>
+          ) : null
+        }
         onScroll={handleListScroll}
         {...(onTrailHighlightsChange
           ? {

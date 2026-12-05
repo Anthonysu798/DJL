@@ -963,17 +963,22 @@ export function createWsNativeApi(): NativeApi {
       importThread: (input) => transport.request(ORCHESTRATION_WS_METHODS.importThread, input),
       repairState: () => transport.request(ORCHESTRATION_WS_METHODS.repairState),
       getTurnDiff: (input) => transport.request(ORCHESTRATION_WS_METHODS.getTurnDiff, input),
+      getMessagePage: (input) => transport.request(ORCHESTRATION_WS_METHODS.getMessagePage, input),
       getFullThreadDiff: (input) =>
         transport.request(ORCHESTRATION_WS_METHODS.getFullThreadDiff, input),
-      replayEvents: (fromSequenceExclusive) =>
+      replayEvents: (fromSequenceExclusive, threadId) =>
         transport.request(ORCHESTRATION_WS_METHODS.replayEvents, {
           fromSequenceExclusive,
+          ...(threadId ? { threadId } : {}),
         }),
       subscribeShell: () => transport.request<void>(ORCHESTRATION_WS_METHODS.subscribeShell, {}),
       unsubscribeShell: () =>
         transport.request<void>(ORCHESTRATION_WS_METHODS.unsubscribeShell, {}),
       subscribeThread: (input) =>
-        transport.request<void>(ORCHESTRATION_WS_METHODS.subscribeThread, input),
+        transport.request<void>(ORCHESTRATION_WS_METHODS.subscribeThread, {
+          ...input,
+          recentMessages: true,
+        }),
       unsubscribeThread: (input) =>
         transport.request<void>(ORCHESTRATION_WS_METHODS.unsubscribeThread, input),
       onDomainEvent: (callback) => {

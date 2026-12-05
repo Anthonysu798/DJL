@@ -43,7 +43,6 @@ export {
 } from "../lib/projectCreateRecovery";
 
 export const THREAD_SELECTION_SAFE_SELECTOR = "[data-thread-item], [data-thread-selection-safe]";
-export const SIDEBAR_THREAD_PREWARM_LIMIT = 10;
 export const DEBUG_FEATURE_FLAGS_MENU_STORAGE_KEY = "djl:show-debug-feature-flags-menu";
 export type SidebarNewThreadEnvMode = "local" | "worktree";
 export type SidebarView = "threads" | "studio" | "workspace";
@@ -1050,47 +1049,6 @@ export function getSidebarThreadIdForJumpCommand(input: {
   }
 
   return input.visibleThreadIds[jumpIndex] ?? null;
-}
-
-export function getSidebarThreadIdsToPrewarm(input: {
-  visibleThreadIds: readonly Thread["id"][];
-  activeThreadId?: Thread["id"] | null;
-  limit?: number;
-  neighborRadius?: number;
-}): Thread["id"][] {
-  const limit = Math.max(0, input.limit ?? SIDEBAR_THREAD_PREWARM_LIMIT);
-  if (limit === 0) {
-    return [];
-  }
-  const prewarmedThreadIds = new Set<Thread["id"]>();
-  const neighborRadius = Math.max(0, input.neighborRadius ?? 2);
-  const activeIndex =
-    input.activeThreadId === undefined || input.activeThreadId === null
-      ? -1
-      : input.visibleThreadIds.indexOf(input.activeThreadId);
-
-  if (activeIndex >= 0) {
-    const start = Math.max(0, activeIndex - neighborRadius);
-    const end = Math.min(input.visibleThreadIds.length - 1, activeIndex + neighborRadius);
-    for (let index = start; index <= end; index += 1) {
-      if (prewarmedThreadIds.size >= limit) {
-        break;
-      }
-      const threadId = input.visibleThreadIds[index];
-      if (threadId) {
-        prewarmedThreadIds.add(threadId);
-      }
-    }
-  }
-
-  for (const threadId of input.visibleThreadIds) {
-    if (prewarmedThreadIds.size >= limit) {
-      break;
-    }
-    prewarmedThreadIds.add(threadId);
-  }
-
-  return [...prewarmedThreadIds];
 }
 
 function toSortableTimestamp(iso: string | undefined): number | null {
