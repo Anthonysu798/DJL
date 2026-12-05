@@ -99,13 +99,13 @@ jobs:
           mkdir target-release
           gh release download "v$TARGET_VERSION" \
             --repo "$RELEASE_REPOSITORY" \
-            --pattern djl-mac.yml \
+            --pattern desktop-mac.yml \
             --dir target-release
-          grep -Fx "version: $TARGET_VERSION" target-release/djl-mac.yml
-          grep -F "url: DJL-$TARGET_VERSION-arm64.zip" target-release/djl-mac.yml
-          curl -fsSLo target-release/oss-djl-mac.yml \
-            "https://djl-china-releases.oss-accelerate.aliyuncs.com/stable/djl-mac.yml"
-          grep -Fx "version: $TARGET_VERSION" target-release/oss-djl-mac.yml
+          grep -Fx "version: $TARGET_VERSION" target-release/desktop-mac.yml
+          grep -F "url: DJL-$TARGET_VERSION-arm64.zip" target-release/desktop-mac.yml
+          curl -fsSLo target-release/oss-desktop-mac.yml \
+            "https://djl-china-releases.oss-accelerate.aliyuncs.com/stable/desktop-mac.yml"
+          grep -Fx "version: $TARGET_VERSION" target-release/oss-desktop-mac.yml
 
       - name: Require all Apple signing credentials
         shell: bash

@@ -1,7 +1,14 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 
-const MANIFEST_NAMES = ["djl-mac.yml", "djl.yml", "latest-mac.yml", "latest.yml"] as const;
+const MANIFEST_NAMES = [
+  "desktop-mac.yml",
+  "desktop.yml",
+  "djl-mac.yml",
+  "djl.yml",
+  "latest-mac.yml",
+  "latest.yml",
+] as const;
 
 function assertReleaseVersion(value: string): void {
   if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(value)) {

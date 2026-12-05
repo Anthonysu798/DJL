@@ -1,0 +1,277 @@
+name: Desktop legacy bundle bridge
+
+# One-time migration for Macs on v0.5.12 and earlier, which are signed as com.emanueledipietro.synara
+# and so can never install an app.djl.desktop update through Squirrel.Mac. This builds the current
+# app under the old identifier with the bridge marker (apps/desktop/src/legacyBundleBridge.ts) and
+# publishes it as OSS stable/djl-mac.yml. Run it only after current builds read the "desktop"
+# channel and the pre-v0.8 builds have had time to move to it; see docs/release.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      bridge_version:
+        description: Bridge version, X.Y.Z-bridge.N, newer than OSS stable/djl-mac.yml today
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: desktop-legacy-bridge
+  cancel-in-progress: false
+
+env:
+  RELEASE_REPOSITORY: Anthonysu798/DJL
+  OSS_PUBLIC_STABLE: https://djl-china-releases.oss-accelerate.aliyuncs.com/stable
+  # The designated requirement of a shipped v0.5.12 bundle (`codesign -d -r-`). Squirrel.Mac installs
+  # only an update that satisfies it, so the bridge must, byte for byte.
+  LEGACY_DESIGNATED_REQUIREMENT: identifier "com.emanueledipietro.synara" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] and certificate leaf[field.1.2.840.113635.100.6.1.13] and certificate leaf[subject.OU] = U76N9JSK4M
+
+jobs:
+  preflight:
+    name: Bridge preflight
+    if: github.repository == 'Anthonysu798/DJL' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Checkout protected main
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Require a successful full Desktop CI run for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api \
+            "repos/$RELEASE_REPOSITORY/actions/workflows/desktop-ci.yml/runs?head_sha=$GITHUB_SHA&status=completed&per_page=100" \
+            > desktop-ci-runs.json
+          jq -e --arg sha "$GITHUB_SHA" '
+            any(
+              .workflow_runs[];
+              .head_sha == $sha
+              and (.event == "push" or .event == "workflow_dispatch")
+              and .conclusion == "success"
+            )
+          ' desktop-ci-runs.json >/dev/null || {
+            echo "This exact main commit has no successful full Desktop CI run." >&2
+            exit 1
+          }
+
+      - name: Validate the bridge version against the live feeds
+        id: version
+        env:
+          BRIDGE_VERSION: ${{ inputs.bridge_version }}
+        run: |
+          set -euo pipefail
+          [[ "$BRIDGE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-bridge\.[0-9]+$ ]] || {
+            echo "The bridge version must look like X.Y.Z-bridge.N." >&2
+            exit 1
+          }
+          # The bridge downloads whatever the desktop channel serves, so that channel must be live.
+          curl -fsSLo desktop-mac.yml "$OSS_PUBLIC_STABLE/desktop-mac.yml"
+          curl -fsSLo djl-mac.yml "$OSS_PUBLIC_STABLE/djl-mac.yml"
+          desktop_version="$(sed -n 's/^version: //p' desktop-mac.yml)"
+          legacy_version="$(sed -n 's/^version: //p' djl-mac.yml)"
+          BRIDGE_VERSION="$BRIDGE_VERSION" LEGACY_VERSION="$legacy_version" \
+            node --experimental-strip-types --input-type=module - <<'NODE'
+          import { compareReleaseVersions } from "./scripts/lib/release-update-policy.ts";
+          const { BRIDGE_VERSION, LEGACY_VERSION } = process.env;
+          // Builds still reading djl-mac.yml only take a version newer than the one served today.
+          if (compareReleaseVersions(BRIDGE_VERSION, LEGACY_VERSION) <= 0) {
+            throw new Error(`Bridge ${BRIDGE_VERSION} must be newer than djl-mac.yml ${LEGACY_VERSION}.`);
+          }
+          NODE
+          echo "Bridge $BRIDGE_VERSION over djl-mac.yml $legacy_version; desktop channel serves $desktop_version."
+          echo "version=$BRIDGE_VERSION" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build bridge (${{ matrix.label }})
+    needs: preflight
+    environment: production
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 360
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - label: macOS ARM64
+            runner: macos-14
+            arch: arm64
+          - label: macOS Intel
+            runner: macos-15-intel
+            arch: x64
+    steps:
+      - name: Checkout protected main
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Install frozen dependencies
+        uses: ./.github/actions/setup-desktop
+
+      - name: Select Xcode 26 or newer
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(
+            find /Applications -maxdepth 1 -name 'Xcode_*.app' -print |
+              sed -nE 's#^/Applications/Xcode_([0-9]+(\.[0-9]+)*)\.app$#\1#p' |
+              awk -F. '$1 >= 26' | sort -V | tail -1
+          )"
+          if [[ -n "$version" ]]; then
+            sudo xcode-select -s "/Applications/Xcode_${version}.app"
+          else
+            echo "::warning::No Xcode 26+ is installed on this runner; keeping $(xcode-select -p)."
+          fi
+          xcrun --sdk macosx --show-sdk-version
+
+      - name: Align package versions
+        run: node scripts/update-release-package-versions.ts "${{ needs.preflight.outputs.version }}"
+
+      - name: Install pinned Cua compiler
+        shell: bash
+        run: |
+          rustup toolchain install 1.97.1 --profile minimal
+          echo "RUSTUP_TOOLCHAIN=1.97.1" >> "$GITHUB_ENV"
+
+      - name: Build signed and notarized bridge
+        shell: bash
+        env:
+          DJL_DESKTOP_LEGACY_BUNDLE_BRIDGE: "1"
+          DJL_REMOTE_RELAY_URL: ${{ vars.DJL_REMOTE_RELAY_URL }}
+          DJL_DESKTOP_UPDATE_BASE_URL: https://djl-china-releases.oss-accelerate.aliyuncs.com/stable
+          DJL_DESKTOP_UPDATE_REPOSITORY: Anthonysu798/DJL
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          APPLE_API_KEY_CONTENT: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          set -euo pipefail
+          key_path="$RUNNER_TEMP/AuthKey_${APPLE_API_KEY_ID}.p8"
+          printf '%s' "$APPLE_API_KEY_CONTENT" > "$key_path"
+          chmod 600 "$key_path"
+          export APPLE_API_KEY="$key_path"
+          export CSC_IDENTITY_AUTO_DISCOVERY=true
+          bun run dist:desktop:artifact -- \
+            --platform mac --target dmg --arch "${{ matrix.arch }}" \
+            --build-version "${{ needs.preflight.outputs.version }}" \
+            --output-dir release-native --signed --verbose
+
+      - name: Verify the bridge satisfies the legacy designated requirement
+        shell: bash
+        env:
+          BRIDGE_VERSION: ${{ needs.preflight.outputs.version }}
+        run: |
+          set -euo pipefail
+          dmg="release-native/DJL-${BRIDGE_VERSION}-${{ matrix.arch }}.dmg"
+          zip="release-native/DJL-${BRIDGE_VERSION}-${{ matrix.arch }}.zip"
+          xcrun stapler validate "$dmg"
+          # The zip is the payload Squirrel.Mac installs, so it is the one that must pass.
+          app_root="$RUNNER_TEMP/bridge-${{ matrix.arch }}"
+          ditto -x -k "$zip" "$app_root"
+          app="$app_root/DJL.app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          codesign --verify --deep --strict -R="$LEGACY_DESIGNATED_REQUIREMENT" "$app"
+          signature="$(codesign --display --verbose=4 "$app" 2>&1)"
+          grep -F "Identifier=com.emanueledipietro.synara" <<<"$signature"
+          grep -F "TeamIdentifier=U76N9JSK4M" <<<"$signature"
+          spctl --assess --type execute --verbose=4 "$app"
+          scripts/verify-macos-app-bundle.sh "$app" "${{ matrix.arch }}" legacy-bundle-bridge
+          mkdir bridge-out
+          cp "$zip" bridge-out/
+          cp release-native/latest-mac.yml "bridge-out/latest-mac-${{ matrix.arch }}.yml"
+
+      - name: Keep the bridge payload for publication
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: bridge-${{ matrix.arch }}
+          path: bridge-out/
+          retention-days: 1
+          if-no-files-found: error
+
+  publish:
+    name: Publish bridge as OSS stable/djl-mac.yml
+    needs: [preflight, build]
+    environment: production
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout protected main
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Download bridge payloads
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          pattern: bridge-*
+          merge-multiple: true
+          path: bridge
+
+      - name: Setup pinned ossutil
+        uses: ./.github/actions/setup-ossutil
+
+      - name: Upload bridge payloads, then point djl-mac.yml at them
+        env:
+          BRIDGE_VERSION: ${{ needs.preflight.outputs.version }}
+          OSS_ACCESS_KEY_ID: ${{ secrets.OSS_ACCESS_KEY_ID }}
+          OSS_ACCESS_KEY_SECRET: ${{ secrets.OSS_ACCESS_KEY_SECRET }}
+          OSS_BUCKET: djl-china-releases
+          OSS_ENDPOINT: https://oss-cn-hongkong.aliyuncs.com
+          OSS_REGION: cn-hongkong
+        run: |
+          set -euo pipefail
+          node scripts/merge-mac-update-manifests.ts \
+            bridge/latest-mac-arm64.yml bridge/latest-mac-x64.yml merged-mac.yml
+          # Only the Squirrel zips are uploaded, so the manifest lists only them.
+          node --input-type=module - merged-mac.yml bridge-djl-mac.yml <<'NODE'
+          import { readFileSync, writeFileSync } from "node:fs";
+          const [source, target] = process.argv.slice(2);
+          const version = process.env.BRIDGE_VERSION;
+          const lines = readFileSync(source, "utf8").split("\n");
+          const output = [];
+          for (let index = 0; index < lines.length; index += 1) {
+            const url = /^\s*-\s+url:\s*(\S+)\s*$/.exec(lines[index])?.[1];
+            if (url && !url.endsWith(".zip")) {
+              while (index + 1 < lines.length && /^\s{4,}\S/.test(lines[index + 1])) index += 1;
+              continue;
+            }
+            if (/^(path|sha512):/.test(lines[index])) continue;
+            output.push(url ? lines[index].replace(url, `../legacy-bridge/${version}/${url}`) : lines[index]);
+          }
+          const manifest = output.join("\n");
+          if (!manifest.includes(`version: ${version}\n`)) throw new Error("Bridge manifest version mismatch.");
+          if ((manifest.match(/\.zip$/gm) ?? []).length !== 2) throw new Error("Expected two bridge zips.");
+          writeFileSync(target, manifest);
+          NODE
+          cat bridge-djl-mac.yml
+          ossutil="$RUNNER_TEMP/ossutil"
+          for zip in bridge/DJL-"$BRIDGE_VERSION"-*.zip; do
+            "$ossutil" cp "$zip" "oss://$OSS_BUCKET/legacy-bridge/$BRIDGE_VERSION/$(basename "$zip")" --force
+          done
+          "$ossutil" cp bridge-djl-mac.yml "oss://$OSS_BUCKET/legacy-bridge/djl-mac.yml" --force
+          # Future releases keep serving this through mirror-public-desktop-release-to-oss.sh.
+          "$ossutil" cp bridge-djl-mac.yml "oss://$OSS_BUCKET/stable/djl-mac.yml" --force
+
+      - name: Verify the public feed serves the bridge
+        env:
+          BRIDGE_VERSION: ${{ needs.preflight.outputs.version }}
+        run: |
+          set -euo pipefail
+          curl -fsSL "$OSS_PUBLIC_STABLE/djl-mac.yml" -o served.yml
+          grep -Fx "version: $BRIDGE_VERSION" served.yml
+          for arch in arm64 x64; do
+            url="${OSS_PUBLIC_STABLE%/stable}/legacy-bridge/$BRIDGE_VERSION/DJL-$BRIDGE_VERSION-$arch.zip"
+            size="$(curl -fsSIL "$url" | awk 'tolower($1) == "content-length:" { print $2 }' | tr -d '\r' | tail -1)"
+            expected="$(stat -c %s "bridge/DJL-$BRIDGE_VERSION-$arch.zip")"
+            [[ "$size" == "$expected" ]] || {
+              echo "Served $arch bridge zip is $size bytes, expected $expected." >&2
+              exit 1
+            }
+          done
+          curl -fsSL "$OSS_PUBLIC_STABLE/desktop-mac.yml" | grep -E '^version: '

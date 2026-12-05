@@ -17,7 +17,14 @@ import { describe, expect, it } from "vitest";
 
 const script = resolve(import.meta.dirname, "mirror-public-desktop-release-to-oss.sh");
 const version = "9.8.7";
-const manifestNames = ["djl-mac.yml", "djl.yml", "latest-mac.yml", "latest.yml"] as const;
+const manifestNames = [
+  "desktop-mac.yml",
+  "desktop.yml",
+  "djl-mac.yml",
+  "djl.yml",
+  "latest-mac.yml",
+  "latest.yml",
+] as const;
 const assetNames = [
   `DJL-${version}-arm64.dmg`,
   `DJL-${version}-arm64.dmg.blockmap`,
@@ -48,6 +55,7 @@ function runMirror(
   workspace: string,
   directory: string,
   phase: "upload-immutable" | "promote-stable",
+  extraEnv: Record<string, string> = {},
 ) {
   const fakeOssutil = join(workspace, "ossutil");
   writeFileSync(
@@ -57,11 +65,23 @@ set -euo pipefail
 printf '%s\\n' "$*" >> "$OSS_LOG"
 command="$1"
 target="$2"
-if [[ "$command" == "cp" ]]; then
+if [[ "$command" == "stat" ]]; then
+  if [[ -n "\${OSS_STAT_ERROR:-}" ]]; then
+    echo "$OSS_STAT_ERROR" >&2
+    exit 1
+  fi
+  [[ -f "$OSS_STORE/\${target#oss://}" ]] && exit 0
+  echo "Error: oss: service returned error: StatusCode=404, ErrorCode=NoSuchKey" >&2
+  exit 1
+elif [[ "$command" == "cp" && "$2" == oss://* ]]; then
+  cp "$OSS_STORE/\${2#oss://}" "$3"
+elif [[ "$command" == "cp" ]]; then
   source="$2"
   target="$3"
   size="$(wc -c < "$source" | tr -d ' ')"
   printf '%s %s\\n' "$size" "$target" >> "$OSS_REMOTE"
+  mkdir -p "$(dirname "$OSS_STORE/\${target#oss://}")"
+  cp "$source" "$OSS_STORE/\${target#oss://}"
 elif [[ "$command" == "rm" ]]; then
   awk -v target="$target" '$2 != target' "$OSS_REMOTE" > "$OSS_REMOTE.next"
   mv "$OSS_REMOTE.next" "$OSS_REMOTE"
@@ -92,7 +112,9 @@ fi
       OSS_LOG: join(workspace, "ossutil.log"),
       OSS_REGION: "cn-hongkong",
       OSS_REMOTE: remote,
+      OSS_STORE: join(workspace, "store"),
       OSSUTIL_BIN: fakeOssutil,
+      ...extraEnv,
     },
   });
 }
@@ -160,6 +182,55 @@ describe("Hong Kong OSS desktop release mirror", () => {
       expect(result.status).not.toBe(0);
       expect(`${result.stdout}\n${result.stderr}`).toContain(`DJL-${version}-arm64.dmg`);
       expect(readFileSync(join(workspace, "ossutil.log"), "utf8")).toBe("");
+    } finally {
+      rmSync(workspace, { force: true, recursive: true });
+    }
+  });
+
+  it("serves a published legacy bridge manifest as stable/djl-mac.yml", () => {
+    const workspace = mkdtempSync(join(tmpdir(), "djl-oss-mirror-bridge-"));
+    const releaseDirectory = join(workspace, "release");
+    try {
+      mkdirSync(releaseDirectory);
+      writeReleaseFixture(releaseDirectory);
+      const bridgeManifest =
+        "version: 0.8.1-bridge.1\nfiles:\n  - url: ../legacy-bridge/0.8.1-bridge.1/DJL-0.8.1-bridge.1-arm64.zip\n    sha512: fixture\n    size: 8\n";
+      mkdirSync(join(workspace, "store/djl-china-releases/legacy-bridge"), { recursive: true });
+      writeFileSync(
+        join(workspace, "store/djl-china-releases/legacy-bridge/djl-mac.yml"),
+        bridgeManifest,
+      );
+      expect(runMirror(workspace, releaseDirectory, "upload-immutable").status).toBe(0);
+
+      const result = runMirror(workspace, releaseDirectory, "promote-stable");
+
+      expect(result.status, result.stderr || result.stdout).toBe(0);
+      const store = join(workspace, "store/djl-china-releases/stable");
+      expect(readFileSync(join(store, "djl-mac.yml"), "utf8")).toBe(bridgeManifest);
+      expect(readFileSync(join(store, "desktop-mac.yml"), "utf8")).toContain(
+        `../releases/${version}/DJL-${version}-x64.exe`,
+      );
+      expect(readFileSync(join(store, "djl.yml"), "utf8")).toContain(`version: ${version}`);
+    } finally {
+      rmSync(workspace, { force: true, recursive: true });
+    }
+  });
+
+  it("refuses to promote stable when the bridge manifest cannot be checked", () => {
+    const workspace = mkdtempSync(join(tmpdir(), "djl-oss-mirror-bridge-error-"));
+    const releaseDirectory = join(workspace, "release");
+    try {
+      mkdirSync(releaseDirectory);
+      writeReleaseFixture(releaseDirectory);
+      expect(runMirror(workspace, releaseDirectory, "upload-immutable").status).toBe(0);
+      writeFileSync(join(workspace, "ossutil.log"), "");
+
+      const result = runMirror(workspace, releaseDirectory, "promote-stable", {
+        OSS_STAT_ERROR: "dial tcp: i/o timeout",
+      });
+
+      expect(result.status).toBe(72);
+      expect(readFileSync(join(workspace, "ossutil.log"), "utf8")).not.toContain("/stable/");
     } finally {
       rmSync(workspace, { force: true, recursive: true });
     }

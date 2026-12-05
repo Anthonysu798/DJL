@@ -99,7 +99,9 @@ import {
   DJL_DESKTOP_SCHEME,
   DJL_DESKTOP_UPDATE_CHANNEL,
   djlBundleId,
+  isLegacyBundleBridgeBuild,
 } from "@djl/shared/desktopIdentity";
+import { runLegacyBundleBridgeOnStartup } from "./legacyBundleBridgeRuntime";
 import { resolveDesktopDjlHome, resolveDjlHome } from "@djl/shared/djlStoragePaths";
 import { NetService } from "@djl/shared/Net";
 import { RotatingFileSink } from "@djl/shared/logging";
@@ -377,6 +379,19 @@ const computerQaBuild = (() => {
   try {
     return isComputerQaBuild(
       JSON.parse(FS.readFileSync(Path.join(app.getAppPath(), "package.json"), "utf8")),
+    );
+  } catch {
+    return false;
+  }
+})();
+// The one-time build signed with the pre-rename identifier; see legacyBundleBridge.ts.
+const legacyBundleBridgeBuild = (() => {
+  try {
+    return (
+      process.platform === "darwin" &&
+      isLegacyBundleBridgeBuild(
+        JSON.parse(FS.readFileSync(Path.join(app.getAppPath(), "package.json"), "utf8")),
+      )
     );
   } catch {
     return false;
@@ -1624,6 +1639,8 @@ function hasConfiguredUpdateFeed(): boolean {
 
 function resolveAutoUpdateDisabledReason(): string | null {
   if (computerQaBuild) return "Updates are disabled for this local Computer acceptance build.";
+  // Squirrel cannot move this identifier to app.djl.desktop; the bridge replaces the bundle instead.
+  if (legacyBundleBridgeBuild) return "This copy of DJL updates by replacing itself at launch.";
   return getAutoUpdateDisabledReason({
     isDevelopment,
     isPackaged: app.isPackaged,
@@ -5092,6 +5109,17 @@ if (hasSingleInstanceLock) {
     .then(async () => {
       markStartup("electron-ready");
       writeDesktopLogHeader("app ready");
+      if (legacyBundleBridgeBuild && app.isPackaged) {
+        const relaunching = await runLegacyBundleBridgeOnStartup({
+          genericFeedUrl: resolveGenericUpdateFeed(readAppUpdateYml())?.url ?? null,
+          isArm64Mac: desktopRuntimeInfo.hostArch === "arm64",
+          log: (message) => console.info(message),
+        });
+        if (relaunching) {
+          app.exit(0);
+          return;
+        }
+      }
       configureAppIdentity();
       applyLegacyMacDockIcon();
       refreshMacIconCacheOnVersionChange();

@@ -57,7 +57,12 @@ import {
   macPackagedAppDirectory,
   validateDesktopNativeBuildHost,
 } from "./lib/desktop-platform-build-config.ts";
-import { DJL_PRODUCTION_BUNDLE_ID } from "@djl/shared/desktopIdentity";
+import {
+  DJL_PRODUCTION_BUNDLE_ID,
+  LEGACY_BUNDLE_BRIDGE_ENV,
+  LEGACY_BUNDLE_BRIDGE_MARKER,
+  LEGACY_SYNARA_PRODUCTION_BUNDLE_ID,
+} from "@djl/shared/desktopIdentity";
 import { parseBooleanEnvValue } from "./lib/env-bool.ts";
 import { finalizeMacDmgUpdateMetadata } from "./lib/mac-dmg-finalize.ts";
 import { finalizeMacUpdateZip } from "./lib/mac-update-zip-finalize.ts";
@@ -801,6 +806,13 @@ const buildDesktopArtifact = Effect.fn("buildDesktopArtifact")(function* (
   yield* assertPlatformBuildResources(options.platform, stageResourcesDir, options.verbose);
 
   const computerQaBuild = process.env.DJL_DESKTOP_COMPUTER_QA === "1";
+  // The one-time bridge for installs signed with the pre-rename identifier (see
+  // apps/desktop/src/legacyBundleBridge.ts). Only macOS has the identifier problem.
+  const legacyBundleBridgeBuild = process.env[LEGACY_BUNDLE_BRIDGE_ENV] === "1";
+  if (legacyBundleBridgeBuild && (options.platform !== "mac" || computerQaBuild))
+    return yield* new BuildScriptError({
+      message: "The legacy bundle bridge is a macOS-only production build.",
+    });
   if (computerQaBuild && (options.platform !== "mac" || options.signed || options.target !== "dir"))
     return yield* new BuildScriptError({
       message: "Computer QA builds require an unsigned macOS dir target.",
@@ -903,6 +915,9 @@ const buildDesktopArtifact = Effect.fn("buildDesktopArtifact")(function* (
       },
     ];
   }
+  if (legacyBundleBridgeBuild) {
+    desktopBuildConfig.appId = LEGACY_SYNARA_PRODUCTION_BUNDLE_ID;
+  }
   if (computerQaBuild) {
     desktopBuildConfig.appId = COMPUTER_QA_BUILD.bundleId;
     desktopBuildConfig.productName = COMPUTER_QA_BUILD.displayName;
@@ -946,6 +961,7 @@ const buildDesktopArtifact = Effect.fn("buildDesktopArtifact")(function* (
     buildVersion: appVersion,
     djlCommitHash: commitHash,
     ...(computerQaBuild ? { djlComputerBuild: COMPUTER_QA_BUILD.marker } : {}),
+    ...(legacyBundleBridgeBuild ? { djlLegacyBundleBridge: LEGACY_BUNDLE_BRIDGE_MARKER } : {}),
     private: true,
     description: "DJL desktop build",
     author: "Anthony Su",

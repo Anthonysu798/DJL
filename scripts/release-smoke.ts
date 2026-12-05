@@ -29,8 +29,8 @@ const release = validatePublicDesktopReleaseVersion("9.9.9-smoke.0");
 if (!release.isPrerelease || release.tag !== "v9.9.9-smoke.0") {
   throw new Error("Strict prerelease resolution failed.");
 }
-if (publishedPublicDesktopReleaseAssetNames(release.version).length !== 13) {
-  throw new Error("The public desktop release must contain exactly 13 assets.");
+if (publishedPublicDesktopReleaseAssetNames(release.version).length !== 15) {
+  throw new Error("The public desktop release must contain exactly 15 assets.");
 }
 if (selectBridgeVersion(["0.5.3", "0.5.4"]) !== "0.5.5") {
   throw new Error("The unused bridge default must resolve to 0.5.5.");

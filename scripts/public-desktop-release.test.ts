@@ -138,6 +138,14 @@ describe("public desktop release preparation", () => {
       prepared.find((asset) => asset.name === "latest.yml")?.contents,
       prepared.find((asset) => asset.name === "djl.yml")?.contents,
     );
+    assert.deepStrictEqual(
+      prepared.find((asset) => asset.name === "latest-mac.yml")?.contents,
+      prepared.find((asset) => asset.name === "desktop-mac.yml")?.contents,
+    );
+    assert.deepStrictEqual(
+      prepared.find((asset) => asset.name === "latest.yml")?.contents,
+      prepared.find((asset) => asset.name === "desktop.yml")?.contents,
+    );
     const sums = Buffer.from(
       prepared.find((asset) => asset.name === "SHA256SUMS")?.contents ?? [],
     ).toString("utf8");
@@ -166,7 +174,7 @@ describe("public desktop release preparation", () => {
     const sums = Buffer.from(
       metadata.find((asset) => asset.name === "SHA256SUMS")?.contents ?? [],
     ).toString("utf8");
-    assert.equal(sums.trim().split("\n").length, 12);
+    assert.equal(sums.trim().split("\n").length, 14);
     assert.match(sums, /^[a-f0-9]{64}  DJL-1\.2\.3-arm64\.dmg$/m);
   });
 
@@ -207,7 +215,7 @@ describe("public desktop release preparation", () => {
     );
   });
 
-  it("validates GitHub-reported names, sizes, and digests for exactly 13 assets", () => {
+  it("validates GitHub-reported names, sizes, and digests for exactly 15 assets", () => {
     const { receipts, manifests } = receiptFixture();
     const metadata = preparePublicDesktopReleaseMetadata(VERSION, receipts, manifests);
     const remoteAssets = [
@@ -405,12 +413,39 @@ describe("public desktop release preparation", () => {
       "cloud-deploy-prod.yml",
       "cloud-deploy-staging.yml",
       "desktop-ci.yml",
+      "desktop-legacy-bridge.yml",
       "desktop-release.yml",
       "desktop-signed-update-e2e.yml",
       "dictation-runtime.yml",
       "landing-deploy.yml",
       ...(workflows.includes("mobile-ci.yml") ? ["mobile-ci.yml"] : []),
     ]);
+
+    // The legacy bundle bridge signs under the pre-rename identifier and rewrites a live feed, so it
+    // runs only from protected main, only after production approval, and only for the exact
+    // requirement v0.5.12 installs enforce.
+    const bridgeWorkflow = readFileSync(
+      resolve(REPOSITORY_ROOT, ".github/workflows/desktop-legacy-bridge.yml"),
+      "utf8",
+    );
+    assert.match(bridgeWorkflow, /^on:\n  workflow_dispatch:\n/m);
+    assert.match(bridgeWorkflow, /permissions:\n  contents: read\n  actions: read\n/);
+    assert.match(
+      bridgeWorkflow,
+      /if: github\.repository == 'Anthonysu798\/DJL' && github\.ref == 'refs\/heads\/main'/,
+    );
+    assert.equal(bridgeWorkflow.match(/environment: production/g)?.length, 2);
+    assert.match(bridgeWorkflow, /This exact main commit has no successful full Desktop CI run/);
+    assert.match(
+      bridgeWorkflow,
+      /LEGACY_DESIGNATED_REQUIREMENT: identifier "com\.emanueledipietro\.synara" and anchor apple generic/,
+    );
+    assert.match(bridgeWorkflow, /-R="\$LEGACY_DESIGNATED_REQUIREMENT"/);
+    assert.match(
+      bridgeWorkflow,
+      /verify-macos-app-bundle\.sh "\$app" "\$\{\{ matrix\.arch \}\}" legacy-bundle-bridge/,
+    );
+    assert.equal(bridgeWorkflow.includes("pull_request"), false);
 
     // The weekly newest-CLI check only reads: no secrets, no write access, no fork-PR target.
     const agentCliWorkflow = readFileSync(
@@ -622,7 +657,7 @@ describe("public desktop release preparation", () => {
     assert.equal(/\bfile "\$/.test(bundleVerifier), false);
     assert.match(releaseWorkflow, /This exact commit has no successful full Desktop CI run/);
     assert.match(releaseWorkflow, /The canonical main branch must be protected/);
-    assert.match(releaseWorkflow, /Verify exact 13-asset draft inventory/);
+    assert.match(releaseWorkflow, /Verify exact 15-asset draft inventory/);
     assert.equal(releaseWorkflow.includes("gh release delete"), false);
     assert.equal(releaseWorkflow.includes("if: failure()"), false);
 
@@ -639,7 +674,7 @@ describe("public desktop release preparation", () => {
         releaseWorkflow.indexOf("Upload updater manifests last"),
     );
     assert.ok(
-      releaseWorkflow.indexOf("Verify exact 13-asset draft inventory") <
+      releaseWorkflow.indexOf("Verify exact 15-asset draft inventory") <
         releaseWorkflow.indexOf("environment: production"),
     );
     assert.ok(
@@ -703,7 +738,7 @@ describe("public desktop release preparation", () => {
     );
     assert.match(
       workflow,
-      /curl -fsSLo target-release\/oss-djl-mac\.yml[\s\S]*djl-china-releases\.oss-accelerate\.aliyuncs\.com\/stable\/djl-mac\.yml/,
+      /curl -fsSLo target-release\/oss-desktop-mac\.yml[\s\S]*djl-china-releases\.oss-accelerate\.aliyuncs\.com\/stable\/desktop-mac\.yml/,
     );
     assert.match(workflow, /repos\/\$RELEASE_REPOSITORY\/releases\/latest/);
     assert.match(workflow, /compareReleaseVersions/);

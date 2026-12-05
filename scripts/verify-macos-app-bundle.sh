@@ -10,12 +10,13 @@
 # Version pins are read from their defining module rather than repeated here, so this script cannot
 # drift from the versions the build actually stages.
 #
-# Usage: scripts/verify-macos-app-bundle.sh <path-to-DJL.app> <arm64|x64>
+# Usage: scripts/verify-macos-app-bundle.sh <path-to-DJL.app> <arm64|x64> [production|legacy-bundle-bridge]
 
 set -euo pipefail
 
 app="${1:?Pass the path to the mounted DJL.app}"
 arch="${2:?Pass the release architecture (arm64 or x64)}"
+identity="${3:-production}"
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
@@ -122,6 +123,45 @@ unused="$(
 [[ -z "$unused" ]] || {
   echo "The bundle carries files this target never loads:" >&2
   echo "$unused" >&2
+  exit 1
+}
+
+# The bundle identifier decides which installs Squirrel.Mac will update (see
+# apps/desktop/src/legacyBundleBridge.ts), so production and the bridge must each carry exactly theirs.
+bundle_id="$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$app/Contents/Info.plist")"
+bridge_marker="$(
+  node - "$app/Contents/Resources/app.asar" <<'NODE'
+const fs = require("node:fs");
+const fd = fs.openSync(process.argv[2], "r");
+const read = (position, length) => {
+  const buffer = Buffer.alloc(length);
+  fs.readSync(fd, buffer, 0, length, position);
+  return buffer;
+};
+const headerSize = read(0, 8).readUInt32LE(4);
+const header = read(8, headerSize);
+const index = JSON.parse(header.subarray(8, 8 + header.readInt32LE(4)).toString("utf8"));
+const entry = index.files["package.json"];
+const packageJson = JSON.parse(read(8 + headerSize + Number(entry.offset), entry.size).toString("utf8"));
+process.stdout.write(String(packageJson.djlLegacyBundleBridge ?? ""));
+NODE
+)"
+case "$identity" in
+  production)
+    expected_bundle_id="app.djl.desktop"
+    expected_marker=""
+    ;;
+  legacy-bundle-bridge)
+    expected_bundle_id="com.emanueledipietro.synara"
+    expected_marker="synara-bundle-bridge"
+    ;;
+  *)
+    echo "Unknown bundle identity '$identity'." >&2
+    exit 64
+    ;;
+esac
+[[ "$bundle_id" == "$expected_bundle_id" && "$bridge_marker" == "$expected_marker" ]] || {
+  echo "Expected a $identity bundle ($expected_bundle_id, marker '$expected_marker'); found $bundle_id with marker '$bridge_marker'." >&2
   exit 1
 }
 

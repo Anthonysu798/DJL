@@ -49,7 +49,7 @@ Rules learned from real failures. Each one cost a release attempt.
 - Only receipts and source manifests use one-day Actions artifacts.
 - Updater manifests upload last. A failed job leaves a private draft, never a partial public feed.
 - The protected `production` environment is the only job allowed to publish the draft.
-- A release contains exactly 13 assets and no Linux payloads.
+- A release contains exactly 15 assets and no Linux payloads.
 
 ## Workflow architecture
 
@@ -218,7 +218,7 @@ Normal publication uses the workflow-scoped `GITHUB_TOKEN`. Windows signing uses
 tokens plus the three Azure identifiers above; there is no Azure client secret or steady-state
 cross-repository release token.
 
-Before GitHub publication, the release workflow verifies and mirrors the exact 13 draft assets to
+Before GitHub publication, the release workflow verifies and mirrors the exact 15 draft assets to
 `djl-china-releases/releases/<version>/` in China (Hong Kong). Stable releases then publish on
 GitHub and advance only the four small manifests under `stable/`; those manifests point to the
 immutable versioned payloads. Prereleases never modify `stable/`.
@@ -355,13 +355,19 @@ A published `X.Y.Z` release contains exactly:
 8. `DJL-X.Y.Z-x64.exe.blockmap`
 9. `latest-mac.yml`
 10. `latest.yml`
-11. `djl-mac.yml`
-12. `djl.yml`
-13. `SHA256SUMS`
+11. `desktop-mac.yml`
+12. `desktop.yml`
+13. `djl-mac.yml`
+14. `djl.yml`
+15. `SHA256SUMS`
 
 Finalization compares GitHub-reported names, positive sizes, and SHA-256 digests with all three
 receipts and locally generated metadata. Both Mac manifests are merged into one
-architecture-complete feed. `SHA256SUMS` covers the other 12 assets exactly.
+architecture-complete feed. `SHA256SUMS` covers the other 14 assets exactly.
+
+Current builds read the `desktop` channel. Builds up to v0.7.0 read `djl`, which every release
+keeps publishing on GitHub. On OSS, `stable/djl-mac.yml` is taken over by the legacy bundle bridge
+once it is published; see "Legacy bundle bridge" below.
 
 ## Failure recovery
 
@@ -394,7 +400,7 @@ updater points to `Anthonysu798/DJL`.
 2. Use stable `v0.5.5` only if it is unused and newer than all four sources. Otherwise use
    `selectBridgeVersion` in `scripts/lib/release-update-policy.ts` to select the next patch.
 3. Build and publish the bridge once through the canonical workflow.
-4. Download the canonical release's exact 13 assets and verify `SHA256SUMS`.
+4. Download the canonical release's exact 15 assets and verify `SHA256SUMS`.
 5. Create the same version in `Anthonysu798/DJL-Releases` using a temporary fine-grained token with
    only release/content write access to that repository. Upload the downloaded bytes; do not
    rebuild. Revoke the token immediately afterward.
@@ -416,6 +422,43 @@ check. Do not delete immutable version archives, old manifests, or legacy GitHub
 
 If the canonical bridge itself is invalid, return it to draft and publish a strictly newer bridge;
 never reuse or overwrite the version.
+
+## Legacy bundle bridge
+
+Macs on v0.5.12 and earlier run a bundle signed as `com.emanueledipietro.synara`. Squirrel.Mac only
+installs an update that satisfies the running app's designated requirement, which names that
+identifier, so those Macs download every `app.djl.desktop` release and then reject it. They read the
+same `djl` channel as v0.5.13–v0.7.0, so the fix takes two steps.
+
+1. **Separate the channels.** Builds from v0.8 read `desktop-mac.yml` / `desktop.yml`. Every
+   release still publishes `djl-mac.yml` / `djl.yml` with the same contents, so v0.5.13–v0.7.0
+   update to v0.8 and move onto the new channel. Ship v0.8 and leave it out for at least two weeks.
+2. **Publish the bridge.** Run `.github/workflows/desktop-legacy-bridge.yml` from `main` with a
+   version such as `0.8.1-bridge.1`. It must be newer than OSS `stable/djl-mac.yml` at that moment.
+   The workflow builds the current app signed as `com.emanueledipietro.synara` with the bridge
+   marker, checks that it satisfies v0.5.12's exact designated requirement, uploads the zips to OSS
+   `legacy-bridge/<version>/`, and points `legacy-bridge/djl-mac.yml` and `stable/djl-mac.yml` at
+   them. Later releases keep serving that manifest as `stable/djl-mac.yml`.
+
+A v0.5.12 Mac then installs the bridge through its normal update. On first launch the bridge
+downloads the current release from `desktop-mac.yml`, checks its size, SHA-512, the
+`app.djl.desktop` requirement for DJL's team and Gatekeeper, swaps the bundle in place, and reopens.
+Data needs no migration: v0.5.12 already keeps it in `~/.djl` and `Application Support/djl`. If any
+step fails, the bridge keeps the old bundle, offers the download page, and tries again on the next
+launch. macOS asks once more for permissions such as the microphone, because they belong to the
+bundle identifier.
+
+What else sees the bridge:
+
+- v0.8 and newer never read `djl-mac.yml`.
+- A v0.5.13–v0.7.0 Mac that has still not updated sees the bridge as newer, downloads it, and is
+  refused by Squirrel. It then shows its existing "Download manually" fallback. That is why step 1
+  needs time.
+- The GitHub fallback feed keeps the real `djl-mac.yml`, so it never serves the bridge.
+
+To withdraw the bridge, delete `legacy-bridge/djl-mac.yml` and run the next release, or copy that
+release's `djl-mac.yml` back to `stable/`. Bridge zips under `legacy-bridge/<version>/` stay
+immutable.
 
 ## Cost boundaries
 

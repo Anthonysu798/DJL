@@ -89,7 +89,7 @@ Fail-closed. Fix the cause; never work around a refusal.
 - Windows: Authenticode signed through Microsoft Artifact Signing; status `Valid`, signer
   `CN=Anthony Su`, and RFC 3161 timestamp required
 - Installers carry Sigstore build provenance
-- Inventory: exactly **13** assets — 8 payloads, 4 updater manifests, `SHA256SUMS`
+- Inventory: exactly **15** assets — 8 payloads, 6 updater manifests, `SHA256SUMS`
 - Promotion: protected `production` environment
 
 Publication uses the same-repository `GITHUB_TOKEN`. Never request a permanent cross-repository
@@ -101,7 +101,7 @@ release token.
 2. private draft creation
 3. three concurrent native builds, each attesting and uploading its own payloads
 4. finalize — receipts validated against GitHub digests, `SHA256SUMS` then manifests uploaded last
-5. exact 13-asset inventory verification
+5. exact 15-asset inventory verification
 6. `production` approval
 7. immutable Hong Kong OSS mirror and verification
 8. publication as Latest, or as a prerelease excluded from Latest
@@ -129,7 +129,7 @@ it for that release.
 ## Verification after publication
 
 ```bash
-gh release view vX.Y.Z --repo Anthonysu798/DJL --json assets --jq '.assets|length'   # 13
+gh release view vX.Y.Z --repo Anthonysu798/DJL --json assets --jq '.assets|length'   # 15
 gh attestation verify DJL-X.Y.Z-x64.exe --repo Anthonysu798/DJL
 curl -fsSI -H 'Range: bytes=0-1023' \
   https://djl-china-releases.oss-accelerate.aliyuncs.com/releases/X.Y.Z/DJL-X.Y.Z-x64.exe
@@ -175,5 +175,5 @@ Preparing a release does not authorize renaming or creating repositories, changi
 configuring secrets, or archiving `DJL-Releases`. Do those only on explicit request.
 
 Report the source commit, workflow run, version and tag, macOS signing/notarization status, Windows
-Authenticode signer and timestamp status, 13-asset verification, provenance, updater state, and any
+Authenticode signer and timestamp status, 15-asset verification, provenance, updater state, and any
 remaining limitation.

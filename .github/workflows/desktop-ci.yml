@@ -455,6 +455,28 @@ jobs:
           scripts/verify-macos-app-bundle.sh "$mount_point/DJL.app" "${{ matrix.arch }}"
           bun scripts/stage-desktop-computer-use.ts --verify --packaged --platform mac --arch "${{ matrix.arch }}" --root "$mount_point/DJL.app/Contents/Resources/native"
 
+      # The same identity contract desktop-legacy-bridge.yml enforces before notarizing the bridge,
+      # exercised here on every push so the bridge flavor cannot rot between its rare runs.
+      - name: Verify legacy bundle bridge package smoke
+        if: matrix.platform == 'mac' && matrix.arch == 'arm64'
+        shell: bash
+        env:
+          DJL_DESKTOP_LEGACY_BUNDLE_BRIDGE: "1"
+          DJL_DESKTOP_UPDATE_BASE_URL: https://djl-china-releases.oss-accelerate.aliyuncs.com/stable
+          DJL_DESKTOP_UPDATE_REPOSITORY: Anthonysu798/DJL
+          SMOKE_VERSION: 0.0.0-ci.${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          unset APPLE_API_KEY APPLE_API_KEY_ID APPLE_API_ISSUER CSC_LINK CSC_KEY_PASSWORD
+          export CSC_IDENTITY_AUTO_DISCOVERY=false
+          bun run dist:desktop:artifact -- \
+            --platform mac --target zip --arch arm64 \
+            --build-version "${SMOKE_VERSION}-bridge.1" \
+            --output-dir package-smoke-bridge --skip-build --verbose
+          bridge_app="$RUNNER_TEMP/djl-bridge-smoke"
+          ditto -x -k "package-smoke-bridge/DJL-${SMOKE_VERSION}-bridge.1-arm64.zip" "$bridge_app"
+          scripts/verify-macos-app-bundle.sh "$bridge_app/DJL.app" arm64 legacy-bundle-bridge
+
       - name: Verify signed and timestamped Windows package smoke
         if: matrix.platform == 'win'
         shell: pwsh

@@ -53,7 +53,7 @@ while IFS= read -r name; do
 done < <(find "$asset_directory" -maxdepth 1 -type f -exec basename {} \; | sort)
 
 if ! diff -u <(printf '%s\n' "${expected_names[@]}") <(printf '%s\n' "${actual_names[@]}"); then
-  echo "Release asset inventory does not match the canonical 13-file set." >&2
+  echo "Release asset inventory does not match the canonical 15-file set." >&2
   exit 68
 fi
 
@@ -66,7 +66,11 @@ fi
   fi
 )
 
-manifest_names=("djl-mac.yml" "djl.yml" "latest-mac.yml" "latest.yml")
+manifest_names=("desktop-mac.yml" "desktop.yml" "djl-mac.yml" "djl.yml" "latest-mac.yml" "latest.yml")
+# Once published by .github/workflows/desktop-legacy-bridge.yml, this manifest replaces the release's
+# own stable/djl-mac.yml: the only Macs still reading "djl" there are pre-v0.8 builds, and the
+# bridge is what moves the pre-rename (<= v0.5.12) ones onto app.djl.desktop.
+legacy_bridge_manifest_uri="oss://$OSS_BUCKET/legacy-bridge/djl-mac.yml"
 
 upload_file() {
   local source_path="$1"
@@ -115,12 +119,27 @@ trap 'rm -rf "$stable_manifest_directory"' EXIT
 node --experimental-strip-types "$repository_root/scripts/prepare-oss-stable-manifests.ts" \
   "$version" "$asset_directory" "$stable_manifest_directory"
 
+if legacy_bridge_stat="$("$ossutil_bin" stat "$legacy_bridge_manifest_uri" 2>&1)"; then
+  "$ossutil_bin" cp "$legacy_bridge_manifest_uri" "$stable_manifest_directory/djl-mac.yml" --force
+  grep -Eq '^version: [0-9]+\.[0-9]+\.[0-9]+-bridge\.[0-9]+$' "$stable_manifest_directory/djl-mac.yml" || {
+    echo "The legacy bridge manifest at $legacy_bridge_manifest_uri is not a bridge manifest." >&2
+    exit 71
+  }
+  echo "Serving the legacy bundle bridge as stable/djl-mac.yml."
+elif ! grep -q "NoSuchKey" <<<"$legacy_bridge_stat"; then
+  # Anything but a confirmed absence must not silently drop a published bridge.
+  echo "Could not check $legacy_bridge_manifest_uri: $legacy_bridge_stat" >&2
+  exit 72
+fi
+
 for name in "${manifest_names[@]}"; do
   upload_file "$stable_manifest_directory/$name" "oss://$OSS_BUCKET/stable/$name"
 done
 
 while IFS= read -r uri; do
   case "$uri" in
+    "oss://$OSS_BUCKET/stable/desktop-mac.yml" | \
+    "oss://$OSS_BUCKET/stable/desktop.yml" | \
     "oss://$OSS_BUCKET/stable/djl-mac.yml" | \
     "oss://$OSS_BUCKET/stable/djl.yml" | \
     "oss://$OSS_BUCKET/stable/latest-mac.yml" | \

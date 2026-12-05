@@ -41,10 +41,10 @@ function runFixture(mutator?: (sourceDirectory: string) => void) {
   const outputDirectory = join(workspace, "output");
   mkdirSync(sourceDirectory);
   mkdirSync(outputDirectory);
-  for (const name of ["djl-mac.yml", "latest-mac.yml"]) {
+  for (const name of ["desktop-mac.yml", "djl-mac.yml", "latest-mac.yml"]) {
     writeFileSync(join(sourceDirectory, name), macManifest);
   }
-  for (const name of ["djl.yml", "latest.yml"]) {
+  for (const name of ["desktop.yml", "djl.yml", "latest.yml"]) {
     writeFileSync(join(sourceDirectory, name), windowsManifest);
   }
   mutator?.(sourceDirectory);
@@ -74,6 +74,12 @@ describe("OSS stable updater manifests", () => {
       );
       expect(readFileSync(join(fixture.outputDirectory, "latest-mac.yml"), "utf8")).toContain(
         `url: ../releases/${version}/DJL-${version}-arm64.zip`,
+      );
+      expect(readFileSync(join(fixture.outputDirectory, "desktop-mac.yml"), "utf8")).toBe(
+        readFileSync(join(fixture.outputDirectory, "djl-mac.yml"), "utf8"),
+      );
+      expect(readFileSync(join(fixture.outputDirectory, "desktop.yml"), "utf8")).toBe(
+        readFileSync(join(fixture.outputDirectory, "djl.yml"), "utf8"),
       );
       expect(readFileSync(join(fixture.outputDirectory, "latest.yml"), "utf8")).toContain(
         `path: ../releases/${version}/DJL-${version}-x64.exe`,
