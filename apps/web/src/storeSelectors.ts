@@ -3,6 +3,7 @@
 // Exports: Selector factories used by routes and sidebar-heavy components.
 
 import type { ProjectId, ThreadEnvironmentMode, ThreadId } from "@djl/contracts";
+import { shallow } from "zustand/shallow";
 
 import type { AppState } from "./store";
 import { collectByIds, getThreadFromState, getThreadsFromState } from "./threadDerivation";
@@ -70,23 +71,20 @@ export function createThreadShellSelector(
   let previous: ThreadShellWithoutUpdatedAt | undefined;
 
   return (state) => {
-    const shell: ThreadShellWithoutUpdatedAt | undefined = threadId
+    const shell = threadId
       ? (state.threadShellById?.[threadId] ??
         state.threads.find((thread) => thread.id === threadId))
       : undefined;
-    if (
-      shell &&
-      previous &&
-      Object.keys(shell).length === Object.keys(previous).length &&
-      Object.entries(shell).every(
-        ([key, value]) =>
-          key === "updatedAt" || Object.is(value, previous?.[key as keyof typeof previous]),
-      )
-    ) {
+    if (!shell) {
+      previous = undefined;
+      return undefined;
+    }
+    const { updatedAt: _updatedAt, ...rest } = shell;
+    if (previous && shallow(rest, previous)) {
       return previous;
     }
-    previous = shell;
-    return shell;
+    previous = rest;
+    return rest;
   };
 }
 

@@ -11,7 +11,7 @@ import {
   createThreadShellsSelector,
   createThreadWorkspaceMetadataSelector,
 } from "./storeSelectors";
-import type { ThreadShell } from "./types";
+import type { Thread, ThreadShell } from "./types";
 
 const threadIdA = "thread-a" as ThreadId;
 const threadIdB = "thread-b" as ThreadId;
@@ -163,15 +163,66 @@ describe("createThreadShellSelector", () => {
     expect(after).toBe(before);
   });
 
-  it("returns the new shell when another field changes", () => {
+  it("returns a new shell when keys are swapped at the same count", () => {
     const selectShell = createThreadShellSelector(threadIdA);
     const threadIds = [threadIdA];
-    selectShell(makeState({ threadIds, threadShellById: { [threadIdA]: shellA } }));
+    const before = selectShell(
+      makeState({
+        threadIds,
+        threadShellById: { [threadIdA]: { ...shellA, notes: "old", updatedAt: "t1" } },
+      }),
+    );
     const after = selectShell(
-      makeState({ threadIds, threadShellById: { [threadIdA]: { ...shellA, title: "renamed" } } }),
+      makeState({
+        threadIds,
+        threadShellById: {
+          // An explicit undefined is outside the type; the store never writes one today.
+          [threadIdA]: {
+            ...shellA,
+            hasPendingApprovals: undefined,
+            updatedAt: "t2",
+          } as unknown as ThreadShell,
+        },
+      }),
     );
 
-    expect(after?.title).toBe("renamed");
-    expect(createThreadShellSelector(null)(makeState({ threadIds }))).toBeUndefined();
+    expect(after).not.toBe(before);
+    expect(after).not.toHaveProperty("notes");
+  });
+
+  it.each([
+    ["title", "renamed"],
+    ["branch", "feature/x"],
+    ["worktreePath", "/repo/.worktrees/x"],
+    ["modelSelection", { provider: "codex", model: "gpt-5-codex" }],
+    ["isPinned", true],
+    ["archivedAt", "2026-12-06T00:00:00.000Z"],
+  ] as const)("returns a new shell when %s changes", (field, value) => {
+    const selectShell = createThreadShellSelector(threadIdA);
+    const threadIds = [threadIdA];
+    const initial = {
+      ...shellA,
+      branch: null,
+      worktreePath: null,
+      modelSelection: { provider: "codex", model: "gpt-5-codex" },
+      isPinned: false,
+      archivedAt: null,
+    } as ThreadShell;
+    const before = selectShell(makeState({ threadIds, threadShellById: { [threadIdA]: initial } }));
+    const after = selectShell(
+      makeState({ threadIds, threadShellById: { [threadIdA]: { ...initial, [field]: value } } }),
+    );
+
+    expect(after).not.toBe(before);
+    expect(after?.[field]).toBe(value);
+  });
+
+  it("falls back to the full thread when the shell map has no entry", () => {
+    const thread = { ...shellA, updatedAt: "t1", messages: [] } as unknown as Thread;
+    const state = { ...makeState({}), threads: [thread] } as AppState;
+
+    const { updatedAt: _updatedAt, ...expected } = thread;
+    expect(createThreadShellSelector(threadIdA)(state)).toEqual(expected);
+    expect(createThreadShellSelector(null)(state)).toBeUndefined();
   });
 });
