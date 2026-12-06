@@ -484,6 +484,8 @@ export const makeNativeAdapter = (
       prewarmSession: (input) => attempt("prewarmSession", () => prewarm(input)),
       discardPrewarm: (threadId) =>
         Effect.sync(() => {
+          // A warm request still reading its settings is dropped too.
+          latestWarmRequest.delete(threadId);
           const entry = warm.get(threadId);
           if (entry) discardWarm(threadId, entry);
         }),

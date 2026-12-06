@@ -1187,14 +1187,41 @@ describe("sessions warmed while the first message is typed", () => {
     );
   });
 
+  it("starts no CLI for a warm request its draft gave up while it read its settings", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const cli = counting();
+          // Its settings take a moment to read, so the draft gives it up meanwhile.
+          const adapter = yield* makeNativeAdapter("claudeAgent", cli.factory, async () => {
+            await new Promise((resolve) => setTimeout(resolve, 40));
+            return {};
+          });
+          const inFlight = yield* Effect.forkChild(adapter.prewarmSession!(start));
+          yield* Effect.promise(() => new Promise((resolve) => setTimeout(resolve, 5)));
+          yield* adapter.discardPrewarm!(threadId);
+          yield* Fiber.join(inFlight);
+          yield* Effect.promise(tick);
+          expect(cli.started).toEqual([]);
+        }),
+      ),
+    );
+  });
+
   it("starts no CLI for a warm request that arrives once everything has stopped", async () => {
     await Effect.runPromise(
       Effect.scoped(
         Effect.gen(function* () {
           const cli = counting();
-          const adapter = yield* makeNativeAdapter("claudeAgent", cli.factory);
-          // One request already on its way when the app quits, and one after.
+          // The first request is still reading its settings when the app quits.
+          let reads = 0;
+          const readProfile = async () => {
+            if (reads++ === 0) await new Promise((resolve) => setTimeout(resolve, 40));
+            return {};
+          };
+          const adapter = yield* makeNativeAdapter("claudeAgent", cli.factory, readProfile);
           const inFlight = yield* Effect.forkChild(adapter.prewarmSession!(start));
+          yield* Effect.promise(() => new Promise((resolve) => setTimeout(resolve, 5)));
           yield* adapter.stopAll();
           yield* Fiber.join(inFlight);
           yield* adapter.prewarmSession!({ ...start, threadId: ThreadId.makeUnsafe("late") });

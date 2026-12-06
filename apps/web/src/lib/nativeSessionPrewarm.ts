@@ -81,7 +81,7 @@ export function resolveSessionPrewarm(input: {
   return input.prompt.trim() ? { cwd: workspace.cwd } : null;
 }
 
-/** Whether a draft holds anything to send: typed text, attachments or terminal context. */
+/** Whether a draft holds anything to send: text, attachments, context or comments. */
 export function holdsDraftContent(
   draft:
     | {
@@ -91,6 +91,9 @@ export function holdsDraftContent(
         readonly persistedAttachments: readonly unknown[];
         readonly terminalContexts: readonly unknown[];
         readonly pastedTexts: readonly unknown[];
+        readonly browserFindings: readonly unknown[];
+        readonly assistantSelections: readonly unknown[];
+        readonly fileComments: readonly unknown[];
       }
     | undefined,
 ): boolean {
@@ -103,6 +106,9 @@ export function holdsDraftContent(
       draft.persistedAttachments,
       draft.terminalContexts,
       draft.pastedTexts,
+      draft.browserFindings,
+      draft.assistantSelections,
+      draft.fileComments,
     ].some((items) => items.length > 0)
   );
 }
@@ -186,7 +192,10 @@ export function makeHomeChatSpare(deps: {
     }, SPARE_KEEPALIVE_MS);
   };
 
-  /** Warms a new spare like the last Home draft, once the one it had was used. */
+  /**
+   * Warms a new spare like the last Home draft, once the one it had was used. A warm request
+   * that fails is asked again by the keepalive, and by the next Home draft that appears.
+   */
   const refill = (folderFor: (threadId: ThreadId) => string) => {
     if (!template || isWarm()) return;
     const threadId = hold();

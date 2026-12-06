@@ -315,6 +315,9 @@ describe("holdsDraftContent", () => {
     persistedAttachments: [],
     terminalContexts: [],
     pastedTexts: [],
+    browserFindings: [],
+    assistantSelections: [],
+    fileComments: [],
   };
   it("counts typed text, attachments and terminal context, but not whitespace", () => {
     expect(holdsDraftContent(undefined)).toBe(false);
@@ -326,5 +329,8 @@ describe("holdsDraftContent", () => {
     expect(holdsDraftContent({ ...empty, persistedAttachments: [{}] })).toBe(true);
     expect(holdsDraftContent({ ...empty, terminalContexts: [{}] })).toBe(true);
     expect(holdsDraftContent({ ...empty, pastedTexts: [{}] })).toBe(true);
+    expect(holdsDraftContent({ ...empty, browserFindings: [{}] })).toBe(true);
+    expect(holdsDraftContent({ ...empty, assistantSelections: [{}] })).toBe(true);
+    expect(holdsDraftContent({ ...empty, fileComments: [{}] })).toBe(true);
   });
 });

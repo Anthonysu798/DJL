@@ -13,12 +13,7 @@ import type {
 import { useEffect, useRef } from "react";
 
 import { newThreadId } from "~/lib/utils";
-import {
-  chatFolderFor,
-  makeHomeChatSpare,
-  resolveSessionPrewarm,
-  SPARE_REFILL_DELAY_MS,
-} from "~/lib/nativeSessionPrewarm";
+import { makeHomeChatSpare, resolveSessionPrewarm } from "~/lib/nativeSessionPrewarm";
 import { readNativeApi } from "~/nativeApi";
 import { useStore } from "~/store";
 
@@ -50,8 +45,6 @@ export function useNativeSessionPrewarm(input: {
   readonly sending: boolean;
   /** Whether Claude is installed and signed in; null while its status loads. */
   readonly claudeUsable: boolean | null;
-  /** Where Home chats live, for the spare kept for the next one. */
-  readonly chatWorkspaceRoot: string | null;
   /** Only the focused pane looks after the spare, so split panes never take it from each other. */
   readonly focused: boolean;
 }): void {
@@ -124,27 +117,4 @@ export function useNativeSessionPrewarm(input: {
       if (lastRequest.current === requestKey) lastRequest.current = null;
     });
   }, [startKey, homeDraft]);
-
-  // Away from a Home draft, keep a spare warm for the next one, like the last Home draft.
-  const refillKey = JSON.stringify([
-    input.threadId,
-    input.claudeUsable,
-    input.chatWorkspaceRoot,
-    input.sending,
-    input.focused,
-    homeDraft,
-  ]);
-  useEffect(() => {
-    const { chatWorkspaceRoot, claudeUsable, focused, sending } = latest.current;
-    if (homeDraft || sending || !focused || !chatWorkspaceRoot || claudeUsable === false) return;
-    if (homeChatSpare.isWarm()) return;
-    const timer = window.setTimeout(
-      () =>
-        homeChatSpare.refill((threadId) =>
-          chatFolderFor(threadId, chatWorkspaceRoot, new Date(), projectRoots()),
-        ),
-      SPARE_REFILL_DELAY_MS,
-    );
-    return () => window.clearTimeout(timer);
-  }, [refillKey, homeDraft]);
 }

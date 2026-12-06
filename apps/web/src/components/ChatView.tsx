@@ -6683,7 +6683,6 @@ export default function ChatView({
     runtimeMode,
     sending: isSendBusy,
     claudeUsable: claudeStatus ? isProviderUsable(claudeStatus) : null,
-    chatWorkspaceRoot,
     focused: isFocusedPane,
   });
 
