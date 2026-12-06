@@ -1088,6 +1088,10 @@ function runtimeEventToActivities(
             requestType: event.payload.requestType,
             ...(event.payload.detail ? { detail: truncateDetail(event.payload.detail) } : {}),
             ...(event.payload.computerApp ? { computerApp: event.payload.computerApp } : {}),
+            ...(event.payload.computerAppBundleId
+              ? { computerAppBundleId: event.payload.computerAppBundleId }
+              : {}),
+            ...(event.payload.computerAppOpensFiles ? { computerAppOpensFiles: true } : {}),
           }),
           turnId: toTurnId(event.turnId) ?? null,
           ...maybeSequence,

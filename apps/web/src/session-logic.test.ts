@@ -110,6 +110,8 @@ describe("derivePendingApprovals", () => {
           requestKind: "command",
           detail: "{}",
           computerApp: "Notes",
+          computerAppBundleId: "com.apple.Notes",
+          computerAppOpensFiles: true,
         },
       }),
     ];
@@ -120,6 +122,8 @@ describe("derivePendingApprovals", () => {
         createdAt: "2026-02-23T00:00:01.000Z",
         detail: "{}",
         computerApp: "Notes",
+        computerAppBundleId: "com.apple.Notes",
+        computerAppOpensFiles: true,
       },
     ]);
   });

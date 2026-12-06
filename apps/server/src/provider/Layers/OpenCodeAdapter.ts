@@ -4204,7 +4204,15 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
                                     payload: {
                                       requestType: "command_execution_approval" as const,
                                       ...(request.computerApp
-                                        ? { computerApp: request.computerApp }
+                                        ? {
+                                            computerApp: request.computerApp,
+                                            ...(request.computerAppBundleId
+                                              ? { computerAppBundleId: request.computerAppBundleId }
+                                              : {}),
+                                            ...(request.computerAppOpensFiles
+                                              ? { computerAppOpensFiles: true }
+                                              : {}),
+                                          }
                                         : {}),
                                       detail: request.computerApp
                                         ? JSON.stringify({

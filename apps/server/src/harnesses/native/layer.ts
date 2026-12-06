@@ -218,7 +218,15 @@ export const makeConfiguredNativeAdapter = (
                 foreground: request.foreground,
               },
               signal,
-              request.computerApp ? { computerApp: request.computerApp } : undefined,
+              request.computerApp
+                ? {
+                    computerApp: request.computerApp,
+                    ...(request.computerAppBundleId
+                      ? { computerAppBundleId: request.computerAppBundleId }
+                      : {}),
+                    ...(request.computerAppOpensFiles ? { computerAppOpensFiles: true } : {}),
+                  }
+                : undefined,
             );
             return typeof answer === "string" ? answer : "decline";
           },

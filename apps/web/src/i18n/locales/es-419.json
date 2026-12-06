@@ -39,7 +39,8 @@
           "label": "Rechazar"
         }
       },
-      "computerApp": "Permitir que el agente use {{app}} en segundo plano durante el resto de este chat.",
+      "computerApp": "Permitir que el agente use {{app}} ({{bundleId}}) en segundo plano durante el resto de este chat.",
+      "computerAppOpensFiles": "{{app}} puede abrir y ejecutar archivos, incluidos scripts que se ejecutan en Terminal.",
       "details": "Detalles",
       "plainPrompt": {
         "command": "DJL quiere ejecutar un paso en tu computadora. ¿Lo permites?",

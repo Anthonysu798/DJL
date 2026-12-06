@@ -55,6 +55,13 @@ export const isNativeProvider = (provider: string): provider is NativeProvider =
 // Local chat runs on this computer too, but it only streams text and opens no files.
 export const isLocalHarness = (provider: string): boolean =>
   isNativeProvider(provider) && provider !== "djlCloud" && provider !== "localChat";
+/** DJL's own computer-use approval: the app, its bundle id, and whether it runs files. */
+export interface ComputerAppMarker {
+  readonly computerApp?: string;
+  readonly computerAppBundleId?: string;
+  readonly computerAppOpensFiles?: boolean;
+}
+
 export interface NativeSink {
   emit(event: Record<string, unknown>): void;
   request(
@@ -62,7 +69,7 @@ export interface NativeSink {
     args: unknown,
     signal?: AbortSignal,
     /** DJL's own computer-use approval names its app here, out of reach of agent input. */
-    options?: { readonly computerApp?: string },
+    options?: ComputerAppMarker,
   ): Promise<ProviderApprovalDecision | ProviderUserInputAnswers>;
   fail(error: Error): void;
   /** The CLI started a turn on its own (a goal continuing); the chat shows it as a turn. */

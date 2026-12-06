@@ -130,8 +130,16 @@ export const ComposerPendingApprovalPanel = memo(function ComposerPendingApprova
         // and keep the full request behind Details.
         <>
           <p className="mt-2 text-[12.5px] leading-snug text-foreground/85">
-            {t("approval.computerApp", { app: approval.computerApp })}
+            {t("approval.computerApp", {
+              app: approval.computerApp,
+              bundleId: approval.computerAppBundleId ?? "?",
+            })}
           </p>
+          {approval.computerAppOpensFiles ? (
+            <p className="mt-1 text-[12.5px] font-medium leading-snug text-foreground/90">
+              {t("approval.computerAppOpensFiles", { app: approval.computerApp })}
+            </p>
+          ) : null}
           <details className="mt-1.5">
             <summary className="cursor-pointer text-[12px] text-muted-foreground/65">
               {t("approval.details")}

@@ -39,7 +39,8 @@
           "label": "Decline"
         }
       },
-      "computerApp": "Let the agent use {{app}} in the background for the rest of this chat.",
+      "computerApp": "Let the agent use {{app}} ({{bundleId}}) in the background for the rest of this chat.",
+      "computerAppOpensFiles": "{{app}} can open and run files, including scripts that run in Terminal.",
       "details": "Details",
       "plainPrompt": {
         "command": "DJL wants to run a step on your computer. Allow it?",

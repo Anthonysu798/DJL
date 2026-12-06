@@ -3716,6 +3716,8 @@ describe("ProviderRuntimeIngestion", () => {
         requestType: "command_execution_approval",
         detail: '{"tool":"computer_use","input":{"app":"Notes"}}',
         computerApp: "Notes",
+        computerAppBundleId: "com.apple.Notes",
+        computerAppOpensFiles: true,
       },
     });
     await waitForThread(harness.engine, (entry) =>
@@ -3729,7 +3731,11 @@ describe("ProviderRuntimeIngestion", () => {
       ?.activities.find(
         (activity: ProviderRuntimeTestActivity) => activity.id === "evt-computer-app",
       );
-    expect((requested?.payload as Record<string, unknown>).computerApp).toBe("Notes");
+    expect(requested?.payload).toMatchObject({
+      computerApp: "Notes",
+      computerAppBundleId: "com.apple.Notes",
+      computerAppOpensFiles: true,
+    });
   });
 
   it("bounds large tool activity data while keeping command metadata", async () => {

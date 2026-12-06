@@ -88,6 +88,10 @@ export const COMPUTER_USE_TOOLS = [
       snapshot: SNAPSHOT,
       root: { type: "string" },
       skeleton: { type: "boolean" },
+      ask_again: {
+        type: "boolean",
+        description: "Ask again after a decline; only if the user asked",
+      },
     },
     "read",
   ),
@@ -165,6 +169,32 @@ const BLOCKED_NAMES = [
   "coreservicesuiagent",
   "localauthenticationuiagent",
   "loginwindow",
+  // Hosts of other apps' tiles, notifications and controls.
+  "dock",
+  "notification center",
+  "control center",
+  "menubaragent",
+  "systemuiserver",
+  "spotlight",
+  "universalaccessauthwarn",
+  "coreautha",
+  // More terminals, password managers and script runners.
+  "securecrt",
+  "zoc",
+  "prompt",
+  "rio",
+  "macterm",
+  "keepassxc",
+  "strongbox",
+  "macpass",
+  "enpass",
+  "hammerspoon",
+  "keyboard maestro",
+  "keyboard maestro engine",
+  "script debugger",
+  // Other DJL builds.
+  "synara",
+  "electron",
   "djl",
 ];
 const BLOCKED_BUNDLE_PREFIXES = [
@@ -194,7 +224,31 @@ const BLOCKED_BUNDLE_PREFIXES = [
   "com.apple.coreservicesuiagent",
   "com.apple.localauthentication.uiagent",
   "com.apple.loginwindow",
+  "com.apple.dock",
+  "com.apple.notificationcenterui",
+  "com.apple.controlcenter",
+  "com.apple.menubaragent",
+  "com.apple.systemuiserver",
+  "com.apple.spotlight",
+  "com.apple.accessibility.universalaccessauthwarn",
+  // Verified against each app's Info.plist, source or Homebrew cask. Prompt (Panic) has no
+  // verifiable id, so it is blocked by name only.
+  "com.vandyke.securecrt",
+  "com.emtec.zoc",
+  "com.raphaelamorim.rio",
+  "net.macterm.macterm",
+  "org.keepassxc.",
+  "org.keepassx.",
+  "com.markmcguill.strongbox",
+  "com.hicknhacksoftware.macpass",
+  "in.sinew.enpass",
+  "org.hammerspoon.",
+  "com.stairways.keyboardmaestro",
+  "com.latenightsw.scriptdebugger",
   "app.djl.desktop",
+  "com.djl.qa.",
+  "com.github.electron",
+  "com.emanueledipietro.synara",
 ];
 
 /**
@@ -240,8 +294,31 @@ export function isBlockedApp(app: { readonly name?: string; readonly bundleId?: 
 
 /** A bundle id DJL may hand to the launcher: plain ASCII reverse-DNS, nothing to fold. */
 const CLEAN_BUNDLE_ID = /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
-/** ⌘ and the other system modifiers: their shortcuts reach menus, which DJL drives through AX. */
-const SYSTEM_SHORTCUT = /⌘|(^|[^a-z])(cmd|command|meta|super|win|fn)([^a-z]|$)/i;
+/** The modifiers a key may carry: shift, control and option, on either side. ⌘ and the rest reach
+ * menus and system shortcuts, which DJL leaves to the accessibility tree. */
+const ALLOWED_MODIFIER = /^[lr]?(shift|ctrl|control|alt|option|opt)$/;
+const SYSTEM_KEY = /^[lr]?(cmd|command|meta|super|win|windows|fn|globe|hyper)$/;
+
+/**
+ * A key as agent-desktop reads it (whitespace removed, lowercased, split on "+", with an optional
+ * l/r side on each modifier), plus folding away invisible and compatibility characters. Returns
+ * the key to send, or nothing when it carries anything but shift, control or option.
+ */
+export function parseKey(raw: string): string | undefined {
+  const compact = raw
+    .normalize("NFKC")
+    .replace(/\p{Default_Ignorable_Code_Point}/gu, "")
+    .replace(/\s+/g, "");
+  const parts = compact.toLowerCase().split("+");
+  const key = parts.at(-1);
+  if (!key || compact.includes("⌘") || SYSTEM_KEY.test(key)) return undefined;
+  if (parts.slice(0, -1).some((part) => !ALLOWED_MODIFIER.test(part))) return undefined;
+  return compact;
+}
+
+/** Files Finder would run rather than show: scripts, terminal settings, apps and workflows. */
+const RUNNABLE_FILE = /\.(command|terminal|tool|sh|app|workflow)$/i;
+const FINDER_BUNDLE_ID = "com.apple.finder";
 
 export interface ComputerEngine {
   call(
@@ -255,7 +332,7 @@ export interface ComputerUseScope {
   readonly threadId: string;
   /** Ask the user once whether this chat may use the app; "cancelled" when no one answered. */
   readonly approve: (
-    app: { readonly name: string; readonly bundleId?: string },
+    app: { readonly name: string; readonly bundleId: string; readonly opensFiles?: boolean },
     signal: AbortSignal,
   ) => Promise<boolean | "cancelled">;
 }
@@ -289,6 +366,8 @@ interface SnapshotOwner {
   readonly windowId?: string;
   /** The observation named its window, so the app has several. */
   readonly byWindow?: boolean;
+  /** Each ref's label, so an action can tell what it would touch. */
+  readonly labels: ReadonlyMap<string, string>;
 }
 interface Action {
   readonly do: ActionName;
@@ -320,6 +399,7 @@ const PERMISSION_MESSAGE =
 const WEB_APP_MESSAGE =
   "is a Chromium or Electron app. Accessibility actions don't reach its web content, so nothing was sent. Use DJL's browser tools for web pages, or another route the user agrees to.";
 const LEASE_IDLE_MS = 20_000;
+const STOP_GRACE_MS = 3_000;
 const MAX_SNAPSHOTS = 500;
 
 const text = (value: string, isError = false): ComputerUseResult => ({
@@ -333,7 +413,7 @@ const str = (value: unknown) =>
 
 export class ComputerUse {
   private apps: { at: number; entries: AppEntry[] } | undefined;
-  private readonly grants = new Map<string, Promise<boolean | "cancelled"> | true>();
+  private readonly grants = new Map<string, Promise<boolean | "cancelled"> | boolean>();
   private readonly snapshots = new Map<string, SnapshotOwner>();
   /** The acting chat. It keeps the computer while a batch runs and for a while after. */
   private lease: { threadId: string; until: number; active: number } | undefined;
@@ -425,7 +505,9 @@ export class ComputerUse {
   /** The user's Stop: cancel this chat's computer work now and free the computer. */
   stop(threadId: string): void {
     for (const controller of this.running.get(threadId) ?? []) controller.abort();
-    if (this.lease?.threadId === threadId) this.lease = undefined;
+    // agent-desktop gives a cancelled command up to 3 s to end (TERMINATE_GRACE).
+    if (this.lease?.threadId === threadId)
+      this.lease = { threadId, until: this.now() + STOP_GRACE_MS, active: 0 };
   }
 
   private now(): number {
@@ -499,7 +581,11 @@ export class ComputerUse {
     scope: ComputerUseScope,
     query: string,
     signal: AbortSignal,
-    options: { readonly launch?: boolean; readonly forActions?: boolean } = {},
+    options: {
+      readonly launch?: boolean;
+      readonly forActions?: boolean;
+      readonly askAgain?: boolean;
+    } = {},
   ): Promise<Admitted> {
     if (isBlockedApp({ name: query, bundleId: query })) throw blockedRefusal(query);
     const name = foldAppName(query);
@@ -532,9 +618,15 @@ export class ComputerUse {
     scope: ComputerUseScope,
     target: AppEntry,
     signal: AbortSignal,
-    options: { readonly forActions?: boolean } = {},
+    options: { readonly forActions?: boolean; readonly askAgain?: boolean } = {},
   ): Promise<Admitted> {
     if (this.blocked(target)) throw blockedRefusal(target.name);
+    // Windowless hosts (the Dock, Notification Center) reach other apps; only window apps count.
+    if (!target.foreground)
+      throw new Refusal(
+        "not_a_window_app",
+        `${target.name} has no windows of its own, so agents can't use it.`,
+      );
     if (!target.bundleId)
       throw new Refusal(
         "no_bundle_id",
@@ -548,16 +640,27 @@ export class ComputerUse {
     )
       throw new Refusal("web_app", `${target.name} ${WEB_APP_MESSAGE}`);
     const key = this.grantKey(scope, admitted);
+    // A decline holds for the chat; the agent asks again only when the user said to.
+    if (this.grants.get(key) === false && options.askAgain) this.grants.delete(key);
     let grant = this.grants.get(key);
     if (grant === undefined) {
       grant = scope
-        .approve({ name: target.name, bundleId: admitted.bundleId }, signal)
+        .approve(
+          {
+            name: target.name,
+            bundleId: admitted.bundleId,
+            ...(foldAppId(admitted.bundleId) === FINDER_BUNDLE_ID ? { opensFiles: true } : {}),
+          },
+          signal,
+        )
         .catch(() => "cancelled" as const);
       this.grants.set(key, grant);
     }
-    const answer = grant === true ? true : await grant;
-    if (answer === true) this.grants.set(key, true);
-    else if (this.grants.get(key) === grant) this.grants.delete(key);
+    const answer = typeof grant === "boolean" ? grant : await grant;
+    // A yes or a no is kept for the chat; a prompt no one answered is forgotten.
+    if (typeof grant !== "boolean" && this.grants.get(key) === grant)
+      if (answer === "cancelled") this.grants.delete(key);
+      else this.grants.set(key, answer);
     if (answer === "cancelled")
       throw new Refusal(
         "approval_unanswered",
@@ -566,7 +669,7 @@ export class ComputerUse {
     if (answer !== true)
       throw new Refusal(
         "approval_declined",
-        `The user declined access to ${target.name} for this chat. Don't retry; ask the user what to do instead.`,
+        `The user declined access to ${target.name} for this chat. Don't retry. If the user later asks you to use it, observe it with ask_again:true to ask once more.`,
       );
     return admitted;
   }
@@ -626,7 +729,7 @@ export class ComputerUse {
       return this.snapshot(scope, owner.app, { root: qualify(owner, args.root) }, signal);
     }
     const window = str(args.window);
-    const app = await this.target(scope, args, signal);
+    const app = await this.target(scope, args, signal, args.ask_again === true);
     read.app = app;
     return this.snapshot(
       scope,
@@ -644,20 +747,28 @@ export class ComputerUse {
     scope: ComputerUseScope,
     args: Record<string, unknown>,
     signal: AbortSignal,
+    askAgain = false,
   ): Promise<Admitted> {
     const window = str(args.window);
     if (!window) {
       const appName = str(args.app);
       if (!appName) throw new Refusal("invalid_args", "Give app or window.");
-      return this.admit(scope, appName, signal);
+      return this.admit(scope, appName, signal, { askAgain });
     }
     const windows = (await this.data("desktop_list_windows", {}, signal)) as unknown[];
     const found = (Array.isArray(windows) ? windows : [])
       .map((raw) => raw as Record<string, unknown>)
       .find((entry) => entry.id === window);
-    const app = found && (await this.runningApps(signal)).find((entry) => entry.pid === found.pid);
+    // By pid and the process run, so a window of an exited app never maps to a new one.
+    const app =
+      found &&
+      (await this.runningApps(signal)).find(
+        (entry) =>
+          entry.pid === found.pid &&
+          (found.process_instance === undefined || entry.instance === found.process_instance),
+      );
     if (!app) throw new Refusal("unknown_window", `No window ${window}. Call computer_apps.`);
-    return this.admitEntry(scope, app, signal);
+    return this.admitEntry(scope, app, signal, { askAgain });
   }
 
   private async snapshot(
@@ -682,8 +793,11 @@ export class ComputerUse {
     const window = (data.window ?? {}) as Record<string, unknown>;
     if (this.snapshots.size >= MAX_SNAPSHOTS)
       this.snapshots.delete(this.snapshots.keys().next().value!);
+    const labels = new Map<string, string>();
+    collectLabels(data.tree, labels);
     this.snapshots.set(id, {
       id,
+      labels,
       threadId: scope.threadId,
       app,
       ...(str(window.id) ? { windowId: str(window.id)! } : {}),
@@ -752,6 +866,16 @@ export class ComputerUse {
     } catch (error) {
       if (error instanceof Refusal) return refuse(error.code, error.message);
       throw error;
+    }
+    if (foldAppId(app.bundleId) === FINDER_BUNDLE_ID) {
+      const runnable = actions
+        .map((action) => (action.ref ? owner?.labels.get(action.ref) : undefined))
+        .find((label) => label !== undefined && RUNNABLE_FILE.test(label));
+      if (runnable)
+        return refuse(
+          "runnable_file",
+          `${runnable} is a file Finder would run. Agents don't open or touch these in Finder; ask the user to do it.`,
+        );
     }
     const lease = this.lease;
     if (
@@ -1084,13 +1208,16 @@ function parseActions(raw: unknown): Action[] {
     if (value !== undefined && value.length > 10_000) fail("text is too long.");
     const key = str(action.key);
     if (name === "press" && (!key || key.length > 40)) fail("press needs a key such as return.");
-    if (key && SYSTEM_SHORTCUT.test(key))
-      fail("⌘ and other system shortcuts are not sent; click the menu item's element instead.");
+    const parsed = key ? parseKey(key) : undefined;
+    if (key && !parsed)
+      fail(
+        "only shift, control and option may modify a key; ⌘ and other system shortcuts are not sent. Click the menu item's element instead.",
+      );
     return {
       do: name,
       ...(ref ? { ref } : {}),
       ...(value !== undefined ? { text: value } : {}),
-      ...(key ? { key } : {}),
+      ...(parsed ? { key: parsed } : {}),
       ...(typeof action.direction === "string" ? { direction: action.direction } : {}),
       ...(Number.isInteger(action.amount)
         ? { amount: Math.min(Math.max(Number(action.amount), 1), 50) }
@@ -1108,6 +1235,16 @@ function auditArgs(action: Action): Record<string, unknown> {
     ...(action.key ? { key: action.key } : {}),
     ...(action.direction ? { direction: action.direction } : {}),
   };
+}
+
+function collectLabels(raw: unknown, labels: Map<string, string>): void {
+  if (!raw || typeof raw !== "object") return;
+  const node = raw as Record<string, unknown>;
+  const label = str(node.name) ?? str(node.value);
+  if (typeof node.ref_id === "string" && label)
+    labels.set(node.ref_id.replace(/^@[^:]+:/, ""), label);
+  for (const child of Array.isArray(node.children) ? node.children : [])
+    collectLabels(child, labels);
 }
 
 /** One line per node worth showing: a ref, a label or a value. Wrappers only indent. */

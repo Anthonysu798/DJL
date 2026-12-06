@@ -104,7 +104,9 @@ describe("AgentDesktopClient", () => {
     const { client, read } = fakeEngine();
     const controller = new AbortController();
     const slow = client.call("desktop_slow", {}, { signal: controller.signal });
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    // Abort once the engine has the call, however long a loaded machine takes to start it.
+    while (!read().some((entry) => entry.call === "desktop_slow"))
+      await new Promise((resolve) => setTimeout(resolve, 20));
     controller.abort();
     await expect(slow).rejects.toThrow(/cancelled/i);
     await expect(client.call("desktop_version", {})).resolves.toMatchObject({ ok: true });

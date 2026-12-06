@@ -374,12 +374,19 @@ const startClaudeDriver = async (
               };
         }
         // DJL asks once per app per chat before computer use; a card per call would be noise.
-        if (
-          workTools &&
-          tool.startsWith(`mcp__${workTools.name}__`) &&
-          COMPUTER_USE_TOOL_NAMES.has(tool.slice(`mcp__${workTools.name}__`.length))
-        )
+        const computerTool =
+          workTools && tool.startsWith(`mcp__${workTools.name}__`)
+            ? tool.slice(`mcp__${workTools.name}__`.length)
+            : undefined;
+        if (computerTool && COMPUTER_USE_TOOL_NAMES.has(computerTool)) {
+          // Planning reads, it doesn't act: computer actions wait for the plan's approval.
+          if (computerTool === "computer_act" && expectedPermissionMode === "plan")
+            return {
+              behavior: "deny",
+              message: "Computer actions are off in Plan mode. Finish the plan first.",
+            };
           return { behavior: "allow", updatedInput: args };
+        }
         // The user attached these files for Claude to read; asking again would be noise.
         if (tool === "Read" && attachedPaths.has(String(args.file_path)))
           return { behavior: "allow", updatedInput: args };

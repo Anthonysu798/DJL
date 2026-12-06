@@ -39,7 +39,8 @@
           "label": "Refuser"
         }
       },
-      "computerApp": "Autoriser l’agent à utiliser {{app}} en arrière-plan pour le reste de cette conversation.",
+      "computerApp": "Autoriser l’agent à utiliser {{app}} ({{bundleId}}) en arrière-plan pour le reste de cette conversation.",
+      "computerAppOpensFiles": "{{app}} peut ouvrir et exécuter des fichiers, y compris des scripts qui s’exécutent dans Terminal.",
       "details": "Détails",
       "plainPrompt": {
         "command": "DJL veut exécuter une étape sur votre ordinateur. Autoriser ?",

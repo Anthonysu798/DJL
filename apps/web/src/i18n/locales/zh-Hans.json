@@ -39,7 +39,8 @@
           "label": "拒绝"
         }
       },
-      "computerApp": "允许智能体在本次对话的剩余时间里于后台使用 {{app}}。",
+      "computerApp": "允许智能体在本次对话的剩余时间里于后台使用 {{app}}（{{bundleId}}）。",
+      "computerAppOpensFiles": "{{app}} 可以打开并运行文件，包括在“终端”中运行的脚本。",
       "details": "详情",
       "plainPrompt": {
         "command": "DJL 想在你的电脑上执行一个步骤。是否允许？",

@@ -677,7 +677,17 @@ export const makeNativeAdapter = (
                         requestType: type,
                         args,
                         detail: nativeApprovalDetail(args),
-                        ...(options?.computerApp ? { computerApp: options.computerApp } : {}),
+                        ...(options?.computerApp
+                          ? {
+                              computerApp: options.computerApp,
+                              ...(options.computerAppBundleId
+                                ? { computerAppBundleId: options.computerAppBundleId }
+                                : {}),
+                              ...(options.computerAppOpensFiles
+                                ? { computerAppOpensFiles: true }
+                                : {}),
+                            }
+                          : {}),
                       };
               } catch (error) {
                 return Promise.reject(error);

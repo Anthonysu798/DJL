@@ -1216,7 +1216,11 @@ const make = (
               : undefined;
           // The user approves each app once per chat, on the chat's own approval card.
           const approveApp = async (
-            app: { readonly name: string; readonly bundleId?: string },
+            app: {
+              readonly name: string;
+              readonly bundleId: string;
+              readonly opensFiles?: boolean;
+            },
             signal: AbortSignal,
           ) => {
             const { requestComputerApproval, publishComputerApproval } = input;
@@ -1227,6 +1231,8 @@ const make = (
               foreground: false,
               // Marks the card as DJL's own; the chat shows the short app card only for this.
               computerApp: app.name,
+              computerAppBundleId: app.bundleId,
+              ...(app.opensFiles ? { computerAppOpensFiles: true } : {}),
             };
             const decision = await computerApprovalGate
               .requestDecision({

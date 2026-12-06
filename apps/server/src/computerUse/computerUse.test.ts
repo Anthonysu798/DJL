@@ -137,6 +137,7 @@ function setup(
   const fake = fakeEngine(options.overrides);
   const audit: Array<Record<string, unknown>> = [];
   const asked: Array<{ threadId: string; app: string }> = [];
+  const requests: Array<{ name: string; bundleId: string; opensFiles?: boolean }> = [];
   let answer: boolean | "cancelled" = true;
   const computer = new ComputerUse({
     engine: fake.engine,
@@ -147,8 +148,9 @@ function setup(
   });
   const scope = (threadId: string) => ({
     threadId,
-    approve: async (app: { name: string }) => {
+    approve: async (app: { name: string; bundleId: string; opensFiles?: boolean }) => {
       asked.push({ threadId, app: app.name });
+      requests.push(app);
       return answer;
     },
   });
@@ -161,6 +163,7 @@ function setup(
     ...fake,
     audit,
     asked,
+    requests,
     computer,
     run,
     decline: () => {
@@ -168,6 +171,9 @@ function setup(
     },
     cancelApprovals: () => {
       answer = "cancelled";
+    },
+    accept: () => {
+      answer = true;
     },
   };
 }
@@ -508,7 +514,8 @@ describe("computer_act", () => {
   });
 
   it("lets only one chat act at a time, until Stop", async () => {
-    const { run, computer } = setup();
+    let clock = 0;
+    const { run, computer } = setup({ now: () => clock });
     const first = await run("t1", "computer_act", {
       app: "Notes",
       actions: [{ do: "press", key: "tab" }],
@@ -521,6 +528,7 @@ describe("computer_act", () => {
     expect(second.text).toMatch(/another chat/i);
     expect(second.text).toMatch(/not_delivered, retry safe/);
     computer.stop("t1");
+    clock += 3_100;
     const third = await run("t2", "computer_act", {
       app: "Notes",
       actions: [{ do: "press", key: "tab" }],
@@ -830,5 +838,223 @@ describe("security review", () => {
     expect(result.isError).toBe(true);
     expect(result.text).not.toMatch(/declined/i);
     expect(result.text).toMatch(/no one answered|cancelled|expired/i);
+  });
+});
+
+describe("security re-review", () => {
+  it.each([
+    "lcmd+w",
+    "rcmd+q",
+    "lmeta+w",
+    "rsuper+l",
+    "lwin+r",
+    "lcommand+o",
+    "c md+w",
+    "com mand+o",
+    "Cmd + W",
+    "⌘+w",
+    "shift+cmd+t",
+    "ctrl+meta+q",
+    "rcommand",
+    "c​md+w",
+    "ｃmd+w",
+    "hyper+w",
+    "fn+f",
+  ])("refuses the %s shortcut however it is spelled", async (key) => {
+    const { run, calls } = setup();
+    const result = await run("t1", "computer_act", {
+      app: "Notes",
+      actions: [{ do: "press", key }],
+    });
+    expect(result.isError, key).toBe(true);
+    expect(engineCalls(calls)).toEqual([]);
+  });
+
+  it.each(["return", "tab", "shift+tab", "ctrl+a", "lalt+left", "option+right", "Ropt+up", "A"])(
+    "still sends %s",
+    async (key) => {
+      const { run, calls } = setup();
+      const result = await run("t1", "computer_act", {
+        app: "Notes",
+        observe: false,
+        actions: [{ do: "press", key }],
+      });
+      expect(result.isError, result.text).toBe(false);
+      expect(engineCalls(calls)).toEqual(["desktop_press"]);
+    },
+  );
+
+  it("acts only on apps with their own windows, never on hosts like the Dock", async () => {
+    const { run, apps, asked, calls } = setup();
+    apps.push(
+      {
+        name: "Notification Center",
+        bundle_id: "com.apple.notificationcenterui",
+        pid: 60,
+        presentation: "background",
+      },
+      { name: "Host Fixture", bundle_id: "com.example.host", pid: 61, presentation: "background" },
+    );
+    for (const app of [
+      "Dock",
+      "com.apple.dock",
+      "com.apple.notificationcenterui",
+      "Host Fixture",
+    ]) {
+      const result = await run("t1", "computer_observe", { app });
+      expect(result.isError, app).toBe(true);
+    }
+    expect(asked).toEqual([]);
+    expect(engineCalls(calls)).toEqual([]);
+  });
+
+  it.each([
+    ["Dock", "com.apple.dock"],
+    ["Notification Center", "com.apple.notificationcenterui"],
+    ["Control Center", "com.apple.controlcenter"],
+    ["MenuBarAgent", "com.apple.MenuBarAgent"],
+    ["SystemUIServer", "com.apple.systemuiserver"],
+    ["Spotlight", "com.apple.Spotlight"],
+    ["universalAccessAuthWarn", "com.apple.accessibility.universalAccessAuthWarn"],
+    ["coreautha", "com.apple.LocalAuthentication.UIAgent"],
+    ["DJL Computer QA", "com.djl.qa.computer-use"],
+    ["Electron", "com.github.Electron"],
+    ["Synara", "com.emanueledipietro.synara"],
+  ])("blocks %s", (name, bundleId) => {
+    expect(isBlockedApp({ name, bundleId })).toBe(true);
+    expect(isBlockedApp({ bundleId })).toBe(true);
+  });
+
+  it.each([
+    "SecureCRT",
+    "ZOC",
+    "ZOC8",
+    "Prompt 3",
+    "Rio",
+    "MacTerm",
+    "KeePassXC",
+    "Strongbox",
+    "MacPass",
+    "Enpass",
+    "Hammerspoon",
+    "Keyboard Maestro",
+    "Keyboard Maestro Engine",
+    "Script Debugger",
+  ])("blocks %s by name", (name) => {
+    expect(isBlockedApp({ name })).toBe(true);
+  });
+
+  // Bundle ids checked against each app's own Info.plist, its source or its Homebrew cask.
+  it.each([
+    "com.vandyke.SecureCRT",
+    "com.emtec.zoc9",
+    "com.raphaelamorim.rio",
+    "net.macterm.MacTerm",
+    "org.keepassxc.keepassxc",
+    "com.markmcguill.strongbox.mac.pro",
+    "com.hicknhacksoftware.MacPass",
+    "in.sinew.Enpass-Desktop.App",
+    "org.hammerspoon.Hammerspoon",
+    "com.stairways.keyboardmaestro.engine",
+    "com.latenightsw.ScriptDebugger8",
+  ])("blocks bundle id %s", (bundleId) => {
+    expect(isBlockedApp({ name: "Renamed", bundleId })).toBe(true);
+  });
+
+  it("warns that Finder opens files, and refuses acting on files that run", async () => {
+    const finderTree = {
+      role: "window",
+      name: "Downloads",
+      children: [
+        { role: "row", name: "deploy.command", ref_id: "@s1:e1" },
+        { role: "row", name: "Notes.txt", ref_id: "@s1:e2" },
+        { role: "row", name: "Setup.app", ref_id: "@s1:e3" },
+        { role: "row", name: "build.SH", ref_id: "@s1:e4" },
+      ],
+    };
+    const { run, apps, requests, calls } = setup({
+      overrides: {
+        desktop_snapshot: () =>
+          ok({
+            app: "Finder",
+            complete: true,
+            snapshot_id: "s1",
+            tree: finderTree,
+            window: { id: "w-9" },
+          }),
+      },
+    });
+    apps.push({
+      name: "Finder",
+      bundle_id: "com.apple.finder",
+      pid: 70,
+      presentation: "foreground",
+    });
+    await run("t1", "computer_observe", { app: "Finder" });
+    expect(requests).toEqual([{ name: "Finder", bundleId: "com.apple.finder", opensFiles: true }]);
+    calls.length = 0;
+    for (const ref of ["e1", "e3", "e4"]) {
+      const result = await run("t1", "computer_act", {
+        snapshot: "s1",
+        actions: [{ do: "click", ref }],
+      });
+      expect(result.text, ref).toMatch(/not_delivered/);
+    }
+    expect(engineCalls(calls)).toEqual([]);
+    const plain = await run("t1", "computer_act", {
+      snapshot: "s1",
+      observe: false,
+      actions: [{ do: "click", ref: "e2" }],
+    });
+    expect(plain.isError).toBe(false);
+  });
+
+  it("remembers a decline for the chat and asks again only when told to", async () => {
+    const { run, asked, decline, accept } = setup();
+    decline();
+    await run("t1", "computer_observe", { app: "Notes" });
+    accept();
+    const again = await run("t1", "computer_observe", { app: "Notes" });
+    expect(again.text).toMatch(/declined/);
+    expect(asked).toHaveLength(1);
+    const asking = await run("t1", "computer_observe", { app: "Notes", ask_again: true });
+    expect(asking.isError).toBe(false);
+    expect(asked).toHaveLength(2);
+  });
+
+  it("maps a window to its app by pid and process run", async () => {
+    const { run, apps } = setup({
+      overrides: {
+        desktop_list_windows: () =>
+          ok([{ id: "w-1", app_name: "Notes", pid: 10, title: "Old", process_instance: "run-1" }]),
+      },
+    });
+    apps[0] = { ...apps[0], process_instance: "run-2" };
+    const result = await run("t1", "computer_observe", { window: "w-1" });
+    expect(result.isError).toBe(true);
+    expect(result.text).toMatch(/No window/);
+  });
+
+  it("holds the lease a moment after Stop, while the engine winds down", async () => {
+    let clock = 1_000;
+    const { run, computer } = setup({ now: () => clock });
+    await run("t1", "computer_act", {
+      app: "Notes",
+      observe: false,
+      actions: [{ do: "press", key: "tab" }],
+    });
+    computer.stop("t1");
+    const soon = await run("t2", "computer_act", {
+      app: "Notes",
+      actions: [{ do: "press", key: "tab" }],
+    });
+    expect(soon.text).toMatch(/another chat/i);
+    clock += 3_100;
+    const later = await run("t2", "computer_act", {
+      app: "Notes",
+      observe: false,
+      actions: [{ do: "press", key: "tab" }],
+    });
+    expect(later.isError).toBe(false);
   });
 });

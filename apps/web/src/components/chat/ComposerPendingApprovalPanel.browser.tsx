@@ -92,17 +92,45 @@ describe("ComposerPendingApprovalPanel", () => {
       input: { app: "Notes", bundleId: "com.apple.Notes" },
     });
     const mounted = await mountApprovalPanel({
-      approval: makeApproval({ detail, computerApp: "Notes" }),
+      approval: makeApproval({
+        detail,
+        computerApp: "Notes",
+        computerAppBundleId: "com.apple.Notes",
+      }),
+    });
+
+    try {
+      // The bundle id is shown too: an app can name itself anything.
+      await expect
+        .element(
+          page.getByText(
+            "Let the agent use Notes (com.apple.Notes) in the background for the rest of this chat.",
+          ),
+        )
+        .toBeInTheDocument();
+      await page.getByText("Details").click();
+      await expect.element(page.getByText(/"bundleId"/)).toBeInTheDocument();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it("warns that an app such as Finder can open and run files", async () => {
+    const mounted = await mountApprovalPanel({
+      approval: makeApproval({
+        detail: "{}",
+        computerApp: "Finder",
+        computerAppBundleId: "com.apple.finder",
+        computerAppOpensFiles: true,
+      }),
     });
 
     try {
       await expect
         .element(
-          page.getByText("Let the agent use Notes in the background for the rest of this chat."),
+          page.getByText("Finder can open and run files, including scripts that run in Terminal."),
         )
         .toBeInTheDocument();
-      await page.getByText("Details").click();
-      await expect.element(page.getByText(/com\.apple\.Notes/)).toBeInTheDocument();
     } finally {
       await mounted.cleanup();
     }
