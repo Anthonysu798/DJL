@@ -7,7 +7,8 @@ import { cleanup, render } from "vitest-browser-react";
 
 import { GroupSetupDialog } from "~/multiAgents/GroupSetupDialog";
 
-const AT = "2099-04-08T18:00:00.000Z";
+// A provider check from long ago: opening the picker checks again in the background.
+const OLD = "2000-01-01T00:00:00.000Z";
 
 const api = vi.hoisted(() => ({
   server: { getConfig: vi.fn(), refreshProviders: vi.fn() },
@@ -21,12 +22,12 @@ vi.mock("@tanstack/react-router", async (importOriginal) => ({
   useNavigate: () => vi.fn(),
 }));
 
-const status = (provider: string, available: boolean, authStatus: string) => ({
+const status = (provider: string, available: boolean, authStatus: string, checkedAt = OLD) => ({
   provider,
   status: authStatus === "authenticated" ? "ready" : "warning",
   available,
   authStatus,
-  checkedAt: AT,
+  checkedAt,
 });
 
 function renderDialog() {
@@ -76,5 +77,54 @@ describe("GroupSetupDialog", () => {
 
     await expect.element(page.getByRole("checkbox", { name: "Claude" })).toBeDisabled();
     expect(page.getByText("Not set up yet").elements()).toHaveLength(0);
+  });
+
+  it("does not check every CLI again when the last check is recent", async () => {
+    const now = new Date().toISOString();
+    api.bots.list.mockResolvedValue({ bots: [] });
+    api.server.getConfig.mockResolvedValue({
+      providers: [status("codex", true, "authenticated", now)],
+    });
+    renderDialog();
+
+    await expect.element(page.getByRole("checkbox", { name: "Codex" })).toBeEnabled();
+    expect(api.server.refreshProviders).not.toHaveBeenCalled();
+  });
+
+  it("drops a picked agent that the background check finds is no longer ready", async () => {
+    let finishCheck!: (result: unknown) => void;
+    api.bots.list.mockResolvedValue({ bots: [] });
+    api.groups.create.mockResolvedValue({ id: "g1" });
+    api.server.getConfig.mockResolvedValue({
+      providers: [
+        status("codex", true, "authenticated"),
+        status("claudeAgent", true, "authenticated"),
+      ],
+    });
+    api.server.refreshProviders.mockReturnValue(
+      new Promise((resolve) => {
+        finishCheck = resolve;
+      }),
+    );
+    renderDialog();
+
+    await page.getByRole("checkbox", { name: "Codex" }).click();
+    await page.getByRole("checkbox", { name: "Claude" }).click();
+    const now = new Date().toISOString();
+    finishCheck({
+      providers: [
+        status("codex", true, "unauthenticated", now),
+        status("claudeAgent", true, "authenticated", now),
+      ],
+    });
+    await expect.element(page.getByRole("button", { name: "Codex" })).toBeVisible();
+    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("button", { name: "Create group" }).click();
+
+    await vi.waitFor(() =>
+      expect(api.groups.create).toHaveBeenCalledWith(
+        expect.objectContaining({ members: [{ provider: "claudeAgent" }] }),
+      ),
+    );
   });
 });

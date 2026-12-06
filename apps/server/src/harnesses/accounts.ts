@@ -13,6 +13,7 @@ import {
   probeCodeBuddySubscriptionAccount,
 } from "./native/codebuddy";
 import { parseGenericCliVersion } from "../provider/providerMaintenance";
+import { PROVIDER_COMMAND_TIMEOUT_DETAIL } from "../provider/providerCliOutput";
 // Fresh account probes and official-runtime login invocations. No credential values leave this module.
 import { prepareWindowsSafeProcess } from "@djl/shared/windowsProcess";
 import { execFile } from "node:child_process";
@@ -182,7 +183,14 @@ export function buildHarnessInvocation(
   };
 }
 
-export type ProbeOutput = { code: number; stdout: string; stderr: string; missing?: boolean };
+export type ProbeOutput = {
+  code: number;
+  stdout: string;
+  stderr: string;
+  missing?: boolean;
+  /** Cut off by its time limit: the CLI is there but did not answer in time. */
+  timedOut?: boolean;
+};
 export type AccountProbe = (
   binary: string,
   args: string[],
@@ -233,7 +241,13 @@ export function probe(
       launch.args,
       { ...launch, env, timeout: 10_000, maxBuffer: 128 * 1024, windowsHide: true },
       (error, stdout, stderr) => {
-        resolve({ code: error ? 1 : 0, stdout, stderr, missing: error?.code === "ENOENT" });
+        resolve({
+          code: error ? 1 : 0,
+          stdout,
+          stderr,
+          missing: error?.code === "ENOENT",
+          ...(error?.killed ? { timedOut: true } : {}),
+        });
       },
     );
   });
@@ -254,8 +268,8 @@ export async function probeHarnessAccount(
     invocation.env,
   );
   if (version.missing) return { id: harness, installed: false, enabled: true, status: "missing" };
-  if (version.code !== 0)
-    return { id: harness, installed: false, enabled: true, status: "unknown" };
+  // Found but failed or too slow (a busy machine): installed, state unknown.
+  if (version.code !== 0) return { id: harness, installed: true, enabled: true, status: "unknown" };
   if (harness === "kimi")
     return {
       id: harness,
@@ -372,20 +386,31 @@ export async function probeNativeHarnessStatuses(
   settings: ServerSettings,
   runProbe: AccountProbe = probe,
 ): Promise<ServerProviderStatus[]> {
-  const accounts = await Promise.all(
-    NATIVE_HARNESS_IDS.map((id) => probeHarnessAccount(id, settings, runProbe)),
+  return Promise.all(
+    NATIVE_HARNESS_IDS.map(async (id): Promise<ServerProviderStatus> => {
+      let timedOut = false;
+      const account = await probeHarnessAccount(id, settings, async (binary, args, env) => {
+        const output = await runProbe(binary, args, env);
+        if (output.timedOut) timedOut = true;
+        return output;
+      });
+      const status: ServerProviderStatus = {
+        provider: account.id,
+        available: account.installed && account.enabled,
+        status: account.status === "ready" ? "ready" : "warning",
+        authStatus:
+          account.status === "ready"
+            ? "authenticated"
+            : account.status === "required"
+              ? "unauthenticated"
+              : "unknown",
+        checkedAt: new Date().toISOString(),
+        version: account.version ? parseGenericCliVersion(account.version) : null,
+      };
+      // A timeout says nothing new about the login, so a saved ready status is kept.
+      return timedOut && account.status === "unknown"
+        ? Object.assign(status, { message: PROVIDER_COMMAND_TIMEOUT_DETAIL })
+        : status;
+    }),
   );
-  return accounts.map((account) => ({
-    provider: account.id,
-    available: account.installed && account.enabled,
-    status: account.status === "ready" ? "ready" : "warning",
-    authStatus:
-      account.status === "ready"
-        ? "authenticated"
-        : account.status === "required"
-          ? "unauthenticated"
-          : "unknown",
-    checkedAt: new Date().toISOString(),
-    version: account.version ? parseGenericCliVersion(account.version) : null,
-  }));
 }

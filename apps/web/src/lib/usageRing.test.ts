@@ -310,6 +310,25 @@ describe("usageRing", () => {
     expect(partial.map((entry) => entry.cliSignedIn)).toEqual([false, null]);
   });
 
+  it("does not call an agent signed out when its CLI check could not tell", () => {
+    const snapshots = [
+      snapshot("claudeAgent", { status: "needs-auth" }),
+      snapshot("cursor", { status: "needs-auth" }),
+    ];
+    const entries = deriveUsageRingEntries({
+      cloud: null,
+      snapshots,
+      providerStatuses: [
+        // Installed, but its check timed out.
+        providerStatus("claudeAgent", { status: "warning", authStatus: "unknown" }),
+        // Not installed (or turned off): it really is not signed in.
+        providerStatus("cursor", { status: "warning", available: false, authStatus: "unknown" }),
+      ],
+    });
+
+    expect(entries.map((entry) => entry.cliSignedIn)).toEqual([null, false]);
+  });
+
   it("has nothing to show before any data arrives", () => {
     const entries = deriveUsageRingEntries({
       cloud: undefined,

@@ -242,6 +242,8 @@ describe("UsageRingButton", () => {
     const { ring } = renderRing();
 
     await expect.element(ring).toHaveAttribute("aria-label", "Claude · Weekly · 12% left");
+    // Saved numbers may be out of date, so the ring is dimmed until fresh ones arrive.
+    expect(ring.element().querySelector("span")?.className).toContain("opacity-60");
     await ring.click();
     await expect.element(page.getByRole("dialog").getByText("Refreshing…")).toBeVisible();
   });
@@ -252,12 +254,35 @@ describe("UsageRingButton", () => {
       connected.filter((entry) => entry.provider === input.provider),
     );
     api.server.getConfig.mockResolvedValue({ providers: [] });
-    renderRing();
+    const { ring } = renderRing();
 
     await expect.poll(ringLabels).toContain("Codex · 5h · 60% left");
+    // Only what the ring needs: no token totals, credits, spend or vendor detail.
     expect(JSON.parse(localStorage.getItem("djl:last-known-usage:v1:codex") ?? "[]")).toEqual([
-      expect.objectContaining({ provider: "codex", planName: "Pro" }),
+      {
+        provider: "codex",
+        updatedAt: AT,
+        limits: [
+          { window: "5h", usedPercent: 40 },
+          { window: "Weekly", usedPercent: 30 },
+        ],
+        usageLines: [],
+        source: "last-known",
+        planName: "Pro",
+      },
     ]);
+    expect(ring.element().querySelector("span")?.className).not.toContain("opacity-60");
+  });
+
+  it("forgets saved AI account usage once there are no extra accounts", async () => {
+    localStorage.setItem("djl:last-known-usage:v1:aiAccounts", JSON.stringify({ usage: [] }));
+    api.cloud.getStatus.mockResolvedValue(signedOut);
+    api.server.listProviderUsage.mockResolvedValue([]);
+    api.server.getConfig.mockResolvedValue({ providers: [] });
+    api.server.getSettings.mockResolvedValue({ cliAccounts: { accounts: [], active: {} } });
+    renderRing();
+
+    await expect.poll(() => localStorage.getItem("djl:last-known-usage:v1:aiAccounts")).toBeNull();
   });
 
   it("never lets one slow provider hold back the others", async () => {

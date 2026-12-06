@@ -64,10 +64,9 @@ describe("group setup", () => {
       providerStatus("opencode", true, "unknown"),
     ]);
 
+    // Only readiness is ever read, so only the ready agents are listed.
     expect(accounts?.map((account) => [account.id, account.status])).toEqual([
       ["claudeAgent", "ready"],
-      ["grok", "required"],
-      ["gemini", "missing"],
     ]);
     expect(memberChoices(accounts ?? [])[0]).toEqual({ provider: "claudeAgent", ready: true });
   });

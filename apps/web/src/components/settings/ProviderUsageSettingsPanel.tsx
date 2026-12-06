@@ -200,7 +200,7 @@ function ProviderUsageCard({
               {t("aiAccounts.signIn")}
             </Button>
           </div>
-        ) : (
+        ) : status === "needs-auth" && cliSignedIn === null ? null : (
           <div className="space-y-1 text-xs leading-relaxed text-muted-foreground">
             <p>
               {status === "ok"

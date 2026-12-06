@@ -123,14 +123,15 @@ function cloudEntry(cloud: CloudAccountStatus, options: DisplayOptions): UsageRi
 /**
  * Whether the CLI itself says it is signed in. The usage fetch reads stored tokens directly,
  * so an expired or unreadable token there must not be shown as "Not signed in". Null until
- * the CLI has been checked.
+ * the CLI has been checked, and while an installed CLI's check could not tell (a timeout).
  */
 export function isCliSignedIn(
   provider: ProviderKind,
   providerStatuses: ReadonlyArray<ServerProviderStatus> | undefined,
 ): boolean | null {
   const status = providerStatuses?.find((candidate) => candidate.provider === provider);
-  return status ? status.authStatus === "authenticated" : null;
+  if (!status || (status.available && status.authStatus === "unknown")) return null;
+  return status.authStatus === "authenticated";
 }
 
 function snapshotEntry(

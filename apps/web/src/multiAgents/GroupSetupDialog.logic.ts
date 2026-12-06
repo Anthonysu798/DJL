@@ -18,7 +18,7 @@ const readyIn = (accounts: readonly HarnessAccount[], provider: GroupMemberProvi
   accounts.some((account) => account.id === provider && account.status === "ready");
 
 /**
- * The agents' accounts as the server's provider check last saw them: kept across launches and
+ * The ready agents as the server's provider check last saw them: kept across launches and
  * refreshed in the background, so nothing waits on every CLI. Null before the first check.
  */
 export function accountsFromProviderStatuses(
@@ -28,18 +28,14 @@ export function accountsFromProviderStatuses(
     (GROUP_MEMBER_PROVIDERS as readonly string[]).includes(status.provider),
   );
   if (members.length === 0) return null;
-  return members.map((status) => ({
-    id: status.provider as GroupMemberProvider,
-    installed: status.available,
-    enabled: true,
-    status: !status.available
-      ? "missing"
-      : status.authStatus === "authenticated"
-        ? "ready"
-        : status.authStatus === "unauthenticated"
-          ? "required"
-          : "unknown",
-  }));
+  return members
+    .filter((status) => status.available && status.authStatus === "authenticated")
+    .map((status) => ({
+      id: status.provider as GroupMemberProvider,
+      installed: true,
+      enabled: true,
+      status: "ready",
+    }));
 }
 
 /** Every member kind, ready ones first; the rest are shown with a Set up button. */

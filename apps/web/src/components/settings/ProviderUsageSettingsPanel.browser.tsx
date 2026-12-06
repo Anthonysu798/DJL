@@ -155,6 +155,22 @@ it("offers a Sign in button instead of a terminal command when an account is sig
     .toBe("accounts");
 });
 
+it("says only Checking while the CLI's own sign-in check has not answered", async () => {
+  await mount({ accounts: [], active: {} }, [
+    {
+      provider: "cursor",
+      updatedAt: AT,
+      source: "cursor",
+      status: "needs-auth",
+      usageLines: [],
+      limits: [],
+    },
+  ]);
+  await expect.element(page.getByText("Checking…")).toBeVisible();
+  expect(page.getByText(/You're signed in to Cursor/).elements()).toHaveLength(0);
+  expect(page.getByText(/Sign in to Cursor/).elements()).toHaveLength(0);
+});
+
 it("calls a signed-out extra account Not signed in, with no numbers", async () => {
   const router = await mount(
     {

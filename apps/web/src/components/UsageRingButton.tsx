@@ -60,12 +60,7 @@ const FORCED_REFRESH_GAP_MS = 20_000;
 function combineUsage(results: Array<UseQueryResult<ServerListProviderUsageResult>>) {
   return {
     results,
-    // Each answer is kept to its own provider, whatever the server sent.
-    data: results.flatMap((result, index) =>
-      (result.data ?? []).filter(
-        (snapshot) => snapshot.provider === PROVIDER_USAGE_PROVIDERS[index],
-      ),
-    ),
+    data: results.flatMap((result) => result.data ?? []),
     isPending: results.some((result) => result.isPending),
     isPlaceholderData: results.some((result) => result.isPlaceholderData),
   };
@@ -333,6 +328,11 @@ export function UsageRingButton(props: { rail?: boolean; onManageUsage: () => vo
   const loading = !lowest && (usage.isPending || cloud.isPending);
   // Last launch's readings are on screen while fresh ones load.
   const refreshing = usage.isPlaceholderData || (hasAiAccounts && aiUsage.isPlaceholderData);
+  // Saved AI account readings are dropped once there are no extra accounts.
+  const settingsLoaded = settings.data !== undefined;
+  useEffect(() => {
+    if (settingsLoaded && !hasAiAccounts) lastKnownAiAccountsUsage.forget();
+  }, [hasAiAccounts, settingsLoaded]);
   const emptySummary = loading ? t("usage.loading") : t("usage.noLimitData");
   const side = props.rail ? "right" : "top";
   const triggerClassName = props.rail
@@ -389,6 +389,12 @@ export function UsageRingButton(props: { rail?: boolean; onManageUsage: () => vo
                   provider={ring.provider}
                   percent={ring.row.remainingPercent}
                   tone={ring.row.remainingTone}
+                  // Saved numbers can be out of date (a switch made outside DJL): dimmed until
+                  // the fresh ones arrive.
+                  className={cn(
+                    "transition-opacity duration-300 motion-reduce:transition-none",
+                    refreshing && "opacity-60",
+                  )}
                 />,
               ),
             )}
