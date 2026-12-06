@@ -1012,7 +1012,7 @@ describe("Claude /goal", () => {
       await vi.waitFor(() =>
         expect(driver.startup!().hooks).toEqual([
           { ms: expect.any(Number), source: "settings" },
-          { ms: expect.any(Number), source: "plugin", name: "stripe" },
+          { ms: expect.any(Number), source: "plugin", name: "stripe", async: true },
         ]),
       );
       // Named from the plugins Claude itself loaded, in its order.

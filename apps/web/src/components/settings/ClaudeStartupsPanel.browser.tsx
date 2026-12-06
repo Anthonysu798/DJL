@@ -48,6 +48,7 @@ it("shows the typical Claude startup and the plugin hooks that slow it most", as
   api.stats.getRecentStartups.mockResolvedValue({
     startups: [
       startup("2026-12-06T10:05:00.000Z", 4100, [
+        { ms: 5000, source: "plugin", name: "security-guidance", async: true },
         { ms: 3200, source: "plugin", name: "stripe" },
         { ms: 400, source: "settings" },
       ]),
@@ -60,6 +61,10 @@ it("shows the typical Claude startup and the plugin hooks that slow it most", as
   await expect.element(page.getByText("Typical startup: 3.0s")).toBeVisible();
   await expect.element(page.getByText("average 2.1s, slowest 3.2s")).toBeVisible();
   await expect.element(page.getByText("a hook in your settings")).toBeVisible();
+  // A hook that ran in the background still costs CPU, so it stays listed, marked as such.
+  await expect
+    .element(page.getByText("average 5.0s, slowest 5.0s · runs in the background"))
+    .toBeVisible();
   await expect
     .element(page.getByText("4.0s to start · stripe 3.2s · Started in 5.0s"))
     .toBeVisible();

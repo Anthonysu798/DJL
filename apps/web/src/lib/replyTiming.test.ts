@@ -142,6 +142,22 @@ describe("reply timing", () => {
     expect([...next.keys()]).toEqual(["turn-1", "turn-2"]);
   });
 
+  it("names only a hook the reply waited for, not one that ran in the background", () => {
+    const background = {
+      ms: 2500,
+      source: "plugin" as const,
+      name: "security-guidance",
+      async: true,
+    };
+    expect(
+      replyTimingPhases({
+        ...cold,
+        hooks: [background, { ms: 1100, source: "plugin", name: "stripe" }],
+      }).slowestHook,
+    ).toEqual({ ms: 1100, source: "plugin", name: "stripe" });
+    expect(replyTimingPhases({ ...cold, hooks: [background] }).slowestHook).toBeUndefined();
+  });
+
   it("summarizes recent startups and ranks hooks by their average time", () => {
     const summary = summarizeStartups([
       cold,
@@ -151,7 +167,7 @@ describe("reply timing", () => {
         readyMs: 2000,
         hooks: [
           { ms: 1500, source: "plugin", name: "stripe" },
-          { ms: 1700, source: "plugin", name: "security-guidance" },
+          { ms: 1700, source: "plugin", name: "security-guidance", async: true },
           { ms: 50, source: "unknown" },
         ],
       },
@@ -165,10 +181,38 @@ describe("reply timing", () => {
         .medianStartupMs,
     ).toBe(2700);
     expect(summary.hooks).toEqual([
-      { source: "plugin", name: "security-guidance", runs: 1, averageMs: 1700, slowestMs: 1700 },
-      { source: "plugin", name: "stripe", runs: 2, averageMs: 1300, slowestMs: 1500 },
-      { source: "settings", name: undefined, runs: 1, averageMs: 400, slowestMs: 400 },
-      { source: "unknown", name: undefined, runs: 1, averageMs: 50, slowestMs: 50 },
+      {
+        source: "plugin",
+        name: "security-guidance",
+        background: true,
+        runs: 1,
+        averageMs: 1700,
+        slowestMs: 1700,
+      },
+      {
+        source: "plugin",
+        name: "stripe",
+        background: false,
+        runs: 2,
+        averageMs: 1300,
+        slowestMs: 1500,
+      },
+      {
+        source: "settings",
+        name: undefined,
+        background: false,
+        runs: 1,
+        averageMs: 400,
+        slowestMs: 400,
+      },
+      {
+        source: "unknown",
+        name: undefined,
+        background: false,
+        runs: 1,
+        averageMs: 50,
+        slowestMs: 50,
+      },
     ]);
   });
 });

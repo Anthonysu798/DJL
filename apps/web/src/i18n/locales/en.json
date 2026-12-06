@@ -4288,7 +4288,8 @@
       "hookTimes": "average {{average}}, slowest {{slowest}}",
       "latest": "Latest startups",
       "took": "{{duration}} to start",
-      "mcpNotReady": "MCP not ready: {{names}}"
+      "mcpNotReady": "MCP not ready: {{names}}",
+      "background": "runs in the background"
     }
   },
   "shell": {

@@ -4288,7 +4288,8 @@
       "hookTimes": "平均 {{average}}，最慢 {{slowest}}",
       "latest": "最近的啟動",
       "took": "啟動用時 {{duration}}",
-      "mcpNotReady": "MCP 未就緒：{{names}}"
+      "mcpNotReady": "MCP 未就緒：{{names}}",
+      "background": "在背景執行"
     }
   },
   "shell": {

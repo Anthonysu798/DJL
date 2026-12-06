@@ -2,7 +2,7 @@ import { PROVIDER_DISPLAY_NAMES } from "@djl/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { serverRecentStartupsQueryOptions } from "~/lib/serverReactQuery";
-import { replyTimingPhases, summarizeStartups } from "~/lib/replyTiming";
+import { replyTimingPhases, summarizeStartups, waitedHook } from "~/lib/replyTiming";
 import { formatSeconds, hookLabel, listSeparator, MCP_WAIT_MS } from "../chat/ReplyTimingNote";
 import { SettingsSection } from "./SettingsPanelPrimitives";
 import { SettingsLoadError, settingsLoadErrorDetail } from "./SettingsLoadError";
@@ -56,6 +56,7 @@ export function ClaudeStartupsPanel() {
                     average: seconds(hook.averageMs),
                     slowest: seconds(hook.slowestMs),
                   })}
+                  {hook.background ? ` · ${t("startups.background")}` : null}
                 </span>
               </li>
             ))}
@@ -68,7 +69,7 @@ export function ClaudeStartupsPanel() {
           <ul className="mt-2 space-y-1.5">
             {list.slice(0, LATEST_SHOWN).map(({ id, timing }) => {
               const from = timing.spawnMs ?? timing.sessionMs;
-              const slowest = timing.hooks?.[0];
+              const slowest = waitedHook(timing);
               const { startedMs: started, preparingMs } = replyTimingPhases(timing);
               return (
                 <li key={id} className="flex items-baseline justify-between gap-4 text-sm">

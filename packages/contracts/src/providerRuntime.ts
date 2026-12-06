@@ -412,6 +412,8 @@ export const RuntimeTurnTimingHook = Schema.Struct({
   source: Schema.Literals(["plugin", "settings", "unknown"]),
   /** The plugin's name, when DJL could tell which plugin the hook belongs to. */
   name: Schema.optional(TrimmedNonEmptyStringSchema),
+  /** It went async: it ran in the background and nothing waited for it. */
+  async: Schema.optional(Schema.Boolean),
 });
 export type RuntimeTurnTimingHook = typeof RuntimeTurnTimingHook.Type;
 

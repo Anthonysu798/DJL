@@ -466,20 +466,20 @@ describe("ProfileStatsQuery", () => {
             ${JSON.stringify(payload)}, ${at}
           )
         `;
-        yield* completed("t1", "2026-06-13T09:00:00.000Z", {
+        yield* completed("activity-1", "2026-06-13T09:00:00.000Z", {
           state: "completed",
           timing: timing("claudeAgent", "cold", "2026-06-13T08:59:58.000Z"),
         });
-        yield* completed("t2", "2026-06-13T09:01:00.000Z", {
+        yield* completed("activity-2", "2026-06-13T09:01:00.000Z", {
           state: "completed",
           timing: timing("claudeAgent", "reused", "2026-06-13T09:00:59.000Z"),
         });
-        yield* completed("t3", "2026-06-13T09:02:00.000Z", {
+        yield* completed("activity-3", "2026-06-13T09:02:00.000Z", {
           state: "completed",
           timing: timing("codex", "cold", "2026-06-13T09:01:59.000Z"),
         });
-        yield* completed("t4", "2026-06-13T09:03:00.000Z", { state: "completed" });
-        yield* completed("t5", "2026-06-13T09:04:00.000Z", {
+        yield* completed("activity-4", "2026-06-13T09:03:00.000Z", { state: "completed" });
+        yield* completed("activity-5", "2026-06-13T09:04:00.000Z", {
           state: "failed",
           timing: timing("claudeAgent", "warm", "2026-06-13T09:03:59.000Z"),
         });
@@ -487,8 +487,8 @@ describe("ProfileStatsQuery", () => {
         const result = yield* statsQuery.getRecentStartups({ provider: "claudeAgent" });
 
         expect(result.startups.map((entry) => [entry.id, entry.timing.acceptedAt])).toEqual([
-          ["t5", "2026-06-13T09:03:59.000Z"],
-          ["t1", "2026-06-13T08:59:58.000Z"],
+          ["activity-5", "2026-06-13T09:03:59.000Z"],
+          ["activity-1", "2026-06-13T08:59:58.000Z"],
         ]);
         expect(result.startups[1]!.timing).toEqual(
           timing("claudeAgent", "cold", "2026-06-13T08:59:58.000Z"),

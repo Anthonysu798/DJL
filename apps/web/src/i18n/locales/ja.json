@@ -4288,7 +4288,8 @@
       "hookTimes": "平均 {{average}}、最長 {{slowest}}",
       "latest": "最近の起動",
       "took": "起動に {{duration}}",
-      "mcpNotReady": "未準備の MCP：{{names}}"
+      "mcpNotReady": "未準備の MCP：{{names}}",
+      "background": "バックグラウンドで実行"
     }
   },
   "shell": {

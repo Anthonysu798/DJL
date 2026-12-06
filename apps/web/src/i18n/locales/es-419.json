@@ -4288,7 +4288,8 @@
       "hookTimes": "promedio {{average}}, el más lento {{slowest}}",
       "latest": "Últimos inicios",
       "took": "{{duration}} en iniciar",
-      "mcpNotReady": "MCP sin responder: {{names}}"
+      "mcpNotReady": "MCP sin responder: {{names}}",
+      "background": "se ejecuta en segundo plano"
     }
   },
   "shell": {

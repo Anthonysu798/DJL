@@ -283,7 +283,7 @@ const startClaudeDriver = async (
     preparedAt?: number;
     mcpPending?: string[];
   } = { spawnedAt: Date.now() };
-  const startHooks: Array<{ id: string; startedAt: number; ms?: number }> = [];
+  const startHooks: Array<{ id: string; startedAt: number; ms?: number; async?: boolean }> = [];
   let startHookName: string | undefined;
   let startHookSources: ClaudeHookSource[] | undefined;
   let mcpChecked = false;
@@ -484,8 +484,8 @@ const startClaudeDriver = async (
               hook.ms = Date.now() - hook.startedAt;
               // Claude waits for these before its first turn, which can be after it is ready;
               // not for one that went async (its output starts with `{"async": true}`).
-              if (!/^\s*\{[^\n]*"async"\s*:\s*true/.test(message.output ?? ""))
-                startup.hooksEndedAt = Date.now();
+              if (/^\s*\{[^\n]*"async"\s*:\s*true/.test(message.output ?? "")) hook.async = true;
+              else startup.hooksEndedAt = Date.now();
             }
           }
           continue;
@@ -754,7 +754,13 @@ const startClaudeDriver = async (
         hooks: startHooks.flatMap((hook, index) =>
           hook.ms === undefined
             ? []
-            : [{ ms: hook.ms, ...(sources?.[index] ?? { source: "unknown" as const }) }],
+            : [
+                {
+                  ms: hook.ms,
+                  ...(sources?.[index] ?? { source: "unknown" as const }),
+                  ...(hook.async ? { async: true } : {}),
+                },
+              ],
         ),
       };
     },

@@ -43,11 +43,14 @@ export interface ReplyTimingPhases {
   preparingMs: number;
   /** From the CLI beginning the turn to its first token. */
   modelMs: number | undefined;
-  /** The slowest startup hook, when this reply waited for the CLI to start. */
+  /** The slowest startup hook this reply waited for (not one that ran in the background). */
   slowestHook: RuntimeTurnTimingHook | undefined;
 }
 
 const atLeastZero = (ms: number) => Math.max(0, ms);
+
+/** The slowest startup hook the CLI waited for; one that went async ran in the background. */
+export const waitedHook = (timing: RuntimeTurnTiming) => timing.hooks?.find((hook) => !hook.async);
 
 /** Where a reply's wait went. Work done before the message was sent counts as nothing. */
 export function replyTimingPhases(timing: RuntimeTurnTiming): ReplyTimingPhases {
@@ -79,13 +82,15 @@ export function replyTimingPhases(timing: RuntimeTurnTiming): ReplyTimingPhases 
     hooksMs: hooksTo - hooksFrom,
     preparingMs: began - Math.max(timing.sentMs, hooksTo),
     modelMs,
-    slowestHook: hooksTo > hooksFrom ? timing.hooks?.[0] : undefined,
+    slowestHook: hooksTo > hooksFrom ? waitedHook(timing) : undefined,
   };
 }
 
 export interface StartupHookSummary {
   source: RuntimeTurnTimingHook["source"];
   name: string | undefined;
+  /** It went async: it costs CPU, but nothing waits for it. */
+  background: boolean;
   runs: number;
   averageMs: number;
   slowestMs: number;
@@ -129,6 +134,7 @@ export function summarizeStartups(startups: ReadonlyArray<RuntimeTurnTiming>): {
       .map(({ hook, ms }) => ({
         source: hook.source,
         name: hook.name,
+        background: hook.async === true,
         runs: ms.length,
         averageMs: Math.round(ms.reduce((sum, value) => sum + value, 0) / ms.length),
         slowestMs: Math.max(...ms),

@@ -4288,7 +4288,8 @@
       "hookTimes": "평균 {{average}}, 최장 {{slowest}}",
       "latest": "최근 시작",
       "took": "시작까지 {{duration}}",
-      "mcpNotReady": "준비 안 된 MCP: {{names}}"
+      "mcpNotReady": "준비 안 된 MCP: {{names}}",
+      "background": "백그라운드에서 실행"
     }
   },
   "shell": {
