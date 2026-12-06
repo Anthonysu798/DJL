@@ -7,6 +7,7 @@ import {
   createAllThreadsMessagelessSelector,
   createThreadExistsSelector,
   createThreadProjectIdSelector,
+  createThreadShellSelector,
   createThreadShellsSelector,
   createThreadWorkspaceMetadataSelector,
 } from "./storeSelectors";
@@ -145,5 +146,32 @@ describe("thread shell route selectors", () => {
       envMode: "worktree",
       worktreePath: "/repo/.worktrees/feature",
     });
+  });
+});
+
+describe("createThreadShellSelector", () => {
+  it("keeps the shell while a streamed reply only moves updatedAt", () => {
+    const selectShell = createThreadShellSelector(threadIdA);
+    const threadIds = [threadIdA];
+    const before = selectShell(
+      makeState({ threadIds, threadShellById: { [threadIdA]: { ...shellA, updatedAt: "t1" } } }),
+    );
+    const after = selectShell(
+      makeState({ threadIds, threadShellById: { [threadIdA]: { ...shellA, updatedAt: "t2" } } }),
+    );
+
+    expect(after).toBe(before);
+  });
+
+  it("returns the new shell when another field changes", () => {
+    const selectShell = createThreadShellSelector(threadIdA);
+    const threadIds = [threadIdA];
+    selectShell(makeState({ threadIds, threadShellById: { [threadIdA]: shellA } }));
+    const after = selectShell(
+      makeState({ threadIds, threadShellById: { [threadIdA]: { ...shellA, title: "renamed" } } }),
+    );
+
+    expect(after?.title).toBe("renamed");
+    expect(createThreadShellSelector(null)(makeState({ threadIds }))).toBeUndefined();
   });
 });

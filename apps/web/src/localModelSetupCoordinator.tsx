@@ -16,6 +16,7 @@ import {
 } from "./localModelSetupContinuationStore";
 import { ensureNativeApi } from "./nativeApi";
 import { useStore } from "./store";
+import { createThreadSelector } from "./storeSelectors";
 import { useWorkspaceStore } from "./workspaceStore";
 
 type AutoSelectThread = {
@@ -176,7 +177,7 @@ function isWorkThreadNow(threadId: string): boolean {
 
 export function LocalModelSetupCoordinator() {
   const queryClient = useQueryClient();
-  const { focusedThreadId, activeThread } = useFocusedChatContext();
+  const { focusedThreadId } = useFocusedChatContext();
   const draft = useComposerDraftStore((state) =>
     focusedThreadId ? state.draftsByThreadId[focusedThreadId] : undefined,
   );
@@ -204,7 +205,8 @@ export function LocalModelSetupCoordinator() {
         continuation: localModelSetupContinuationStore.getSnapshot(),
         focusedThreadId,
         isWorkThread: isWorkThreadNow,
-        activeThread,
+        // Read when the event arrives; subscribing would re-render this on every streamed chunk.
+        activeThread: createThreadSelector(focusedThreadId)(useStore.getState()) ?? null,
         draft,
         refreshProviderDiscovery: async () => {
           await queryClient.invalidateQueries({ queryKey: providerDiscoveryQueryKeys.all });
@@ -218,7 +220,7 @@ export function LocalModelSetupCoordinator() {
         void task.catch(() => undefined);
       }
     });
-  }, [activeThread, draft, focusedThreadId, queryClient, setModelSelectionAndSticky]);
+  }, [draft, focusedThreadId, queryClient, setModelSelectionAndSticky]);
 
   return null;
 }

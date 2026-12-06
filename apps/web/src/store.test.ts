@@ -40,6 +40,7 @@ import {
   syncServerThreadDetailHotPath,
   type AppState,
 } from "./store";
+import { createThreadSelector, createThreadShellSelector } from "./storeSelectors";
 import { DEFAULT_INTERACTION_MODE, DEFAULT_RUNTIME_MODE, type Thread } from "./types";
 
 function makeThread(overrides: Partial<Thread> = {}): Thread {
@@ -3984,5 +3985,39 @@ describe("idle thread detail eviction", () => {
     expect(restored.messageByThreadId?.[thread.id]?.[thread.messages[0]!.id]?.text).toBe(
       "cached history",
     );
+  });
+});
+
+describe("streamed reply chunks", () => {
+  it("change the thread on every chunk but keep the thread shell selector stable", () => {
+    const threadId = ThreadId.makeUnsafe("thread-1");
+    const chunk = (text: string, updatedAt: string) =>
+      makeDomainEvent("thread.message-sent", {
+        threadId,
+        messageId: MessageId.makeUnsafe("assistant-message"),
+        role: "assistant",
+        text,
+        turnId: TurnId.makeUnsafe("turn-1"),
+        streaming: true,
+        createdAt: "2026-02-27T00:01:05.000Z",
+        updatedAt,
+        attachments: [],
+        source: "native",
+      });
+    const first = applyOrchestrationEventsHotPath(makeState(makeThread()), [
+      chunk("Hel", "2026-02-27T00:01:05.000Z"),
+    ]);
+    const second = applyOrchestrationEventsHotPath(first, [
+      chunk("lo", "2026-02-27T00:01:06.000Z"),
+    ]);
+    const selectThread = createThreadSelector(threadId);
+    const selectShell = createThreadShellSelector(threadId);
+
+    expect(selectThread(second)).not.toBe(selectThread(first));
+    // The stored shell moves too, because every chunk carries a newer updatedAt.
+    expect(second.threadShellById?.[threadId]).not.toBe(first.threadShellById?.[threadId]);
+    const shellBefore = selectShell(first);
+    expect(shellBefore?.title).toBe("Thread");
+    expect(selectShell(second)).toBe(shellBefore);
   });
 });

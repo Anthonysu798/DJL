@@ -59,6 +59,37 @@ export function createThreadSelector(
       : undefined;
 }
 
+/** A thread's shell without `updatedAt`. Every streamed chunk of a reply moves `updatedAt`, so
+ *  this keeps the previous object until another field changes and subscribers that never read
+ *  it skip a render per chunk. */
+export type ThreadShellWithoutUpdatedAt = Omit<ThreadShell, "updatedAt">;
+
+export function createThreadShellSelector(
+  threadId: ThreadId | null | undefined,
+): (state: AppState) => ThreadShellWithoutUpdatedAt | undefined {
+  let previous: ThreadShellWithoutUpdatedAt | undefined;
+
+  return (state) => {
+    const shell: ThreadShellWithoutUpdatedAt | undefined = threadId
+      ? (state.threadShellById?.[threadId] ??
+        state.threads.find((thread) => thread.id === threadId))
+      : undefined;
+    if (
+      shell &&
+      previous &&
+      Object.keys(shell).length === Object.keys(previous).length &&
+      Object.entries(shell).every(
+        ([key, value]) =>
+          key === "updatedAt" || Object.is(value, previous?.[key as keyof typeof previous]),
+      )
+    ) {
+      return previous;
+    }
+    previous = shell;
+    return shell;
+  };
+}
+
 export function createAllThreadsSelector(): (state: AppState) => readonly Thread[] {
   let previousThreadIds: readonly ThreadId[] | undefined;
   let previousThreadShellById = {} as AppState["threadShellById"];
