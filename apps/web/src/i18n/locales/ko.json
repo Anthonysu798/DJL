@@ -2925,12 +2925,15 @@
         "mostWorkedProject": "가장 많이 작업한 프로젝트",
         "projectPrompts_one": "{{project}} · 프롬프트 {{count}}개",
         "projectPrompts_other": "{{project}} · 프롬프트 {{count}}개",
+        "promptsToday": "오늘의 프롬프트",
         "skillsExplored": "탐색한 스킬",
         "totalSkillsUsed": "사용한 전체 스킬",
         "totalThreads": "전체 스레드"
       },
       "models": {
         "empty": "아직 모델 활동이 없습니다.",
+        "shareTokens": "토큰의 {{percent}}%",
+        "shareTurns": "턴의 {{percent}}%",
         "title": "모델 사용량"
       },
       "plugins": {
@@ -2938,6 +2941,12 @@
         "runCount_one": "{{count}}회 실행",
         "runCount_other": "{{count}}회 실행",
         "title": "가장 많이 사용한 플러그인"
+      },
+      "recent": {
+        "effort": "추론 {{effort}}",
+        "title": "최근 사용한 모델",
+        "turns_one": "{{count}}턴",
+        "turns_other": "{{count}}턴"
       },
       "share": {
         "copyAriaLabel": "통계 카드 복사",
@@ -2968,6 +2977,12 @@
         "peakDay": "최고 기록일",
         "topProvider": "최다 제공자",
         "totalPrompts": "전체 프롬프트"
+      },
+      "tools": {
+        "empty": "아직 사용한 도구가 없습니다.",
+        "runCount_one": "{{count}}회 실행",
+        "runCount_other": "{{count}}회 실행",
+        "title": "가장 많이 사용한 도구"
       }
     },
     "profileActivity": {

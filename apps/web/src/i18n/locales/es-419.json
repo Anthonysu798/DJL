@@ -2925,12 +2925,15 @@
         "mostWorkedProject": "Proyecto más trabajado",
         "projectPrompts_one": "{{project}} · {{count}} solicitud",
         "projectPrompts_other": "{{project}} · {{count}} solicitudes",
+        "promptsToday": "Solicitudes de hoy",
         "skillsExplored": "Habilidades exploradas",
         "totalSkillsUsed": "Total de habilidades usadas",
         "totalThreads": "Total de hilos"
       },
       "models": {
         "empty": "Aún no hay actividad de modelos.",
+        "shareTokens": "{{percent}} % de los tokens",
+        "shareTurns": "{{percent}} % de los turnos",
         "title": "Uso de modelos"
       },
       "plugins": {
@@ -2938,6 +2941,12 @@
         "runCount_one": "{{count}} ejecución",
         "runCount_other": "{{count}} ejecuciones",
         "title": "Plugins más usados"
+      },
+      "recent": {
+        "effort": "Esfuerzo {{effort}}",
+        "title": "Modelos usados recientemente",
+        "turns_one": "{{count}} turno",
+        "turns_other": "{{count}} turnos"
       },
       "share": {
         "copyAriaLabel": "Copiar tarjeta de estadísticas",
@@ -2968,6 +2977,12 @@
         "peakDay": "Día de mayor uso",
         "topProvider": "Proveedor principal",
         "totalPrompts": "Total de prompts"
+      },
+      "tools": {
+        "empty": "Aún no se usaron herramientas.",
+        "runCount_one": "{{count}} ejecución",
+        "runCount_other": "{{count}} ejecuciones",
+        "title": "Herramientas más usadas"
       }
     },
     "profileActivity": {

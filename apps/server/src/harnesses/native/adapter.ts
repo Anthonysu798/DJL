@@ -282,8 +282,9 @@ export const makeNativeAdapter = (
     ) => {
       if (input.modelSelection && input.modelSelection.provider !== provider)
         throw new Error("Model provider does not match runtime");
+      // A cleared binding stores its cursor as null: that chat simply starts fresh.
       const saved =
-        input.resumeCursor === undefined
+        input.resumeCursor == null
           ? undefined
           : Schema.decodeUnknownSync(NativeResumeCursor)(input.resumeCursor);
       if (saved?.modelBackend === "ollama") throw new Error(LOCAL_MODEL_MOVED_MESSAGE);
@@ -303,7 +304,7 @@ export const makeNativeAdapter = (
           profileAccountDir(provider, providerOptions);
       const { resumeCursor: _savedCursor, ...inputWithoutResume } = input;
       const effectiveInput = {
-        ...(accountChanged ? inputWithoutResume : input),
+        ...(accountChanged || saved === undefined ? inputWithoutResume : input),
         providerOptions,
         ...(approvalPolicy !== undefined ? { approvalPolicy } : {}),
         ...(sandboxMode !== undefined ? { sandboxMode } : {}),

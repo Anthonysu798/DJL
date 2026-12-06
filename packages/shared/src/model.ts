@@ -26,6 +26,7 @@ import {
   type ProviderKind,
   type ProviderWithDefaultModel,
   CodexReasoningEffort,
+  CLAUDE_CODE_EFFORT_OPTIONS,
 } from "@djl/contracts";
 
 const MODEL_SLUG_SET_BY_PROVIDER: Record<ProviderKind, ReadonlySet<ModelSlug>> = {
@@ -709,20 +710,25 @@ export function normalizeCodexModelOptions(
 export function normalizeClaudeModelOptions(
   model: string | null | undefined,
   modelOptions: ClaudeModelOptions | null | undefined,
+  // The model's live capabilities when the picker has them (models newer than the catalog).
+  caps: ModelCapabilities = getModelCapabilities("claudeAgent", model),
 ): ClaudeModelOptions | undefined {
-  const caps = getModelCapabilities("claudeAgent", model);
-  const defaultReasoningEffort = getDefaultEffort(caps);
+  // With no effort sent, Claude starts at the catalog's default for the model (see the native
+  // Claude driver). Only that default may be left out; any other level, and any level of a model
+  // the catalog does not know, is sent so the CLI runs at exactly what the picker shows.
+  const serverDefaultEffort = getDefaultEffort(getModelCapabilities("claudeAgent", model));
   const defaultAutoCompactWindow = getDefaultAutoCompactWindow(caps);
   const resolvedEffort = trimOrNull(modelOptions?.effort);
   const resolvedAutoCompactWindow =
     trimOrNull(modelOptions?.autoCompactWindow) ?? trimOrNull(modelOptions?.contextWindow);
   const isPromptInjected = caps.promptInjectedEffortLevels.includes(resolvedEffort ?? "");
-  const effort =
-    resolvedEffort &&
-    !isPromptInjected &&
-    hasEffortLevel(caps, resolvedEffort) &&
-    resolvedEffort !== defaultReasoningEffort
+  const shownEffort =
+    resolvedEffort && !isPromptInjected && hasEffortLevel(caps, resolvedEffort)
       ? resolvedEffort
+      : getDefaultEffort(caps);
+  const effort =
+    shownEffort && shownEffort !== serverDefaultEffort
+      ? CLAUDE_CODE_EFFORT_OPTIONS.find((value) => value === shownEffort)
       : undefined;
   const autoCompactWindow =
     resolvedAutoCompactWindow &&
@@ -803,15 +809,23 @@ function sameClaudeRequestedSpawnOptions(
 function claudeSpawnProfile(selection: Extract<ModelSelection, { provider: "claudeAgent" }>) {
   const caps = getModelCapabilities("claudeAgent", selection.model);
   const requestedEffort = trimOrNull(selection.options?.effort ?? null);
-  const effort = requestedEffort && hasEffortLevel(caps, requestedEffort) ? requestedEffort : null;
+  // The effort the native Claude driver spawns with: any Claude Code level as chosen, else the
+  // catalog default (none for a model the catalog does not know). A prompt-only level
+  // (ultrathink) is a word in the message, never a spawn setting.
+  const effort =
+    requestedEffort &&
+    !caps.promptInjectedEffortLevels.includes(requestedEffort) &&
+    (CLAUDE_CODE_EFFORT_OPTIONS as ReadonlyArray<string>).includes(requestedEffort)
+      ? requestedEffort
+      : getDefaultEffort(caps);
   return {
-    effectiveEffort: getEffectiveClaudeCodeEffort(effort),
+    effectiveEffort: getEffectiveClaudeCodeEffort(effort as ClaudeCodeEffort | null),
     thinking:
       typeof selection.options?.thinking === "boolean" && caps.supportsThinkingToggle
         ? selection.options.thinking
         : undefined,
     fastMode: selection.options?.fastMode === true && caps.supportsFastMode,
-    ultracode: effort === "ultracode" && hasEffortLevel(caps, "xhigh"),
+    ultracode: effort === "ultracode",
   } satisfies ClaudeSpawnProfile;
 }
 

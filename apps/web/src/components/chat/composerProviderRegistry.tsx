@@ -153,7 +153,8 @@ function getProviderStateFromCapabilities(
     case "claudeAgent": {
       const providerOptions = modelOptions?.claudeAgent;
       rawEffort = trimOrNull(providerOptions?.effort);
-      normalizedOptions = normalizeClaudeModelOptions(model, providerOptions);
+      // The live capabilities, so models newer than the catalog keep the effort shown.
+      normalizedOptions = normalizeClaudeModelOptions(model, providerOptions, caps);
       break;
     }
     case "cursor": {

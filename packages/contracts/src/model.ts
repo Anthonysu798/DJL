@@ -656,6 +656,31 @@ export const MODEL_OPTIONS_BY_PROVIDER = {
   ],
   claudeAgent: [
     {
+      slug: "claude-fable-5-2",
+      name: "Claude Fable 5.2",
+      capabilities: { ...CLAUDE_FABLE_CAPABILITIES, supportsFastMode: true },
+    },
+    {
+      slug: "claude-opus-5-5",
+      name: "Claude Opus 5.5",
+      capabilities: CLAUDE_FLAGSHIP_CAPABILITIES,
+    },
+    {
+      slug: "claude-sonnet-5-5",
+      name: "Claude Sonnet 5.5",
+      capabilities: CLAUDE_SONNET_5_CAPABILITIES,
+    },
+    {
+      slug: "claude-haiku-5-5",
+      name: "Claude Haiku 5.5",
+      capabilities: CLAUDE_NO_FAST_XHIGH_CAPABILITIES,
+    },
+    {
+      slug: "claude-opus-5",
+      name: "Claude Opus 5",
+      capabilities: CLAUDE_FLAGSHIP_CAPABILITIES,
+    },
+    {
       slug: "claude-fable-5-1",
       name: "Claude Fable 5.1",
       capabilities: CLAUDE_FABLE_CAPABILITIES,

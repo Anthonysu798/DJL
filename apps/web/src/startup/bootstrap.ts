@@ -67,12 +67,6 @@ export function startLocalInterface(): StartupSession | null {
         draft: session.draft,
         snapshot,
         locale,
-        editable: session.navigationTarget === null,
-        onEdit: (text) => session.edit(text),
-        onSend: () => {
-          session.requestSend();
-        },
-        onCancelSend: () => session.cancelSend(),
         onNavigate: (target) => {
           session.navigate(target);
           location.hash = `#${target}`;

@@ -1,0 +1,69 @@
+// FILE: modelRecency.ts
+// Purpose: Orders a provider's models newest first for the composer model panel.
+// Layer: Chat composer logic
+
+import type { ProviderKind } from "@djl/contracts";
+
+import type { ProviderModelOption } from "../../providerModelOptions";
+
+// Claude families from the strongest tier down, so a release wave reads Fable, Opus, Sonnet, Haiku.
+const CLAUDE_FAMILY_TIER = ["mythos", "fable", "opus", "sonnet", "haiku"] as const;
+const CLAUDE_SLUG = /^claude-(mythos|fable|opus|sonnet|haiku)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?$/u;
+
+function parseClaudeModel(slug: string) {
+  const match = CLAUDE_SLUG.exec(
+    slug
+      .trim()
+      .toLowerCase()
+      .replace(/\[[^\]]*\]$/u, ""),
+  );
+  if (!match) return null;
+  return {
+    tier: CLAUDE_FAMILY_TIER.indexOf(match[1] as (typeof CLAUDE_FAMILY_TIER)[number]),
+    version: Number(match[2]) * 100 + Number(match[3] ?? 0),
+  };
+}
+
+/**
+ * Claude models newest first: the newest model of every family (Fable 5.2, Opus 5.5, Sonnet 5.5,
+ * Haiku 5.5), then each family's next-newest, and so on. Models that are not plain Claude releases
+ * (coding plans, local models) keep their order after them. Other providers are left as listed.
+ */
+export function orderModelsNewestFirst<T extends Pick<ProviderModelOption, "slug">>(
+  provider: ProviderKind,
+  options: ReadonlyArray<T>,
+): T[] {
+  if (provider !== "claudeAgent") return [...options];
+  const parsed = options.map((option, index) => ({
+    option,
+    index,
+    model: parseClaudeModel(option.slug),
+  }));
+  // Rank 0 is a family's newest version, rank 1 the one before it.
+  const rank = new Map<T, number>();
+  for (const tier of CLAUDE_FAMILY_TIER.keys()) {
+    parsed
+      .filter((entry) => entry.model?.tier === tier)
+      .toSorted((left, right) => right.model!.version - left.model!.version)
+      .forEach((entry, position) => rank.set(entry.option, position));
+  }
+  return parsed
+    .toSorted((left, right) => {
+      if (!left.model || !right.model) {
+        if (left.model) return -1;
+        if (right.model) return 1;
+        return left.index - right.index;
+      }
+      return (
+        rank.get(left.option)! - rank.get(right.option)! ||
+        left.model.tier - right.model.tier ||
+        left.index - right.index
+      );
+    })
+    .map((entry) => entry.option);
+}
+
+/** The Claude tab already says Claude; its rows read "Opus 4.5", like the CLI's own names. */
+export function shortClaudeModelName(provider: ProviderKind, name: string): string {
+  return provider === "claudeAgent" ? name.replace(/^Claude\s+(?=\S)/u, "") : name;
+}

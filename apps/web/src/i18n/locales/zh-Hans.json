@@ -2925,12 +2925,15 @@
         "mostWorkedProject": "工作最多的项目",
         "projectPrompts_one": "{{project}} · {{count}} 条提示",
         "projectPrompts_other": "{{project}} · {{count}} 条提示",
+        "promptsToday": "今日提示",
         "skillsExplored": "探索的技能",
         "totalSkillsUsed": "使用的技能总数",
         "totalThreads": "话题总数"
       },
       "models": {
         "empty": "暂无模型活动。",
+        "shareTokens": "占 Token {{percent}}%",
+        "shareTurns": "占轮次 {{percent}}%",
         "title": "模型用量"
       },
       "plugins": {
@@ -2938,6 +2941,12 @@
         "runCount_one": "运行 {{count}} 次",
         "runCount_other": "运行 {{count}} 次",
         "title": "最常用插件"
+      },
+      "recent": {
+        "effort": "{{effort}} 推理强度",
+        "title": "最近使用的模型",
+        "turns_one": "{{count}} 轮",
+        "turns_other": "{{count}} 轮"
       },
       "share": {
         "copyAriaLabel": "复制统计卡片",
@@ -2968,6 +2977,12 @@
         "peakDay": "峰值日",
         "topProvider": "首选提供商",
         "totalPrompts": "提示总数"
+      },
+      "tools": {
+        "empty": "尚未使用工具。",
+        "runCount_one": "运行 {{count}} 次",
+        "runCount_other": "运行 {{count}} 次",
+        "title": "最常用工具"
       }
     },
     "profileActivity": {

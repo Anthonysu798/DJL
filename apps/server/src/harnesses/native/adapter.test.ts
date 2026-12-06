@@ -205,6 +205,19 @@ describe("fresh native adapter lifecycle", () => {
     );
   });
 
+  it("starts fresh when the saved cursor was cleared to null", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const adapter = yield* makeNativeAdapter("claudeAgent", resumeFactory);
+          const session = yield* adapter.startSession({ ...start, resumeCursor: null });
+          expect(session.status).toBe("ready");
+          expect(session.resumeCursor).toEqual({ nativeSessionId: "persisted-native-session" });
+        }),
+      ),
+    );
+  });
+
   it("replaces a live session when the chat is restarted, without announcing an exit", async () => {
     await Effect.runPromise(
       Effect.scoped(

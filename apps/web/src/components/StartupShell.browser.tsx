@@ -25,10 +25,6 @@ function mount(overrides: Partial<StartupShellOptions> = {}) {
     draft: { ...initial },
     snapshot: null,
     locale: "en",
-    editable: true,
-    onEdit: vi.fn(),
-    onSend: vi.fn(),
-    onCancelSend: vi.fn(),
     onNavigate: vi.fn(),
     onRetry: vi.fn(),
     ...overrides,
@@ -45,7 +41,7 @@ afterEach(() => {
 });
 
 it("shows branded artwork and loading status without an input or navigation", async () => {
-  const options = mount({ draft: { ...initial, text: "Saved draft" } });
+  mount({ draft: { ...initial, text: "Saved draft" } });
   await expect.element(page.getByRole("heading", { name: "DJL", exact: true })).toBeVisible();
   await expect.element(page.getByRole("status")).toHaveTextContent(getStartupCopy("en").loading);
   expect(document.querySelector("#app-startup img")).toBeNull();
@@ -63,12 +59,11 @@ it("shows branded artwork and loading status without an input or navigation", as
   expect(shell!.isFocused()).toBe(false);
   expect(shell!.isComposing()).toBe(false);
   expect(shell!.selection()).toEqual({ start: 11, end: 11 });
-  expect(options.onSend).not.toHaveBeenCalled();
 });
 
-it("hands off selection and composition only for the indexed owner of a resumed draft", async () => {
+it("never shows a composer, even for a saved draft whose chat is known", async () => {
   const draft = { ...initial, threadId: "returning", text: "saved text" };
-  const options = mount({
+  mount({
     draft,
     snapshot: {
       version: 1,
@@ -81,25 +76,13 @@ it("hands off selection and composition only for the indexed owner of a resumed 
       model: draft.model,
     },
   });
-  const editor = page.getByRole("textbox", { name: "Last conversation" });
-  await expect.element(editor).toHaveValue("saved text");
-  await editor.fill("edited text");
-  expect(options.onEdit).toHaveBeenCalledWith("edited text");
-  const field = document.querySelector<HTMLTextAreaElement>("[data-resume-thread]")!;
-  field.setSelectionRange(2, 5);
-  field.dispatchEvent(new CompositionEvent("compositionstart"));
-  field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-  expect(options.onSend).not.toHaveBeenCalled();
-  expect(shell!.isComposing()).toBe(true);
-  expect(shell!.selection()).toEqual({ start: 2, end: 5 });
-  field.dispatchEvent(new CompositionEvent("compositionend"));
-  shell!.update({ ...draft, text: "edited text", sendState: "pending" });
-  expect(field.readOnly).toBe(true);
-  await page.getByRole("button", { name: getStartupCopy("en").cancel }).click();
-  expect(options.onCancelSend).toHaveBeenCalledOnce();
-  shell!.destroy();
-  mount({ ...options, draft: { ...draft, threadId: "unlisted" } });
-  expect(document.querySelector("[data-resume-thread]")).toBeNull();
+  await expect.element(page.getByRole("status")).toHaveTextContent(getStartupCopy("en").loading);
+  expect(document.querySelector("#app-startup textarea, #app-startup input")).toBeNull();
+  expect(page.getByRole("button", { name: "Send" }).elements()).toHaveLength(0);
+  expect(document.getElementById("app-startup")!.textContent).not.toContain("saved text");
+  // The draft is kept for the real composer, which takes over with the cursor at its end.
+  expect(shell!.selection()).toEqual({ start: 10, end: 10 });
+  expect(shell!.isFocused()).toBe(false);
 });
 
 it("keeps the app hidden until readiness, then reveals it and removes the splash", async () => {

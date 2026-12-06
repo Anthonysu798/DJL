@@ -50,6 +50,7 @@ import { EffortSlider } from "../ui/effort-slider";
 import { Skeleton } from "../ui/skeleton";
 import { getComposerTraitSelection } from "./composerTraits";
 import { resolveEffortSlider } from "./effortLadder";
+import { orderModelsNewestFirst, shortClaudeModelName } from "./modelRecency";
 import {
   AVAILABLE_PROVIDER_OPTIONS,
   buildModelSearchText,
@@ -145,6 +146,7 @@ export function ComposerModelPanel(props: ComposerModelPanelProps) {
   const optionsFor = useCallback(
     (provider: ProviderKind): ReadonlyArray<ProviderModelOption> => {
       const options = props.modelOptionsByProvider[provider] ?? [];
+      if (provider === "claudeAgent") return orderModelsNewestFirst(provider, options);
       if (provider !== "opencode") return options;
       const tiers = new Map(
         (readLocalModelsBrowserCache()?.data.installedModels ?? []).flatMap((installed) =>
@@ -173,7 +175,12 @@ export function ComposerModelPanel(props: ComposerModelPanelProps) {
 
   const sections = useMemo<Section[]>(() => {
     if (deferredQuery) {
-      return usableProviders.flatMap((provider) => {
+      // The tab you searched from leads; other providers follow in their usual order.
+      const searchOrder =
+        tab !== "favorites" && usableProviders.includes(tab)
+          ? [tab, ...usableProviders.filter((provider) => provider !== tab)]
+          : usableProviders;
+      return searchOrder.flatMap((provider) => {
         const rows = optionsFor(provider)
           .filter((option) => buildModelSearchText(option).includes(deferredQuery))
           .map((option) => ({ provider, option }));
@@ -215,17 +222,30 @@ export function ComposerModelPanel(props: ComposerModelPanelProps) {
     [activeProvider, props.model],
   );
   const [activeIndex, setActiveIndex] = useState(0);
+  // The parent re-renders on every usage or status refresh with new option arrays, so the list is
+  // compared by content: only a different list or selection moves the highlight (and the scroll).
+  const rowsKey = rows.map((row) => `${row.provider}:${row.option.slug}`).join("\n");
+  const selectedKey = `${activeProvider}:${props.model}`;
+  const scrollToActive = useRef(true);
   useEffect(() => {
     const selected = rows.findIndex(isSelected);
+    scrollToActive.current = true;
     setActiveIndex(selected >= 0 ? selected : 0);
-  }, [isSelected, rows]);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- keyed by content, see above
+  }, [rowsKey, selectedKey]);
 
   const listRef = useRef<HTMLDivElement>(null);
+  // Keyboard moves and a new list bring the row into view; pointing at a row never scrolls.
   useEffect(() => {
+    if (!scrollToActive.current) return;
     listRef.current
       ?.querySelector(`[data-row-index="${activeIndex}"]`)
       ?.scrollIntoView({ block: "nearest" });
-  }, [activeIndex]);
+  }, [activeIndex, rowsKey]);
+  const pointAt = useCallback((index: number) => {
+    scrollToActive.current = false;
+    setActiveIndex(index);
+  }, []);
 
   const commitModel = useCallback(
     (row: Row) => {
@@ -270,6 +290,7 @@ export function ComposerModelPanel(props: ComposerModelPanelProps) {
       event.preventDefault();
       if (rows.length === 0) return;
       const step = event.key === "ArrowDown" ? 1 : -1;
+      scrollToActive.current = true;
       setActiveIndex((index) => (index + step + rows.length) % rows.length);
     } else if (event.key === "Enter" && target.tagName === "INPUT") {
       event.preventDefault();
@@ -328,7 +349,7 @@ export function ComposerModelPanel(props: ComposerModelPanelProps) {
         />
       </label>
 
-      {!deferredQuery && tab !== "favorites" ? props.renderAccounts?.(tab) : null}
+      {tab !== "favorites" ? props.renderAccounts?.(tab) : null}
 
       <div
         ref={listRef}
@@ -397,7 +418,9 @@ export function ComposerModelPanel(props: ComposerModelPanelProps) {
                     aria-selected={isSelected(row)}
                     data-row-index={index}
                     data-active={index === activeIndex ? "" : undefined}
-                    onMouseMove={() => setActiveIndex(index)}
+                    onMouseMove={() => {
+                      if (index !== activeIndex) pointAt(index);
+                    }}
                     onClick={() => selectRow(row)}
                     className={cn(
                       "group/row flex h-[30px] cursor-pointer items-center gap-1.5 rounded-md ps-2 pe-0.5 text-[12.5px] text-foreground/80 transition-colors duration-100",
@@ -405,7 +428,9 @@ export function ComposerModelPanel(props: ComposerModelPanelProps) {
                       props.disabled && "pointer-events-none opacity-60",
                     )}
                   >
-                    <span className="min-w-0 flex-1 truncate">{row.option.name}</span>
+                    <span className="min-w-0 flex-1 truncate">
+                      {shortClaudeModelName(row.provider, row.option.name)}
+                    </span>
                     {isChatOnlyModel(row.option) ? (
                       <span className="shrink-0 text-[10px] text-muted-foreground">
                         {t("model.chatOnly")}

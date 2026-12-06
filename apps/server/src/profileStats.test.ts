@@ -271,6 +271,120 @@ describe("ProfileStatsQuery", () => {
           model: "gpt-5-codex",
           turnCount: 2,
         });
+        // Newest first, with the effort of each model's last turn.
+        expect(stats.recentModels).toEqual([
+          {
+            provider: "claudeAgent",
+            model: "claude-sonnet-4-6",
+            reasoning: "max",
+            turnCount: 1,
+            lastUsedAt: "2026-06-14T10:05:00.000Z",
+          },
+          {
+            provider: "codex",
+            model: "gpt-5-codex",
+            reasoning: "high",
+            turnCount: 2,
+            lastUsedAt: "2026-06-13T09:35:00.000Z",
+          },
+        ]);
+      }),
+    );
+  });
+
+  it("counts turns that sent no effort at the model's default effort", async () => {
+    await runProfileStatsTest(
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        const statsQuery = yield* ProfileStatsQuery;
+        yield* sql`
+          INSERT INTO projection_threads (
+            thread_id, project_id, title, model_selection_json, runtime_mode, interaction_mode,
+            env_mode, created_at, updated_at, deleted_at
+          )
+          VALUES (
+            'thread-defaults', 'project-profile', 'Defaults',
+            '{"provider":"claudeAgent","model":"claude-opus-4-8"}', 'full-access', 'default',
+            'local', '2026-06-13T09:00:00.000Z', '2026-06-13T09:00:00.000Z', NULL
+          )
+        `;
+        const turn = (id: string, version: number, at: string, options: string) => sql`
+          INSERT INTO orchestration_events (
+            event_id, aggregate_kind, stream_id, stream_version, event_type, occurred_at,
+            actor_kind, payload_json, metadata_json
+          )
+          VALUES (
+            ${id}, 'thread', 'thread-defaults', ${version}, 'thread.turn-start-requested', ${at},
+            'client',
+            ${`{"threadId":"thread-defaults","modelSelection":{"provider":"claudeAgent","model":"claude-opus-4-8"${options}}}`},
+            '{}'
+          )
+        `;
+        yield* turn("default-1", 1, "2026-06-13T09:01:00.000Z", "");
+        yield* turn("default-2", 2, "2026-06-13T09:02:00.000Z", "");
+        yield* turn("low-1", 3, "2026-06-13T09:03:00.000Z", ',"options":{"effort":"low"}');
+        yield* turn("default-3", 4, "2026-06-13T09:04:00.000Z", "");
+
+        const stats = yield* statsQuery.getProfileStats({ utcOffsetMinutes: 0 });
+
+        // Opus 4.8 starts at High when no effort is sent.
+        expect(stats.insights.topReasoning).toBe("high");
+        expect(stats.insights.topReasoningPercent).toBeCloseTo(75);
+        expect(stats.recentModels[0]).toMatchObject({
+          model: "claude-opus-4-8",
+          reasoning: "high",
+          turnCount: 4,
+        });
+      }),
+    );
+  });
+
+  it("counts the tools agents ran, with readable names", async () => {
+    await runProfileStatsTest(
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        const statsQuery = yield* ProfileStatsQuery;
+        const tool = (id: string, payload: unknown) => sql`
+          INSERT INTO projection_thread_activities (
+            activity_id, thread_id, turn_id, tone, kind, summary, payload_json, created_at
+          )
+          VALUES (
+            ${id}, 'thread-tools', 'turn-1', 'tool', 'tool.started', 'Tool',
+            ${JSON.stringify(payload)}, '2026-06-13T09:00:00.000Z'
+          )
+        `;
+        yield* tool("a1", { itemType: "dynamic_tool_call", title: "Bash" });
+        yield* tool("a2", { itemType: "dynamic_tool_call", title: "Bash" });
+        yield* tool("a3", { itemType: "command_execution" });
+        yield* tool("a4", { itemType: "dynamic_tool_call", title: "WebSearch" });
+        yield* tool("a5", {
+          itemType: "mcp_tool_call",
+          data: { server: "cua_repl", tool: "js" },
+        });
+        yield* tool("a6", {
+          itemType: "dynamic_tool_call",
+          title: "djl_work_2b7d24dcc1d0_djl_compare_pdfs",
+        });
+        yield* tool("a7", { itemType: "dynamic_tool_call", title: "invalid" });
+        // Claude names MCP tools `mcp__<server>__<tool>`; they read like Codex's.
+        yield* tool("a8", { itemType: "dynamic_tool_call", title: "mcp__cua_repl__js" });
+        yield* tool("a9", {
+          itemType: "dynamic_tool_call",
+          title: "mcp__djl_work_5734293f7564__djl_compare_pdfs",
+        });
+        yield* tool("a10", {
+          itemType: "mcp_tool_call",
+          data: { server: "djl_work_2b7d24dcc1d0", tool: "djl_compare_pdfs" },
+        });
+
+        const stats = yield* statsQuery.getProfileStats({ utcOffsetMinutes: 0 });
+
+        expect(stats.tools).toEqual([
+          { name: "Bash", count: 3 },
+          { name: "djl_compare_pdfs", count: 3 },
+          { name: "cua_repl · js", count: 2 },
+          { name: "WebSearch", count: 1 },
+        ]);
       }),
     );
   });

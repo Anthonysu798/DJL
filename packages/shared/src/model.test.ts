@@ -604,6 +604,41 @@ describe("normalizeClaudeModelOptions", () => {
     });
   });
 
+  it("keeps the chosen effort for the new Claude models", () => {
+    expect(normalizeClaudeModelOptions("claude-opus-5-5", { effort: "xhigh" })).toEqual({
+      effort: "xhigh",
+    });
+    expect(normalizeClaudeModelOptions("claude-haiku-5-5", { effort: "low" })).toEqual({
+      effort: "low",
+    });
+  });
+
+  it("checks effort against the model's live capabilities when the catalog does not know it", () => {
+    const liveCaps = {
+      reasoningEffortLevels: [
+        { value: "low", label: "Low" },
+        { value: "medium", label: "Medium" },
+        { value: "high", label: "High", isDefault: true as const },
+        { value: "max", label: "Max" },
+      ],
+      supportsFastMode: false,
+      supportsThinkingToggle: false,
+      promptInjectedEffortLevels: [],
+      contextWindowOptions: [],
+    };
+    expect(normalizeClaudeModelOptions("claude-new-9", { effort: "max" }, liveCaps)).toEqual({
+      effort: "max",
+    });
+    // The server cannot know this model's default, so the effort the picker shows is sent.
+    expect(normalizeClaudeModelOptions("claude-new-9", { effort: "high" }, liveCaps)).toEqual({
+      effort: "high",
+    });
+    expect(normalizeClaudeModelOptions("claude-new-9", {}, liveCaps)).toEqual({ effort: "high" });
+    expect(normalizeClaudeModelOptions("claude-new-9", { effort: "xhigh" }, liveCaps)).toEqual({
+      effort: "high",
+    });
+  });
+
   it("keeps the Haiku thinking toggle and removes unsupported effort", () => {
     expect(
       normalizeClaudeModelOptions("claude-haiku-4-5", {
@@ -765,6 +800,55 @@ describe("claudeSelectionRequiresRestart", () => {
       claudeSelectionRequiresRestart(
         selection("claude-haiku-4-5"),
         selection("claude-haiku-4-5", { thinking: false }),
+      ),
+    ).toBe(true);
+  });
+
+  it("restarts when the effort changes on a model the catalog does not know", () => {
+    expect(
+      claudeSelectionRequiresRestart(
+        selection("claude-new-9", { effort: "low" }),
+        selection("claude-new-9", { effort: "high" }),
+      ),
+    ).toBe(true);
+    expect(
+      claudeSelectionRequiresRestart(
+        selection("claude-new-9", { effort: "high" }),
+        selection("claude-new-9", { effort: "high" }),
+      ),
+    ).toBe(false);
+  });
+
+  it("does not restart when only the way the default effort is written changes", () => {
+    // Opus 4.8 with no effort already runs at its default, High: the CLI would be the same.
+    expect(
+      claudeSelectionRequiresRestart(
+        selection("claude-opus-4-8"),
+        selection("claude-opus-4-8", { effort: "high" }),
+      ),
+    ).toBe(false);
+    expect(
+      claudeSelectionRequiresRestart(
+        selection("claude-opus-4-8"),
+        selection("claude-new-9", { effort: "high" }),
+      ),
+    ).toBe(false);
+  });
+
+  it("restarts for any Claude Code level the driver would pass, even one the catalog lacks", () => {
+    expect(
+      claudeSelectionRequiresRestart(
+        selection("claude-sonnet-4-6", { effort: "high" }),
+        selection("claude-sonnet-4-6", { effort: "xhigh" }),
+      ),
+    ).toBe(true);
+  });
+
+  it("restarts when the effort changes on Opus 5.5", () => {
+    expect(
+      claudeSelectionRequiresRestart(
+        selection("claude-opus-5-5", { effort: "low" }),
+        selection("claude-opus-5-5", { effort: "high" }),
       ),
     ).toBe(true);
   });

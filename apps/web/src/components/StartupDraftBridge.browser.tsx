@@ -26,12 +26,6 @@ function start() {
       draft: session.draft,
       snapshot: null,
       locale: "en",
-      editable: true,
-      onEdit: (text) => session.edit(text),
-      onSend: () => {
-        session.requestSend();
-      },
-      onCancelSend: () => session.cancelSend(),
       onNavigate: () => {},
       onRetry: () => {},
     }),
@@ -177,10 +171,6 @@ it("restores an uncertain draft on a direct thread reload without sending again"
       draft: recovered.draft,
       snapshot: null,
       locale: "en",
-      editable: true,
-      onEdit: (text) => recovered.edit(text),
-      onSend: () => {},
-      onCancelSend: () => {},
       onNavigate: () => {},
       onRetry: () => {},
     }),
