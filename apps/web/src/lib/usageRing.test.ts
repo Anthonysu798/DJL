@@ -293,6 +293,23 @@ describe("usageRing", () => {
     ]);
   });
 
+  it("does not call an agent signed out before its CLI has been checked", () => {
+    const snapshots = [
+      snapshot("claudeAgent", { status: "needs-auth" }),
+      snapshot("cursor", { status: "needs-auth" }),
+    ];
+    // Provider statuses still loading, then loaded without a Cursor check yet.
+    const loading = deriveUsageRingEntries({ cloud: null, snapshots, providerStatuses: undefined });
+    const partial = deriveUsageRingEntries({
+      cloud: null,
+      snapshots,
+      providerStatuses: [providerStatus("claudeAgent", { authStatus: "unauthenticated" })],
+    });
+
+    expect(loading.map((entry) => entry.cliSignedIn)).toEqual([null, null]);
+    expect(partial.map((entry) => entry.cliSignedIn)).toEqual([false, null]);
+  });
+
   it("has nothing to show before any data arrives", () => {
     const entries = deriveUsageRingEntries({
       cloud: undefined,

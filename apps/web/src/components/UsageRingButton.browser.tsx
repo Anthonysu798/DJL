@@ -84,9 +84,17 @@ const connected = [
   snapshot("gemini", { status: "error" }),
 ];
 
-function providerStatus(provider: string) {
-  return { provider, status: "ready", available: true, authStatus: "authenticated", checkedAt: AT };
+function providerStatus(provider: string, authStatus = "authenticated") {
+  return { provider, status: "ready", available: true, authStatus, checkedAt: AT };
 }
+
+// Each provider's usage is its own query: every one of them asks once.
+const EVERY_PROVIDER = [
+  [{ provider: "codex" }],
+  [{ provider: "claudeAgent" }],
+  [{ provider: "cursor" }],
+  [{ provider: "gemini" }],
+];
 
 function renderRing(onManageUsage = vi.fn()) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -119,6 +127,7 @@ function setTurn(provider: string, orchestrationStatus: string) {
 
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   vi.resetAllMocks();
   useStore.setState({ threadSessionById: {}, activityByThreadId: {} });
 });
@@ -128,7 +137,11 @@ describe("UsageRingButton", () => {
     api.cloud.getStatus.mockResolvedValue(signedIn);
     api.server.listProviderUsage.mockResolvedValue(connected);
     api.server.getConfig.mockResolvedValue({
-      providers: [providerStatus("codex"), providerStatus("opencode")],
+      providers: [
+        providerStatus("codex"),
+        providerStatus("opencode"),
+        providerStatus("cursor", "unauthenticated"),
+      ],
     });
     const { onManageUsage } = renderRing();
 
@@ -216,6 +229,61 @@ describe("UsageRingButton", () => {
     await expect.poll(ringLabels).toEqual(["Codex · 5h · 3% left", "Claude · Weekly · 12% left"]);
   });
 
+  it("shows the last known usage the moment it opens, while it refreshes", async () => {
+    localStorage.setItem(
+      "djl:last-known-usage:v1:claudeAgent",
+      JSON.stringify([
+        snapshot("claudeAgent", { limits: [{ window: "Weekly", usedPercent: 88 }] }),
+      ]),
+    );
+    api.cloud.getStatus.mockReturnValue(new Promise(() => undefined));
+    api.server.listProviderUsage.mockReturnValue(new Promise(() => undefined));
+    api.server.getConfig.mockReturnValue(new Promise(() => undefined));
+    const { ring } = renderRing();
+
+    await expect.element(ring).toHaveAttribute("aria-label", "Claude · Weekly · 12% left");
+    await ring.click();
+    await expect.element(page.getByRole("dialog").getByText("Refreshing…")).toBeVisible();
+  });
+
+  it("remembers what the server reports for the next launch", async () => {
+    api.cloud.getStatus.mockResolvedValue(signedOut);
+    api.server.listProviderUsage.mockImplementation(async (input: { provider?: string }) =>
+      connected.filter((entry) => entry.provider === input.provider),
+    );
+    api.server.getConfig.mockResolvedValue({ providers: [] });
+    renderRing();
+
+    await expect.poll(ringLabels).toContain("Codex · 5h · 60% left");
+    expect(JSON.parse(localStorage.getItem("djl:last-known-usage:v1:codex") ?? "[]")).toEqual([
+      expect.objectContaining({ provider: "codex", planName: "Pro" }),
+    ]);
+  });
+
+  it("never lets one slow provider hold back the others", async () => {
+    api.cloud.getStatus.mockResolvedValue(signedOut);
+    api.server.listProviderUsage.mockImplementation((input: { provider?: string }) =>
+      input.provider === "claudeAgent"
+        ? new Promise(() => undefined)
+        : Promise.resolve(connected.filter((entry) => entry.provider === input.provider)),
+    );
+    api.server.getConfig.mockResolvedValue({ providers: [] });
+    renderRing();
+
+    await expect.poll(ringLabels).toEqual(["Codex · 5h · 60% left"]);
+  });
+
+  it("says Checking, not Not signed in, before the agents' sign-in has been checked", async () => {
+    api.cloud.getStatus.mockResolvedValue(signedOut);
+    api.server.listProviderUsage.mockResolvedValue([snapshot("cursor", { status: "needs-auth" })]);
+    api.server.getConfig.mockReturnValue(new Promise(() => undefined));
+    const { ring } = renderRing();
+
+    await ring.click();
+    await expect.element(card("Cursor").getByText("Checking…")).toBeVisible();
+    expect(card("Cursor").getByText("Not signed in").elements()).toHaveLength(0);
+  });
+
   it("keeps a muted track while usage is loading", async () => {
     api.cloud.getStatus.mockReturnValue(new Promise(() => undefined));
     api.server.listProviderUsage.mockReturnValue(new Promise(() => undefined));
@@ -237,7 +305,9 @@ describe("UsageRingButton", () => {
     api.server.listProviderUsage.mockResolvedValue([
       snapshot("codex", { status: "needs-auth", limits: [{ window: "Weekly", usedPercent: 99 }] }),
     ]);
-    api.server.getConfig.mockResolvedValue({ providers: [] });
+    api.server.getConfig.mockResolvedValue({
+      providers: [providerStatus("codex", "unauthenticated")],
+    });
     const { ring } = renderRing();
 
     await expect.element(ring).toHaveAttribute("aria-label", "No limit data");
@@ -253,7 +323,7 @@ describe("UsageRingButton", () => {
     api.server.listProviderUsage.mockResolvedValue(connected);
     api.server.getConfig.mockResolvedValue({ providers: [] });
     const { client, ring } = renderRing();
-    const key = serverQueryKeys.allProviderUsage();
+    const key = serverQueryKeys.allProviderUsage("codex");
 
     await expect.poll(ringLabels).toContain("Claude · Weekly · 12% left");
     const pace = () =>
@@ -268,7 +338,7 @@ describe("UsageRingButton", () => {
 
     await ring.click();
     await expect.element(page.getByRole("button", { name: "Manage usage" })).toBeVisible();
-    expect(api.server.listProviderUsage).toHaveBeenCalledTimes(1);
+    expect(api.server.listProviderUsage).toHaveBeenCalledTimes(4);
     await ring.click();
     await expect
       .element(page.getByRole("button", { name: "Manage usage" }))
@@ -277,8 +347,11 @@ describe("UsageRingButton", () => {
     client.setQueryData(key, connected, { updatedAt: Date.now() - 61_000 });
     await ring.click();
     await expect.element(page.getByRole("button", { name: "Manage usage" })).toBeVisible();
-    await vi.waitFor(() => expect(api.server.listProviderUsage).toHaveBeenCalledTimes(2));
-    expect(api.server.listProviderUsage.mock.calls).toEqual([[{}], [{}]]);
+    await vi.waitFor(() => expect(api.server.listProviderUsage).toHaveBeenCalledTimes(5));
+    expect(api.server.listProviderUsage.mock.calls).toEqual([
+      ...EVERY_PROVIDER,
+      [{ provider: "codex" }],
+    ]);
   });
 
   it("asks the vendor again the moment a chat's turn ends", async () => {
@@ -291,15 +364,15 @@ describe("UsageRingButton", () => {
     setTurn("codex", "running");
     const { ring } = renderRing();
     await expect.element(ring).toHaveAttribute("aria-label", "Codex · Weekly · 70% left");
-    expect(api.server.listProviderUsage.mock.calls).toEqual([[{}]]);
+    expect(api.server.listProviderUsage.mock.calls).toEqual(EVERY_PROVIDER);
 
     api.server.listProviderUsage.mockResolvedValue(codex(45));
     setTurn("codex", "ready");
 
     await expect.element(ring).toHaveAttribute("aria-label", "Codex · Weekly · 55% left");
-    expect(api.server.listProviderUsage.mock.calls.slice(1)).toEqual([
+    expect(api.server.listProviderUsage.mock.calls.slice(4)).toEqual([
       [{ forceRefresh: true, provider: "codex" }],
-      [{}],
+      ...EVERY_PROVIDER,
     ]);
     expect(api.cloud.getStatus).toHaveBeenCalledTimes(1);
   });
@@ -334,13 +407,13 @@ describe("UsageRingButton", () => {
     const pace = () =>
       client
         .getQueryCache()
-        .find({ queryKey: serverQueryKeys.allProviderUsage() })
+        .find({ queryKey: serverQueryKeys.allProviderUsage("codex") })
         ?.observers.map((observer) => (observer.options.refetchInterval as () => number)());
 
     await expect.poll(ringLabels).toContain("Claude · Weekly · 12% left");
     expect(pace()).toEqual([60_000]);
     setTurn("pi", "ready");
-    await expect.poll(() => api.server.listProviderUsage.mock.calls.length).toBe(2);
+    await expect.poll(() => api.server.listProviderUsage.mock.calls.length).toBe(8);
     expect(pace()).toEqual([60_000]);
   });
 

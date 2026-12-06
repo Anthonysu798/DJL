@@ -4160,6 +4160,7 @@ function makeClaudeAdapter(options?: ClaudeAdapterLiveOptions) {
     async function discoverCommandsViaTemporaryProcess(
       cwd: string,
       env: NodeJS.ProcessEnv,
+      binaryPath: string | undefined,
     ): Promise<ProviderListCommandsResult> {
       // Spawn a lightweight Claude Code process for native command discovery.
       // The SDK's supportedCommands() awaits an internal initialization promise
@@ -4169,7 +4170,7 @@ function makeClaudeAdapter(options?: ClaudeAdapterLiveOptions) {
         prompt: neverResolvingUserMessageStream(),
         options: {
           cwd,
-          pathToClaudeCodeExecutable: "claude",
+          pathToClaudeCodeExecutable: binaryPath ?? "claude",
           settingSources: [...CLAUDE_SETTING_SOURCES],
           permissionMode: "plan" as PermissionMode,
           persistSession: false,
@@ -4221,7 +4222,8 @@ function makeClaudeAdapter(options?: ClaudeAdapterLiveOptions) {
         // 3. Spawn a temporary process for discovery (deduplicating concurrent requests).
         const claudeSdkEnv = yield* resolveClaudeSdkEnv;
         const discoveryPromise =
-          pendingCommandDiscovery ?? discoverCommandsViaTemporaryProcess(input.cwd, claudeSdkEnv);
+          pendingCommandDiscovery ??
+          discoverCommandsViaTemporaryProcess(input.cwd, claudeSdkEnv, input.binaryPath);
         pendingCommandDiscovery = discoveryPromise;
 
         const result = yield* Effect.tryPromise({

@@ -4405,6 +4405,23 @@ describe("ClaudeAdapterLive", () => {
     );
   });
 
+  it.effect("discovers commands with the configured Claude binary", () => {
+    const harness = makeHarness();
+    return Effect.gen(function* () {
+      const adapter = yield* ClaudeAdapter;
+      yield* adapter.listCommands!({
+        provider: "claudeAgent",
+        cwd: "/tmp/claude-adapter-test",
+        binaryPath: "/opt/custom/claude",
+      });
+
+      assert.equal(
+        harness.getLastCreateQueryInput()?.options.pathToClaudeCodeExecutable,
+        "/opt/custom/claude",
+      );
+    }).pipe(Effect.provide(harness.layer));
+  });
+
   it.effect("closes an uninstalled Claude query when post-spawn setup fails", () => {
     const query = new FakeClaudeQuery();
     (query as { supportedModels: () => Promise<[]> }).supportedModels = () => {

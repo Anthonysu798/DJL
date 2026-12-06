@@ -65,10 +65,17 @@ interface StatusPill {
 export function statusPill(
   status: ServerProviderUsageSnapshot["status"],
   t: TFunction,
-  cliSignedIn = false,
+  cliSignedIn: boolean | null = false,
 ): StatusPill | null {
   switch (status) {
     case "needs-auth":
+      // The usage read found no token, but the CLI's own check has not answered yet.
+      if (cliSignedIn === null) {
+        return {
+          label: t("usage.status.checking", { ns: "settings" }),
+          className: "bg-muted text-muted-foreground",
+        };
+      }
       if (cliSignedIn) {
         return {
           label: t("usage.status.signedIn", { ns: "settings" }),
@@ -105,7 +112,7 @@ function ProviderUsageCard({
   snapshot: ServerProviderUsageSnapshot;
   threadRateLimits: ReadonlyArray<ProviderRateLimit>;
   codexHomePath: string | null;
-  cliSignedIn: boolean;
+  cliSignedIn: boolean | null;
   /** Set when the provider has extra AI accounts, e.g. "Claude · Main account". */
   title?: string;
   inUse?: boolean;
@@ -179,7 +186,7 @@ function ProviderUsageCard({
               />
             ) : null}
           </>
-        ) : status === "needs-auth" && !cliSignedIn ? (
+        ) : status === "needs-auth" && cliSignedIn === false ? (
           // Signing in happens on the Accounts page, never by typing a command.
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs leading-relaxed text-muted-foreground">

@@ -19,7 +19,9 @@ import {
   DialogTitle,
 } from "~/components/ui/dialog";
 import { Input } from "~/components/ui/input";
+import { useRefreshProviderStatusesNow } from "~/hooks/useProviderStatusRefresh";
 import { ArrowRightIcon, CheckIcon } from "~/lib/icons";
+import { serverConfigQueryOptions } from "~/lib/serverReactQuery";
 import { cn } from "~/lib/utils";
 import { ensureNativeApi } from "~/nativeApi";
 
@@ -28,6 +30,7 @@ import { GroupAgentAvatar } from "./GroupAgentAvatar";
 import { roleLabel } from "./groupLabels";
 import {
   GROUP_TEMPLATES,
+  accountsFromProviderStatuses,
   canCreate,
   defaultGroupName,
   fillTemplate,
@@ -58,15 +61,18 @@ export function GroupSetupDialog(props: {
   const [name, setName] = useState("");
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const accountsQuery = useQuery({
-    queryKey: ["harness-accounts"],
-    queryFn: () => ensureNativeApi().harnesses.listAccounts(),
-    enabled: props.open,
-  });
-  const accounts = accountsQuery.data?.accounts ?? [];
-  const check = { checkFailed: accountsQuery.isError };
+  // The last provider check is shown at once; a fresh one runs in the background and its
+  // answer streams into the same config.
+  const config = useQuery(serverConfigQueryOptions());
+  const refreshProviderStatuses = useRefreshProviderStatusesNow();
+  useEffect(() => {
+    if (props.open) void refreshProviderStatuses({ silent: true });
+  }, [props.open, refreshProviderStatuses]);
+  const knownAccounts = accountsFromProviderStatuses(config.data?.providers);
+  const accounts = knownAccounts ?? [];
+  const check = { checkFailed: config.isError };
   const choices = memberChoices(accounts, check);
-  const checking = accountsQuery.isPending;
+  const checking = knownAccounts === null && !config.isError;
 
   useEffect(() => {
     if (!props.open) {

@@ -21,14 +21,18 @@ const MIN_INTERVAL_MS = 5 * 60 * 1000;
 
 const lastAttemptAtMs = new Map<string, number>();
 
-async function refreshClaudeCli(homeDir: string, configDir?: string): Promise<void> {
+async function refreshClaudeCli(
+  homeDir: string,
+  configDir?: string,
+  binaryPath?: string,
+): Promise<void> {
   const env = buildClaudeProcessEnv(homeDir ? { homeDir } : undefined);
   // An extra account refreshes the login stored for its own config folder.
   if (configDir) {
     env.CLAUDE_CONFIG_DIR = configDir;
     env.CLAUDE_SECURESTORAGE_CONFIG_DIR = configDir;
   }
-  const binary = await resolveClaudeExecutable("claude", env);
+  const binary = await resolveClaudeExecutable(binaryPath?.trim() || "claude", env);
   // `claude auth status` refreshes a near-expiry token and writes it back to the Keychain.
   // It shares the process-wide lock with every other `claude auth status` caller.
   const release = await acquireClaudeAuthStatusLock();
@@ -43,6 +47,8 @@ export function makeCliCredentialRefresher(input: {
   readonly homeDir: string;
   /** CLAUDE_CONFIG_DIR of an extra subscription account. */
   readonly claudeConfigDir?: string;
+  /** Settings → Claude's executable path; empty means `claude` on PATH. */
+  readonly claudeBinaryPath?: string;
   readonly now?: () => number;
 }): (provider: ProviderKind) => Promise<boolean> {
   const now = input.now ?? Date.now;
@@ -57,7 +63,7 @@ export function makeCliCredentialRefresher(input: {
     }
     lastAttemptAtMs.set(key, now());
     try {
-      await refreshClaudeCli(input.homeDir, input.claudeConfigDir);
+      await refreshClaudeCli(input.homeDir, input.claudeConfigDir, input.claudeBinaryPath);
       return true;
     } catch {
       // Missing binary, a real sign-out or a timeout: report usage as unavailable.

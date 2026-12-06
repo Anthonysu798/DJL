@@ -17,20 +17,36 @@ import "../../index.css";
 
 const state = vi.hoisted(() => ({ groups: [] as unknown[] }));
 
-const api = vi.hoisted(() => ({
-  groups: {
-    // The stream's snapshot is sent when the app starts, before this screen subscribes, so
-    // the screen must load the list itself.
-    onEvent: vi.fn((_callback: (event: GroupEvent) => void) => () => {}),
-    list: vi.fn(async () => ({ groups: state.groups as Group[], replies: [] })),
-    create: vi.fn(),
-  },
-  harnesses: {
-    listAccounts: vi.fn(async () => ({
-      accounts: [{ id: "codex", installed: true, enabled: true, status: "ready" }],
-    })),
-  },
-}));
+const api = vi.hoisted(() => {
+  // The group picker reads the server's saved provider check.
+  const providers = [
+    {
+      provider: "codex",
+      status: "ready",
+      available: true,
+      authStatus: "authenticated",
+      checkedAt: "2099-01-01T00:00:00.000Z",
+    },
+  ];
+  return {
+    server: {
+      getConfig: vi.fn(async () => ({ providers })),
+      refreshProviders: vi.fn(async () => ({ providers })),
+    },
+    groups: {
+      // The stream's snapshot is sent when the app starts, before this screen subscribes, so
+      // the screen must load the list itself.
+      onEvent: vi.fn((_callback: (event: GroupEvent) => void) => () => {}),
+      list: vi.fn(async () => ({ groups: state.groups as Group[], replies: [] })),
+      create: vi.fn(),
+    },
+    harnesses: {
+      listAccounts: vi.fn(async () => ({
+        accounts: [{ id: "codex", installed: true, enabled: true, status: "ready" }],
+      })),
+    },
+  };
+});
 vi.mock("~/nativeApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("~/nativeApi")>()),
   ensureNativeApi: () => api,

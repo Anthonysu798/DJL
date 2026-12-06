@@ -49,8 +49,11 @@ export interface UsageRingEntry {
   planName: string | null;
   /** Only "ok" entries carry rows; an "ok" entry without rows has no limit data. */
   status: ProviderUsageStatus;
-  /** The provider's own CLI reports a signed-in account, whatever the usage fetch said. */
-  cliSignedIn: boolean;
+  /**
+   * The provider's own CLI reports a signed-in account, whatever the usage fetch said. Null
+   * while the CLI has not been checked yet.
+   */
+  cliSignedIn: boolean | null;
   /**
    * The name of another account this one is really signed in as (same login), so its numbers
    * are that account's too. Null when it is its own login.
@@ -119,22 +122,22 @@ function cloudEntry(cloud: CloudAccountStatus, options: DisplayOptions): UsageRi
 
 /**
  * Whether the CLI itself says it is signed in. The usage fetch reads stored tokens directly,
- * so an expired or unreadable token there must not be shown as "Not signed in".
+ * so an expired or unreadable token there must not be shown as "Not signed in". Null until
+ * the CLI has been checked.
  */
 export function isCliSignedIn(
   provider: ProviderKind,
-  providerStatuses: ReadonlyArray<ServerProviderStatus>,
-): boolean {
-  return providerStatuses.some(
-    (status) => status.provider === provider && status.authStatus === "authenticated",
-  );
+  providerStatuses: ReadonlyArray<ServerProviderStatus> | undefined,
+): boolean | null {
+  const status = providerStatuses?.find((candidate) => candidate.provider === provider);
+  return status ? status.authStatus === "authenticated" : null;
 }
 
 function snapshotEntry(
   snapshot: ServerProviderUsageSnapshot,
   liveRateLimits: ReadonlyArray<ProviderRateLimit>,
   options: DisplayOptions,
-  cliSignedIn: boolean,
+  cliSignedIn: boolean | null,
 ): UsageRingEntry {
   const status = snapshot.status ?? "ok";
   const snapshotRateLimit =
@@ -188,7 +191,8 @@ export function liveRateLimitsForAccount(
 export function deriveUsageRingEntries(
   input: {
     snapshots: ReadonlyArray<ServerProviderUsageSnapshot>;
-    providerStatuses: ReadonlyArray<ServerProviderStatus>;
+    /** Undefined while the provider statuses are still loading. */
+    providerStatuses: ReadonlyArray<ServerProviderStatus> | undefined;
     cloud: CloudAccountStatus | null | undefined;
     /** Limits the agents reported during turns; see createAccountRateLimitsSelector. */
     liveRateLimits?: ReadonlyArray<ProviderRateLimit>;
@@ -262,7 +266,7 @@ export function deriveUsageRingEntries(
       entries.push(entry);
     }
   }
-  for (const status of input.providerStatuses) {
+  for (const status of input.providerStatuses ?? []) {
     if (
       !status.available ||
       status.authStatus !== "authenticated" ||

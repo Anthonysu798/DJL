@@ -1,7 +1,8 @@
-import type { HarnessAccount } from "@djl/contracts";
+import type { HarnessAccount, ServerProviderStatus } from "@djl/contracts";
 import { describe, expect, it } from "vitest";
 
 import {
+  accountsFromProviderStatuses,
   canCreate,
   defaultGroupName,
   fillTemplate,
@@ -14,6 +15,18 @@ const account = (id: HarnessAccount["id"], status: HarnessAccount["status"]): Ha
   installed: status !== "missing",
   enabled: true,
   status,
+});
+
+const providerStatus = (
+  provider: ServerProviderStatus["provider"],
+  available: boolean,
+  authStatus: ServerProviderStatus["authStatus"],
+): ServerProviderStatus => ({
+  provider,
+  status: authStatus === "authenticated" ? "ready" : "warning",
+  available,
+  authStatus,
+  checkedAt: "2099-01-01T00:00:00.000Z",
 });
 
 describe("group setup", () => {
@@ -41,6 +54,30 @@ describe("group setup", () => {
     expect(choices.every((choice) => choice.ready === null)).toBe(true);
     expect(canCreate(["gemini"], [], { checkFailed: true })).toBe(true);
     expect(canCreate([], [], { checkFailed: true })).toBe(false);
+  });
+
+  it("reads readiness from the server's provider statuses", () => {
+    const accounts = accountsFromProviderStatuses([
+      providerStatus("claudeAgent", true, "authenticated"),
+      providerStatus("grok", true, "unauthenticated"),
+      providerStatus("gemini", false, "unknown"),
+      providerStatus("opencode", true, "unknown"),
+    ]);
+
+    expect(accounts?.map((account) => [account.id, account.status])).toEqual([
+      ["claudeAgent", "ready"],
+      ["grok", "required"],
+      ["gemini", "missing"],
+    ]);
+    expect(memberChoices(accounts ?? [])[0]).toEqual({ provider: "claudeAgent", ready: true });
+  });
+
+  it("has no answer before the first provider check", () => {
+    expect(accountsFromProviderStatuses(undefined)).toBeNull();
+    // Only DJL's own providers are known yet: the agents' CLIs are still being checked.
+    expect(
+      accountsFromProviderStatuses([providerStatus("djlCloud", true, "authenticated")]),
+    ).toBeNull();
   });
 
   it("suggests a name from the picked agents", () => {

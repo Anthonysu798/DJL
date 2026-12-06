@@ -3,10 +3,14 @@
 // with what the account new chats use has left. Hovering or clicking any ring opens one card
 // listing every provider and account.
 
-import { PROVIDER_DISPLAY_NAMES, type ProviderKind } from "@djl/contracts";
+import {
+  PROVIDER_DISPLAY_NAMES,
+  type ProviderKind,
+  type ServerListProviderUsageResult,
+} from "@djl/contracts";
 import { PROVIDER_USAGE_PROVIDERS } from "@djl/shared/providerUsage";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useId, useMemo, useRef, type ReactNode } from "react";
+import { useQueries, useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { SameLoginNote } from "~/components/settings/CliAccountUsage";
@@ -16,6 +20,7 @@ import { CentralIcon } from "~/lib/central-icons";
 import type { ProviderUsageTone } from "~/lib/providerUsageDisplay";
 import { createAccountRateLimitsSelector } from "~/lib/rateLimits";
 import { CLI_ACCOUNTS_USAGE_QUERY_KEY } from "~/lib/cliAccountsQuery";
+import { lastKnownAiAccountsUsage, lastKnownProviderUsage } from "~/lib/lastKnownUsage";
 import {
   fetchAllProviderUsage,
   serverAllProviderUsageQueryOptions,
@@ -50,6 +55,21 @@ const ACTIVE_TAIL_MS = 90_000;
 const OPEN_REFETCH_AGE_MS = 60_000;
 // Vendors throttle their usage endpoints, so quick back-to-back turns share one forced read.
 const FORCED_REFRESH_GAP_MS = 20_000;
+
+// One query per provider, so a slow vendor or a hung CLI refresh never holds back the others.
+function combineUsage(results: Array<UseQueryResult<ServerListProviderUsageResult>>) {
+  return {
+    results,
+    // Each answer is kept to its own provider, whatever the server sent.
+    data: results.flatMap((result, index) =>
+      (result.data ?? []).filter(
+        (snapshot) => snapshot.provider === PROVIDER_USAGE_PROVIDERS[index],
+      ),
+    ),
+    isPending: results.some((result) => result.isPending),
+    isPlaceholderData: results.some((result) => result.isPlaceholderData),
+  };
+}
 
 const RING_RADIUS = 16;
 const RING_STROKE = 2.75;
@@ -210,10 +230,21 @@ export function UsageRingButton(props: { rail?: boolean; onManageUsage: () => vo
     runningTurns || Date.now() < activeUntil.current
       ? ACTIVE_REFETCH_INTERVAL_MS
       : IDLE_REFETCH_INTERVAL_MS;
-  const usage = useQuery({
-    ...serverAllProviderUsageQueryOptions(),
-    refetchInterval,
-    refetchIntervalInBackground: false,
+  // Last launch's readings stand in until each provider answers again.
+  const [lastKnown] = useState(() => ({
+    usage: PROVIDER_USAGE_PROVIDERS.map((provider) => lastKnownProviderUsage(provider).read()),
+    aiAccounts: lastKnownAiAccountsUsage.read(),
+  }));
+  const usage = useQueries({
+    queries: PROVIDER_USAGE_PROVIDERS.map((provider, index) => ({
+      ...serverAllProviderUsageQueryOptions({ provider }),
+      queryFn: async () =>
+        lastKnownProviderUsage(provider).remember(await fetchAllProviderUsage({ provider })),
+      placeholderData: () => lastKnown.usage[index],
+      refetchInterval,
+      refetchIntervalInBackground: false,
+    })),
+    combine: combineUsage,
   });
   const cloud = useQuery({
     queryKey: CLOUD_ACCOUNT_QUERY_KEY,
@@ -254,7 +285,9 @@ export function UsageRingButton(props: { rail?: boolean; onManageUsage: () => vo
   const hasAiAccounts = (aiAccountSettings?.accounts.length ?? 0) > 0;
   const aiUsage = useQuery({
     queryKey: CLI_ACCOUNTS_USAGE_QUERY_KEY,
-    queryFn: () => ensureNativeApi().cliAccounts.usage({}),
+    queryFn: async () =>
+      lastKnownAiAccountsUsage.remember(await ensureNativeApi().cliAccounts.usage({})),
+    placeholderData: () => lastKnown.aiAccounts,
     enabled: hasAiAccounts,
     refetchInterval,
     refetchIntervalInBackground: false,
@@ -264,8 +297,8 @@ export function UsageRingButton(props: { rail?: boolean; onManageUsage: () => vo
   const entries = useMemo(
     () =>
       deriveUsageRingEntries({
-        snapshots: usage.data ?? [],
-        providerStatuses: config.data?.providers ?? [],
+        snapshots: usage.data,
+        providerStatuses: config.data?.providers,
         cloud: cloud.data,
         liveRateLimits,
         ...(hasAiAccounts && aiAccountSettings
@@ -298,6 +331,8 @@ export function UsageRingButton(props: { rail?: boolean; onManageUsage: () => vo
   const rings = useMemo(() => selectUsageRings(entries), [entries]);
   const groups = useMemo(() => groupUsageRingEntries(entries), [entries]);
   const loading = !lowest && (usage.isPending || cloud.isPending);
+  // Last launch's readings are on screen while fresh ones load.
+  const refreshing = usage.isPlaceholderData || (hasAiAccounts && aiUsage.isPlaceholderData);
   const emptySummary = loading ? t("usage.loading") : t("usage.noLimitData");
   const side = props.rail ? "right" : "top";
   const triggerClassName = props.rail
@@ -328,7 +363,7 @@ export function UsageRingButton(props: { rail?: boolean; onManageUsage: () => vo
       onOpenChange={(open) => {
         if (!open) return;
         // Never a forced refresh: the server decides whether its own cache is still good.
-        for (const query of hasAiAccounts ? [usage, cloud, aiUsage] : [usage, cloud]) {
+        for (const query of [...usage.results, cloud, ...(hasAiAccounts ? [aiUsage] : [])]) {
           if (Date.now() - query.dataUpdatedAt > OPEN_REFETCH_AGE_MS) {
             void query.refetch({ cancelRefetch: false });
           }
@@ -360,8 +395,15 @@ export function UsageRingButton(props: { rail?: boolean; onManageUsage: () => vo
       </div>
       <PopoverPopup side={side} align="end" sideOffset={10} className="w-[22rem]">
         <div className="flex items-baseline justify-between gap-2">
-          <div className="text-sm font-semibold text-foreground">
-            {t("navigation.items.usage.label")}
+          <div className="flex items-baseline gap-2">
+            <span className="text-sm font-semibold text-foreground">
+              {t("navigation.items.usage.label")}
+            </span>
+            {refreshing ? (
+              <span className="animate-pulse text-[11px] text-muted-foreground motion-reduce:animate-none">
+                {t("usage.refreshing")}
+              </span>
+            ) : null}
           </div>
           {lowest ? (
             <div className="truncate text-[11px] text-muted-foreground tabular-nums">
