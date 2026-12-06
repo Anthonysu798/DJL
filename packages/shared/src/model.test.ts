@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   CLAUDE_API_EFFORT_OPTIONS,
   CLAUDE_CODE_MODE_OPTIONS,
@@ -39,6 +39,8 @@ import {
   getProviderOptionDescriptors,
   buildProviderOptionSelectionsFromDescriptors,
   hasEffortLevel,
+  clearRuntimeModels,
+  rememberRuntimeModels,
 } from "./model";
 
 describe("normalizeModelSlug", () => {
@@ -973,5 +975,94 @@ describe("isClaudeUltrathinkPrompt", () => {
     expect(isClaudeUltrathinkPrompt("Ultrathink:\nInvestigate")).toBe(true);
     expect(isClaudeUltrathinkPrompt("Think hard about this")).toBe(false);
     expect(isClaudeUltrathinkPrompt(undefined)).toBe(false);
+  });
+});
+
+const efforts = (...values: string[]) => values.map((value) => ({ value }));
+
+describe("models the installed Claude Code reports", () => {
+  const claude = (model: string, options?: { effort?: string }) =>
+    ({
+      provider: "claudeAgent",
+      model,
+      ...(options ? { options } : {}),
+    }) as Parameters<typeof claudeSelectionRequiresRestart>[1];
+  const levels = (model: string) =>
+    getModelCapabilities("claudeAgent", model).reasoningEffortLevels.map((level) => level.value);
+
+  afterEach(() => clearRuntimeModels());
+
+  it("takes a model only the CLI knows through efforts, default, restart and name", () => {
+    rememberRuntimeModels("claudeAgent", [
+      // Claude Code repeats its recommended model under the alias's own name.
+      {
+        slug: "claude-opus-6",
+        name: "Opus 6",
+        supportedReasoningEfforts: efforts("low", "medium", "high", "xhigh", "max"),
+        supportsFastMode: true,
+      },
+      { slug: "claude-opus-6", name: "Default (recommended)" },
+      {
+        slug: "claude-opus-6-1",
+        name: "Opus 6.1",
+        supportedReasoningEfforts: efforts("low", "medium", "high", "xhigh", "max"),
+      },
+    ]);
+
+    const caps = getModelCapabilities("claudeAgent", "claude-opus-6");
+    expect(levels("claude-opus-6")).toEqual(["low", "medium", "high", "xhigh", "max", "ultracode"]);
+    expect(caps.reasoningEffortLevels.find((level) => level.value === "xhigh")?.label).toBe(
+      "Extra High",
+    );
+    expect(getDefaultEffort(caps)).toBe("high");
+    expect(caps.supportsFastMode).toBe(true);
+
+    expect(normalizeClaudeModelOptions("claude-opus-6", { effort: "max" })).toEqual({
+      effort: "max",
+    });
+    // The catalog cannot vouch for this model's default, so the effort shown is always sent.
+    expect(normalizeClaudeModelOptions("claude-opus-6", {})).toEqual({ effort: "high" });
+
+    expect(
+      claudeSelectionRequiresRestart(
+        claude("claude-opus-6", { effort: "high" }),
+        claude("claude-opus-6", { effort: "max" }),
+      ),
+    ).toBe(true);
+    // No effort runs at the reported default, High: writing it out changes nothing.
+    expect(
+      claudeSelectionRequiresRestart(
+        claude("claude-opus-6"),
+        claude("claude-opus-6", { effort: "high" }),
+      ),
+    ).toBe(false);
+
+    expect(formatModelDisplayName("claude-opus-6-1")).toBe("Claude Opus 6.1");
+  });
+
+  it("uses the levels the CLI reports when they differ from the catalog's", () => {
+    rememberRuntimeModels("claudeAgent", [
+      {
+        slug: "claude-opus-4-8",
+        name: "Opus 4.8",
+        supportedReasoningEfforts: efforts("low", "medium", "high"),
+      },
+    ]);
+    expect(levels("claude-opus-4-8")).toEqual(["low", "medium", "high", "ultrathink"]);
+    expect(normalizeClaudeModelOptions("claude-opus-4-8", { effort: "max" })).toBeUndefined();
+  });
+
+  it("falls back to the catalog before the CLI has reported", () => {
+    expect(levels("claude-opus-6")).toEqual([]);
+    expect(levels("claude-opus-4-8")).toEqual([
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max",
+      "ultrathink",
+      "ultracode",
+    ]);
+    expect(formatModelDisplayName("claude-opus-4-8")).toBe("Claude Opus 4.8");
   });
 });

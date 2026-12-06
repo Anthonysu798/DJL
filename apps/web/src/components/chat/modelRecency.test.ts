@@ -53,6 +53,29 @@ describe("orderModelsNewestFirst", () => {
     ).toEqual(["claude-mythos-5-2", "claude-fable-5-2", "claude-opus-5-5"]);
   });
 
+  it("places a new version and a new family without knowing them in advance", () => {
+    expect(
+      orderModelsNewestFirst(
+        "claudeAgent",
+        slugs([
+          "claude-sonnet-5-5",
+          "claude-opus-5-5",
+          "claude-sonata-6",
+          "claude-opus-6",
+          "claude-sonata-6-1",
+          "claude-opus-10",
+        ]),
+      ).map((option) => option.slug),
+    ).toEqual([
+      "claude-opus-10",
+      "claude-sonnet-5-5",
+      "claude-sonata-6-1",
+      "claude-opus-6",
+      "claude-sonata-6",
+      "claude-opus-5-5",
+    ]);
+  });
+
   it("keeps coding-plan and local models after the Claude releases, in their own order", () => {
     expect(
       orderModelsNewestFirst(

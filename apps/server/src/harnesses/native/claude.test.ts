@@ -163,6 +163,7 @@ import {
   createGroupMemberClaudeDriver,
 } from "./claude";
 import type { NativeSink } from "./types";
+import { clearRuntimeModels, rememberRuntimeModels } from "@djl/shared/model";
 const input = {
   threadId: ThreadId.makeUnsafe("claude-test"),
   cwd: "/tmp",
@@ -170,6 +171,28 @@ const input = {
 };
 
 describe("fresh Claude SDK bridge", () => {
+  it("starts a model only Claude Code knows at the default effort it reported", async () => {
+    rememberRuntimeModels("claudeAgent", [
+      {
+        slug: "claude-opus-6",
+        name: "Opus 6",
+        supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"].map((value) => ({
+          value,
+        })),
+      },
+    ]);
+    const driver = await createClaudeDriver(
+      { ...input, modelSelection: { provider: "claudeAgent", model: "claude-opus-6" } },
+      { emit: () => {}, request: async () => "cancel", fail: () => {} },
+    );
+    try {
+      expect(state.options?.effort).toBe("high");
+    } finally {
+      driver.close();
+      clearRuntimeModels();
+    }
+  });
+
   it("hands connected plugins to Claude as http servers behind the gateway bearer", async () => {
     const sink = { emit: () => {}, request: async () => "cancel" as const, fail: () => {} };
     const driver = await createClaudeDriver(input, sink, undefined, {

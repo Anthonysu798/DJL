@@ -432,8 +432,9 @@ function arcName(startHour: number): string {
   return "Night Owl Arc";
 }
 
-// A turn that sent no effort ran at its model's default (the native drivers fall back to the
-// catalog default), so it counts as that level; an unknown model's default is unknown.
+// A turn that sent no effort ran at its model's default (the native drivers fall back to what
+// Claude Code reported, else the catalog), so it counts as that level; an unknown model's default
+// is unknown.
 function turnReasoning(provider: unknown, model: unknown, reasoning: unknown): string | null {
   const chosen = nonEmptyString(reasoning);
   if (chosen) return chosen;

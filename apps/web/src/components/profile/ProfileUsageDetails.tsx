@@ -9,7 +9,11 @@ import {
   type ProfileTokenStats,
   type ProviderKind,
 } from "@djl/contracts";
-import { formatModelDisplayName, getModelCapabilities } from "@djl/shared/model";
+import {
+  formatModelDisplayName,
+  getModelCapabilities,
+  runtimeEffortLabel,
+} from "@djl/shared/model";
 import { useTranslation } from "react-i18next";
 
 import { formatRelativeTime } from "~/lib/relativeTime";
@@ -136,7 +140,7 @@ export function ProfileUsageDetails({
   );
 }
 
-// The same name the model picker shows for the level (its catalog label).
+// The same name the model picker shows for the level.
 function effortLabel(provider: ProviderKind | "unknown", model: string, effort: string): string {
   const label =
     provider === "unknown"
@@ -144,5 +148,5 @@ function effortLabel(provider: ProviderKind | "unknown", model: string, effort: 
       : getModelCapabilities(provider, model).reasoningEffortLevels.find(
           (level) => level.value === effort,
         )?.label;
-  return label ?? (effort.length > 0 ? effort[0]!.toUpperCase() + effort.slice(1) : effort);
+  return label ?? runtimeEffortLabel(effort);
 }

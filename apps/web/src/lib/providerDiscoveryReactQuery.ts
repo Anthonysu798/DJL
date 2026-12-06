@@ -10,6 +10,7 @@ import type {
   ProviderSkillsCatalogResult,
   OpenCodeListModelProvidersResult,
 } from "@djl/contracts";
+import { rememberRuntimeModels } from "@djl/shared/model";
 import { queryOptions } from "@tanstack/react-query";
 import { ensureNativeApi } from "~/nativeApi";
 import {
@@ -256,6 +257,10 @@ export function providerModelsQueryOptions(input: {
       });
       if (input.provider === "opencode") {
         writeOpenCodeModelCatalogCache(result);
+      }
+      // Claude Code's own model list is what every Claude capability lookup in the app uses.
+      if (input.provider === "claudeAgent") {
+        rememberRuntimeModels("claudeAgent", result.models);
       }
       return result;
     },

@@ -119,7 +119,7 @@ function normalizeDynamicModelSlug(provider: ProviderKind, slug: string): string
  * Folds runtime-discovered models into the static option list for a provider:
  * discovered models lead (with display names recovered from the static list when
  * possible), static built-ins fill gaps unless discovery fully owns the catalog
- * (kilo/opencode/cursor), and user-defined custom models always survive.
+ * (Claude/kilo/opencode/cursor), and user-defined custom models always survive.
  */
 export function mergeDynamicModelOptions(input: {
   provider: ProviderKind;
@@ -203,7 +203,8 @@ export function mergeDynamicModelOptions(input: {
     (model) => !("isCustom" in model) || model.isCustom !== true,
   );
   const missingStaticBuiltIns =
-    (input.provider === "kilo" ||
+    (input.provider === "claudeAgent" ||
+      input.provider === "kilo" ||
       input.provider === "opencode" ||
       input.provider === "cursor" ||
       input.provider === "grok" ||

@@ -143,6 +143,25 @@ describe("mergeDynamicModelOptions", () => {
     expect(unhinted.find((option) => option.slug === "claude-sonnet-5")?.name).toBe("Sonnet 5");
   });
 
+  it("lists exactly the Claude models Claude Code reports, plus the user's own", () => {
+    const options = mergeDynamicModelOptions({
+      provider: "claudeAgent",
+      staticOptions: [
+        ...getAppModelOptions("claudeAgent", []),
+        { slug: "claude-custom-1", name: "Custom 1", isCustom: true },
+      ],
+      dynamicModels: [
+        { slug: "claude-opus-6", name: "Opus 6" },
+        { slug: "claude-sonnet-5-5", name: "Sonnet 5.5" },
+      ],
+    });
+    expect(options.map((option) => option.slug).toSorted()).toEqual([
+      "claude-custom-1",
+      "claude-opus-6",
+      "claude-sonnet-5-5",
+    ]);
+  });
+
   it("preserves runtime descriptions without inventing them for custom models", () => {
     const options = mergeDynamicModelOptions({
       provider: "droid",

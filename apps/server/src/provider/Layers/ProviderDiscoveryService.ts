@@ -13,9 +13,13 @@ import {
   ProviderReadPluginInput,
   OpenCodeListModelProvidersInput,
   type OpenCodeListModelProvidersResult,
+  ProviderModelDescriptor,
   type ProviderSkillDescriptor,
 } from "@djl/contracts";
+import { getRuntimeModels, rememberRuntimeModels } from "@djl/shared/model";
 import { Effect, Layer, Schema, SchemaIssue, Semaphore } from "effect";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 
 import { ServerConfig } from "../../config.ts";
 import { ServerSettingsService } from "../../serverSettings.ts";
@@ -93,6 +97,31 @@ const make = Effect.gen(function* () {
       Effect.logWarning("DJL model catalog cache could not be loaded", { cause }),
     ),
   );
+
+  // What Claude Code last reported, kept so a restarted server knows its models (efforts,
+  // defaults, names) before Claude Code reports again.
+  const claudeModelsPath = join(serverConfig.stateDir, "cache", "claude-models.json");
+  yield* Effect.tryPromise(async () =>
+    rememberRuntimeModels(
+      "claudeAgent",
+      Schema.decodeUnknownSync(Schema.Array(ProviderModelDescriptor))(
+        JSON.parse(await readFile(claudeModelsPath, "utf8")),
+      ),
+    ),
+  ).pipe(Effect.ignore);
+  const rememberClaudeModels = (result: ProviderListModelsResult) =>
+    rememberRuntimeModels("claudeAgent", result.models)
+      ? Effect.tryPromise(async () => {
+          const temporary = `${claudeModelsPath}.${process.pid}.${Date.now()}.tmp`;
+          await mkdir(dirname(claudeModelsPath), { recursive: true });
+          await writeFile(temporary, JSON.stringify(getRuntimeModels("claudeAgent")));
+          await rename(temporary, claudeModelsPath);
+        }).pipe(
+          Effect.catch((cause) =>
+            Effect.logWarning("Claude model cache could not be saved", { cause }),
+          ),
+        )
+      : Effect.void;
 
   const persistProviderCatalog = (result: OpenCodeListModelProvidersResult) =>
     Effect.tryPromise(() => openCodeCatalogCache.setProviders(result, Date.now())).pipe(
@@ -367,7 +396,11 @@ const make = Effect.gen(function* () {
           cached: false,
         };
       }
-      return yield* adapter.listModels(parsed);
+      const result = yield* adapter.listModels(parsed);
+      if (parsed.provider === "claudeAgent") {
+        yield* rememberClaudeModels(result);
+      }
+      return result;
     });
 
   const listAgents: ProviderDiscoveryServiceShape["listAgents"] = (input) =>
