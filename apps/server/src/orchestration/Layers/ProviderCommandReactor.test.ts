@@ -27,6 +27,7 @@ import {
   CommandId,
   DEFAULT_PROVIDER_INTERACTION_MODE,
   EventId,
+  FRESH_SESSION_ACTIVITY_KIND,
   MessageId,
   PROVIDER_SEND_TURN_MAX_INPUT_CHARS,
   ProjectId,
@@ -46,6 +47,7 @@ vi.mock("../../work/computerTurnLifecycle", () => ({
 import { deriveServerPaths, ServerConfig } from "../../config.ts";
 import { TextGenerationError } from "../../git/Errors.ts";
 import { ProviderAdapterRequestError } from "../../provider/Errors.ts";
+import { UNUSABLE_SAVED_SESSION } from "../../provider/savedSession.ts";
 import { OrchestrationEventStoreLive } from "../../persistence/Layers/OrchestrationEventStore.ts";
 import { OrchestrationCommandReceiptRepositoryLive } from "../../persistence/Layers/OrchestrationCommandReceipts.ts";
 import { SqlitePersistenceMemory } from "../../persistence/Layers/Sqlite.ts";
@@ -3023,7 +3025,8 @@ describe("ProviderCommandReactor", () => {
     });
     expect(harness.startSession.mock.calls.length).toBe(2);
     const retryStartInput = harness.startSession.mock.calls[1]?.[1];
-    expect(retryStartInput).not.toHaveProperty("resumeCursor");
+    // The retry asks for a fresh session rather than the cursor that just failed.
+    expect(retryStartInput).toMatchObject({ resumeCursor: null });
 
     const retrySendInput = harness.sendTurn.mock.calls[1]?.[0] as { readonly input?: string };
     expect(retrySendInput.input).toContain("<thread_context>");
@@ -3070,7 +3073,177 @@ describe("ProviderCommandReactor", () => {
       threadId: ThreadId.makeUnsafe("thread-1"),
     });
     expect(harness.startSession.mock.calls.length).toBe(2);
-    expect(harness.startSession.mock.calls[1]?.[1]).not.toHaveProperty("resumeCursor");
+    expect(harness.startSession.mock.calls[1]?.[1]).toMatchObject({ resumeCursor: null });
+  });
+
+  describe("saved session that cannot be resumed", () => {
+    const claude = { provider: "claudeAgent", model: "claude-opus-4-8" } as const;
+    const startFailure = (detail: string) => () =>
+      Effect.fail(
+        new ProviderAdapterRequestError({
+          provider: "claudeAgent",
+          method: "startSession",
+          detail,
+        }),
+      ) as never;
+
+    const sendWithHistory = async (
+      harness: Awaited<ReturnType<typeof createHarness>>,
+      suffix: string,
+      text = "and now the footer",
+    ) => {
+      const now = new Date().toISOString();
+      if (suffix === "1")
+        await Effect.runPromise(
+          harness.engine.dispatch({
+            type: "thread.messages.import",
+            commandId: CommandId.makeUnsafe("cmd-import-saved-session-history"),
+            threadId: ThreadId.makeUnsafe("thread-1"),
+            messages: [
+              {
+                messageId: asMessageId("user-message-saved-history"),
+                role: "user",
+                text: "Move the changelog navigation to the left.",
+                createdAt: now,
+                updatedAt: now,
+              },
+              {
+                messageId: asMessageId("assistant-message-saved-history"),
+                role: "assistant",
+                text: "I moved the changelog navigation into the left rail.",
+                createdAt: now,
+                updatedAt: now,
+              },
+            ],
+            createdAt: now,
+          }),
+        );
+      await Effect.runPromise(
+        harness.engine.dispatch({
+          type: "thread.turn.start",
+          commandId: CommandId.makeUnsafe(`cmd-turn-start-saved-session-${suffix}`),
+          threadId: ThreadId.makeUnsafe("thread-1"),
+          message: {
+            messageId: asMessageId(`user-message-saved-session-${suffix}`),
+            role: "user",
+            text,
+            attachments: [],
+          },
+          modelSelection: claude,
+          interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
+          runtimeMode: "approval-required",
+          createdAt: now,
+        }),
+      );
+    };
+    const activityKinds = async (harness: Awaited<ReturnType<typeof createHarness>>) =>
+      (await Effect.runPromise(harness.engine.getReadModel())).threads[0]?.activities.map(
+        (activity) => activity.kind,
+      ) ?? [];
+
+    for (const [name, detail] of [
+      ["a cleared (null) cursor", `${UNUSABLE_SAVED_SESSION}: it was cleared`],
+      ["a cursor that is not JSON", `${UNUSABLE_SAVED_SESSION}: Expected object, got "{not json"`],
+      [
+        "a cursor from an older version",
+        `${UNUSABLE_SAVED_SESSION}: Missing key at ["nativeSessionId"]`,
+      ],
+      [
+        "a Claude session that no longer exists",
+        "Claude Code returned an error result: No conversation found with session ID: 9db54bba-d330-4fa5-b488-661cab7579c7",
+      ],
+    ] as const) {
+      it(`starts a new session with the transcript and a note for ${name}`, async () => {
+        const harness = await createHarness({ threadModelSelection: claude });
+        harness.startSession.mockImplementationOnce(startFailure(detail));
+
+        await sendWithHistory(harness, "1");
+
+        await waitFor(() => harness.sendTurn.mock.calls.length === 1);
+        expect(harness.clearSessionResumeCursor).toHaveBeenCalledWith({
+          threadId: ThreadId.makeUnsafe("thread-1"),
+        });
+        expect(harness.startSession.mock.calls.length).toBe(2);
+        // The retry asks for a fresh session instead of the saved state that just failed.
+        expect(harness.startSession.mock.calls[1]?.[1]).toMatchObject({ resumeCursor: null });
+        const sent = harness.sendTurn.mock.calls[0]?.[0] as { readonly input?: string };
+        expect(sent.input).toContain("<thread_context>");
+        expect(sent.input).toContain("Move the changelog navigation to the left.");
+        expect(sent.input).toContain("and now the footer");
+        await waitFor(async () =>
+          (await activityKinds(harness)).includes(FRESH_SESSION_ACTIVITY_KIND),
+        );
+        expect(await activityKinds(harness)).not.toContain("provider.turn.start.failed");
+
+        // The next message continues in the new session: no restart, no context, no second note.
+        await sendWithHistory(harness, "2", "thanks");
+        await waitFor(() => harness.sendTurn.mock.calls.length === 2);
+        expect(harness.startSession.mock.calls.length).toBe(2);
+        expect(harness.sendTurn.mock.calls[1]?.[0]).toMatchObject({ input: "thanks" });
+        expect(
+          (await activityKinds(harness)).filter((kind) => kind === FRESH_SESSION_ACTIVITY_KIND),
+        ).toHaveLength(1);
+      });
+    }
+
+    it("tries a new session only once", async () => {
+      const harness = await createHarness({ threadModelSelection: claude });
+      const failure = startFailure(
+        "Claude Code returned an error result: No conversation found with session ID: gone",
+      );
+      harness.startSession.mockImplementationOnce(failure).mockImplementationOnce(failure);
+
+      await sendWithHistory(harness, "1");
+
+      await waitFor(async () =>
+        (await activityKinds(harness)).includes("provider.turn.start.failed"),
+      );
+      expect(harness.startSession.mock.calls.length).toBe(2);
+      expect(harness.clearSessionResumeCursor).toHaveBeenCalledTimes(1);
+      expect(harness.sendTurn).not.toHaveBeenCalled();
+    });
+
+    for (const detail of [
+      "Invalid API key · Please run /login",
+      "Claude AI usage limit reached|1796576262",
+      "fetch failed: getaddrinfo ENOTFOUND api.anthropic.com",
+    ])
+      it(`surfaces "${detail}" at start without starting over`, async () => {
+        const harness = await createHarness({ threadModelSelection: claude });
+        harness.startSession.mockImplementationOnce(startFailure(detail));
+
+        await sendWithHistory(harness, "1");
+
+        await waitFor(async () =>
+          (await activityKinds(harness)).includes("provider.turn.start.failed"),
+        );
+        expect(harness.startSession.mock.calls.length).toBe(1);
+        expect(harness.clearSessionResumeCursor).not.toHaveBeenCalled();
+        expect(harness.sendTurn).not.toHaveBeenCalled();
+        expect(await activityKinds(harness)).not.toContain(FRESH_SESSION_ACTIVITY_KIND);
+      });
+
+    it("surfaces a usage limit from the turn itself without starting over", async () => {
+      const harness = await createHarness({ threadModelSelection: claude });
+      harness.sendTurn.mockImplementationOnce(() =>
+        Effect.fail(
+          new ProviderAdapterRequestError({
+            provider: "claudeAgent",
+            method: "sendTurn",
+            detail: "You've hit your usage limit. Upgrade to Pro or try again later.",
+          }),
+        ),
+      );
+
+      await sendWithHistory(harness, "1");
+
+      await waitFor(async () =>
+        (await activityKinds(harness)).includes("provider.turn.start.failed"),
+      );
+      expect(harness.sendTurn).toHaveBeenCalledTimes(1);
+      expect(harness.startSession.mock.calls.length).toBe(1);
+      expect(harness.clearSessionResumeCursor).not.toHaveBeenCalled();
+    });
   });
 
   it("marks the thread session errored when normal turn start fails", async () => {

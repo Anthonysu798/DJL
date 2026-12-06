@@ -2,6 +2,7 @@ import {
   BOT_ATTENTION_ACTIVITY_KIND,
   BOT_HANDOFF_ACTIVITY_KIND,
   EventId,
+  FRESH_SESSION_ACTIVITY_KIND,
   MessageId,
   ThreadId,
   TurnId,
@@ -853,6 +854,23 @@ describe("findSidebarProposedPlan", () => {
 });
 
 describe("deriveWorkLogEntries", () => {
+  it("keeps the note that a chat started a new session, whatever turn is showing", () => {
+    const entries = deriveWorkLogEntries(
+      [
+        makeActivity({
+          id: "fresh-session",
+          kind: FRESH_SESSION_ACTIVITY_KIND,
+          summary: "Started a new session",
+          tone: "info",
+        }),
+      ],
+      TurnId.makeUnsafe("turn-latest"),
+    );
+    expect(entries.map((entry) => [entry.id, entry.freshSession])).toEqual([
+      ["fresh-session", true],
+    ]);
+  });
+
   it("keeps the provider's goal reports whatever turn they came in, and shows repeated checks once", () => {
     const goal = (id: string, payload: Record<string, unknown>, turnId?: string, sequence = 0) =>
       makeActivity({

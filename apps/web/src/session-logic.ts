@@ -3,6 +3,7 @@ import {
   BOT_ATTENTION_ACTIVITY_KIND,
   BOT_HANDOFF_ACTIVITY_KIND,
   isToolLifecycleItemType,
+  FRESH_SESSION_ACTIVITY_KIND,
   PROVIDER_HANDOFF_ACTIVITY_KIND,
   ProviderHandoffActivityPayload,
   SITE_READY_ACTIVITY_KIND,
@@ -87,6 +88,8 @@ export interface WorkLogEntry {
   siteReady?: WorkLogSiteReady;
   botHandoff?: WorkLogBotHandoff;
   accountSwitch?: WorkLogAccountSwitch;
+  /** The chat's saved session could not be resumed, so this reply began a new one. */
+  freshSession?: true;
   providerGoal?: WorkLogProviderGoal;
   // Source activity kind, kept so the timeline can pick a kind-specific icon
   // (e.g. user-input.requested -> question glyph) instead of the generic
@@ -953,6 +956,7 @@ function shouldKeepActivityForWorkLog(
   if (
     activity.kind === "automation.created" ||
     activity.kind === "account.switched" ||
+    activity.kind === FRESH_SESSION_ACTIVITY_KIND ||
     activity.kind === "provider.goal"
   ) {
     return true;
@@ -1139,6 +1143,9 @@ function toDerivedWorkLogEntry(activity: OrchestrationThreadActivity): DerivedWo
       toEmail: typeof payload.toEmail === "string" ? payload.toEmail : null,
       resetsAt: typeof payload.resetsAt === "string" ? payload.resetsAt : null,
     };
+  }
+  if (activity.kind === FRESH_SESSION_ACTIVITY_KIND) {
+    entry.freshSession = true;
   }
   if (activity.kind === "provider.goal" && payload) {
     const text = (value: unknown) =>

@@ -1917,6 +1917,9 @@
       "unpublishTitle": "Dépublier {{address}} ?",
       "unpublishDescription": "Le site est mis hors ligne immédiatement et son adresse redevient libre pour tout le monde. Les fichiers de votre projet restent sur cet ordinateur."
     },
+    "freshSession": {
+      "note": "Impossible de reprendre la session précédente : cette réponse en a commencé une nouvelle."
+    },
     "accountSwitch": {
       "switched": "Passé à {{to}} : {{from}} a atteint sa limite d'utilisation.",
       "resets": "Elle se réinitialise à {{time}}.",

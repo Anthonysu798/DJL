@@ -31,6 +31,7 @@ import {
 import { Effect, Queue, Schema, Stream } from "effect";
 import { ProviderAdapterRequestError, type ProviderAdapterError } from "../../provider/Errors";
 import type { ProviderAdapterShape } from "../../provider/Services/ProviderAdapter";
+import { UNUSABLE_SAVED_SESSION } from "../../provider/savedSession";
 import { nativeTurn, withAttachedFiles } from "./attachments";
 import { fakeUsageLimitError } from "./devFakeUsageLimit";
 import { mergeNativeProfile, profileAccountDir } from "./profile";
@@ -46,7 +47,7 @@ import {
 import { nativePermissionModes, recordPermissionRejection } from "./permissionCapabilities";
 
 const NativeResumeCursor = Schema.Struct({
-  nativeSessionId: Schema.String,
+  nativeSessionId: Schema.NonEmptyString,
   approvalPolicy: Schema.optional(ProviderApprovalPolicy),
   sandboxMode: Schema.optional(ProviderSandboxMode),
   providerOptions: Schema.optional(ProviderStartOptions),
@@ -349,11 +350,18 @@ export const makeNativeAdapter = (
     ) => {
       if (input.modelSelection && input.modelSelection.provider !== provider)
         throw new Error("Model provider does not match runtime");
-      // A cleared binding stores its cursor as null: that chat simply starts fresh.
-      const saved =
-        input.resumeCursor == null
-          ? undefined
-          : Schema.decodeUnknownSync(NativeResumeCursor)(input.resumeCursor);
+      // A cleared binding stores its cursor as null: that chat simply starts fresh. One this
+      // version cannot read (corrupt, or written by another version) is reported, so the chat can
+      // start over with its transcript instead of failing here on every message.
+      let saved: typeof NativeResumeCursor.Type | undefined;
+      try {
+        saved =
+          input.resumeCursor == null
+            ? undefined
+            : Schema.decodeUnknownSync(NativeResumeCursor)(input.resumeCursor);
+      } catch (error) {
+        throw new Error(`${UNUSABLE_SAVED_SESSION}: ${(error as Error).message}`, { cause: error });
+      }
       if (saved?.modelBackend === "ollama") throw new Error(LOCAL_MODEL_MOVED_MESSAGE);
       const startBackend = backendOf(provider, input.modelSelection?.model);
       const modelBackend = startBackend ? modelBackendKey(startBackend) : "default";

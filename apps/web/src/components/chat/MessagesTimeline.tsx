@@ -3347,6 +3347,11 @@ const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: {
     return <AccountSwitchedNote accountSwitch={accountSwitch} compact={compact} />;
   }
 
+  // So does a reply that had to start a new session.
+  if (workEntry.freshSession) {
+    return <FreshSessionNote compact={compact} />;
+  }
+
   // What the provider's own `/goal` reported renders as one quiet line too.
   const providerGoal = workEntry.providerGoal;
   if (providerGoal) {
@@ -3964,6 +3969,22 @@ function ProviderGoalNote(props: {
         {detail ? <span className="ml-1.5 text-foreground/80">{detail}</span> : null}
         {usage ? <span className="ml-1.5">· {usage}</span> : null}
       </span>
+    </div>
+  );
+}
+
+function FreshSessionNote(props: { compact: boolean }) {
+  const { t } = useTranslation("chat");
+  return (
+    <div
+      role="status"
+      className={cn(
+        "flex items-center gap-2 text-[12px] text-muted-foreground",
+        props.compact ? "py-0.5" : "py-1.5",
+      )}
+    >
+      <RefreshCwIcon aria-hidden="true" className="size-3.5 shrink-0" />
+      <span className="min-w-0 text-pretty">{t("freshSession.note")}</span>
     </div>
   );
 }

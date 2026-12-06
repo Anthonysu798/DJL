@@ -1917,6 +1917,9 @@
       "unpublishTitle": "下線 {{address}}？",
       "unpublishDescription": "網站會立即下線，網址會被釋放，任何人都可以使用。你的專案檔案仍保留在這台電腦上。"
     },
+    "freshSession": {
+      "note": "無法恢復先前的工作階段，因此這次回覆開啟了新的工作階段。"
+    },
     "accountSwitch": {
       "switched": "已切換到 {{to}}：{{from}} 已達用量上限。",
       "resets": "將於 {{time}} 重置。",

@@ -1917,6 +1917,9 @@
       "unpublishTitle": "{{address}} 게시를 중단할까요?",
       "unpublishDescription": "사이트가 바로 오프라인이 되고, 주소는 누구나 가져갈 수 있게 됩니다. 프로젝트 파일은 이 컴퓨터에 그대로 남아요."
     },
+    "freshSession": {
+      "note": "이전 세션을 이어갈 수 없어 이 답변은 새 세션에서 시작했습니다."
+    },
     "accountSwitch": {
       "switched": "{{to}}(으)로 전환했습니다: {{from}}이(가) 사용 한도에 도달했습니다.",
       "resets": "{{time}}에 초기화됩니다.",

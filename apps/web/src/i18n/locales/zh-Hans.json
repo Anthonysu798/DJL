@@ -1917,6 +1917,9 @@
       "unpublishTitle": "下线 {{address}}？",
       "unpublishDescription": "网站会立即下线，地址会被释放，任何人都可以使用。你的项目文件仍保留在这台电脑上。"
     },
+    "freshSession": {
+      "note": "无法恢复之前的会话，因此这次回复开启了新会话。"
+    },
     "accountSwitch": {
       "switched": "已切换到 {{to}}：{{from}} 已达到用量上限。",
       "resets": "将在 {{time}} 重置。",

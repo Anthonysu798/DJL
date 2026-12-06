@@ -23,6 +23,7 @@ import {
   CommandId,
   effectiveRuntimeMode,
   EventId,
+  FRESH_SESSION_ACTIVITY_KIND,
   type ModelSelection,
   MessageId,
   type OrchestrationEvent,
@@ -84,7 +85,7 @@ import {
   ProviderAdapterValidationError,
   ProviderServiceError,
 } from "../../provider/Errors.ts";
-import { isOpenCodeSessionNotFoundDetail } from "../../provider/openCodeSessionRecovery.ts";
+import { isUnusableSavedSessionError } from "../../provider/savedSession.ts";
 import { ServerRepository } from "../../persistence/Services/ServerRepository.ts";
 import {
   appendSelectedServersBlock,
@@ -341,23 +342,6 @@ function isStaleCodexResumeError(error: unknown): boolean {
       normalized.includes("missing thread") ||
       normalized.includes("unknown thread"))
   );
-}
-
-function isStaleClaudeResumeError(error: unknown): boolean {
-  if (Schema.is(ProviderAdapterRequestError)(error)) {
-    return (
-      error.provider === "claudeAgent" &&
-      error.detail.toLowerCase().includes("no conversation found with session id")
-    );
-  }
-  return String(error).toLowerCase().includes("no conversation found with session id");
-}
-
-function isStaleOpenCodeResumeError(error: unknown): boolean {
-  if (Schema.is(ProviderAdapterRequestError)(error)) {
-    return error.provider === "opencode" && isOpenCodeSessionNotFoundDetail(error.detail);
-  }
-  return isOpenCodeSessionNotFoundDetail(String(error));
 }
 
 function isRollbackStillInProgressError(error: unknown): boolean {
@@ -761,7 +745,7 @@ const make = Effect.gen(function* () {
 
   const clearStaleProviderResumeState = Effect.fnUntraced(function* (input: {
     readonly threadId: ThreadId;
-    readonly cause: ProviderServiceError;
+    readonly cause: { readonly message: string };
   }) {
     if (providerService.clearSessionResumeCursor) {
       yield* providerService
@@ -908,6 +892,10 @@ const make = Effect.gen(function* () {
     const shouldRegisterContextBootstrap =
       thread.session?.status !== "stopped" &&
       !suppressContextBootstrapOnNextStartThreadIds.has(threadId);
+    // The chat is about to be handed its transcript, so its saved session is not wanted.
+    const startsFresh =
+      freshSessionContextBootstrapThreadIds.has(threadId) ||
+      rollbackContextBootstrapThreadIds.has(threadId);
 
     const currentProvider: ProviderKind | undefined = Schema.is(ProviderKind)(
       thread.session?.providerName,
@@ -987,7 +975,11 @@ const make = Effect.gen(function* () {
         ...(options?.providerOptions !== undefined
           ? { providerOptions: options.providerOptions }
           : {}),
-        ...(input?.resumeCursor !== undefined ? { resumeCursor: input.resumeCursor } : {}),
+        ...(input?.resumeCursor !== undefined
+          ? { resumeCursor: input.resumeCursor }
+          : startsFresh
+            ? { resumeCursor: null }
+            : {}),
         runtimeMode: desiredRuntimeMode,
       });
 
@@ -1267,11 +1259,43 @@ const make = Effect.gen(function* () {
       .pipe(
         Effect.map((sessions) => sessions.find((session) => session.threadId === input.threadId)),
       );
-    yield* ensureSessionForThread(input.threadId, input.createdAt, {
+    const sessionOptions = {
       ...(input.modelSelection !== undefined ? { modelSelection: input.modelSelection } : {}),
       ...(input.providerOptions !== undefined ? { providerOptions: input.providerOptions } : {}),
       ...(input.runtimeMode !== undefined ? { runtimeMode: input.runtimeMode } : {}),
-    });
+    };
+    // Saved provider state the chat can no longer use (unreadable, cleared, or naming a session
+    // its CLI no longer has) is dropped, once: the chat goes on in a new session that is handed
+    // its transcript, with a note saying so. Every other failure surfaces as before.
+    let startedFresh = false;
+    const startFresh = (cause: { readonly message: string }) =>
+      Effect.gen(function* () {
+        startedFresh = true;
+        yield* clearStaleProviderResumeState({ threadId: input.threadId, cause });
+        freshSessionContextBootstrapThreadIds.add(input.threadId);
+        yield* ensureSessionForThread(input.threadId, input.createdAt, sessionOptions);
+        const notedAt = new Date().toISOString();
+        yield* orchestrationEngine.dispatch({
+          type: "thread.activity.append",
+          commandId: serverCommandId("fresh-session-note"),
+          threadId: input.threadId,
+          activity: {
+            id: EventId.makeUnsafe(crypto.randomUUID()),
+            tone: "info",
+            kind: FRESH_SESSION_ACTIVITY_KIND,
+            summary: "Started a new session",
+            payload: {},
+            turnId: null,
+            createdAt: notedAt,
+          },
+          createdAt: notedAt,
+        });
+      });
+    yield* ensureSessionForThread(input.threadId, input.createdAt, sessionOptions).pipe(
+      Effect.catch((error) =>
+        isUnusableSavedSessionError(error) ? startFresh(error) : Effect.fail(error),
+      ),
+    );
     if (input.providerOptions !== undefined) {
       threadProviderOptions.set(input.threadId, input.providerOptions);
     }
@@ -1645,28 +1669,15 @@ const make = Effect.gen(function* () {
       const sentTurn = yield* sendQueuedProviderTurn(normalizedInput).pipe(
         Effect.catch((error) =>
           Effect.gen(function* () {
-            const staleNativeResume =
-              (selectedProvider === "claudeAgent" && isStaleClaudeResumeError(error)) ||
-              (selectedProvider === "opencode" && isStaleOpenCodeResumeError(error));
-            if (!staleNativeResume) {
+            if (startedFresh || !isUnusableSavedSessionError(error)) {
               return yield* Effect.fail(error);
             }
 
             // A native server may have been restarted since DJL persisted this thread's
             // cursor. Clear the dead cursor and replay once with DJL transcript context.
-            yield* clearStaleProviderResumeState({
-              threadId: input.threadId,
-              cause: error,
-            });
-            yield* ensureSessionForThread(input.threadId, input.createdAt, {
-              ...(input.modelSelection !== undefined
-                ? { modelSelection: input.modelSelection }
-                : {}),
-              ...(input.providerOptions !== undefined
-                ? { providerOptions: input.providerOptions }
-                : {}),
-              ...(input.runtimeMode !== undefined ? { runtimeMode: input.runtimeMode } : {}),
-            });
+            yield* startFresh(error);
+            // This retry carries the transcript itself.
+            freshSessionContextBootstrapThreadIds.delete(input.threadId);
 
             const retryBootstrapText =
               priorTranscriptBootstrapAvailableChars > 0

@@ -34,7 +34,9 @@ import * as Semaphore from "effect/Semaphore";
 
 import { ServerConfig } from "../../config.ts";
 import { makeChatFolderPrewarms } from "../chatFolderPrewarm.ts";
-import { ProviderValidationError } from "../Errors.ts";
+import { isNativeProvider } from "../../harnesses/native/types.ts";
+import { ProviderAdapterRequestError, ProviderValidationError } from "../Errors.ts";
+import { UNUSABLE_SAVED_SESSION } from "../savedSession.ts";
 import { ProviderAdapterRegistry } from "../Services/ProviderAdapterRegistry.ts";
 import { ProviderService, type ProviderServiceShape } from "../Services/ProviderService.ts";
 import {
@@ -767,21 +769,35 @@ const makeProviderService = (options?: ProviderServiceLiveOptions) =>
         clearRuntimeIdleTimer(threadId);
         yield* waitForRuntimeIdleStop(threadId);
         const persistedBinding = Option.getOrUndefined(yield* directory.getBinding(threadId));
-        // A cleared binding keeps its cursor as null; that means "start fresh", not a cursor.
+        const persistedResumeCursor =
+          persistedBinding?.provider === input.provider ? persistedBinding.resumeCursor : undefined;
+        // A native chat's binding always holds a cursor, so a cleared (null) one lost its session.
+        // Unless the caller asked for a fresh start (resumeCursor: null), that is saved state to
+        // recover from with the chat's transcript, not a silent start without its history.
+        if (
+          input.resumeCursor === undefined &&
+          persistedResumeCursor === null &&
+          isNativeProvider(input.provider)
+        )
+          return yield* new ProviderAdapterRequestError({
+            provider: input.provider,
+            method: "startSession",
+            detail: `${UNUSABLE_SAVED_SESSION}: it was cleared`,
+          });
         const effectiveResumeCursor =
-          input.resumeCursor ??
-          (persistedBinding?.provider === input.provider &&
-          hasResumeCursor(persistedBinding.resumeCursor)
-            ? persistedBinding.resumeCursor
-            : undefined);
+          input.resumeCursor === null
+            ? undefined
+            : (input.resumeCursor ??
+              (hasResumeCursor(persistedResumeCursor) ? persistedResumeCursor : undefined));
         const effectiveProviderOptions =
           input.providerOptions ??
           (persistedBinding?.provider === input.provider
             ? readPersistedProviderOptions(persistedBinding.runtimePayload)
             : undefined);
         const adapter = yield* registry.getByProvider(input.provider);
+        const { resumeCursor: _requestedCursor, ...startInput } = input;
         const session = yield* adapter.startSession({
-          ...input,
+          ...startInput,
           ...(effectiveProviderOptions !== undefined
             ? { providerOptions: effectiveProviderOptions }
             : {}),
