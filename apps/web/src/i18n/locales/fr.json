@@ -1950,6 +1950,28 @@
       "from": "De {{name}}",
       "handedTo": "Confié à {{name}}",
       "openChat": "Ouvrir la discussion"
+    },
+    "replyTiming": {
+      "startedIn": "Réponse commencée en {{duration}}",
+      "finishedIn": "Terminé en {{duration}}",
+      "startedSummary": "Réponse commencée en {{duration}} — {{parts}}",
+      "doneSummary": "Terminé en {{duration}} — {{parts}}",
+      "djl": "DJL {{duration}}",
+      "startup": "démarrage de {{provider}} {{duration}}",
+      "hooks": "hooks des plugins {{duration}}",
+      "hooksSlowest": "hooks des plugins {{duration}} ({{name}} {{slowest}})",
+      "model": "modèle {{duration}}",
+      "detail": "{{start}} · terminé en {{duration}}",
+      "start": {
+        "warm": "{{provider}} a été lancé pendant que vous écriviez",
+        "reused": "Exécuté sur le {{provider}} déjà ouvert dans cette discussion",
+        "cold": "Nouvelle session {{provider}} lancée",
+        "restart": "{{provider}} relancé après un changement de réglages"
+      },
+      "settingsHook": "un hook de vos réglages",
+      "unnamedHook": "un hook sans nom",
+      "preparing": "préparation de {{provider}} {{duration}}",
+      "preparingMcp": "{{provider}} attend les serveurs MCP {{duration}} ({{names}} pas prêt)"
     }
   },
   "common": {
@@ -4255,6 +4277,18 @@
       },
       "title": "Dictée",
       "voiceNotes": "Notes vocales"
+    },
+    "startups": {
+      "title": "Démarrages récents de Claude",
+      "description": "Chaque nouvelle discussion démarre Claude Code. Les hooks que les plugins exécutent au démarrage peuvent ralentir chaque nouvelle discussion. Pour désactiver un plugin, lancez /plugin dans Claude Code, puis ouvrez une nouvelle discussion.",
+      "empty": "Aucun démarrage de Claude enregistré pour l'instant. Ils apparaîtront ici après votre prochaine discussion Claude.",
+      "loadError": "Impossible de charger les démarrages récents de Claude.",
+      "typical": "Démarrage habituel : {{duration}}",
+      "slowestHooks": "Hooks de démarrage les plus lents",
+      "hookTimes": "moyenne {{average}}, le plus lent {{slowest}}",
+      "latest": "Derniers démarrages",
+      "took": "{{duration}} pour démarrer",
+      "mcpNotReady": "MCP pas prêt : {{names}}"
     }
   },
   "shell": {

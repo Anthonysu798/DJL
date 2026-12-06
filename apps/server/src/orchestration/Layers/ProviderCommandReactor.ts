@@ -1521,6 +1521,7 @@ const make = Effect.gen(function* () {
       return providerService.sendTurn({
         threadId: input.threadId,
         messageId: MessageId.makeUnsafe(input.messageId),
+        acceptedAt: input.createdAt,
         computerActivityHistory: allowActivityHistory,
         ...(input.computerControl ? { computerControl: input.computerControl } : {}),
         ...(inputWithServers ? { input: inputWithServers } : {}),

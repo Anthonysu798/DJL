@@ -5076,6 +5076,44 @@ describe("ProviderRuntimeIngestion", () => {
     expect(completedPayload?.totalCostUsd).toBeUndefined();
   });
 
+  it("keeps a reply's start timing on its turn.completed activity", async () => {
+    const harness = await createHarness();
+    const now = new Date().toISOString();
+    const timing = {
+      provider: "claudeAgent" as const,
+      start: "cold" as const,
+      acceptedAt: now,
+      sessionMs: 40,
+      spawnMs: 90,
+      hooksMs: 1100,
+      readyMs: 2600,
+      sentMs: 2700,
+      firstTokenMs: 3500,
+      doneMs: 4000,
+      hooks: [{ ms: 1400, source: "plugin" as const, name: "stripe" }],
+    };
+
+    harness.emit({
+      type: "turn.completed",
+      eventId: asEventId("evt-turn-completed-timing"),
+      provider: "claudeAgent",
+      createdAt: now,
+      threadId: asThreadId("thread-1"),
+      turnId: asTurnId("turn-timing"),
+      payload: { state: "completed", timing },
+    });
+
+    const thread = await waitForThread(harness.engine, (entry) =>
+      entry.activities.some(
+        (activity: ProviderRuntimeTestActivity) => activity.id === "evt-turn-completed-timing",
+      ),
+    );
+    const completed = thread.activities.find(
+      (activity: ProviderRuntimeTestActivity) => activity.id === "evt-turn-completed-timing",
+    );
+    expect((completed?.payload as Record<string, unknown> | undefined)?.timing).toEqual(timing);
+  });
+
   it("projects structured user input request and resolution as thread activities", async () => {
     const harness = await createHarness();
     const now = new Date().toISOString();

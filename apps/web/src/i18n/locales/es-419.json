@@ -1950,6 +1950,28 @@
       "from": "De {{name}}",
       "handedTo": "Entregado a {{name}}",
       "openChat": "Abrir chat"
+    },
+    "replyTiming": {
+      "startedIn": "Empezó a responder en {{duration}}",
+      "finishedIn": "Terminó en {{duration}}",
+      "startedSummary": "Empezó a responder en {{duration}} — {{parts}}",
+      "doneSummary": "Terminó en {{duration}} — {{parts}}",
+      "djl": "DJL {{duration}}",
+      "startup": "inicio de {{provider}} {{duration}}",
+      "hooks": "hooks de plugins {{duration}}",
+      "hooksSlowest": "hooks de plugins {{duration}} ({{name}} {{slowest}})",
+      "model": "modelo {{duration}}",
+      "detail": "{{start}} · terminó en {{duration}}",
+      "start": {
+        "warm": "{{provider}} se inició mientras escribías",
+        "reused": "Usó el {{provider}} que ya estaba abierto en este chat",
+        "cold": "Inició una nueva sesión de {{provider}}",
+        "restart": "Reinició {{provider}} por un cambio de configuración"
+      },
+      "settingsHook": "un hook de tu configuración",
+      "unnamedHook": "un hook sin nombre",
+      "preparing": "preparación de {{provider}} {{duration}}",
+      "preparingMcp": "{{provider}} esperando servidores MCP {{duration}} ({{names}} sin responder)"
     }
   },
   "common": {
@@ -4255,6 +4277,18 @@
       },
       "title": "Dictado",
       "voiceNotes": "Notas de voz"
+    },
+    "startups": {
+      "title": "Inicios recientes de Claude",
+      "description": "Cada chat nuevo inicia Claude Code. Los hooks que los plugins ejecutan al iniciar pueden hacer más lento cada chat nuevo. Para desactivar un plugin, ejecuta /plugin en Claude Code y luego abre un chat nuevo.",
+      "empty": "Todavía no hay inicios de Claude registrados. Aparecerán aquí después de tu próximo chat nuevo de Claude.",
+      "loadError": "No se pudieron cargar los inicios recientes de Claude.",
+      "typical": "Inicio habitual: {{duration}}",
+      "slowestHooks": "Hooks de inicio más lentos",
+      "hookTimes": "promedio {{average}}, el más lento {{slowest}}",
+      "latest": "Últimos inicios",
+      "took": "{{duration}} en iniciar",
+      "mcpNotReady": "MCP sin responder: {{names}}"
     }
   },
   "shell": {

@@ -1950,6 +1950,28 @@
       "from": "{{name}} から",
       "handedTo": "{{name}} に引き継ぎました",
       "openChat": "チャットを開く"
+    },
+    "replyTiming": {
+      "startedIn": "{{duration}} で返信開始",
+      "finishedIn": "{{duration}} で完了",
+      "startedSummary": "{{duration}} で返信開始 — {{parts}}",
+      "doneSummary": "{{duration}} で完了 — {{parts}}",
+      "djl": "DJL {{duration}}",
+      "startup": "{{provider}} の起動 {{duration}}",
+      "hooks": "プラグインのフック {{duration}}",
+      "hooksSlowest": "プラグインのフック {{duration}}（{{name}} {{slowest}}）",
+      "model": "モデル {{duration}}",
+      "detail": "{{start}} · {{duration}} で完了",
+      "start": {
+        "warm": "{{provider}} は入力中に起動済みでした",
+        "reused": "このチャットで実行中の {{provider}} を使いました",
+        "cold": "新しい {{provider}} セッションを起動しました",
+        "restart": "設定の変更のため {{provider}} を再起動しました"
+      },
+      "settingsHook": "設定内のフック",
+      "unnamedHook": "名前のないフック",
+      "preparing": "{{provider}} の準備 {{duration}}",
+      "preparingMcp": "{{provider}} が MCP サーバーを待機 {{duration}}（{{names}} が未準備）"
     }
   },
   "common": {
@@ -4255,6 +4277,18 @@
       },
       "title": "音声入力",
       "voiceNotes": "音声メモ"
+    },
+    "startups": {
+      "title": "最近の Claude の起動",
+      "description": "新しいチャットごとに Claude Code が起動します。プラグインが起動時に実行するフックは、新しいチャットを毎回遅くすることがあります。プラグインをオフにするには Claude Code で /plugin を実行し、新しいチャットを始めてください。",
+      "empty": "Claude の起動はまだ記録されていません。次に新しい Claude チャットを始めるとここに表示されます。",
+      "loadError": "最近の Claude の起動を読み込めませんでした。",
+      "typical": "通常の起動時間：{{duration}}",
+      "slowestHooks": "遅い起動フック",
+      "hookTimes": "平均 {{average}}、最長 {{slowest}}",
+      "latest": "最近の起動",
+      "took": "起動に {{duration}}",
+      "mcpNotReady": "未準備の MCP：{{names}}"
     }
   },
   "shell": {

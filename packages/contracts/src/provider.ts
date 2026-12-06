@@ -107,6 +107,8 @@ export const ProviderSendTurnInput = Schema.Struct({
   threadId: ThreadId,
   /** The user message this turn answers, for harnesses that react to it (Multi agents). */
   messageId: Schema.optional(MessageId),
+  /** When the message was sent, so the reply can say how long it took to start. */
+  acceptedAt: Schema.optional(IsoDateTime),
   input: Schema.optional(
     TrimmedNonEmptyString.check(Schema.isMaxLength(PROVIDER_SEND_TURN_MAX_INPUT_CHARS)),
   ),

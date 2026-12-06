@@ -112,8 +112,28 @@ const startKey = (input: ProviderSessionStartInput) =>
       : value,
   );
 
+/** How a session's CLI became ready (epoch ms), kept for its first reply's timing. */
+interface SessionStart {
+  start: "warm" | "cold" | "restart";
+  requestedAt: number;
+  readyAt: number;
+}
+
+/** A DJL turn's moments so far (epoch ms). */
+interface TurnClock {
+  acceptedAt: number;
+  sentAt: number;
+  firstTokenAt?: number;
+  /** Set on the session's first turn only. */
+  session?: SessionStart;
+}
+
 interface SessionState {
   session: ProviderSession;
+  /** Until the first turn takes it. */
+  sessionStart?: SessionStart | undefined;
+  turnClock?: TurnClock | undefined;
+  lastTurnDoneAt?: number;
   modelBackend: string;
   profileOptions: ProviderStartOptions;
   /** The subscription account this session runs on, for tagging its limit readings. */
@@ -201,6 +221,33 @@ export const makeNativeAdapter = (
       };
       emit(state, { type: "turn.started", payload: {} });
     };
+    // Where a DJL turn's wait went, counted from when its message was sent.
+    const timingOf = (state: SessionState, clock: TurnClock, doneAt: number) => {
+      const since = (at: number) => at - clock.acceptedAt;
+      const startup = clock.session ? state.driver?.startup?.() : undefined;
+      const hooks = startup?.hooks?.toSorted((a, b) => b.ms - a.ms);
+      return {
+        provider,
+        start: clock.session?.start ?? "reused",
+        acceptedAt: new Date(clock.acceptedAt).toISOString(),
+        ...(clock.session
+          ? {
+              sessionMs: since(clock.session.requestedAt),
+              readyMs: since(startup?.readyAt ?? clock.session.readyAt),
+            }
+          : {}),
+        ...(startup ? { spawnMs: since(startup.spawnedAt) } : {}),
+        ...(startup?.hooksStartedAt !== undefined
+          ? { hooksMs: since(startup.hooksStartedAt) }
+          : {}),
+        sentMs: since(clock.sentAt),
+        ...(startup?.preparedAt !== undefined ? { preparedMs: since(startup.preparedAt) } : {}),
+        ...(startup?.mcpFailed?.length ? { mcpFailed: [...startup.mcpFailed] } : {}),
+        ...(clock.firstTokenAt !== undefined ? { firstTokenMs: since(clock.firstTokenAt) } : {}),
+        doneMs: since(doneAt),
+        ...(hooks?.length ? { hooks } : {}),
+      };
+    };
     const complete = (
       state: SessionState,
       status: "completed" | "failed" | "interrupted",
@@ -212,9 +259,17 @@ export const makeNativeAdapter = (
       if (turnId !== undefined && state.session.activeTurnId !== turnId) return;
       state.completed = true;
       state.providerTurn = false;
+      const doneAt = Date.now();
+      const timing = state.turnClock && timingOf(state, state.turnClock, doneAt);
+      state.turnClock = undefined;
+      state.lastTurnDoneAt = doneAt;
       emit(state, {
         type: "turn.completed",
-        payload: { state: status, ...(errorMessage ? { errorMessage } : {}) },
+        payload: {
+          state: status,
+          ...(errorMessage ? { errorMessage } : {}),
+          ...(timing ? { timing } : {}),
+        },
       });
       for (const pending of state.pending.values()) pending.resolve("cancel");
       const { activeTurnId: _, ...session } = state.session;
@@ -403,6 +458,18 @@ export const makeNativeAdapter = (
       validateTurn(input, state);
       const turn = nativeTurn(provider, attachmentsDir, input);
       const turnId = TurnId.makeUnsafe(randomUUID());
+      // A message queued behind the previous reply counts from when it could start.
+      const sentAt = Date.now();
+      const accepted = Date.parse(input.acceptedAt ?? "");
+      state.turnClock = {
+        acceptedAt: Math.min(
+          sentAt,
+          Math.max(Number.isNaN(accepted) ? sentAt : accepted, state.lastTurnDoneAt ?? 0),
+        ),
+        sentAt,
+        ...(state.sessionStart ? { session: state.sessionStart } : {}),
+      };
+      state.sessionStart = undefined;
       state.completed = false;
       state.session = {
         ...state.session,
@@ -491,6 +558,7 @@ export const makeNativeAdapter = (
         }),
       startSession: (input) =>
         attempt("startSession", async () => {
+          const requestedAt = Date.now();
           await assertWorkspace(input);
           const configured = await readProfile();
           // A restart (new permission mode, model or account) replaces the live session. No exit
@@ -530,6 +598,8 @@ export const makeNativeAdapter = (
                 complete(state, "interrupted");
                 return;
               }
+              if (event.type === "content.delta" && state.turnClock)
+                state.turnClock.firstTokenAt ??= Date.now();
               // Limits belong to one account; the web must not show them on another one's card.
               if (event.type === "account.rate-limits.updated" && accountId) {
                 emit(state, {
@@ -610,9 +680,13 @@ export const makeNativeAdapter = (
             },
           };
           try {
-            state.driver =
-              (await adoptWarm(input.threadId, effectiveInput, sink)) ??
-              (await factory(effectiveInput, sink));
+            const warmDriver = await adoptWarm(input.threadId, effectiveInput, sink);
+            state.driver = warmDriver ?? (await factory(effectiveInput, sink));
+            state.sessionStart = {
+              start: previous ? "restart" : warmDriver ? "warm" : "cold",
+              requestedAt,
+              readyAt: Date.now(),
+            };
             if (state.stopped) {
               state.driver.close();
               throw new Error("Session stopped during initialization");

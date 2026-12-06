@@ -1950,6 +1950,28 @@
       "from": "{{name}}에게서",
       "handedTo": "{{name}}에게 넘김",
       "openChat": "채팅 열기"
+    },
+    "replyTiming": {
+      "startedIn": "{{duration}} 만에 응답 시작",
+      "finishedIn": "{{duration}} 만에 완료",
+      "startedSummary": "{{duration}} 만에 응답 시작 — {{parts}}",
+      "doneSummary": "{{duration}} 만에 완료 — {{parts}}",
+      "djl": "DJL {{duration}}",
+      "startup": "{{provider}} 시작 {{duration}}",
+      "hooks": "플러그인 훅 {{duration}}",
+      "hooksSlowest": "플러그인 훅 {{duration}} ({{name}} {{slowest}})",
+      "model": "모델 {{duration}}",
+      "detail": "{{start}} · {{duration}} 만에 완료",
+      "start": {
+        "warm": "입력하는 동안 {{provider}}이(가) 미리 시작됨",
+        "reused": "이 채팅에서 실행 중인 {{provider}} 사용",
+        "cold": "새 {{provider}} 세션 시작",
+        "restart": "설정 변경으로 {{provider}} 다시 시작"
+      },
+      "settingsHook": "설정의 훅",
+      "unnamedHook": "이름 없는 훅",
+      "preparing": "{{provider}} 준비 {{duration}}",
+      "preparingMcp": "{{provider}} MCP 서버 대기 {{duration}} ({{names}} 준비 안 됨)"
     }
   },
   "common": {
@@ -4255,6 +4277,18 @@
       },
       "title": "음성 입력",
       "voiceNotes": "음성 메모"
+    },
+    "startups": {
+      "title": "최근 Claude 시작",
+      "description": "새 채팅마다 Claude Code가 시작됩니다. 플러그인이 시작할 때 실행하는 훅은 새 채팅을 매번 느리게 만들 수 있습니다. 플러그인을 끄려면 Claude Code에서 /plugin을 실행한 다음 새 채팅을 시작하세요.",
+      "empty": "아직 기록된 Claude 시작이 없습니다. 다음에 새 Claude 채팅을 시작하면 여기에 표시됩니다.",
+      "loadError": "최근 Claude 시작 기록을 불러오지 못했습니다.",
+      "typical": "일반적인 시작 시간: {{duration}}",
+      "slowestHooks": "가장 느린 시작 훅",
+      "hookTimes": "평균 {{average}}, 최장 {{slowest}}",
+      "latest": "최근 시작",
+      "took": "시작까지 {{duration}}",
+      "mcpNotReady": "준비 안 된 MCP: {{names}}"
     }
   },
   "shell": {

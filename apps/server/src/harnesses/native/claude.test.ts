@@ -19,8 +19,15 @@ const state = vi.hoisted(() => ({
   // Replaces the canned reply to one prompt message when it returns a list.
   script: undefined as ((message: Record<string, unknown>) => unknown[] | undefined) | undefined,
   commands: [] as unknown[],
+  hookSourceQueries: [] as unknown[],
 }));
 vi.mock("./claudeExecutable", () => ({ resolveClaudeExecutable: async () => "/resolved/claude" }));
+vi.mock("./claudeStartupHooks", () => ({
+  claudeSessionStartHookSources: async (query: unknown) => {
+    state.hookSourceQueries.push(query);
+    return [{ source: "settings" }, { source: "plugin", name: "stripe" }];
+  },
+}));
 vi.mock("@anthropic-ai/claude-agent-sdk", () => ({
   query: ({
     prompt,
@@ -938,6 +945,62 @@ describe("Claude /goal", () => {
     } finally {
       state.script = undefined;
       state.commands = [];
+      driver.close();
+    }
+  });
+
+  it("reports when the CLI started and how long each startup hook took, naming its plugin", async () => {
+    const hook = (subtype: string, id: string, name = "SessionStart:startup") => ({
+      type: "system",
+      subtype,
+      hook_id: id,
+      hook_name: name,
+      hook_event: "SessionStart",
+    });
+    state.script = () => [
+      hook("hook_started", "a"),
+      hook("hook_started", "b"),
+      hook("hook_response", "a"),
+      hook("hook_response", "b"),
+      // A later compaction's hooks are not part of the start.
+      hook("hook_started", "c", "SessionStart:compact"),
+      hook("hook_response", "c", "SessionStart:compact"),
+      // Claude begins the turn once its MCP servers connected or failed.
+      {
+        type: "system",
+        subtype: "init",
+        mcp_servers: [
+          { name: "plugin:firebase:firebase", status: "failed" },
+          { name: "blender", status: "connected" },
+          { name: "plugin:figma:figma", status: "needs-auth" },
+          { name: "slow", status: "pending" },
+        ],
+      },
+      result("ok"),
+    ];
+    const before = Date.now();
+    const driver = await createClaudeDriver(input, goalSink([]));
+    try {
+      const ready = driver.startup!();
+      expect(ready.spawnedAt).toBeGreaterThanOrEqual(before);
+      expect(ready.readyAt).toBeGreaterThanOrEqual(ready.spawnedAt);
+      expect(ready.hooks ?? []).toEqual([]);
+      await driver.send({ threadId: input.threadId, input: "hi" });
+      expect(ready.preparedAt).toBeUndefined();
+      expect(driver.startup!().hooksStartedAt).toBeGreaterThanOrEqual(ready.readyAt!);
+      expect(driver.startup!().preparedAt).toBeGreaterThanOrEqual(ready.readyAt!);
+      expect(driver.startup!().mcpFailed).toEqual(["firebase", "slow"]);
+      await vi.waitFor(() =>
+        expect(driver.startup!().hooks).toEqual([
+          { ms: expect.any(Number), source: "settings" },
+          { ms: expect.any(Number), source: "plugin", name: "stripe" },
+        ]),
+      );
+      expect(state.hookSourceQueries).toEqual([
+        { configDir: expect.any(String), cwd: "/tmp", trigger: "startup" },
+      ]);
+    } finally {
+      state.script = undefined;
       driver.close();
     }
   });

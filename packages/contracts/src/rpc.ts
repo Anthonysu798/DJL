@@ -364,6 +364,8 @@ import {
   StatsGetProfileStatsResult,
   StatsGetProfileTokenStatsInput,
   StatsGetProfileTokenStatsResult,
+  StatsGetRecentStartupsInput,
+  StatsGetRecentStartupsResult,
 } from "./stats";
 import { WS_METHODS } from "./ws";
 import {
@@ -1258,6 +1260,12 @@ export const WsStatsGetProfileStatsRpc = Rpc.make(WS_METHODS.statsGetProfileStat
 export const WsStatsGetProfileTokenStatsRpc = Rpc.make(WS_METHODS.statsGetProfileTokenStats, {
   payload: StatsGetProfileTokenStatsInput,
   success: StatsGetProfileTokenStatsResult,
+  error: WsRpcError,
+});
+
+export const WsStatsGetRecentStartupsRpc = Rpc.make(WS_METHODS.statsGetRecentStartups, {
+  payload: StatsGetRecentStartupsInput,
+  success: StatsGetRecentStartupsResult,
   error: WsRpcError,
 });
 
@@ -2279,6 +2287,7 @@ const WsCoreRpcGroup = RpcGroup.make(
   WsServerListProviderUsageRpc,
   WsStatsGetProfileStatsRpc,
   WsStatsGetProfileTokenStatsRpc,
+  WsStatsGetRecentStartupsRpc,
   WsServerGetDiagnosticsRpc,
   WsServerTranscribeVoiceRpc,
   WsServerGenerateThreadRecapRpc,

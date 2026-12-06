@@ -1826,6 +1826,8 @@ export const makeWsRpcLayer = () =>
             profileStatsQuery.getProfileTokenStats(input),
             "Failed to load profile token stats",
           ),
+        [WS_METHODS.statsGetRecentStartups]: (input) =>
+          rpcEffect(profileStatsQuery.getRecentStartups(input), "Failed to load recent startups"),
         [WS_METHODS.serverGetProviderUsageSnapshot]: (input) =>
           rpcEffect(getProviderUsageSnapshot(input), "Failed to load provider usage"),
         [WS_METHODS.serverListProviderUsage]: (input) =>

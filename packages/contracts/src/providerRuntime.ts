@@ -406,6 +406,52 @@ const TurnStartedPayload = Schema.Struct({
 });
 export type TurnStartedPayload = typeof TurnStartedPayload.Type;
 
+/** A hook the CLI ran while it started (Claude's SessionStart hooks), and where it came from. */
+export const RuntimeTurnTimingHook = Schema.Struct({
+  ms: Schema.Number,
+  source: Schema.Literals(["plugin", "settings", "unknown"]),
+  /** The plugin's name, when DJL could tell which plugin the hook belongs to. */
+  name: Schema.optional(TrimmedNonEmptyStringSchema),
+});
+export type RuntimeTurnTimingHook = typeof RuntimeTurnTimingHook.Type;
+
+/**
+ * Where a reply's wait went. Every `*Ms` counts milliseconds from `acceptedAt` and is negative
+ * for work done before the message was sent (a CLI started ahead of it).
+ */
+export const RuntimeTurnTiming = Schema.Struct({
+  provider: ProviderKind,
+  /**
+   * The CLI the reply ran on: started ahead while the message was typed (`warm`), the chat's
+   * running one (`reused`), a new one (`cold`) or a new one for changed settings (`restart`).
+   */
+  start: Schema.Literals(["warm", "reused", "cold", "restart"]),
+  /** When the message was sent, or when it could start after the reply before it. */
+  acceptedAt: IsoDateTime,
+  /** DJL asked the harness for a session (absent when the running one was reused). */
+  sessionMs: Schema.optional(Schema.Number),
+  /** The CLI process was launched. */
+  spawnMs: Schema.optional(Schema.Number),
+  /** The CLI began running its startup hooks. */
+  hooksMs: Schema.optional(Schema.Number),
+  /** The CLI was ready for the message. */
+  readyMs: Schema.optional(Schema.Number),
+  /** DJL handed the message to the CLI. */
+  sentMs: Schema.Number,
+  /**
+   * The CLI finished preparing the session's first turn and began it. Claude Code waits here for
+   * MCP servers to connect (up to 30 s each).
+   */
+  preparedMs: Schema.optional(Schema.Number),
+  /** MCP servers that had failed or were still connecting when the first turn began. */
+  mcpFailed: Schema.optional(Schema.Array(TrimmedNonEmptyStringSchema)),
+  firstTokenMs: Schema.optional(Schema.Number),
+  doneMs: Schema.Number,
+  /** Startup hooks of this reply's CLI, slowest first. */
+  hooks: Schema.optional(Schema.Array(RuntimeTurnTimingHook)),
+});
+export type RuntimeTurnTiming = typeof RuntimeTurnTiming.Type;
+
 const TurnCompletedPayload = Schema.Struct({
   state: RuntimeTurnState,
   stopReason: Schema.optional(Schema.NullOr(TrimmedNonEmptyStringSchema)),
@@ -414,6 +460,7 @@ const TurnCompletedPayload = Schema.Struct({
   totalCostUsd: Schema.optional(Schema.Number),
   cumulativeCostUsd: Schema.optional(Schema.Number),
   errorMessage: Schema.optional(TrimmedNonEmptyStringSchema),
+  timing: Schema.optional(RuntimeTurnTiming),
 });
 export type TurnCompletedPayload = typeof TurnCompletedPayload.Type;
 

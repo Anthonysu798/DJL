@@ -14,11 +14,14 @@ import {
   type ProfileStats,
   type ProfileTokenStats,
   type ProviderKind,
+  RuntimeTurnTiming,
   type StatsGetProfileStatsInput,
   type StatsGetProfileTokenStatsInput,
+  type StatsGetRecentStartupsInput,
+  type StatsGetRecentStartupsResult,
 } from "@djl/contracts";
 import { isBuiltInComposerSlashCommandName } from "@djl/shared/composerSlashCommands";
-import { Effect, Layer, ServiceMap } from "effect";
+import { Effect, Layer, Option, Schema, ServiceMap } from "effect";
 import * as SqlClient from "effect/unstable/sql/SqlClient";
 
 import { getDefaultEffort, getModelCapabilities } from "@djl/shared/model";
@@ -33,6 +36,7 @@ const HEATMAP_WINDOW_DAYS = 274; // ~9 months, GitHub-style contribution grid.
 const SKILL_RESULT_LIMIT = 12;
 const RECENT_MODEL_LIMIT = 6;
 const TOOL_RESULT_LIMIT = 8;
+const RECENT_STARTUP_LIMIT = 20;
 // Every provider kind (the display-name table is keyed by all of them).
 const PROVIDER_KINDS = new Set(Object.keys(PROVIDER_DISPLAY_NAMES) as ProviderKind[]);
 
@@ -649,6 +653,9 @@ export interface ProfileStatsQueryShape {
   readonly getProfileTokenStats: (
     input: StatsGetProfileTokenStatsInput,
   ) => Effect.Effect<ProfileTokenStats, unknown>;
+  readonly getRecentStartups: (
+    input: StatsGetRecentStartupsInput,
+  ) => Effect.Effect<StatsGetRecentStartupsResult, unknown>;
 }
 
 export class ProfileStatsQuery extends ServiceMap.Service<
@@ -1431,7 +1438,28 @@ const makeProfileStatsQuery = Effect.gen(function* () {
       } satisfies ProfileTokenStats;
     });
 
-  return { getProfileStats, getProfileTokenStats } satisfies ProfileStatsQueryShape;
+  // Replies that started a CLI (not ones on the chat's running CLI), newest first.
+  const decodeTiming = Schema.decodeUnknownOption(Schema.fromJsonString(RuntimeTurnTiming));
+  const getRecentStartups = (input: StatsGetRecentStartupsInput) =>
+    sql<{ readonly timing: string }>`
+      SELECT json_extract(payload_json, '$.timing') AS timing
+      FROM projection_thread_activities
+      WHERE kind = 'turn.completed'
+        AND json_extract(payload_json, '$.timing.provider') = ${input.provider}
+        AND json_extract(payload_json, '$.timing.start') != 'reused'
+      ORDER BY created_at DESC
+      LIMIT ${RECENT_STARTUP_LIMIT}
+    `.pipe(
+      Effect.map((rows) => ({
+        startups: rows.flatMap((row) => Option.toArray(decodeTiming(row.timing))),
+      })),
+    );
+
+  return {
+    getProfileStats,
+    getProfileTokenStats,
+    getRecentStartups,
+  } satisfies ProfileStatsQueryShape;
 });
 
 export const ProfileStatsQueryLive = Layer.effect(ProfileStatsQuery, makeProfileStatsQuery);
