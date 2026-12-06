@@ -224,7 +224,7 @@ export const makeConfiguredNativeAdapter = (
                     ...(request.computerAppBundleId
                       ? { computerAppBundleId: request.computerAppBundleId }
                       : {}),
-                    ...(request.computerAppOpensFiles ? { computerAppOpensFiles: true } : {}),
+                    ...(request.computerAppReadOnly ? { computerAppReadOnly: true } : {}),
                   }
                 : undefined,
             );

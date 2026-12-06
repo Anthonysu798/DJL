@@ -40,7 +40,7 @@
         }
       },
       "computerApp": "이 채팅이 끝날 때까지 에이전트가 백그라운드에서 {{app}}({{bundleId}})을(를) 사용하도록 허용합니다.",
-      "computerAppOpensFiles": "{{app}}은(는) 파일을 열고 실행할 수 있으며, 터미널에서 실행되는 스크립트도 포함됩니다.",
+      "computerAppReadOnly": "에이전트는 {{app}}을(를) 보기만 할 수 있고 조작할 수는 없습니다. 파일은 자체 파일 도구로 다룹니다.",
       "details": "세부 정보",
       "plainPrompt": {
         "command": "DJL이 컴퓨터에서 작업 단계를 실행하려고 합니다. 허용할까요?",

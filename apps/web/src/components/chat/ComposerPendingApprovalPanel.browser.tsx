@@ -115,20 +115,22 @@ describe("ComposerPendingApprovalPanel", () => {
     }
   });
 
-  it("warns that an app such as Finder can open and run files", async () => {
+  it("says the agent may only look at a read-only app such as Finder", async () => {
     const mounted = await mountApprovalPanel({
       approval: makeApproval({
         detail: "{}",
         computerApp: "Finder",
         computerAppBundleId: "com.apple.finder",
-        computerAppOpensFiles: true,
+        computerAppReadOnly: true,
       }),
     });
 
     try {
       await expect
         .element(
-          page.getByText("Finder can open and run files, including scripts that run in Terminal."),
+          page.getByText(
+            "The agent can only look at Finder, not act in it. It uses its own file tools for files.",
+          ),
         )
         .toBeInTheDocument();
     } finally {

@@ -111,7 +111,7 @@ describe("derivePendingApprovals", () => {
           detail: "{}",
           computerApp: "Notes",
           computerAppBundleId: "com.apple.Notes",
-          computerAppOpensFiles: true,
+          computerAppReadOnly: true,
         },
       }),
     ];
@@ -123,7 +123,7 @@ describe("derivePendingApprovals", () => {
         detail: "{}",
         computerApp: "Notes",
         computerAppBundleId: "com.apple.Notes",
-        computerAppOpensFiles: true,
+        computerAppReadOnly: true,
       },
     ]);
   });

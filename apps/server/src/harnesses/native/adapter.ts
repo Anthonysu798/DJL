@@ -683,9 +683,7 @@ export const makeNativeAdapter = (
                               ...(options.computerAppBundleId
                                 ? { computerAppBundleId: options.computerAppBundleId }
                                 : {}),
-                              ...(options.computerAppOpensFiles
-                                ? { computerAppOpensFiles: true }
-                                : {}),
+                              ...(options.computerAppReadOnly ? { computerAppReadOnly: true } : {}),
                             }
                           : {}),
                       };

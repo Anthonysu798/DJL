@@ -196,7 +196,7 @@ export interface PendingApproval {
   /** DJL's own computer-use approval: the app the chat may use. Set only by the server. */
   computerApp?: string;
   computerAppBundleId?: string;
-  computerAppOpensFiles?: boolean;
+  computerAppReadOnly?: boolean;
 }
 
 // Shared "edited files" predicate so transcript cards and composer chrome do not drift.
@@ -522,7 +522,7 @@ export function derivePendingApprovals(
       computerApp && typeof payload?.computerAppBundleId === "string"
         ? payload.computerAppBundleId
         : undefined;
-    const computerAppOpensFiles = computerApp && payload?.computerAppOpensFiles === true;
+    const computerAppReadOnly = computerApp && payload?.computerAppReadOnly === true;
 
     if (activity.kind === "approval.requested" && requestId && requestKind) {
       openByRequestId.set(requestId, {
@@ -532,7 +532,7 @@ export function derivePendingApprovals(
         ...(detail ? { detail } : {}),
         ...(computerApp ? { computerApp } : {}),
         ...(computerAppBundleId ? { computerAppBundleId } : {}),
-        ...(computerAppOpensFiles ? { computerAppOpensFiles: true } : {}),
+        ...(computerAppReadOnly ? { computerAppReadOnly: true } : {}),
       });
       continue;
     }

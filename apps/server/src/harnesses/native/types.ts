@@ -55,11 +55,11 @@ export const isNativeProvider = (provider: string): provider is NativeProvider =
 // Local chat runs on this computer too, but it only streams text and opens no files.
 export const isLocalHarness = (provider: string): boolean =>
   isNativeProvider(provider) && provider !== "djlCloud" && provider !== "localChat";
-/** DJL's own computer-use approval: the app, its bundle id, and whether it runs files. */
+/** DJL's own computer-use approval: the app, its bundle id, and whether it is read-only. */
 export interface ComputerAppMarker {
   readonly computerApp?: string;
   readonly computerAppBundleId?: string;
-  readonly computerAppOpensFiles?: boolean;
+  readonly computerAppReadOnly?: boolean;
 }
 
 export interface NativeSink {

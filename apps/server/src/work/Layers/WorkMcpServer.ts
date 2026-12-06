@@ -1219,7 +1219,7 @@ const make = (
             app: {
               readonly name: string;
               readonly bundleId: string;
-              readonly opensFiles?: boolean;
+              readonly readOnly?: boolean;
             },
             signal: AbortSignal,
           ) => {
@@ -1232,7 +1232,7 @@ const make = (
               // Marks the card as DJL's own; the chat shows the short app card only for this.
               computerApp: app.name,
               computerAppBundleId: app.bundleId,
-              ...(app.opensFiles ? { computerAppOpensFiles: true } : {}),
+              ...(app.readOnly ? { computerAppReadOnly: true } : {}),
             };
             const decision = await computerApprovalGate
               .requestDecision({

@@ -3717,7 +3717,7 @@ describe("ProviderRuntimeIngestion", () => {
         detail: '{"tool":"computer_use","input":{"app":"Notes"}}',
         computerApp: "Notes",
         computerAppBundleId: "com.apple.Notes",
-        computerAppOpensFiles: true,
+        computerAppReadOnly: true,
       },
     });
     await waitForThread(harness.engine, (entry) =>
@@ -3734,7 +3734,7 @@ describe("ProviderRuntimeIngestion", () => {
     expect(requested?.payload).toMatchObject({
       computerApp: "Notes",
       computerAppBundleId: "com.apple.Notes",
-      computerAppOpensFiles: true,
+      computerAppReadOnly: true,
     });
   });
 

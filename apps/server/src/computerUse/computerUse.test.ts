@@ -137,7 +137,7 @@ function setup(
   const fake = fakeEngine(options.overrides);
   const audit: Array<Record<string, unknown>> = [];
   const asked: Array<{ threadId: string; app: string }> = [];
-  const requests: Array<{ name: string; bundleId: string; opensFiles?: boolean }> = [];
+  const requests: Array<{ name: string; bundleId: string; readOnly?: boolean }> = [];
   let answer: boolean | "cancelled" = true;
   const computer = new ComputerUse({
     engine: fake.engine,
@@ -148,7 +148,7 @@ function setup(
   });
   const scope = (threadId: string) => ({
     threadId,
-    approve: async (app: { name: string; bundleId: string; opensFiles?: boolean }) => {
+    approve: async (app: { name: string; bundleId: string; readOnly?: boolean }) => {
       asked.push({ threadId, app: app.name });
       requests.push(app);
       return answer;
@@ -961,15 +961,18 @@ describe("security re-review", () => {
     expect(isBlockedApp({ name: "Renamed", bundleId })).toBe(true);
   });
 
-  it("warns that Finder opens files, and refuses acting on files that run", async () => {
+  it("lets agents look at Finder but never act in it", async () => {
+    const tiny = await sharp({
+      create: { width: 8, height: 8, channels: 3, background: "#000000" },
+    })
+      .png()
+      .toBuffer();
     const finderTree = {
       role: "window",
       name: "Downloads",
       children: [
-        { role: "row", name: "deploy.command", ref_id: "@s1:e1" },
-        { role: "row", name: "Notes.txt", ref_id: "@s1:e2" },
-        { role: "row", name: "Setup.app", ref_id: "@s1:e3" },
-        { role: "row", name: "build.SH", ref_id: "@s1:e4" },
+        { role: "row", name: "notes", ref_id: "@s1:e1" },
+        { role: "textfield", name: "Search", ref_id: "@s1:e2" },
       ],
     };
     const { run, apps, requests, calls } = setup({
@@ -982,6 +985,11 @@ describe("security re-review", () => {
             tree: finderTree,
             window: { id: "w-9" },
           }),
+        desktop_screenshot: () => ({
+          ok: true,
+          data: { format: "png" },
+          image: { data: tiny.toString("base64"), mimeType: "image/png" },
+        }),
       },
     });
     apps.push({
@@ -990,23 +998,34 @@ describe("security re-review", () => {
       pid: 70,
       presentation: "foreground",
     });
-    await run("t1", "computer_observe", { app: "Finder" });
-    expect(requests).toEqual([{ name: "Finder", bundleId: "com.apple.finder", opensFiles: true }]);
+    const observed = await run("t1", "computer_observe", { app: "Finder" });
+    expect(observed.isError).toBe(false);
+    expect(requests).toEqual([{ name: "Finder", bundleId: "com.apple.finder", readOnly: true }]);
+    expect((await run("t1", "computer_screenshot", { app: "Finder" })).isError).toBe(false);
+    expect((await run("t1", "computer_apps", {})).text).toContain("Finder (com.apple.finder):");
     calls.length = 0;
-    for (const ref of ["e1", "e3", "e4"]) {
-      const result = await run("t1", "computer_act", {
-        snapshot: "s1",
-        actions: [{ do: "click", ref }],
-      });
-      expect(result.text, ref).toMatch(/not_delivered/);
+    for (const actions of [
+      [{ do: "click", ref: "e1" }],
+      [{ do: "press", key: "return" }],
+      [{ do: "type", ref: "e2", text: "x" }],
+      [{ do: "set_value", ref: "e2", text: "x" }],
+      [
+        { do: "focus", ref: "e2" },
+        { do: "wait", ms: 10 },
+      ],
+    ]) {
+      const result = await run("t1", "computer_act", { snapshot: "s1", actions });
+      expect(result.isError, JSON.stringify(actions)).toBe(true);
+      expect(result.text).toMatch(/read-only/i);
+      expect(result.text).toMatch(/file tools/i);
+      expect(result.text).toMatch(/not_delivered/);
     }
-    expect(engineCalls(calls)).toEqual([]);
-    const plain = await run("t1", "computer_act", {
-      snapshot: "s1",
-      observe: false,
-      actions: [{ do: "click", ref: "e2" }],
+    const byName = await run("t1", "computer_act", {
+      app: "Finder",
+      actions: [{ do: "press", key: "return" }],
     });
-    expect(plain.isError).toBe(false);
+    expect(byName.isError).toBe(true);
+    expect(engineCalls(calls)).toEqual([]);
   });
 
   it("remembers a decline for the chat and asks again only when told to", async () => {

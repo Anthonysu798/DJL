@@ -135,9 +135,9 @@ export const ComposerPendingApprovalPanel = memo(function ComposerPendingApprova
               bundleId: approval.computerAppBundleId ?? "?",
             })}
           </p>
-          {approval.computerAppOpensFiles ? (
+          {approval.computerAppReadOnly ? (
             <p className="mt-1 text-[12.5px] font-medium leading-snug text-foreground/90">
-              {t("approval.computerAppOpensFiles", { app: approval.computerApp })}
+              {t("approval.computerAppReadOnly", { app: approval.computerApp })}
             </p>
           ) : null}
           <details className="mt-1.5">

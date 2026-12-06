@@ -535,8 +535,8 @@ const RequestOpenedPayload = Schema.Struct({
   computerApp: Schema.optional(TrimmedNonEmptyStringSchema),
   /** That app's bundle id, shown beside its name, which an app can choose freely. */
   computerAppBundleId: Schema.optional(TrimmedNonEmptyStringSchema),
-  /** The app can open and run files (Finder). */
-  computerAppOpensFiles: Schema.optional(Schema.Boolean),
+  /** Agents may only look at the app, never act in it (Finder). */
+  computerAppReadOnly: Schema.optional(Schema.Boolean),
 });
 export type RequestOpenedPayload = typeof RequestOpenedPayload.Type;
 

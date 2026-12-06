@@ -18,7 +18,7 @@ export type ComputerApprovalRequest = (
     /** The app of DJL's own once-per-chat computer-use approval. */
     readonly computerApp?: string;
     readonly computerAppBundleId?: string;
-    readonly computerAppOpensFiles?: boolean;
+    readonly computerAppReadOnly?: boolean;
   },
   signal: AbortSignal,
 ) => Promise<ProviderApprovalDecision>;
@@ -54,7 +54,7 @@ export class CuaComputerSession {
         readonly foreground: boolean;
         readonly computerApp?: string;
         readonly computerAppBundleId?: string;
-        readonly computerAppOpensFiles?: boolean;
+        readonly computerAppReadOnly?: boolean;
         readonly decision?: ProviderApprovalDecision;
       }) => Promise<void>;
     },

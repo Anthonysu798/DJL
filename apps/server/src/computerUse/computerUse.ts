@@ -316,9 +316,12 @@ export function parseKey(raw: string): string | undefined {
   return compact;
 }
 
-/** Files Finder would run rather than show: scripts, terminal settings, apps and workflows. */
-const RUNNABLE_FILE = /\.(command|terminal|tool|sh|app|workflow)$/i;
-const FINDER_BUNDLE_ID = "com.apple.finder";
+/**
+ * Apps agents may look at but never act in. Finder opens and runs files (scripts, installers,
+ * apps), and no label or key filter can tell them all apart, so file work goes through the
+ * agent's own file tools.
+ */
+const READ_ONLY_BUNDLE_IDS: ReadonlySet<string> = new Set(["com.apple.finder"]);
 
 export interface ComputerEngine {
   call(
@@ -332,7 +335,7 @@ export interface ComputerUseScope {
   readonly threadId: string;
   /** Ask the user once whether this chat may use the app; "cancelled" when no one answered. */
   readonly approve: (
-    app: { readonly name: string; readonly bundleId: string; readonly opensFiles?: boolean },
+    app: { readonly name: string; readonly bundleId: string; readonly readOnly?: boolean },
     signal: AbortSignal,
   ) => Promise<boolean | "cancelled">;
 }
@@ -366,8 +369,6 @@ interface SnapshotOwner {
   readonly windowId?: string;
   /** The observation named its window, so the app has several. */
   readonly byWindow?: boolean;
-  /** Each ref's label, so an action can tell what it would touch. */
-  readonly labels: ReadonlyMap<string, string>;
 }
 interface Action {
   readonly do: ActionName;
@@ -633,6 +634,11 @@ export class ComputerUse {
         `${target.name} has no bundle id, so DJL can't name it to the engine safely.`,
       );
     const admitted = target as Admitted;
+    if (options.forActions && READ_ONLY_BUNDLE_IDS.has(foldAppId(admitted.bundleId)))
+      throw new Refusal(
+        "read_only_app",
+        `${target.name} is read-only for computer use: agents can look at it, not act in it. Use your own file tools for file operations.`,
+      );
     if (
       options.forActions &&
       target.pid !== undefined &&
@@ -649,7 +655,7 @@ export class ComputerUse {
           {
             name: target.name,
             bundleId: admitted.bundleId,
-            ...(foldAppId(admitted.bundleId) === FINDER_BUNDLE_ID ? { opensFiles: true } : {}),
+            ...(READ_ONLY_BUNDLE_IDS.has(foldAppId(admitted.bundleId)) ? { readOnly: true } : {}),
           },
           signal,
         )
@@ -793,11 +799,8 @@ export class ComputerUse {
     const window = (data.window ?? {}) as Record<string, unknown>;
     if (this.snapshots.size >= MAX_SNAPSHOTS)
       this.snapshots.delete(this.snapshots.keys().next().value!);
-    const labels = new Map<string, string>();
-    collectLabels(data.tree, labels);
     this.snapshots.set(id, {
       id,
-      labels,
       threadId: scope.threadId,
       app,
       ...(str(window.id) ? { windowId: str(window.id)! } : {}),
@@ -866,16 +869,6 @@ export class ComputerUse {
     } catch (error) {
       if (error instanceof Refusal) return refuse(error.code, error.message);
       throw error;
-    }
-    if (foldAppId(app.bundleId) === FINDER_BUNDLE_ID) {
-      const runnable = actions
-        .map((action) => (action.ref ? owner?.labels.get(action.ref) : undefined))
-        .find((label) => label !== undefined && RUNNABLE_FILE.test(label));
-      if (runnable)
-        return refuse(
-          "runnable_file",
-          `${runnable} is a file Finder would run. Agents don't open or touch these in Finder; ask the user to do it.`,
-        );
     }
     const lease = this.lease;
     if (
@@ -1235,16 +1228,6 @@ function auditArgs(action: Action): Record<string, unknown> {
     ...(action.key ? { key: action.key } : {}),
     ...(action.direction ? { direction: action.direction } : {}),
   };
-}
-
-function collectLabels(raw: unknown, labels: Map<string, string>): void {
-  if (!raw || typeof raw !== "object") return;
-  const node = raw as Record<string, unknown>;
-  const label = str(node.name) ?? str(node.value);
-  if (typeof node.ref_id === "string" && label)
-    labels.set(node.ref_id.replace(/^@[^:]+:/, ""), label);
-  for (const child of Array.isArray(node.children) ? node.children : [])
-    collectLabels(child, labels);
 }
 
 /** One line per node worth showing: a ref, a label or a value. Wrappers only indent. */

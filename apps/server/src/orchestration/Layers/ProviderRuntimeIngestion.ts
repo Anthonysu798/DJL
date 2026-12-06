@@ -1091,7 +1091,7 @@ function runtimeEventToActivities(
             ...(event.payload.computerAppBundleId
               ? { computerAppBundleId: event.payload.computerAppBundleId }
               : {}),
-            ...(event.payload.computerAppOpensFiles ? { computerAppOpensFiles: true } : {}),
+            ...(event.payload.computerAppReadOnly ? { computerAppReadOnly: true } : {}),
           }),
           turnId: toTurnId(event.turnId) ?? null,
           ...maybeSequence,

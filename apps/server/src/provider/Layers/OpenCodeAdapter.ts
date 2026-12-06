@@ -4209,8 +4209,8 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
                                             ...(request.computerAppBundleId
                                               ? { computerAppBundleId: request.computerAppBundleId }
                                               : {}),
-                                            ...(request.computerAppOpensFiles
-                                              ? { computerAppOpensFiles: true }
+                                            ...(request.computerAppReadOnly
+                                              ? { computerAppReadOnly: true }
                                               : {}),
                                           }
                                         : {}),
