@@ -220,13 +220,15 @@ lines.on("line", (line) => {
     case "set_permission_mode":
       permissionMode = request.mode;
       return respond(id, {});
-    case "interrupt":
-      if (turn) {
-        turn.stopped = true;
-        turn = undefined;
-        result("error_during_execution", "Request interrupted by user");
-      }
-      return respond(id, { still_queued: [] });
+    case "interrupt": {
+      // Like Claude Code: the receipt first, then the interrupted turn's result.
+      const stopped = turn;
+      turn = undefined;
+      if (stopped) stopped.stopped = true;
+      respond(id, { still_queued: [] });
+      if (stopped) result("error_during_execution", "Request interrupted by user");
+      return;
+    }
     case "apply_flag_settings":
     case "set_max_thinking_tokens":
       return respond(id, {});

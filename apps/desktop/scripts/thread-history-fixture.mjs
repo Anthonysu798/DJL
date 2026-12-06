@@ -67,10 +67,15 @@ function createFixtureWorktrees(root) {
   return locations;
 }
 
-export function seedHistoryFixture(root, withWorktrees = false) {
+// `threads` maps a size name to its message count; the real-app e2e seeds one thread of its own.
+export function seedHistoryFixture(
+  root,
+  withWorktrees = false,
+  threads = withWorktrees ? worktreeThreads : historyThreads,
+) {
   const locations = withWorktrees ? createFixtureWorktrees(root) : new Map();
-  const threads = withWorktrees ? worktreeThreads : historyThreads;
-  const db = new DatabaseSync(join(root, "state/userdata/state.sqlite"));
+  // A just-stopped app can still hold the database for a moment.
+  const db = new DatabaseSync(join(root, "state/userdata/state.sqlite"), { timeout: 5_000 });
   try {
     const insert = db.prepare(`INSERT INTO orchestration_events
       (event_id, aggregate_kind, stream_id, stream_version, event_type, occurred_at,

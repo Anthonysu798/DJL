@@ -3,18 +3,19 @@
 // exceeded. Run after `bun run build:desktop`; see README.md next to this file.
 import { execFileSync, spawn } from "node:child_process";
 import {
-  chmodSync,
+  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
   openSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { delimiter, dirname, join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
@@ -26,6 +27,7 @@ import {
   buildSmokeLaunchArguments,
   terminateSmokeProcessTree,
 } from "../smoke-test-process.mjs";
+import { seedHistoryFixture, threadId } from "../thread-history-fixture.mjs";
 
 const { chromium } = createRequire(new URL("../../../web/package.json", import.meta.url))(
   "playwright",
@@ -41,20 +43,28 @@ mkdirSync(dirname(values.out), { recursive: true });
 const budgets = JSON.parse(readFileSync(join(here, "budgets.json"), "utf8"));
 const mainJs = resolve(here, "../../dist-electron/main.js");
 const fakeClaude = join(here, "fake-claude.mjs");
-chmodSync(fakeClaude, 0o755);
 
 const root = mkdtempSync(join(tmpdir(), "djl-e2e-"));
+const profileDir = join(root, "profile");
 const fakeLog = join(root, "fake-claude.jsonl");
+const blockedLog = join(root, "blocked-calls.log");
 const appLog = join(root, "app.log");
+const dbPath = join(root, "state/userdata/state.sqlite");
 const workAccountDir = join(root, "accounts", "work");
-for (const dir of ["state/userdata", "home", "profile", "workspace", "accounts/work"])
+const bin = join(root, "bin");
+for (const dir of ["state/userdata", "home", "profile", "workspace", "accounts/work", "bin"])
   mkdirSync(join(root, dir), { recursive: true });
 writeFileSync(join(workAccountDir, ".claude.json"), "{}\n");
 writeFileSync(
   join(root, "state/userdata/settings.json"),
   JSON.stringify({
-    // Local models would find whatever Ollama runs on this machine.
-    providers: { claudeAgent: { binaryPath: fakeClaude }, localChat: { enabled: false } },
+    providers: {
+      claudeAgent: { binaryPath: fakeClaude },
+      // Local models would find whatever Ollama runs on this machine.
+      localChat: { enabled: false },
+    },
+    // Titles and commit messages otherwise run opencode or codex.
+    textGenerationModelSelection: { provider: "claudeAgent", model: "claude-haiku-5-5" },
     cliAccounts: {
       accounts: [
         {
@@ -67,48 +77,79 @@ writeFileSync(
     },
   }),
 );
-const portOffset = process.env.DJL_PORT_OFFSET ?? String(20_000 + (process.pid % 20_000));
-const cdpPort = Number(process.env.DJL_E2E_CDP_PORT ?? 9300 + (process.pid % 600));
-const LONG_THREAD = { id: "e2e-long-thread", title: "Long e2e thread", messages: 2_000 };
 
+// HOME alone does not isolate the app: on macOS the Claude login lives in the Keychain, which the
+// app reads with `security`, and some code runs `claude` from PATH whatever binaryPath says. So
+// the app gets a short PATH that starts with these stubs, and only the env variables it needs.
+symlinkSync(fakeClaude, join(bin, "claude"));
+for (const name of ["security", "codex", "opencode", "gh"])
+  writeFileSync(
+    join(bin, name),
+    `#!/bin/sh\nprintf '%s %s\\n' "\${0##*/}" "$*" >> '${blockedLog}'\nexit 44\n`,
+    { mode: 0o755 },
+  );
+// DJL puts the login shell's PATH first (/usr/bin before these stubs); this "shell" keeps ours.
+writeFileSync(join(bin, "login-shell"), '#!/bin/sh\nexec /bin/sh -c "$2"\n', { mode: 0o755 });
+const passedEnv = ["TMPDIR", "LANG", "USER", "LOGNAME", "CI"].concat(
+  ["DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS"], // Linux under xvfb
+);
+const appEnv = {
+  ...buildSmokeEnvironment(
+    Object.fromEntries(
+      passedEnv.filter((name) => process.env[name]).map((n) => [n, process.env[n]]),
+    ),
+    root,
+  ),
+  PATH: [bin, dirname(process.execPath), "/usr/bin", "/bin", "/usr/sbin", "/sbin"].join(delimiter),
+  SHELL: join(bin, "login-shell"),
+  DJL_FAKE_CLAUDE_LOG: fakeLog,
+  DJL_DISABLE_STORAGE_MIGRATION: "1",
+};
+// The built app picks its own port.
+delete appEnv.DJL_PORT_OFFSET;
+
+const LONG_THREAD = {
+  id: threadId("e2e"),
+  title: "History e2e",
+  project: "History fixture",
+  messages: 2_000,
+};
 const metrics = {};
 const checks = [];
+const clickRetries = [];
 let app;
+let strictClicks = false;
+
+const within = (promise, ms, what) =>
+  Promise.race([
+    promise,
+    sleep(ms, undefined, { ref: false }).then(() => {
+      throw Error(`${what} took over ${ms / 1000} s`);
+    }),
+  ]);
 
 // ── App lifecycle ────────────────────────────────────────────────────
 
 async function launch() {
   const start = Date.now();
+  // Port 0 lets Chromium pick a free port and write it here, so another app can't answer for us.
+  const portFile = join(profileDir, "DevToolsActivePort");
+  rmSync(portFile, { force: true });
   const output = openSync(appLog, "a");
   const child = spawn(
     electron,
-    [
-      ...buildSmokeLaunchArguments(mainJs, join(root, "profile")),
-      `--remote-debugging-port=${cdpPort}`,
-    ],
-    {
-      env: {
-        ...buildSmokeEnvironment(process.env, root, portOffset),
-        DJL_FAKE_CLAUDE_LOG: fakeLog,
-        DJL_DISABLE_STORAGE_MIGRATION: "1",
-      },
-      detached: process.platform !== "win32",
-      stdio: ["ignore", output, output],
-    },
+    [...buildSmokeLaunchArguments(mainJs, profileDir), "--remote-debugging-port=0", "--lang=en-US"],
+    { env: appEnv, detached: process.platform !== "win32", stdio: ["ignore", output, output] },
   );
   const running = { start, child };
   app = running;
-  while (
-    !(await fetch(`http://127.0.0.1:${cdpPort}/json/version`).then(
-      (r) => r.ok,
-      () => false,
-    ))
-  ) {
+  let port;
+  while (!(port = existsSync(portFile) && readFileSync(portFile, "utf8").split("\n")[0])) {
     if (child.exitCode !== null) throw Error(`Electron exited with ${child.exitCode}`);
-    if (Date.now() - start > 90_000) throw Error("CDP endpoint never came up");
+    if (Date.now() - start > 90_000) throw Error("The CDP endpoint never came up");
     await sleep(50);
   }
-  running.browser = await chromium.connectOverCDP(`http://127.0.0.1:${cdpPort}`);
+  running.browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
   const context = running.browser.contexts()[0];
   running.page =
     context.pages().find((p) => p.url().startsWith("djl-app:")) ??
@@ -120,14 +161,32 @@ async function launch() {
 
 async function close(running = app) {
   if (!running) return;
-  await running.browser?.close().catch(() => {});
-  terminateSmokeProcessTree(running.child);
-  for (let i = 0; i < 100 && running.child.exitCode === null && !running.child.signalCode; i++)
-    await sleep(50);
-  if (running.child.exitCode === null && !running.child.signalCode)
-    terminateSmokeProcessTree(running.child, "SIGKILL");
   app = undefined;
+  await running.browser?.close().catch(() => {});
+  const exited = async (ms) => {
+    for (const until = Date.now() + ms; Date.now() < until; await sleep(50))
+      if (running.child.exitCode !== null || running.child.signalCode) return true;
+    return false;
+  };
+  terminateSmokeProcessTree(running.child);
+  // The app waits up to 10 s for its backend to stop before it exits.
+  if (!(await exited(12_000))) {
+    terminateSmokeProcessTree(running.child, "SIGKILL");
+    await exited(5_000);
+  }
 }
+
+// Ctrl-C: stop the app (it runs in its own process group), clean up, and exit. The main flow
+// fails as soon as the app goes away, so it waits for this before reporting.
+let interrupted;
+for (const signal of ["SIGINT", "SIGTERM"])
+  process.once(signal, () => {
+    interrupted = (async () => {
+      await close();
+      if (!values.keep) rmSync(root, { recursive: true, force: true, maxRetries: 4 });
+      process.exit(130);
+    })();
+  });
 
 // Launch → the composer takes typed text and can send it. The composer is on screen before the
 // backend is up, and Enter does nothing until it is. On a fresh profile the welcome dialog covers
@@ -157,21 +216,16 @@ async function composerUsableMs(running, { typed = true } = {}) {
 
 // ── Fake CLI log ─────────────────────────────────────────────────────
 
-const readLog = () =>
-  existsSync(fakeLog)
-    ? readFileSync(fakeLog, "utf8")
-        .trim()
-        .split("\n")
-        .filter(Boolean)
-        .map((line) => JSON.parse(line))
-    : [];
+const readLines = (path) =>
+  existsSync(path) ? readFileSync(path, "utf8").trim().split("\n").filter(Boolean) : [];
+const readLog = () => readLines(fakeLog).map((line) => JSON.parse(line));
 const flag = (argv, name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : undefined);
 // The chat process that received this message, and the requests it got before it.
 function cliFor(text) {
   const log = readLog();
   const user = log.findLast((entry) => entry.event === "user" && entry.text === text);
   if (!user) throw Error(`The fake CLI never received "${text}"`);
-  const spawned = log.find((entry) => entry.event === "spawn" && entry.pid === user.pid);
+  const spawned = log.findLast((entry) => entry.event === "spawn" && entry.pid === user.pid);
   return {
     pid: user.pid,
     argv: spawned.argv,
@@ -296,23 +350,40 @@ async function setEffort(page, level) {
 
 const threadIdOf = (page) => page.evaluate(() => location.hash.split("/").at(-1));
 
+// The sidebar's rows keep the same order for half a second.
+async function sidebarSettled(page) {
+  let last;
+  for (let stable = 0, until = Date.now() + 10_000; stable < 5 && Date.now() < until; ) {
+    const order = await page.evaluate(() =>
+      [...document.querySelectorAll("[data-thread-item]")].map((n) => n.textContent).join("\n"),
+    );
+    stable = order === last ? stable + 1 : 0;
+    last = order;
+    await sleep(100);
+  }
+}
+
 async function openThread(page, title, id) {
   const row = page.locator("[data-thread-item]").getByText(title, { exact: true }).first();
   if (!(await row.isVisible())) {
-    const group = id === LONG_THREAD.id ? "E2E project" : "Recents";
+    const group = id === LONG_THREAD.id ? LONG_THREAD.project : "Recents";
     await page.getByText(group, { exact: true }).first().click();
   }
+  await sidebarSettled(page);
   const start = Date.now();
   const opened = () =>
     page.waitForFunction((id) => location.hash.endsWith(`/${id}`), id, { timeout: 5_000 });
   await row.click();
-  // Right after launch the sidebar can still be sorting its rows under the pointer.
   if (
     !(await opened().then(
       () => true,
       () => false,
     ))
   ) {
+    // Seen right after a launch: the rows reordered under the pointer. Recorded in the results;
+    // the measured launch fails on it.
+    clickRetries.push(title);
+    if (strictClicks) throw Error(`The click on "${title}" did not open it`);
     console.log(`       The click on "${title}" did not open it; clicking again`);
     await row.click();
     await opened();
@@ -354,92 +425,11 @@ function appRssMb(pid) {
   return Math.round(kb / 1024);
 }
 
-// ── Seeding (app stopped) ────────────────────────────────────────────
-
-function seedLongThread() {
-  const db = new DatabaseSync(join(root, "state/userdata/state.sqlite"));
-  try {
-    const insert = db.prepare(`INSERT INTO orchestration_events
-      (event_id, aggregate_kind, stream_id, stream_version, event_type, occurred_at,
-       actor_kind, payload_json, metadata_json) VALUES (?, ?, ?, ?, ?, ?, 'client', ?, '{}')`);
-    const versions = new Map();
-    const append = (stream, type, at, payload) => {
-      const version = versions.get(stream) ?? 0;
-      versions.set(stream, version + 1);
-      insert.run(
-        `${stream}-event-${version}`,
-        type.split(".")[0],
-        stream,
-        version,
-        type,
-        at,
-        JSON.stringify(payload),
-      );
-    };
-    const end = Date.now() - 60 * 60_000;
-    const stamp = (i) => new Date(end - (LONG_THREAD.messages - i) * 1_000).toISOString();
-    const id = LONG_THREAD.id;
-    db.exec("BEGIN");
-    append("e2e-project", "project.created", stamp(0), {
-      projectId: "e2e-project",
-      title: "E2E project",
-      workspaceRoot: join(root, "workspace"),
-      defaultModelSelection: null,
-      scripts: [],
-      createdAt: stamp(0),
-      updatedAt: stamp(0),
-    });
-    append(id, "thread.created", stamp(0), {
-      threadId: id,
-      projectId: "e2e-project",
-      title: LONG_THREAD.title,
-      modelSelection: { provider: "claudeAgent", model: "claude-opus-5-5" },
-      runtimeMode: "full-access",
-      interactionMode: "default",
-      envMode: "local",
-      branch: null,
-      worktreePath: null,
-      createdAt: stamp(0),
-      updatedAt: stamp(0),
-    });
-    const code = Array.from({ length: 24 }, (_, i) => `const value${i} = ${i} * 3;`).join("\n");
-    for (let i = 0; i < LONG_THREAD.messages; i++) {
-      const text =
-        `Long thread message ${i}` +
-        (i % 16 === 1 ? `\n\n\`\`\`js\n${code}\n\`\`\`` : " with a sentence of text.");
-      append(id, "thread.message-sent", stamp(i), {
-        threadId: id,
-        messageId: `${id}-${String(i).padStart(5, "0")}`,
-        turnId: `${id}-turn-${Math.floor(i / 2)}`,
-        role: i % 2 ? "assistant" : "user",
-        text,
-        streaming: false,
-        createdAt: stamp(i),
-        updatedAt: stamp(i),
-      });
-      if (i % 2 === 1)
-        append(id, "thread.session-set", stamp(i), {
-          threadId: id,
-          session: {
-            threadId: id,
-            status: "ready",
-            providerName: "claudeAgent",
-            runtimeMode: "full-access",
-            activeTurnId: null,
-            lastError: null,
-            updatedAt: stamp(i),
-          },
-        });
-    }
-    db.exec("COMMIT");
-  } finally {
-    db.close();
-  }
-}
+// ── Database (app stopped) ───────────────────────────────────────────
 
 // What PR #92 fixed: a binding saved with a null cursor failed every send.
 function clearCursor(threadId) {
-  const db = new DatabaseSync(join(root, "state/userdata/state.sqlite"));
+  const db = new DatabaseSync(dbPath, { timeout: 5_000 });
   try {
     const { changes } = db
       .prepare(
@@ -453,7 +443,7 @@ function clearCursor(threadId) {
 }
 
 async function waitForLongThreadProjection() {
-  const db = new DatabaseSync(join(root, "state/userdata/state.sqlite"), { readOnly: true });
+  const db = new DatabaseSync(dbPath, { readOnly: true, timeout: 5_000 });
   try {
     const count = db.prepare(
       "SELECT COUNT(*) AS n FROM projection_thread_messages WHERE thread_id = ?",
@@ -488,10 +478,25 @@ async function firstLaunch() {
     localStorage.setItem("djl:model-guide:v1", '{"seenVersion":1}');
     localStorage.setItem("djl.account.welcome.dismissed", "true");
   });
+  // A minimal React DevTools hook, so the picker check can see the composer re-render.
+  await page.addInitScript(() => {
+    window.__e2eRoots = new Set();
+    window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
+      supportsFiber: true,
+      renderers: new Map(),
+      inject: () => 1,
+      onCommitFiberRoot: (_id, root) => window.__e2eRoots.add(root),
+      onCommitFiberUnmount: () => {},
+      onPostCommitFiberRoot: () => {},
+      checkDCE: () => {},
+    };
+  });
   await page.reload();
   await composerUsableMs(running);
 
   await check("new chat streams a reply", async () => {
+    // The default model depends on which providers look installed; pick a Claude one.
+    await pickModel(page, "Opus 5.5");
     metrics.newChatEnterToFirstWordMs = await send(page, chats.first);
     ids.first = await threadIdOf(page);
     const cli = cliFor(chats.first);
@@ -563,21 +568,41 @@ async function firstLaunch() {
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     for (let i = 0; i < 8; i++) await page.mouse.wheel(0, 80);
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 12);
-    // The composer re-renders every few seconds (status and usage refreshes); before #92 each one
-    // scrolled the list back to the selected model.
-    const drift = await list.evaluate(async (node) => {
-      await new Promise((r) => setTimeout(r, 300));
-      const top = node.scrollTop;
-      window.dispatchEvent(new Event("focus"));
-      let lowest = top;
-      const until = performance.now() + 8_000;
-      while (performance.now() < until) {
-        await new Promise(requestAnimationFrame);
-        lowest = Math.min(lowest, node.isConnected ? node.scrollTop : 0);
-      }
-      return { top, lowest };
-    });
+    const drift = await within(
+      list.evaluate(async (node) => {
+        // The option arrays the composer passes to the picker, read from React's committed tree.
+        // oxlint-disable-next-line unicorn/consistent-function-scoping -- runs in the page
+        const options = () => {
+          for (const root of window.__e2eRoots)
+            for (const stack = [root.current]; stack.length; ) {
+              const fiber = stack.pop();
+              const props = fiber.memoizedProps;
+              if (props?.modelOptionsByProvider && props.renderAccounts)
+                return props.modelOptionsByProvider;
+              if (fiber.sibling) stack.push(fiber.sibling);
+              if (fiber.child) stack.push(fiber.child);
+            }
+        };
+        await new Promise((r) => setTimeout(r, 300));
+        const top = node.scrollTop;
+        const before = options();
+        // What a settings change does (here or in another window): the composer re-renders
+        // with new option arrays. Before #92 that scrolled the list back to the selected model.
+        window.dispatchEvent(
+          new CustomEvent("djl:local_storage_change", { detail: { key: "djl:app-settings:v1" } }),
+        );
+        let lowest = top;
+        for (const until = performance.now() + 1_500; performance.now() < until; ) {
+          await new Promise(requestAnimationFrame);
+          lowest = Math.min(lowest, node.isConnected ? node.scrollTop : 0);
+        }
+        return { top, lowest, rerendered: before !== undefined && options() !== before };
+      }),
+      15_000,
+      "Watching the picker list",
+    );
     assert(drift.top > 0, "The model list was too short to scroll");
+    assert(drift.rerendered, "The composer never re-rendered with new model options");
     assert(drift.lowest >= drift.top - 2, `The list jumped from ${drift.top} to ${drift.lowest}`);
   });
 
@@ -646,10 +671,11 @@ async function secondLaunch() {
 async function measuredLaunch() {
   const running = await launch();
   const { page } = running;
+  strictClicks = true;
   metrics.relaunchToComposerMs = await composerUsableMs(running);
 
   await check("thread switching and long-thread scrolling", async () => {
-    const newest = `Long thread message ${LONG_THREAD.messages - 1}`;
+    const newest = `Fixture e2e message ${LONG_THREAD.messages - 1}`;
     await switchMs(page, chats.first, ids.first, replyTo("after relaunch"));
     const toLong = [];
     const toShort = [];
@@ -661,32 +687,57 @@ async function measuredLaunch() {
     metrics.switchToShortThreadMs = Math.max(...toShort);
 
     await switchMs(page, LONG_THREAD.title, LONG_THREAD.id, newest);
-    const scroll = await page.evaluate(async () => {
-      const scroller = document.querySelector("[data-chat-scroll-container]");
-      if (!scroller) throw Error("Timeline missing");
-      let longTasks = 0;
-      const observer = new PerformanceObserver((list) => {
-        for (const entry of list.getEntries()) longTasks += entry.duration;
-      });
-      observer.observe({ type: "longtask" });
-      const frames = [];
-      let previous = await new Promise(requestAnimationFrame);
-      for (let i = 0; i < 180; i++) {
-        scroller.scrollTop -= 40;
-        const now = await new Promise(requestAnimationFrame);
-        frames.push(now - previous);
-        previous = now;
-      }
-      await new Promise((r) => setTimeout(r, 100));
-      observer.disconnect();
-      frames.sort((a, b) => a - b);
-      return {
-        p95: frames[Math.floor(frames.length * 0.95)],
-        max: frames.at(-1),
-        dropped: frames.filter((f) => f > 50).length,
-        longTasks,
-      };
-    });
+    const scroll = await within(
+      page.evaluate(async (prefix) => {
+        const scroller = document.querySelector("[data-chat-scroll-container]");
+        if (!scroller) throw Error("Timeline missing");
+        // The oldest message on screen, by its index in the thread.
+        const oldest = () =>
+          Math.min(
+            ...[...document.querySelectorAll(`[data-message-id^="${prefix}"]`)].map((n) =>
+              Number(n.dataset.messageId.slice(prefix.length)),
+            ),
+          );
+        const oldestBefore = oldest();
+        let longTasks = 0;
+        const observer = new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) longTasks += entry.duration;
+        });
+        observer.observe({ type: "longtask" });
+        const frames = [];
+        let scrolled = 0;
+        let previous = await new Promise(requestAnimationFrame);
+        for (let i = 0; i < 180; i++) {
+          const top = scroller.scrollTop;
+          scroller.scrollTop -= 40;
+          const now = await new Promise(requestAnimationFrame);
+          frames.push(now - previous);
+          previous = now;
+          scrolled += Math.max(0, top - scroller.scrollTop);
+        }
+        await new Promise((r) => setTimeout(r, 100));
+        observer.disconnect();
+        frames.sort((a, b) => a - b);
+        return {
+          p95: frames[Math.floor(frames.length * 0.95)],
+          max: frames.at(-1),
+          dropped: frames.filter((f) => f > 50).length,
+          longTasks,
+          scrolled,
+          oldestBefore,
+          oldestAfter: oldest(),
+        };
+      }, `${LONG_THREAD.id}-`),
+      30_000,
+      "Scrolling the long thread",
+    );
+    // Frames spent waiting at the top for an older page would not be scrolling frames.
+    assert(scroll.scrolled >= 3_600, `Only ${scroll.scrolled} px of the thread scrolled`);
+    assert(
+      scroll.oldestAfter < scroll.oldestBefore,
+      `No older message rendered (oldest stayed ${scroll.oldestBefore})`,
+    );
+    metrics.scrollDistancePx = Math.round(scroll.scrolled);
     metrics.scrollFrameP95Ms = Math.round(scroll.p95);
     metrics.scrollFrameMaxMs = Math.round(scroll.max);
     metrics.scrollDroppedFrames = scroll.dropped;
@@ -705,8 +756,8 @@ try {
   console.log(`Real-app e2e in ${root}`);
   await firstLaunch();
   console.log("Seeding a long thread and a null session cursor");
-  seedLongThread();
-  if (ids.effort) clearCursor(ids.effort);
+  seedHistoryFixture(root, false, { e2e: LONG_THREAD.messages });
+  await check("seed a null session cursor", () => clearCursor(ids.effort));
   await secondLaunch();
   await measuredLaunch();
 } catch (error) {
@@ -718,6 +769,7 @@ try {
 } finally {
   await close();
 }
+await interrupted;
 
 const overBudget = Object.entries(budgets)
   .filter(([name, limit]) => !(metrics[name] <= limit))
@@ -730,6 +782,9 @@ const result = {
   budgets,
   overBudget,
   checks,
+  clickRetries,
+  // What the app tried to run that the stubs stopped (expected: `security` lookups on macOS).
+  blockedCalls: readLines(blockedLog),
 };
 writeFileSync(values.out, JSON.stringify(result, null, 2) + "\n");
 console.log("\nMetrics (budget):");
@@ -743,6 +798,10 @@ if (fatal || failed.length || overBudget.length) {
   console.error(
     "\nLast app output:\n" + readFileSync(appLog, "utf8").split("\n").slice(-60).join("\n"),
   );
+  // Keep the logs with the results (CI uploads that folder).
+  for (const file of [appLog, fakeLog])
+    if (existsSync(file))
+      copyFileSync(file, values.out.replace(/\.json$/, `-${file.split(/[\\/]/).at(-1)}`));
   if (!values.keep) rmSync(root, { recursive: true, force: true, maxRetries: 4 });
   process.exit(1);
 }
