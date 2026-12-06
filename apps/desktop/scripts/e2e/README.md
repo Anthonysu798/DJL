@@ -16,7 +16,11 @@ fails when a flow breaks or a speed budget is exceeded. It runs on every PR in t
   `claude` is the fake, while `security`, `codex`, `opencode` and `gh` exit with an error and
   are listed under `blockedCalls` in the results. `SHELL` points at a stub too, because DJL puts
   the login shell's PATH first. Title generation is pinned to Claude, which DJL does not use
-  for titles, so it never starts opencode or codex.
+  for titles, so it never starts opencode or codex. DJL reaches Ollama and LM Studio at fixed
+  addresses (`127.0.0.1:11434` and `:1234`), so on macOS the app runs under `sandbox-exec` with a
+  profile that refuses connections to those two ports (with Chromium's own sandbox off, since it
+  can't start inside another); elsewhere the run refuses to start while
+  either port is listening (CI runners have neither).
 
 ## Run it locally
 
@@ -65,3 +69,15 @@ not small ones. `rssMb`, `scrollFrameMaxMs` and `scrollLongTasksMs` in particula
 detectors until they are retuned from CI artifacts. To update them, read the numbers in the `real-app-e2e` artifact of recent green CI
 runs (or run the suite a few times locally), set each limit to about three times the slowest
 number seen, and say in the PR why it moved.
+
+## Found along the way
+
+App bugs this suite ran into; it works around them rather than fixing them.
+
+- Setting `providers.localChat.enabled` to `false` does not keep DJL away from local models: only
+  the provider status check reads it. A new chat with no remote model picked a local model and
+  loaded `granite4.1:3b` into a real Ollama.
+- On a fresh profile the composer takes typing before the backend is up, and Enter in that window
+  is dropped without a message. The suite counts the composer usable once Send is enabled.
+- The usage refresh (`providerUsage/cliRefresh.ts`) and Claude command discovery run `claude`
+  from PATH instead of the configured `binaryPath`.

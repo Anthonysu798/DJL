@@ -14,6 +14,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { createRequire } from "node:module";
+import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -108,6 +109,28 @@ const appEnv = {
 // The built app picks its own port.
 delete appEnv.DJL_PORT_OFFSET;
 
+// DJL talks to Ollama (127.0.0.1:11434) and LM Studio (127.0.0.1:1234) at fixed addresses, and a
+// chat can load a model into them even with local models turned off in settings. On macOS the app
+// runs under a Seatbelt profile that refuses those connections; every process it starts inherits
+// it. Chromium's own sandbox can't start inside another one, so it runs with --no-sandbox there.
+// Elsewhere (CI has neither server) the run refuses to start while one is listening.
+const NO_LOCAL_MODEL_SERVERS =
+  '(version 1)(allow default)(deny network-outbound (remote ip "localhost:11434") (remote ip "localhost:1234"))';
+if (process.platform !== "darwin")
+  for (const port of [11434, 1234]) {
+    const listening = await new Promise((done) => {
+      const socket = connect(port, "127.0.0.1", () => {
+        socket.destroy();
+        done(true);
+      });
+      socket.on("error", () => done(false));
+    });
+    if (listening) {
+      rmSync(root, { recursive: true, force: true });
+      throw Error(`A local model server listens on port ${port}; stop it before running the e2e.`);
+    }
+  }
+
 const LONG_THREAD = {
   id: threadId("e2e"),
   title: "History e2e",
@@ -120,13 +143,15 @@ const clickRetries = [];
 let app;
 let strictClicks = false;
 
-const within = (promise, ms, what) =>
-  Promise.race([
+const within = (promise, ms, what) => {
+  let timer;
+  return Promise.race([
     promise,
-    sleep(ms, undefined, { ref: false }).then(() => {
-      throw Error(`${what} took over ${ms / 1000} s`);
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(Error(`${what} took over ${ms / 1000} s`)), ms);
     }),
-  ]);
+  ]).finally(() => clearTimeout(timer));
+};
 
 // ── App lifecycle ────────────────────────────────────────────────────
 
@@ -136,9 +161,16 @@ async function launch() {
   const portFile = join(profileDir, "DevToolsActivePort");
   rmSync(portFile, { force: true });
   const output = openSync(appLog, "a");
+  const args = [
+    ...buildSmokeLaunchArguments(mainJs, profileDir),
+    "--remote-debugging-port=0",
+    "--lang=en-US",
+    ...(process.platform === "darwin" ? ["--no-sandbox"] : []),
+  ];
   const child = spawn(
-    electron,
-    [...buildSmokeLaunchArguments(mainJs, profileDir), "--remote-debugging-port=0", "--lang=en-US"],
+    ...(process.platform === "darwin"
+      ? ["/usr/bin/sandbox-exec", ["-p", NO_LOCAL_MODEL_SERVERS, electron, ...args]]
+      : [electron, args]),
     { env: appEnv, detached: process.platform !== "win32", stdio: ["ignore", output, output] },
   );
   const running = { start, child };
@@ -162,7 +194,8 @@ async function launch() {
 async function close(running = app) {
   if (!running) return;
   app = undefined;
-  await running.browser?.close().catch(() => {});
+  // A CDP connection to an app that never showed a page can hang on close.
+  if (running.browser) await within(running.browser.close(), 5_000, "Closing CDP").catch(() => {});
   const exited = async (ms) => {
     for (const until = Date.now() + ms; Date.now() < until; await sleep(50))
       if (running.child.exitCode !== null || running.child.signalCode) return true;
