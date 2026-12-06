@@ -62,6 +62,24 @@ export const ProfileSkillUsage = Schema.Struct({
 });
 export type ProfileSkillUsage = typeof ProfileSkillUsage.Type;
 
+// The models used most recently, newest first, with the effort their last turn ran at (a turn
+// that sent none counts at the model's default; null when that default is unknown).
+export const ProfileRecentModel = Schema.Struct({
+  provider: Schema.Union([ProviderKind, Schema.Literal("unknown")]),
+  model: TrimmedNonEmptyString,
+  reasoning: Schema.NullOr(Schema.String),
+  turnCount: NonNegativeInt,
+  lastUsedAt: IsoDateTime,
+});
+export type ProfileRecentModel = typeof ProfileRecentModel.Type;
+
+// Tools the agents ran (Bash, WebSearch, an MCP server's tool…), by how often they started.
+export const ProfileToolUsage = Schema.Struct({
+  name: TrimmedNonEmptyString,
+  count: NonNegativeInt,
+});
+export type ProfileToolUsage = typeof ProfileToolUsage.Type;
+
 export const ProfileMostWorkedProject = Schema.Struct({
   projectId: TrimmedNonEmptyString,
   title: TrimmedNonEmptyString,
@@ -139,6 +157,8 @@ export const ProfileStats = Schema.Struct({
   activeHours: ProfileActiveHours,
   insights: ProfileInsights,
   providerModels: Schema.Array(ProfileProviderUsage),
+  recentModels: Schema.Array(ProfileRecentModel),
+  tools: Schema.Array(ProfileToolUsage),
   skills: Schema.Array(ProfileSkillUsage),
   mostUsedSkill: Schema.NullOr(ProfileSkillUsage),
   mostWorkedProject: Schema.NullOr(ProfileMostWorkedProject),

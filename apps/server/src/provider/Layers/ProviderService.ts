@@ -766,9 +766,11 @@ const makeProviderService = (options?: ProviderServiceLiveOptions) =>
         clearRuntimeIdleTimer(threadId);
         yield* waitForRuntimeIdleStop(threadId);
         const persistedBinding = Option.getOrUndefined(yield* directory.getBinding(threadId));
+        // A cleared binding keeps its cursor as null; that means "start fresh", not a cursor.
         const effectiveResumeCursor =
           input.resumeCursor ??
-          (persistedBinding?.provider === input.provider
+          (persistedBinding?.provider === input.provider &&
+          hasResumeCursor(persistedBinding.resumeCursor)
             ? persistedBinding.resumeCursor
             : undefined);
         const effectiveProviderOptions =

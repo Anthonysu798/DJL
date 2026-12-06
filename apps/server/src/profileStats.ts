@@ -8,17 +8,20 @@
 
 import nodePath from "node:path";
 
-import type {
-  ProfileQuota,
-  ProfileStats,
-  ProfileTokenStats,
-  ProviderKind,
-  StatsGetProfileStatsInput,
-  StatsGetProfileTokenStatsInput,
+import {
+  PROVIDER_DISPLAY_NAMES,
+  type ProfileQuota,
+  type ProfileStats,
+  type ProfileTokenStats,
+  type ProviderKind,
+  type StatsGetProfileStatsInput,
+  type StatsGetProfileTokenStatsInput,
 } from "@djl/contracts";
 import { isBuiltInComposerSlashCommandName } from "@djl/shared/composerSlashCommands";
 import { Effect, Layer, ServiceMap } from "effect";
 import * as SqlClient from "effect/unstable/sql/SqlClient";
+
+import { getDefaultEffort, getModelCapabilities } from "@djl/shared/model";
 
 import { ServerConfig } from "./config";
 
@@ -28,17 +31,10 @@ function profileStatsErrorMessage(error: unknown): string {
 
 const HEATMAP_WINDOW_DAYS = 274; // ~9 months, GitHub-style contribution grid.
 const SKILL_RESULT_LIMIT = 12;
-const PROVIDER_KINDS = new Set<ProviderKind>([
-  "codex",
-  "claudeAgent",
-  "cursor",
-  "gemini",
-  "grok",
-  "droid",
-  "kilo",
-  "opencode",
-  "pi",
-]);
+const RECENT_MODEL_LIMIT = 6;
+const TOOL_RESULT_LIMIT = 8;
+// Every provider kind (the display-name table is keyed by all of them).
+const PROVIDER_KINDS = new Set(Object.keys(PROVIDER_DISPLAY_NAMES) as ProviderKind[]);
 
 type HeatmapCell = ProfileStats["activity"]["heatmap"][number];
 type ProviderModelUsage = ProfileStats["providerModels"][number];
@@ -52,6 +48,21 @@ interface CountRow {
 interface PromptActivityRow extends CountRow {
   readonly day: string | null;
   readonly hour: number | null;
+}
+
+interface RecentModelRow extends CountRow {
+  readonly provider: string | null;
+  readonly model: string | null;
+  readonly reasoning: string | null;
+  readonly lastUsedAt: string | null;
+}
+
+interface ToolUsageRow extends CountRow {
+  readonly itemType: string | null;
+  readonly title: string | null;
+  readonly name: string | null;
+  readonly server: string | null;
+  readonly tool: string | null;
 }
 
 interface TurnInsightRow extends CountRow {
@@ -419,6 +430,33 @@ function arcName(startHour: number): string {
   if (startHour < 17) return "Afternoon Arc";
   if (startHour < 21) return "Evening Arc";
   return "Night Owl Arc";
+}
+
+// A turn that sent no effort ran at its model's default (the native drivers fall back to the
+// catalog default), so it counts as that level; an unknown model's default is unknown.
+function turnReasoning(provider: unknown, model: unknown, reasoning: unknown): string | null {
+  const chosen = nonEmptyString(reasoning);
+  if (chosen) return chosen;
+  const kind = normalizeProviderKind(provider);
+  const slug = nonEmptyString(model);
+  return kind === "unknown" || !slug ? null : getDefaultEffort(getModelCapabilities(kind, slug));
+}
+
+// Work-mode tools carry a per-task prefix (`djl_work_<id>_djl_compare_pdfs`); the tool is the rest.
+// A tool reads the same whoever ran it: shell commands are "Bash", an MCP tool is
+// "server · tool" (Claude names it `mcp__<server>__<tool>`, Codex reports the two apart). DJL's
+// own per-chat servers (`djl_work_<id>`) are left out; their tools already say what they are.
+function toolDisplayName(row: ToolUsageRow): string | null {
+  if (nonEmptyString(row.itemType) === "command_execution") return "Bash";
+  const title = nonEmptyString(row.title) ?? nonEmptyString(row.name);
+  const mcp = title ? /^mcp__(.+?)__(.+)$/u.exec(title) : null;
+  const server = nonEmptyString(row.server) ?? mcp?.[1] ?? null;
+  const tool = nonEmptyString(row.tool) ?? mcp?.[2] ?? null;
+  if (server && tool)
+    return /^djl_[a-z]+_[0-9a-f]{6,}$/u.test(server) ? tool : `${server} · ${tool}`;
+  const name = title?.replace(/^djl_work_[0-9a-f]+_/u, "");
+  if (!name || name === "invalid") return null;
+  return name.toLowerCase() === "bash" ? "Bash" : name;
 }
 
 function normalizeProviderKind(value: unknown): ProviderKind | "unknown" {
@@ -857,6 +895,58 @@ const makeProfileStatsQuery = Effect.gen(function* () {
       `,
     );
 
+  // Each model's latest turn (and the effort it asked for), newest first.
+  const queryRecentModels = () =>
+    sql<RecentModelRow>`
+      WITH per_turn AS (
+        SELECT
+          json_extract(e.payload_json, '$.modelSelection.provider') AS provider,
+          json_extract(e.payload_json, '$.modelSelection.model') AS model,
+          COALESCE(
+            json_extract(e.payload_json, '$.modelSelection.options.reasoningEffort'),
+            json_extract(e.payload_json, '$.modelSelection.options.effort')
+          ) AS reasoning,
+          e.occurred_at AS occurred_at
+        FROM orchestration_events e
+        WHERE e.event_type = 'thread.turn-start-requested'
+          AND json_type(e.payload_json, '$.modelSelection') = 'object'
+          AND json_extract(e.payload_json, '$.modelSelection.provider') <> 'group'
+      ),
+      ranked AS (
+        SELECT
+          provider,
+          model,
+          reasoning,
+          occurred_at,
+          ROW_NUMBER() OVER (PARTITION BY provider, model ORDER BY occurred_at DESC) AS position,
+          COUNT(*) OVER (PARTITION BY provider, model) AS count
+        FROM per_turn
+        WHERE provider IS NOT NULL AND model IS NOT NULL
+      )
+      SELECT provider, model, reasoning, count, occurred_at AS lastUsedAt
+      FROM ranked
+      WHERE position = 1
+      ORDER BY occurred_at DESC
+      LIMIT ${RECENT_MODEL_LIMIT}
+    `;
+
+  // Tool starts, grouped by what names them (see toolDisplayName).
+  const queryToolUsage = () =>
+    sql<ToolUsageRow>`
+      SELECT itemType, title, name, server, tool, COUNT(*) AS count
+      FROM (
+        SELECT
+          json_extract(a.payload_json, '$.itemType') AS itemType,
+          json_extract(a.payload_json, '$.title') AS title,
+          json_extract(a.payload_json, '$.data.name') AS name,
+          json_extract(a.payload_json, '$.data.server') AS server,
+          json_extract(a.payload_json, '$.data.tool') AS tool
+        FROM projection_thread_activities a
+        WHERE a.kind = 'tool.started'
+      )
+      GROUP BY itemType, title, name, server, tool
+    `;
+
   const queryTotalThreads = () =>
     legacyCompatibleQuery(
       "profileStats.totalThreads",
@@ -1037,6 +1127,8 @@ const makeProfileStatsQuery = Effect.gen(function* () {
       const skillMessageRows = yield* querySkillUsageMessages();
       const archivedSkillRows = yield* queryArchivedSkillUsage();
       const mostWorkedProjectRows = yield* queryMostWorkedProject(tz);
+      const recentModelRows = yield* queryRecentModels();
+      const toolUsageRows = yield* queryToolUsage();
 
       // ── Activity / heatmap / streaks ──
       const countByDay = new Map<string, number>();
@@ -1104,7 +1196,7 @@ const makeProfileStatsQuery = Effect.gen(function* () {
           providerModelCounts.set(providerModelKey, { provider, model, count });
         }
 
-        const reasoning = nonEmptyString(row.reasoning);
+        const reasoning = turnReasoning(row.provider, row.model, row.reasoning);
         if (reasoning) {
           const existingReasoning = reasoningCounts.get(reasoning);
           if (existingReasoning) {
@@ -1174,6 +1266,40 @@ const makeProfileStatsQuery = Effect.gen(function* () {
           ? percent1(num(topReasoningRow.count), totalReasonedSelections)
           : null;
 
+      // ── Recently used models ──
+      const recentModels = recentModelRows
+        .flatMap((row) => {
+          const provider = normalizeProviderKind(row.provider);
+          const model = nonEmptyString(row.model);
+          const lastUsedAt = nonEmptyString(row.lastUsedAt);
+          if (provider === "unknown" || !model || !lastUsedAt) return [];
+          return [
+            {
+              provider,
+              model,
+              reasoning: turnReasoning(provider, model, row.reasoning),
+              turnCount: num(row.count),
+              lastUsedAt,
+            },
+          ];
+        })
+        .slice(0, RECENT_MODEL_LIMIT);
+
+      // ── Tools ──
+      const toolCounts = new Map<string, number>();
+      for (const row of toolUsageRows) {
+        const name = toolDisplayName(row);
+        if (name) toolCounts.set(name, (toolCounts.get(name) ?? 0) + num(row.count));
+      }
+      const tools = [...toolCounts]
+        .map(([name, count]) => ({ name, count }))
+        .toSorted(
+          (left, right) =>
+            right.count - left.count ||
+            left.name.localeCompare(right.name, "en", { sensitivity: "base" }),
+        )
+        .slice(0, TOOL_RESULT_LIMIT);
+
       // ── Skills and agent mentions ──
       const allSkillUsages = aggregateProfileSkillUsageRows(skillMessageRows, archivedSkillRows);
       const skills = allSkillUsages.slice(0, SKILL_RESULT_LIMIT);
@@ -1209,6 +1335,8 @@ const makeProfileStatsQuery = Effect.gen(function* () {
           totalSkillsUsed,
         },
         providerModels,
+        recentModels,
+        tools,
         skills,
         mostUsedSkill: skills[0] ?? null,
         mostWorkedProject: buildMostWorkedProject(mostWorkedProjectRows[0]),

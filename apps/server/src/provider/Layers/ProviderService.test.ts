@@ -1432,7 +1432,9 @@ routing.layer("ProviderServiceLive routing", (it) => {
           resumeCursor?: unknown;
         };
         assert.deepEqual(startPayload.providerOptions, providerOptions);
-        assert.equal(startPayload.resumeCursor, null);
+        // A cleared cursor is not handed to the adapter at all: the chat starts fresh.
+        assert.equal(startPayload.resumeCursor, undefined);
+        assert.equal("resumeCursor" in startPayload, false);
       }
 
       fs.rmSync(tempDir, { recursive: true, force: true });

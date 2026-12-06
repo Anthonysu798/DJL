@@ -2925,12 +2925,15 @@
         "mostWorkedProject": "Most worked project",
         "projectPrompts_one": "{{project}} · {{count}} prompt",
         "projectPrompts_other": "{{project}} · {{count}} prompts",
+        "promptsToday": "Prompts today",
         "skillsExplored": "Skills explored",
         "totalSkillsUsed": "Total skills used",
         "totalThreads": "Total threads"
       },
       "models": {
         "empty": "No model activity yet.",
+        "shareTokens": "{{percent}}% of tokens",
+        "shareTurns": "{{percent}}% of turns",
         "title": "Model usage"
       },
       "plugins": {
@@ -2938,6 +2941,12 @@
         "runCount_one": "{{count}} run",
         "runCount_other": "{{count}} runs",
         "title": "Most used plugins"
+      },
+      "recent": {
+        "effort": "{{effort}} effort",
+        "title": "Recently used models",
+        "turns_one": "{{count}} turn",
+        "turns_other": "{{count}} turns"
       },
       "share": {
         "copyAriaLabel": "Copy stat card",
@@ -2968,6 +2977,12 @@
         "peakDay": "Peak day",
         "topProvider": "Top provider",
         "totalPrompts": "Total prompts"
+      },
+      "tools": {
+        "empty": "No tools used yet.",
+        "runCount_one": "{{count}} run",
+        "runCount_other": "{{count}} runs",
+        "title": "Most used tools"
       }
     },
     "profileActivity": {

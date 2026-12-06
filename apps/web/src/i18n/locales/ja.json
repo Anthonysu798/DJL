@@ -2925,12 +2925,15 @@
         "mostWorkedProject": "最も作業したプロジェクト",
         "projectPrompts_one": "{{project}} · {{count}} 件のプロンプト",
         "projectPrompts_other": "{{project}} · {{count}} 件のプロンプト",
+        "promptsToday": "今日のプロンプト",
         "skillsExplored": "試したスキル",
         "totalSkillsUsed": "使用スキル総数",
         "totalThreads": "スレッド総数"
       },
       "models": {
         "empty": "モデルの利用履歴はまだありません。",
+        "shareTokens": "トークンの {{percent}}%",
+        "shareTurns": "ターンの {{percent}}%",
         "title": "モデル使用状況"
       },
       "plugins": {
@@ -2938,6 +2941,12 @@
         "runCount_one": "{{count}} 回実行",
         "runCount_other": "{{count}} 回実行",
         "title": "最も使用したプラグイン"
+      },
+      "recent": {
+        "effort": "推論 {{effort}}",
+        "title": "最近使ったモデル",
+        "turns_one": "{{count}} ターン",
+        "turns_other": "{{count}} ターン"
       },
       "share": {
         "copyAriaLabel": "統計カードをコピー",
@@ -2968,6 +2977,12 @@
         "peakDay": "ピーク日",
         "topProvider": "最多プロバイダー",
         "totalPrompts": "プロンプト総数"
+      },
+      "tools": {
+        "empty": "ツールはまだ使用されていません。",
+        "runCount_one": "{{count}} 回実行",
+        "runCount_other": "{{count}} 回実行",
+        "title": "最も使用したツール"
       }
     },
     "profileActivity": {

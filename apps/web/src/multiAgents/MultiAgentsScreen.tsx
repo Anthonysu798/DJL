@@ -7,6 +7,7 @@ import { type Group, type GroupId } from "@djl/contracts";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { CHAT_BACKGROUND_CLASS_NAME } from "~/components/chat/composerPickerStyles";
 import { Button } from "~/components/ui/button";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { AdjustmentsIcon, LinkIcon, PlusIcon } from "~/lib/icons";
@@ -67,7 +68,10 @@ export function MultiAgentsScreen(props: {
   );
 
   return (
-    <div className="flex h-full min-h-0 w-full bg-background" data-testid="multi-agents-screen">
+    <div
+      className={cn("flex h-full min-h-0 w-full", CHAT_BACKGROUND_CLASS_NAME)}
+      data-testid="multi-agents-screen"
+    >
       <nav className="flex w-60 shrink-0 flex-col border-r border-[color:var(--color-border-light)]">
         <div className="flex h-12 items-center justify-between pr-2 pl-4">
           <h1 className="text-[13px] font-medium">{t("multiAgents.title")}</h1>

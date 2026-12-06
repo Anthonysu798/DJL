@@ -194,7 +194,7 @@ export function GroupMissionCard(props: { group: Group; mission: GroupMission })
       data-status={mission.status}
       aria-label={`${t("multiAgents.mission.label")}: ${mission.goal}`}
       className={cn(
-        "mt-2 rounded-2xl border border-[color:var(--color-border-light)] bg-[var(--color-background-elevated-secondary)] p-4",
+        "app-glass-raised mt-2 rounded-2xl border border-[color:var(--color-border-light)] bg-[var(--color-background-elevated-secondary)] p-4",
         done && "border-emerald-500/30",
         celebrate && "animate-[group-mission-complete_900ms_ease-out_1] motion-reduce:animate-none",
       )}
