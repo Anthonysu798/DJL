@@ -919,7 +919,8 @@ const make = Effect.gen(function* () {
       workspaceState === "local" &&
       (preferredProvider === "codex" ||
         preferredProvider === "claudeAgent" ||
-        preferredProvider === "cursor") &&
+        preferredProvider === "cursor" ||
+        preferredProvider === "opencode") &&
       nativeChatRoot !== undefined &&
       isAbsolute(nativeChatRoot) &&
       ![serverConfig.homeDir, serverConfig.chatWorkspaceRoot, serverConfig.cwd].some((root) =>

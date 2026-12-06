@@ -28,6 +28,9 @@ const runtimeMock = {
     promptInputs: [] as Array<Record<string, unknown>>,
     authHeaders: [] as Array<string | null>,
     closeCalls: [] as string[],
+    clientDirectories: [] as string[],
+    abortCalls: [] as string[],
+    deleteCalls: [] as string[],
     promptStartedResolvers: [] as Array<() => void>,
     promptWaits: [] as Array<Promise<void>>,
     promptResult: undefined as
@@ -42,6 +45,9 @@ const runtimeMock = {
     this.state.promptInputs.length = 0;
     this.state.authHeaders.length = 0;
     this.state.closeCalls.length = 0;
+    this.state.clientDirectories.length = 0;
+    this.state.abortCalls.length = 0;
+    this.state.deleteCalls.length = 0;
     this.state.promptStartedResolvers.length = 0;
     this.state.promptWaits.length = 0;
     this.state.promptResult = undefined;
@@ -49,31 +55,34 @@ const runtimeMock = {
 };
 
 const OpenCodeRuntimeTestDouble: OpenCodeRuntimeShape = {
-  startOpenCodeServerProcess: ({ binaryPath, cwd }) =>
+  startOpenCodeServerProcess: () =>
+    Effect.fail(
+      new OpenCodeRuntimeError({
+        operation: "startOpenCodeServerProcess",
+        detail: "Text generation must borrow the shared server pool, not start its own server.",
+        cause: null,
+      }),
+    ),
+  connectToOpenCodeServer: ({ binaryPath, cwd, serverUrl }) =>
     Effect.gen(function* () {
-      const index = runtimeMock.state.startCalls.length + 1;
-      const url = `http://127.0.0.1:${4_300 + index}`;
+      if (serverUrl) {
+        return { url: serverUrl, exitCode: null, external: true };
+      }
+      const url = "http://127.0.0.1:4301";
       runtimeMock.state.startCalls.push(binaryPath);
       runtimeMock.state.startCwds.push(cwd);
-
-      // Mirror the production scoped cleanup so we can assert idle shutdown behavior.
+      // Mirror the pool: the caller's scope releases its hold on the shared server.
       yield* Effect.addFinalizer(() =>
         Effect.sync(() => {
           runtimeMock.state.closeCalls.push(url);
         }),
       );
-
       return {
         url,
         exitCode: Effect.never,
-        serverPassword: `managed-password-${index}`,
+        external: false,
+        serverPassword: "managed-password-1",
       };
-    }),
-  connectToOpenCodeServer: ({ serverUrl }) =>
-    Effect.succeed({
-      url: serverUrl ?? "http://127.0.0.1:4301",
-      exitCode: null,
-      external: Boolean(serverUrl),
     }),
   runOpenCodeCommand: () =>
     Effect.fail(
@@ -83,9 +92,18 @@ const OpenCodeRuntimeTestDouble: OpenCodeRuntimeShape = {
         cause: null,
       }),
     ),
-  createOpenCodeSdkClient: ({ baseUrl, serverPassword }) =>
-    ({
+  createOpenCodeSdkClient: ({ baseUrl, directory, serverPassword }) => {
+    runtimeMock.state.clientDirectories.push(directory);
+    return {
       session: {
+        abort: async ({ sessionID }: { sessionID: string }) => {
+          runtimeMock.state.abortCalls.push(sessionID);
+          return { data: true };
+        },
+        delete: async ({ sessionID }: { sessionID: string }) => {
+          runtimeMock.state.deleteCalls.push(sessionID);
+          return { data: true };
+        },
         create: async (input: Record<string, unknown>) => {
           runtimeMock.state.sessionCreateInputs.push(input);
           return { data: { id: `${baseUrl}/session` } };
@@ -119,7 +137,8 @@ const OpenCodeRuntimeTestDouble: OpenCodeRuntimeShape = {
           );
         },
       },
-    }) as unknown as ReturnType<OpenCodeRuntimeShape["createOpenCodeSdkClient"]>,
+    } as unknown as ReturnType<OpenCodeRuntimeShape["createOpenCodeSdkClient"]>;
+  },
   loadOpenCodeInventory: () =>
     Effect.fail(
       new OpenCodeRuntimeError({
@@ -144,7 +163,7 @@ const DEFAULT_TEST_MODEL_SELECTION = {
   model: "openai/gpt-5",
 };
 
-const OPENCODE_TEXT_GENERATION_IDLE_TTL_MS = 30_000;
+const OPENCODE_TEXT_GENERATION_TIMEOUT_MS = 180_000;
 
 const OpenCodeTextGenerationServerConfigLayer = ServerConfig.layerTest(process.cwd(), {
   prefix: "djl-opencode-text-generation-test-",
@@ -176,15 +195,8 @@ beforeEach(() => {
   runtimeMock.reset();
 });
 
-// Advance the shared-server idle timer without sleeping in real time.
-const advanceIdleClock = Effect.gen(function* () {
-  yield* Effect.yieldNow;
-  yield* TestClock.adjust(Duration.millis(OPENCODE_TEXT_GENERATION_IDLE_TTL_MS + 1));
-  yield* Effect.yieldNow;
-});
-
 it.layer(OpenCodeTextGenerationTestLayer)("OpenCodeTextGenerationServiceLive", (it) => {
-  it.effect("reuses a warm server across back-to-back requests and closes it after idling", () =>
+  it.effect("borrows the shared OpenCode server for each request and deletes its session", () =>
     Effect.gen(function* () {
       const textGeneration = yield* OpenCodeTextGeneration;
 
@@ -195,45 +207,6 @@ it.layer(OpenCodeTextGenerationTestLayer)("OpenCodeTextGenerationServiceLive", (
         stagedPatch: "diff --git a/README.md b/README.md",
         modelSelection: DEFAULT_TEST_MODEL_SELECTION,
       });
-      yield* textGeneration.generateCommitMessage({
-        cwd: process.cwd(),
-        branch: "feature/opencode-reuse",
-        stagedSummary: "M README.md",
-        stagedPatch: "diff --git a/README.md b/README.md",
-        modelSelection: DEFAULT_TEST_MODEL_SELECTION,
-      });
-
-      expect(runtimeMock.state.startCalls).toEqual([OPENCODE_CLI_SPEC.defaultBinaryPath]);
-      expect(runtimeMock.state.promptUrls).toEqual([
-        "http://127.0.0.1:4301",
-        "http://127.0.0.1:4301",
-      ]);
-      expect(runtimeMock.state.authHeaders).toEqual([
-        `Basic ${btoa("opencode:managed-password-1")}`,
-        `Basic ${btoa("opencode:managed-password-1")}`,
-      ]);
-      expect(runtimeMock.state.closeCalls).toEqual([]);
-
-      yield* advanceIdleClock;
-
-      expect(runtimeMock.state.closeCalls).toEqual(["http://127.0.0.1:4301"]);
-    }).pipe(Effect.provide(TestClock.layer())),
-  );
-
-  it.effect("starts a new server after the warm server idles out", () =>
-    Effect.gen(function* () {
-      const textGeneration = yield* OpenCodeTextGeneration;
-
-      yield* textGeneration.generateCommitMessage({
-        cwd: process.cwd(),
-        branch: "feature/opencode-reuse",
-        stagedSummary: "M README.md",
-        stagedPatch: "diff --git a/README.md b/README.md",
-        modelSelection: DEFAULT_TEST_MODEL_SELECTION,
-      });
-
-      yield* advanceIdleClock;
-
       yield* textGeneration.generateCommitMessage({
         cwd: process.cwd(),
         branch: "feature/opencode-reuse",
@@ -248,13 +221,26 @@ it.layer(OpenCodeTextGenerationTestLayer)("OpenCodeTextGenerationServiceLive", (
       ]);
       expect(runtimeMock.state.promptUrls).toEqual([
         "http://127.0.0.1:4301",
-        "http://127.0.0.1:4302",
+        "http://127.0.0.1:4301",
       ]);
-      expect(runtimeMock.state.closeCalls).toEqual(["http://127.0.0.1:4301"]);
+      expect(runtimeMock.state.authHeaders).toEqual([
+        `Basic ${btoa("opencode:managed-password-1")}`,
+        `Basic ${btoa("opencode:managed-password-1")}`,
+      ]);
+      // Each request hands the server back to the pool, which owns idle shutdown.
+      expect(runtimeMock.state.closeCalls).toEqual([
+        "http://127.0.0.1:4301",
+        "http://127.0.0.1:4301",
+      ]);
+      // One-off sessions must not pile up in the user's OpenCode session list.
+      expect(runtimeMock.state.deleteCalls).toEqual([
+        "http://127.0.0.1:4301/session",
+        "http://127.0.0.1:4301/session",
+      ]);
     }).pipe(Effect.provide(TestClock.layer())),
   );
 
-  it.effect("starts managed OpenCode servers in the request cwd", () =>
+  it.effect("connects with the request cwd and scopes the client to it", () =>
     Effect.gen(function* () {
       const textGeneration = yield* OpenCodeTextGeneration;
       const cwd = "/repo/with-local-opencode-config";
@@ -269,37 +255,11 @@ it.layer(OpenCodeTextGenerationTestLayer)("OpenCodeTextGenerationServiceLive", (
 
       expect(runtimeMock.state.startCalls).toEqual([OPENCODE_CLI_SPEC.defaultBinaryPath]);
       expect(runtimeMock.state.startCwds).toEqual([cwd]);
+      expect(runtimeMock.state.clientDirectories).toEqual([cwd]);
     }).pipe(Effect.provide(TestClock.layer())),
   );
 
-  it.effect("starts a separate warm server when the request cwd changes", () =>
-    Effect.gen(function* () {
-      const textGeneration = yield* OpenCodeTextGeneration;
-
-      yield* textGeneration.generateCommitMessage({
-        cwd: "/repo/alpha",
-        branch: "feature/opencode-alpha",
-        stagedSummary: "M README.md",
-        stagedPatch: "diff --git a/README.md b/README.md",
-        modelSelection: DEFAULT_TEST_MODEL_SELECTION,
-      });
-      yield* textGeneration.generateCommitMessage({
-        cwd: "/repo/beta",
-        branch: "feature/opencode-beta",
-        stagedSummary: "M README.md",
-        stagedPatch: "diff --git a/README.md b/README.md",
-        modelSelection: DEFAULT_TEST_MODEL_SELECTION,
-      });
-
-      expect(runtimeMock.state.startCalls).toEqual([
-        OPENCODE_CLI_SPEC.defaultBinaryPath,
-        OPENCODE_CLI_SPEC.defaultBinaryPath,
-      ]);
-      expect(runtimeMock.state.startCwds).toEqual(["/repo/alpha", "/repo/beta"]);
-    }).pipe(Effect.provide(TestClock.layer())),
-  );
-
-  it.effect("does not reuse an active managed server for a different request cwd", () =>
+  it.effect("serves concurrent requests from different folders on the one shared server", () =>
     Effect.gen(function* () {
       const textGeneration = yield* OpenCodeTextGeneration;
       let releaseFirstPrompt!: () => void;
@@ -335,16 +295,40 @@ it.layer(OpenCodeTextGenerationTestLayer)("OpenCodeTextGenerationServiceLive", (
       releaseFirstPrompt();
       yield* Fiber.join(firstFiber);
 
-      expect(runtimeMock.state.startCalls).toEqual([
-        OPENCODE_CLI_SPEC.defaultBinaryPath,
-        OPENCODE_CLI_SPEC.defaultBinaryPath,
-      ]);
-      expect(runtimeMock.state.startCwds).toEqual(["/repo/alpha", "/repo/beta"]);
       expect(runtimeMock.state.promptUrls).toEqual([
         "http://127.0.0.1:4301",
-        "http://127.0.0.1:4302",
+        "http://127.0.0.1:4301",
       ]);
-      expect(runtimeMock.state.closeCalls).toContain("http://127.0.0.1:4302");
+      expect(runtimeMock.state.clientDirectories).toEqual(["/repo/alpha", "/repo/beta"]);
+    }).pipe(Effect.provide(TestClock.layer())),
+  );
+
+  it.effect("gives up on a stuck request and stops its OpenCode session", () =>
+    Effect.gen(function* () {
+      const textGeneration = yield* OpenCodeTextGeneration;
+      const promptStarted = new Promise<void>((resolve) => {
+        runtimeMock.state.promptStartedResolvers.push(resolve);
+      });
+      // OpenCode keeps a session in "retry" (for example after a free-tier limit) and never
+      // answers the prompt request.
+      runtimeMock.state.promptWaits.push(new Promise<void>(() => {}));
+
+      const fiber = yield* textGeneration
+        .generateThreadTitle({
+          cwd: "/repo/alpha",
+          message: "Say hello",
+          modelSelection: DEFAULT_TEST_MODEL_SELECTION,
+        })
+        .pipe(Effect.flip, Effect.forkChild);
+      yield* Effect.promise(() => promptStarted);
+      yield* TestClock.adjust(Duration.millis(OPENCODE_TEXT_GENERATION_TIMEOUT_MS + 1));
+      const error = yield* Fiber.join(fiber);
+      yield* Effect.promise(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
+      expect(error.message).toContain("timed out");
+      expect(runtimeMock.state.abortCalls).toEqual(["http://127.0.0.1:4301/session"]);
+      expect(runtimeMock.state.deleteCalls).toEqual(["http://127.0.0.1:4301/session"]);
+      expect(runtimeMock.state.closeCalls).toEqual(["http://127.0.0.1:4301"]);
     }).pipe(Effect.provide(TestClock.layer())),
   );
 
@@ -503,7 +487,7 @@ it.layer(OpenCodeTextGenerationTestLayer)("OpenCodeTextGenerationServiceLive", (
 it.layer(OpenCodeTextGenerationExistingServerTestLayer)(
   "OpenCodeTextGenerationServiceLive with configured server URL",
   (it) => {
-    it.effect("reuses a configured OpenCode server URL without spawning or applying idle TTL", () =>
+    it.effect("reuses a configured OpenCode server URL without spawning a server", () =>
       Effect.gen(function* () {
         const textGeneration = yield* OpenCodeTextGeneration;
 
@@ -543,9 +527,6 @@ it.layer(OpenCodeTextGenerationExistingServerTestLayer)(
           `Basic ${btoa("opencode:secret-password")}`,
           `Basic ${btoa("opencode:secret-password")}`,
         ]);
-
-        yield* advanceIdleClock;
-
         expect(runtimeMock.state.closeCalls).toEqual([]);
       }).pipe(Effect.provide(TestClock.layer())),
     );

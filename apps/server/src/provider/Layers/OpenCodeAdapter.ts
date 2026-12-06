@@ -4758,12 +4758,30 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
           });
         }
 
+        // OpenCode halts its loop on a bare reject and goes idle without a final answer, which
+        // the idle watchdog then reports as a failed turn. A reject with a message lets the agent
+        // continue (Decline); Cancel stops the turn the same way the Stop button does.
         yield* runOpenCodeSdk("permission.reply", () =>
           context.client.permission.reply({
             requestID: requestId,
             reply: toOpenCodePermissionReply(decision),
+            ...(decision === "decline"
+              ? { message: "The user declined this request. Continue without it." }
+              : {}),
           }),
         ).pipe(Effect.mapError(toAdapterRequestError));
+        if (decision === "cancel") {
+          yield* interruptTurn(threadId);
+        }
+        // The evidence policy tells the agent to say plainly when a tool was denied. After the
+        // user declines, that reply is the answer, not an unverified claim to hold back.
+        if (decision === "decline" && context.activeWorkTurnPolicy) {
+          context.activeWorkTurnPolicy = {
+            ...context.activeWorkTurnPolicy,
+            requireSuccessfulTool: false,
+            evidenceRequired: false,
+          };
+        }
       });
 
       const respondToUserInput: OpenCodeAdapterShape["respondToUserInput"] = Effect.fn(

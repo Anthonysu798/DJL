@@ -3,8 +3,7 @@
 // Layer: Server git/text-generation adapter
 // Depends on: OpenCode SDK runtime, prompt builders, attachment projection, and server config.
 
-import { Effect, Exit, Fiber, Layer, Option, Schema, Scope } from "effect";
-import * as Semaphore from "effect/Semaphore";
+import { Effect, Layer, Option, Schema } from "effect";
 
 import type {
   ChatAttachment,
@@ -28,7 +27,6 @@ import {
   resolveDjlOpenCodeBinaryPath,
   type OpenCodeCompatibleCliSpec,
   type OpenCodeServerConnection,
-  type OpenCodeServerProcess,
   openCodeRuntimeErrorDetail,
   parseOpenCodeModelSlug,
   toOpenCodeFileParts,
@@ -59,7 +57,9 @@ import {
   sanitizePrTitle,
 } from "../textGenerationShared.ts";
 
-const OPENCODE_TEXT_GENERATION_IDLE_TTL = "30 seconds";
+// Matches Codex and Cursor text generation. OpenCode can hold a prompt open for hours while it
+// retries (for example after a free-tier limit), so a request must give up on its own.
+const OPENCODE_TEXT_GENERATION_TIMEOUT_MS = 180_000;
 
 function getOpenCodePromptErrorMessage(error: unknown): string | null {
   if (!error || typeof error !== "object") {
@@ -104,21 +104,6 @@ function getOpenCodeTextResponse(parts: ReadonlyArray<unknown> | undefined): str
     .trim();
 }
 
-interface SharedOpenCodeTextGenerationServerState {
-  server: OpenCodeServerProcess | null;
-  serverScope: Scope.Closeable | null;
-  binaryPath: string | null;
-  cwd: string | null;
-  activeRequests: number;
-  idleCloseFiber: Fiber.Fiber<void, never> | null;
-}
-
-interface AcquiredOpenCodeTextGenerationServer {
-  server: OpenCodeServerProcess;
-  shared: boolean;
-  serverScope: Scope.Closeable | null;
-}
-
 type OpenCodeCompatibleTextGenerationProvider = "opencode" | "kilo";
 type OpenCodeCompatibleModelSelection = OpenCodeModelSelection | KiloModelSelection;
 
@@ -156,183 +141,6 @@ const makeOpenCodeCompatibleTextGeneration = (config: OpenCodeCompatibleTextGene
     const serverConfig = yield* ServerConfig;
     const openCodeRuntime = yield* OpenCodeRuntime;
     const settingsService = yield* Effect.serviceOption(ServerSettingsService);
-    const idleFiberScope = yield* Effect.acquireRelease(Scope.make(), (scope) =>
-      Scope.close(scope, Exit.void),
-    );
-    const sharedServerMutex = yield* Semaphore.make(1);
-    const sharedServerState: SharedOpenCodeTextGenerationServerState = {
-      server: null,
-      serverScope: null,
-      binaryPath: null,
-      cwd: null,
-      activeRequests: 0,
-      idleCloseFiber: null,
-    };
-
-    const closeSharedServer = Effect.fn("closeSharedServer")(function* () {
-      const scope = sharedServerState.serverScope;
-      sharedServerState.server = null;
-      sharedServerState.serverScope = null;
-      sharedServerState.binaryPath = null;
-      sharedServerState.cwd = null;
-      if (scope !== null) {
-        yield* Scope.close(scope, Exit.void).pipe(Effect.ignore);
-      }
-    });
-
-    const cancelIdleCloseFiber = Effect.fn("cancelIdleCloseFiber")(function* () {
-      const idleCloseFiber = sharedServerState.idleCloseFiber;
-      sharedServerState.idleCloseFiber = null;
-      if (idleCloseFiber !== null) {
-        yield* Fiber.interrupt(idleCloseFiber).pipe(Effect.ignore);
-      }
-    });
-
-    const scheduleIdleClose = Effect.fn("scheduleIdleClose")(function* (
-      server: OpenCodeServerProcess,
-    ) {
-      yield* cancelIdleCloseFiber();
-      const fiber = yield* Effect.sleep(OPENCODE_TEXT_GENERATION_IDLE_TTL).pipe(
-        Effect.andThen(
-          sharedServerMutex.withPermit(
-            Effect.gen(function* () {
-              if (sharedServerState.server !== server || sharedServerState.activeRequests > 0) {
-                return;
-              }
-              sharedServerState.idleCloseFiber = null;
-              yield* closeSharedServer();
-            }),
-          ),
-        ),
-        Effect.forkIn(idleFiberScope),
-      );
-      sharedServerState.idleCloseFiber = fiber;
-    });
-
-    const acquireSharedServer = (input: {
-      readonly binaryPath: string;
-      readonly cwd: string;
-      readonly operation: TextGenerationOperation;
-    }) =>
-      sharedServerMutex.withPermit(
-        Effect.gen(function* () {
-          yield* cancelIdleCloseFiber();
-
-          const startServer = Effect.fn("startOpenCodeTextGenerationServer")(function* () {
-            const serverScope = yield* Scope.make();
-            const startedExit = yield* Effect.exit(
-              openCodeRuntime
-                .startOpenCodeServerProcess({
-                  binaryPath: input.binaryPath,
-                  cliSpec: config.cliSpec,
-                  cwd: input.cwd,
-                })
-                .pipe(
-                  Effect.provideService(Scope.Scope, serverScope),
-                  Effect.mapError(
-                    (cause) =>
-                      new TextGenerationError({
-                        operation: input.operation,
-                        detail: openCodeRuntimeErrorDetail(cause),
-                        cause,
-                      }),
-                  ),
-                ),
-            );
-
-            if (startedExit._tag === "Failure") {
-              yield* Scope.close(serverScope, Exit.void).pipe(Effect.ignore);
-              return yield* Effect.failCause(startedExit.cause);
-            }
-
-            return {
-              server: startedExit.value,
-              serverScope,
-            };
-          });
-
-          const existingServer = sharedServerState.server;
-          if (existingServer !== null) {
-            const sameConfigScope =
-              sharedServerState.binaryPath === input.binaryPath &&
-              sharedServerState.cwd === input.cwd;
-            if (!sameConfigScope && sharedServerState.activeRequests === 0) {
-              yield* closeSharedServer();
-            } else {
-              if (!sameConfigScope) {
-                yield* Effect.logWarning(
-                  `${config.displayName} shared server config scope mismatch: requested ` +
-                    input.binaryPath +
-                    " at " +
-                    input.cwd +
-                    " but active server uses " +
-                    sharedServerState.binaryPath +
-                    " at " +
-                    sharedServerState.cwd +
-                    "; starting a dedicated server for this request",
-                );
-                const dedicated = yield* startServer();
-                return {
-                  server: dedicated.server,
-                  shared: false,
-                  serverScope: dedicated.serverScope,
-                } satisfies AcquiredOpenCodeTextGenerationServer;
-              }
-              sharedServerState.activeRequests += 1;
-              return {
-                server: existingServer,
-                shared: true,
-                serverScope: null,
-              } satisfies AcquiredOpenCodeTextGenerationServer;
-            }
-          }
-
-          return yield* Effect.uninterruptibleMask((restore) =>
-            Effect.gen(function* () {
-              const { server, serverScope } = yield* restore(startServer());
-              sharedServerState.server = server;
-              sharedServerState.serverScope = serverScope;
-              sharedServerState.binaryPath = input.binaryPath;
-              sharedServerState.cwd = input.cwd;
-              sharedServerState.activeRequests = 1;
-              return {
-                server,
-                shared: true,
-                serverScope: null,
-              } satisfies AcquiredOpenCodeTextGenerationServer;
-            }),
-          );
-        }),
-      );
-
-    const releaseSharedServer = (acquired: AcquiredOpenCodeTextGenerationServer) =>
-      sharedServerMutex.withPermit(
-        Effect.gen(function* () {
-          if (!acquired.shared) {
-            if (acquired.serverScope !== null) {
-              yield* Scope.close(acquired.serverScope, Exit.void).pipe(Effect.ignore);
-            }
-            return;
-          }
-          if (sharedServerState.server !== acquired.server) {
-            return;
-          }
-          sharedServerState.activeRequests = Math.max(0, sharedServerState.activeRequests - 1);
-          if (sharedServerState.activeRequests === 0) {
-            yield* scheduleIdleClose(acquired.server);
-          }
-        }),
-      );
-
-    yield* Effect.addFinalizer(() =>
-      sharedServerMutex.withPermit(
-        Effect.gen(function* () {
-          yield* cancelIdleCloseFiber();
-          sharedServerState.activeRequests = 0;
-          yield* closeSharedServer();
-        }),
-      ),
-    );
 
     const runOpenCodeJson = Effect.fn("runOpenCodeJson")(function* <S extends Schema.Top>(input: {
       readonly operation: TextGenerationOperation;
@@ -388,7 +196,7 @@ const makeOpenCodeCompatibleTextGeneration = (config: OpenCodeCompatibleTextGene
 
       const runAgainstServer = (server: Pick<OpenCodeServerConnection, "url" | "serverPassword">) =>
         Effect.tryPromise({
-          try: async () => {
+          try: async (signal) => {
             const connectionPassword = server.serverPassword?.trim() || serverPassword;
             const client = openCodeRuntime.createOpenCodeSdkClient({
               baseUrl: server.url,
@@ -412,14 +220,30 @@ const makeOpenCodeCompatibleTextGeneration = (config: OpenCodeCompatibleTextGene
             if (!session.data) {
               throw new Error("OpenCode session.create returned no session payload.");
             }
+            const sessionID = session.data.id;
+            // A timed-out request stops OpenCode retrying, and its one-off session never joins the
+            // user's OpenCode session list.
+            const stopSession = () => {
+              void client.session
+                .abort({ sessionID })
+                .catch(() => undefined)
+                .finally(() => client.session.delete({ sessionID }).catch(() => undefined));
+            };
+            signal.addEventListener("abort", stopSession, { once: true });
 
-            const result = await client.session.prompt({
-              sessionID: session.data.id,
-              model: parsedModel,
-              ...(agent ? { agent } : {}),
-              ...(variant ? { variant } : {}),
-              parts: [{ type: "text", text: promptText }, ...fileParts],
-            });
+            const result = await client.session
+              .prompt({
+                sessionID,
+                model: parsedModel,
+                ...(agent ? { agent } : {}),
+                ...(variant ? { variant } : {}),
+                parts: [{ type: "text", text: promptText }, ...fileParts],
+              })
+              .finally(() => {
+                if (signal.aborted) return;
+                signal.removeEventListener("abort", stopSession);
+                void client.session.delete({ sessionID }).catch(() => undefined);
+              });
             const info = result.data?.info;
             const errorMessage = getOpenCodePromptErrorMessage(info?.error);
             if (errorMessage) {
@@ -460,18 +284,42 @@ const makeOpenCodeCompatibleTextGeneration = (config: OpenCodeCompatibleTextGene
         usingExternalServer: serverUrl.length > 0,
       });
 
-      const rawOutput =
-        serverUrl.length > 0
-          ? yield* runAgainstServer({ url: serverUrl })
-          : yield* Effect.acquireUseRelease(
-              acquireSharedServer({
-                binaryPath,
-                cwd: input.cwd,
-                operation: input.operation,
-              }),
-              (acquired) => runAgainstServer(acquired.server),
-              releaseSharedServer,
+      // Borrow the same pooled server as chats: it is shared across folders (each request scopes
+      // its client to its own cwd), so titles and suggestions never start extra processes.
+      const rawOutput = yield* Effect.scoped(
+        Effect.gen(function* () {
+          const server = yield* openCodeRuntime
+            .connectToOpenCodeServer({
+              binaryPath,
+              cliSpec: config.cliSpec,
+              cwd: input.cwd,
+              ...(serverUrl.length > 0 ? { serverUrl } : {}),
+            })
+            .pipe(
+              Effect.mapError(
+                (cause) =>
+                  new TextGenerationError({
+                    operation: input.operation,
+                    detail: openCodeRuntimeErrorDetail(cause),
+                    cause,
+                  }),
+              ),
             );
+          return yield* runAgainstServer(server);
+        }),
+      ).pipe(
+        Effect.timeoutOption(OPENCODE_TEXT_GENERATION_TIMEOUT_MS),
+        Effect.flatMap((output) =>
+          Option.isSome(output)
+            ? Effect.succeed(output.value)
+            : Effect.fail(
+                new TextGenerationError({
+                  operation: input.operation,
+                  detail: `${config.displayName} text generation timed out after ${OPENCODE_TEXT_GENERATION_TIMEOUT_MS / 1000}s. model=${providerId}/${modelId}`,
+                }),
+              ),
+        ),
+      );
 
       return yield* decodeStructuredTextGenerationOutput({
         schema: input.outputSchemaJson,

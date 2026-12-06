@@ -21,6 +21,7 @@ import {
   OpenCodeRuntimeError,
   OpenCodeRuntimeLive,
   OPENCODE_LOCAL_SERVER_IDLE_TTL_MS,
+  OPENCODE_STARTUP_FAILURE_COOLDOWN_MS,
   parseOpenCodeCliModelsOutput,
   parseOpenCodeCredentialProviderIDs,
   resolveDjlOpenCodeBinaryPath,
@@ -404,6 +405,51 @@ describe("OpenCodeRuntime local server pool", () => {
     const { result, attempts } = await startupFixture(["invalid configuration"]);
     expect(Exit.isFailure(result)).toBe(true);
     expect(attempts).toBe(1);
+  });
+
+  it("does not respawn a server that just failed to start until a short cooldown passes", async () => {
+    let attempts = 0;
+    const spawner = Layer.succeed(
+      ChildProcessSpawner.ChildProcessSpawner,
+      ChildProcessSpawner.make(() => {
+        attempts += 1;
+        return Effect.succeed(
+          mockOpenCodeServerHandle({
+            stdout: "",
+            stderr: "invalid configuration\n",
+            exitCode: Effect.succeed(1 as ChildProcessSpawner.ExitCode),
+          }),
+        );
+      }),
+    );
+    const outcomes = await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const runtime = yield* OpenCodeRuntime;
+          const connect = Effect.scoped(
+            runtime.connectToOpenCodeServer({ binaryPath: "opencode", port: 58123 }),
+          ).pipe(Effect.exit);
+          const first = yield* connect;
+          // Every picker, Settings page and title request asks again within seconds.
+          const second = yield* connect;
+          const third = yield* connect;
+          const attemptsWithinCooldown = attempts;
+          yield* TestClock.adjust(Duration.millis(OPENCODE_STARTUP_FAILURE_COOLDOWN_MS + 1));
+          const afterCooldown = yield* connect;
+          return { first, second, third, attemptsWithinCooldown, afterCooldown };
+        }),
+      ).pipe(
+        Effect.provide(
+          Layer.merge(OpenCodeRuntimeLive.pipe(Layer.provide(spawner)), TestClock.layer()),
+        ),
+      ),
+    );
+    expect(Exit.isFailure(outcomes.first)).toBe(true);
+    expect(Exit.isFailure(outcomes.second)).toBe(true);
+    expect(Exit.isFailure(outcomes.third)).toBe(true);
+    expect(outcomes.attemptsWithinCooldown).toBe(1);
+    expect(Exit.isFailure(outcomes.afterCooldown)).toBe(true);
+    expect(attempts).toBe(2);
   });
 
   it("does not retry an uncertain live startup even if stderr mentions a database lock", async () => {
