@@ -12,6 +12,7 @@ describe("isNewChatFolder", () => {
   it("accepts only a dated chat folder directly under the chat root", () => {
     expect(isNewChatFolder(root, join(root, "2026-12-02", "fix-the-login-bug"))).toBe(true);
     expect(isNewChatFolder(root, join(root, "2026-12-02", "fix-the-login-bug-2"))).toBe(true);
+    expect(isNewChatFolder(root, join(root, "2026-12-06", "k3x9q2ab"))).toBe(true);
     for (const cwd of [
       root,
       join(root, "2026-12-02"),
@@ -44,7 +45,7 @@ describe("chat folders warmed for drafts", () => {
     expect(existsSync(folder("fix-the-bug"))).toBe(true);
     const project = mkdtempSync(join(tmpdir(), "djl-project-"));
     await prewarms.prepare("project-draft", project);
-    await expect(prewarms.prepare("missing", join(project, "nope"))).resolves.toBeUndefined();
+    await expect(prewarms.prepare("missing", join(project, "nope"))).resolves.toEqual([]);
     expect(existsSync(join(project, "nope"))).toBe(false);
   });
 
@@ -63,11 +64,29 @@ describe("chat folders warmed for drafts", () => {
     busy = folder("write-docs");
     await prewarms.prepare("draft", folder("plan-a-trip"));
     expect(existsSync(folder("write-docs"))).toBe(true);
+  });
 
-    // Two drafts that warmed the same folder keep it while either still holds it.
-    await prewarms.prepare("other", folder("plan-a-trip"));
-    await prewarms.prepare("draft", folder("plan-a-trip-later"));
-    expect(existsSync(folder("plan-a-trip"))).toBe(true);
+  it("keeps one warmed new chat folder, telling which draft's folder it replaced", async () => {
+    const { folder, prewarms } = setup();
+    await expect(prewarms.prepare("spare", folder("k3x9q2ab"))).resolves.toEqual([]);
+    await expect(prewarms.prepare("spare", folder("k3x9q2ab"))).resolves.toEqual([]);
+    await expect(prewarms.prepare("draft", folder("m4p8z1cd"))).resolves.toEqual(["spare"]);
+    expect(existsSync(folder("k3x9q2ab"))).toBe(false);
+    expect(existsSync(folder("m4p8z1cd"))).toBe(true);
+    // A project's folder is the project's own: it never counts as a warmed chat folder.
+    const project = mkdtempSync(join(tmpdir(), "djl-project-"));
+    await expect(prewarms.prepare("project-draft", project)).resolves.toEqual([]);
+    await expect(prewarms.prepare("spare", folder("k3x9q2ab"))).resolves.toEqual(["draft"]);
+  });
+
+  it("removes every unused warmed folder when the app quits", async () => {
+    const { folder, prewarms } = setup();
+    await prewarms.prepare("sent", folder("sent"));
+    await prewarms.started("sent", folder("sent"));
+    await prewarms.prepare("spare", folder("k3x9q2ab"));
+    await prewarms.releaseAll();
+    expect(existsSync(folder("k3x9q2ab"))).toBe(false);
+    expect(existsSync(folder("sent"))).toBe(true);
   });
 
   it("keeps the folder a chat started in and removes one it did not use", async () => {

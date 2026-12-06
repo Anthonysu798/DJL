@@ -2,7 +2,7 @@ import { DEFAULT_MODEL_BY_PROVIDER, type ModelSelection } from "@djl/contracts";
 import { workspaceRootsEqual } from "@djl/shared/threadWorkspace";
 
 import type { Project } from "../types";
-import { buildChatWorkspaceFolderPath } from "./chatWorkspaceFolders";
+import { newChatWorkspaceFolderPath } from "./chatWorkspaceFolders";
 
 export interface FirstSendProjectTarget {
   targetProjectId: Project["id"];
@@ -46,12 +46,11 @@ export function resolveFirstSendTarget(input: {
   isFirstMessage: boolean;
   isHomeChatContainer: boolean;
   isStudioContainer: boolean;
-  /** The new chat folder warmed for this draft (see warmedChatFolderFor). */
-  prewarmedChatFolder?: string | null;
+  /** The folder this draft holds, where its CLI may already be warm (see chatFolderFor). */
+  chatFolder?: string | null;
   projects: readonly Project[];
   selectedWorkspaceRoot: string | null;
   title: string;
-  titleSeed: string;
 }): FirstSendTargetResolution {
   const {
     activeProject,
@@ -60,11 +59,10 @@ export function resolveFirstSendTarget(input: {
     isFirstMessage,
     isHomeChatContainer,
     isStudioContainer,
-    prewarmedChatFolder,
+    chatFolder,
     projects,
     selectedWorkspaceRoot,
     title,
-    titleSeed,
   } = input;
 
   if (!isFirstMessage || (!isHomeChatContainer && !isStudioContainer)) {
@@ -97,15 +95,7 @@ export function resolveFirstSendTarget(input: {
     return {
       kind: "create-project",
       creation: {
-        // The draft's CLI may already be running in a folder named after its first words.
-        workspaceRoot:
-          prewarmedChatFolder ??
-          buildChatWorkspaceFolderPath({
-            chatWorkspaceRoot,
-            createdAt,
-            existingWorkspaceRoots: projects.map((project) => project.cwd),
-            titleSeed,
-          }),
+        workspaceRoot: chatFolder ?? newChatWorkspaceFolderPath(chatWorkspaceRoot, createdAt),
         title,
         kind: "chat",
         createWorkspaceRootIfMissing: true,

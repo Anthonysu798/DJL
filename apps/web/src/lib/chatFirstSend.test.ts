@@ -24,7 +24,7 @@ function makeProject(overrides: Partial<Project> = {}): Project {
 }
 
 describe("resolveFirstSendTarget", () => {
-  it("creates a managed date/slug chat project for a plain general chat first send", () => {
+  it("creates a managed date/short-id chat project for a plain general chat first send", () => {
     const result = resolveFirstSendTarget({
       activeProject: makeProject(),
       chatWorkspaceRoot: "/Users/tester/Documents/DJL",
@@ -35,21 +35,23 @@ describe("resolveFirstSendTarget", () => {
       projects: [makeProject()],
       selectedWorkspaceRoot: null,
       title: "Yes it takes",
-      titleSeed: "Yes, it takes all the skills!",
     });
 
     expect(result).toMatchObject({
       kind: "create-project",
       creation: {
-        workspaceRoot: "/Users/tester/Documents/DJL/2026-06-11/yes-it-takes-all-the-skills",
         title: "Yes it takes",
         kind: "chat",
         createWorkspaceRootIfMissing: true,
       },
     });
+    // The title comes from the message; the folder never does.
+    expect(result.kind === "create-project" && result.creation.workspaceRoot).toMatch(
+      /^\/Users\/tester\/Documents\/DJL\/2026-06-11\/[a-z0-9]{8}$/,
+    );
   });
 
-  it("starts a general chat in the folder warmed while its message was typed", () => {
+  it("starts a general chat in the folder its draft holds, where its CLI may be warm", () => {
     const result = resolveFirstSendTarget({
       activeProject: makeProject(),
       chatWorkspaceRoot: "/Users/tester/Documents/DJL",
@@ -57,16 +59,15 @@ describe("resolveFirstSendTarget", () => {
       isFirstMessage: true,
       isHomeChatContainer: true,
       isStudioContainer: false,
-      prewarmedChatFolder: "/Users/tester/Documents/DJL/2026-06-11/yes-it-takes",
+      chatFolder: "/Users/tester/Documents/DJL/2026-06-11/k3x9q2ab",
       projects: [makeProject()],
       selectedWorkspaceRoot: null,
       title: "Yes it takes",
-      titleSeed: "Yes, it takes all the skills!",
     });
 
     expect(result).toMatchObject({
       kind: "create-project",
-      creation: { workspaceRoot: "/Users/tester/Documents/DJL/2026-06-11/yes-it-takes" },
+      creation: { workspaceRoot: "/Users/tester/Documents/DJL/2026-06-11/k3x9q2ab" },
     });
   });
 
@@ -81,7 +82,6 @@ describe("resolveFirstSendTarget", () => {
       projects: [makeProject()],
       selectedWorkspaceRoot: "/Users/tester/Developer/app",
       title: "Use app",
-      titleSeed: "Use app",
     });
 
     expect(result).toMatchObject({
@@ -107,7 +107,6 @@ describe("resolveFirstSendTarget", () => {
       projects: [activeProject],
       selectedWorkspaceRoot: null,
       title: "Follow up",
-      titleSeed: "Follow up",
     });
 
     expect(result).toMatchObject({
@@ -137,7 +136,6 @@ describe("resolveFirstSendTarget", () => {
       projects: [activeProject],
       selectedWorkspaceRoot: null,
       title: "Write content",
-      titleSeed: "Write content",
     });
 
     expect(result).toMatchObject({
@@ -168,7 +166,6 @@ describe("resolveFirstSendTarget", () => {
       projects: [activeProject],
       selectedWorkspaceRoot: "/Users/tester/Developer/app",
       title: "Use app",
-      titleSeed: "Use app",
     });
 
     expect(result).toMatchObject({

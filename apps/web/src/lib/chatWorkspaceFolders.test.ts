@@ -1,57 +1,39 @@
 // FILE: chatWorkspaceFolders.test.ts
-// Purpose: Verifies Codex-style date/slug workspace folder naming for general chats.
+// Purpose: Verifies date/short-id workspace folder naming for general chats.
 
 import { describe, expect, it } from "vitest";
 
 import {
-  buildChatWorkspaceFolderPath,
   formatChatWorkspaceDate,
-  slugifyChatWorkspaceSeed,
+  isChatWorkspaceFolderOfDay,
+  newChatWorkspaceFolderPath,
 } from "./chatWorkspaceFolders";
 
 describe("chatWorkspaceFolders", () => {
+  const createdAt = new Date(2026, 5, 11, 23, 30, 43);
+
   it("formats local date buckets like Codex chat folders", () => {
-    expect(formatChatWorkspaceDate(new Date(2026, 5, 11, 23, 30, 43))).toBe("2026-06-11");
+    expect(formatChatWorkspaceDate(createdAt)).toBe("2026-06-11");
   });
 
-  it("builds lowercase hyphen slugs from the first prompt seed", () => {
-    expect(slugifyChatWorkspaceSeed("Yes, it takes all the skills!")).toBe(
-      "yes-it-takes-all-the-skills",
-    );
-  });
-
-  it("places new chat folders under date and slug segments", () => {
-    expect(
-      buildChatWorkspaceFolderPath({
-        chatWorkspaceRoot: "/Users/tester/Documents/DJL",
-        createdAt: new Date(2026, 5, 11, 23, 30, 43),
-        existingWorkspaceRoots: [],
-        titleSeed: "Yes, it takes all the skills!",
-      }),
-    ).toBe("/Users/tester/Documents/DJL/2026-06-11/yes-it-takes-all-the-skills");
-  });
-
-  it("adds numeric suffixes when the same slug already exists", () => {
-    expect(
-      buildChatWorkspaceFolderPath({
-        chatWorkspaceRoot: "/Users/tester/Documents/DJL",
-        createdAt: new Date(2026, 5, 11, 23, 30, 43),
-        existingWorkspaceRoots: [
-          "/Users/tester/Documents/DJL/2026-06-11/yes-it-takes-all-the-skills",
-        ],
-        titleSeed: "Yes, it takes all the skills!",
-      }),
-    ).toBe("/Users/tester/Documents/DJL/2026-06-11/yes-it-takes-all-the-skills-2");
+  it("places new chat folders under a date and a short id, never the message", () => {
+    const folder = newChatWorkspaceFolderPath("/Users/tester/Documents/DJL", createdAt);
+    expect(folder).toMatch(/^\/Users\/tester\/Documents\/DJL\/2026-06-11\/[a-z0-9]{8}$/);
+    expect(newChatWorkspaceFolderPath("/Users/tester/Documents/DJL", createdAt)).not.toBe(folder);
   });
 
   it("preserves Windows separators when the server root uses them", () => {
-    expect(
-      buildChatWorkspaceFolderPath({
-        chatWorkspaceRoot: "C:\\Users\\tester\\Documents\\DJL",
-        createdAt: new Date(2026, 5, 11, 23, 30, 43),
-        existingWorkspaceRoots: [],
-        titleSeed: "Hello there",
-      }),
-    ).toBe("C:\\Users\\tester\\Documents\\DJL\\2026-06-11\\hello-there");
+    expect(newChatWorkspaceFolderPath("C:\\Users\\tester\\Documents\\DJL", createdAt)).toMatch(
+      /^C:\\Users\\tester\\Documents\\DJL\\2026-06-11\\[a-z0-9]{8}$/,
+    );
+  });
+
+  it("tells whether a chat folder was made on a given day", () => {
+    const root = "/Users/tester/Documents/DJL";
+    const folder = newChatWorkspaceFolderPath(root, createdAt);
+    expect(isChatWorkspaceFolderOfDay(folder, root, createdAt)).toBe(true);
+    expect(isChatWorkspaceFolderOfDay(folder, root, new Date(2026, 5, 12, 0, 1))).toBe(false);
+    expect(isChatWorkspaceFolderOfDay(`${folder}/deeper`, root, createdAt)).toBe(false);
+    expect(isChatWorkspaceFolderOfDay(folder, "/elsewhere", createdAt)).toBe(false);
   });
 });

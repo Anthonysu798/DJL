@@ -269,7 +269,7 @@ export function makeDispatchCommandNormalizer<E>(options: DispatchCommandNormali
   // container kinds. The two kinds intentionally differ in exactly one respect
   // (`prepareWhenEqualToRoot`):
   //   - chat: per-thread project workspace roots always live strictly WITHIN chatWorkspaceRoot
-  //     (see buildChatWorkspaceFolderPath in chatFirstSend.ts); the shared chatWorkspaceRoot
+  //     (see newChatWorkspaceFolderPath in chatFirstSend.ts); the shared chatWorkspaceRoot
   //     itself is never used directly as a project's root, so exact equality must be excluded
   //     to avoid ever scaffolding "work"/"outputs" straight into the shared parent directory.
   //   - studio: the Studio container project's workspace root IS exactly studioWorkspaceRoot

@@ -1107,6 +1107,27 @@ describe("sessions warmed while the first message is typed", () => {
     );
   });
 
+  it("closes a warmed session its draft gave up, so the chat starts fresh", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const cli = counting();
+          const adapter = yield* makeNativeAdapter("claudeAgent", cli.factory);
+          yield* adapter.prewarmSession!(start);
+          yield* Effect.promise(tick);
+          yield* adapter.discardPrewarm!(threadId);
+          yield* adapter.discardPrewarm!(ThreadId.makeUnsafe("never-warmed"));
+          yield* Effect.promise(tick);
+          expect(cli.closed).toEqual(["warm-1"]);
+          const session = yield* adapter.startSession(start);
+          expect((session.resumeCursor as { nativeSessionId: string }).nativeSessionId).toBe(
+            "warm-2",
+          );
+        }),
+      ),
+    );
+  });
+
   it("answers model and command lists from one discovery, whatever the folder", async () => {
     await Effect.runPromise(
       Effect.scoped(

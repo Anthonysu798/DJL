@@ -472,6 +472,11 @@ export const makeNativeAdapter = (
           : {}),
       },
       prewarmSession: (input) => attempt("prewarmSession", () => prewarm(input)),
+      discardPrewarm: (threadId) =>
+        Effect.sync(() => {
+          const entry = warm.get(threadId);
+          if (entry) discardWarm(threadId, entry);
+        }),
       startSession: (input) =>
         attempt("startSession", async () => {
           await assertWorkspace(input);

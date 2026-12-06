@@ -93,6 +93,9 @@ export interface ProviderAdapterShape<TError> {
    */
   readonly prewarmSession?: (input: ProviderSessionStartInput) => Effect.Effect<void, TError>;
 
+  /** Closes the runtime warmed for a chat that will no longer start on it. */
+  readonly discardPrewarm?: (threadId: ThreadId) => Effect.Effect<void>;
+
   /**
    * Start a provider-backed session.
    */

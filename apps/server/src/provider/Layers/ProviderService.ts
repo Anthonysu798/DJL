@@ -813,11 +813,18 @@ const makeProviderService = (options?: ProviderServiceLiveOptions) =>
         const provider = parsed.provider ?? "codex";
         const cwd = parsed.cwd;
         const adapter = yield* registry.getByProvider(provider);
-        if (!adapter.prewarmSession || !cwd) return;
+        // A draft with no folder to warm gives up the runtime warmed for it.
+        if (!cwd) {
+          if (adapter.discardPrewarm) yield* adapter.discardPrewarm(parsed.threadId);
+          if (chatFolders) yield* Effect.promise(() => chatFolders.started(parsed.threadId, cwd));
+          return;
+        }
+        if (!adapter.prewarmSession) return;
         // A chat that already ran resumes its own session instead.
         if (Option.isSome(yield* directory.getBinding(parsed.threadId))) return;
-        if (chatFolders)
-          yield* Effect.tryPromise({
+        if (chatFolders) {
+          // One new chat is warm at a time: the draft whose folder was replaced loses its CLI.
+          const displaced = yield* Effect.tryPromise({
             try: () => chatFolders.prepare(parsed.threadId, cwd),
             catch: (cause) =>
               toValidationError(
@@ -826,6 +833,10 @@ const makeProviderService = (options?: ProviderServiceLiveOptions) =>
                 cause,
               ),
           });
+          if (adapter.discardPrewarm)
+            for (const threadId of displaced)
+              yield* adapter.discardPrewarm(ThreadId.makeUnsafe(threadId));
+        }
         // Started exactly as the chat's first turn will start it (see ensureSessionForThread).
         yield* adapter.prewarmSession({
           ...parsed,
@@ -1493,6 +1504,7 @@ const makeProviderService = (options?: ProviderServiceLiveOptions) =>
         stopIdleRuntimeSession = null;
       }).pipe(
         Effect.andThen(runStopAll()),
+        Effect.andThen(Effect.promise(async () => chatFolders?.releaseAll())),
         Effect.catch((cause) => Effect.logWarning("failed to stop provider service", { cause })),
       ),
     );
