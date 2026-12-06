@@ -691,6 +691,32 @@ for await (const line of createInterface({ input: process.stdin })) {
     },
   );
 
+  it.skipIf(process.platform !== "darwin")(
+    "offers no computer tools when the engine is not installed",
+    async () => {
+      vi.stubEnv("DJL_AGENT_DESKTOP_PATH", "");
+      const runtime = ManagedRuntime.make(WorkMcpServerLive);
+      try {
+        const server = await runtime.runPromise(Effect.service(WorkMcpServer));
+        const registration = await runtime.runPromise(
+          server.registerSession({
+            threadId: ThreadId.makeUnsafe("no-engine-chat"),
+            authorizedRoot: makeRoot(),
+          }),
+        );
+        const names = await list(registration);
+        expect(names.filter((name) => name.includes("computer_"))).toEqual([]);
+        expect(registration.stopComputer).toBeUndefined();
+        const called = await call(registration, "computer_observe", { app: "Notes" });
+        expect(called.isError).toBe(true);
+        expect(called.content[0]?.text).toMatch(/not installed/);
+      } finally {
+        await runtime.dispose();
+        vi.unstubAllEnvs();
+      }
+    },
+  );
+
   it("keeps the old engine selectable", async () => {
     vi.stubEnv("DJL_COMPUTER_ENGINE", "legacy");
     const runtime = ManagedRuntime.make(WorkMcpServerLive);

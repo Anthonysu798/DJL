@@ -52,6 +52,8 @@ export class AgentDesktopClient {
       /** agent-desktop's own state folder (snapshots and ref maps), kept inside DJL's. */
       readonly home: string;
       readonly env?: NodeJS.ProcessEnv;
+      /** How long the engine may take to start before DJL gives up on it. */
+      readonly startTimeoutMs?: number;
     },
   ) {}
 
@@ -112,7 +114,15 @@ export class AgentDesktopClient {
     const env: NodeJS.ProcessEnv = { AGENT_DESKTOP_HOME: this.options.home };
     for (const key of [...PASSED_ENV, ...(this.options.env ? Object.keys(source) : [])])
       if (source[key] !== undefined && !key.startsWith("DJL_")) env[key] = source[key];
-    const child = spawn(binaryPath, ["mcp"], { stdio: ["pipe", "pipe", "ignore"], env });
+    // An engine that can't start sent nothing anywhere: report it as not installed.
+    const notStarted = (why: string) =>
+      new ComputerEngineError("not_installed", `DJL's computer engine could not start: ${why}`);
+    let child: ChildProcess;
+    try {
+      child = spawn(binaryPath, ["mcp"], { stdio: ["pipe", "pipe", "ignore"], env });
+    } catch (error) {
+      return Promise.reject(notStarted(error instanceof Error ? error.message : String(error)));
+    }
     this.child = child;
     createInterface({ input: child.stdout! }).on("line", (line) => {
       let message: Record<string, unknown>;
@@ -136,8 +146,13 @@ export class AgentDesktopClient {
     child.on("error", exited);
     child.stdin!.on("error", () => undefined);
     const id = ++this.nextId;
-    this.ready = new Promise<Record<string, unknown>>((resolve, reject) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const ready = (this.ready = new Promise<Record<string, unknown>>((resolve, reject) => {
       this.pending.set(id, { resolve, reject });
+      timer = setTimeout(() => {
+        this.pending.delete(id);
+        reject(notStarted("it did not answer in time"));
+      }, this.options.startTimeoutMs ?? 10_000);
       this.write(child, {
         id,
         method: "initialize",
@@ -147,8 +162,25 @@ export class AgentDesktopClient {
           clientInfo: { name: "djl", version: "1" },
         },
       });
-    }).then(() => this.write(child, { method: "notifications/initialized" }));
-    return this.ready;
+    }).then(
+      () => {
+        clearTimeout(timer);
+        this.write(child, { method: "notifications/initialized" });
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        // A hung or broken engine is dropped, so the next call starts a fresh one.
+        if (this.ready === ready) {
+          this.ready = undefined;
+          if (this.child === child) this.child = undefined;
+          child.kill();
+        }
+        throw error instanceof ComputerEngineError && error.kind === "not_installed"
+          ? error
+          : notStarted(error instanceof Error ? error.message : String(error));
+      },
+    ));
+    return ready;
   }
 
   private write(child: ChildProcess, message: Record<string, unknown>): void {

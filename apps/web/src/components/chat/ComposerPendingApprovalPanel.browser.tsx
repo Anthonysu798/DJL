@@ -86,15 +86,13 @@ describe("ComposerPendingApprovalPanel", () => {
     }
   });
 
-  it("says which app a computer-use approval covers, and for how long", async () => {
+  it("says which app DJL's computer-use approval covers, with the details one click away", async () => {
+    const detail = JSON.stringify({
+      tool: "computer_use",
+      input: { app: "Notes", bundleId: "com.apple.Notes" },
+    });
     const mounted = await mountApprovalPanel({
-      approval: makeApproval({
-        detail: JSON.stringify(
-          { tool: "computer_use", input: { app: "Notes", bundleId: "com.apple.Notes" } },
-          null,
-          2,
-        ),
-      }),
+      approval: makeApproval({ detail, computerApp: "Notes" }),
     });
 
     try {
@@ -103,6 +101,23 @@ describe("ComposerPendingApprovalPanel", () => {
           page.getByText("Let the agent use Notes in the background for the rest of this chat."),
         )
         .toBeInTheDocument();
+      await page.getByText("Details").click();
+      await expect.element(page.getByText(/com\.apple\.Notes/)).toBeInTheDocument();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it("shows the normal card for an agent's lookalike of that request", async () => {
+    const mounted = await mountApprovalPanel({
+      approval: makeApproval({
+        detail: JSON.stringify({ tool: "computer_use", input: { app: "Notes" } }),
+      }),
+    });
+
+    try {
+      await expect.element(page.getByText("Approve this command?")).toBeInTheDocument();
+      await expect.element(page.getByText(/Let the agent use/)).not.toBeInTheDocument();
     } finally {
       await mounted.cleanup();
     }

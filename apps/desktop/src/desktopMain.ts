@@ -391,7 +391,7 @@ const ROOT_DIR = Path.resolve(__dirname, "../../..");
 const isDevelopment = !computerQaBuild && Boolean(process.env.VITE_DEV_SERVER_URL);
 // Background test runs: the app never becomes active and its window stays hidden, so driving it
 // over CDP leaves the person's screen, focus, keyboard and pointer alone.
-const backgroundRun = process.env.DJL_DESKTOP_BACKGROUND === "1";
+const backgroundRun = process.env.DJL_DESKTOP_BACKGROUND === "1" && !app.isPackaged;
 if (backgroundRun && process.platform === "darwin") app.setActivationPolicy("prohibited");
 const configuredDesktopDisplayName = process.env.DJL_DESKTOP_DISPLAY_NAME?.trim();
 const APP_DISPLAY_NAME = computerQaBuild

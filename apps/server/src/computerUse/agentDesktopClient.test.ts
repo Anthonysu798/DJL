@@ -4,7 +4,7 @@ import path from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { AgentDesktopClient } from "./agentDesktopClient.ts";
+import { AgentDesktopClient, ComputerEngineError } from "./agentDesktopClient.ts";
 
 const dirs: string[] = [];
 const clients: AgentDesktopClient[] = [];
@@ -26,6 +26,7 @@ appendFileSync(log, JSON.stringify({ start: process.argv.slice(2), home: process
 const send = (message) => process.stdout.write(JSON.stringify({ jsonrpc: "2.0", ...message }) + "\n");
 for await (const line of createInterface({ input: process.stdin })) {
   const message = JSON.parse(line);
+  if (message.method === "initialize" && process.env.FAKE_HANG_INIT) continue;
   if (message.method === "initialize") send({ id: message.id, result: { capabilities: { tools: {} } } });
   if (message.method === "notifications/cancelled") appendFileSync(log, JSON.stringify({ cancelled: message.params.requestId }) + "\n");
   if (message.method !== "tools/call") continue;
@@ -42,7 +43,7 @@ for await (const line of createInterface({ input: process.stdin })) {
 }
 `;
 
-function fakeEngine() {
+function fakeEngine(extraEnv: Record<string, string> = {}, startTimeoutMs?: number) {
   const dir = mkdtempSync(path.join(tmpdir(), "djl-agent-desktop-"));
   dirs.push(dir);
   const script = path.join(dir, "fake.mjs");
@@ -60,7 +61,8 @@ function fakeEngine() {
   const client = new AgentDesktopClient({
     binaryPath: binary,
     home: path.join(dir, "home"),
-    env: { PATH: process.env.PATH, FAKE_LOG: log, DJL_AUTH_TOKEN: "secret" },
+    env: { PATH: process.env.PATH, FAKE_LOG: log, DJL_AUTH_TOKEN: "secret", ...extraEnv },
+    ...(startTimeoutMs ? { startTimeoutMs } : {}),
   });
   clients.push(client);
   return { client, read, home: path.join(dir, "home") };
@@ -119,6 +121,24 @@ describe("AgentDesktopClient", () => {
     await expect(client.call("desktop_crash", {})).rejects.toThrow(/stopped/i);
     await expect(client.call("desktop_version", {})).resolves.toMatchObject({ ok: true });
     expect(read().filter((entry) => "start" in entry)).toHaveLength(2);
+  });
+
+  it("gives up on an engine that never finishes starting, as not installed", async () => {
+    const { client } = fakeEngine({ FAKE_HANG_INIT: "1" }, 300);
+    const failed = await client.call("desktop_version", {}).catch((error: unknown) => error);
+    expect(failed).toBeInstanceOf(ComputerEngineError);
+    expect((failed as ComputerEngineError).kind).toBe("not_installed");
+  });
+
+  it("reports an engine that cannot run as not installed", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "djl-agent-desktop-"));
+    dirs.push(dir);
+    const binary = path.join(dir, "agent-desktop");
+    writeFileSync(binary, "not a program");
+    const client = new AgentDesktopClient({ binaryPath: binary, home: dir });
+    clients.push(client);
+    const failed = await client.call("desktop_version", {}).catch((error: unknown) => error);
+    expect((failed as ComputerEngineError).kind).toBe("not_installed");
   });
 
   it("reports a missing engine without starting anything", async () => {

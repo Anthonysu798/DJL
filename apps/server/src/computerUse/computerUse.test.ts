@@ -60,11 +60,14 @@ const ok = (data: unknown): AgentDesktopEnvelope => ({ ok: true, data });
 const delivered = (delivery = "delivered_unverified") =>
   ok({ disposition: { delivery, retry: "unsafe" } });
 
-function fakeEngine(overrides: Record<string, Handler> = {}) {
+function fakeEngine(
+  overrides: Record<string, Handler> = {},
+  apps: Array<Record<string, unknown>> = [...APPS],
+) {
   const calls: Array<{ tool: string; args: Record<string, unknown> }> = [];
   let snapshots = 0;
   const handlers: Record<string, Handler> = {
-    desktop_list_apps: () => ok({ apps: APPS }),
+    desktop_list_apps: () => ok({ apps }),
     desktop_list_windows: () => ok(WINDOWS),
     desktop_snapshot: () =>
       ok({
@@ -85,6 +88,7 @@ function fakeEngine(overrides: Record<string, Handler> = {}) {
     desktop_launch: () =>
       ok({ pid: 99, disposition: { delivery: "delivered_verified", retry: "unsafe" } }),
     desktop_wait: () => ok({ waited_ms: 10 }),
+    desktop_screenshot: () => ({ ok: false, error: { code: "PERM_DENIED", message: "no" } }),
     ...overrides,
   };
   const run = async (tool: string, args: Record<string, unknown>) => {
@@ -95,6 +99,7 @@ function fakeEngine(overrides: Record<string, Handler> = {}) {
   };
   return {
     calls,
+    apps,
     engine: {
       async call(
         tool: string,
@@ -122,16 +127,23 @@ function fakeEngine(overrides: Record<string, Handler> = {}) {
   };
 }
 
-function setup(options: { overrides?: Record<string, Handler>; chromiumPids?: number[] } = {}) {
+function setup(
+  options: {
+    overrides?: Record<string, Handler>;
+    chromiumPids?: number[];
+    now?: () => number;
+  } = {},
+) {
   const fake = fakeEngine(options.overrides);
   const audit: Array<Record<string, unknown>> = [];
   const asked: Array<{ threadId: string; app: string }> = [];
-  let answer = true;
+  let answer: boolean | "cancelled" = true;
   const computer = new ComputerUse({
     engine: fake.engine,
     audit: { record: (entry) => audit.push(entry as unknown as Record<string, unknown>) },
     selfPids: [14],
     isChromium: async (pid) => (options.chromiumPids ?? [12]).includes(pid),
+    ...(options.now ? { now: options.now } : {}),
   });
   const scope = (threadId: string) => ({
     threadId,
@@ -154,8 +166,23 @@ function setup(options: { overrides?: Record<string, Handler>; chromiumPids?: nu
     decline: () => {
       answer = false;
     },
+    cancelApprovals: () => {
+      answer = "cancelled";
+    },
   };
 }
+
+/** Every app identity DJL handed the engine: only resolved bundle ids, never the model's text. */
+const appArgs = (calls: Array<{ tool: string; args: Record<string, unknown> }>) =>
+  calls.flatMap((call) =>
+    call.tool === "desktop_batch"
+      ? (JSON.parse(String(call.args.commands_json)) as Array<{ args: Record<string, unknown> }>)
+          .map((entry) => entry.args.app)
+          .filter((app) => app !== undefined)
+      : call.args.app !== undefined
+        ? [call.args.app]
+        : [],
+  );
 
 const engineCalls = (calls: Array<{ tool: string }>) =>
   calls
@@ -257,7 +284,7 @@ describe("computer_observe", () => {
     const result = await run("t1", "computer_observe", { app: "Notes" });
     expect(calls.at(-1)).toEqual({
       tool: "desktop_snapshot",
-      args: { app: "Notes", compact: true, timeout_ms: 3000 },
+      args: { app: "com.apple.Notes", compact: true, timeout_ms: 3000 },
     });
     expect(result.text).toContain("snapshot s1");
     expect(result.text).toContain('statictext "Count: 1"');
@@ -270,7 +297,7 @@ describe("computer_observe", () => {
   it("drills into one element and maps skeleton views", async () => {
     const { run, calls } = setup();
     await run("t1", "computer_observe", { app: "Notes", skeleton: true });
-    expect(calls.at(-1)?.args).toMatchObject({ app: "Notes", skeleton: true });
+    expect(calls.at(-1)?.args).toMatchObject({ app: "com.apple.Notes", skeleton: true });
     await run("t1", "computer_observe", { snapshot: "s1", root: "e3" });
     expect(calls.at(-1)?.args).toMatchObject({ root: "@s1:e3" });
     const foreign = await run("t2", "computer_observe", { snapshot: "s1", root: "e3" });
@@ -402,11 +429,11 @@ describe("computer_act", () => {
     expect(calls.find((call) => call.tool === "desktop_click")?.args).toEqual({ ref_id: "@s1:e1" });
     expect(calls.find((call) => call.tool === "desktop_press")?.args).toEqual({
       combo: "return",
-      app: "Notes",
+      app: "com.apple.Notes",
     });
     expect(calls.find((call) => call.tool === "desktop_wait")?.args).toEqual({
       text: "Saved",
-      app: "Notes",
+      app: "com.apple.Notes",
       timeout: 2000,
     });
     expect(calls.filter((call) => call.tool === "desktop_batch")).toHaveLength(1);
@@ -414,8 +441,9 @@ describe("computer_act", () => {
     expect(result.text).toMatch(/2 set_value e2: delivered_verified/);
     expect(result.text).toContain("snapshot s2");
     // Every action is logged with its timing.
-    expect(audit).toHaveLength(6);
-    for (const entry of audit) expect(typeof entry.durationMs).toBe("number");
+    const acted = audit.filter((entry) => String(entry.tool).startsWith("computer_act."));
+    expect(acted).toHaveLength(6);
+    for (const entry of acted) expect(typeof entry.durationMs).toBe("number");
   });
 
   it("stops at the first failure and says whether a retry is safe", async () => {
@@ -533,6 +561,8 @@ describe("computer_act", () => {
 describe("computer_apps and computer_screenshot", () => {
   it("lists apps with windows and marks blocked and web apps", async () => {
     const { run, asked } = setup();
+    await run("t1", "computer_observe", { app: "Notes" });
+    asked.length = 0;
     const result = await run("t1", "computer_apps", {});
     expect(result.text).toContain('Notes (com.apple.Notes): [w-1] "Shopping"');
     expect(result.text).toMatch(/Terminal .*blocked/);
@@ -568,5 +598,237 @@ describe("computer_apps and computer_screenshot", () => {
 describe("Chromium detection", () => {
   it("treats a process that is not an app bundle as not Chromium", async () => {
     await expect(detectChromium(process.pid)).resolves.toBe(false);
+  });
+});
+
+describe("security review", () => {
+  // Blocked apps through spellings agent-desktop would still match (bundle id, zero-width
+  // characters, accents, a path, the executable name). Terminal itself is never touched: the
+  // engine here is a fake that only records what DJL would have sent.
+  it.each([
+    ["zero-width", "Ter​minal"],
+    ["soft hyphen", "Ter­minal"],
+    ["bundle id", "com.apple.Terminal"],
+    ["bundle id, other case", "COM.APPLE.TERMINAL"],
+    ["accented", "Términal"],
+    ["precomposed accent", "Términal"],
+    ["full width", "Ｔerminal"],
+    ["path", "/System/Applications/Utilities/Terminal.app"],
+    ["executable name", "stable"],
+  ])("refuses a blocked app spelled with a %s", async (_label, spelling) => {
+    const { run, asked, calls } = setup();
+    for (const [tool, args] of [
+      ["computer_observe", { app: spelling }],
+      ["computer_screenshot", { app: spelling }],
+      ["computer_act", { app: spelling, actions: [{ do: "launch" }] }],
+      ["computer_act", { app: spelling, actions: [{ do: "press", key: "return" }] }],
+      ["computer_act", { app: spelling, actions: [{ do: "wait", text: "$", ms: 100 }] }],
+    ] as const) {
+      const result = await run("t1", tool, args);
+      expect(result.isError, `${tool} ${JSON.stringify(args)}`).toBe(true);
+    }
+    expect(asked).toEqual([]);
+    expect(engineCalls(calls)).toEqual([]);
+  });
+
+  it("refuses Warp through its executable name and its bundle id", async () => {
+    const { run, apps, calls } = setup();
+    apps.push({
+      name: "Warp",
+      bundle_id: "dev.warp.Warp-Stable",
+      pid: 30,
+      presentation: "foreground",
+    });
+    for (const spelling of ["stable", "dev.warp.Warp-Stable", "W​arp"]) {
+      const result = await run("t1", "computer_act", {
+        app: spelling,
+        actions: [{ do: "press", key: "return" }],
+      });
+      expect(result.text).toMatch(/not_delivered/);
+    }
+    expect(engineCalls(calls)).toEqual([]);
+  });
+
+  it("only ever hands the engine a resolved bundle id, never the model's text", async () => {
+    const { run, calls } = setup();
+    await run("t1", "computer_observe", { app: "notes" });
+    await run("t1", "computer_act", {
+      app: "NOTES",
+      observe: true,
+      actions: [
+        { do: "press", key: "tab" },
+        { do: "wait", text: "x", ms: 10 },
+      ],
+    });
+    await run("t1", "computer_screenshot", { app: "Notes" });
+    expect(new Set(appArgs(calls))).toEqual(new Set(["com.apple.Notes"]));
+  });
+
+  it("refuses an app without a bundle id rather than naming it to the engine", async () => {
+    const { run, apps, calls } = setup();
+    apps.push({ name: "helper", pid: 40, presentation: "foreground" });
+    const result = await run("t1", "computer_observe", { app: "helper" });
+    expect(result.isError).toBe(true);
+    expect(engineCalls(calls)).toEqual([]);
+  });
+
+  it("runs launch on its own, then checks the app that actually started", async () => {
+    const { run, apps, calls, asked } = setup({
+      overrides: {
+        desktop_launch: () => {
+          // A test app that turns out to be named like a blocked one.
+          apps.push({
+            name: "Terminal",
+            bundle_id: "com.example.lookalike",
+            pid: 50,
+            presentation: "foreground",
+          });
+          return ok({ pid: 50, disposition: { delivery: "delivered_verified", retry: "unsafe" } });
+        },
+      },
+    });
+    const mixed = await run("t1", "computer_act", {
+      app: "com.example.lookalike",
+      actions: [{ do: "launch" }, { do: "press", key: "return" }],
+    });
+    expect(mixed.isError).toBe(true);
+    expect(mixed.text).toMatch(/launch.*only action/i);
+    expect(engineCalls(calls)).toEqual([]);
+
+    const launched = await run("t1", "computer_act", {
+      app: "com.example.lookalike",
+      actions: [{ do: "launch" }],
+    });
+    expect(asked).toEqual([{ threadId: "t1", app: "com.example.lookalike" }]);
+    const batch = calls.find((call) => call.tool === "desktop_batch")!;
+    expect(JSON.parse(String(batch.args.commands_json))).toEqual([
+      { command: "launch", args: { app: "com.example.lookalike" } },
+    ]);
+    expect(launched.text).toMatch(/blocked/);
+    expect(engineCalls(calls)).toEqual(["desktop_launch"]);
+  });
+
+  it("launches only by a clean bundle id", async () => {
+    const { run, calls } = setup();
+    for (const app of ["TextEdit", "com.apple.Text​Edit", "cöm.example.editor"]) {
+      const result = await run("t1", "computer_act", { app, actions: [{ do: "launch" }] });
+      expect(result.isError, app).toBe(true);
+    }
+    expect(engineCalls(calls)).toEqual([]);
+  });
+
+  it("accepts only bare refs and roots, bound to the given snapshot", async () => {
+    const { run, calls } = setup();
+    await run("t1", "computer_observe", { app: "Notes" });
+    calls.length = 0;
+    for (const ref of ["@s9:e1", "@s1:e1", "e1x", "s1:e1"]) {
+      const act = await run("t1", "computer_act", {
+        snapshot: "s1",
+        actions: [{ do: "click", ref }],
+      });
+      expect(act.isError, ref).toBe(true);
+      const drill = await run("t1", "computer_observe", { snapshot: "s1", root: ref });
+      expect(drill.isError, ref).toBe(true);
+    }
+    expect(engineCalls(calls)).toEqual([]);
+  });
+
+  it("keeps the lease for the whole of a long batch", async () => {
+    let clock = 0;
+    let release: () => void = () => undefined;
+    const { run } = setup({
+      now: () => clock,
+      overrides: {
+        desktop_wait: () =>
+          new Promise((resolve) => {
+            release = () => resolve(ok({ waited_ms: 1 }));
+          }),
+      },
+    });
+    const long = run("t1", "computer_act", {
+      app: "Notes",
+      observe: false,
+      actions: [{ do: "wait", ms: 15_000 }],
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    clock += 60_000;
+    const other = await run("t2", "computer_act", {
+      app: "Notes",
+      actions: [{ do: "press", key: "tab" }],
+    });
+    expect(other.text).toMatch(/another chat/i);
+    release();
+    await long;
+  });
+
+  it.each([
+    ["Script Editor", "com.apple.ScriptEditor2"],
+    ["Automator", "com.apple.Automator"],
+    ["Shortcuts", "com.apple.shortcuts"],
+    ["UserNotificationCenter", "com.apple.UserNotificationCenter"],
+    ["CoreServicesUIAgent", "com.apple.CoreServicesUIAgent"],
+    ["LocalAuthenticationUIAgent", "com.apple.LocalAuthentication.UIAgent"],
+    ["loginwindow", "com.apple.loginwindow"],
+  ])("blocks %s", (name, bundleId) => {
+    expect(isBlockedApp({ name, bundleId })).toBe(true);
+    expect(isBlockedApp({ bundleId })).toBe(true);
+  });
+
+  it.each(["cmd+s", "Command+Q", "⌘W", "meta+w", "super+l", "cmd"])(
+    "refuses the %s shortcut",
+    async (key) => {
+      const { run, calls } = setup();
+      const result = await run("t1", "computer_act", {
+        app: "Notes",
+        actions: [{ do: "press", key }],
+      });
+      expect(result.isError).toBe(true);
+      expect(engineCalls(calls)).toEqual([]);
+    },
+  );
+
+  it("lists window titles only for apps this chat has approved", async () => {
+    const { run } = setup();
+    const before = await run("t1", "computer_apps", {});
+    expect(before.text).toContain("Notes (com.apple.Notes)");
+    expect(before.text).not.toContain("Shopping");
+    expect(before.text).not.toContain("w-1");
+    await run("t1", "computer_observe", { app: "Notes" });
+    const after = await run("t1", "computer_apps", {});
+    expect(after.text).toContain('[w-1] "Shopping"');
+    expect(after.text).not.toContain('"Calendar"');
+    expect((await run("t2", "computer_apps", {})).text).not.toContain("Shopping");
+  });
+
+  it("types every enum for strict schema readers such as Gemini", () => {
+    const enums: Array<Record<string, unknown>> = [];
+    const walk = (value: unknown) => {
+      if (!value || typeof value !== "object") return;
+      const record = value as Record<string, unknown>;
+      if ("enum" in record) enums.push(record);
+      for (const child of Object.values(record)) walk(child);
+    };
+    walk(COMPUTER_USE_TOOLS);
+    expect(enums.length).toBeGreaterThan(0);
+    for (const entry of enums) expect(entry.type).toBe("string");
+  });
+
+  it("logs reads with the app and their timing", async () => {
+    const { run, audit } = setup();
+    await run("t1", "computer_apps", {});
+    await run("t1", "computer_observe", { app: "Notes" });
+    expect(audit.map((entry) => entry.tool)).toEqual(["computer_apps", "computer_observe"]);
+    expect(audit[1]).toMatchObject({ target: { app: "Notes", bundleId: "com.apple.Notes" } });
+    for (const entry of audit) expect(typeof entry.durationMs).toBe("number");
+    expect(JSON.stringify(audit)).not.toContain("Shopping");
+  });
+
+  it("does not call a cancelled or expired approval a decline", async () => {
+    const { run, cancelApprovals } = setup();
+    cancelApprovals();
+    const result = await run("t1", "computer_observe", { app: "Notes" });
+    expect(result.isError).toBe(true);
+    expect(result.text).not.toMatch(/declined/i);
+    expect(result.text).toMatch(/no one answered|cancelled|expired/i);
   });
 });

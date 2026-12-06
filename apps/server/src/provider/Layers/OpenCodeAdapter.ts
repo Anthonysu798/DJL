@@ -4203,15 +4203,17 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
                                     type: "request.opened" as const,
                                     payload: {
                                       requestType: "command_execution_approval" as const,
-                                      detail:
-                                        request.tool === "computer_use"
-                                          ? JSON.stringify({
-                                              tool: request.tool,
-                                              input: request.arguments,
-                                            })
-                                          : request.foreground
-                                            ? "Allow Computer to bring the target window in front for this task?"
-                                            : "Allow Computer to control the requested target for this task?",
+                                      ...(request.computerApp
+                                        ? { computerApp: request.computerApp }
+                                        : {}),
+                                      detail: request.computerApp
+                                        ? JSON.stringify({
+                                            tool: request.tool,
+                                            input: request.arguments,
+                                          })
+                                        : request.foreground
+                                          ? "Allow Computer to bring the target window in front for this task?"
+                                          : "Allow Computer to control the requested target for this task?",
                                       args: {
                                         tool: request.tool,
                                         input: request.arguments,

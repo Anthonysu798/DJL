@@ -232,33 +232,40 @@ it("reports a failed marketing tool as failed in the chat activity", async () =>
   }
 });
 
-it("offers the agent-desktop computer tools when the Computer plugin is mentioned", async () => {
-  vi.stubEnv("DJL_COMPUTER_ENGINE", "");
-  const bodies: Record<string, unknown>[] = [];
-  const fetchImpl: FetchLike = async (_url, init) => {
-    bodies.push(JSON.parse(String(init?.body)));
-    return sse(['data: {"choices":[{"delta":{"content":"Done."}}]}\n\n', "data: [DONE]\n\n"]);
-  };
-  try {
-    const captured = sink();
-    const driver = await createDjlCloudDriverFactory({ secretsDir, fetchImpl })(start, captured.s, {
-      name: "local",
-      url: "http://127.0.0.1:9999/mcp",
-      bearerToken: "thread-only-token",
-    });
-    await driver.send({ threadId: start.threadId, input: "Use computer_observe on Notes" });
-    const names = (bodies[0]!.tools as { function: { name: string } }[]).map(
-      (tool) => tool.function.name,
-    );
-    if (process.platform === "darwin")
+// agent-desktop is the default only on macOS; elsewhere DJL Cloud keeps the old engine's tools.
+it.skipIf(process.platform !== "darwin")(
+  "offers the agent-desktop computer tools when the Computer plugin is mentioned",
+  async () => {
+    vi.stubEnv("DJL_COMPUTER_ENGINE", "");
+    const bodies: Record<string, unknown>[] = [];
+    const fetchImpl: FetchLike = async (_url, init) => {
+      bodies.push(JSON.parse(String(init?.body)));
+      return sse(['data: {"choices":[{"delta":{"content":"Done."}}]}\n\n', "data: [DONE]\n\n"]);
+    };
+    try {
+      const captured = sink();
+      const driver = await createDjlCloudDriverFactory({ secretsDir, fetchImpl })(
+        start,
+        captured.s,
+        {
+          name: "local",
+          url: "http://127.0.0.1:9999/mcp",
+          bearerToken: "thread-only-token",
+        },
+      );
+      await driver.send({ threadId: start.threadId, input: "Use computer_observe on Notes" });
+      const names = (bodies[0]!.tools as { function: { name: string } }[]).map(
+        (tool) => tool.function.name,
+      );
       expect(names).toEqual(
         expect.arrayContaining(["computer_apps", "computer_observe", "computer_act"]),
       );
-    expect(names.some((name) => name.startsWith("djl_computer_"))).toBe(false);
-  } finally {
-    vi.unstubAllEnvs();
-  }
-});
+      expect(names.some((name) => name.startsWith("djl_computer_"))).toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  },
+);
 
 it("keeps scoped computer tools and their results available for follow-up turns", async () => {
   // The old engine's tools, still selectable for one release.

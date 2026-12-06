@@ -453,8 +453,8 @@ export const makeNativeAdapter = (
       const forward: NativeSink = {
         emit: (event) => entry.sink?.emit(event),
         // Nothing can be approved before the chat exists.
-        request: (type, args, signal) =>
-          entry.sink ? entry.sink.request(type, args, signal) : Promise.resolve("cancel"),
+        request: (type, args, signal, options) =>
+          entry.sink ? entry.sink.request(type, args, signal, options) : Promise.resolve("cancel"),
         fail: (error) => (entry.sink ? entry.sink.fail(error) : discardWarm(input.threadId, entry)),
         providerTurnStarted: () => entry.sink?.providerTurnStarted?.(),
         providerTurnCompleted: (status, errorMessage) =>
@@ -660,7 +660,7 @@ export const makeNativeAdapter = (
                 stop(state);
               }
             },
-            request: (type, args, signal) => {
+            request: (type, args, signal, options) => {
               if (
                 state.stopped ||
                 !state.session.activeTurnId ||
@@ -673,7 +673,12 @@ export const makeNativeAdapter = (
                 requestPayload =
                   type === "tool_user_input"
                     ? { questions: nativeQuestions(args) }
-                    : { requestType: type, args, detail: nativeApprovalDetail(args) };
+                    : {
+                        requestType: type,
+                        args,
+                        detail: nativeApprovalDetail(args),
+                        ...(options?.computerApp ? { computerApp: options.computerApp } : {}),
+                      };
               } catch (error) {
                 return Promise.reject(error);
               }

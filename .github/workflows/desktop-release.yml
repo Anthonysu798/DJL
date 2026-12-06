@@ -411,6 +411,11 @@ jobs:
           grep -F "Authority=Developer ID Application: ANTHONY SU (U76N9JSK4M)" <<<"$signature"
           grep -F "TeamIdentifier=U76N9JSK4M" <<<"$signature"
           spctl --assess --type execute --verbose=4 "$app"
+          # The computer-use engine ships ad-hoc signed; it must leave with DJL's identity and the
+          # hardened runtime, or macOS files its Accessibility grant under something else.
+          engine_signature="$(codesign --display --verbose=4 "$app/Contents/Resources/agent-desktop/agent-desktop" 2>&1)"
+          grep -F "TeamIdentifier=U76N9JSK4M" <<<"$engine_signature"
+          grep -E "flags=0x[0-9a-f]+\(.*runtime.*\)" <<<"$engine_signature"
 
           # Architecture, native slices, pinned runtimes and updater identity are shared with the
           # CI package smoke, so the same bundle contract runs on every push to main instead of

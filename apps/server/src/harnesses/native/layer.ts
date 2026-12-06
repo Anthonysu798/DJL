@@ -218,6 +218,7 @@ export const makeConfiguredNativeAdapter = (
                 foreground: request.foreground,
               },
               signal,
+              request.computerApp ? { computerApp: request.computerApp } : undefined,
             );
             return typeof answer === "string" ? answer : "decline";
           },

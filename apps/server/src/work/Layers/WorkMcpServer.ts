@@ -26,6 +26,7 @@ import { MARKETING_TOOLS, type MarketingToolHandler } from "../../marketing/chat
 // Purpose: Localhost-only, bearer-scoped Streamable HTTP MCP implementation for Work tools.
 
 import { createHash, randomBytes } from "node:crypto";
+import { existsSync } from "node:fs";
 import { lstat, mkdir, readdir, realpath, statfs } from "node:fs/promises";
 import http from "node:http";
 import { cpus, platform, release, tmpdir, totalmem } from "node:os";
@@ -69,7 +70,11 @@ interface SessionScope {
   readonly computerQa: boolean;
   readonly computer?: CuaComputerSession;
   /** The agent-desktop tools, bound to this chat and its approval card. */
-  readonly computerUse?: (name: string, args: unknown) => Promise<ComputerUseResult>;
+  readonly computerUse?: (
+    name: string,
+    args: unknown,
+    signal: AbortSignal,
+  ) => Promise<ComputerUseResult>;
   readonly threadId: ThreadId;
   readonly projectId: ProjectId;
   readonly authorizedRoot: string;
@@ -866,6 +871,7 @@ async function handleRpcRequest(
   scope: SessionScope,
   request: JsonRpcRequest,
   computerTurnId?: string,
+  signal: AbortSignal = new AbortController().signal,
 ): Promise<Record<string, unknown> | null> {
   if (request.jsonrpc !== "2.0" || typeof request.method !== "string") {
     return jsonRpcError(request.id, -32600, "Invalid Request");
@@ -914,8 +920,11 @@ async function handleRpcRequest(
       const params = object(request.params);
       const name = stringField(params, "name");
       try {
-        if (scope.computerUse && COMPUTER_USE_TOOL_NAMES.has(name))
-          return jsonRpcResult(request.id, await scope.computerUse(name, params.arguments));
+        if (scope.computerEngine === "agent-desktop" && COMPUTER_USE_TOOL_NAMES.has(name)) {
+          if (!scope.computerUse)
+            throw new Error("Computer use is not installed in this build of DJL.");
+          return jsonRpcResult(request.id, await scope.computerUse(name, params.arguments, signal));
+        }
         const result = await executeTool(scope, name, params.arguments, computerTurnId);
         return jsonRpcResult(
           request.id,
@@ -1013,10 +1022,17 @@ const make = (
     // One pinned agent-desktop child for the whole server, started on first use. The server is a
     // child of DJL.app, so macOS asks for Accessibility once, for DJL.
     const stateDir = Option.isSome(serverConfig) ? serverConfig.value.stateDir : undefined;
+    const enginePath = process.env.DJL_AGENT_DESKTOP_PATH;
+    // A build without the engine (an unprovisioned dev checkout) offers no computer tools at all.
+    const engineInstalled = !!enginePath && existsSync(enginePath);
+    if (computerEngine === "agent-desktop" && !engineInstalled)
+      yield* Effect.logWarning(
+        "computer use is off: the agent-desktop engine is not installed (run node apps/desktop/scripts/provision-agent-desktop.mjs)",
+      );
     const agentDesktop =
-      computerEngine === "agent-desktop"
+      computerEngine === "agent-desktop" && engineInstalled
         ? new AgentDesktopClient({
-            binaryPath: process.env.DJL_AGENT_DESKTOP_PATH,
+            binaryPath: enginePath,
             home: path.join(stateDir ?? tmpdir(), "agent-desktop"),
           })
         : undefined;
@@ -1074,6 +1090,10 @@ const make = (
           response.end(JSON.stringify(jsonRpcError(null, -32001, "Unauthorized")));
           return;
         }
+        const disconnected = new AbortController();
+        response.on("close", () => {
+          if (!response.writableFinished) disconnected.abort();
+        });
         const turnHeader = request.headers["x-djl-computer-turn"];
         const computerTurnId =
           typeof turnHeader === "string" && turnHeader.length <= 128 ? turnHeader : undefined;
@@ -1083,7 +1103,12 @@ const make = (
           const results = (
             await Promise.all(
               requests.map((entry) =>
-                handleRpcRequest(scope, entry as JsonRpcRequest, computerTurnId),
+                handleRpcRequest(
+                  scope,
+                  entry as JsonRpcRequest,
+                  computerTurnId,
+                  disconnected.signal,
+                ),
               ),
             )
           ).filter((entry): entry is Record<string, unknown> => entry !== null);
@@ -1200,29 +1225,39 @@ const make = (
               tool: "computer_use",
               arguments: { app: app.name, ...(app.bundleId ? { bundleId: app.bundleId } : {}) },
               foreground: false,
+              // Marks the card as DJL's own; the chat shows the short app card only for this.
+              computerApp: app.name,
             };
-            return computerApprovalGate.request({
-              threadId: input.threadId,
-              signal,
-              allowSession: true,
-              publish: async (requestId, decision) => {
-                if (publishComputerApproval) {
-                  await publishComputerApproval({
+            const decision = await computerApprovalGate
+              .requestDecision({
+                threadId: input.threadId,
+                signal,
+                allowSession: true,
+                publish: async (requestId, decision) => {
+                  if (publishComputerApproval) {
+                    await publishComputerApproval({
+                      requestId,
+                      ...request,
+                      ...(decision !== undefined ? { decision } : {}),
+                    });
+                    return;
+                  }
+                  if (decision !== undefined) return;
+                  const reply = await requestComputerApproval!(request, signal);
+                  computerApprovalGate.respond(
+                    input.threadId,
                     requestId,
-                    ...request,
-                    ...(decision !== undefined ? { decision } : {}),
-                  });
-                  return;
-                }
-                if (decision !== undefined) return;
-                const reply = await requestComputerApproval!(request, signal);
-                computerApprovalGate.respond(
-                  input.threadId,
-                  requestId,
-                  reply === "acceptForSession" ? "accept" : reply,
-                );
-              },
-            });
+                    reply === "acceptForSession" ? "accept" : reply,
+                  );
+                },
+              })
+              .catch(() => "cancel" as const);
+            // An expired, cancelled or replaced prompt is not a decline.
+            return decision === "accept" || decision === "acceptForSession"
+              ? true
+              : decision === "decline"
+                ? false
+                : "cancelled";
           };
           scopes.set(tokenKey(bearerToken), {
             computerEngine,
@@ -1230,11 +1265,12 @@ const make = (
             ...(computer ? { computer } : {}),
             ...(computerUse
               ? {
-                  computerUse: (name: string, args: unknown) =>
+                  computerUse: (name: string, args: unknown, signal: AbortSignal) =>
                     computerUse.execute(
                       { threadId: input.threadId, approve: approveApp },
                       name,
                       args,
+                      signal,
                     ),
                 }
               : {}),

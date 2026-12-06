@@ -202,7 +202,8 @@ export class ComputerApprovalGate {
     return (await this.requestDecision(input)) === "accept";
   }
 
-  private async requestDecision(input: {
+  /** The decision itself, so a caller can tell a decline from a prompt no one answered. */
+  async requestDecision(input: {
     threadId: string;
     turnId?: string | undefined;
     allowSession?: boolean;

@@ -97,6 +97,33 @@ describe("derivePendingApprovals", () => {
     ]);
   });
 
+  it("keeps DJL's computer-use app marker, which only the server sets", () => {
+    const activities: OrchestrationThreadActivity[] = [
+      makeActivity({
+        id: "approval-computer",
+        createdAt: "2026-02-23T00:00:01.000Z",
+        kind: "approval.requested",
+        summary: "Command approval requested",
+        tone: "approval",
+        payload: {
+          requestId: "req-computer",
+          requestKind: "command",
+          detail: "{}",
+          computerApp: "Notes",
+        },
+      }),
+    ];
+    expect(derivePendingApprovals(activities)).toEqual([
+      {
+        requestId: "req-computer",
+        requestKind: "command",
+        createdAt: "2026-02-23T00:00:01.000Z",
+        detail: "{}",
+        computerApp: "Notes",
+      },
+    ]);
+  });
+
   it("maps canonical requestType payloads into pending approvals", () => {
     const activities: OrchestrationThreadActivity[] = [
       makeActivity({

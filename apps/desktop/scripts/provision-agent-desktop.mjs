@@ -17,7 +17,9 @@ export const AGENT_DESKTOP_RELEASE = {
   // `npm view agent-desktop@1.4.0 dist.integrity`
   integrity:
     "sha512-Etg1Djy8Ii+oSebkFtuGPi4IQpgpuI/KJYffl/un4pMJVo79NqEZ+wIzYudQGHyzUjLfzkSUbl/LSnbQpmYKlg==",
-  // The package's bin/agent-desktop-darwin-<arch>.sha256 files.
+  // The package's bin/agent-desktop-darwin-<arch>.sha256 files. They come from the same tarball,
+  // so they are no independent check: the integrity hash above is the trust anchor. They only
+  // make sure the file extracted per arch is the one this pin was reviewed against.
   sha256: {
     arm64: "66bd2ee63fcf7a8dfe489ee001aeb44e6b1b75831412038daa7dfa0011c8ee0b",
     x64: "72778add97bb73854656ff19f8df4640c06d9b60eb998dcb20727c1cd4f76b6a",

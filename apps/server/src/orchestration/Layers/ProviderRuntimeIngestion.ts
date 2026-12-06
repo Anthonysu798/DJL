@@ -1087,6 +1087,7 @@ function runtimeEventToActivities(
             ...(requestKind ? { requestKind } : {}),
             requestType: event.payload.requestType,
             ...(event.payload.detail ? { detail: truncateDetail(event.payload.detail) } : {}),
+            ...(event.payload.computerApp ? { computerApp: event.payload.computerApp } : {}),
           }),
           turnId: toTurnId(event.turnId) ?? null,
           ...maybeSequence,

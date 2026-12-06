@@ -74,7 +74,7 @@ export const COMPUTER_USE_TOOLS = [
   tool(
     "computer_apps",
     "List apps",
-    "List open apps and their windows. Blocked apps (terminals, System Settings, password managers, DJL) can't be used.",
+    "List open apps; windows are listed for apps this chat may use. Blocked apps (terminals, System Settings, password managers, DJL) can't be used.",
     {},
     "read",
   ),
@@ -94,10 +94,10 @@ export const COMPUTER_USE_TOOLS = [
   tool(
     "computer_act",
     "Act in an app",
-    "Run actions in order on one app in the background; stops at the first failure and returns a fresh observation. Each result has delivery (not_delivered, delivered_unverified, delivered_verified) and retry (safe, unsafe): repeat only when retry is safe. Prefer set_value for text fields; type focuses the element in its app and sends keys; press sends one key such as return (no ⌘ shortcuts). Chromium and Electron web content can't be driven here: use browser tools.",
+    "Run actions in order on one app in the background; stops at the first failure and returns a fresh observation. Each result has delivery (not_delivered, delivered_unverified, delivered_verified) and retry (safe, unsafe): repeat only when retry is safe. Prefer set_value for text fields; type focuses the element in its app and sends keys; press sends one key such as return (no ⌘ shortcuts). launch must be the only action in its call. Chromium and Electron web content can't be driven here: use browser tools.",
     {
       snapshot: SNAPSHOT,
-      app: { type: "string", description: "Target app when no snapshot" },
+      app: { type: "string", description: "Target app when no snapshot; launch needs a bundle id" },
       actions: {
         type: "array",
         minItems: 1,
@@ -105,11 +105,11 @@ export const COMPUTER_USE_TOOLS = [
         items: {
           type: "object",
           properties: {
-            do: { enum: ACTIONS },
+            do: { type: "string", enum: ACTIONS },
             ref: { type: "string" },
             text: { type: "string" },
             key: { type: "string" },
-            direction: { enum: ["up", "down", "left", "right"] },
+            direction: { type: "string", enum: ["up", "down", "left", "right"] },
             amount: { type: "integer" },
             ms: { type: "integer" },
           },
@@ -158,6 +158,13 @@ const BLOCKED_NAMES = [
   "dashlane",
   "lastpass",
   "securityagent",
+  "script editor",
+  "automator",
+  "shortcuts",
+  "usernotificationcenter",
+  "coreservicesuiagent",
+  "localauthenticationuiagent",
+  "loginwindow",
   "djl",
 ];
 const BLOCKED_BUNDLE_PREFIXES = [
@@ -180,23 +187,61 @@ const BLOCKED_BUNDLE_PREFIXES = [
   "com.bitwarden.",
   "com.dashlane.",
   "com.lastpass.",
+  "com.apple.scripteditor",
+  "com.apple.automator",
+  "com.apple.shortcuts",
+  "com.apple.usernotificationcenter",
+  "com.apple.coreservicesuiagent",
+  "com.apple.localauthentication.uiagent",
+  "com.apple.loginwindow",
   "app.djl.desktop",
 ];
 
-export function isBlockedApp(app: { readonly name?: string; readonly bundleId?: string }): boolean {
-  const name = (app.name ?? "")
-    .trim()
+/**
+ * An app identifier in the loosest form agent-desktop matches with, and then some: compatibility
+ * forms (full-width letters), invisible characters (zero-width spaces, soft hyphens) and accents
+ * are all folded away, so no spelling of a blocked app reads as another app.
+ */
+export function foldAppId(raw: string): string {
+  return raw
+    .normalize("NFKC")
+    .replace(/\p{Default_Ignorable_Code_Point}/gu, "")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .normalize("NFC")
     .toLowerCase()
-    .replace(/\.app$/, "");
-  const bundle = (app.bundleId ?? "").trim().toLowerCase();
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** A folded app name: a path or bundle file name counts as the app it names. */
+function foldAppName(raw: string): string {
+  const folded = foldAppId(raw).replace(/\/+$/, "");
+  return folded
+    .slice(folded.lastIndexOf("/") + 1)
+    .replace(/\.app$/, "")
+    .trim();
+}
+
+const blockedIdentifier = (value: string) =>
+  value !== "" &&
+  // "1Password 7" and "DJL (Dev)" are editions of a blocked app; "DJL Notes" is another app.
+  (BLOCKED_NAMES.some(
+    (blocked) => value === blocked || new RegExp(`^${blocked} ?[(\\d]`).test(value),
+  ) ||
+    BLOCKED_BUNDLE_PREFIXES.some((prefix) => value.startsWith(prefix)));
+
+export function isBlockedApp(app: { readonly name?: string; readonly bundleId?: string }): boolean {
   return (
-    // "1Password 7" and "DJL (Dev)" are editions of a blocked app; "DJL Notes" is another app.
-    BLOCKED_NAMES.some(
-      (blocked) => name === blocked || new RegExp(`^${blocked} ?[(\\d]`).test(name),
-    ) ||
-    (bundle !== "" && BLOCKED_BUNDLE_PREFIXES.some((prefix) => bundle.startsWith(prefix)))
+    blockedIdentifier(foldAppName(app.name ?? "")) ||
+    blockedIdentifier(foldAppId(app.bundleId ?? ""))
   );
 }
+
+/** A bundle id DJL may hand to the launcher: plain ASCII reverse-DNS, nothing to fold. */
+const CLEAN_BUNDLE_ID = /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
+/** ⌘ and the other system modifiers: their shortcuts reach menus, which DJL drives through AX. */
+const SYSTEM_SHORTCUT = /⌘|(^|[^a-z])(cmd|command|meta|super|win|fn)([^a-z]|$)/i;
 
 export interface ComputerEngine {
   call(
@@ -208,11 +253,11 @@ export interface ComputerEngine {
 
 export interface ComputerUseScope {
   readonly threadId: string;
-  /** Ask the user once whether this chat may use the app. */
+  /** Ask the user once whether this chat may use the app; "cancelled" when no one answered. */
   readonly approve: (
     app: { readonly name: string; readonly bundleId?: string },
     signal: AbortSignal,
-  ) => Promise<boolean>;
+  ) => Promise<boolean | "cancelled">;
 }
 
 export type ComputerUseContent =
@@ -229,12 +274,18 @@ interface AppEntry {
   readonly name: string;
   readonly bundleId?: string;
   readonly pid?: number;
+  /** agent-desktop's id for this one run of the process, so a reused pid is a new app. */
+  readonly instance?: string;
   readonly foreground: boolean;
+}
+/** An admitted app: DJL only ever names it to the engine by its bundle id. */
+interface Admitted extends AppEntry {
+  readonly bundleId: string;
 }
 interface SnapshotOwner {
   readonly id: string;
   readonly threadId: string;
-  readonly app: AppEntry;
+  readonly app: Admitted;
   readonly windowId?: string;
   /** The observation named its window, so the app has several. */
   readonly byWindow?: boolean;
@@ -282,11 +333,12 @@ const str = (value: unknown) =>
 
 export class ComputerUse {
   private apps: { at: number; entries: AppEntry[] } | undefined;
-  private readonly grants = new Map<string, Promise<boolean> | true>();
+  private readonly grants = new Map<string, Promise<boolean | "cancelled"> | true>();
   private readonly snapshots = new Map<string, SnapshotOwner>();
-  private lease: { threadId: string; until: number } | undefined;
+  /** The acting chat. It keeps the computer while a batch runs and for a while after. */
+  private lease: { threadId: string; until: number; active: number } | undefined;
   private readonly running = new Map<string, Set<AbortController>>();
-  private readonly isChromium: (pid: number) => Promise<boolean>;
+  private readonly isChromium: (pid: number, instance?: string) => Promise<boolean>;
 
   constructor(
     private readonly options: {
@@ -294,7 +346,7 @@ export class ComputerUse {
       readonly audit?: { record(entry: Omit<ComputerAuditEntry, "ts">): void };
       /** DJL's own processes: never driven, even when they look like another app. */
       readonly selfPids?: readonly number[];
-      readonly isChromium?: (pid: number) => Promise<boolean>;
+      readonly isChromium?: (pid: number, instance?: string) => Promise<boolean>;
       readonly now?: () => number;
     },
   ) {
@@ -316,30 +368,57 @@ export class ComputerUse {
     signal?.addEventListener("abort", abort, { once: true });
     const running = this.running.get(scope.threadId) ?? new Set();
     this.running.set(scope.threadId, running.add(controller));
+    // Reads are logged too: which app, and how long, never what was read.
+    const read: { app?: Admitted } = {};
+    const started = performance.now();
+    const audit = (effect: "verified" | "refused" | "error", code?: string) => {
+      if (name === "computer_act" || !COMPUTER_USE_TOOL_NAMES.has(name)) return;
+      this.options.audit?.record({
+        tool: name,
+        threadId: scope.threadId,
+        ...(read.app ? { target: { app: read.app.name, bundleId: read.app.bundleId } } : {}),
+        effect,
+        ...(code ? { code } : {}),
+        durationMs: Math.round(performance.now() - started),
+      });
+    };
     try {
+      let result: ComputerUseResult;
       switch (name) {
         case "computer_apps":
-          return await this.listApps(controller.signal);
+          result = await this.listApps(scope, controller.signal);
+          break;
         case "computer_observe":
-          return await this.observe(scope, args, controller.signal);
+          result = await this.observe(scope, args, controller.signal, read);
+          break;
         case "computer_act":
           return await this.act(scope, args, controller.signal);
         case "computer_screenshot":
-          return await this.screenshot(scope, args, controller.signal);
+          result = await this.screenshot(scope, args, controller.signal, read);
+          break;
         default:
           return text(`Unknown computer tool ${name}.`, true);
       }
+      audit("verified");
+      return result;
     } catch (error) {
-      if (error instanceof Refusal) return text(error.message, true);
-      if (error instanceof ComputerEngineError || controller.signal.aborted)
+      if (error instanceof Refusal) {
+        audit("refused", error.code);
+        return text(error.message, true);
+      }
+      if (error instanceof ComputerEngineError || controller.signal.aborted) {
+        audit("error", controller.signal.aborted ? "stopped" : (error as ComputerEngineError).kind);
         return text(
           controller.signal.aborted ? "Stopped by the user." : (error as Error).message,
           true,
         );
+      }
       throw error;
     } finally {
       signal?.removeEventListener("abort", abort);
       running.delete(controller);
+      if (running.size === 0 && this.running.get(scope.threadId) === running)
+        this.running.delete(scope.threadId);
     }
   }
 
@@ -397,6 +476,7 @@ export class ComputerUse {
           name,
           ...(str(app.bundle_id) ? { bundleId: str(app.bundle_id)! } : {}),
           ...(typeof app.pid === "number" ? { pid: app.pid } : {}),
+          ...(str(app.process_instance) ? { instance: str(app.process_instance)! } : {}),
           foreground: app.presentation === "foreground",
         },
       ];
@@ -411,47 +491,88 @@ export class ComputerUse {
     );
   }
 
-  /** Resolves the app, refuses blocked and web apps, and asks the user once per chat. */
+  /**
+   * Resolves a model-supplied app to a running app by its folded name or bundle id. The model's
+   * text never reaches the engine: only the resolved bundle id does.
+   */
   private async admit(
     scope: ComputerUseScope,
     query: string,
     signal: AbortSignal,
-    options: { readonly mayBeClosed?: boolean; readonly forActions?: boolean } = {},
-  ): Promise<AppEntry> {
-    const lower = query.toLowerCase();
+    options: { readonly launch?: boolean; readonly forActions?: boolean } = {},
+  ): Promise<Admitted> {
+    if (isBlockedApp({ name: query, bundleId: query })) throw blockedRefusal(query);
+    const name = foldAppName(query);
+    const id = foldAppId(query);
     const app = (await this.runningApps(signal)).find(
-      (entry) => entry.name.toLowerCase() === lower || entry.bundleId?.toLowerCase() === lower,
+      (entry) =>
+        foldAppName(entry.name) === name || (!!entry.bundleId && foldAppId(entry.bundleId) === id),
     );
-    if (!app && !options.mayBeClosed)
-      throw new Refusal("app_not_running", `${query} is not running. Launch it with computer_act.`);
-    const target: AppEntry = app ?? { name: query, foreground: true };
-    if (this.blocked(target))
+    if (app) return this.admitEntry(scope, app, signal, options);
+    if (!options.launch)
       throw new Refusal(
-        "blocked_app",
-        `${target.name} can't be used by agents: terminals, System Settings, password managers and DJL are blocked. Don't retry.`,
+        "app_not_running",
+        `${query} is not running. Launch it with computer_act and its bundle id.`,
       );
-    if (options.forActions && target.pid !== undefined && (await this.isChromium(target.pid)))
+    if (!CLEAN_BUNDLE_ID.test(query))
+      throw new Refusal(
+        "invalid_args",
+        "launch needs the app's bundle id, such as com.apple.TextEdit.",
+      );
+    return this.admitEntry(
+      scope,
+      { name: query, bundleId: query, foreground: true },
+      signal,
+      options,
+    );
+  }
+
+  /** Refuses blocked and web apps, then asks the user once per app per chat. */
+  private async admitEntry(
+    scope: ComputerUseScope,
+    target: AppEntry,
+    signal: AbortSignal,
+    options: { readonly forActions?: boolean } = {},
+  ): Promise<Admitted> {
+    if (this.blocked(target)) throw blockedRefusal(target.name);
+    if (!target.bundleId)
+      throw new Refusal(
+        "no_bundle_id",
+        `${target.name} has no bundle id, so DJL can't name it to the engine safely.`,
+      );
+    const admitted = target as Admitted;
+    if (
+      options.forActions &&
+      target.pid !== undefined &&
+      (await this.isChromium(target.pid, target.instance))
+    )
       throw new Refusal("web_app", `${target.name} ${WEB_APP_MESSAGE}`);
-    const key = `${scope.threadId}\n${(target.bundleId ?? target.name).toLowerCase()}`;
+    const key = this.grantKey(scope, admitted);
     let grant = this.grants.get(key);
     if (grant === undefined) {
       grant = scope
-        .approve(
-          { name: target.name, ...(target.bundleId ? { bundleId: target.bundleId } : {}) },
-          signal,
-        )
-        .catch(() => false);
+        .approve({ name: target.name, bundleId: admitted.bundleId }, signal)
+        .catch(() => "cancelled" as const);
       this.grants.set(key, grant);
     }
-    const granted = grant === true || (await grant);
-    if (granted) this.grants.set(key, true);
+    const answer = grant === true ? true : await grant;
+    if (answer === true) this.grants.set(key, true);
     else if (this.grants.get(key) === grant) this.grants.delete(key);
-    if (!granted)
+    if (answer === "cancelled")
+      throw new Refusal(
+        "approval_unanswered",
+        `No one answered the request to use ${target.name}: it was cancelled or expired. Nothing was sent; ask again when the user is there.`,
+      );
+    if (answer !== true)
       throw new Refusal(
         "approval_declined",
         `The user declined access to ${target.name} for this chat. Don't retry; ask the user what to do instead.`,
       );
-    return target;
+    return admitted;
+  }
+
+  private grantKey(scope: ComputerUseScope, app: Admitted): string {
+    return `${scope.threadId}\n${foldAppId(app.bundleId)}`;
   }
 
   private owner(scope: ComputerUseScope, snapshot: unknown): SnapshotOwner {
@@ -461,18 +582,24 @@ export class ComputerUse {
     return owner;
   }
 
-  private async listApps(signal: AbortSignal): Promise<ComputerUseResult> {
+  private async listApps(scope: ComputerUseScope, signal: AbortSignal): Promise<ComputerUseResult> {
     this.apps = undefined;
     const apps = (await this.runningApps(signal)).filter((app) => app.foreground);
-    const windows = (await this.data("desktop_list_windows", {}, signal)) as unknown[];
+    const approved = (app: AppEntry) =>
+      !!app.bundleId && this.grants.get(this.grantKey(scope, app as Admitted)) === true;
+    // Window titles can be private (a chat's name, a document's), so only approved apps show them.
+    const windows = apps.some(approved)
+      ? ((await this.data("desktop_list_windows", {}, signal)) as unknown[])
+      : [];
     const lines = await Promise.all(
       apps
         .toSorted((a, b) => a.name.localeCompare(b.name))
         .map(async (app) => {
           const label = `${app.name}${app.bundleId ? ` (${app.bundleId})` : ""}`;
           if (this.blocked(app)) return `${label}: blocked`;
-          if (app.pid !== undefined && (await this.isChromium(app.pid)))
+          if (app.pid !== undefined && (await this.isChromium(app.pid, app.instance)))
             return `${label}: web app, use browser tools`;
+          if (!approved(app)) return label;
           const own = (Array.isArray(windows) ? windows : [])
             .map((raw) => raw as Record<string, unknown>)
             .filter(
@@ -491,43 +618,51 @@ export class ComputerUse {
     scope: ComputerUseScope,
     args: Record<string, unknown>,
     signal: AbortSignal,
+    read: { app?: Admitted },
   ): Promise<ComputerUseResult> {
-    const root = str(args.root);
-    if (root) {
+    if (args.root !== undefined) {
       const owner = this.owner(scope, args.snapshot);
-      return this.snapshot(
-        scope,
-        owner.app,
-        { root: qualify(String(args.snapshot), root) },
-        signal,
-      );
+      read.app = owner.app;
+      return this.snapshot(scope, owner.app, { root: qualify(owner, args.root) }, signal);
     }
     const window = str(args.window);
-    let appName = str(args.app);
-    if (window) {
-      const windows = (await this.data("desktop_list_windows", {}, signal)) as unknown[];
-      const found = (Array.isArray(windows) ? windows : [])
-        .map((raw) => raw as Record<string, unknown>)
-        .find((entry) => entry.id === window);
-      if (!found) throw new Refusal("unknown_window", `No window ${window}. Call computer_apps.`);
-      appName = str(found.app_name);
-    }
-    if (!appName) throw new Refusal("invalid_args", "Give app or window.");
-    const app = await this.admit(scope, appName, signal);
+    const app = await this.target(scope, args, signal);
+    read.app = app;
     return this.snapshot(
       scope,
       app,
       {
-        ...(window ? { window_id: window } : { app: app.name }),
+        ...(window ? { window_id: window } : { app: app.bundleId }),
         ...(args.skeleton === true ? { skeleton: true } : {}),
       },
       signal,
     );
   }
 
+  /** The admitted app an observe or screenshot names: by app, or by the window's own process. */
+  private async target(
+    scope: ComputerUseScope,
+    args: Record<string, unknown>,
+    signal: AbortSignal,
+  ): Promise<Admitted> {
+    const window = str(args.window);
+    if (!window) {
+      const appName = str(args.app);
+      if (!appName) throw new Refusal("invalid_args", "Give app or window.");
+      return this.admit(scope, appName, signal);
+    }
+    const windows = (await this.data("desktop_list_windows", {}, signal)) as unknown[];
+    const found = (Array.isArray(windows) ? windows : [])
+      .map((raw) => raw as Record<string, unknown>)
+      .find((entry) => entry.id === window);
+    const app = found && (await this.runningApps(signal)).find((entry) => entry.pid === found.pid);
+    if (!app) throw new Refusal("unknown_window", `No window ${window}. Call computer_apps.`);
+    return this.admitEntry(scope, app, signal);
+  }
+
   private async snapshot(
     scope: ComputerUseScope,
-    app: AppEntry,
+    app: Admitted,
     target: Record<string, unknown>,
     signal: AbortSignal,
   ): Promise<ComputerUseResult> {
@@ -539,7 +674,7 @@ export class ComputerUse {
 
   private async render(
     scope: ComputerUseScope,
-    app: AppEntry,
+    app: Admitted,
     data: Record<string, unknown>,
     byWindow: boolean,
   ): Promise<string> {
@@ -554,7 +689,7 @@ export class ComputerUse {
       ...(str(window.id) ? { windowId: str(window.id)! } : {}),
       ...(byWindow ? { byWindow: true } : {}),
     });
-    const web = app.pid !== undefined && (await this.isChromium(app.pid));
+    const web = app.pid !== undefined && (await this.isChromium(app.pid, app.instance));
     const header = [
       `${app.name}${window.title ? ` window ${quote(String(window.title))}` : ""}${window.id ? ` (${String(window.id)})` : ""}`,
       `snapshot ${id}`,
@@ -580,6 +715,12 @@ export class ComputerUse {
     signal: AbortSignal,
   ): Promise<ComputerUseResult> {
     const actions = parseActions(args.actions);
+    const launch = actions.some((action) => action.do === "launch");
+    if (launch && actions.length > 1)
+      throw new Refusal(
+        "invalid_args",
+        "launch must be the only action in its call; observe the app before acting in it.",
+      );
     const needsSnapshot = actions.some((action) => action.ref !== undefined);
     const owner =
       args.snapshot !== undefined || needsSnapshot ? this.owner(scope, args.snapshot) : undefined;
@@ -603,20 +744,28 @@ export class ComputerUse {
         true,
       );
     };
-    let app: AppEntry;
+    let app: Admitted;
     try {
-      app = await this.admit(scope, appName, signal, {
-        mayBeClosed: actions.some((action) => action.do === "launch"),
-        forActions: true,
-      });
+      app = owner
+        ? await this.admitEntry(scope, owner.app, signal, { forActions: true })
+        : await this.admit(scope, appName, signal, { launch, forActions: true });
     } catch (error) {
       if (error instanceof Refusal) return refuse(error.code, error.message);
       throw error;
     }
-    const now = this.now();
-    if (this.lease && this.lease.threadId !== scope.threadId && this.lease.until > now)
+    const lease = this.lease;
+    if (
+      lease &&
+      lease.threadId !== scope.threadId &&
+      (lease.active > 0 || lease.until > this.now())
+    )
       return refuse("busy", "Another chat is using the computer right now. Try again in a moment.");
-    this.lease = { threadId: scope.threadId, until: now + LEASE_IDLE_MS };
+    const held =
+      lease?.threadId === scope.threadId
+        ? lease
+        : { threadId: scope.threadId, until: 0, active: 0 };
+    this.lease = held;
+    held.active += 1;
 
     // One agent-desktop batch: one process for every action and the fresh observation after them.
     const commands: Array<{ command: string; args: Record<string, unknown> }> = [];
@@ -631,8 +780,8 @@ export class ComputerUse {
         action.do === "wait" ? waitMs(action) + 2_000 : action.do === "launch" ? 30_000 : 10_000;
     }
     const observeTarget =
-      owner?.byWindow && owner.windowId ? { window_id: owner.windowId } : { app: app.name };
-    const observe = args.observe !== false;
+      owner?.byWindow && owner.windowId ? { window_id: owner.windowId } : { app: app.bundleId };
+    const observe = args.observe !== false && !launch;
     if (observe) commands.push({ command: "snapshot", args: snapshotArgs(observeTarget) });
     budgetMs = Math.min(budgetMs, 120_000);
 
@@ -646,6 +795,8 @@ export class ComputerUse {
         budgetMs + 5_000,
       );
     } catch (error) {
+      held.active -= 1;
+      held.until = this.now() + LEASE_IDLE_MS;
       if (!(error instanceof ComputerEngineError)) throw error;
       const stopped = error.kind === "cancelled" || signal.aborted;
       const unknown = stopped || error.kind !== "not_installed";
@@ -668,7 +819,8 @@ export class ComputerUse {
       );
     }
     const durationMs = Math.round(performance.now() - started);
-    if (this.lease?.threadId === scope.threadId) this.lease.until = this.now() + LEASE_IDLE_MS;
+    held.active -= 1;
+    held.until = this.now() + LEASE_IDLE_MS;
     // A batch refused before its first entry ran delivered nothing.
     const results: Array<Record<string, unknown>> = envelope.ok
       ? ((envelope.data as { results?: Array<Record<string, unknown>> }).results ?? [])
@@ -707,6 +859,15 @@ export class ComputerUse {
             }`,
       );
     }
+    if (launch && !failed) {
+      // Check the app that really started: its own name and bundle id, before anything else.
+      this.apps = undefined;
+      const started = (await this.runningApps(signal)).find(
+        (entry) => entry.bundleId && foldAppId(entry.bundleId) === foldAppId(app.bundleId),
+      );
+      if (started && this.blocked(started))
+        return text([...lines, blockedRefusal(started.name).message].join("\n"), true);
+    }
     if (!observe) return text(lines.join("\n"), failed);
     const observed = results.find((entry) => Number(entry.index) === commands.length - 1);
     let observation: string;
@@ -740,22 +901,14 @@ export class ComputerUse {
     scope: ComputerUseScope,
     args: Record<string, unknown>,
     signal: AbortSignal,
+    read: { app?: Admitted },
   ): Promise<ComputerUseResult> {
     const window = str(args.window);
-    let appName = str(args.app);
-    if (window) {
-      const windows = (await this.data("desktop_list_windows", {}, signal)) as unknown[];
-      appName = str(
-        (Array.isArray(windows) ? windows : [])
-          .map((raw) => raw as Record<string, unknown>)
-          .find((entry) => entry.id === window)?.app_name,
-      );
-    }
-    if (!appName) throw new Refusal("invalid_args", "Give app or window.");
-    const app = await this.admit(scope, appName, signal);
+    const app = await this.target(scope, args, signal);
+    read.app = app;
     const envelope = await this.call(
       "desktop_screenshot",
-      window ? { window_id: window } : { app: app.name },
+      window ? { window_id: window } : { app: app.bundleId },
       signal,
     );
     if (!envelope.ok) throw new Refusal(envelope.error.code, describeError(envelope.error));
@@ -793,6 +946,13 @@ function describeError(error: {
   return `${error.message}${error.suggestion && !/--/.test(error.suggestion) ? ` ${error.suggestion}` : ""}`;
 }
 
+function blockedRefusal(name: string): Refusal {
+  return new Refusal(
+    "blocked_app",
+    `${name} can't be used by agents: terminals, scripting and system apps, password managers and DJL are blocked. Don't retry.`,
+  );
+}
+
 function actionLabel(action: Action, index: number): string {
   return `${index + 1} ${action.do}${action.ref ? ` ${action.ref}` : ""}`;
 }
@@ -809,9 +969,9 @@ function waitMs(action: Action): number {
 function commandsFor(
   action: Action,
   owner: SnapshotOwner | undefined,
-  app: AppEntry,
+  app: Admitted,
 ): Array<{ command: string; args: Record<string, unknown> }> {
-  const ref_id = action.ref && owner ? qualify(owner.id, action.ref) : undefined;
+  const ref_id = action.ref && owner ? qualify(owner, action.ref) : undefined;
   switch (action.do) {
     case "click":
       return [{ command: "click", args: { ref_id } }];
@@ -832,7 +992,7 @@ function commandsFor(
             combo: action.key,
             ...(owner?.byWindow && owner.windowId
               ? { window_id: owner.windowId }
-              : { app: app.name }),
+              : { app: app.bundleId }),
           },
         },
       ];
@@ -849,11 +1009,14 @@ function commandsFor(
       return [{ command: "focus", args: { ref_id } }];
     case "launch":
       // Never `activate`: the app opens behind the user's windows, under the front guard.
-      return [{ command: "launch", args: { app: app.bundleId ?? app.name } }];
+      return [{ command: "launch", args: { app: app.bundleId } }];
     case "wait":
       return [
         action.text
-          ? { command: "wait", args: { text: action.text, app: app.name, timeout: waitMs(action) } }
+          ? {
+              command: "wait",
+              args: { text: action.text, app: app.bundleId, timeout: waitMs(action) },
+            }
           : { command: "wait", args: { ms: waitMs(action) } },
       ];
   }
@@ -892,8 +1055,13 @@ function outcomeOf(entries: Array<Record<string, unknown>>): Outcome {
   return { ...outcome, ...(engineMs !== undefined ? { engineMs } : {}) };
 }
 
-function qualify(snapshot: string, ref: string): string {
-  return ref.startsWith("@") ? ref : `@${snapshot}:${ref}`;
+const BARE_REF = /^e\d+$/;
+
+/** A bare ref bound to the snapshot it came from; anything else is refused. */
+function qualify(owner: SnapshotOwner, ref: unknown): string {
+  if (typeof ref !== "string" || !BARE_REF.test(ref))
+    throw new Refusal("invalid_args", "A ref or root looks like e12, from the given snapshot.");
+  return `@${owner.id}:${ref}`;
 }
 
 function parseActions(raw: unknown): Action[] {
@@ -907,7 +1075,7 @@ function parseActions(raw: unknown): Action[] {
     };
     if (!ACTIONS.includes(name)) fail(`unknown action ${String(action.do)}.`);
     const ref = str(action.ref);
-    if (ref && !/^(@s[a-z0-9]+:)?e\d+$/.test(ref)) fail("ref looks like e12.");
+    if (ref && !BARE_REF.test(ref)) fail("ref looks like e12, from the given snapshot.");
     const needsRef = ["click", "set_value", "type", "scroll", "select", "focus"].includes(name);
     if (needsRef && !ref) fail(`${name} needs a ref.`);
     const value = typeof action.text === "string" ? action.text : undefined;
@@ -916,6 +1084,8 @@ function parseActions(raw: unknown): Action[] {
     if (value !== undefined && value.length > 10_000) fail("text is too long.");
     const key = str(action.key);
     if (name === "press" && (!key || key.length > 40)) fail("press needs a key such as return.");
+    if (key && SYSTEM_SHORTCUT.test(key))
+      fail("⌘ and other system shortcuts are not sent; click the menu item's element instead.");
     return {
       do: name,
       ...(ref ? { ref } : {}),
@@ -977,14 +1147,17 @@ function renderNode(raw: unknown, depth: number, lines: string[], isRoot = false
   for (const child of children) renderNode(child, shown ? depth + 1 : depth, lines);
 }
 
-const chromiumCache = new Map<number, Promise<boolean>>();
+const chromiumCache = new Map<string, Promise<boolean>>();
 const hasRendererHelper = (names: string[]) =>
   names.some((name) => name.endsWith(" Helper (Renderer).app"));
 
 /** Chromium-family apps (Chrome, Edge, Brave, Electron apps) ship a renderer helper app. */
-export function detectChromium(pid: number): Promise<boolean> {
-  let cached = chromiumCache.get(pid);
+export function detectChromium(pid: number, instance?: string): Promise<boolean> {
+  // A pid is reused once its process exits; agent-desktop's instance id is not.
+  const key = `${pid}:${instance ?? ""}`;
+  let cached = chromiumCache.get(key);
   if (!cached) {
+    if (chromiumCache.size >= 512) chromiumCache.clear();
     cached = new Promise<string>((resolve) => {
       // A process that may not start (sandboxed runs) only means "not detected".
       try {
@@ -1016,7 +1189,7 @@ export function detectChromium(pid: number): Promise<boolean> {
           return true;
       return false;
     });
-    chromiumCache.set(pid, cached);
+    chromiumCache.set(key, cached);
   }
   return cached;
 }

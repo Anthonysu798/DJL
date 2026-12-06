@@ -61,6 +61,8 @@ export interface NativeSink {
     type: CanonicalRequestType,
     args: unknown,
     signal?: AbortSignal,
+    /** DJL's own computer-use approval names its app here, out of reach of agent input. */
+    options?: { readonly computerApp?: string },
   ): Promise<ProviderApprovalDecision | ProviderUserInputAnswers>;
   fail(error: Error): void;
   /** The CLI started a turn on its own (a goal continuing); the chat shows it as a turn. */
