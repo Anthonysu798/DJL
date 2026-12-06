@@ -689,7 +689,10 @@ export function resolveNoUsableModelSendAction(input: {
   isZeroConfigEntry: boolean;
   isWork: boolean;
   hasSendableContent: boolean;
-}): "prepare-local-ai" | "open-accounts" | "none" {
+  /** The server has not finished its first check of which AI apps are installed. */
+  providerCheckPending: boolean;
+}): "wait-for-provider-check" | "prepare-local-ai" | "open-accounts" | "none" {
+  if (input.isZeroConfigEntry && input.providerCheckPending) return "wait-for-provider-check";
   if (!input.isElectron || !input.isZeroConfigEntry || input.isWork) return "open-accounts";
   return input.hasSendableContent ? "prepare-local-ai" : "none";
 }

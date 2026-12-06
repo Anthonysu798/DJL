@@ -1865,7 +1865,24 @@ describe("sending with no usable model", () => {
     isZeroConfigEntry: true,
     isWork: false,
     hasSendableContent: true,
+    providerCheckPending: false,
   };
+
+  it("waits for the first provider check before concluding a new chat has no model", () => {
+    // On a first launch the server is still checking which AI apps are installed.
+    const checking = { ...base, providerCheckPending: true };
+    expect(resolveNoUsableModelSendAction(checking)).toBe("wait-for-provider-check");
+    expect(resolveNoUsableModelSendAction({ ...checking, isWork: true })).toBe(
+      "wait-for-provider-check",
+    );
+    expect(resolveNoUsableModelSendAction({ ...checking, isElectron: false })).toBe(
+      "wait-for-provider-check",
+    );
+    // Outside a new chat the model never depends on provider statuses.
+    expect(resolveNoUsableModelSendAction({ ...checking, isZeroConfigEntry: false })).toBe(
+      "open-accounts",
+    );
+  });
 
   it("prepares local AI for a new chat on the desktop", () => {
     expect(resolveNoUsableModelSendAction(base)).toBe("prepare-local-ai");

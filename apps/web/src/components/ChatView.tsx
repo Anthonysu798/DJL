@@ -120,7 +120,10 @@ import {
   serverSettingsQueryOptions,
 } from "~/lib/serverReactQuery";
 import { isSkillNativeTo, resolveSkillOrigin } from "~/lib/skillOrigin";
-import { useRefreshProviderStatusesNow } from "~/hooks/useProviderStatusRefresh";
+import {
+  useFirstProviderCheckPending,
+  useRefreshProviderStatusesNow,
+} from "~/hooks/useProviderStatusRefresh";
 import { SINGLE_CHAT_PANE_SCOPE_ID } from "~/lib/chatPaneScope";
 import {
   formatComposerMentionToken,
@@ -1424,6 +1427,8 @@ export default function ChatView({
     {},
   );
   const [localDispatch, setLocalDispatch] = useState<LocalDispatchSnapshot | null>(null);
+  // A message sent while the first provider check runs; it goes out once the check lands.
+  const [sendAfterProviderCheck, setSendAfterProviderCheck] = useState<ThreadId | null>(null);
   const failedWorktreeSetupDispatchStartedAtRef = useRef<string | null>(null);
   const [isLocalConnecting, _setIsLocalConnecting] = useState(false);
   const [localAiSetupJobId, setLocalAiSetupJobId] = useState<string | null>(null);
@@ -4258,9 +4263,15 @@ export default function ChatView({
       zeroConfigExcludedProviders,
     ],
   );
+  // On a first launch the server is still checking which AI apps are installed. Until that check
+  // lands, finding no model only means none has been checked yet.
+  const zeroConfigProviderCheckPending = useFirstProviderCheckPending(
+    isZeroConfigEntry && zeroConfigRemoteSelection.kind !== "selected",
+  );
   const zeroConfigDiscoverySettled =
     serverConfigQuery.data !== undefined &&
     !serverConfigQuery.isFetching &&
+    !zeroConfigProviderCheckPending &&
     !openCodeDynamicModelsQuery.isFetching &&
     !openCodeModelProvidersQuery.isFetching;
   const shouldInspectLocalAi =
@@ -8478,7 +8489,12 @@ export default function ChatView({
         isZeroConfigEntry,
         isWork: isStudioContainer,
         hasSendableContent: Boolean(queuedTurn) || composerSendState.hasSendableContent,
+        providerCheckPending: zeroConfigProviderCheckPending,
       });
+      if (noModelAction === "wait-for-provider-check") {
+        setSendAfterProviderCheck(activeThread.id);
+        return true;
+      }
       if (noModelAction === "prepare-local-ai") {
         await prepareLocalAiAndResume(true);
       } else if (noModelAction === "open-accounts") {
@@ -9675,6 +9691,33 @@ export default function ChatView({
   const onSendRef = useRef(onSend);
   const onSubmitPlanFollowUpRef = useRef(onSubmitPlanFollowUp);
   onSendRef.current = onSend;
+  const isSendWaitingForProviderCheck = sendAfterProviderCheck === threadId;
+  useEffect(() => {
+    if (sendAfterProviderCheck === null) return;
+    if (sendAfterProviderCheck !== threadId) {
+      setSendAfterProviderCheck(null);
+      return;
+    }
+    if (zeroConfigProviderCheckPending) return;
+    // Send once the automatic model choice has reached the composer.
+    if (
+      selectedProviderByThreadId === null &&
+      zeroConfigModelSelection.kind === "selected" &&
+      (selectedProvider !== zeroConfigModelSelection.provider ||
+        selectedModel !== zeroConfigModelSelection.modelSlug)
+    )
+      return;
+    setSendAfterProviderCheck(null);
+    void onSendRef.current();
+  }, [
+    sendAfterProviderCheck,
+    threadId,
+    zeroConfigProviderCheckPending,
+    selectedProviderByThreadId,
+    zeroConfigModelSelection,
+    selectedProvider,
+    selectedModel,
+  ]);
   onSubmitPlanFollowUpRef.current = onSubmitPlanFollowUp;
   const handleMarketingPrompt = useCallback(
     (text: string) =>
@@ -12122,7 +12165,11 @@ export default function ChatView({
                             : {})}
                         />
                       ) : null}
-                      {!isZeroConfigHomeLanding && !isVoiceRecording && !isVoiceTranscribing
+                      {!isZeroConfigHomeLanding &&
+                      // The automatic model is unknown until the first provider check lands.
+                      !(zeroConfigProviderCheckPending && selectedProviderByThreadId === null) &&
+                      !isVoiceRecording &&
+                      !isVoiceTranscribing
                         ? composerPickerControls
                         : null}
                       {showVoiceNotesControl && (isVoiceRecording || isVoiceTranscribing) ? (
@@ -12226,7 +12273,9 @@ export default function ChatView({
                         ) : shouldHideZeroConfigSendButton({
                             isElectron,
                             isZeroConfigEntry,
-                            hasUsableZeroConfigModel,
+                            // Send stays while the first provider check runs; Enter waits for it.
+                            hasUsableZeroConfigModel:
+                              hasUsableZeroConfigModel || zeroConfigProviderCheckPending,
                             isWork: isStudioContainer,
                           }) ? null : (
                           <>
@@ -12246,6 +12295,7 @@ export default function ChatView({
                               className="size-7 rounded-full sm:size-7"
                               disabled={
                                 isSendBusy ||
+                                isSendWaitingForProviderCheck ||
                                 isConnecting ||
                                 isVoiceTranscribing ||
                                 (!hasConfiguredOpenCodeModel && hasThreadStarted) ||
@@ -12265,7 +12315,7 @@ export default function ChatView({
                                         : t("composer.actions.send")
                               }
                             >
-                              {isConnecting || isSendBusy ? (
+                              {isConnecting || isSendBusy || isSendWaitingForProviderCheck ? (
                                 <svg
                                   width="12"
                                   height="12"

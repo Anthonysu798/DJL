@@ -2,15 +2,20 @@
 // Purpose: Shared provider-status refresh hooks — focus/periodic version checks plus an
 //          imperative refresh callback for UI affordances (voice auth retry, banners).
 // Layer: Web hooks
-// Exports: useProviderStatusRefresh, useRefreshProviderStatusesNow
+// Exports: useProviderStatusRefresh, useRefreshProviderStatusesNow, useFirstProviderCheckPending
 
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import type { ServerConfig, ServerProviderStatus } from "@djl/contracts";
 import { toastManager } from "../components/ui/toast";
 import { readNativeApi } from "../nativeApi";
 import { serverQueryKeys } from "../lib/serverReactQuery";
 import { translateRendererCopy } from "../i18n";
+import {
+  isFirstProviderCheckDone,
+  startFirstProviderCheck,
+  subscribeFirstProviderCheck,
+} from "../lib/firstProviderCheck";
 
 export type RefreshProviderStatusesOptions = {
   readonly silent?: boolean;
@@ -65,6 +70,23 @@ export function useRefreshProviderStatusesNow(): RefreshProviderStatusesNow {
     },
     [queryClient],
   );
+}
+
+/**
+ * True while `needed` and this session has not yet seen a finished provider check. The first time
+ * it is needed it asks for one, which joins the server's startup check when that is still running.
+ */
+export function useFirstProviderCheckPending(needed: boolean): boolean {
+  const refresh = useRefreshProviderStatusesNow();
+  const done = useSyncExternalStore(
+    subscribeFirstProviderCheck,
+    isFirstProviderCheckDone,
+    isFirstProviderCheckDone,
+  );
+  useEffect(() => {
+    if (needed) startFirstProviderCheck(() => refresh({ silent: true }));
+  }, [needed, refresh]);
+  return needed && !done;
 }
 
 type ProviderStatusRefreshOptions = {
