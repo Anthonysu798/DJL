@@ -84,7 +84,16 @@ describe("localModelsSnapshotFingerprint", () => {
     },
   } as const;
 
-  it("ignores free disk and free memory, which change on every refresh", () => {
+  it("notices free disk moving by a gigabyte, so the Local models card stays current", () => {
+    expect(
+      localModelsSnapshotFingerprint({
+        ...withHardware,
+        freeDiskBytes: withHardware.freeDiskBytes - 2 * 1024 ** 3,
+      }),
+    ).not.toBe(localModelsSnapshotFingerprint(withHardware));
+  });
+
+  it("ignores free memory and small free-disk changes, which happen on every refresh", () => {
     const later = {
       ...withHardware,
       freeDiskBytes: withHardware.freeDiskBytes - 12_345,

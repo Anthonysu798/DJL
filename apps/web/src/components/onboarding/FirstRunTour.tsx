@@ -16,7 +16,7 @@ import {
   INITIAL_FIRST_RUN_TOUR_STORAGE,
   INITIAL_MODEL_GUIDE_STORAGE,
   INITIAL_SETTINGS_TOUR_STORAGE,
-  isCloudWelcomePending,
+  resolveCloudWelcome,
   markFirstRunTourSeen,
   markModelGuideSeen,
   markSettingsTourSeen,
@@ -133,12 +133,12 @@ export function FirstRunTour() {
     enabled:
       isElectron && !welcomeDismissed && firstRunStorage.seenVersion < FIRST_RUN_TOUR_VERSION,
   });
-  const welcomePending = isCloudWelcomePending({
-    electron: isElectron,
-    dismissed: welcomeDismissed,
-    statusSettled: cloudStatus.data !== undefined || cloudStatus.isError,
-    signedIn: Boolean(cloudStatus.data?.signedIn && cloudStatus.data.problem !== "session_expired"),
-  });
+  const welcomePending =
+    resolveCloudWelcome({
+      electron: isElectron,
+      dismissed: welcomeDismissed,
+      status: cloudStatus,
+    }) !== "none";
   const [activeTour, setActiveTour] = useState<ActiveTour | null>(null);
   const [stepIndex, setStepIndex] = useState(0);
   const [pendingStepIndex, setPendingStepIndex] = useState<number | null>(null);

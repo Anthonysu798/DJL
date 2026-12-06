@@ -35,6 +35,16 @@ describe("classifyProviderFailure", () => {
     ["The model `gpt-9` does not exist or you do not have access to it.", "modelUnavailable"],
     ["model_not_found: claude-opus-9", "modelUnavailable"],
     ["Unsupported model: grok-2", "modelUnavailable"],
+    ["The model `gpt-4.1` does not exist or you do not have access to it.", "modelUnavailable"],
+    ["Model gpt-5.5 is not available", "modelUnavailable"],
+    [
+      "There's an issue with the selected model (claude-opus-9-9). It may not exist or you may not have access to it. Run /model to pick a different model.",
+      "modelUnavailable",
+    ],
+    ["The model provider is not available", "generic"],
+    ["Model context protocol server github is not available", "generic"],
+    ["model: gpt-5 tool not supported", "generic"],
+    ["The model gpt-5.5 is not available: please sign in", "authentication"],
   ] as const)("classifies %s", (detail, expected) => {
     expect(classifyProviderFailure(detail)).toBe(expected);
   });

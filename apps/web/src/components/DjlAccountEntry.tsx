@@ -28,6 +28,7 @@ import {
 import {
   CLOUD_WELCOME_DISMISSED_STORAGE_KEY,
   requestFirstRunTourReplay,
+  resolveCloudWelcome,
 } from "~/onboarding/firstRunTour";
 import { SettingsIcon, CircleQuestionIcon } from "~/lib/icons";
 import type { SettingsSectionId } from "~/settingsNavigation";
@@ -97,9 +98,12 @@ export function DjlAccountEntry(
 
   useEffect(() => {
     if (signedIn && !previouslySignedIn.current) changeOpen(false);
-    else if (!signedIn && isElectron && status.data && !welcomeDismissed) setOpen(true);
+    else if (
+      resolveCloudWelcome({ electron: isElectron, dismissed: welcomeDismissed, status }) === "show"
+    )
+      setOpen(true);
     previouslySignedIn.current = signedIn;
-  }, [signedIn, status.data, welcomeDismissed]);
+  }, [signedIn, status, welcomeDismissed]);
 
   const changeOpen = (next: boolean) => {
     if (!next) setWelcomeDismissed(true);

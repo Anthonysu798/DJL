@@ -100,22 +100,50 @@ describe("previews that were already sent", () => {
 });
 
 describe("how often a chat checks its posts", () => {
-  it("checks while the agent works or a post is still on its way", () => {
-    expect(multiPostChatRefetchInterval([], true)).toBe(3000);
-    for (const state of ["queued", "preparing", "submitting", "prepared", "uncertain"])
-      expect(multiPostChatRefetchInterval([job({ state })], false)).toBe(3000);
+  const now = Date.parse("2026-12-06T12:00:00.000Z");
+  const at = (offsetMs: number) => new Date(now + offsetMs).toISOString();
+
+  it("checks every 3 s while the agent works or a post is being sent", () => {
+    expect(multiPostChatRefetchInterval([], true, now)).toBe(3000);
+    for (const state of ["preparing", "submitting", "prepared"])
+      expect(multiPostChatRefetchInterval([job({ state })], false, now)).toBe(3000);
+    expect(
+      multiPostChatRefetchInterval([job({ state: "queued", dueAt: at(-1000) })], false, now),
+    ).toBe(3000);
   });
 
-  it("stops when nothing can change without the user", () => {
+  it("checks a scheduled post when it is due, not every 3 s until then", () => {
+    expect(
+      multiPostChatRefetchInterval([job({ state: "queued", dueAt: at(10_000) })], false, now),
+    ).toBe(10_000);
+    expect(
+      multiPostChatRefetchInterval(
+        [job({ state: "queued", dueAt: at(3 * 86_400_000) })],
+        false,
+        now,
+      ),
+    ).toBe(45_000);
+  });
+
+  it("keeps a slow check when idle, so posts made from the phone or another window show up", () => {
     // Every open chat polled MultiPost every 3 s, even chats that never used it.
-    expect(multiPostChatRefetchInterval([], false)).toBe(false);
-    for (const state of ["published", "delivered", "failed", "cancelled", "needs-login", "missed"])
-      expect(multiPostChatRefetchInterval([job({ state })], false)).toBe(false);
+    expect(multiPostChatRefetchInterval([], false, now)).toBe(45_000);
+    for (const state of [
+      "published",
+      "delivered",
+      "failed",
+      "cancelled",
+      "needs-login",
+      "missed",
+      "uncertain",
+    ])
+      expect(multiPostChatRefetchInterval([job({ state })], false, now)).toBe(45_000);
     expect(
       multiPostChatRefetchInterval(
         [job({ state: "prepared", evidence: { requiresManual: true } })],
         false,
+        now,
       ),
-    ).toBe(false);
+    ).toBe(45_000);
   });
 });

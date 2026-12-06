@@ -98,15 +98,24 @@ export function shouldAutoStartFirstRunTour(input: {
 
 export const CLOUD_WELCOME_DISMISSED_STORAGE_KEY = "djl.account.welcome.dismissed";
 
-/** Mirrors when DjlAccountEntry opens its welcome dialog on launch. */
-export function isCloudWelcomePending(input: {
+/**
+ * Whether the DJL Cloud welcome dialog opens on launch. DjlAccountEntry opens it on "show"; the
+ * first-run tour waits while it is anything but "none". A failed status check never shows it.
+ */
+export function resolveCloudWelcome(input: {
   readonly electron: boolean;
   readonly dismissed: boolean;
-  /** The account status query has answered (or failed). */
-  readonly statusSettled: boolean;
-  readonly signedIn: boolean;
-}): boolean {
-  return input.electron && !input.dismissed && (!input.statusSettled || !input.signedIn);
+  readonly status: {
+    readonly data:
+      | { readonly signedIn: boolean; readonly problem?: string | undefined }
+      | undefined;
+    readonly isError: boolean;
+  };
+}): "pending" | "show" | "none" {
+  if (!input.electron || input.dismissed) return "none";
+  const data = input.status.data;
+  if (!data) return input.status.isError ? "none" : "pending";
+  return data.signedIn && data.problem !== "session_expired" ? "none" : "show";
 }
 
 export function markFirstRunTourSeen(storage: FirstRunTourStorage): FirstRunTourStorage {

@@ -16,7 +16,7 @@ import {
   shouldAutoStartFirstRunTour,
   shouldAutoStartModelGuide,
   shouldAutoStartSettingsTour,
-  isCloudWelcomePending,
+  resolveCloudWelcome,
 } from "./firstRunTour";
 
 describe("first-run tour state", () => {
@@ -197,21 +197,39 @@ describe("settings tour state", () => {
 });
 
 describe("DJL Cloud welcome dialog", () => {
-  const base = {
-    electron: true,
-    dismissed: false,
-    statusSettled: true,
-    signedIn: false,
-  } as const;
+  const signedOut = { signedIn: false } as const;
+  const base = { electron: true, dismissed: false, status: { data: signedOut, isError: false } };
 
-  it("is pending until the account status is known on a fresh desktop profile", () => {
-    expect(isCloudWelcomePending({ ...base, statusSettled: false })).toBe(true);
-    expect(isCloudWelcomePending(base)).toBe(true);
+  it("shows on a fresh desktop profile once the account status says signed out", () => {
+    expect(resolveCloudWelcome(base)).toBe("show");
   });
 
-  it("is not pending once dismissed, when signed in, or outside the desktop app", () => {
-    expect(isCloudWelcomePending({ ...base, dismissed: true })).toBe(false);
-    expect(isCloudWelcomePending({ ...base, signedIn: true })).toBe(false);
-    expect(isCloudWelcomePending({ ...base, electron: false })).toBe(false);
+  it("is pending while the account status is loading", () => {
+    expect(resolveCloudWelcome({ ...base, status: { data: undefined, isError: false } })).toBe(
+      "pending",
+    );
+  });
+
+  it("never shows when the status check fails, so the tour is not held forever", () => {
+    expect(resolveCloudWelcome({ ...base, status: { data: undefined, isError: true } })).toBe(
+      "none",
+    );
+  });
+
+  it("never shows once dismissed, when signed in, or outside the desktop app", () => {
+    expect(resolveCloudWelcome({ ...base, dismissed: true })).toBe("none");
+    expect(
+      resolveCloudWelcome({ ...base, status: { data: { signedIn: true }, isError: false } }),
+    ).toBe("none");
+    expect(resolveCloudWelcome({ ...base, electron: false })).toBe("none");
+  });
+
+  it("shows again for an expired session", () => {
+    expect(
+      resolveCloudWelcome({
+        ...base,
+        status: { data: { signedIn: true, problem: "session_expired" }, isError: false },
+      }),
+    ).toBe("show");
   });
 });

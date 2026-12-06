@@ -56,13 +56,13 @@ export function MarketingChatCards({
   isWorking: boolean;
   onPrompt?: (text: string) => Promise<boolean>;
 }) {
-  // Every open chat mounts this. Idle chats with nothing to show stop asking; the agent's turn
-  // is what creates previews and posts, so the end of a turn checks once more.
+  // Every open chat mounts this. Idle chats with nothing to show ask only every 45 s (posts can
+  // come from the phone or another window); the end of a turn checks once more.
   const query = useQuery({
     queryKey: ["marketing-chat", threadId],
     queryFn: () => loadThreadMarketing(threadId),
     refetchInterval: (current) =>
-      isWorking ? 1500 : current.state.data?.campaigns.length ? 10000 : false,
+      isWorking ? 1500 : current.state.data?.campaigns.length ? 10000 : 45_000,
     retry: false,
   });
   const client = useQueryClient();

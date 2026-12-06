@@ -19,6 +19,21 @@ export type ProviderFailureKind =
 const PATH_OR_URL_PATTERN =
   /\b[a-z][a-z0-9+.-]*:\/\/\S+|(?:\b[a-z]:)?(?:[\\/][^\s"'`()[\]{}<>]+)+/g;
 
+// A model name is quoted ('gpt-6-astra', `gpt-4.1`, (claude-opus-5)) or carries a digit (gpt-5.5),
+// so "model provider" and "model context protocol server" are not read as names.
+const MODEL_NAME = String.raw`(?:['"\`(][^'"\`)\s]+['"\`)]|[\w.:/-]*\d[\w.:/-]*)`;
+const MODEL_REFUSED = String.raw`(?:is\s+)?(?:not supported|not available|does not exist)\b`;
+const MODEL_UNAVAILABLE_PATTERN = new RegExp(
+  [
+    String.raw`\bmodel_not_found\b`,
+    String.raw`\bunsupported model\b`,
+    // Claude Code: "There's an issue with the selected model (x). It may not exist ..."
+    String.raw`\bselected model\b.{0,80}\bmay not exist\b`,
+    String.raw`\bmodel\s+${MODEL_NAME}\s+${MODEL_REFUSED}`,
+    String.raw`${MODEL_NAME}\s+model\s+${MODEL_REFUSED}`,
+  ].join("|"),
+);
+
 export function classifyProviderFailure(detail: string | null | undefined): ProviderFailureKind {
   const lowered = detail?.toLowerCase() ?? "";
   if (lowered.includes("working folder is unavailable")) return "workspaceMissing";
@@ -31,15 +46,6 @@ export function classifyProviderFailure(detail: string | null | undefined): Prov
     return "git";
   }
   const normalized = lowered.replace(PATH_OR_URL_PATTERN, " ");
-  // The provider refused the chosen model for this account, e.g. Codex with a ChatGPT login and an
-  // API-only model. Retrying never helps; picking another model does.
-  if (
-    /\bmodel_not_found\b|\bunsupported model\b|\bmodel\b(?! server)[^.\n]{0,80}\b(?:not supported|not available|does not exist)\b/.test(
-      normalized,
-    )
-  ) {
-    return "modelUnavailable";
-  }
   if (
     /\b(unauthori[sz]ed|authentication|credentials?|api[ _-]?key|sign[ -]?in|login)\b/.test(
       normalized,
@@ -47,6 +53,10 @@ export function classifyProviderFailure(detail: string | null | undefined): Prov
   ) {
     return "authentication";
   }
+  // The provider refused the chosen model for this account, e.g. Codex with a ChatGPT login and an
+  // API-only model. Retrying never helps; picking another model does. Model names keep their dots
+  // and slashes, so this reads the text before paths are stripped.
+  if (MODEL_UNAVAILABLE_PATTERN.test(lowered)) return "modelUnavailable";
   if (
     /\b(command not found|enoent|executable not found|binary not found|not installed|spawn .* failed)\b/.test(
       normalized,

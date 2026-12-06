@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   isOpenCodeTheOnlyReadyRemoteProvider,
+  replacementForUnavailableCodexDefault,
+  resolveZeroConfigReportedModels,
   selectZeroConfigModel,
   type ZeroConfigLocalModelsState,
   type ZeroConfigModelSelectionInput,
@@ -304,17 +306,18 @@ describe("selectZeroConfigModel", () => {
       ).toEqual({ kind: "selected", provider: "codex", modelSlug: "gpt-6-luna", source: "remote" });
     });
 
-    it("replaces a current catalog model the provider doesn't report", () => {
+    it("keeps a thread or project model the provider doesn't list, since it may still run", () => {
+      // Codex hides some models it accepts; only the automatic fallback is limited to its list.
       expect(
         selectZeroConfigModel(
           input({
-            currentSelection: { provider: "codex", modelSlug: "gpt-6-astra" },
+            currentSelection: { provider: "codex", modelSlug: "gpt-5.5" },
             providerStatuses: [providerStatus("codex")],
             modelOptionsByProvider: { codex: codexOptions },
             runtimeModelSlugsByProvider: reported,
           }),
         ),
-      ).toEqual({ kind: "selected", provider: "codex", modelSlug: "gpt-6-luna", source: "remote" });
+      ).toEqual({ kind: "selected", provider: "codex", modelSlug: "gpt-5.5", source: "current" });
     });
 
     it("keeps a custom model the user added, even when the provider doesn't report it", () => {
@@ -388,5 +391,98 @@ describe("isOpenCodeTheOnlyReadyRemoteProvider", () => {
       ]),
     ).toBe(false);
     expect(isOpenCodeTheOnlyReadyRemoteProvider([])).toBe(false);
+  });
+});
+
+describe("resolveZeroConfigReportedModels", () => {
+  const idle = { fetching: false, modelCount: 0, dataUpdatedAt: 0, errorUpdatedAt: 0 };
+
+  it("asks only when the automatic pick falls back to Codex's catalog", () => {
+    expect(resolveZeroConfigReportedModels({ ...idle, needed: false, requestedAt: null })).toBe(
+      "not-needed",
+    );
+    expect(resolveZeroConfigReportedModels({ ...idle, needed: true, requestedAt: null })).toBe(
+      "request",
+    );
+  });
+
+  it("uses a list that is already there", () => {
+    expect(
+      resolveZeroConfigReportedModels({ ...idle, needed: true, requestedAt: null, modelCount: 2 }),
+    ).toBe("listed");
+  });
+
+  it("waits for the answer, ignoring an empty list from before it asked", () => {
+    expect(
+      resolveZeroConfigReportedModels({ ...idle, needed: true, requestedAt: 100, fetching: true }),
+    ).toBe("wait");
+    expect(
+      resolveZeroConfigReportedModels({
+        ...idle,
+        needed: true,
+        requestedAt: 100,
+        dataUpdatedAt: 50,
+      }),
+    ).toBe("wait");
+  });
+
+  it("reports unavailable when the answer is an error or an empty list", () => {
+    expect(
+      resolveZeroConfigReportedModels({
+        ...idle,
+        needed: true,
+        requestedAt: 100,
+        errorUpdatedAt: 120,
+      }),
+    ).toBe("unavailable");
+    expect(
+      resolveZeroConfigReportedModels({
+        ...idle,
+        needed: true,
+        requestedAt: 100,
+        dataUpdatedAt: 120,
+      }),
+    ).toBe("unavailable");
+  });
+});
+
+describe("replacementForUnavailableCodexDefault", () => {
+  const reportedSlugs = ["gpt-6-luna", "gpt-5.6-luna"];
+
+  it("replaces a saved GPT-6 Astra that Codex doesn't list with its first model", () => {
+    expect(
+      replacementForUnavailableCodexDefault({
+        model: "gpt-6-astra",
+        isCustom: false,
+        reportedSlugs,
+      }),
+    ).toBe("gpt-6-luna");
+  });
+
+  it("leaves everything else alone", () => {
+    expect(
+      replacementForUnavailableCodexDefault({
+        model: "gpt-6-astra",
+        isCustom: true,
+        reportedSlugs,
+      }),
+    ).toBeNull();
+    expect(
+      replacementForUnavailableCodexDefault({
+        model: "gpt-6-astra",
+        isCustom: false,
+        reportedSlugs: ["gpt-6-astra", ...reportedSlugs],
+      }),
+    ).toBeNull();
+    expect(
+      replacementForUnavailableCodexDefault({
+        model: "gpt-6-astra",
+        isCustom: false,
+        reportedSlugs: [],
+      }),
+    ).toBeNull();
+    expect(
+      replacementForUnavailableCodexDefault({ model: "gpt-5.5", isCustom: false, reportedSlugs }),
+    ).toBeNull();
   });
 });
