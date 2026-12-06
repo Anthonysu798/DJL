@@ -16,6 +16,7 @@ import {
   shouldAutoStartFirstRunTour,
   shouldAutoStartModelGuide,
   shouldAutoStartSettingsTour,
+  isCloudWelcomePending,
 } from "./firstRunTour";
 
 describe("first-run tour state", () => {
@@ -54,14 +55,26 @@ describe("first-run tour state", () => {
       shouldAutoStartFirstRunTour({
         threadsHydrated: false,
         seenVersion: 0,
+        welcomePending: false,
       }),
     ).toBe(false);
     expect(
       shouldAutoStartFirstRunTour({
         threadsHydrated: true,
         seenVersion: 0,
+        welcomePending: false,
       }),
     ).toBe(true);
+  });
+
+  it("waits while the DJL Cloud welcome dialog is open or about to open", () => {
+    expect(
+      shouldAutoStartFirstRunTour({
+        threadsHydrated: true,
+        seenVersion: 0,
+        welcomePending: true,
+      }),
+    ).toBe(false);
   });
 
   it("does not reopen a completed tour at the current version", () => {
@@ -69,6 +82,7 @@ describe("first-run tour state", () => {
       shouldAutoStartFirstRunTour({
         threadsHydrated: true,
         seenVersion: FIRST_RUN_TOUR_VERSION,
+        welcomePending: false,
       }),
     ).toBe(false);
   });
@@ -147,6 +161,20 @@ describe("settings tour state", () => {
     ).toBe(true);
   });
 
+  it("leaves a link to a specific section alone", () => {
+    // Remote, Manage usage and other links open /settings?section=…; the tour would replace that
+    // section with its own first step.
+    expect(
+      shouldAutoStartSettingsTour({
+        firstRunSeenVersion: FIRST_RUN_TOUR_VERSION,
+        pathname: "/settings",
+        section: "remote",
+        seenVersion: 0,
+        threadsHydrated: true,
+      }),
+    ).toBe(false);
+  });
+
   it("does not reopen after it has been seen", () => {
     expect(
       shouldAutoStartSettingsTour({
@@ -165,5 +193,25 @@ describe("settings tour state", () => {
     expect(markSettingsTourSeen({ seenVersion: SETTINGS_TOUR_VERSION + 1 })).toEqual({
       seenVersion: SETTINGS_TOUR_VERSION + 1,
     });
+  });
+});
+
+describe("DJL Cloud welcome dialog", () => {
+  const base = {
+    electron: true,
+    dismissed: false,
+    statusSettled: true,
+    signedIn: false,
+  } as const;
+
+  it("is pending until the account status is known on a fresh desktop profile", () => {
+    expect(isCloudWelcomePending({ ...base, statusSettled: false })).toBe(true);
+    expect(isCloudWelcomePending(base)).toBe(true);
+  });
+
+  it("is not pending once dismissed, when signed in, or outside the desktop app", () => {
+    expect(isCloudWelcomePending({ ...base, dismissed: true })).toBe(false);
+    expect(isCloudWelcomePending({ ...base, signedIn: true })).toBe(false);
+    expect(isCloudWelcomePending({ ...base, electron: false })).toBe(false);
   });
 });

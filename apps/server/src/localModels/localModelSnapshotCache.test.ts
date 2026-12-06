@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { LocalModelSnapshotCache } from "./localModelSnapshotCache";
+import { LocalModelSnapshotCache, localModelsSnapshotFingerprint } from "./localModelSnapshotCache";
 
 const temporaryDirectories: string[] = [];
 
@@ -57,5 +57,59 @@ describe("LocalModelSnapshotCache", () => {
     await writeFile(path, "[]", "utf8");
 
     await expect(new LocalModelSnapshotCache(stateDir).load()).resolves.toBeNull();
+  });
+});
+
+describe("localModelsSnapshotFingerprint", () => {
+  const withHardware = {
+    ...snapshot,
+    hardwareProfile: {
+      platform: "darwin",
+      totalMemoryBytes: 16 * 1024 ** 3,
+      availableMemoryBytes: 6 * 1024 ** 3,
+      cpuLogicalCores: 8,
+      cpuArchitecture: "arm64",
+      gpus: [
+        {
+          id: "apple",
+          name: "Apple M2",
+          dedicatedMemoryBytes: null,
+          availableMemoryBytes: 4 * 1024 ** 3,
+          memoryType: "unified",
+          computeCompatible: true,
+          computeBackend: "metal",
+        },
+      ],
+      freeDiskBytes: 64 * 1024 ** 3,
+    },
+  } as const;
+
+  it("ignores free disk and free memory, which change on every refresh", () => {
+    const later = {
+      ...withHardware,
+      freeDiskBytes: withHardware.freeDiskBytes - 12_345,
+      hardwareProfile: {
+        ...withHardware.hardwareProfile,
+        availableMemoryBytes: withHardware.hardwareProfile.availableMemoryBytes + 987_654,
+        freeDiskBytes: withHardware.hardwareProfile.freeDiskBytes - 12_345,
+        gpus: [{ ...withHardware.hardwareProfile.gpus[0], availableMemoryBytes: 1024 ** 3 }],
+      },
+    };
+
+    expect(localModelsSnapshotFingerprint(later)).toBe(
+      localModelsSnapshotFingerprint(withHardware),
+    );
+  });
+
+  it("changes when something the app shows as state changes", () => {
+    expect(
+      localModelsSnapshotFingerprint({ ...withHardware, recommendedModelId: "gpt-oss-20b" }),
+    ).not.toBe(localModelsSnapshotFingerprint(withHardware));
+    expect(
+      localModelsSnapshotFingerprint({
+        ...withHardware,
+        hardwareProfile: { ...withHardware.hardwareProfile, totalMemoryBytes: 32 * 1024 ** 3 },
+      }),
+    ).not.toBe(localModelsSnapshotFingerprint(withHardware));
   });
 });

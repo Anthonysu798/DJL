@@ -279,6 +279,72 @@ describe("selectZeroConfigModel", () => {
     });
   });
 
+  describe("when the provider reports the models its login can use", () => {
+    // A ChatGPT-login Codex lists only the models that account may run. DJL's built-in catalog
+    // starts with GPT-6 Astra, which Codex rejects for ChatGPT accounts, so a fresh profile's
+    // first chat failed.
+    const codexOptions = [
+      { slug: "gpt-6-astra" },
+      { slug: "gpt-5.5" },
+      { slug: "gpt-6-luna" },
+      { slug: "gpt-5.6-luna" },
+    ];
+    const reported = { codex: ["gpt-6-luna", "gpt-5.6-luna"] };
+
+    it("picks a reported model over a catalog model the login can't use", () => {
+      expect(
+        selectZeroConfigModel(
+          input({
+            currentSelection: { provider: "opencode", modelSlug: "openai/gpt-5" },
+            providerStatuses: [providerStatus("codex")],
+            modelOptionsByProvider: { codex: codexOptions },
+            runtimeModelSlugsByProvider: reported,
+          }),
+        ),
+      ).toEqual({ kind: "selected", provider: "codex", modelSlug: "gpt-6-luna", source: "remote" });
+    });
+
+    it("replaces a current catalog model the provider doesn't report", () => {
+      expect(
+        selectZeroConfigModel(
+          input({
+            currentSelection: { provider: "codex", modelSlug: "gpt-6-astra" },
+            providerStatuses: [providerStatus("codex")],
+            modelOptionsByProvider: { codex: codexOptions },
+            runtimeModelSlugsByProvider: reported,
+          }),
+        ),
+      ).toEqual({ kind: "selected", provider: "codex", modelSlug: "gpt-6-luna", source: "remote" });
+    });
+
+    it("keeps a custom model the user added, even when the provider doesn't report it", () => {
+      expect(
+        selectZeroConfigModel(
+          input({
+            currentSelection: { provider: "codex", modelSlug: "my-proxy-model" },
+            providerStatuses: [providerStatus("codex")],
+            modelOptionsByProvider: {
+              codex: [...codexOptions, { slug: "my-proxy-model", isCustom: true }],
+            },
+            runtimeModelSlugsByProvider: reported,
+          }),
+        ),
+      ).toMatchObject({ modelSlug: "my-proxy-model", source: "current" });
+    });
+
+    it("falls back to the catalog order when the provider reported nothing", () => {
+      expect(
+        selectZeroConfigModel(
+          input({
+            providerStatuses: [providerStatus("codex")],
+            modelOptionsByProvider: { codex: codexOptions },
+            runtimeModelSlugsByProvider: { codex: [] },
+          }),
+        ),
+      ).toMatchObject({ provider: "codex", modelSlug: "gpt-6-astra" });
+    });
+  });
+
   it("returns an explicit reason when no catalog or installed model exists", () => {
     expect(selectZeroConfigModel(input())).toEqual({ kind: "no-model", reason: "catalog-empty" });
   });

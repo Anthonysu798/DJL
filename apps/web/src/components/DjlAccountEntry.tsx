@@ -2,7 +2,9 @@ import { resetSocialAccountCache, subscribeSocialAccountChanges } from "./market
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Schema } from "effect";
 import { isElectron } from "~/env";
+import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { ensureNativeApi } from "~/nativeApi";
 import { CentralIcon } from "~/lib/central-icons";
 import {
@@ -23,7 +25,10 @@ import {
   MenuSeparator,
   MenuShortcut,
 } from "./ui/menu";
-import { requestFirstRunTourReplay } from "~/onboarding/firstRunTour";
+import {
+  CLOUD_WELCOME_DISMISSED_STORAGE_KEY,
+  requestFirstRunTourReplay,
+} from "~/onboarding/firstRunTour";
 import { SettingsIcon, CircleQuestionIcon } from "~/lib/icons";
 import type { SettingsSectionId } from "~/settingsNavigation";
 import { formatShortcutLabel } from "~/keybindings";
@@ -36,7 +41,6 @@ import {
   DjlCloudAccountCard,
 } from "~/components/settings/DjlCloudAccountCard";
 
-const WELCOME_DISMISSED = "djl.account.welcome.dismissed";
 // The desktop app menu opens Settings with CmdOrCtrl+, everywhere but Linux.
 const SETTINGS_SHORTCUT = {
   key: ",",
@@ -56,6 +60,12 @@ export function DjlAccountEntry(
   const { t } = useTranslation("settings");
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
+  // Shared with the first-run tour, which waits until this dialog is closed.
+  const [welcomeDismissed, setWelcomeDismissed] = useLocalStorage(
+    CLOUD_WELCOME_DISMISSED_STORAGE_KEY,
+    false,
+    Schema.Boolean,
+  );
   useEffect(() => subscribeSocialAccountChanges(queryClient), [queryClient]);
   const status = useQuery({
     queryKey: CLOUD_ACCOUNT_QUERY_KEY,
@@ -87,13 +97,12 @@ export function DjlAccountEntry(
 
   useEffect(() => {
     if (signedIn && !previouslySignedIn.current) changeOpen(false);
-    else if (!signedIn && isElectron && status.data && !localStorage.getItem(WELCOME_DISMISSED))
-      setOpen(true);
+    else if (!signedIn && isElectron && status.data && !welcomeDismissed) setOpen(true);
     previouslySignedIn.current = signedIn;
-  }, [signedIn, status.data]);
+  }, [signedIn, status.data, welcomeDismissed]);
 
   const changeOpen = (next: boolean) => {
-    if (!next) localStorage.setItem(WELCOME_DISMISSED, "true");
+    if (!next) setWelcomeDismissed(true);
     setOpen(next);
   };
 

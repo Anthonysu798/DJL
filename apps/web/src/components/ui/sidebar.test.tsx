@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   SidebarHeaderTrigger,
@@ -10,6 +10,7 @@ import {
   SidebarMenuButton,
   SidebarMenuSubButton,
   SidebarProvider,
+  useSidebar,
 } from "./sidebar";
 
 function renderSidebarButton(className?: string) {
@@ -96,5 +97,32 @@ describe("sidebar interactive cursors", () => {
     expect(html).toContain('data-slot="sidebar-wrapper"');
     expect(html).not.toContain('data-slot="sidebar-trigger"');
     expect(html).not.toContain("navigation.toggleSidebar");
+  });
+
+  it("changes open state without writing a cookie the desktop app cannot store", () => {
+    // djl-app:// has no cookie jar: CookieStore.set rejects, which surfaced as an unhandled
+    // rejection on every launch and sidebar toggle.
+    const set = vi.fn(() => Promise.reject(new Error("Failed to execute 'set' on 'CookieStore'")));
+    vi.stubGlobal("cookieStore", { set });
+    const onOpenChange = vi.fn();
+    let setOpen: ((open: boolean) => void) | undefined;
+    function Capture() {
+      setOpen = useSidebar().setOpen;
+      return null;
+    }
+    try {
+      renderToStaticMarkup(
+        <SidebarProvider open onOpenChange={onOpenChange}>
+          <Capture />
+        </SidebarProvider>,
+      );
+      const result: unknown = setOpen?.(false);
+
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+      expect(set).not.toHaveBeenCalled();
+      expect(result).toBeUndefined();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

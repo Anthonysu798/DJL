@@ -2298,13 +2298,23 @@ export default function ChatView({
       enabled: selectedProvider === "claudeAgent" || isModelPickerOpen || isAgentMentionPickerOpen,
     }),
   );
+  // A new chat's automatic default needs the models Codex reports for this login: a ChatGPT
+  // login can't run every catalog model. Ask before the default is picked.
+  const codexModelsNeededForZeroConfig =
+    !hasThreadStarted &&
+    selectedProviderByThreadId === null &&
+    isProviderUsable(findProviderStatus(serverConfigQuery.data?.providers ?? [], "codex"));
   const codexDynamicModelsQuery = useQuery(
     providerModelsQueryOptions({
       provider: "codex",
       binaryPath: settings.codexBinaryPath || null,
       homePath: settings.codexHomePath || null,
       cwd: providerModelDiscoveryCwd,
-      enabled: selectedProvider === "codex" || isModelPickerOpen || isAgentMentionPickerOpen,
+      enabled:
+        selectedProvider === "codex" ||
+        isModelPickerOpen ||
+        isAgentMentionPickerOpen ||
+        codexModelsNeededForZeroConfig,
     }),
   );
   const providerStatuses = useMemo(
@@ -4249,6 +4259,10 @@ export default function ChatView({
   });
   // Work needs tools, so its zero-config default never lands on Local chat.
   const zeroConfigExcludedProviders = isStudioContainer ? WORK_EXCLUDED_PROVIDERS : undefined;
+  const zeroConfigReportedModelSlugs = useMemo(
+    () => ({ codex: runtimeModelsByProvider.codex.map((model) => model.slug) }),
+    [runtimeModelsByProvider.codex],
+  );
   const zeroConfigRemoteSelection = useMemo(
     () =>
       selectZeroConfigModel({
@@ -4256,6 +4270,7 @@ export default function ChatView({
         providerStatuses,
         openCodeProviders: openCodeModelProvidersQuery.data?.providers,
         excludedProviders: zeroConfigExcludedProviders,
+        runtimeModelSlugsByProvider: zeroConfigReportedModelSlugs,
         localModels: null,
         currentSelection: {
           provider: selectedProvider,
@@ -4269,6 +4284,7 @@ export default function ChatView({
       selectedModel,
       selectedProvider,
       zeroConfigExcludedProviders,
+      zeroConfigReportedModelSlugs,
     ],
   );
   // On a first launch the server is still checking which AI apps are installed. Until that check
@@ -4320,6 +4336,7 @@ export default function ChatView({
         providerStatuses,
         openCodeProviders: openCodeModelProvidersQuery.data?.providers,
         excludedProviders: zeroConfigExcludedProviders,
+        runtimeModelSlugsByProvider: zeroConfigReportedModelSlugs,
         localModels: freshLocalModelsSnapshot ?? null,
         currentSelection: {
           provider: selectedProvider,
@@ -4334,6 +4351,7 @@ export default function ChatView({
       selectedModel,
       selectedProvider,
       zeroConfigExcludedProviders,
+      zeroConfigReportedModelSlugs,
     ],
   );
   const hasUsableZeroConfigModel = zeroConfigModelSelection.kind === "selected";
@@ -4359,12 +4377,23 @@ export default function ChatView({
     selectedProviderByThreadId === null &&
     (zeroConfigAutomaticChoicePending ||
       (!hasUsableZeroConfigModel && zeroConfigModelDiscoveryPending));
+  // The default is saved as the sticky model for later chats, so wait for the provider's own model
+  // list instead of committing to a catalog model its login may not run. A list fetched before the
+  // provider was signed in can be empty, so an empty list that is refreshing counts as not loaded.
+  const zeroConfigProviderModelsQuery =
+    zeroConfigModelSelection.kind === "selected"
+      ? providerModelsQueryByProvider[zeroConfigModelSelection.provider]
+      : undefined;
+  const zeroConfigWaitsForProviderModels =
+    zeroConfigProviderModelsQuery?.isFetching === true &&
+    !zeroConfigProviderModelsQuery.data?.models.length;
 
   useEffect(() => {
     if (
       !isZeroConfigEntry ||
       selectedProviderByThreadId !== null ||
       zeroConfigModelSelection.kind !== "selected" ||
+      zeroConfigWaitsForProviderModels ||
       (selectedProvider === zeroConfigModelSelection.provider &&
         selectedModel === zeroConfigModelSelection.modelSlug)
     ) {
@@ -4382,6 +4411,7 @@ export default function ChatView({
     setComposerDraftModelSelectionAndSticky,
     threadId,
     zeroConfigModelSelection,
+    zeroConfigWaitsForProviderModels,
   ]);
 
   const localAiContinuationForThread =
@@ -12987,7 +13017,7 @@ export default function ChatView({
             <div
               aria-hidden={!terminalWorkspaceTerminalTabActive}
               className={cn(
-                "absolute inset-0 min-h-0 min-w-0 transition-all duration-200 ease-out",
+                "absolute inset-0 min-h-0 min-w-0 transition-[opacity,translate] duration-200 ease-out",
                 terminalWorkspaceTerminalTabActive
                   ? "translate-y-0 opacity-100"
                   : "pointer-events-none translate-y-1 opacity-0",

@@ -100,7 +100,7 @@ export const ZeroConfigLocalAiCard = memo(function ZeroConfigLocalAiCard({
 
           {isBusy && statusLabel ? (
             <p
-              className="mt-1 text-xs font-medium text-primary"
+              className="mt-1 text-xs font-medium text-primary tabular-nums"
               role="status"
               aria-live="polite"
               aria-atomic="true"

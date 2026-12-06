@@ -37,7 +37,10 @@ const api = vi.hoisted(() => ({
   cloud: { getStatus: vi.fn(), signOut: vi.fn() },
   server: { refreshProviders: vi.fn(async () => undefined) },
 }));
-const tour = vi.hoisted(() => ({ requestFirstRunTourReplay: vi.fn() }));
+const tour = vi.hoisted(() => ({
+  CLOUD_WELCOME_DISMISSED_STORAGE_KEY: "djl.account.welcome.dismissed",
+  requestFirstRunTourReplay: vi.fn(),
+}));
 vi.mock("~/nativeApi", () => ({ ensureNativeApi: () => api }));
 vi.mock("~/appSettings", () => ({
   useAppSettings: () => ({ settings: { defaultProvider: "opencode" }, updateSettings: vi.fn() }),

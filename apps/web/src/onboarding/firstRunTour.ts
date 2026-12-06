@@ -88,8 +88,25 @@ export function settingsTourTarget(sectionId: string): string {
 export function shouldAutoStartFirstRunTour(input: {
   readonly threadsHydrated: boolean;
   readonly seenVersion: number;
+  /** The DJL Cloud welcome dialog is open or about to open; the tour waits for it to close. */
+  readonly welcomePending: boolean;
 }): boolean {
-  return input.threadsHydrated && input.seenVersion < FIRST_RUN_TOUR_VERSION;
+  return (
+    input.threadsHydrated && !input.welcomePending && input.seenVersion < FIRST_RUN_TOUR_VERSION
+  );
+}
+
+export const CLOUD_WELCOME_DISMISSED_STORAGE_KEY = "djl.account.welcome.dismissed";
+
+/** Mirrors when DjlAccountEntry opens its welcome dialog on launch. */
+export function isCloudWelcomePending(input: {
+  readonly electron: boolean;
+  readonly dismissed: boolean;
+  /** The account status query has answered (or failed). */
+  readonly statusSettled: boolean;
+  readonly signedIn: boolean;
+}): boolean {
+  return input.electron && !input.dismissed && (!input.statusSettled || !input.signedIn);
 }
 
 export function markFirstRunTourSeen(storage: FirstRunTourStorage): FirstRunTourStorage {
@@ -101,12 +118,15 @@ export function markFirstRunTourSeen(storage: FirstRunTourStorage): FirstRunTour
 export function shouldAutoStartSettingsTour(input: {
   readonly firstRunSeenVersion: number;
   readonly pathname: string;
+  /** A section the link asked for; the tour would replace it with its first step. */
+  readonly section?: string | undefined;
   readonly seenVersion: number;
   readonly threadsHydrated: boolean;
 }): boolean {
   return (
     input.threadsHydrated &&
     input.pathname === "/settings" &&
+    !input.section &&
     input.firstRunSeenVersion >= FIRST_RUN_TOUR_VERSION &&
     input.seenVersion < SETTINGS_TOUR_VERSION
   );

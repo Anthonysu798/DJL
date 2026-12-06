@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { MultiPostJob, MultiPostState } from "@djl/contracts";
 import { Button } from "~/components/ui/button";
 import { multiPostCommand, multiPostState } from "./client";
-import { latestPost, postViewUrl } from "./chatResult";
+import { latestPost, multiPostChatRefetchInterval, postViewUrl } from "./chatResult";
 import { MultiPostReview } from "./MultiPostReview";
 import { PlatformMark } from "./PlatformMark";
 import { platformName, useMultiPostLocale, useMultiPostText } from "./shared";
@@ -26,9 +26,11 @@ function tone(job: MultiPostJob, now: number): Tone {
 /** In the chat: a preview to approve, then one line saying how the newest post went. */
 export function MultiPostChatCard({
   threadId,
+  isWorking = false,
   onSeeAll,
 }: {
   threadId: string;
+  isWorking?: boolean;
   onSeeAll?: () => void;
 }) {
   const l = useMultiPostText();
@@ -38,7 +40,11 @@ export function MultiPostChatCard({
     queryKey: ["multipost", threadId],
     queryFn: () => multiPostState(threadId),
     retry: false,
-    refetchInterval: 3000,
+    refetchInterval: (query) =>
+      multiPostChatRefetchInterval(
+        query.state.data?.jobs.filter((job) => job.threadId === threadId) ?? [],
+        isWorking,
+      ),
   });
   const [now, setNow] = useState(() => Date.now());
   const counting = query.data?.jobs.some(

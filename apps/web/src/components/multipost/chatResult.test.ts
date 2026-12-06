@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MultiPostAccount, MultiPostJob } from "@djl/contracts";
-import { alreadySent, latestPost, postViewUrl } from "./chatResult";
+import { alreadySent, latestPost, multiPostChatRefetchInterval, postViewUrl } from "./chatResult";
 
 const account = (extra: Partial<MultiPostAccount> = {}) =>
   ({
@@ -95,6 +95,27 @@ describe("previews that were already sent", () => {
     expect(alreadySent(captions, [job({ state: "cancelled" })])).toBe(false);
     expect(
       alreadySent({ instagram: "" }, [job({ snapshot: { data: { title: "", content: "" } } })]),
+    ).toBe(false);
+  });
+});
+
+describe("how often a chat checks its posts", () => {
+  it("checks while the agent works or a post is still on its way", () => {
+    expect(multiPostChatRefetchInterval([], true)).toBe(3000);
+    for (const state of ["queued", "preparing", "submitting", "prepared", "uncertain"])
+      expect(multiPostChatRefetchInterval([job({ state })], false)).toBe(3000);
+  });
+
+  it("stops when nothing can change without the user", () => {
+    // Every open chat polled MultiPost every 3 s, even chats that never used it.
+    expect(multiPostChatRefetchInterval([], false)).toBe(false);
+    for (const state of ["published", "delivered", "failed", "cancelled", "needs-login", "missed"])
+      expect(multiPostChatRefetchInterval([job({ state })], false)).toBe(false);
+    expect(
+      multiPostChatRefetchInterval(
+        [job({ state: "prepared", evidence: { requiresManual: true } })],
+        false,
+      ),
     ).toBe(false);
   });
 });

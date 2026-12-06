@@ -481,6 +481,10 @@
           "action": "Git informó un problema con este proyecto. Los detalles de abajo muestran lo que dijo.",
           "title": "Git no pudo terminar"
         },
+        "modelUnavailable": {
+          "action": "Elige otro modelo en el menú de modelos de abajo y vuelve a enviar tu mensaje.",
+          "title": "Tu cuenta no puede usar este modelo"
+        },
         "permission": {
           "action": "Asegúrate de que DJL pueda abrir esta carpeta y vuelve a enviar tu mensaje.",
           "title": "DJL no pudo abrir un archivo que necesitaba"

@@ -2005,7 +2005,7 @@ export const MessagesTimeline = memo(function MessagesTimeline({
               tone, size, and full-width divider, but counting up live. -ml-0.5
               optically aligns the leading "W" with the reply text below. */}
           <div
-            className="-ml-0.5 pb-2 text-muted-foreground/70"
+            className="-ml-0.5 pb-2 text-muted-foreground/70 tabular-nums"
             style={{ fontSize: chatTypographyStyle.fontSize }}
           >
             {t("transcript.workingFor")}{" "}

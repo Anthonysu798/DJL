@@ -7,6 +7,17 @@ import {
 } from "@djl/contracts";
 import { Schema } from "effect";
 
+// Free disk and free memory change on every refresh. Leaving them out keeps an otherwise unchanged
+// snapshot from being saved and pushed to every window each refresh; any real change still sends
+// the current values.
+const VOLATILE_SNAPSHOT_KEYS = new Set(["freeDiskBytes", "availableMemoryBytes"]);
+
+export function localModelsSnapshotFingerprint(snapshot: LocalModelsSnapshotValue): string {
+  return JSON.stringify(snapshot, (key, value: unknown) =>
+    VOLATILE_SNAPSHOT_KEYS.has(key) ? undefined : value,
+  );
+}
+
 export class LocalModelSnapshotCache {
   readonly #path: string;
   #write = Promise.resolve();

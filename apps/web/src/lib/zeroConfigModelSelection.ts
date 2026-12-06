@@ -13,7 +13,7 @@ import { isProviderUsable } from "./providerAvailability";
 export type ZeroConfigModelOption = Pick<
   ProviderModelOption,
   "slug" | "processingLocality" | "upstreamProviderId"
->;
+> & { readonly isCustom?: boolean };
 
 export interface ZeroConfigLocalModelsState {
   readonly runtimes: ReadonlyArray<Pick<LocalModelRuntimeStatus, "runtime" | "state">>;
@@ -40,6 +40,14 @@ export interface ZeroConfigModelSelectionInput {
   readonly currentSelection?: ZeroConfigCurrentSelection | null | undefined;
   /** Providers this surface must never pick, e.g. Local in Work, which needs tools. */
   readonly excludedProviders?: ReadonlyArray<ProviderKind> | undefined;
+  /**
+   * The models each provider itself reported for the signed-in account. When a provider reported
+   * any, DJL's built-in catalog models it left out are not picked: a ChatGPT-login Codex rejects
+   * catalog models that need an API key.
+   */
+  readonly runtimeModelSlugsByProvider?:
+    | Partial<Record<ProviderKind, ReadonlyArray<string>>>
+    | undefined;
 }
 
 export type ZeroConfigNoModelReason =
@@ -127,9 +135,15 @@ function buildCandidates(input: ZeroConfigModelSelectionInput): Candidate[] {
   for (const [providerRank, provider] of PROVIDER_PRIORITY.entries()) {
     if (excluded.has(provider)) continue;
     const options = input.modelOptionsByProvider[provider] ?? [];
+    const reportedSlugs = new Set(
+      (input.runtimeModelSlugsByProvider?.[provider] ?? []).map(normalized),
+    );
     for (const [catalogRank, option] of options.entries()) {
       const modelSlug = option.slug.trim();
       if (modelSlug.length === 0) continue;
+      if (reportedSlugs.size > 0 && !option.isCustom && !reportedSlugs.has(normalized(modelSlug))) {
+        continue;
+      }
       const key = candidateKey(provider, modelSlug);
       if (seen.has(key)) continue;
       seen.add(key);

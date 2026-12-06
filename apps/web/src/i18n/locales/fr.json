@@ -481,6 +481,10 @@
           "action": "Git a signalé un problème avec ce projet. Les détails ci-dessous montrent son message.",
           "title": "Git n'a pas pu terminer"
         },
+        "modelUnavailable": {
+          "action": "Choisissez un autre modèle dans le menu des modèles ci-dessous, puis renvoyez votre message.",
+          "title": "Votre compte ne peut pas utiliser ce modèle"
+        },
         "permission": {
           "action": "Vérifiez que DJL peut ouvrir ce dossier, puis renvoyez votre message.",
           "title": "DJL n'a pas pu ouvrir un fichier nécessaire"

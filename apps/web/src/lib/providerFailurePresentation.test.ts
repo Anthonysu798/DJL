@@ -28,6 +28,13 @@ describe("classifyProviderFailure", () => {
       "git",
     ],
     ["fatal: not a git repository (or any of the parent directories): .git", "git"],
+    [
+      "The 'gpt-6-astra' model is not supported when using Codex with a ChatGPT account.",
+      "modelUnavailable",
+    ],
+    ["The model `gpt-9` does not exist or you do not have access to it.", "modelUnavailable"],
+    ["model_not_found: claude-opus-9", "modelUnavailable"],
+    ["Unsupported model: grok-2", "modelUnavailable"],
   ] as const)("classifies %s", (detail, expected) => {
     expect(classifyProviderFailure(detail)).toBe(expected);
   });

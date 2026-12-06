@@ -38,3 +38,17 @@ export function alreadySent(captions: Record<string, string>, jobs: readonly Mul
     );
   });
 }
+
+// States DJL moves on by itself. Anything else waits for the user, whose actions refetch.
+const IN_FLIGHT = new Set(["queued", "preparing", "submitting", "prepared", "uncertain"]);
+/** A chat checks its posts every 3 s only while the agent works or a post is on its way. */
+export function multiPostChatRefetchInterval(
+  jobs: readonly MultiPostJob[],
+  isWorking: boolean,
+): number | false {
+  const moving = jobs.some(
+    (job) =>
+      IN_FLIGHT.has(job.state) && !(job.state === "prepared" && job.evidence?.requiresManual),
+  );
+  return isWorking || moving ? 3000 : false;
+}

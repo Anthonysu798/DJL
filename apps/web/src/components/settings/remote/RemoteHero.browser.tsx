@@ -8,7 +8,10 @@ import RemoteMotionPlayer from "./RemoteMotionPlayer";
 
 afterEach(() => vi.restoreAllMocks());
 
-it("autoplays and loops from the device scene back to the logo", async () => {
+const sceneAnimations = () =>
+  document.querySelector('[data-testid="remote-scene"]')?.getAnimations({ subtree: true }) ?? [];
+
+it("loops as a CSS animation that changes no DOM while it plays", async () => {
   await page.viewport(900, 600);
   const screen = await render(
     <div className="remote-settings">
@@ -16,19 +19,23 @@ it("autoplays and loops from the device scene back to the logo", async () => {
     </div>,
   );
   await expect.element(screen.getByRole("button", { name: "Pause animation" })).toBeVisible();
-  await expect
-    .poll(
-      () => document.querySelector('[data-testid="remote-scene"]')?.getAttribute("data-phase"),
-      { timeout: 8000 },
-    )
-    .toBe("devices");
-  await expect
-    .poll(
-      () => document.querySelector('[data-testid="remote-scene"]')?.getAttribute("data-phase"),
-      { timeout: 10000 },
-    )
-    .toBe("logo");
-  await expect.element(screen.getByRole("button", { name: "Pause animation" })).toBeVisible();
+  await expect.poll(() => sceneAnimations().length).toBeGreaterThan(0);
+  expect(sceneAnimations().every((animation) => animation.playState === "running")).toBe(true);
+  expect(
+    sceneAnimations().every(
+      (animation) => animation.effect?.getComputedTiming().iterations === Infinity,
+    ),
+  ).toBe(true);
+
+  // The Remotion player rewrote about 800 SVG circles 30 times a second (121k mutations in 4 s).
+  let mutations = 0;
+  const observer = new MutationObserver((records) => {
+    mutations += records.length;
+  });
+  observer.observe(screen.container, { attributes: true, childList: true, subtree: true });
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+  observer.disconnect();
+  expect(mutations).toBe(0);
 });
 
 it("pauses offscreen and keeps an explicit user pause when it becomes visible again", async () => {
@@ -36,11 +43,18 @@ it("pauses offscreen and keeps an explicit user pause when it becomes visible ag
   await expect.element(screen.getByRole("button", { name: "Pause animation" })).toBeVisible();
   await screen.rerender(<RemoteMotionPlayer visible={false} />);
   await expect.element(screen.getByRole("button", { name: "Play animation" })).toBeVisible();
+  await expect
+    .poll(() => sceneAnimations().every((animation) => animation.playState === "paused"))
+    .toBe(true);
   await screen.rerender(<RemoteMotionPlayer visible />);
+  await expect
+    .poll(() => sceneAnimations().every((animation) => animation.playState === "running"))
+    .toBe(true);
   await screen.getByRole("button", { name: "Pause animation" }).click();
   await screen.rerender(<RemoteMotionPlayer visible={false} />);
   await screen.rerender(<RemoteMotionPlayer visible />);
   await expect.element(screen.getByRole("button", { name: "Play animation" })).toBeVisible();
+  expect(sceneAnimations().every((animation) => animation.playState === "paused")).toBe(true);
 });
 
 it("uses a static illustration for reduced motion and fits a narrow viewport", async () => {

@@ -2,17 +2,21 @@ import { useLocation, useNavigate, useSearch } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Schema } from "effect";
 
 import { isElectron } from "~/env";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { ArrowLeftIcon, ArrowUpIcon } from "~/lib/icons";
 import {
+  CLOUD_WELCOME_DISMISSED_STORAGE_KEY,
   FIRST_RUN_TOUR_REPLAY_EVENT,
   FIRST_RUN_TOUR_STORAGE_KEY,
+  FIRST_RUN_TOUR_VERSION,
   FirstRunTourStorageSchema,
   INITIAL_FIRST_RUN_TOUR_STORAGE,
   INITIAL_MODEL_GUIDE_STORAGE,
   INITIAL_SETTINGS_TOUR_STORAGE,
+  isCloudWelcomePending,
   markFirstRunTourSeen,
   markModelGuideSeen,
   markSettingsTourSeen,
@@ -32,6 +36,7 @@ import {
   shouldAutoStartSettingsTour,
 } from "~/onboarding/firstRunTour";
 import { openCodeModelProvidersQueryOptions } from "~/lib/providerDiscoveryReactQuery";
+import { ensureNativeApi } from "~/nativeApi";
 import {
   normalizeSettingsSection,
   SETTINGS_PAGE_ITEMS,
@@ -41,6 +46,7 @@ import { useStore } from "~/store";
 import { Button } from "../ui/button";
 import { Popover, PopoverDescription, PopoverPopup, PopoverTitle } from "../ui/popover";
 import { useSidebar } from "../ui/sidebar";
+import { CLOUD_ACCOUNT_QUERY_KEY } from "../settings/DjlCloudAccountCard";
 import { ModelGuideCard } from "./ModelGuideCard";
 
 const AUTO_START_DELAY_MS = 700;
@@ -95,6 +101,8 @@ export function FirstRunTour() {
   const pathname = useLocation({ select: (location) => location.pathname });
   const routeSearch = useSearch({ strict: false }) as Record<string, unknown>;
   const activeSettingsSection = normalizeSettingsSection(routeSearch.section);
+  const requestedSettingsSection =
+    typeof routeSearch.section === "string" ? routeSearch.section : undefined;
   const threadsHydrated = useStore((state) => state.threadsHydrated);
   const { isMobile, setOpen, setOpenMobile } = useSidebar();
   const [firstRunStorage, setFirstRunStorage] = useLocalStorage(
@@ -112,6 +120,25 @@ export function FirstRunTour() {
     INITIAL_MODEL_GUIDE_STORAGE,
     ModelGuideStorageSchema,
   );
+  // The first-run tour waits for the DJL Cloud welcome dialog, so the two never stack.
+  const [welcomeDismissed] = useLocalStorage(
+    CLOUD_WELCOME_DISMISSED_STORAGE_KEY,
+    false,
+    Schema.Boolean,
+  );
+  const cloudStatus = useQuery({
+    queryKey: CLOUD_ACCOUNT_QUERY_KEY,
+    queryFn: () => ensureNativeApi().cloud.getStatus(),
+    staleTime: 15_000,
+    enabled:
+      isElectron && !welcomeDismissed && firstRunStorage.seenVersion < FIRST_RUN_TOUR_VERSION,
+  });
+  const welcomePending = isCloudWelcomePending({
+    electron: isElectron,
+    dismissed: welcomeDismissed,
+    statusSettled: cloudStatus.data !== undefined || cloudStatus.isError,
+    signedIn: Boolean(cloudStatus.data?.signedIn && cloudStatus.data.problem !== "session_expired"),
+  });
   const [activeTour, setActiveTour] = useState<ActiveTour | null>(null);
   const [stepIndex, setStepIndex] = useState(0);
   const [pendingStepIndex, setPendingStepIndex] = useState<number | null>(null);
@@ -234,6 +261,7 @@ export function FirstRunTour() {
       !shouldAutoStartFirstRunTour({
         threadsHydrated,
         seenVersion: firstRunStorage.seenVersion,
+        welcomePending,
       })
     ) {
       return;
@@ -248,7 +276,7 @@ export function FirstRunTour() {
       window.clearTimeout(timeout);
       if (!started) scheduledTours["first-run"] = false;
     };
-  }, [activeTour, firstRunStorage.seenVersion, startTour, threadsHydrated]);
+  }, [activeTour, firstRunStorage.seenVersion, startTour, threadsHydrated, welcomePending]);
 
   useEffect(() => {
     if (!isElectron) return;
@@ -292,6 +320,7 @@ export function FirstRunTour() {
       !shouldAutoStartSettingsTour({
         firstRunSeenVersion: firstRunStorage.seenVersion,
         pathname,
+        section: requestedSettingsSection,
         seenVersion: settingsStorage.seenVersion,
         threadsHydrated,
       })
@@ -313,6 +342,7 @@ export function FirstRunTour() {
     firstRunStorage.seenVersion,
     pathname,
     modelGuideStorage.seenVersion,
+    requestedSettingsSection,
     settingsStorage.seenVersion,
     startTour,
     threadsHydrated,

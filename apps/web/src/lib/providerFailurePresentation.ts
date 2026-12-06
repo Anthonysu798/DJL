@@ -11,6 +11,7 @@ export type ProviderFailureKind =
   | "permission"
   | "connection"
   | "rateLimit"
+  | "modelUnavailable"
   | "generic";
 
 // File paths and links are not the failure's words: a folder named `lan-connection-x` must not
@@ -30,6 +31,15 @@ export function classifyProviderFailure(detail: string | null | undefined): Prov
     return "git";
   }
   const normalized = lowered.replace(PATH_OR_URL_PATTERN, " ");
+  // The provider refused the chosen model for this account, e.g. Codex with a ChatGPT login and an
+  // API-only model. Retrying never helps; picking another model does.
+  if (
+    /\bmodel_not_found\b|\bunsupported model\b|\bmodel\b(?! server)[^.\n]{0,80}\b(?:not supported|not available|does not exist)\b/.test(
+      normalized,
+    )
+  ) {
+    return "modelUnavailable";
+  }
   if (
     /\b(unauthori[sz]ed|authentication|credentials?|api[ _-]?key|sign[ -]?in|login)\b/.test(
       normalized,
