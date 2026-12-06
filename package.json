@@ -52,6 +52,7 @@
     "public-source:check": "node scripts/check-public-source.ts",
     "i18n:check": "node --experimental-strip-types scripts/check-i18n.ts",
     "test:desktop-smoke": "turbo run smoke-test --filter=@djl/desktop",
+    "test:desktop-e2e": "node apps/desktop/scripts/e2e/real-app-e2e.mjs",
     "ci:desktop:format": "oxfmt --check apps/desktop apps/server apps/web apps/remote-gateway packages/contracts packages/shared packages/remote-protocol packages/effect-acp scripts package.json packages/multipost",
     "ci:desktop:lint": "oxlint --quiet --disable-nested-config --report-unused-disable-directives apps/desktop apps/server apps/web apps/remote-gateway packages/contracts packages/shared packages/remote-protocol packages/effect-acp scripts packages/multipost/src packages/multipost/scripts",
     "ci:desktop:typecheck": "turbo run typecheck --filter=@djl/desktop --filter=@djl/cli --filter=@djl/web-app --filter=@djl/contracts --filter=@djl/multipost --filter=@djl/shared --filter=@djl/remote-protocol --filter=effect-acp --filter=@djl/scripts",

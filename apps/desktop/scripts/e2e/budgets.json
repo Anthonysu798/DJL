@@ -1,0 +1,12 @@
+{
+  "coldLaunchToComposerMs": 60000,
+  "relaunchToComposerMs": 45000,
+  "newChatEnterToFirstWordMs": 10000,
+  "enterToFirstWordMs": 3000,
+  "switchToShortThreadMs": 4000,
+  "switchToLongThreadMs": 6000,
+  "scrollFrameP95Ms": 150,
+  "scrollFrameMaxMs": 1500,
+  "scrollLongTasksMs": 2000,
+  "rssMb": 3500
+}
