@@ -260,7 +260,11 @@ export function providerModelsQueryOptions(input: {
       }
       // Claude Code's own model list is what every Claude capability lookup in the app uses.
       if (input.provider === "claudeAgent") {
-        rememberRuntimeModels("claudeAgent", result.models);
+        rememberRuntimeModels(
+          "claudeAgent",
+          result.models,
+          JSON.stringify([input.binaryPath ?? null, input.homePath ?? null]),
+        );
       }
       return result;
     },

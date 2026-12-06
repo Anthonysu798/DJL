@@ -184,8 +184,14 @@ const MODEL_NAME_BY_SLUG = new Map(
 
 // Turns a raw model slug into a readable label when no built-in name exists.
 // GPT slugs keep their canonical "GPT-x" casing; provider-scoped custom ids
-// ("vendor/model") stay verbatim; everything else is title-cased on -/_ .
+// ("vendor/model") stay verbatim; Claude releases read "Claude Opus 6.1"; everything else is
+// title-cased on -/_ .
 export function humanizeModelSlug(slug: string): string {
+  const claude = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?$/iu.exec(slug);
+  if (claude) {
+    const family = claude[1]!.charAt(0).toUpperCase() + claude[1]!.slice(1).toLowerCase();
+    return `Claude ${family} ${claude[2]}${claude[3] ? `.${claude[3]}` : ""}`;
+  }
   if (slug.toLowerCase().startsWith("gpt-")) {
     const [, version, ...rest] = slug.split("-");
     if (rest.length === 0) return `GPT-${version}`;
@@ -204,11 +210,12 @@ export function formatModelDisplayName(model: string | null | undefined): string
   }
 
   // Claude Code names its models without "Claude" ("Opus 5.5"); outside the Claude tab they
-  // read like the catalog's names.
+  // read like the catalog's names. Older Claude Code builds name only the family ("Opus"),
+  // which would lose the version, so only a name with a version is used.
   const reported = normalized.toLowerCase().startsWith("claude-")
     ? getRuntimeModel("claudeAgent", normalized)?.name
     : undefined;
-  if (reported) {
+  if (reported && /\d/u.test(reported)) {
     return /^claude\b/iu.test(reported) ? reported : `Claude ${reported}`;
   }
   return MODEL_NAME_BY_SLUG.get(normalized.toLowerCase()) ?? humanizeModelSlug(normalized);
@@ -600,42 +607,66 @@ export function buildProviderOptionSelectionsFromDescriptors(
 // ── Models the installed CLI reports ──────────────────────────────────
 // The models a CLI last reported (Claude Code's, fed by the server's model discovery and the
 // app's model query). Capability lookups prefer them to the built-in catalog, which stays the
-// fallback for first run, offline, or before the CLI has reported.
-const runtimeModelsByProvider = new Map<ProviderKind, Map<string, ProviderModelDescriptor>>();
+// fallback for first run, offline, or before the CLI has reported. Each account's latest report
+// replaces its previous one, so a model the CLI stops listing falls back to the catalog.
+const runtimeReportsByProvider = new Map<
+  ProviderKind,
+  Map<string, Map<string, ProviderModelDescriptor>>
+>();
 
-/** Adds the models a CLI reported, replacing earlier reports of the same model. */
+/** Stores what a CLI reported for an account, replacing that account's previous report. */
 export function rememberRuntimeModels(
   provider: ProviderKind,
   models: ReadonlyArray<ProviderModelDescriptor>,
+  account = "",
 ): boolean {
-  const known = runtimeModelsByProvider.get(provider) ?? new Map();
-  runtimeModelsByProvider.set(provider, known);
-  let changed = false;
+  // A failed or empty listing is not a report; it must not forget what is known.
+  if (models.length === 0) return false;
+  const report = new Map<string, ProviderModelDescriptor>();
   for (const model of models) {
     // Claude Code lists its recommended model twice, once as "Default (recommended)".
     if (model.slug === "default" || /^default \(recommended\)$/iu.test(model.name)) continue;
-    const key = normalizeModelSlug(model.slug, provider) ?? model.slug;
-    if (JSON.stringify(known.get(key)) === JSON.stringify(model)) continue;
-    known.set(key, model);
-    changed = true;
+    report.set(normalizeModelSlug(model.slug, provider) ?? model.slug, model);
   }
+  const reports = runtimeReportsByProvider.get(provider) ?? new Map();
+  runtimeReportsByProvider.set(provider, reports);
+  const changed =
+    JSON.stringify([...(reports.get(account)?.values() ?? [])]) !==
+    JSON.stringify([...report.values()]);
+  // Re-inserting keeps the newest report last, so lookups prefer it.
+  reports.delete(account);
+  reports.set(account, report);
   return changed;
 }
 
-export function getRuntimeModels(provider: ProviderKind): ProviderModelDescriptor[] {
-  return [...(runtimeModelsByProvider.get(provider)?.values() ?? [])];
+/** Each account's latest report, for saving. */
+export function getRuntimeModelReports(
+  provider: ProviderKind,
+): Record<string, ProviderModelDescriptor[]> {
+  return Object.fromEntries(
+    [...(runtimeReportsByProvider.get(provider) ?? [])].map(([account, report]) => [
+      account,
+      [...report.values()],
+    ]),
+  );
 }
 
 export function clearRuntimeModels(): void {
-  runtimeModelsByProvider.clear();
+  runtimeReportsByProvider.clear();
 }
 
-function getRuntimeModel(
+/** The newest report of the model from any account, if the CLI listed it. */
+export function getRuntimeModel(
   provider: ProviderKind,
   model: string | null | undefined,
 ): ProviderModelDescriptor | undefined {
   const slug = normalizeModelSlug(model, provider);
-  return slug ? runtimeModelsByProvider.get(provider)?.get(slug) : undefined;
+  if (!slug) return undefined;
+  const reports = [...(runtimeReportsByProvider.get(provider)?.values() ?? [])];
+  return reports
+    .toReversed()
+    .find((report) => report.has(slug))
+    ?.get(slug);
 }
 
 export function runtimeEffortLabel(value: string): string {

@@ -51,6 +51,11 @@ export interface ProviderModelOptionGroup {
   options: ProviderModelOption[];
 }
 
+/** A Claude model itself, not a coding-plan or local model served through Claude Code. */
+export function isClaudeReleaseSlug(provider: ProviderKind, slug: string): boolean {
+  return provider === "claudeAgent" && slug.trim().toLowerCase().startsWith("claude-");
+}
+
 function modelOptionKey(option: Pick<ProviderModelOption, "slug">): string {
   return option.slug.trim().toLowerCase();
 }
@@ -170,7 +175,9 @@ export function mergeDynamicModelOptions(input: {
         (staticName !== undefined && staticName !== displayNameFallback ? staticName : undefined) ??
         (rawName.length > 0 &&
         rawName.toLowerCase() !== rawSlug &&
-        rawName.toLowerCase() !== normalizedSlug.toLowerCase()
+        rawName.toLowerCase() !== normalizedSlug.toLowerCase() &&
+        // Older Claude Code builds name only the family ("Opus"); the slug keeps the version.
+        !(isClaudeReleaseSlug(input.provider, normalizedSlug) && !/\d/u.test(rawName))
           ? rawName
           : displayNameFallback),
       ...(dynamicModel.description?.trim() ? { description: dynamicModel.description.trim() } : {}),
@@ -202,6 +209,12 @@ export function mergeDynamicModelOptions(input: {
   const staticBuiltInModels = input.staticOptions.filter(
     (model) => !("isCustom" in model) || model.isCustom !== true,
   );
+  // Claude Code's list replaces the catalog only when it lists Claude models; coding-plan and
+  // local models alone (signed out of Claude) leave the catalog in place.
+  const discoveryOwnsCatalog =
+    input.provider === "claudeAgent"
+      ? normalizedDynamicOptions.some((option) => isClaudeReleaseSlug(input.provider, option.slug))
+      : normalizedDynamicOptions.length > 0;
   const missingStaticBuiltIns =
     (input.provider === "claudeAgent" ||
       input.provider === "kilo" ||
@@ -214,7 +227,7 @@ export function mergeDynamicModelOptions(input: {
       input.provider === "copilot" ||
       input.provider === "codebuddy" ||
       input.provider === "muse") &&
-    normalizedDynamicOptions.length > 0
+    discoveryOwnsCatalog
       ? []
       : staticBuiltInModels.filter((model) => !dynamicNormalizedSlugs.has(model.slug));
 

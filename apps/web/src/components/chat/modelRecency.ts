@@ -3,6 +3,7 @@
 // Layer: Chat composer logic
 
 import type { ProviderKind } from "@djl/contracts";
+import { getRuntimeModel } from "@djl/shared/model";
 
 import type { ProviderModelOption } from "../../providerModelOptions";
 
@@ -19,6 +20,11 @@ function parseClaudeModel(slug: string) {
       .replace(/\[[^\]]*\]$/u, ""),
   );
   if (!match) return null;
+  // A family DJL doesn't know counts as a release only when Claude Code reported the model;
+  // otherwise it is the user's own model (`claude-custom-1`) and stays after the releases.
+  if (!CLAUDE_FAMILY_TIER.includes(match[1]!) && !getRuntimeModel("claudeAgent", slug)) {
+    return null;
+  }
   return {
     family: match[1]!,
     version: Number(match[2]) * 100 + Number(match[3] ?? 0),

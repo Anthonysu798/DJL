@@ -16,7 +16,7 @@ import {
   ProviderModelDescriptor,
   type ProviderSkillDescriptor,
 } from "@djl/contracts";
-import { getRuntimeModels, rememberRuntimeModels } from "@djl/shared/model";
+import { getRuntimeModelReports, rememberRuntimeModels } from "@djl/shared/model";
 import { Effect, Layer, Schema, SchemaIssue, Semaphore } from "effect";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -98,23 +98,27 @@ const make = Effect.gen(function* () {
     ),
   );
 
-  // What Claude Code last reported, kept so a restarted server knows its models (efforts,
-  // defaults, names) before Claude Code reports again.
+  // What Claude Code last reported for each account (Claude binary and home), kept so a
+  // restarted server knows its models (efforts, defaults, names) before Claude Code reports again.
   const claudeModelsPath = join(serverConfig.stateDir, "cache", "claude-models.json");
-  yield* Effect.tryPromise(async () =>
+  yield* Effect.tryPromise(async () => {
+    const saved = Schema.decodeUnknownSync(
+      Schema.Record(Schema.String, Schema.Array(ProviderModelDescriptor)),
+    )(JSON.parse(await readFile(claudeModelsPath, "utf8")));
+    for (const [account, models] of Object.entries(saved)) {
+      rememberRuntimeModels("claudeAgent", models, account);
+    }
+  }).pipe(Effect.ignore);
+  const rememberClaudeModels = (input: ProviderListModelsInput, result: ProviderListModelsResult) =>
     rememberRuntimeModels(
       "claudeAgent",
-      Schema.decodeUnknownSync(Schema.Array(ProviderModelDescriptor))(
-        JSON.parse(await readFile(claudeModelsPath, "utf8")),
-      ),
-    ),
-  ).pipe(Effect.ignore);
-  const rememberClaudeModels = (result: ProviderListModelsResult) =>
-    rememberRuntimeModels("claudeAgent", result.models)
+      result.models,
+      JSON.stringify([input.binaryPath ?? null, input.homePath ?? null]),
+    )
       ? Effect.tryPromise(async () => {
           const temporary = `${claudeModelsPath}.${process.pid}.${Date.now()}.tmp`;
           await mkdir(dirname(claudeModelsPath), { recursive: true });
-          await writeFile(temporary, JSON.stringify(getRuntimeModels("claudeAgent")));
+          await writeFile(temporary, JSON.stringify(getRuntimeModelReports("claudeAgent")));
           await rename(temporary, claudeModelsPath);
         }).pipe(
           Effect.catch((cause) =>
@@ -398,7 +402,7 @@ const make = Effect.gen(function* () {
       }
       const result = yield* adapter.listModels(parsed);
       if (parsed.provider === "claudeAgent") {
-        yield* rememberClaudeModels(result);
+        yield* rememberClaudeModels(parsed, result);
       }
       return result;
     });

@@ -2164,6 +2164,48 @@ describe("composerDraftStore modelSelection", () => {
     expect(state.selectedModel).toBe("opencode/gpt-5-nano");
   });
 
+  it("never moves a Claude draft to a coding-plan model the user did not pick", () => {
+    const state = deriveEffectiveComposerModelState({
+      draft: {
+        modelSelectionByProvider: {
+          claudeAgent: modelSelection("claudeAgent", "claude-opus-5-5"),
+        },
+        activeProvider: "claudeAgent",
+      },
+      selectedProvider: "claudeAgent",
+      threadModelSelection: null,
+      projectModelSelection: null,
+      customModelsByProvider: {
+        codex: [],
+        claudeAgent: [],
+        cursor: [],
+        gemini: [],
+        grok: [],
+        kimi: [],
+        iflow: [],
+        qwen: [],
+        copilot: [],
+        codebuddy: [],
+        doubao: [],
+        deepseek: [],
+        droid: [],
+        kilo: [],
+        opencode: [],
+        pi: [],
+        muse: [],
+        djlCloud: [],
+        localChat: [],
+        group: [],
+      },
+      // Signed out of Claude with a coding plan connected: only the plan's models are listed.
+      availableModelOptionsByProvider: {
+        claudeAgent: [{ slug: "plan/zhipu/glm-4.6", name: "GLM-4.6" }],
+      },
+    });
+
+    expect(state.selectedModel).toBe("claude-opus-5-5");
+  });
+
   it("falls back deterministically when an OpenCode credential removal omits the persisted model", () => {
     const state = deriveEffectiveComposerModelState({
       draft: {

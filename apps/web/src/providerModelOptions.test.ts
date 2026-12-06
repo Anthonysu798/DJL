@@ -162,6 +162,49 @@ describe("mergeDynamicModelOptions", () => {
     ]);
   });
 
+  it("keeps the chat's own Claude model listed even when Claude Code no longer reports it", () => {
+    const options = mergeDynamicModelOptions({
+      provider: "claudeAgent",
+      staticOptions: getAppModelOptions("claudeAgent", [], "claude-opus-4-5"),
+      dynamicModels: [
+        { slug: "claude-opus-5-5", name: "Opus 5.5" },
+        { slug: "claude-sonnet-5-5", name: "Sonnet 5.5" },
+      ],
+    });
+    expect(options.map((option) => option.slug).toSorted()).toEqual([
+      "claude-opus-4-5",
+      "claude-opus-5-5",
+      "claude-sonnet-5-5",
+    ]);
+  });
+
+  it("keeps the Claude catalog when only coding-plan models are reported", () => {
+    const options = mergeDynamicModelOptions({
+      provider: "claudeAgent",
+      staticOptions: getAppModelOptions("claudeAgent", []),
+      dynamicModels: [{ slug: "plan/zhipu/glm-4.6", name: "GLM-4.6" }],
+    });
+    expect(options.map((option) => option.slug)).toContain("claude-opus-5-5");
+    expect(options.map((option) => option.slug)).toContain("plan/zhipu/glm-4.6");
+  });
+
+  it("keeps the version in names an older Claude Code reports by family only", () => {
+    // Claude Code 2.1.207 lists aliases: "Opus" for claude-opus-4-8[1m], "Haiku" for Haiku 4.5.
+    const options = mergeDynamicModelOptions({
+      provider: "claudeAgent",
+      staticOptions: getAppModelOptions("claudeAgent", []),
+      dynamicModels: [
+        { slug: "claude-opus-4-8[1m]", name: "Opus" },
+        { slug: "claude-haiku-4-5-20251001", name: "Haiku" },
+        { slug: "claude-opus-6", name: "Opus" },
+      ],
+    });
+    const name = (slug: string) => options.find((option) => option.slug === slug)?.name;
+    expect(name("claude-opus-4-8")).toBe("Claude Opus 4.8");
+    expect(name("claude-haiku-4-5")).toBe("Claude Haiku 4.5");
+    expect(name("claude-opus-6")).toBe("Claude Opus 6");
+  });
+
   it("preserves runtime descriptions without inventing them for custom models", () => {
     const options = mergeDynamicModelOptions({
       provider: "droid",

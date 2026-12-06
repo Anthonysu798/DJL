@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { clearRuntimeModels, rememberRuntimeModels } from "@djl/shared/model";
+import { describe, expect, it, onTestFinished } from "vitest";
 
 import { orderModelsNewestFirst, shortClaudeModelName } from "./modelRecency";
 
@@ -53,7 +54,12 @@ describe("orderModelsNewestFirst", () => {
     ).toEqual(["claude-mythos-5-2", "claude-fable-5-2", "claude-opus-5-5"]);
   });
 
-  it("places a new version and a new family without knowing them in advance", () => {
+  it("places a new version and a family Claude Code reports without knowing them in advance", () => {
+    rememberRuntimeModels("claudeAgent", [
+      { slug: "claude-sonata-6", name: "Sonata 6" },
+      { slug: "claude-sonata-6-1", name: "Sonata 6.1" },
+    ]);
+    onTestFinished(() => clearRuntimeModels());
     expect(
       orderModelsNewestFirst(
         "claudeAgent",
@@ -74,6 +80,15 @@ describe("orderModelsNewestFirst", () => {
       "claude-sonata-6",
       "claude-opus-5-5",
     ]);
+  });
+
+  it("keeps the user's own claude-named models after the releases", () => {
+    expect(
+      orderModelsNewestFirst(
+        "claudeAgent",
+        slugs(["claude-custom-1", "claude-opus-4-8", "claude-opus-5-5"]),
+      ).map((option) => option.slug),
+    ).toEqual(["claude-opus-5-5", "claude-opus-4-8", "claude-custom-1"]);
   });
 
   it("keeps coding-plan and local models after the Claude releases, in their own order", () => {

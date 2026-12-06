@@ -1029,7 +1029,7 @@ describe("models the installed Claude Code reports", () => {
         claude("claude-opus-6", { effort: "max" }),
       ),
     ).toBe(true);
-    // No effort runs at the reported default, High: writing it out changes nothing.
+    // Claude Code reports no default, so no effort runs at High: writing it out changes nothing.
     expect(
       claudeSelectionRequiresRestart(
         claude("claude-opus-6"),
@@ -1064,5 +1064,50 @@ describe("models the installed Claude Code reports", () => {
       "ultracode",
     ]);
     expect(formatModelDisplayName("claude-opus-4-8")).toBe("Claude Opus 4.8");
+  });
+
+  it("names models with their version from either Claude Code shape", () => {
+    // Claude Code 2.1.337 names each version; 2.1.207 names only the family ("Opus").
+    rememberRuntimeModels("claudeAgent", [
+      { slug: "claude-opus-5-5", name: "Opus 5.5" },
+      { slug: "claude-opus-4-8[1m]", name: "Opus" },
+      { slug: "claude-haiku-4-5-20251001", name: "Haiku" },
+      { slug: "claude-fable-6", name: "Fable" },
+    ]);
+    expect(formatModelDisplayName("claude-opus-5-5")).toBe("Claude Opus 5.5");
+    expect(formatModelDisplayName("claude-opus-4-8")).toBe("Claude Opus 4.8");
+    expect(formatModelDisplayName("claude-haiku-4-5-20251001")).toBe("Claude Haiku 4.5");
+    expect(formatModelDisplayName("claude-fable-6")).toBe("Claude Fable 6");
+    expect(formatModelDisplayName("claude-opus-6-1")).toBe("Claude Opus 6.1");
+    expect(formatModelDisplayName("claude-opus-6-1-20270101")).toBe("Claude Opus 6.1");
+  });
+
+  it("forgets a model Claude Code stops reporting", () => {
+    rememberRuntimeModels("claudeAgent", [
+      { slug: "claude-opus-6", name: "Opus 6", supportedReasoningEfforts: efforts("low", "high") },
+    ]);
+    rememberRuntimeModels("claudeAgent", [
+      { slug: "claude-opus-6-1", name: "Opus 6.1", supportedReasoningEfforts: efforts("low") },
+    ]);
+    expect(levels("claude-opus-6")).toEqual([]);
+    expect(levels("claude-opus-6-1")).toEqual(["low"]);
+  });
+
+  it("keeps each account's latest report", () => {
+    rememberRuntimeModels(
+      "claudeAgent",
+      [{ slug: "claude-opus-6", name: "Opus 6", supportedReasoningEfforts: efforts("low") }],
+      "work",
+    );
+    rememberRuntimeModels(
+      "claudeAgent",
+      [{ slug: "claude-sonnet-6", name: "Sonnet 6", supportedReasoningEfforts: efforts("high") }],
+      "personal",
+    );
+    expect(levels("claude-opus-6")).toEqual(["low"]);
+    expect(levels("claude-sonnet-6")).toEqual(["high"]);
+    // A failed or empty listing is not a report: it forgets nothing.
+    expect(rememberRuntimeModels("claudeAgent", [], "work")).toBe(false);
+    expect(levels("claude-opus-6")).toEqual(["low"]);
   });
 });

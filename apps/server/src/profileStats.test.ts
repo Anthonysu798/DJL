@@ -340,17 +340,17 @@ describe("ProfileStatsQuery", () => {
     );
   });
 
-  it("counts a turn on a model only Claude Code knows at the default it reported", async () => {
-    rememberRuntimeModels("claudeAgent", [
-      {
-        slug: "claude-opus-6",
-        name: "Opus 6",
-        supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"].map((value) => ({
-          value,
-        })),
-      },
-    ]);
+  it("counts a turn with no effort on a model only Claude Code knows at High", async () => {
     try {
+      rememberRuntimeModels("claudeAgent", [
+        {
+          slug: "claude-opus-6",
+          name: "Opus 6",
+          supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"].map((value) => ({
+            value,
+          })),
+        },
+      ]);
       await runProfileStatsTest(
         Effect.gen(function* () {
           const sql = yield* SqlClient.SqlClient;
