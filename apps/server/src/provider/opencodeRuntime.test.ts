@@ -7,7 +7,7 @@ import { mkdir, mkdtemp, readdir, rename, rm, writeFile } from "node:fs/promises
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { Duration, Effect, Exit, Layer, Scope, Sink, Stream } from "effect";
+import { Duration, Effect, Exit, Layer, PlatformError, Scope, Sink, Stream } from "effect";
 import { ChildProcessSpawner } from "effect/unstable/process";
 import { TestClock } from "effect/testing";
 import type { ChatAttachment } from "@djl/contracts";
@@ -449,6 +449,108 @@ describe("OpenCodeRuntime local server pool", () => {
     expect(Exit.isFailure(outcomes.third)).toBe(true);
     expect(outcomes.attemptsWithinCooldown).toBe(1);
     expect(Exit.isFailure(outcomes.afterCooldown)).toBe(true);
+    expect(attempts).toBe(2);
+  });
+
+  it("retries at once after a failed start when the executable or credentials change", async () => {
+    const root = await mkdtemp(join(tmpdir(), "djl-opencode-backoff-"));
+    const binaryPath = join(root, "opencode");
+    const authDir = join(root, "data", "opencode");
+    await mkdir(authDir, { recursive: true });
+    await writeFile(binaryPath, "broken-cli");
+    vi.stubEnv("XDG_DATA_HOME", join(root, "data"));
+    let attempts = 0;
+    const spawner = Layer.succeed(
+      ChildProcessSpawner.ChildProcessSpawner,
+      ChildProcessSpawner.make(() => {
+        attempts += 1;
+        return Effect.succeed(
+          mockOpenCodeServerHandle({
+            stdout: "",
+            stderr: "invalid configuration\n",
+            exitCode: Effect.succeed(1 as ChildProcessSpawner.ExitCode),
+          }),
+        );
+      }),
+    );
+    try {
+      const counts = await Effect.runPromise(
+        Effect.scoped(
+          Effect.gen(function* () {
+            const runtime = yield* OpenCodeRuntime;
+            const connect = Effect.scoped(
+              runtime.connectToOpenCodeServer({ binaryPath, port: 58123 }),
+            ).pipe(Effect.exit);
+            yield* connect;
+            yield* connect;
+            const afterRepeat = attempts;
+            yield* Effect.promise(() => writeFile(binaryPath, "updated-cli-version"));
+            yield* connect;
+            const afterExecutableChange = attempts;
+            yield* Effect.promise(() =>
+              writeFile(join(authDir, "auth.json"), '{"opencode":{"type":"api"}}\n'),
+            );
+            yield* connect;
+            return { afterRepeat, afterExecutableChange, afterCredentialChange: attempts };
+          }),
+        ).pipe(
+          Effect.provide(
+            Layer.merge(OpenCodeRuntimeLive.pipe(Layer.provide(spawner)), TestClock.layer()),
+          ),
+        ),
+      );
+      expect(counts).toEqual({
+        afterRepeat: 1,
+        afterExecutableChange: 2,
+        afterCredentialChange: 3,
+      });
+    } finally {
+      vi.unstubAllEnvs();
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("does not hold a spawn error, such as a missing folder, against the next start", async () => {
+    let attempts = 0;
+    const spawner = Layer.succeed(
+      ChildProcessSpawner.ChildProcessSpawner,
+      ChildProcessSpawner.make(() => {
+        attempts += 1;
+        return attempts === 1
+          ? Effect.fail(
+              PlatformError.systemError({
+                _tag: "NotFound",
+                module: "ChildProcess",
+                method: "spawn",
+                description: "spawn opencode ENOENT",
+              }),
+            )
+          : Effect.succeed(
+              mockOpenCodeServerHandle({
+                stdout: "opencode server listening on http://127.0.0.1:58123\n",
+                stderr: "",
+              }),
+            );
+      }),
+    );
+    const [first, second] = await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const runtime = yield* OpenCodeRuntime;
+          const connect = (cwd: string) =>
+            Effect.scoped(runtime.connectToOpenCodeServer({ binaryPath: "opencode", cwd })).pipe(
+              Effect.exit,
+            );
+          return [yield* connect("/missing/folder"), yield* connect(process.cwd())] as const;
+        }),
+      ).pipe(
+        Effect.provide(
+          Layer.merge(OpenCodeRuntimeLive.pipe(Layer.provide(spawner)), TestClock.layer()),
+        ),
+      ),
+    );
+    expect(Exit.isFailure(first)).toBe(true);
+    expect(Exit.isSuccess(second)).toBe(true);
     expect(attempts).toBe(2);
   });
 

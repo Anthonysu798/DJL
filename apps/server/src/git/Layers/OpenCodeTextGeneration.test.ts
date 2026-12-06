@@ -31,6 +31,9 @@ const runtimeMock = {
     clientDirectories: [] as string[],
     abortCalls: [] as string[],
     deleteCalls: [] as string[],
+    activePrompts: 0,
+    maxActivePrompts: 0,
+    createWaits: [] as Array<Promise<void>>,
     promptStartedResolvers: [] as Array<() => void>,
     promptWaits: [] as Array<Promise<void>>,
     promptResult: undefined as
@@ -48,6 +51,9 @@ const runtimeMock = {
     this.state.clientDirectories.length = 0;
     this.state.abortCalls.length = 0;
     this.state.deleteCalls.length = 0;
+    this.state.activePrompts = 0;
+    this.state.maxActivePrompts = 0;
+    this.state.createWaits.length = 0;
     this.state.promptStartedResolvers.length = 0;
     this.state.promptWaits.length = 0;
     this.state.promptResult = undefined;
@@ -106,6 +112,10 @@ const OpenCodeRuntimeTestDouble: OpenCodeRuntimeShape = {
         },
         create: async (input: Record<string, unknown>) => {
           runtimeMock.state.sessionCreateInputs.push(input);
+          const createWait = runtimeMock.state.createWaits.shift();
+          if (createWait) {
+            await createWait;
+          }
           return { data: { id: `${baseUrl}/session` } };
         },
         prompt: async (input: Record<string, unknown>) => {
@@ -114,10 +124,19 @@ const OpenCodeRuntimeTestDouble: OpenCodeRuntimeShape = {
           runtimeMock.state.authHeaders.push(
             serverPassword ? `Basic ${btoa(`opencode:${serverPassword}`)}` : null,
           );
+          runtimeMock.state.activePrompts += 1;
+          runtimeMock.state.maxActivePrompts = Math.max(
+            runtimeMock.state.maxActivePrompts,
+            runtimeMock.state.activePrompts,
+          );
           runtimeMock.state.promptStartedResolvers.shift()?.();
           const promptWait = runtimeMock.state.promptWaits.shift();
           if (promptWait) {
-            await promptWait;
+            await promptWait.finally(() => {
+              runtimeMock.state.activePrompts -= 1;
+            });
+          } else {
+            runtimeMock.state.activePrompts -= 1;
           }
 
           return (
@@ -295,11 +314,12 @@ it.layer(OpenCodeTextGenerationTestLayer)("OpenCodeTextGenerationServiceLive", (
       releaseFirstPrompt();
       yield* Fiber.join(firstFiber);
 
-      expect(runtimeMock.state.promptUrls).toEqual([
-        "http://127.0.0.1:4301",
-        "http://127.0.0.1:4301",
-      ]);
+      // Both requests held the pooled connection at the same time, each scoped to its own folder;
+      // neither started a server of its own (the test double fails startOpenCodeServerProcess).
+      expect(runtimeMock.state.maxActivePrompts).toBe(2);
+      expect(runtimeMock.state.startCwds).toEqual(["/repo/alpha", "/repo/beta"]);
       expect(runtimeMock.state.clientDirectories).toEqual(["/repo/alpha", "/repo/beta"]);
+      expect(runtimeMock.state.closeCalls).toHaveLength(2);
     }).pipe(Effect.provide(TestClock.layer())),
   );
 
@@ -330,6 +350,38 @@ it.layer(OpenCodeTextGenerationTestLayer)("OpenCodeTextGenerationServiceLive", (
       expect(runtimeMock.state.deleteCalls).toEqual(["http://127.0.0.1:4301/session"]);
       expect(runtimeMock.state.closeCalls).toEqual(["http://127.0.0.1:4301"]);
     }).pipe(Effect.provide(TestClock.layer())),
+  );
+
+  it.effect(
+    "does not send a prompt when the time limit runs out while the session is created",
+    () =>
+      Effect.gen(function* () {
+        const textGeneration = yield* OpenCodeTextGeneration;
+        let finishCreate!: () => void;
+        runtimeMock.state.createWaits.push(
+          new Promise<void>((resolve) => {
+            finishCreate = resolve;
+          }),
+        );
+
+        const fiber = yield* textGeneration
+          .generateThreadTitle({
+            cwd: "/repo/alpha",
+            message: "Say hello",
+            modelSelection: DEFAULT_TEST_MODEL_SELECTION,
+          })
+          .pipe(Effect.flip, Effect.forkChild);
+        yield* Effect.yieldNow;
+        yield* TestClock.adjust(Duration.millis(OPENCODE_TEXT_GENERATION_TIMEOUT_MS + 1));
+        const error = yield* Fiber.join(fiber);
+        finishCreate();
+        yield* Effect.promise(() => new Promise((resolve) => setTimeout(resolve, 10)));
+
+        expect(error.message).toContain("timed out");
+        expect(runtimeMock.state.promptInputs).toEqual([]);
+        expect(runtimeMock.state.abortCalls).toEqual(["http://127.0.0.1:4301/session"]);
+        expect(runtimeMock.state.deleteCalls).toEqual(["http://127.0.0.1:4301/session"]);
+      }).pipe(Effect.provide(TestClock.layer())),
   );
 
   it.effect("returns a typed empty-output error when OpenCode returns no text parts", () =>

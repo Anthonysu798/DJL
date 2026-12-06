@@ -2100,7 +2100,7 @@ describe("OpenCodeAdapter runtime lifecycle", () => {
   });
 
   it("uses the persisted resume cursor cwd when resuming OpenCode sessions", async () => {
-    const runtime = createMockOpenCodeRuntime();
+    const runtime = createMockOpenCodeRuntime({ session: { directory: "/repo/resume" } });
 
     const result = await Effect.runPromise(
       Effect.gen(function* () {
@@ -2136,6 +2136,58 @@ describe("OpenCodeAdapter runtime lifecycle", () => {
     expect(result.resumeCursor).toMatchObject({
       openCodeSessionId: "existing-session-1",
       cwd: "/repo/resume",
+    });
+  });
+
+  it.each([
+    {
+      name: "the cursor's folder when OpenCode does not report one",
+      reported: undefined,
+      cursorCwd: "/home",
+    },
+    {
+      name: "the folder OpenCode reports, even when the cursor names the chat's folder",
+      reported: "/home",
+      cursorCwd: "/home/chats/2026-12-06/new-chat-folder",
+    },
+  ])("resumes an OpenCode session in $name", async ({ reported, cursorCwd }) => {
+    // OpenCode runs a session in the folder it was created in and only sends its events to
+    // clients of that folder. A Home chat started in the Home root must resume there.
+    const runtime = createMockOpenCodeRuntime({ session: { directory: reported } });
+
+    const result = await Effect.runPromise(
+      Effect.gen(function* () {
+        const adapter = yield* OpenCodeAdapter;
+        return yield* adapter.startSession({
+          provider: "opencode",
+          threadId: asThreadId("thread-resume-moved-cwd"),
+          runtimeMode: "full-access",
+          cwd: "/home/chats/2026-12-06/new-chat-folder",
+          resumeCursor: {
+            openCodeSessionId: "existing-session-1",
+            cwd: cursorCwd,
+          },
+        });
+      }).pipe(
+        Effect.provide(
+          makeOpenCodeAdapterLive({ runtime: runtime.runtime }).pipe(
+            Layer.provideMerge(
+              ServerConfig.layerTest(process.cwd(), {
+                prefix: "opencode-adapter-test-",
+              }),
+            ),
+            Layer.provideMerge(NodeServices.layer),
+          ),
+        ),
+      ),
+    );
+
+    expect(runtime.createCalls).toEqual([]);
+    expect(runtime.getCalls).toEqual([{ sessionID: "existing-session-1" }]);
+    expect(result.cwd).toBe("/home");
+    expect(result.resumeCursor).toMatchObject({
+      openCodeSessionId: "existing-session-1",
+      cwd: "/home",
     });
   });
 
@@ -2311,7 +2363,7 @@ describe("OpenCodeAdapter runtime lifecycle", () => {
   });
 
   it("defaults inactive OpenCode native forks to the source cwd", async () => {
-    const runtime = createMockOpenCodeRuntime();
+    const runtime = createMockOpenCodeRuntime({ session: { directory: "/repo/source" } });
 
     const result = await Effect.runPromise(
       Effect.gen(function* () {
@@ -4299,7 +4351,17 @@ describe("OpenCodeAdapter runtime lifecycle", () => {
           { requestID: "permission-1", reply: "reject", message: expect.any(String) },
         ]);
         expect(afterReply.aborts).toEqual([]);
-        // Declining is not a failure: the reply about it is shown and the turn completes.
+        // Declining is not a failure: the reply about it is shown and the turn completes, but
+        // with a note that no tool result backs it, not as a verified answer.
+        expect(afterReply.next.map((event) => event.type).slice(-2)).toEqual([
+          "runtime.warning",
+          "turn.completed",
+        ]);
+        expect(afterReply.next.at(-2)).toMatchObject({
+          payload: { message: expect.stringContaining("declined") },
+        });
+        // A native session.status payload would make the timeline call this "OpenCode retrying".
+        expect(afterReply.next.at(-2)).not.toHaveProperty("raw");
         expect(
           afterReply.next.some(
             (event) =>

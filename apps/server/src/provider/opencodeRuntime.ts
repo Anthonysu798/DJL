@@ -128,6 +128,8 @@ export class OpenCodeRuntimeError extends Data.TaggedError(OPENCODE_RUNTIME_ERRO
   readonly cause?: unknown;
   readonly detail: string;
   readonly startupDatabaseLocked?: boolean;
+  /** The process never started (for example a missing working folder): nothing to back off. */
+  readonly spawnFailed?: boolean;
 }> {
   static readonly is = (u: unknown): u is OpenCodeRuntimeError =>
     P.isTagged(u, OPENCODE_RUNTIME_ERROR_TAG);
@@ -1087,6 +1089,7 @@ const makeOpenCodeRuntime = Effect.gen(function* () {
               new OpenCodeRuntimeError({
                 operation: "startOpenCodeServerProcess",
                 detail: `Failed to spawn OpenCode server process: ${openCodeRuntimeErrorDetail(cause)}`,
+                spawnFailed: true,
                 cause,
               }),
           ),
@@ -1333,12 +1336,15 @@ const makeOpenCodeRuntime = Effect.gen(function* () {
           return existing;
         }
         // The key covers the executable and the user's config and credentials, so fixing any of
-        // them starts a fresh attempt at once.
+        // them starts a fresh attempt at once. Entries for older keys expire here too.
+        const now = yield* Clock.currentTimeMillis;
+        for (const [failedKey, failure] of recentStartupFailures) {
+          if (now - failure.at >= OPENCODE_STARTUP_FAILURE_COOLDOWN_MS) {
+            recentStartupFailures.delete(failedKey);
+          }
+        }
         const recentFailure = recentStartupFailures.get(key);
-        if (
-          recentFailure &&
-          (yield* Clock.currentTimeMillis) - recentFailure.at < OPENCODE_STARTUP_FAILURE_COOLDOWN_MS
-        ) {
+        if (recentFailure) {
           return yield* Effect.failCause(recentFailure.cause);
         }
 
@@ -1371,7 +1377,13 @@ const makeOpenCodeRuntime = Effect.gen(function* () {
                   yield* restore(Effect.sleep("250 millis"));
                   continue;
                 }
-                if (!Cause.hasInterruptsOnly(startedExit.cause)) {
+                // Only a process that started and then failed is worth backing off: a spawn error
+                // (such as a missing working folder) depends on the caller's folder, which is not
+                // part of the key.
+                if (
+                  !Cause.hasInterruptsOnly(startedExit.cause) &&
+                  !(OpenCodeRuntimeError.is(failure) && failure.spawnFailed === true)
+                ) {
                   recentStartupFailures.set(key, {
                     at: yield* Clock.currentTimeMillis,
                     cause: startedExit.cause,

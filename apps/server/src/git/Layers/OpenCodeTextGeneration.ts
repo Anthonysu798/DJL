@@ -229,6 +229,11 @@ const makeOpenCodeCompatibleTextGeneration = (config: OpenCodeCompatibleTextGene
                 .catch(() => undefined)
                 .finally(() => client.session.delete({ sessionID }).catch(() => undefined));
             };
+            // The time limit may have run out while the session was being created.
+            if (signal.aborted) {
+              stopSession();
+              throw new Error("OpenCode text generation was cancelled.");
+            }
             signal.addEventListener("abort", stopSession, { once: true });
 
             const result = await client.session
