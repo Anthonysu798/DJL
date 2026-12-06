@@ -201,6 +201,7 @@ export const StatsGetRecentStartupsInput = Schema.Struct({ provider: ProviderKin
 export type StatsGetRecentStartupsInput = typeof StatsGetRecentStartupsInput.Type;
 
 export const StatsGetRecentStartupsResult = Schema.Struct({
-  startups: Schema.Array(RuntimeTurnTiming),
+  /** Each by its activity id. */
+  startups: Schema.Array(Schema.Struct({ id: TrimmedNonEmptyString, timing: RuntimeTurnTiming })),
 });
 export type StatsGetRecentStartupsResult = typeof StatsGetRecentStartupsResult.Type;

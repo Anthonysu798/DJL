@@ -1,6 +1,6 @@
 import type { RuntimeTurnTiming } from "@djl/contracts";
 import { describe, expect, it } from "vitest";
-import { replyTimingPhases, replyTimingsByTurnId, summarizeStartups } from "./replyTiming";
+import { createReplyTimingsReader, replyTimingPhases, summarizeStartups } from "./replyTiming";
 
 const cold: RuntimeTurnTiming = {
   provider: "claudeAgent",
@@ -39,9 +39,37 @@ describe("reply timing", () => {
         ...cold,
         preparedMs: 29_300,
         firstTokenMs: 30_100,
-        mcpFailed: ["firebase"],
+        mcpPending: ["firebase"],
       }),
     ).toMatchObject({ djlMs: 200, preparingMs: 26_500, modelMs: 800, startedMs: 30_100 });
+  });
+
+  it("counts startup hooks that outlast the CLI's start as hooks, not as preparing", () => {
+    // Claude runs its hooks alongside its start and waits for them only before the first turn.
+    expect(
+      replyTimingPhases({
+        ...cold,
+        sessionMs: 50,
+        spawnMs: 100,
+        hooksMs: 500,
+        readyMs: 1000,
+        sentMs: 1050,
+        hooksEndMs: 5900,
+        preparedMs: 6000,
+        firstTokenMs: 6800,
+        hooks: [{ ms: 5400, source: "plugin", name: "stripe" }],
+        mcpPending: ["firebase"],
+      }),
+    ).toEqual({
+      startedMs: 6800,
+      doneMs: 4000,
+      djlMs: 50,
+      startupMs: 450,
+      hooksMs: 5400,
+      preparingMs: 100,
+      modelMs: 800,
+      slowestHook: { ms: 5400, source: "plugin", name: "stripe" },
+    });
   });
 
   it("counts nothing for a CLI that was ready before the message was sent", () => {
@@ -89,14 +117,29 @@ describe("reply timing", () => {
   });
 
   it("reads each turn's timing from its completed activity", () => {
-    const map = replyTimingsByTurnId([
-      { kind: "turn.completed", turnId: "turn-1", payload: { state: "completed", timing: cold } },
-      { kind: "turn.completed", turnId: "turn-2", payload: { state: "completed" } },
-      { kind: "turn.completed", turnId: "turn-3", payload: { timing: { start: "nonsense" } } },
-      { kind: "tool.started", turnId: "turn-4", payload: { timing: cold } },
+    const map = createReplyTimingsReader()([
+      { id: "a1", kind: "turn.completed", turnId: "turn-1", payload: { timing: cold } },
+      { id: "a2", kind: "turn.completed", turnId: "turn-2", payload: { state: "completed" } },
+      { id: "a3", kind: "turn.completed", turnId: "turn-3", payload: { timing: { start: "x" } } },
+      { id: "a4", kind: "tool.started", turnId: "turn-4", payload: { timing: cold } },
     ]);
     expect([...map.keys()]).toEqual(["turn-1"]);
     expect(map.get("turn-1" as never)).toEqual(cold);
+  });
+
+  it("keeps the same map while no turn completes, so the transcript does not re-render", () => {
+    const read = createReplyTimingsReader();
+    const done = { id: "a1", kind: "turn.completed", turnId: "turn-1", payload: { timing: cold } };
+    const first = read([done]);
+    const tool = { id: "a2", kind: "tool.started", turnId: "turn-2", payload: {} };
+    expect(read([done, tool])).toBe(first);
+    const next = read([
+      done,
+      tool,
+      { id: "a3", kind: "turn.completed", turnId: "turn-2", payload: { timing: cold } },
+    ]);
+    expect(next).not.toBe(first);
+    expect([...next.keys()]).toEqual(["turn-1", "turn-2"]);
   });
 
   it("summarizes recent startups and ranks hooks by their average time", () => {
@@ -116,11 +159,16 @@ describe("reply timing", () => {
     ]);
     expect(summary.count).toBe(3);
     expect(summary.medianStartupMs).toBe(2000);
+    // An even count takes the middle two; a hook still running after the CLI was ready counts.
+    expect(
+      summarizeStartups([cold, { ...cold, spawnMs: 0, readyMs: 1000, hooksEndMs: 3000, hooks: [] }])
+        .medianStartupMs,
+    ).toBe(2700);
     expect(summary.hooks).toEqual([
       { source: "plugin", name: "security-guidance", runs: 1, averageMs: 1700, slowestMs: 1700 },
       { source: "plugin", name: "stripe", runs: 2, averageMs: 1300, slowestMs: 1500 },
-      { source: "settings", runs: 1, averageMs: 400, slowestMs: 400 },
-      { source: "unknown", runs: 1, averageMs: 50, slowestMs: 50 },
+      { source: "settings", name: undefined, runs: 1, averageMs: 400, slowestMs: 400 },
+      { source: "unknown", name: undefined, runs: 1, averageMs: 50, slowestMs: 50 },
     ]);
   });
 });

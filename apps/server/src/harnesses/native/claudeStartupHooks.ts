@@ -5,16 +5,17 @@ import { join } from "node:path";
 export type ClaudeHookSource = { source: "settings" } | { source: "plugin"; name: string };
 
 type Json = Record<string, unknown>;
+const record = (value: unknown): Json =>
+  value && typeof value === "object" && !Array.isArray(value) ? (value as Json) : {};
 const readJson = async (path: string): Promise<Json> => {
   try {
-    const value: unknown = JSON.parse(await readFile(path, "utf8"));
-    return value && typeof value === "object" ? (value as Json) : {};
+    return record(JSON.parse(await readFile(path, "utf8")));
   } catch {
     return {};
   }
 };
-const record = (value: unknown): Json =>
-  value && typeof value === "object" && !Array.isArray(value) ? (value as Json) : {};
+
+const MANAGED_SETTINGS = "/Library/Application Support/ClaudeCode/managed-settings.json";
 
 // Matchers are regular expressions over the trigger (`startup|resume`); none matches every trigger.
 const matches = (matcher: unknown, trigger: string) => {
@@ -25,61 +26,60 @@ const matches = (matcher: unknown, trigger: string) => {
     return matcher === trigger;
   }
 };
-const countSessionStart = (hooks: unknown, trigger: string) => {
-  const groups = record(hooks).SessionStart;
-  if (!Array.isArray(groups)) return 0;
-  return groups.reduce<number>((sum, group) => {
-    const entry = record(group);
-    return matches(entry.matcher, trigger) && Array.isArray(entry.hooks)
-      ? sum + entry.hooks.length
-      : sum;
-  }, 0);
-};
 
 /**
  * The SessionStart hooks Claude Code runs for `trigger` (`startup`, `resume`), in the order it
- * starts them: the settings files' own hooks, then each enabled plugin's. Claude reports a
- * running hook only as `SessionStart:startup`, so this names them by position.
+ * starts them: the settings files' own hooks, then each plugin's in the order Claude loaded them
+ * (its `init` message). Claude reports a running hook only as `SessionStart:startup`, so this
+ * names them by position. Like Claude, it runs command hooks only (not conditional or HTTP ones)
+ * and runs a command once however often it is configured.
  */
 export async function claudeSessionStartHookSources(input: {
   configDir: string;
   cwd: string;
   trigger: string;
+  plugins: ReadonlyArray<{ name: string; path: string }>;
+  managedSettingsPath?: string;
 }): Promise<ClaudeHookSource[]> {
-  const settings = await Promise.all(
-    [
-      join(input.configDir, "settings.json"),
-      join(input.cwd, ".claude", "settings.json"),
-      join(input.cwd, ".claude", "settings.local.json"),
-    ].map(readJson),
-  );
-  const sources: ClaudeHookSource[] = settings.flatMap((file) =>
-    Array.from({ length: countSessionStart(file.hooks, input.trigger) }, () => ({
-      source: "settings" as const,
-    })),
-  );
-  const enabled = new Map<string, boolean>();
-  for (const file of settings)
-    for (const [id, on] of Object.entries(record(file.enabledPlugins)))
-      enabled.set(id, on === true);
-  const installed = record(
-    (await readJson(join(input.configDir, "plugins", "installed_plugins.json"))).plugins,
-  );
-  for (const [id, on] of enabled) {
-    const installs = installed[id];
-    const installPath = Array.isArray(installs) ? record(installs[0]).installPath : undefined;
-    if (!on || typeof installPath !== "string") continue;
-    const manifest = await readJson(join(installPath, ".claude-plugin", "plugin.json"));
-    const inline = record(manifest.hooks);
-    const hooks =
-      typeof manifest.hooks === "string"
-        ? (await readJson(join(installPath, manifest.hooks))).hooks
-        : Object.keys(inline).length > 0
-          ? inline
-          : (await readJson(join(installPath, "hooks", "hooks.json"))).hooks;
-    const name = id.split("@")[0] || id;
-    for (let index = countSessionStart(hooks, input.trigger); index > 0; index -= 1)
-      sources.push({ source: "plugin", name });
+  const seen = new Set<string>();
+  const sources: ClaudeHookSource[] = [];
+  const add = (hooks: unknown, source: ClaudeHookSource, root?: string) => {
+    const groups = record(hooks).SessionStart;
+    for (const group of Array.isArray(groups) ? groups : []) {
+      const entry = record(group);
+      if (!matches(entry.matcher, input.trigger) || !Array.isArray(entry.hooks)) continue;
+      for (const value of entry.hooks) {
+        const hook = record(value);
+        if (hook.type !== "command" || typeof hook.command !== "string" || "if" in hook) continue;
+        const command = root
+          ? hook.command.replaceAll("${CLAUDE_PLUGIN_ROOT}", root)
+          : hook.command;
+        const key = JSON.stringify([hook.shell ?? null, command, hook.args ?? null]);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        sources.push(source);
+      }
+    }
+  };
+  for (const path of [
+    input.managedSettingsPath ?? MANAGED_SETTINGS,
+    join(input.configDir, "settings.json"),
+    join(input.cwd, ".claude", "settings.json"),
+    join(input.cwd, ".claude", "settings.local.json"),
+  ])
+    add((await readJson(path)).hooks, { source: "settings" });
+  for (const plugin of input.plugins) {
+    // Built-in plugins have no folder to read.
+    if (!plugin.path.startsWith("/")) continue;
+    const source = { source: "plugin" as const, name: plugin.name };
+    add((await readJson(join(plugin.path, "hooks", "hooks.json"))).hooks, source, plugin.path);
+    const declared = (await readJson(join(plugin.path, ".claude-plugin", "plugin.json"))).hooks;
+    for (const item of Array.isArray(declared) ? declared : [declared])
+      add(
+        typeof item === "string" ? (await readJson(join(plugin.path, item))).hooks : item,
+        source,
+        plugin.path,
+      );
   }
   return sources;
 }

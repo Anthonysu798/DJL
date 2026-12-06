@@ -3,19 +3,30 @@ import { Option, Schema } from "effect";
 
 const decodeTiming = Schema.decodeUnknownOption(RuntimeTurnTiming);
 
-/** Each turn's start timing, from the completed activity its harness reported it on. */
-export function replyTimingsByTurnId(
-  activities: ReadonlyArray<{ kind: string; turnId: string | null; payload: unknown }>,
-): Map<TurnId, RuntimeTurnTiming> {
-  const timings = new Map<TurnId, RuntimeTurnTiming>();
-  for (const activity of activities) {
-    if (activity.kind !== "turn.completed" || !activity.turnId) continue;
-    const payload = activity.payload as { timing?: unknown } | null;
-    if (payload?.timing === undefined) continue;
-    const timing = Option.getOrUndefined(decodeTiming(payload.timing));
-    if (timing) timings.set(activity.turnId as TurnId, timing);
-  }
-  return timings;
+type TimedActivity = { id: string; kind: string; turnId: string | null; payload: unknown };
+
+/**
+ * Reads each turn's start timing from the completed activity its harness reported it on. The
+ * same map comes back until another turn completes, so the transcript does not re-render on
+ * every tool or usage update.
+ */
+export function createReplyTimingsReader() {
+  let completedIds: string | undefined;
+  let timings = new Map<TurnId, RuntimeTurnTiming>();
+  return (activities: ReadonlyArray<TimedActivity>): ReadonlyMap<TurnId, RuntimeTurnTiming> => {
+    const completed = activities.filter((activity) => activity.kind === "turn.completed");
+    const ids = completed.map((activity) => activity.id).join("\n");
+    if (ids === completedIds) return timings;
+    completedIds = ids;
+    timings = new Map();
+    for (const activity of completed) {
+      const payload = activity.payload as { timing?: unknown } | null;
+      if (!activity.turnId || payload?.timing === undefined) continue;
+      const timing = Option.getOrUndefined(decodeTiming(payload.timing));
+      if (timing) timings.set(activity.turnId as TurnId, timing);
+    }
+    return timings;
+  };
 }
 
 export interface ReplyTimingPhases {
@@ -26,7 +37,7 @@ export interface ReplyTimingPhases {
   djlMs: number;
   /** Starting the CLI, up to its startup hooks (or until it was ready). */
   startupMs: number;
-  /** Waiting for the CLI's startup hooks. */
+  /** Waiting for the CLI's startup hooks, including any that outlast its start. */
   hooksMs: number;
   /** The CLI preparing its first turn after it got the message (Claude: MCP servers connecting). */
   preparingMs: number;
@@ -40,10 +51,10 @@ const atLeastZero = (ms: number) => Math.max(0, ms);
 
 /** Where a reply's wait went. Work done before the message was sent counts as nothing. */
 export function replyTimingPhases(timing: RuntimeTurnTiming): ReplyTimingPhases {
-  const turnFrom = Math.max(timing.sentMs, timing.preparedMs ?? timing.sentMs);
-  const preparingMs = turnFrom - timing.sentMs;
+  // When the CLI began the turn.
+  const began = Math.max(timing.sentMs, timing.preparedMs ?? timing.sentMs);
   const modelMs =
-    timing.firstTokenMs === undefined ? undefined : atLeastZero(timing.firstTokenMs - turnFrom);
+    timing.firstTokenMs === undefined ? undefined : atLeastZero(timing.firstTokenMs - began);
   if (timing.sessionMs === undefined)
     return {
       startedMs: timing.firstTokenMs,
@@ -51,22 +62,24 @@ export function replyTimingPhases(timing: RuntimeTurnTiming): ReplyTimingPhases 
       djlMs: atLeastZero(timing.sentMs),
       startupMs: 0,
       hooksMs: 0,
-      preparingMs,
+      preparingMs: began - timing.sentMs,
       modelMs,
       slowestHook: undefined,
     };
   const session = atLeastZero(timing.sessionMs);
   const ready = Math.max(session, timing.readyMs ?? session);
   const hooksFrom = Math.min(ready, Math.max(session, timing.hooksMs ?? ready));
+  // Claude runs its hooks alongside its start and waits for the rest before its first turn.
+  const hooksTo = Math.min(began, Math.max(ready, timing.hooksEndMs ?? ready));
   return {
     startedMs: timing.firstTokenMs,
     doneMs: timing.doneMs,
-    djlMs: session + atLeastZero(timing.sentMs - ready),
+    djlMs: session + atLeastZero(timing.sentMs - hooksTo),
     startupMs: hooksFrom - session,
-    hooksMs: ready - hooksFrom,
-    preparingMs,
+    hooksMs: hooksTo - hooksFrom,
+    preparingMs: began - Math.max(timing.sentMs, hooksTo),
     modelMs,
-    slowestHook: ready > session ? timing.hooks?.[0] : undefined,
+    slowestHook: hooksTo > hooksFrom ? timing.hooks?.[0] : undefined,
   };
 }
 
@@ -87,7 +100,8 @@ export function summarizeStartups(startups: ReadonlyArray<RuntimeTurnTiming>): {
   const lengths = startups
     .flatMap((timing) => {
       const from = timing.spawnMs ?? timing.sessionMs;
-      return timing.readyMs === undefined || from === undefined ? [] : [timing.readyMs - from];
+      if (timing.readyMs === undefined || from === undefined) return [];
+      return [Math.max(timing.readyMs, timing.hooksEndMs ?? timing.readyMs) - from];
     })
     .toSorted((a, b) => a - b);
   const byHook = new Map<string, { hook: RuntimeTurnTimingHook; ms: number[] }>();
@@ -106,7 +120,11 @@ export function summarizeStartups(startups: ReadonlyArray<RuntimeTurnTiming>): {
   }
   return {
     count: startups.length,
-    medianStartupMs: lengths.length ? lengths[Math.floor(lengths.length / 2)] : undefined,
+    medianStartupMs: lengths.length
+      ? (lengths[Math.floor((lengths.length - 1) / 2)]! +
+          lengths[Math.floor(lengths.length / 2)]!) /
+        2
+      : undefined,
     hooks: [...byHook.values()]
       .map(({ hook, ms }) => ({
         source: hook.source,

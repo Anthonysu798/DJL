@@ -1958,8 +1958,8 @@
       "doneSummary": "{{duration}} 만에 완료 — {{parts}}",
       "djl": "DJL {{duration}}",
       "startup": "{{provider}} 시작 {{duration}}",
-      "hooks": "플러그인 훅 {{duration}}",
-      "hooksSlowest": "플러그인 훅 {{duration}} ({{name}} {{slowest}})",
+      "hooks": "시작 훅 {{duration}}",
+      "hooksSlowest": "시작 훅 {{duration}} ({{name}} {{slowest}})",
       "model": "모델 {{duration}}",
       "detail": "{{start}} · {{duration}} 만에 완료",
       "start": {

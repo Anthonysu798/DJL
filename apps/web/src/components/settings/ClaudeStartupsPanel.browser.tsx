@@ -9,6 +9,10 @@ const api = vi.hoisted(() => ({ stats: { getRecentStartups: vi.fn() } }));
 vi.mock("~/nativeApi", () => ({ ensureNativeApi: () => api, readNativeApi: () => api }));
 
 const startup = (acceptedAt: string, readyMs: number, hooks: unknown[]) => ({
+  id: `activity-${acceptedAt}`,
+  timing: timing(acceptedAt, readyMs, hooks),
+});
+const timing = (acceptedAt: string, readyMs: number, hooks: unknown[]) => ({
   provider: "claudeAgent",
   start: "cold",
   acceptedAt,
@@ -53,7 +57,7 @@ it("shows the typical Claude startup and the plugin hooks that slow it most", as
   await mount();
   await expect.element(page.getByText("Recent Claude startups")).toBeVisible();
   expect(api.stats.getRecentStartups).toHaveBeenCalledWith({ provider: "claudeAgent" });
-  await expect.element(page.getByText("Typical startup: 4.0s")).toBeVisible();
+  await expect.element(page.getByText("Typical startup: 3.0s")).toBeVisible();
   await expect.element(page.getByText("average 2.1s, slowest 3.2s")).toBeVisible();
   await expect.element(page.getByText("a hook in your settings")).toBeVisible();
   await expect

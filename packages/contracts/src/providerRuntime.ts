@@ -434,17 +434,20 @@ export const RuntimeTurnTiming = Schema.Struct({
   spawnMs: Schema.optional(Schema.Number),
   /** The CLI began running its startup hooks. */
   hooksMs: Schema.optional(Schema.Number),
+  /** Its last startup hook finished; Claude runs them alongside its start and its first turn waits for them. */
+  hooksEndMs: Schema.optional(Schema.Number),
   /** The CLI was ready for the message. */
   readyMs: Schema.optional(Schema.Number),
   /** DJL handed the message to the CLI. */
   sentMs: Schema.Number,
   /**
    * The CLI finished preparing the session's first turn and began it. Claude Code waits here for
-   * MCP servers to connect (up to 30 s each).
+   * MCP servers still connecting; one that stalled held a first turn for 26.5 s, until Claude's
+   * 30 s connect timeout gave up on it.
    */
   preparedMs: Schema.optional(Schema.Number),
-  /** MCP servers that had failed or were still connecting when the first turn began. */
-  mcpFailed: Schema.optional(Schema.Array(TrimmedNonEmptyStringSchema)),
+  /** MCP servers still connecting when the message reached the CLI. */
+  mcpPending: Schema.optional(Schema.Array(TrimmedNonEmptyStringSchema)),
   firstTokenMs: Schema.optional(Schema.Number),
   doneMs: Schema.Number,
   /** Startup hooks of this reply's CLI, slowest first. */

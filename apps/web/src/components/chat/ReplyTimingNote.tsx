@@ -11,11 +11,11 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 
 // Parts shorter than this are noise in a sentence about where the wait went.
 const MIN_PART_MS = 50;
-// Claude lists failed MCP servers on every start; they only explain a wait longer than this.
+// Servers still connecting when the message arrived explain only a wait longer than this.
 export const MCP_WAIT_MS = 2_000;
 
 // Chinese and Japanese separate list items with their own commas.
-const listSeparator = (locale: string) =>
+export const listSeparator = (locale: string) =>
   locale.startsWith("zh") ? "，" : locale.startsWith("ja") ? "、" : ", ";
 
 export const formatSeconds = (ms: number, locale: string) =>
@@ -54,11 +54,11 @@ export function describeReplyTiming(timing: RuntimeTurnTiming, t: TFunction, loc
         : t("replyTiming.hooks", { duration: seconds(phases.hooksMs) })
       : null,
     phases.preparingMs >= MIN_PART_MS
-      ? timing.mcpFailed?.length && phases.preparingMs >= MCP_WAIT_MS
+      ? timing.mcpPending?.length && phases.preparingMs >= MCP_WAIT_MS
         ? t("replyTiming.preparingMcp", {
             provider,
             duration: seconds(phases.preparingMs),
-            names: timing.mcpFailed.join(", "),
+            names: timing.mcpPending.join(listSeparator(locale)),
           })
         : t("replyTiming.preparing", { provider, duration: seconds(phases.preparingMs) })
       : null,

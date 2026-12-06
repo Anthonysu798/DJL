@@ -1958,8 +1958,8 @@
       "doneSummary": "Terminé en {{duration}} — {{parts}}",
       "djl": "DJL {{duration}}",
       "startup": "démarrage de {{provider}} {{duration}}",
-      "hooks": "hooks des plugins {{duration}}",
-      "hooksSlowest": "hooks des plugins {{duration}} ({{name}} {{slowest}})",
+      "hooks": "hooks de démarrage {{duration}}",
+      "hooksSlowest": "hooks de démarrage {{duration}} ({{name}} {{slowest}})",
       "model": "modèle {{duration}}",
       "detail": "{{start}} · terminé en {{duration}}",
       "start": {

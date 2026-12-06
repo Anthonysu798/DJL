@@ -5,6 +5,7 @@ import { isAbsolute, join } from "node:path";
 import {
   ProviderRuntimeEvent,
   ProviderApprovalPolicy,
+  RuntimeTurnTiming,
   ProviderSandboxMode,
   ProviderStartOptions,
   ThreadId,
@@ -133,7 +134,6 @@ interface SessionState {
   /** Until the first turn takes it. */
   sessionStart?: SessionStart | undefined;
   turnClock?: TurnClock | undefined;
-  lastTurnDoneAt?: number;
   modelBackend: string;
   profileOptions: ProviderStartOptions;
   /** The subscription account this session runs on, for tagging its limit readings. */
@@ -175,7 +175,11 @@ export const makeNativeAdapter = (
   Effect.gen(function* () {
     const queue = yield* Queue.unbounded<ProviderRuntimeEvent>();
     const sessions = new Map<string, SessionState>();
+    // When each chat's last turn ended; kept across stops and restarts, so a message queued
+    // behind it counts from when it could start.
+    const lastTurnDoneAt = new Map<string, number>();
     const decode = Schema.decodeUnknownSync(ProviderRuntimeEvent);
+    const decodeTiming = Schema.decodeUnknownSync(RuntimeTurnTiming);
     const turnCommands = nativeTurnCommandsOf(provider);
     // `/goal` descriptors per profile (the folder does not change them); a live chat answers for
     // itself.
@@ -240,9 +244,10 @@ export const makeNativeAdapter = (
         ...(startup?.hooksStartedAt !== undefined
           ? { hooksMs: since(startup.hooksStartedAt) }
           : {}),
+        ...(startup?.hooksEndedAt !== undefined ? { hooksEndMs: since(startup.hooksEndedAt) } : {}),
         sentMs: since(clock.sentAt),
         ...(startup?.preparedAt !== undefined ? { preparedMs: since(startup.preparedAt) } : {}),
-        ...(startup?.mcpFailed?.length ? { mcpFailed: [...startup.mcpFailed] } : {}),
+        ...(startup?.mcpPending?.length ? { mcpPending: [...startup.mcpPending] } : {}),
         ...(clock.firstTokenAt !== undefined ? { firstTokenMs: since(clock.firstTokenAt) } : {}),
         doneMs: since(doneAt),
         ...(hooks?.length ? { hooks } : {}),
@@ -260,9 +265,15 @@ export const makeNativeAdapter = (
       state.completed = true;
       state.providerTurn = false;
       const doneAt = Date.now();
-      const timing = state.turnClock && timingOf(state, state.turnClock, doneAt);
+      // Timing is a nicety: a report it cannot record must never keep the turn running.
+      let timing: RuntimeTurnTiming | undefined;
+      try {
+        timing = state.turnClock && decodeTiming(timingOf(state, state.turnClock, doneAt));
+      } catch {
+        timing = undefined;
+      }
       state.turnClock = undefined;
-      state.lastTurnDoneAt = doneAt;
+      lastTurnDoneAt.set(state.session.threadId, doneAt);
       emit(state, {
         type: "turn.completed",
         payload: {
@@ -464,7 +475,10 @@ export const makeNativeAdapter = (
       state.turnClock = {
         acceptedAt: Math.min(
           sentAt,
-          Math.max(Number.isNaN(accepted) ? sentAt : accepted, state.lastTurnDoneAt ?? 0),
+          Math.max(
+            Number.isNaN(accepted) ? sentAt : accepted,
+            lastTurnDoneAt.get(state.session.threadId) ?? 0,
+          ),
         ),
         sentAt,
         ...(state.sessionStart ? { session: state.sessionStart } : {}),

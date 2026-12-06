@@ -76,6 +76,7 @@ import {
 } from "../../checkpointing/Utils.ts";
 import { ServerConfig } from "../../config";
 import { writeHandoffContextArchive } from "../handoffContextArchive";
+import { turnSentAt } from "../turnReceipts";
 import { CheckpointStore } from "../../checkpointing/Services/CheckpointStore.ts";
 import { GitCore } from "../../git/Services/GitCore.ts";
 import {
@@ -1521,7 +1522,7 @@ const make = Effect.gen(function* () {
       return providerService.sendTurn({
         threadId: input.threadId,
         messageId: MessageId.makeUnsafe(input.messageId),
-        acceptedAt: input.createdAt,
+        acceptedAt: turnSentAt(input.messageId, input.createdAt),
         computerActivityHistory: allowActivityHistory,
         ...(input.computerControl ? { computerControl: input.computerControl } : {}),
         ...(inputWithServers ? { input: inputWithServers } : {}),

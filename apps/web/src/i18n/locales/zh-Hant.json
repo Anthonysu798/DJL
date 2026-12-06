@@ -1958,8 +1958,8 @@
       "doneSummary": "{{duration}} 後完成：{{parts}}",
       "djl": "DJL {{duration}}",
       "startup": "{{provider}} 啟動 {{duration}}",
-      "hooks": "外掛鉤子 {{duration}}",
-      "hooksSlowest": "外掛鉤子 {{duration}}（{{name}} {{slowest}}）",
+      "hooks": "啟動鉤子 {{duration}}",
+      "hooksSlowest": "啟動鉤子 {{duration}}（{{name}} {{slowest}}）",
       "model": "模型 {{duration}}",
       "detail": "{{start}} · {{duration}} 後完成",
       "start": {

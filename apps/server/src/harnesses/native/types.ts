@@ -107,12 +107,14 @@ export interface NativeDriverStartup {
   spawnedAt: number;
   /** The CLI began its startup hooks. */
   hooksStartedAt?: number;
+  /** Its last startup hook finished (possibly after it was ready). */
+  hooksEndedAt?: number;
   readyAt?: number;
   hooks?: ReadonlyArray<RuntimeTurnTimingHook>;
   /** The CLI finished preparing its first turn and began it (Claude: its `init` message). */
   preparedAt?: number;
-  /** MCP servers that had failed or were still connecting when it began. */
-  mcpFailed?: ReadonlyArray<string>;
+  /** MCP servers still connecting when the first message reached the CLI. */
+  mcpPending?: ReadonlyArray<string>;
 }
 export interface NativeDriver {
   id: string;

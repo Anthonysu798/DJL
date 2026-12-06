@@ -20,6 +20,7 @@ const state = vi.hoisted(() => ({
   script: undefined as ((message: Record<string, unknown>) => unknown[] | undefined) | undefined,
   commands: [] as unknown[],
   hookSourceQueries: [] as unknown[],
+  mcpStatus: [] as unknown[],
 }));
 vi.mock("./claudeExecutable", () => ({ resolveClaudeExecutable: async () => "/resolved/claude" }));
 vi.mock("./claudeStartupHooks", () => ({
@@ -42,7 +43,11 @@ vi.mock("@anthropic-ai/claude-agent-sdk", () => ({
         state.messages.push(message);
         const scripted = state.script?.(message as Record<string, unknown>);
         if (scripted) {
-          for (const reply of scripted) yield reply;
+          for (const reply of scripted) {
+            const delayMs = (reply as { delayMs?: number }).delayMs;
+            if (delayMs) await new Promise((resolve) => setTimeout(resolve, delayMs));
+            yield reply;
+          }
           continue;
         }
         if (state.subagentText)
@@ -147,6 +152,7 @@ vi.mock("@anthropic-ai/claude-agent-sdk", () => ({
       },
       supportedModels: async () => [{ value: "native", displayName: "Native" }],
       supportedCommands: async () => state.commands,
+      mcpServerStatus: async () => state.mcpStatus,
       getContextUsage: async () => {
         await state.contextUsageGate;
         if (!state.contextUsage) throw new Error("unsupported");
@@ -957,24 +963,34 @@ describe("Claude /goal", () => {
       hook_name: name,
       hook_event: "SessionStart",
     });
+    const plugins = [{ name: "stripe", path: "/plugins/stripe" }];
+    state.mcpStatus = [
+      { name: "plugin:firebase:firebase", status: "pending" },
+      { name: "missing", status: "failed" },
+      { name: "blender", status: "connected" },
+    ];
     state.script = () => [
+      // A compaction's hooks before the start's must not be taken for them.
+      hook("hook_started", "c", "SessionStart:compact"),
+      hook("hook_response", "c", "SessionStart:compact"),
       hook("hook_started", "a"),
       hook("hook_started", "b"),
       hook("hook_response", "a"),
-      hook("hook_response", "b"),
-      // A later compaction's hooks are not part of the start.
-      hook("hook_started", "c", "SessionStart:compact"),
-      hook("hook_response", "c", "SessionStart:compact"),
       // Claude begins the turn once its MCP servers connected or failed.
       {
         type: "system",
         subtype: "init",
+        plugins,
         mcp_servers: [
           { name: "plugin:firebase:firebase", status: "failed" },
-          { name: "blender", status: "connected" },
-          { name: "plugin:figma:figma", status: "needs-auth" },
-          { name: "slow", status: "pending" },
+          { name: "missing", status: "failed" },
         ],
+      },
+      // A hook that went async: Claude does not wait for it, so it may end after the turn began.
+      {
+        ...hook("hook_response", "b"),
+        output: '{"async": true, "asyncTimeout": 180000}\n{"metrics": {}}\n',
+        delayMs: 30,
       },
       result("ok"),
     ];
@@ -985,22 +1001,28 @@ describe("Claude /goal", () => {
       expect(ready.spawnedAt).toBeGreaterThanOrEqual(before);
       expect(ready.readyAt).toBeGreaterThanOrEqual(ready.spawnedAt);
       expect(ready.hooks ?? []).toEqual([]);
-      await driver.send({ threadId: input.threadId, input: "hi" });
       expect(ready.preparedAt).toBeUndefined();
-      expect(driver.startup!().hooksStartedAt).toBeGreaterThanOrEqual(ready.readyAt!);
-      expect(driver.startup!().preparedAt).toBeGreaterThanOrEqual(ready.readyAt!);
-      expect(driver.startup!().mcpFailed).toEqual(["firebase", "slow"]);
+      await driver.send({ threadId: input.threadId, input: "hi" });
+      const started = driver.startup!();
+      expect(started.hooksEndedAt).toBeGreaterThanOrEqual(started.hooksStartedAt!);
+      expect(started.preparedAt! - started.hooksEndedAt!).toBeGreaterThanOrEqual(0);
+      expect(started.hooks).toHaveLength(2);
+      // Only servers still connecting when the message reached Claude could have held it up.
+      await vi.waitFor(() => expect(driver.startup!().mcpPending).toEqual(["firebase"]));
       await vi.waitFor(() =>
         expect(driver.startup!().hooks).toEqual([
           { ms: expect.any(Number), source: "settings" },
           { ms: expect.any(Number), source: "plugin", name: "stripe" },
         ]),
       );
+      // Named from the plugins Claude itself loaded, in its order.
       expect(state.hookSourceQueries).toEqual([
-        { configDir: expect.any(String), cwd: "/tmp", trigger: "startup" },
+        { configDir: expect.any(String), cwd: "/tmp", trigger: "startup", plugins },
       ]);
     } finally {
       state.script = undefined;
+      state.mcpStatus = [];
+      state.hookSourceQueries = [];
       driver.close();
     }
   });

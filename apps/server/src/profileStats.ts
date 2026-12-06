@@ -1441,8 +1441,8 @@ const makeProfileStatsQuery = Effect.gen(function* () {
   // Replies that started a CLI (not ones on the chat's running CLI), newest first.
   const decodeTiming = Schema.decodeUnknownOption(Schema.fromJsonString(RuntimeTurnTiming));
   const getRecentStartups = (input: StatsGetRecentStartupsInput) =>
-    sql<{ readonly timing: string }>`
-      SELECT json_extract(payload_json, '$.timing') AS timing
+    sql<{ readonly id: string; readonly timing: string }>`
+      SELECT activity_id AS id, json_extract(payload_json, '$.timing') AS timing
       FROM projection_thread_activities
       WHERE kind = 'turn.completed'
         AND json_extract(payload_json, '$.timing.provider') = ${input.provider}
@@ -1451,7 +1451,11 @@ const makeProfileStatsQuery = Effect.gen(function* () {
       LIMIT ${RECENT_STARTUP_LIMIT}
     `.pipe(
       Effect.map((rows) => ({
-        startups: rows.flatMap((row) => Option.toArray(decodeTiming(row.timing))),
+        startups: rows.flatMap((row) =>
+          Option.toArray(
+            Option.map(decodeTiming(row.timing), (timing) => ({ id: row.id, timing })),
+          ),
+        ),
       })),
     );
 

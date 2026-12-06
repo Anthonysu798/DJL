@@ -30,7 +30,7 @@ it("adds the start time to a reply's footer and explains it on hover", async () 
   await expect
     .element(
       page.getByText(
-        "Started in 2.8s — Claude startup 1.1s, plugin hooks 1.4s (stripe 1.1s), model 0.3s",
+        "Started in 2.8s — Claude startup 1.1s, startup hooks 1.4s (stripe 1.1s), model 0.3s",
       ),
     )
     .toBeVisible();
@@ -47,7 +47,7 @@ it("says when the first turn waited for MCP servers", async () => {
         preparedMs: 29_000,
         firstTokenMs: 29_800,
         doneMs: 30_100,
-        mcpFailed: ["firebase"],
+        mcpPending: ["firebase", "slow"],
       }}
       meta="10:00 AM"
     />,
@@ -57,7 +57,9 @@ it("says when the first turn waited for MCP servers", async () => {
   await note.hover();
   await expect
     .element(
-      page.getByText(/Claude waiting for MCP servers 26\.5s \(firebase not ready\), model 0\.8s/),
+      page.getByText(
+        /Claude waiting for MCP servers 26\.5s \(firebase, slow not ready\), model 0\.8s/,
+      ),
     )
     .toBeVisible();
 });

@@ -486,11 +486,11 @@ describe("ProfileStatsQuery", () => {
 
         const result = yield* statsQuery.getRecentStartups({ provider: "claudeAgent" });
 
-        expect(result.startups.map((entry) => entry.acceptedAt)).toEqual([
-          "2026-06-13T09:03:59.000Z",
-          "2026-06-13T08:59:58.000Z",
+        expect(result.startups.map((entry) => [entry.id, entry.timing.acceptedAt])).toEqual([
+          ["t5", "2026-06-13T09:03:59.000Z"],
+          ["t1", "2026-06-13T08:59:58.000Z"],
         ]);
-        expect(result.startups[1]).toEqual(
+        expect(result.startups[1]!.timing).toEqual(
           timing("claudeAgent", "cold", "2026-06-13T08:59:58.000Z"),
         );
       }),

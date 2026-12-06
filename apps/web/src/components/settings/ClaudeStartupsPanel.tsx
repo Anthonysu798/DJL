@@ -1,9 +1,9 @@
 import { PROVIDER_DISPLAY_NAMES } from "@djl/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { ensureNativeApi } from "~/nativeApi";
+import { serverRecentStartupsQueryOptions } from "~/lib/serverReactQuery";
 import { replyTimingPhases, summarizeStartups } from "~/lib/replyTiming";
-import { formatSeconds, hookLabel, MCP_WAIT_MS } from "../chat/ReplyTimingNote";
+import { formatSeconds, hookLabel, listSeparator, MCP_WAIT_MS } from "../chat/ReplyTimingNote";
 import { SettingsSection } from "./SettingsPanelPrimitives";
 import { SettingsLoadError, settingsLoadErrorDetail } from "./SettingsLoadError";
 
@@ -15,13 +15,9 @@ export function ClaudeStartupsPanel() {
   const { t, i18n } = useTranslation("settings");
   const { t: tChat } = useTranslation("chat");
   const locale = i18n.language;
-  const startups = useQuery({
-    queryKey: ["recent-startups", "claudeAgent"],
-    queryFn: () => ensureNativeApi().stats.getRecentStartups({ provider: "claudeAgent" }),
-    staleTime: 30_000,
-  });
+  const startups = useQuery(serverRecentStartupsQueryOptions("claudeAgent"));
   const list = startups.data?.startups ?? [];
-  const summary = summarizeStartups(list);
+  const summary = summarizeStartups(list.map((entry) => entry.timing));
   const seconds = (ms: number) => formatSeconds(ms, locale);
   return (
     <SettingsSection title={t("startups.title")}>
@@ -70,15 +66,12 @@ export function ClaudeStartupsPanel() {
         <div className="px-4 py-3">
           <p className="text-xs font-medium text-muted-foreground">{t("startups.latest")}</p>
           <ul className="mt-2 space-y-1.5">
-            {list.slice(0, LATEST_SHOWN).map((timing) => {
+            {list.slice(0, LATEST_SHOWN).map(({ id, timing }) => {
               const from = timing.spawnMs ?? timing.sessionMs;
               const slowest = timing.hooks?.[0];
               const { startedMs: started, preparingMs } = replyTimingPhases(timing);
               return (
-                <li
-                  key={timing.acceptedAt}
-                  className="flex items-baseline justify-between gap-4 text-sm"
-                >
+                <li key={id} className="flex items-baseline justify-between gap-4 text-sm">
                   <span className="min-w-0 truncate">
                     {new Date(timing.acceptedAt).toLocaleString(locale, {
                       dateStyle: "medium",
@@ -97,8 +90,10 @@ export function ClaudeStartupsPanel() {
                         ? t("startups.took", { duration: seconds(timing.readyMs - from) })
                         : null,
                       slowest ? `${hookLabel(slowest, tChat)} ${seconds(slowest.ms)}` : null,
-                      timing.mcpFailed?.length && preparingMs >= MCP_WAIT_MS
-                        ? t("startups.mcpNotReady", { names: timing.mcpFailed.join(", ") })
+                      timing.mcpPending?.length && preparingMs >= MCP_WAIT_MS
+                        ? t("startups.mcpNotReady", {
+                            names: timing.mcpPending.join(listSeparator(locale)),
+                          })
                         : null,
                       started !== undefined
                         ? tChat("replyTiming.startedIn", { duration: seconds(started) })

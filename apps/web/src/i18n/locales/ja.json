@@ -1958,8 +1958,8 @@
       "doneSummary": "{{duration}} で完了 — {{parts}}",
       "djl": "DJL {{duration}}",
       "startup": "{{provider}} の起動 {{duration}}",
-      "hooks": "プラグインのフック {{duration}}",
-      "hooksSlowest": "プラグインのフック {{duration}}（{{name}} {{slowest}}）",
+      "hooks": "起動フック {{duration}}",
+      "hooksSlowest": "起動フック {{duration}}（{{name}} {{slowest}}）",
       "model": "モデル {{duration}}",
       "detail": "{{start}} · {{duration}} で完了",
       "start": {

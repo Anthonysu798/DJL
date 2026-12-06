@@ -79,6 +79,7 @@ import type { WorkPreparationJobRecord } from "../../persistence/Services/WorkPr
 import { attachmentRelativePath } from "../../attachmentStore.ts";
 import { ServerSettingsService } from "../../serverSettings.ts";
 import { checkpointRefForThreadTurn } from "../../checkpointing/Utils.ts";
+import { noteTurnReceived } from "../turnReceipts.ts";
 import {
   CheckpointStore,
   type CheckpointStoreShape,
@@ -856,6 +857,32 @@ describe("ProviderCommandReactor", () => {
     );
     await waitFor(() => harness.sendTurn.mock.calls.length === 1);
     expect(harness.sendTurn.mock.calls[0]?.[0]).toMatchObject({ acceptedAt: createdAt });
+  });
+
+  it("does not let a browser clock that runs behind make the reply look slow", async () => {
+    const harness = await createHarness({
+      projectKind: "chat",
+      threadModelSelection: { provider: "claudeAgent", model: "claude-sonnet-4-6" },
+    });
+    const messageId = asMessageId("slow-clock-message");
+    // The server got the message just now; the browser stamped it 90 s earlier.
+    noteTurnReceived(messageId);
+    const receivedAt = Date.now();
+    await Effect.runPromise(
+      harness.engine.dispatch({
+        type: "thread.turn.start",
+        commandId: CommandId.makeUnsafe("slow-clock-chat"),
+        threadId: ThreadId.makeUnsafe("thread-1"),
+        message: { messageId, role: "user", text: "hello", attachments: [] },
+        interactionMode: "default",
+        runtimeMode: "approval-required",
+        createdAt: new Date(receivedAt - 90_000).toISOString(),
+      }),
+    );
+    await waitFor(() => harness.sendTurn.mock.calls.length === 1);
+    const acceptedAt = Date.parse(harness.sendTurn.mock.calls[0]![0].acceptedAt!);
+    expect(acceptedAt).toBeGreaterThanOrEqual(receivedAt - 2_000);
+    expect(acceptedAt).toBeLessThanOrEqual(receivedAt);
   });
 
   it("keeps a Work social-media request on its own instructions, without the Work note", async () => {
