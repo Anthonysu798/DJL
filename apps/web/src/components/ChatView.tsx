@@ -6658,6 +6658,7 @@ export default function ChatView({
     envMode: resolvedThreadEnvMode,
     worktreePath: resolvedThreadWorktreePath,
   });
+  const claudeStatus = findProviderStatus(providerStatuses, "claudeAgent");
   // Start the chat's CLI before its first message is sent, in the folder it will run in.
   useNativeSessionPrewarm({
     threadId: activeThread?.id ?? null,
@@ -6681,8 +6682,9 @@ export default function ChatView({
     providerOptions: providerOptionsForDispatch,
     runtimeMode,
     sending: isSendBusy,
-    providerUsable: activeProviderStatus ? isProviderUsable(activeProviderStatus) : null,
+    claudeUsable: claudeStatus ? isProviderUsable(claudeStatus) : null,
     chatWorkspaceRoot,
+    focused: isFocusedPane,
   });
 
   const beginLocalDispatch = useCallback(
@@ -8649,10 +8651,6 @@ export default function ChatView({
         : null,
       title,
     });
-    if (isFirstMessage) {
-      forgetChatFolder(threadIdForSend);
-      homeChatSpare.take(threadIdForSend);
-    }
     let {
       targetProjectId: targetProjectIdForSend,
       targetProjectKind: targetProjectKindForSend,
@@ -8739,6 +8737,23 @@ export default function ChatView({
       nextThreadEnvMode = "local";
       nextThreadBranch = null;
       nextThreadWorktreePath = null;
+    }
+    // The chat has its folder now, so the spare it held is used up. A create that failed above
+    // leaves the draft its folder and warm CLI for the retry.
+    if (isFirstMessage) {
+      forgetChatFolder(threadIdForSend);
+      homeChatSpare.take(
+        threadIdForSend,
+        chatWorkspaceRoot
+          ? (threadId) =>
+              chatFolderFor(
+                threadId,
+                chatWorkspaceRoot,
+                new Date(),
+                useStore.getState().projects.map((project) => project.cwd),
+              )
+          : undefined,
+      );
     }
 
     // The branch query can finish just after the user chooses New worktree. Use the

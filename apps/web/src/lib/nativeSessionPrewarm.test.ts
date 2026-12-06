@@ -4,10 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   chatFolderFor,
   forgetChatFolder,
+  holdsDraftContent,
   makeHomeChatSpare,
   PREWARM_REPLACE_DEBOUNCE_MS,
   resolveSessionPrewarm,
   SPARE_KEEPALIVE_MS,
+  SPARE_REFILL_DELAY_MS,
 } from "./nativeSessionPrewarm";
 
 const root = "/Users/tester/Documents/DJL";
@@ -68,18 +70,9 @@ describe("chatFolderFor", () => {
   });
 });
 
-const memoryStorage = () => {
-  const items = new Map<string, string>();
-  return {
-    getItem: (key: string) => items.get(key) ?? null,
-    setItem: (key: string, value: string) => void items.set(key, value),
-    removeItem: (key: string) => void items.delete(key),
-  };
-};
-
 describe("the spare Claude CLI kept for the next Home chat", () => {
   let ids = 0;
-  const setup = (storage = memoryStorage()) => {
+  const setup = () => {
     const sent: ProviderSessionStartInput[] = [];
     let fail = false;
     const spare = makeHomeChatSpare({
@@ -88,7 +81,6 @@ describe("the spare Claude CLI kept for the next Home chat", () => {
         if (fail) throw new Error("server unavailable");
       },
       newThreadId: () => ThreadId.makeUnsafe(`spare-${++ids}`),
-      storage,
     });
     const request = (threadId: ThreadId, model = "claude-opus-4-7") => ({
       threadId,
@@ -100,7 +92,6 @@ describe("the spare Claude CLI kept for the next Home chat", () => {
     return {
       spare,
       sent,
-      storage,
       request,
       failSends: () => {
         fail = true;
@@ -150,7 +141,7 @@ describe("the spare Claude CLI kept for the next Home chat", () => {
   });
 
   it("is used up when its chat starts, and stops being kept alive", () => {
-    const { spare, sent, storage, request } = setup();
+    const { spare, sent, request } = setup();
     const id = spare.hold();
     spare.warm(request(id));
     vi.advanceTimersByTime(SPARE_KEEPALIVE_MS);
@@ -160,7 +151,6 @@ describe("the spare Claude CLI kept for the next Home chat", () => {
     spare.take(id);
     expect(spare.threadId()).toBeUndefined();
     expect(spare.isWarm()).toBe(false);
-    expect(storage.getItem("djl.homeChatSpare.v1")).toBeNull();
     vi.advanceTimersByTime(SPARE_KEEPALIVE_MS * 3);
     expect(sent).toHaveLength(2);
     expect(spare.hold()).not.toBe(id);
@@ -210,16 +200,131 @@ describe("the spare Claude CLI kept for the next Home chat", () => {
     expect(sent).toHaveLength(2);
   });
 
-  it("reuses the same spare chat and folder after the app restarts", () => {
+  it("never hands its chat id to another tab or a later launch", () => {
     const first = setup();
     const id = first.spare.hold();
     first.spare.warm(first.request(id));
-    const cwd = chatFolderFor(id, root, now, []);
-    forgetChatFolder(id);
-    const restarted = setup(first.storage);
-    expect(restarted.spare.threadId()).toBe(id);
-    expect(chatFolderFor(id, root, now, [])).toBe(cwd);
-    // A spare whose folder a chat took after all is never reused.
-    expect(chatFolderFor(id, root, now, [cwd])).not.toBe(cwd);
+    const other = setup();
+    expect(other.spare.threadId()).toBeUndefined();
+    expect(other.spare.hold()).not.toBe(id);
+  });
+
+  it("keeps one pending swap while the user types, so it still fires on time", () => {
+    const { spare, sent, request } = setup();
+    const id = spare.hold();
+    spare.warm(request(id));
+    // Sonnet is picked, then every keystroke asks for the same settings again.
+    spare.warm(request(id, "claude-sonnet-4-6"));
+    for (let typed = 0; typed < 3; typed++) {
+      vi.advanceTimersByTime(300);
+      spare.warm(request(id, "claude-sonnet-4-6"));
+    }
+    expect(sent).toEqual([request(id), request(id, "claude-sonnet-4-6")]);
+  });
+
+  it("asks again when a Home draft appears, in case the server lost the spare", () => {
+    const { spare, sent, request } = setup();
+    const id = spare.hold();
+    spare.warm(request(id));
+    spare.warm(request(id));
+    expect(sent).toHaveLength(1);
+    // The server ignores a repeat it still has; one it evicted or lost starts again.
+    spare.warm(request(id), { resend: true });
+    expect(sent).toEqual([request(id), request(id)]);
+  });
+
+  it("refills with the settings the last Home draft used, never another view's", () => {
+    const { spare, sent, request } = setup();
+    // Nothing to copy yet: a Home draft on screen is the first spare.
+    spare.refill((threadId) => chatFolderFor(threadId, root, now, []));
+    expect(sent).toEqual([]);
+    const id = spare.hold();
+    spare.warm(request(id, "claude-sonnet-4-6"));
+    spare.take(id);
+    spare.refill((threadId) => chatFolderFor(threadId, root, now, []));
+    const next = spare.threadId()!;
+    expect(next).not.toBe(id);
+    expect(sent.at(-1)).toEqual(request(next, "claude-sonnet-4-6"));
+    // Warm already: nothing more.
+    spare.refill((threadId) => chatFolderFor(threadId, root, now, []));
+    expect(sent).toHaveLength(2);
+    // Another provider was chosen for Home chats: no spare is made again.
+    spare.drop();
+    spare.take(next);
+    spare.refill((threadId) => chatFolderFor(threadId, root, now, []));
+    expect(sent).toHaveLength(3);
+  });
+});
+
+describe("the spare after its chat starts", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("warms the next spare by itself, whatever the screen does meanwhile", () => {
+    const sent: ProviderSessionStartInput[] = [];
+    const spare = makeHomeChatSpare({
+      send: async (request) => void sent.push(request),
+      newThreadId: () => ThreadId.makeUnsafe("next-spare"),
+    });
+    const folderFor = (threadId: string) => chatFolderFor(threadId, root, now, []);
+    const id = spare.hold(ThreadId.makeUnsafe("sent-chat"));
+    const request = {
+      threadId: id,
+      provider: "claudeAgent" as const,
+      cwd: folderFor(id),
+      runtimeMode: "full-access" as const,
+    };
+    spare.warm(request);
+    spare.take(id, folderFor);
+    expect(sent).toHaveLength(1);
+    vi.advanceTimersByTime(SPARE_REFILL_DELAY_MS);
+    expect(sent.at(-1)).toEqual({
+      ...request,
+      threadId: "next-spare",
+      cwd: folderFor("next-spare"),
+    });
+    forgetChatFolder("sent-chat");
+    forgetChatFolder("next-spare");
+  });
+});
+
+describe("a chat that already started", () => {
+  it("is never taken back as the spare by a late render of its draft", () => {
+    const spare = makeHomeChatSpare({
+      send: async () => {},
+      newThreadId: () => ThreadId.makeUnsafe("fresh-spare"),
+    });
+    const sent = ThreadId.makeUnsafe("just-sent");
+    spare.hold(sent);
+    spare.take(sent);
+    expect(spare.isTaken(sent)).toBe(true);
+    expect(spare.hold(sent)).toBe("fresh-spare");
+    expect(spare.threadId()).toBe("fresh-spare");
+  });
+});
+
+describe("holdsDraftContent", () => {
+  const empty = {
+    prompt: "",
+    images: [],
+    files: [],
+    persistedAttachments: [],
+    terminalContexts: [],
+    pastedTexts: [],
+  };
+  it("counts typed text, attachments and terminal context, but not whitespace", () => {
+    expect(holdsDraftContent(undefined)).toBe(false);
+    expect(holdsDraftContent(empty)).toBe(false);
+    expect(holdsDraftContent({ ...empty, prompt: "  " })).toBe(false);
+    expect(holdsDraftContent({ ...empty, prompt: "hi" })).toBe(true);
+    expect(holdsDraftContent({ ...empty, images: [{}] })).toBe(true);
+    expect(holdsDraftContent({ ...empty, files: [{}] })).toBe(true);
+    expect(holdsDraftContent({ ...empty, persistedAttachments: [{}] })).toBe(true);
+    expect(holdsDraftContent({ ...empty, terminalContexts: [{}] })).toBe(true);
+    expect(holdsDraftContent({ ...empty, pastedTexts: [{}] })).toBe(true);
   });
 });

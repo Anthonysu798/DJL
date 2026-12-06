@@ -29,7 +29,6 @@ export const homeChatSpare = makeHomeChatSpare({
     await api.provider.prewarmSession(request);
   },
   newThreadId,
-  storage: typeof window === "undefined" ? null : window.localStorage,
 });
 
 export type SessionPrewarmWorkspace =
@@ -49,14 +48,18 @@ export function useNativeSessionPrewarm(input: {
   readonly runtimeMode: RuntimeMode;
   /** No warming while a message is on its way. */
   readonly sending: boolean;
-  /** Whether the provider is installed and signed in; null while its status loads. */
-  readonly providerUsable: boolean | null;
+  /** Whether Claude is installed and signed in; null while its status loads. */
+  readonly claudeUsable: boolean | null;
   /** Where Home chats live, for the spare kept for the next one. */
   readonly chatWorkspaceRoot: string | null;
+  /** Only the focused pane looks after the spare, so split panes never take it from each other. */
+  readonly focused: boolean;
 }): void {
   const latest = useRef(input);
   latest.current = input;
   const lastRequest = useRef<string | null>(null);
+  // The Home draft last shown: showing one asks the server for the spare again.
+  const shownDraft = useRef<ThreadId | null>(null);
   const homeDraft = input.workspace?.kind === "new-chat" && input.isFirstMessage;
   // Re-run on any change to what the chat would start with.
   const startKey = JSON.stringify([
@@ -69,19 +72,22 @@ export function useNativeSessionPrewarm(input: {
     input.providerOptions,
     input.runtimeMode,
     input.sending,
-    input.providerUsable,
+    input.claudeUsable,
+    input.focused,
   ]);
   useEffect(() => {
     const current = latest.current;
     const { threadId, workspace } = current;
+    if (!homeDraft || !current.focused) shownDraft.current = null;
     if (!threadId || current.sending) return;
     const claude = current.provider === "claudeAgent";
     // No spare while Claude is signed out, or not chosen for a new Home chat.
-    if ((claude && current.providerUsable === false) || (homeDraft && !claude)) {
+    if (current.claudeUsable === false || (homeDraft && current.focused && !claude)) {
       homeChatSpare.drop();
       return;
     }
-    if (current.providerUsable === false) return;
+    // An unfocused split pane, or a draft that was just sent, leaves the spare alone.
+    if (homeDraft && (!current.focused || homeChatSpare.isTaken(threadId))) return;
     const target = resolveSessionPrewarm({
       provider: current.provider,
       isFirstMessage: current.isFirstMessage,
@@ -106,7 +112,8 @@ export function useNativeSessionPrewarm(input: {
     // An unsent Home draft is the spare: it warms before anything is typed.
     if (homeDraft) {
       homeChatSpare.hold(threadId);
-      homeChatSpare.warm(request);
+      homeChatSpare.warm(request, { resend: shownDraft.current !== threadId });
+      shownDraft.current = threadId;
       return;
     }
     const requestKey = JSON.stringify(request);
@@ -118,32 +125,26 @@ export function useNativeSessionPrewarm(input: {
     });
   }, [startKey, homeDraft]);
 
-  // Away from a Home draft, keep a spare warm for the next one with the settings in use here.
+  // Away from a Home draft, keep a spare warm for the next one, like the last Home draft.
   const refillKey = JSON.stringify([
     input.threadId,
-    input.provider,
-    input.providerUsable,
+    input.claudeUsable,
     input.chatWorkspaceRoot,
     input.sending,
+    input.focused,
     homeDraft,
   ]);
   useEffect(() => {
-    const { chatWorkspaceRoot, provider, providerUsable, sending } = latest.current;
-    if (homeDraft || sending || !chatWorkspaceRoot || provider !== "claudeAgent") return;
-    if (providerUsable === false || homeChatSpare.isWarm()) return;
-    const timer = window.setTimeout(() => {
-      const current = latest.current;
-      if (homeChatSpare.isWarm() || current.provider !== "claudeAgent") return;
-      const threadId = homeChatSpare.hold();
-      homeChatSpare.warm({
-        threadId,
-        provider: current.provider,
-        cwd: chatFolderFor(threadId, chatWorkspaceRoot, new Date(), projectRoots()),
-        modelSelection: current.modelSelection,
-        ...(current.providerOptions ? { providerOptions: current.providerOptions } : {}),
-        runtimeMode: current.runtimeMode,
-      });
-    }, SPARE_REFILL_DELAY_MS);
+    const { chatWorkspaceRoot, claudeUsable, focused, sending } = latest.current;
+    if (homeDraft || sending || !focused || !chatWorkspaceRoot || claudeUsable === false) return;
+    if (homeChatSpare.isWarm()) return;
+    const timer = window.setTimeout(
+      () =>
+        homeChatSpare.refill((threadId) =>
+          chatFolderFor(threadId, chatWorkspaceRoot, new Date(), projectRoots()),
+        ),
+      SPARE_REFILL_DELAY_MS,
+    );
     return () => window.clearTimeout(timer);
   }, [refillKey, homeDraft]);
 }

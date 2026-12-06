@@ -17,7 +17,6 @@ export const PREWARM_REPLACE_DEBOUNCE_MS = 800;
 export const SPARE_REFILL_DELAY_MS = 2_000;
 /** The server closes a warm CLI idle for ten minutes; the spare is kept alive inside that. */
 export const SPARE_KEEPALIVE_MS = 4 * 60_000;
-const SPARE_STORAGE_KEY = "djl.homeChatSpare.v1";
 
 export type PrewarmWorkspace =
   /** A Home chat: it runs in a dated folder of its own. */
@@ -82,50 +81,61 @@ export function resolveSessionPrewarm(input: {
   return input.prompt.trim() ? { cwd: workspace.cwd } : null;
 }
 
-type SpareStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+/** Whether a draft holds anything to send: typed text, attachments or terminal context. */
+export function holdsDraftContent(
+  draft:
+    | {
+        readonly prompt: string;
+        readonly images: readonly unknown[];
+        readonly files: readonly unknown[];
+        readonly persistedAttachments: readonly unknown[];
+        readonly terminalContexts: readonly unknown[];
+        readonly pastedTexts: readonly unknown[];
+      }
+    | undefined,
+): boolean {
+  if (!draft) return false;
+  return (
+    draft.prompt.trim().length > 0 ||
+    [
+      draft.images,
+      draft.files,
+      draft.persistedAttachments,
+      draft.terminalContexts,
+      draft.pastedTexts,
+    ].some((items) => items.length > 0)
+  );
+}
 
 /**
  * One Claude CLI kept warm for the next Home chat: a chat id and folder chosen ahead, started
- * with the settings the chat will use. A new Home chat takes that id, so it starts on the CLI.
- * The Home draft on screen is the spare while it is unsent; the server keeps only one new chat
- * warm, so the spare it replaces loses its CLI.
+ * with the settings the last Home draft used. A new Home chat takes that id, so it starts on the
+ * CLI. The Home draft on screen is the spare while it is unsent; the server keeps only one new
+ * chat warm, so the spare it replaces loses its CLI. Nothing is saved: a restart makes a new one.
  */
 export function makeHomeChatSpare(deps: {
   readonly send: (request: ProviderSessionStartInput) => Promise<void>;
   readonly newThreadId: () => ThreadId;
-  readonly storage: SpareStorage | null;
 }) {
   let spare: ThreadId | undefined;
-  // What the server was last asked to warm, and the newest settings for it.
+  // What the server was last asked to warm, the replacement waiting to be sent, and the newest
+  // settings for it.
   let sentKey: string | null = null;
+  let pendingKey: string | null = null;
   let latest: ProviderSessionStartInput | null = null;
+  // The settings the last Home draft asked for: what the next Home chat starts with.
+  let template: ProviderSessionStartInput | null = null;
   let replaceTimer: ReturnType<typeof setTimeout> | undefined;
   let keepAlive: ReturnType<typeof setInterval> | undefined;
+  // Chats that started on a spare: a late render of their draft must never claim them again.
+  const taken = new Set<string>();
 
-  try {
-    const saved = JSON.parse(deps.storage?.getItem(SPARE_STORAGE_KEY) ?? "null") as {
-      threadId?: ThreadId;
-      cwd?: string;
-    } | null;
-    if (saved?.threadId && saved.cwd) {
-      spare = saved.threadId;
-      chatFolders.set(saved.threadId, saved.cwd);
-    }
-  } catch {
-    // A spare that cannot be read is made again.
-  }
-
-  const save = () => {
-    const cwd = spare && chatFolders.get(spare);
-    try {
-      if (cwd) deps.storage?.setItem(SPARE_STORAGE_KEY, JSON.stringify({ threadId: spare, cwd }));
-      else deps.storage?.removeItem(SPARE_STORAGE_KEY);
-    } catch {
-      // Without storage the spare is simply made again after a restart.
-    }
+  const cancelReplace = () => {
+    clearTimeout(replaceTimer);
+    pendingKey = null;
   };
   const idle = () => {
-    clearTimeout(replaceTimer);
+    cancelReplace();
     clearInterval(keepAlive);
     keepAlive = undefined;
     sentKey = null;
@@ -138,38 +148,65 @@ export function makeHomeChatSpare(deps: {
       if (sentKey === key) sentKey = null;
     });
   };
+  const hold = (threadId?: ThreadId): ThreadId => {
+    if (threadId && threadId !== spare && !taken.has(threadId)) {
+      idle();
+      spare = threadId;
+    }
+    spare ??= deps.newThreadId();
+    return spare;
+  };
+  const isWarm = () => latest !== null && sentKey !== null;
+  /**
+   * Starts the spare's CLI; changed settings replace it once they stop changing. `resend` asks
+   * again even for settings already sent (a Home draft appeared): the server may have lost the
+   * spare, and it ignores a repeat it still has.
+   */
+  const warm = (request: ProviderSessionStartInput, options?: { readonly resend?: boolean }) => {
+    if (request.threadId !== spare) return;
+    latest = request;
+    template = request;
+    const key = JSON.stringify(request);
+    if (key === sentKey) {
+      cancelReplace();
+      if (options?.resend) send(request);
+    } else if (sentKey === null) {
+      cancelReplace();
+      send(request);
+    } else if (key !== pendingKey) {
+      cancelReplace();
+      pendingKey = key;
+      replaceTimer = setTimeout(() => {
+        pendingKey = null;
+        send(request);
+      }, PREWARM_REPLACE_DEBOUNCE_MS);
+    }
+    keepAlive ??= setInterval(() => {
+      if (latest) send(latest);
+    }, SPARE_KEEPALIVE_MS);
+  };
+
+  /** Warms a new spare like the last Home draft, once the one it had was used. */
+  const refill = (folderFor: (threadId: ThreadId) => string) => {
+    if (!template || isWarm()) return;
+    const threadId = hold();
+    warm({ ...template, threadId, cwd: folderFor(threadId) });
+  };
 
   return {
     /** The chat id the next new Home chat takes, so it starts on the spare. */
     threadId: () => spare,
     /** Makes the Home draft on screen the spare, or makes one when there is none. */
-    hold: (threadId?: ThreadId): ThreadId => {
-      if (threadId && threadId !== spare) {
-        idle();
-        spare = threadId;
-      }
-      spare ??= deps.newThreadId();
-      save();
-      return spare;
-    },
+    hold,
     /** Whether the spare has settings to start with. */
-    isWarm: () => latest !== null && sentKey !== null,
-    /** Starts the spare's CLI; changed settings replace it once they stop changing. */
-    warm: (request: ProviderSessionStartInput) => {
-      if (request.threadId !== spare) return;
-      latest = request;
-      save();
-      clearTimeout(replaceTimer);
-      const key = JSON.stringify(request);
-      if (key === sentKey) return;
-      if (sentKey === null) send(request);
-      else replaceTimer = setTimeout(() => send(request), PREWARM_REPLACE_DEBOUNCE_MS);
-      keepAlive ??= setInterval(() => {
-        if (latest) send(latest);
-      }, SPARE_KEEPALIVE_MS);
-    },
+    isWarm,
+    /** Whether this chat already started on a spare. */
+    isTaken: (threadId: ThreadId) => taken.has(threadId),
+    warm,
+    refill,
     /** Claude is not chosen or not signed in: the CLI closes, the chat id and folder stay. */
     drop: () => {
+      template = null;
       if (!spare || !latest) return;
       const { provider, runtimeMode } = latest;
       const threadId = spare;
@@ -178,14 +215,16 @@ export function makeHomeChatSpare(deps: {
       // A warm request with no folder tells the server to close what it warmed for the chat.
       if (wasSent) void deps.send({ threadId, provider, runtimeMode }).catch(() => undefined);
     },
-    /** The spare's chat started: it is used up. */
-    take: (threadId: ThreadId) => {
+    /**
+     * The spare's chat started: it is used up, and the next one is warmed a moment later, once
+     * that chat's CLI has the CPU to itself.
+     */
+    take: (threadId: ThreadId, folderFor?: (threadId: ThreadId) => string) => {
       if (threadId !== spare) return;
+      taken.add(threadId);
       idle();
       spare = undefined;
-      save();
+      if (folderFor) setTimeout(() => refill(folderFor), SPARE_REFILL_DELAY_MS);
     },
   };
 }
-
-export type HomeChatSpare = ReturnType<typeof makeHomeChatSpare>;

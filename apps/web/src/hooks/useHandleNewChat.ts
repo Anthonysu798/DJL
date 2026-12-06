@@ -3,6 +3,7 @@ import { useCallback } from "react";
 
 import { useComposerDraftStore } from "../composerDraftStore";
 import { ensureHomeChatProject } from "../lib/chatProjects";
+import { holdsDraftContent } from "../lib/nativeSessionPrewarm";
 import { startContainerChat, type StartContainerChatResult } from "../lib/startContainerChat";
 import { useStore } from "../store";
 import { useWorkspaceStore } from "../workspaceStore";
@@ -11,12 +12,13 @@ import { useHandleNewThread } from "./useHandleNewThread";
 import { translateRendererCopy } from "../i18n";
 
 // A fresh chat takes the spare's id, so it starts on the Claude CLI kept warm for it. A spare
-// whose draft already holds a message stays with that draft.
+// whose draft already holds a message, attachments or terminal context stays with that draft.
 const spareDraftId = (): ThreadId | undefined => {
   const threadId = homeChatSpare.threadId();
   if (!threadId || useStore.getState().threadShellById?.[threadId]) return undefined;
-  const draft = useComposerDraftStore.getState().draftsByThreadId[threadId];
-  return draft?.prompt.trim() ? undefined : threadId;
+  return holdsDraftContent(useComposerDraftStore.getState().draftsByThreadId[threadId])
+    ? undefined
+    : threadId;
 };
 
 export function useHandleNewChat() {
