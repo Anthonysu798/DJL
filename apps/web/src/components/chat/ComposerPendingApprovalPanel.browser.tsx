@@ -86,6 +86,28 @@ describe("ComposerPendingApprovalPanel", () => {
     }
   });
 
+  it("says which app a computer-use approval covers, and for how long", async () => {
+    const mounted = await mountApprovalPanel({
+      approval: makeApproval({
+        detail: JSON.stringify(
+          { tool: "computer_use", input: { app: "Notes", bundleId: "com.apple.Notes" } },
+          null,
+          2,
+        ),
+      }),
+    });
+
+    try {
+      await expect
+        .element(
+          page.getByText("Let the agent use Notes in the background for the rest of this chat."),
+        )
+        .toBeInTheDocument();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it("asks a Work user in plain words while still showing what is being approved", async () => {
     const mounted = await mountApprovalPanel({ plainLanguage: true });
 

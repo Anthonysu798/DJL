@@ -2,7 +2,7 @@ import { ComputerService } from "../../computer/Services/ComputerService";
 import { ComputerManager } from "../../computer/ComputerManager";
 import { FakeComputerBackend } from "../../computer/FakeComputerBackend";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -594,4 +594,121 @@ it("exposes the replacement catalog only to its admitted MCP turn and refuses le
     await manager.dispose();
     vi.unstubAllEnvs();
   }
+});
+
+describe("agent-desktop computer use", () => {
+  // A stand-in `agent-desktop mcp` that knows one app and one window.
+  const FAKE_ENGINE = String.raw`
+import { createInterface } from "node:readline";
+const send = (message) => process.stdout.write(JSON.stringify({ jsonrpc: "2.0", ...message }) + "\n");
+const envelope = (name) => name === "desktop_list_apps"
+  ? { ok: true, data: { apps: [{ name: "Notes", bundle_id: "com.apple.Notes", pid: 4242, presentation: "foreground" }] } }
+  : { ok: true, data: { app: "Notes", complete: true, snapshot_id: "s1", window: { id: "w-1", title: "Shopping" },
+      tree: { role: "window", children: [{ role: "button", name: "Add", ref_id: "@s1:e1" }] } } };
+for await (const line of createInterface({ input: process.stdin })) {
+  const message = JSON.parse(line);
+  if (message.method === "initialize") send({ id: message.id, result: {} });
+  if (message.method === "tools/call")
+    send({ id: message.id, result: { content: [{ type: "text", text: JSON.stringify(envelope(message.params.name)) }] } });
+}
+`;
+  const fakeEngine = () => {
+    const root = makeRoot();
+    writeFileSync(path.join(root, "fake.mjs"), FAKE_ENGINE);
+    const binary = path.join(root, "agent-desktop");
+    writeFileSync(
+      binary,
+      `#!/bin/sh\nexec "${process.execPath}" "${path.join(root, "fake.mjs")}" "$@"\n`,
+    );
+    chmodSync(binary, 0o755);
+    return binary;
+  };
+  const list = async (registration: { url: string; bearerToken: string }) =>
+    (
+      (await (await rpc(registration, { jsonrpc: "2.0", id: 1, method: "tools/list" })).json()) as {
+        result: { tools: Array<{ name: string }> };
+      }
+    ).result.tools.map((tool) => tool.name);
+  const call = async (
+    registration: { url: string; bearerToken: string },
+    name: string,
+    args: Record<string, unknown>,
+  ) =>
+    (
+      (await (
+        await rpc(registration, {
+          jsonrpc: "2.0",
+          id: 2,
+          method: "tools/call",
+          params: { name, arguments: args },
+        })
+      ).json()) as { result: { isError: boolean; content: Array<{ text: string }> } }
+    ).result;
+
+  it.skipIf(process.platform !== "darwin")(
+    "replaces the old computer tools by default and asks once per app per chat",
+    async () => {
+      vi.stubEnv("DJL_AGENT_DESKTOP_PATH", fakeEngine());
+      const runtime = ManagedRuntime.make(WorkMcpServerLive);
+      try {
+        const server = await runtime.runPromise(Effect.service(WorkMcpServer));
+        const asked: Array<{ tool: string; arguments: Record<string, unknown> }> = [];
+        const registration = await runtime.runPromise(
+          server.registerSession({
+            threadId: ThreadId.makeUnsafe("computer-chat"),
+            authorizedRoot: makeRoot(),
+            requestComputerApproval: async (request) => {
+              asked.push({ tool: request.tool, arguments: request.arguments });
+              return "acceptForSession";
+            },
+          }),
+        );
+        const names = await list(registration);
+        expect(names.filter((name) => name.startsWith("computer_"))).toEqual([
+          "computer_apps",
+          "computer_observe",
+          "computer_act",
+          "computer_screenshot",
+        ]);
+        expect(names.some((name) => name.startsWith("djl_computer_"))).toBe(false);
+        expect(registration.stopComputer).toBeTypeOf("function");
+
+        const first = await call(registration, "computer_observe", { app: "Notes" });
+        expect(first.isError).toBe(false);
+        expect(first.content[0]?.text).toContain('button "Add" [e1]');
+        await call(registration, "computer_observe", { app: "Notes" });
+        expect(asked).toEqual([
+          { tool: "computer_use", arguments: { app: "Notes", bundleId: "com.apple.Notes" } },
+        ]);
+
+        const old = await call(registration, "djl_computer_action", {});
+        expect(old.isError).toBe(true);
+        expect(old.content[0]?.text).toMatch(/computer_observe/);
+      } finally {
+        await runtime.dispose();
+        vi.unstubAllEnvs();
+      }
+    },
+  );
+
+  it("keeps the old engine selectable", async () => {
+    vi.stubEnv("DJL_COMPUTER_ENGINE", "legacy");
+    const runtime = ManagedRuntime.make(WorkMcpServerLive);
+    try {
+      const server = await runtime.runPromise(Effect.service(WorkMcpServer));
+      const registration = await runtime.runPromise(
+        server.registerSession({
+          threadId: ThreadId.makeUnsafe("legacy-chat"),
+          authorizedRoot: makeRoot(),
+        }),
+      );
+      const names = await list(registration);
+      expect(names).toContain("djl_computer_action");
+      expect(names).not.toContain("computer_act");
+      expect(registration.stopComputer).toBeUndefined();
+    } finally {
+      await runtime.dispose();
+      vi.unstubAllEnvs();
+    }
+  });
 });

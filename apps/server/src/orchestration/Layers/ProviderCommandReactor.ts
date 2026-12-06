@@ -1,4 +1,5 @@
 import { computerToolInstructions } from "../../agentGateway/computerGuidance";
+import { COMPUTER_USE_INSTRUCTIONS, computerUseEngine } from "../../computerUse/computerUse";
 import { computerApprovalGate } from "../../computer/ComputerApprovalGate";
 import { beginComputerUseTurn } from "../../work/computerTurnLifecycle";
 import { executeComputerTool } from "../../work/computerTools";
@@ -1168,11 +1169,14 @@ const make = Effect.gen(function* () {
     // Reference resolution removes built-in paths and may inject instructions into text.
     const allowActivityHistory =
       input.skills?.some((skill) => skill.path === "builtin://djl/computer-use/history") === true;
+    const computerEngine = computerUseEngine();
     input = resolveBuiltInPluginReferences(
       input,
-      process.env.DJL_COMPUTER_ENGINE === "cua"
+      computerEngine === "cua"
         ? { computerInstructions: computerToolInstructions() }
-        : {},
+        : computerEngine === "agent-desktop"
+          ? { computerInstructions: COMPUTER_USE_INSTRUCTIONS }
+          : {},
     );
     // Kept apart before the mentions become text: DJL Cloud offers only these plugins' tools.
     const djlPluginIds = (input.mentions ?? []).flatMap((mention) =>

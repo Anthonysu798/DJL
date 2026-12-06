@@ -4203,9 +4203,15 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
                                     type: "request.opened" as const,
                                     payload: {
                                       requestType: "command_execution_approval" as const,
-                                      detail: request.foreground
-                                        ? "Allow Computer to bring the target window in front for this task?"
-                                        : "Allow Computer to control the requested target for this task?",
+                                      detail:
+                                        request.tool === "computer_use"
+                                          ? JSON.stringify({
+                                              tool: request.tool,
+                                              input: request.arguments,
+                                            })
+                                          : request.foreground
+                                            ? "Allow Computer to bring the target window in front for this task?"
+                                            : "Allow Computer to control the requested target for this task?",
                                       args: {
                                         tool: request.tool,
                                         input: request.arguments,
@@ -4777,6 +4783,7 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
         function* (threadId, turnId) {
           const context = ensureAdapterSessionContext(threadId);
           const activeTurnId = turnId ?? context.activeTurnId;
+          context.workMcpRegistration?.stopComputer?.();
           yield* Effect.promise(
             () => context.workMcpRegistration?.computer?.end() ?? Promise.resolve(),
           );

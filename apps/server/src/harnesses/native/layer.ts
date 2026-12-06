@@ -111,6 +111,27 @@ export class NativeDeepSeekAdapter extends ServiceMap.Service<
   ProviderAdapterShape<ProviderAdapterError>
 >()("djl/native/DeepSeekAdapter") {}
 
+/**
+ * Harnesses that are handed DJL's work tools (computer use included) over MCP. Pi takes tools
+ * through a DJL extension rather than MCP, and local chat has no tools.
+ */
+const WORK_TOOL_PROVIDERS: ReadonlyArray<NativeProvider> = [
+  "codex",
+  "claudeAgent",
+  "djlCloud",
+  "cursor",
+  "gemini",
+  "grok",
+  "kimi",
+  "iflow",
+  "qwen",
+  "copilot",
+  "codebuddy",
+  "muse",
+  "doubao",
+  "deepseek",
+];
+
 /** Harnesses that are handed the user's connected plugins. */
 // Pi reaches them through a DJL extension and DJL Cloud through its own tool loop. Local chat has
 // no tools, so it is left out.
@@ -180,11 +201,7 @@ export const makeConfiguredNativeAdapter = (
       }
     };
     const scopedFactory: NativeDriverFactory = async (input, sink) => {
-      if (
-        !["codex", "claudeAgent", "djlCloud"].includes(provider) ||
-        Option.isNone(workTools) ||
-        !input.cwd
-      )
+      if (!WORK_TOOL_PROVIDERS.includes(provider) || Option.isNone(workTools) || !input.cwd)
         return factory(input, sink);
       const tools = workTools.value;
       const registration = await Effect.runPromise(
@@ -224,10 +241,12 @@ export const makeConfiguredNativeAdapter = (
             }
           },
           interrupt: async () => {
+            registration.stopComputer?.();
             await registration.computer?.end();
             await driver.interrupt();
           },
           close: () => {
+            registration.stopComputer?.();
             void registration.computer?.end().catch(() => undefined);
             try {
               driver.close();

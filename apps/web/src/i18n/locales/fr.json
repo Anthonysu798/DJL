@@ -39,6 +39,7 @@
           "label": "Refuser"
         }
       },
+      "computerApp": "Autoriser l’agent à utiliser {{app}} en arrière-plan pour le reste de cette conversation.",
       "details": "Détails",
       "plainPrompt": {
         "command": "DJL veut exécuter une étape sur votre ordinateur. Autoriser ?",

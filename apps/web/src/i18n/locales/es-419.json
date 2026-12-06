@@ -39,6 +39,7 @@
           "label": "Rechazar"
         }
       },
+      "computerApp": "Permitir que el agente use {{app}} en segundo plano durante el resto de este chat.",
       "details": "Detalles",
       "plainPrompt": {
         "command": "DJL quiere ejecutar un paso en tu computadora. ¿Lo permites?",

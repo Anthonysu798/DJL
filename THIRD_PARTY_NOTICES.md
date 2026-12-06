@@ -20,6 +20,12 @@ Emanuele Di Pietro and Anthony Su.
   license retained at
   [apps/ios/DJL/Terminal/Vendor/GHOSTTY_LICENSE](apps/ios/DJL/Terminal/Vendor/GHOSTTY_LICENSE).
 
+- **agent-desktop** — the macOS app bundles the unmodified `agent-desktop` 1.4.0 executable by
+  Vercel Labs (vercel-labs/agent-desktop), taken from its npm package and checked against the
+  registry integrity hash and the release checksum (`apps/desktop/scripts/provision-agent-desktop.mjs`).
+  It is licensed under the Apache License 2.0, retained at
+  [docs/licenses/AGENT_DESKTOP_LICENSE](docs/licenses/AGENT_DESKTOP_LICENSE).
+
 Package-level licenses retained inside vendored source trees continue to apply to those packages.
 
 ## MultiPost

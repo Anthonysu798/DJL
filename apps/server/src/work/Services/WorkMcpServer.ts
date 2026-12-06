@@ -27,6 +27,8 @@ export interface WorkMcpSessionRegistration {
   readonly name: string;
   readonly url: string;
   readonly bearerToken: string;
+  /** The user's Stop: cancels this chat's computer action now and frees the computer. */
+  readonly stopComputer?: () => void;
   readonly computer?: {
     begin: (
       control: ComputerTurnControl | undefined,

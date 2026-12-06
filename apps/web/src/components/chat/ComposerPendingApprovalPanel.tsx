@@ -26,6 +26,8 @@ interface ComposerPendingApprovalPanelProps {
 
 type ParsedApproval = {
   tool: string | null;
+  /** The app a computer-use approval lets the agent use for the rest of the chat. */
+  computerApp?: string;
   fileName: string | null;
   fileDir: string | null;
   command: string | null;
@@ -155,6 +157,13 @@ export const ComposerPendingApprovalPanel = memo(function ComposerPendingApprova
 
 function ApprovalDetail({ parsed }: { parsed: ParsedApproval }) {
   const { t } = useTranslation("chat");
+  if (parsed.computerApp) {
+    return (
+      <p className="mt-2 text-[12.5px] leading-snug text-foreground/85">
+        {t("approval.computerApp", { app: parsed.computerApp })}
+      </p>
+    );
+  }
   if (parsed.fileName) {
     return (
       <div className="mt-2">
@@ -210,6 +219,9 @@ function parseApprovalDetail(detail: string | undefined): ParsedApproval {
     fallback: null,
   };
   if (!detail || detail.length === 0) return empty;
+  const whole = tryParseJson(detail) as { tool?: unknown; input?: { app?: unknown } } | null;
+  if (whole?.tool === "computer_use" && typeof whole.input?.app === "string")
+    return { ...empty, computerApp: whole.input.app };
 
   const colonIdx = detail.indexOf(": ");
   const tool = colonIdx === -1 ? null : detail.slice(0, colonIdx).trim() || null;

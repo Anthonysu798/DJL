@@ -39,6 +39,7 @@
           "label": "拒绝"
         }
       },
+      "computerApp": "允许智能体在本次对话的剩余时间里于后台使用 {{app}}。",
       "details": "详情",
       "plainPrompt": {
         "command": "DJL 想在你的电脑上执行一个步骤。是否允许？",

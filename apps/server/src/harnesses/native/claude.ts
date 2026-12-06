@@ -22,6 +22,7 @@ import {
   getModelCapabilities,
 } from "@djl/shared/model";
 import { claudeContextBreakdown, claudeContextUsage } from "./usage";
+import { COMPUTER_USE_TOOL_NAMES } from "../../computerUse/computerUse";
 import { CLAUDE_CODE_EFFORT_OPTIONS, effectiveRuntimeMode } from "@djl/contracts";
 import {
   type ClaudeBackendEnv,
@@ -372,6 +373,13 @@ const startClaudeDriver = async (
                 },
               };
         }
+        // DJL asks once per app per chat before computer use; a card per call would be noise.
+        if (
+          workTools &&
+          tool.startsWith(`mcp__${workTools.name}__`) &&
+          COMPUTER_USE_TOOL_NAMES.has(tool.slice(`mcp__${workTools.name}__`.length))
+        )
+          return { behavior: "allow", updatedInput: args };
         // The user attached these files for Claude to read; asking again would be noise.
         if (tool === "Read" && attachedPaths.has(String(args.file_path)))
           return { behavior: "allow", updatedInput: args };
