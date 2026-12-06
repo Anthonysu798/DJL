@@ -12,6 +12,7 @@ import {
   legacyRuntimeRunningMessage,
   type LegacyRuntimeSystem,
 } from "../../localModels/legacyRuntime";
+import { lmStudioBaseUrl, ollamaBaseUrl } from "../../localModels/localRuntimeEndpoints";
 import type { NativeDriver, NativeDriverFactory, NativeSink } from "./types";
 
 export interface LocalChatDriverDeps {
@@ -36,8 +37,6 @@ interface ChatMessage {
 
 type Runtime = "ollama" | "lmStudio";
 
-const OLLAMA_BASE_URL = "http://127.0.0.1:11434";
-const LM_STUDIO_BASE_URL = "http://127.0.0.1:1234";
 const RUNTIME_NAMES: Record<Runtime, string> = { ollama: "Ollama", lmStudio: "LM Studio" };
 const LIST_TIMEOUT_MS = 2_000;
 const GiB = 1024 ** 3;
@@ -54,8 +53,8 @@ function parseLocalModel(slug: string | undefined): { runtime: Runtime; name: st
 
 const baseUrlOf = (deps: LocalChatDriverDeps, runtime: Runtime) =>
   runtime === "ollama"
-    ? (deps.ollamaBaseUrl ?? OLLAMA_BASE_URL)
-    : (deps.lmStudioBaseUrl ?? LM_STUDIO_BASE_URL);
+    ? (deps.ollamaBaseUrl ?? ollamaBaseUrl())
+    : (deps.lmStudioBaseUrl ?? lmStudioBaseUrl());
 
 /** Whether DJL's old copy, not the user's runtime, answers on the runtime's port. */
 const servedByLegacyRuntime = async (deps: LocalChatDriverDeps, runtime: Runtime) =>

@@ -125,6 +125,7 @@ import {
   useRefreshProviderStatusesNow,
 } from "~/hooks/useProviderStatusRefresh";
 import { SINGLE_CHAT_PANE_SCOPE_ID } from "~/lib/chatPaneScope";
+import { providerStatusesNeverChecked } from "~/lib/firstProviderCheck";
 import {
   formatComposerMentionToken,
   filterPromptProviderMentionReferences,
@@ -225,6 +226,7 @@ import {
   shouldConsumePendingCustomBinaryConfirmation,
   shouldShowComposerModelBootstrapSkeleton,
   resolveNoUsableModelSendAction,
+  shouldWaitForZeroConfigModel,
   shouldHideZeroConfigSendButton,
 } from "./ChatView.logic";
 import {
@@ -1427,8 +1429,13 @@ export default function ChatView({
     {},
   );
   const [localDispatch, setLocalDispatch] = useState<LocalDispatchSnapshot | null>(null);
-  // A message sent while the first provider check runs; it goes out once the check lands.
-  const [sendAfterProviderCheck, setSendAfterProviderCheck] = useState<ThreadId | null>(null);
+  // A new chat's message sent before its model was known; it goes out once the model is.
+  const [sendAfterZeroConfigModel, setSendAfterZeroConfigModel] = useState<{
+    threadId: ThreadId;
+    /** The model picked by hand at Enter, if any. */
+    pinned: ModelSelection | null;
+  } | null>(null);
+  const isSendWaitingForZeroConfigModel = sendAfterZeroConfigModel?.threadId === threadId;
   const failedWorktreeSetupDispatchStartedAtRef = useRef<string | null>(null);
   const [isLocalConnecting, _setIsLocalConnecting] = useState(false);
   const [localAiSetupJobId, setLocalAiSetupJobId] = useState<string | null>(null);
@@ -1601,6 +1608,7 @@ export default function ChatView({
   const attachmentPreviewHandoffTimeoutByMessageIdRef = useRef<Record<string, number>>({});
   const sendInFlightRef = useRef(false);
   const sendPreflightInFlightRef = useRef(false);
+  const sendEntryInFlightRef = useRef(false);
   const dragDepthRef = useRef(0);
   const terminalOpenByThreadRef = useRef<Record<string, boolean>>({});
   const activatedThreadIdRef = useRef<ThreadId | null>(null);
@@ -4266,7 +4274,9 @@ export default function ChatView({
   // On a first launch the server is still checking which AI apps are installed. Until that check
   // lands, finding no model only means none has been checked yet.
   const zeroConfigProviderCheckPending = useFirstProviderCheckPending(
-    isZeroConfigEntry && zeroConfigRemoteSelection.kind !== "selected",
+    isZeroConfigEntry &&
+      serverConfigQuery.data !== undefined &&
+      providerStatusesNeverChecked(serverConfigQuery.data.providers),
   );
   const zeroConfigDiscoverySettled =
     serverConfigQuery.data !== undefined &&
@@ -4327,6 +4337,28 @@ export default function ChatView({
     ],
   );
   const hasUsableZeroConfigModel = zeroConfigModelSelection.kind === "selected";
+  // Until these are known, "no model" is not an answer: local AI setup would start for nothing.
+  const zeroConfigModelDiscoveryPending =
+    !zeroConfigDiscoverySettled ||
+    (shouldInspectLocalAi &&
+      (!localModelsSnapshotQuery.isFetchedAfterMount || localModelsSnapshotQuery.isFetching));
+  const zeroConfigAutomaticChoicePending =
+    selectedProviderByThreadId === null &&
+    zeroConfigModelSelection.kind === "selected" &&
+    (selectedProvider !== zeroConfigModelSelection.provider ||
+      selectedModel !== zeroConfigModelSelection.modelSlug);
+  const waitForZeroConfigModel = shouldWaitForZeroConfigModel({
+    isZeroConfigEntry,
+    hasUsableModel: hasUsableZeroConfigModel,
+    discoveryPending: zeroConfigModelDiscoveryPending,
+    automaticChoicePending: zeroConfigAutomaticChoicePending,
+  });
+  // A new chat with no model picked shows a placeholder until the automatic choice is known.
+  const zeroConfigModelUnknown =
+    isZeroConfigEntry &&
+    selectedProviderByThreadId === null &&
+    (zeroConfigAutomaticChoicePending ||
+      (!hasUsableZeroConfigModel && zeroConfigModelDiscoveryPending));
 
   useEffect(() => {
     if (
@@ -8121,12 +8153,26 @@ export default function ChatView({
     [removeQueuedComposerTurnFromDraft, threadId],
   );
 
+  // One send at a time. The busy flags below are set only after the first await, so two callers in
+  // one commit (Enter and an automatic send) would otherwise both get past them.
   const onSend = async (
     e?: { preventDefault: () => void },
     dispatchMode: "queue" | "steer" = "queue",
     queuedTurn?: QueuedComposerChatTurn,
   ): Promise<boolean> => {
     e?.preventDefault();
+    if (sendEntryInFlightRef.current) return false;
+    sendEntryInFlightRef.current = true;
+    try {
+      return await sendComposerMessage(dispatchMode, queuedTurn);
+    } finally {
+      sendEntryInFlightRef.current = false;
+    }
+  };
+  const sendComposerMessage = async (
+    dispatchMode: "queue" | "steer",
+    queuedTurn: QueuedComposerChatTurn | undefined,
+  ): Promise<boolean> => {
     const api = readNativeApi();
     if (
       !api ||
@@ -8325,6 +8371,13 @@ export default function ChatView({
       return false;
     }
     if (!activeProject) return false;
+    if (queuedChatTurn === null && waitForZeroConfigModel) {
+      setSendAfterZeroConfigModel({
+        threadId: activeThread.id,
+        pinned: selectedProviderByThreadId === null ? null : selectedModelSelection,
+      });
+      return true;
+    }
     // This message hands the conversation to another provider: it cannot wait in the queue
     // behind a running turn, and it needs room for the earlier conversation.
     if (
@@ -8489,12 +8542,7 @@ export default function ChatView({
         isZeroConfigEntry,
         isWork: isStudioContainer,
         hasSendableContent: Boolean(queuedTurn) || composerSendState.hasSendableContent,
-        providerCheckPending: zeroConfigProviderCheckPending,
       });
-      if (noModelAction === "wait-for-provider-check") {
-        setSendAfterProviderCheck(activeThread.id);
-        return true;
-      }
       if (noModelAction === "prepare-local-ai") {
         await prepareLocalAiAndResume(true);
       } else if (noModelAction === "open-accounts") {
@@ -9691,34 +9739,25 @@ export default function ChatView({
   const onSendRef = useRef(onSend);
   const onSubmitPlanFollowUpRef = useRef(onSubmitPlanFollowUp);
   onSendRef.current = onSend;
-  const isSendWaitingForProviderCheck = sendAfterProviderCheck === threadId;
+  onSubmitPlanFollowUpRef.current = onSubmitPlanFollowUp;
   useEffect(() => {
-    if (sendAfterProviderCheck === null) return;
-    if (sendAfterProviderCheck !== threadId) {
-      setSendAfterProviderCheck(null);
+    if (sendAfterZeroConfigModel === null) return;
+    if (sendAfterZeroConfigModel.threadId !== threadId) {
+      setSendAfterZeroConfigModel(null);
       return;
     }
-    if (zeroConfigProviderCheckPending) return;
-    // Send once the automatic model choice has reached the composer.
+    if (waitForZeroConfigModel) return;
+    setSendAfterZeroConfigModel(null);
+    // A model changed by hand during the wait cancels the send; the text stays for the next Enter.
+    const pinned = sendAfterZeroConfigModel.pinned;
     if (
-      selectedProviderByThreadId === null &&
-      zeroConfigModelSelection.kind === "selected" &&
-      (selectedProvider !== zeroConfigModelSelection.provider ||
-        selectedModel !== zeroConfigModelSelection.modelSlug)
+      pinned &&
+      (pinned.provider !== selectedModelSelection.provider ||
+        pinned.model !== selectedModelSelection.model)
     )
       return;
-    setSendAfterProviderCheck(null);
     void onSendRef.current();
-  }, [
-    sendAfterProviderCheck,
-    threadId,
-    zeroConfigProviderCheckPending,
-    selectedProviderByThreadId,
-    zeroConfigModelSelection,
-    selectedProvider,
-    selectedModel,
-  ]);
-  onSubmitPlanFollowUpRef.current = onSubmitPlanFollowUp;
+  }, [sendAfterZeroConfigModel, threadId, waitForZeroConfigModel, selectedModelSelection]);
   const handleMarketingPrompt = useCallback(
     (text: string) =>
       onSubmitPlanFollowUpRef.current({ text, interactionMode: "default", dispatchMode: "queue" }),
@@ -9790,6 +9829,9 @@ export default function ChatView({
     surface: isStudioContainer ? "work" : "home",
     prompt,
     model: selectedModelSelection,
+    // A new chat's model is chosen once it is picked by hand or automatically; before that it is a
+    // placeholder, and saving it would bring it back as a pick on the next launch.
+    modelKnown: !(isZeroConfigEntry && selectedProviderByThreadId === null),
     active: Boolean(activeThread) && isFocusedPane && !isEditorRail,
     canSend:
       Boolean(activeThread) &&
@@ -9797,6 +9839,7 @@ export default function ChatView({
       !isLegacyReadOnlyThread &&
       (isZeroConfigEntry ? hasUsableZeroConfigModel : hasConfiguredOpenCodeModel) &&
       !isSendBusy &&
+      !isSendWaitingForZeroConfigModel &&
       !isConnecting &&
       !hasLiveTurn &&
       !isVoiceTranscribing &&
@@ -10249,8 +10292,11 @@ export default function ChatView({
     [handleModelPickerOpenChange],
   );
   // One button opens the model panel (providers, models and effort) in every chat.
-  const composerPickerControls = showComposerModelBootstrapSkeleton ? (
-    selectedProviderRuntimeModelDiscoveryPending ? (
+  // While a new chat's model is unknown, or a send waits for it, the picker shows it is loading.
+  const showZeroConfigModelLoading = zeroConfigModelUnknown || isSendWaitingForZeroConfigModel;
+  const showPickerPlaceholder = showComposerModelBootstrapSkeleton || showZeroConfigModelLoading;
+  const composerPickerControls = showPickerPlaceholder ? (
+    showZeroConfigModelLoading || selectedProviderRuntimeModelDiscoveryPending ? (
       <ComposerModelLoadingControl widthClassName={composerModelEffortPickerWidthClassName} />
     ) : (
       <ComposerControlSkeleton widthClassName={composerModelEffortPickerWidthClassName} />
@@ -12165,11 +12211,7 @@ export default function ChatView({
                             : {})}
                         />
                       ) : null}
-                      {!isZeroConfigHomeLanding &&
-                      // The automatic model is unknown until the first provider check lands.
-                      !(zeroConfigProviderCheckPending && selectedProviderByThreadId === null) &&
-                      !isVoiceRecording &&
-                      !isVoiceTranscribing
+                      {!isZeroConfigHomeLanding && !isVoiceRecording && !isVoiceTranscribing
                         ? composerPickerControls
                         : null}
                       {showVoiceNotesControl && (isVoiceRecording || isVoiceTranscribing) ? (
@@ -12273,9 +12315,9 @@ export default function ChatView({
                         ) : shouldHideZeroConfigSendButton({
                             isElectron,
                             isZeroConfigEntry,
-                            // Send stays while the first provider check runs; Enter waits for it.
+                            // Send stays while the model is worked out; Enter waits for it.
                             hasUsableZeroConfigModel:
-                              hasUsableZeroConfigModel || zeroConfigProviderCheckPending,
+                              hasUsableZeroConfigModel || zeroConfigModelDiscoveryPending,
                             isWork: isStudioContainer,
                           }) ? null : (
                           <>
@@ -12295,7 +12337,7 @@ export default function ChatView({
                               className="size-7 rounded-full sm:size-7"
                               disabled={
                                 isSendBusy ||
-                                isSendWaitingForProviderCheck ||
+                                isSendWaitingForZeroConfigModel ||
                                 isConnecting ||
                                 isVoiceTranscribing ||
                                 (!hasConfiguredOpenCodeModel && hasThreadStarted) ||
@@ -12315,7 +12357,7 @@ export default function ChatView({
                                         : t("composer.actions.send")
                               }
                             >
-                              {isConnecting || isSendBusy || isSendWaitingForProviderCheck ? (
+                              {isConnecting || isSendBusy || isSendWaitingForZeroConfigModel ? (
                                 <svg
                                   width="12"
                                   height="12"

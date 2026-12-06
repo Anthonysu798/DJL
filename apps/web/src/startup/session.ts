@@ -169,7 +169,12 @@ export class StartupSession {
       this.notify();
     } else this.save({ ...previous, sendState: "uncertain", updatedAt: Date.now() });
   }
-  adoptThread(surface: StartupSurface, threadId: string, text: string, model: StartupModel): void {
+  adoptThread(
+    surface: StartupSurface,
+    threadId: string,
+    text: string,
+    model: StartupModel | null,
+  ): void {
     if (this.previewActive) return;
     const previous = this.load(surface);
     if (

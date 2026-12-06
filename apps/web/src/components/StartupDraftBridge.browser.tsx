@@ -16,10 +16,10 @@ vi.mock("../startup/timing", () => ({ remainingSplashDuration: vi.fn(() => 0) })
 const model: ModelSelection = { provider: "codex", model: "gpt-5.3-codex" };
 const initialDrafts = useComposerDraftStore.getState();
 const sends: string[] = [];
-function start() {
+function start({ withModel = true } = {}) {
   const storage = new StartupStorage("browser-test", localStorage);
   const session = new StartupSession(storage, "home", null);
-  session.setModel(model);
+  if (withModel) session.setModel(model);
   setStartupSession(session);
   session.attachShell(
     mountStartupShell({
@@ -36,10 +36,12 @@ function FullComposer({
   active,
   canSend = false,
   threadOverride,
+  modelKnown,
 }: {
   active: boolean;
   canSend?: boolean;
   threadOverride?: ThreadId;
+  modelKnown?: boolean;
 }) {
   const session = getStartupSession()!;
   const threadId =
@@ -62,6 +64,7 @@ function FullComposer({
     surface: "home",
     prompt,
     model,
+    ...(modelKnown === undefined ? {} : { modelKnown }),
     active,
     canSend,
     editor,
@@ -115,6 +118,19 @@ it("restores a saved draft only after the full composer is ready", async () => {
   await expect.element(page.getByTestId("composer-editor")).toHaveTextContent("Draft 中文 text");
   await expect.poll(() => document.getElementById("app-startup")).toBeNull();
   expect(sends).toEqual([]);
+});
+
+it("never saves a placeholder model the composer shows before one is chosen", async () => {
+  // A first launch: no saved model, and the new chat's model not worked out yet.
+  const session = start({ withModel: false });
+  const screen = await render(<FullComposer active modelKnown={false} />);
+  await expect.poll(() => session.previewActive).toBe(false);
+  session.edit("hello");
+  expect(session.draft.model).toBeNull();
+  expect(session.storage.readDraft("home")?.model ?? null).toBeNull();
+  // Once a model is chosen it is remembered for the next launch.
+  await screen.rerender(<FullComposer active modelKnown />);
+  await expect.poll(() => session.draft.model).toEqual(model);
 });
 
 it("dispatches one pending intent after readiness under StrictMode", async () => {

@@ -5183,15 +5183,15 @@ describe("ChatView timeline estimator parity (full app)", () => {
     }
   });
 
-  it("sends a message typed while the first provider check runs, once the check lands", async () => {
-    // A first launch: the server has not finished checking which AI apps are installed.
+  function turnStarts() {
+    return wsRequests
+      .map(readDispatchedCommand)
+      .filter((command) => command?.type === "thread.turn.start");
+  }
+
+  // A first launch: the server has not finished checking which AI apps are installed.
+  async function mountDuringFirstProviderCheck() {
     heldProviderRefreshes = [];
-    seedLocalDraft(PROJECT_ID);
-    useComposerDraftStore.getState().setModelSelection(THREAD_ID, {
-      provider: "codex",
-      model: "gpt-5.5",
-      options: { reasoningEffort: "low" },
-    });
     const mounted = await mountChatView({
       viewport: DEFAULT_VIEWPORT,
       snapshot: createDraftOnlySnapshot(),
@@ -5199,55 +5199,108 @@ describe("ChatView timeline estimator parity (full app)", () => {
         nextFixture.serverConfig = { ...nextFixture.serverConfig, providers: [] };
       },
     });
+    await vi.waitFor(() => expect(heldProviderRefreshes!.length).toBeGreaterThan(0), {
+      timeout: 8_000,
+      interval: 16,
+    });
+    return mounted;
+  }
+
+  function landFirstProviderCheck(provider: ProviderKind) {
+    fixture.serverConfig = {
+      ...fixture.serverConfig,
+      providers: [
+        {
+          provider,
+          status: "ready",
+          available: true,
+          authStatus: "authenticated",
+          checkedAt: NOW_ISO,
+        },
+      ],
+    };
+    for (const answer of heldProviderRefreshes!.splice(0)) answer();
+  }
+
+  it("sends a message typed while the first provider check runs, with the model picked at Enter", async () => {
+    seedLocalDraft(PROJECT_ID);
+    useComposerDraftStore.getState().setModelSelection(THREAD_ID, {
+      provider: "codex",
+      model: "gpt-5.5",
+      options: { reasoningEffort: "low" },
+    });
+    const mounted = await mountDuringFirstProviderCheck();
 
     try {
-      await vi.waitFor(() => expect(heldProviderRefreshes!.length).toBeGreaterThan(0), {
-        timeout: 8_000,
-        interval: 16,
-      });
       useComposerDraftStore.getState().setPrompt(THREAD_ID, "hello while checking");
       const sendButton = await waitForSendButton();
       await vi.waitFor(() => expect(sendButton.disabled).toBe(false));
       wsRequests.length = 0;
       sendButton.click();
 
-      // Accepted and waiting, not dropped: Send shows as busy and the text stays.
+      // Accepted and waiting, not dropped: Send shows as busy, the text stays, and the model
+      // can't change under it.
       await vi.waitFor(() => expect(sendButton.disabled).toBe(true));
-      expect((await waitForComposerEditor()).textContent).toContain("hello while checking");
-      expect(hasDispatchedCommandType("thread.turn.start")).toBe(false);
+      const editor = await waitForComposerEditor();
+      expect(editor.textContent).toContain("hello while checking");
+      await expect.element(page.getByLabelText("Loading models")).toBeVisible();
+      // A second Enter while it waits must not send twice.
+      editor.focus();
+      await userEvent.keyboard("{Enter}");
+      expect(turnStarts()).toEqual([]);
       expect(mounted.router.state.location.pathname).toBe(`/${THREAD_ID}`);
 
-      fixture.serverConfig = {
-        ...fixture.serverConfig,
-        providers: [
-          {
-            provider: "codex",
-            status: "ready",
-            available: true,
-            authStatus: "authenticated",
-            checkedAt: NOW_ISO,
-          },
-        ],
-      };
-      for (const answer of heldProviderRefreshes!.splice(0)) answer();
+      landFirstProviderCheck("codex");
 
-      // It goes out on its own, with the model and effort chosen before Enter.
       await vi.waitFor(
         () => {
-          const turnStart = wsRequests
-            .map(readDispatchedCommand)
-            .find((command) => command?.type === "thread.turn.start");
-          expect(turnStart).toMatchObject({
+          expect(turnStarts()).toHaveLength(1);
+          expect(turnStarts()[0]).toMatchObject({
             modelSelection: {
               provider: "codex",
               model: "gpt-5.5",
               options: { reasoningEffort: "low" },
             },
           });
-          expect((turnStart!.message as { text: string }).text).toContain("hello while checking");
+          expect((turnStarts()[0]!.message as { text: string }).text).toContain(
+            "hello while checking",
+          );
         },
         { timeout: 8_000, interval: 16 },
       );
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      expect(turnStarts()).toHaveLength(1);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it("with no model picked, waits for the automatic choice instead of a placeholder", async () => {
+    seedLocalDraft(PROJECT_ID);
+    const mounted = await mountDuringFirstProviderCheck();
+
+    try {
+      // The composer has no chosen model yet: no placeholder in the picker.
+      await expect.element(page.getByLabelText("Loading models")).toBeVisible();
+      useComposerDraftStore.getState().setPrompt(THREAD_ID, "hello automatic");
+      const sendButton = await waitForSendButton();
+      await vi.waitFor(() => expect(sendButton.disabled).toBe(false));
+      wsRequests.length = 0;
+      sendButton.click();
+      await vi.waitFor(() => expect(sendButton.disabled).toBe(true));
+      expect(turnStarts()).toEqual([]);
+
+      landFirstProviderCheck("codex");
+
+      await vi.waitFor(
+        () => {
+          expect(turnStarts()).toHaveLength(1);
+          expect(turnStarts()[0]).toMatchObject({ modelSelection: { provider: "codex" } });
+        },
+        { timeout: 8_000, interval: 16 },
+      );
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      expect(turnStarts()).toHaveLength(1);
     } finally {
       await mounted.cleanup();
     }
