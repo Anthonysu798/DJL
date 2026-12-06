@@ -35,8 +35,7 @@ import * as Semaphore from "effect/Semaphore";
 import { ServerConfig } from "../../config.ts";
 import { makeChatFolderPrewarms } from "../chatFolderPrewarm.ts";
 import { isNativeProvider } from "../../harnesses/native/types.ts";
-import { ProviderAdapterRequestError, ProviderValidationError } from "../Errors.ts";
-import { UNUSABLE_SAVED_SESSION } from "../savedSession.ts";
+import { ProviderValidationError, UnusableSavedSessionError } from "../Errors.ts";
 import { ProviderAdapterRegistry } from "../Services/ProviderAdapterRegistry.ts";
 import { ProviderService, type ProviderServiceShape } from "../Services/ProviderService.ts";
 import {
@@ -771,18 +770,18 @@ const makeProviderService = (options?: ProviderServiceLiveOptions) =>
         const persistedBinding = Option.getOrUndefined(yield* directory.getBinding(threadId));
         const persistedResumeCursor =
           persistedBinding?.provider === input.provider ? persistedBinding.resumeCursor : undefined;
-        // A native chat's binding always holds a cursor, so a cleared (null) one lost its session.
-        // Unless the caller asked for a fresh start (resumeCursor: null), that is saved state to
-        // recover from with the chat's transcript, not a silent start without its history.
+        // input.resumeCursor: undefined resumes the saved cursor, null starts a fresh session on
+        // purpose, a value resumes that cursor.
+        // A native chat's binding always holds a cursor, so a cleared (null) one lost its session:
+        // saved state to recover from with the chat's transcript, not a silent start without it.
         if (
           input.resumeCursor === undefined &&
           persistedResumeCursor === null &&
           isNativeProvider(input.provider)
         )
-          return yield* new ProviderAdapterRequestError({
+          return yield* new UnusableSavedSessionError({
             provider: input.provider,
-            method: "startSession",
-            detail: `${UNUSABLE_SAVED_SESSION}: it was cleared`,
+            detail: "it was cleared",
           });
         const effectiveResumeCursor =
           input.resumeCursor === null

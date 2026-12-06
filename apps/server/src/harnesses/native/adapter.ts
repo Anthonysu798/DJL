@@ -29,9 +29,12 @@ import {
   parseModelBackend,
 } from "../../codingPlans/backend";
 import { Effect, Queue, Schema, Stream } from "effect";
-import { ProviderAdapterRequestError, type ProviderAdapterError } from "../../provider/Errors";
+import {
+  ProviderAdapterRequestError,
+  UnusableSavedSessionError,
+  type ProviderAdapterError,
+} from "../../provider/Errors";
 import type { ProviderAdapterShape } from "../../provider/Services/ProviderAdapter";
-import { UNUSABLE_SAVED_SESSION } from "../../provider/savedSession";
 import { nativeTurn, withAttachedFiles } from "./attachments";
 import { fakeUsageLimitError } from "./devFakeUsageLimit";
 import { mergeNativeProfile, profileAccountDir } from "./profile";
@@ -326,11 +329,13 @@ export const makeNativeAdapter = (
       Effect.tryPromise({
         try: run,
         catch: (cause) =>
-          new ProviderAdapterRequestError({
-            provider,
-            method,
-            detail: cause instanceof Error ? cause.message : "Native runtime operation failed",
-          }),
+          cause instanceof UnusableSavedSessionError
+            ? cause
+            : new ProviderAdapterRequestError({
+                provider,
+                method,
+                detail: cause instanceof Error ? cause.message : "Native runtime operation failed",
+              }),
       });
     const assertWorkspace = async (input: ProviderSessionStartInput) => {
       // Hosted and Local chat never read the workspace; agent runtimes still require it.
@@ -360,7 +365,11 @@ export const makeNativeAdapter = (
             ? undefined
             : Schema.decodeUnknownSync(NativeResumeCursor)(input.resumeCursor);
       } catch (error) {
-        throw new Error(`${UNUSABLE_SAVED_SESSION}: ${(error as Error).message}`, { cause: error });
+        throw new UnusableSavedSessionError({
+          provider,
+          detail: (error as Error).message,
+          cause: error,
+        });
       }
       if (saved?.modelBackend === "ollama") throw new Error(LOCAL_MODEL_MOVED_MESSAGE);
       const startBackend = backendOf(provider, input.modelSelection?.model);

@@ -332,18 +332,6 @@ function isUnknownPendingUserInputRequestError(cause: Cause.Cause<ProviderServic
   return Cause.pretty(cause).toLowerCase().includes("unknown pending user-input request");
 }
 
-function isStaleCodexResumeError(error: unknown): boolean {
-  const message = error instanceof Error ? error.message : String(error);
-  const normalized = message.toLowerCase();
-  return (
-    normalized.includes("thread/resume") &&
-    (normalized.includes("no rollout found") ||
-      normalized.includes("thread not found") ||
-      normalized.includes("missing thread") ||
-      normalized.includes("unknown thread"))
-  );
-}
-
 function isRollbackStillInProgressError(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error);
   const normalized = message.toLowerCase();
@@ -470,6 +458,8 @@ const make = Effect.gen(function* () {
   // Fresh sessions that cannot inherit native conversation state need one
   // transcript bootstrap (fork fallbacks and non-resumable Droid model changes).
   const freshSessionContextBootstrapThreadIds = new Set<string>();
+  // Chats that started over after their saved session failed; the note follows the next sent turn.
+  const freshSessionNoteThreadIds = new Set<string>();
   // Providers without native rewind restart after rollback and receive the
   // retained projection transcript once on their next prompt.
   const rollbackContextBootstrapThreadIds = new Set<string>();
@@ -796,7 +786,7 @@ const make = Effect.gen(function* () {
         }
         return;
       }
-      if (isStaleCodexResumeError(rollbackError)) {
+      if (isUnusableSavedSessionError(rollbackError)) {
         yield* clearStaleProviderResumeState({
           threadId: input.threadId,
           cause: rollbackError,
@@ -881,6 +871,8 @@ const make = Effect.gen(function* () {
       readonly modelSelection?: ModelSelection;
       readonly providerOptions?: ProviderStartOptions;
       readonly runtimeMode?: RuntimeMode;
+      /** Start a new session, not the saved one (its saved state just failed). */
+      readonly freshStart?: boolean;
     },
   ) {
     const thread = yield* resolveThread(threadId);
@@ -892,8 +884,9 @@ const make = Effect.gen(function* () {
     const shouldRegisterContextBootstrap =
       thread.session?.status !== "stopped" &&
       !suppressContextBootstrapOnNextStartThreadIds.has(threadId);
-    // The chat is about to be handed its transcript, so its saved session is not wanted.
+    // A chat about to be handed its transcript does not want its saved session either.
     const startsFresh =
+      options?.freshStart === true ||
       freshSessionContextBootstrapThreadIds.has(threadId) ||
       rollbackContextBootstrapThreadIds.has(threadId);
 
@@ -1266,29 +1259,19 @@ const make = Effect.gen(function* () {
     };
     // Saved provider state the chat can no longer use (unreadable, cleared, or naming a session
     // its CLI no longer has) is dropped, once: the chat goes on in a new session that is handed
-    // its transcript, with a note saying so. Every other failure surfaces as before.
+    // its transcript, and a note says so once a turn is sent. Every other failure surfaces as
+    // before. A group round is not handed the transcript: it would arrive as the user's text.
+    const handsTranscript = (input.modelSelection ?? thread.modelSelection).provider !== "group";
     let startedFresh = false;
     const startFresh = (cause: { readonly message: string }) =>
       Effect.gen(function* () {
         startedFresh = true;
         yield* clearStaleProviderResumeState({ threadId: input.threadId, cause });
-        freshSessionContextBootstrapThreadIds.add(input.threadId);
-        yield* ensureSessionForThread(input.threadId, input.createdAt, sessionOptions);
-        const notedAt = new Date().toISOString();
-        yield* orchestrationEngine.dispatch({
-          type: "thread.activity.append",
-          commandId: serverCommandId("fresh-session-note"),
-          threadId: input.threadId,
-          activity: {
-            id: EventId.makeUnsafe(crypto.randomUUID()),
-            tone: "info",
-            kind: FRESH_SESSION_ACTIVITY_KIND,
-            summary: "Started a new session",
-            payload: {},
-            turnId: null,
-            createdAt: notedAt,
-          },
-          createdAt: notedAt,
+        if (handsTranscript) freshSessionContextBootstrapThreadIds.add(input.threadId);
+        freshSessionNoteThreadIds.add(input.threadId);
+        yield* ensureSessionForThread(input.threadId, input.createdAt, {
+          ...sessionOptions,
+          freshStart: true,
         });
       });
     yield* ensureSessionForThread(input.threadId, input.createdAt, sessionOptions).pipe(
@@ -1680,7 +1663,7 @@ const make = Effect.gen(function* () {
             freshSessionContextBootstrapThreadIds.delete(input.threadId);
 
             const retryBootstrapText =
-              priorTranscriptBootstrapAvailableChars > 0
+              handsTranscript && priorTranscriptBootstrapAvailableChars > 0
                 ? buildPriorTranscriptBootstrapText(
                     thread,
                     input.messageId,
@@ -1745,6 +1728,24 @@ const make = Effect.gen(function* () {
           );
         }
       }
+    }
+    if (freshSessionNoteThreadIds.delete(input.threadId)) {
+      const notedAt = new Date().toISOString();
+      yield* orchestrationEngine.dispatch({
+        type: "thread.activity.append",
+        commandId: serverCommandId("fresh-session-note"),
+        threadId: input.threadId,
+        activity: {
+          id: EventId.makeUnsafe(crypto.randomUUID()),
+          tone: "info",
+          kind: FRESH_SESSION_ACTIVITY_KIND,
+          summary: "Started a new session",
+          payload: {},
+          turnId: null,
+          createdAt: notedAt,
+        },
+        createdAt: notedAt,
+      });
     }
     if (
       shouldBootstrapHandoff &&

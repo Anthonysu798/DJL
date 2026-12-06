@@ -9,6 +9,7 @@ import type {
   ProviderSendTurnInput,
   ProviderSessionStartInput,
 } from "@djl/contracts";
+import { UnusableSavedSessionError } from "../../provider/Errors";
 import { nonNegativeInteger, positiveInteger } from "../../provider/tokenUsage";
 import { selectAcpFullAccessPermissionOptionId } from "../../provider/acp/AcpAdapterSupport";
 
@@ -258,8 +259,12 @@ export function createNativeAcpDriver(config: {
         input.resumeCursor === undefined
           ? undefined
           : string(object(input.resumeCursor).nativeSessionId);
+      // A chat whose session ended cannot go on in it; it starts over with its transcript.
       if (resume && object(init.agentCapabilities ?? {}).loadSession !== true)
-        throw new Error(`${config.label} runtime does not support session resume`);
+        throw new UnusableSavedSessionError({
+          provider: input.provider ?? config.source,
+          detail: `${config.label} runtime does not support session resume`,
+        });
       id = resume ?? "";
       const session = object(
         await rpc.request(resume ? "session/load" : "session/new", {

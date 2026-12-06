@@ -3,28 +3,40 @@
 //          as opposed to the provider itself failing. Only these are safe to retry in a new session.
 // Layer: Server provider utility
 
+import { Schema } from "effect";
+
+import { ProviderAdapterRequestError, UnusableSavedSessionError } from "./Errors.ts";
 import { isOpenCodeSessionNotFoundDetail } from "./openCodeSessionRecovery.ts";
 
-/** Starts every error a native runtime raises for saved state it cannot use. */
-export const UNUSABLE_SAVED_SESSION = "The saved session for this chat can't be used";
+// Claude Code (and the plans that run it): `--resume <id>` for a conversation it does not have.
+const CLAUDE_GONE = /no conversation found with session id/i;
+// ACP agents answer `session/load` for an unknown session with a JSON-RPC error, whose message
+// leads the detail. Only a message that starts so counts: "login session not found" is sign-in.
+const ACP_GONE = /^(session not found|resource not found)\b/i;
 
-const SAVED_SESSION_GONE = [
-  UNUSABLE_SAVED_SESSION.toLowerCase(),
-  // Claude Code: `--resume <id>` for a conversation it does not have.
-  "no conversation found with session id",
-  // Codex: `thread/resume` for a thread whose rollout is gone.
-  "no rollout found",
-  "thread not found",
-];
+/** How each provider's runtime says the session it was asked to resume is gone. */
+const SAVED_SESSION_GONE: Readonly<Record<string, { test(detail: string): boolean }>> = {
+  claudeAgent: CLAUDE_GONE,
+  doubao: CLAUDE_GONE,
+  deepseek: CLAUDE_GONE,
+  // `thread/resume` for a thread whose rollout is gone.
+  codex: /no rollout found|thread not found|missing thread|unknown thread/i,
+  opencode: { test: isOpenCodeSessionNotFoundDetail },
+  codebuddy: ACP_GONE,
+  copilot: ACP_GONE,
+  cursor: ACP_GONE,
+  gemini: ACP_GONE,
+  grok: ACP_GONE,
+  iflow: ACP_GONE,
+  kimi: ACP_GONE,
+  muse: ACP_GONE,
+  qwen: ACP_GONE,
+};
 
 export function isUnusableSavedSessionError(error: unknown): boolean {
-  const detail =
-    error && typeof error === "object" && "detail" in error && typeof error.detail === "string"
-      ? error.detail
-      : String(error);
-  const normalized = detail.toLowerCase();
+  if (Schema.is(UnusableSavedSessionError)(error)) return true;
   return (
-    SAVED_SESSION_GONE.some((pattern) => normalized.includes(pattern)) ||
-    isOpenCodeSessionNotFoundDetail(detail)
+    Schema.is(ProviderAdapterRequestError)(error) &&
+    SAVED_SESSION_GONE[error.provider]?.test(error.detail) === true
   );
 }

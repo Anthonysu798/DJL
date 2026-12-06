@@ -1,5 +1,11 @@
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { ThreadId } from "@djl/contracts";
 import { describe, expect, it } from "vitest";
-import { acpPluginServers, readAcpCommands, readAcpModels } from "./acp";
+import { UnusableSavedSessionError } from "../../provider/Errors";
+import { isUnusableSavedSessionError } from "../../provider/savedSession";
+import { acpPluginServers, createNativeAcpDriver, readAcpCommands, readAcpModels } from "./acp";
 
 describe("ACP plugin servers", () => {
   const plugins = {
@@ -85,5 +91,42 @@ describe("ACP command discovery", () => {
       { name: "goal", description: "Set a goal", argumentHint: "<objective>" },
       { name: "simplify" },
     ]);
+  });
+});
+
+describe("ACP resume", () => {
+  it("reports a saved session the agent cannot load as unusable saved state", async () => {
+    // A minimal ACP agent that answers `initialize` without `loadSession`.
+    const dir = mkdtempSync(join(tmpdir(), "djl-acp-"));
+    const agent = join(dir, "agent.mjs");
+    writeFileSync(
+      agent,
+      `process.stdin.on("data", (chunk) => {
+        for (const line of String(chunk).split("\\n").filter(Boolean)) {
+          const message = JSON.parse(line);
+          if (message.method === "initialize")
+            process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: message.id,
+              result: { protocolVersion: 1, agentCapabilities: {} } }) + "\\n");
+        }
+      });`,
+    );
+    const factory = createNativeAcpDriver({
+      label: "Test ACP",
+      source: "test.acp",
+      command: () => ({ command: process.execPath, args: [agent] }),
+      modeId: () => undefined,
+    });
+    const failure = await factory(
+      {
+        threadId: ThreadId.makeUnsafe("acp-resume"),
+        provider: "gemini",
+        cwd: dir,
+        runtimeMode: "approval-required",
+        resumeCursor: { nativeSessionId: "ended-session" },
+      },
+      { emit: () => {}, request: async () => "cancel", fail: () => {} },
+    ).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(UnusableSavedSessionError);
+    expect(isUnusableSavedSessionError(failure)).toBe(true);
   });
 });
