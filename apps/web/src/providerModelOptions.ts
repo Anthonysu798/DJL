@@ -51,6 +51,11 @@ export interface ProviderModelOptionGroup {
   options: ProviderModelOption[];
 }
 
+/** A Claude model itself, not a coding-plan or local model served through Claude Code. */
+export function isClaudeReleaseSlug(provider: ProviderKind, slug: string): boolean {
+  return provider === "claudeAgent" && slug.trim().toLowerCase().startsWith("claude-");
+}
+
 function modelOptionKey(option: Pick<ProviderModelOption, "slug">): string {
   return option.slug.trim().toLowerCase();
 }
@@ -119,7 +124,7 @@ function normalizeDynamicModelSlug(provider: ProviderKind, slug: string): string
  * Folds runtime-discovered models into the static option list for a provider:
  * discovered models lead (with display names recovered from the static list when
  * possible), static built-ins fill gaps unless discovery fully owns the catalog
- * (kilo/opencode/cursor), and user-defined custom models always survive.
+ * (Claude/kilo/opencode/cursor), and user-defined custom models always survive.
  */
 export function mergeDynamicModelOptions(input: {
   provider: ProviderKind;
@@ -170,7 +175,9 @@ export function mergeDynamicModelOptions(input: {
         (staticName !== undefined && staticName !== displayNameFallback ? staticName : undefined) ??
         (rawName.length > 0 &&
         rawName.toLowerCase() !== rawSlug &&
-        rawName.toLowerCase() !== normalizedSlug.toLowerCase()
+        rawName.toLowerCase() !== normalizedSlug.toLowerCase() &&
+        // Older Claude Code builds name only the family ("Opus"); the slug keeps the version.
+        !(isClaudeReleaseSlug(input.provider, normalizedSlug) && !/\d/u.test(rawName))
           ? rawName
           : displayNameFallback),
       ...(dynamicModel.description?.trim() ? { description: dynamicModel.description.trim() } : {}),
@@ -202,8 +209,15 @@ export function mergeDynamicModelOptions(input: {
   const staticBuiltInModels = input.staticOptions.filter(
     (model) => !("isCustom" in model) || model.isCustom !== true,
   );
+  // Claude Code's list replaces the catalog only when it lists Claude models; coding-plan and
+  // local models alone (signed out of Claude) leave the catalog in place.
+  const discoveryOwnsCatalog =
+    input.provider === "claudeAgent"
+      ? normalizedDynamicOptions.some((option) => isClaudeReleaseSlug(input.provider, option.slug))
+      : normalizedDynamicOptions.length > 0;
   const missingStaticBuiltIns =
-    (input.provider === "kilo" ||
+    (input.provider === "claudeAgent" ||
+      input.provider === "kilo" ||
       input.provider === "opencode" ||
       input.provider === "cursor" ||
       input.provider === "grok" ||
@@ -213,7 +227,7 @@ export function mergeDynamicModelOptions(input: {
       input.provider === "copilot" ||
       input.provider === "codebuddy" ||
       input.provider === "muse") &&
-    normalizedDynamicOptions.length > 0
+    discoveryOwnsCatalog
       ? []
       : staticBuiltInModels.filter((model) => !dynamicNormalizedSlugs.has(model.slug));
 

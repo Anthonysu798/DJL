@@ -3,12 +3,14 @@
 // Layer: Chat composer logic
 
 import type { ProviderKind } from "@djl/contracts";
+import { getRuntimeModel } from "@djl/shared/model";
 
 import type { ProviderModelOption } from "../../providerModelOptions";
 
 // Claude families from the strongest tier down, so a release wave reads Fable, Opus, Sonnet, Haiku.
-const CLAUDE_FAMILY_TIER = ["mythos", "fable", "opus", "sonnet", "haiku"] as const;
-const CLAUDE_SLUG = /^claude-(mythos|fable|opus|sonnet|haiku)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?$/u;
+// A family Claude Code reports that is not listed here follows them.
+const CLAUDE_FAMILY_TIER = ["mythos", "fable", "opus", "sonnet", "haiku"];
+const CLAUDE_SLUG = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?$/u;
 
 function parseClaudeModel(slug: string) {
   const match = CLAUDE_SLUG.exec(
@@ -18,8 +20,13 @@ function parseClaudeModel(slug: string) {
       .replace(/\[[^\]]*\]$/u, ""),
   );
   if (!match) return null;
+  // A family DJL doesn't know counts as a release only when Claude Code reported the model;
+  // otherwise it is the user's own model (`claude-custom-1`) and stays after the releases.
+  if (!CLAUDE_FAMILY_TIER.includes(match[1]!) && !getRuntimeModel("claudeAgent", slug)) {
+    return null;
+  }
   return {
-    tier: CLAUDE_FAMILY_TIER.indexOf(match[1] as (typeof CLAUDE_FAMILY_TIER)[number]),
+    family: match[1]!,
     version: Number(match[2]) * 100 + Number(match[3] ?? 0),
   };
 }
@@ -34,14 +41,15 @@ export function orderModelsNewestFirst<T extends Pick<ProviderModelOption, "slug
   options: ReadonlyArray<T>,
 ): T[] {
   if (provider !== "claudeAgent") return [...options];
-  const parsed = options.map((option, index) => ({
-    option,
-    index,
-    model: parseClaudeModel(option.slug),
-  }));
+  const families = [...CLAUDE_FAMILY_TIER];
+  const parsed = options.map((option, index) => {
+    const model = parseClaudeModel(option.slug);
+    if (model && !families.includes(model.family)) families.push(model.family);
+    return { option, index, model: model && { ...model, tier: families.indexOf(model.family) } };
+  });
   // Rank 0 is a family's newest version, rank 1 the one before it.
   const rank = new Map<T, number>();
-  for (const tier of CLAUDE_FAMILY_TIER.keys()) {
+  for (const tier of families.keys()) {
     parsed
       .filter((entry) => entry.model?.tier === tier)
       .toSorted((left, right) => right.model!.version - left.model!.version)

@@ -6,6 +6,7 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect, Layer } from "effect";
 import * as SqlClient from "effect/unstable/sql/SqlClient";
+import { clearRuntimeModels, rememberRuntimeModels } from "@djl/shared/model";
 import { describe, expect, it } from "vitest";
 
 import { ServerConfig } from "./config";
@@ -337,6 +338,58 @@ describe("ProfileStatsQuery", () => {
         });
       }),
     );
+  });
+
+  it("counts a turn with no effort on a model only Claude Code knows at High", async () => {
+    try {
+      rememberRuntimeModels("claudeAgent", [
+        {
+          slug: "claude-opus-6",
+          name: "Opus 6",
+          supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"].map((value) => ({
+            value,
+          })),
+        },
+      ]);
+      await runProfileStatsTest(
+        Effect.gen(function* () {
+          const sql = yield* SqlClient.SqlClient;
+          const statsQuery = yield* ProfileStatsQuery;
+          yield* sql`
+            INSERT INTO projection_threads (
+              thread_id, project_id, title, model_selection_json, runtime_mode, interaction_mode,
+              env_mode, created_at, updated_at, deleted_at
+            )
+            VALUES (
+              'thread-new-model', 'project-profile', 'New model',
+              '{"provider":"claudeAgent","model":"claude-opus-6"}', 'full-access', 'default',
+              'local', '2026-06-13T09:00:00.000Z', '2026-06-13T09:00:00.000Z', NULL
+            )
+          `;
+          yield* sql`
+            INSERT INTO orchestration_events (
+              event_id, aggregate_kind, stream_id, stream_version, event_type, occurred_at,
+              actor_kind, payload_json, metadata_json
+            )
+            VALUES (
+              'new-model-1', 'thread', 'thread-new-model', 1, 'thread.turn-start-requested',
+              '2026-06-13T09:01:00.000Z', 'client',
+              '{"threadId":"thread-new-model","modelSelection":{"provider":"claudeAgent","model":"claude-opus-6"}}',
+              '{}'
+            )
+          `;
+
+          const stats = yield* statsQuery.getProfileStats({ utcOffsetMinutes: 0 });
+
+          expect(stats.recentModels[0]).toMatchObject({
+            model: "claude-opus-6",
+            reasoning: "high",
+          });
+        }),
+      );
+    } finally {
+      clearRuntimeModels();
+    }
   });
 
   it("counts the tools agents ran, with readable names", async () => {

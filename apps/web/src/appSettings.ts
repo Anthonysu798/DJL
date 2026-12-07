@@ -1081,11 +1081,14 @@ export function getAppModelOptions(
   customModels: readonly string[],
   selectedModel?: string | null,
 ): AppModelOption[] {
+  const normalizedSelectedModel = normalizeModelSlug(selectedModel, provider);
   const options: AppModelOption[] = getModelOptions(provider).map(({ slug, name }) => ({
     provider,
     slug,
     name,
-    isCustom: false,
+    // The chat's own Claude model stays listed (and selected) when Claude Code's list replaces
+    // the catalog, so a chat never moves to another model on its own.
+    isCustom: provider === "claudeAgent" && slug === normalizedSelectedModel,
   }));
   const seen = new Set(options.map((option) => option.slug));
   const trimmedSelectedModel = selectedModel?.trim().toLowerCase();
@@ -1104,7 +1107,6 @@ export function getAppModelOptions(
     });
   }
 
-  const normalizedSelectedModel = normalizeModelSlug(selectedModel, provider);
   const selectedModelMatchesExistingName =
     typeof trimmedSelectedModel === "string" &&
     options.some((option) => option.name.toLowerCase() === trimmedSelectedModel);

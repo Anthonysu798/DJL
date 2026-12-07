@@ -1,4 +1,5 @@
 import type { NativeApi } from "@djl/contracts";
+import { clearRuntimeModels, getModelCapabilities } from "@djl/shared/model";
 import { QueryClient } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -78,5 +79,31 @@ describe("providerModelsQueryOptions", () => {
       provider: "opencode",
       forceReload: true,
     });
+  });
+
+  it("makes the Claude models Claude Code reports the ones every capability lookup uses", async () => {
+    const listModels = vi.fn().mockResolvedValue({
+      models: [
+        {
+          slug: "claude-opus-6",
+          name: "Opus 6",
+          supportedReasoningEfforts: [{ value: "low" }, { value: "high" }, { value: "max" }],
+        },
+      ],
+      source: "claude.agent-sdk",
+    });
+    vi.spyOn(nativeApi, "ensureNativeApi").mockReturnValue({
+      provider: { listModels },
+    } as unknown as NativeApi);
+    try {
+      await new QueryClient().fetchQuery(providerModelsQueryOptions({ provider: "claudeAgent" }));
+      expect(
+        getModelCapabilities("claudeAgent", "claude-opus-6").reasoningEffortLevels.map(
+          (level) => level.value,
+        ),
+      ).toEqual(["low", "high", "max"]);
+    } finally {
+      clearRuntimeModels();
+    }
   });
 });

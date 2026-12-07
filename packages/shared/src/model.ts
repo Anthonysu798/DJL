@@ -13,6 +13,7 @@ import {
   type GeminiThinkingLevel,
   type DroidModelOptions,
   type DroidReasoningEffort,
+  type EffortOption,
   type GrokModelOptions,
   type GrokReasoningEffort,
   type ModelCapabilities,
@@ -24,9 +25,11 @@ import {
   type PiModelOptions,
   type PiThinkingLevel,
   type ProviderKind,
+  type ProviderModelDescriptor,
   type ProviderWithDefaultModel,
   CodexReasoningEffort,
   CLAUDE_CODE_EFFORT_OPTIONS,
+  CLAUDE_ULTRACODE_EFFORT_OPTION,
 } from "@djl/contracts";
 
 const MODEL_SLUG_SET_BY_PROVIDER: Record<ProviderKind, ReadonlySet<ModelSlug>> = {
@@ -181,8 +184,14 @@ const MODEL_NAME_BY_SLUG = new Map(
 
 // Turns a raw model slug into a readable label when no built-in name exists.
 // GPT slugs keep their canonical "GPT-x" casing; provider-scoped custom ids
-// ("vendor/model") stay verbatim; everything else is title-cased on -/_ .
+// ("vendor/model") stay verbatim; Claude releases read "Claude Opus 6.1"; everything else is
+// title-cased on -/_ .
 export function humanizeModelSlug(slug: string): string {
+  const claude = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?$/iu.exec(slug);
+  if (claude) {
+    const family = claude[1]!.charAt(0).toUpperCase() + claude[1]!.slice(1).toLowerCase();
+    return `Claude ${family} ${claude[2]}${claude[3] ? `.${claude[3]}` : ""}`;
+  }
   if (slug.toLowerCase().startsWith("gpt-")) {
     const [, version, ...rest] = slug.split("-");
     if (rest.length === 0) return `GPT-${version}`;
@@ -200,6 +209,15 @@ export function formatModelDisplayName(model: string | null | undefined): string
     return undefined;
   }
 
+  // Claude Code names its models without "Claude" ("Opus 5.5"); outside the Claude tab they
+  // read like the catalog's names. Older Claude Code builds name only the family ("Opus"),
+  // which would lose the version, so only a name with a version is used.
+  const reported = normalized.toLowerCase().startsWith("claude-")
+    ? getRuntimeModel("claudeAgent", normalized)?.name
+    : undefined;
+  if (reported && /\d/u.test(reported)) {
+    return /^claude\b/iu.test(reported) ? reported : `Claude ${reported}`;
+  }
   return MODEL_NAME_BY_SLUG.get(normalized.toLowerCase()) ?? humanizeModelSlug(normalized);
 }
 
@@ -586,9 +604,97 @@ export function buildProviderOptionSelectionsFromDescriptors(
   return selections.length > 0 ? selections : undefined;
 }
 
+// ── Models the installed CLI reports ──────────────────────────────────
+// The models a CLI last reported (Claude Code's, fed by the server's model discovery and the
+// app's model query). Capability lookups prefer them to the built-in catalog, which stays the
+// fallback for first run, offline, or before the CLI has reported. Each account's latest report
+// replaces its previous one, so a model the CLI stops listing falls back to the catalog.
+const runtimeReportsByProvider = new Map<
+  ProviderKind,
+  Map<string, Map<string, ProviderModelDescriptor>>
+>();
+
+/** Stores what a CLI reported for an account, replacing that account's previous report. */
+export function rememberRuntimeModels(
+  provider: ProviderKind,
+  models: ReadonlyArray<ProviderModelDescriptor>,
+  account = "",
+): boolean {
+  // A failed or empty listing is not a report; it must not forget what is known.
+  if (models.length === 0) return false;
+  const report = new Map<string, ProviderModelDescriptor>();
+  for (const model of models) {
+    // Claude Code lists its recommended model twice, once as "Default (recommended)".
+    if (model.slug === "default" || /^default \(recommended\)$/iu.test(model.name)) continue;
+    report.set(normalizeModelSlug(model.slug, provider) ?? model.slug, model);
+  }
+  const reports = runtimeReportsByProvider.get(provider) ?? new Map();
+  runtimeReportsByProvider.set(provider, reports);
+  const changed =
+    JSON.stringify([...(reports.get(account)?.values() ?? [])]) !==
+    JSON.stringify([...report.values()]);
+  // Re-inserting keeps the newest report last, so lookups prefer it.
+  reports.delete(account);
+  reports.set(account, report);
+  return changed;
+}
+
+/** Each account's latest report, for saving. */
+export function getRuntimeModelReports(
+  provider: ProviderKind,
+): Record<string, ProviderModelDescriptor[]> {
+  return Object.fromEntries(
+    [...(runtimeReportsByProvider.get(provider) ?? [])].map(([account, report]) => [
+      account,
+      [...report.values()],
+    ]),
+  );
+}
+
+export function clearRuntimeModels(): void {
+  runtimeReportsByProvider.clear();
+}
+
+/** The newest report of the model from any account, if the CLI listed it. */
+export function getRuntimeModel(
+  provider: ProviderKind,
+  model: string | null | undefined,
+): ProviderModelDescriptor | undefined {
+  const slug = normalizeModelSlug(model, provider);
+  if (!slug) return undefined;
+  const reports = [...(runtimeReportsByProvider.get(provider)?.values() ?? [])];
+  return reports
+    .toReversed()
+    .find((report) => report.has(slug))
+    ?.get(slug);
+}
+
+export function runtimeEffortLabel(value: string): string {
+  switch (value) {
+    case "none":
+      return "None";
+    case "minimal":
+      return "Minimal";
+    case "low":
+      return "Low";
+    case "medium":
+      return "Medium";
+    case "high":
+      return "High";
+    case "xhigh":
+      return "Extra High";
+    default:
+      return value
+        .split(/[-_\s]+/u)
+        .filter((segment) => segment.length > 0)
+        .map((segment) => segment.charAt(0).toUpperCase() + segment.slice(1))
+        .join(" ");
+  }
+}
+
 // ── Data-driven capability resolver ───────────────────────────────────
 
-export function getModelCapabilities(
+function getCatalogModelCapabilities(
   provider: ProviderKind,
   model: string | null | undefined,
 ): ModelCapabilities {
@@ -600,6 +706,101 @@ export function getModelCapabilities(
     return geminiCapabilitiesForModel(slug ?? model, EMPTY_MODEL_CAPABILITIES);
   }
   return EMPTY_MODEL_CAPABILITIES;
+}
+
+/**
+ * A model's capabilities: the catalog's, with what the CLI reported for the model (its effort
+ * menu, default and flags) taking precedence. `runtimeModel` defaults to the last report;
+ * `null` asks for the catalog alone.
+ */
+export function getModelCapabilities(
+  provider: ProviderKind,
+  model: string | null | undefined,
+  runtimeModel: ProviderModelDescriptor | null | undefined = getRuntimeModel(provider, model),
+): ModelCapabilities {
+  const staticCapabilities = getCatalogModelCapabilities(provider, model);
+  if (!runtimeModel) {
+    return staticCapabilities;
+  }
+  // Explicit runtime flags override the static table; omitted metadata keeps known capabilities.
+  const supportsFastMode = runtimeModel.supportsFastMode ?? staticCapabilities.supportsFastMode;
+  const supportsThinkingToggle =
+    runtimeModel.supportsThinkingToggle ?? staticCapabilities.supportsThinkingToggle;
+  const contextWindowOptions =
+    runtimeModel.contextWindowOptions?.map((option) => ({
+      value: option.value,
+      label: option.label,
+      ...(option.isDefault === true ? { isDefault: true as const } : {}),
+    })) ?? staticCapabilities.contextWindowOptions;
+  const optionDescriptors = runtimeModel.optionDescriptors ?? staticCapabilities.optionDescriptors;
+  const runtimeEfforts = runtimeModel.supportedReasoningEfforts;
+  if (
+    (provider !== "codex" &&
+      provider !== "claudeAgent" &&
+      provider !== "cursor" &&
+      provider !== "grok" &&
+      provider !== "kilo" &&
+      provider !== "opencode" &&
+      provider !== "pi") ||
+    !runtimeEfforts
+  ) {
+    return {
+      ...staticCapabilities,
+      ...(optionDescriptors ? { optionDescriptors } : {}),
+      supportsFastMode,
+      supportsThinkingToggle,
+      contextWindowOptions,
+    };
+  }
+
+  const staticDefaultEffort = getDefaultEffort(staticCapabilities);
+  const runtimeDefaultEffort =
+    trimOrNull(runtimeModel.defaultReasoningEffort) ??
+    (staticDefaultEffort && runtimeEfforts.some((effort) => effort.value === staticDefaultEffort)
+      ? staticDefaultEffort
+      : // Claude Code reports levels but no default; High is its default for every model.
+        provider === "claudeAgent" &&
+          !staticDefaultEffort &&
+          runtimeEfforts.some((effort) => effort.value === "high")
+        ? "high"
+        : null);
+
+  const runtimeOptions: EffortOption[] = runtimeEfforts.map((effort) => {
+    const description = trimOrNull(effort.description);
+    return {
+      value: effort.value,
+      label: trimOrNull(effort.label) ?? runtimeEffortLabel(effort.value),
+      ...(description ? { description } : {}),
+      ...(effort.value === runtimeDefaultEffort ? { isDefault: true as const } : {}),
+    };
+  });
+  if (provider === "claudeAgent" && runtimeEfforts.length > 0) {
+    runtimeOptions.push(
+      ...staticCapabilities.reasoningEffortLevels.filter((option) => option.value === "ultrathink"),
+    );
+    if (runtimeEfforts.some((effort) => effort.value === "xhigh")) {
+      runtimeOptions.push(CLAUDE_ULTRACODE_EFFORT_OPTION);
+    }
+  }
+
+  if (provider === "kilo" || provider === "opencode") {
+    return {
+      ...staticCapabilities,
+      ...(optionDescriptors ? { optionDescriptors } : {}),
+      variantOptions: runtimeOptions,
+      supportsThinkingToggle,
+      contextWindowOptions,
+    };
+  }
+
+  return {
+    ...staticCapabilities,
+    ...(optionDescriptors ? { optionDescriptors } : {}),
+    supportsFastMode,
+    supportsThinkingToggle,
+    contextWindowOptions,
+    reasoningEffortLevels: runtimeOptions,
+  };
 }
 
 export function isClaudeUltrathinkPrompt(text: string | null | undefined): boolean {
@@ -710,13 +911,13 @@ export function normalizeCodexModelOptions(
 export function normalizeClaudeModelOptions(
   model: string | null | undefined,
   modelOptions: ClaudeModelOptions | null | undefined,
-  // The model's live capabilities when the picker has them (models newer than the catalog).
+  // The picker's capabilities for the model: what Claude Code reported, else the catalog's.
   caps: ModelCapabilities = getModelCapabilities("claudeAgent", model),
 ): ClaudeModelOptions | undefined {
-  // With no effort sent, Claude starts at the catalog's default for the model (see the native
-  // Claude driver). Only that default may be left out; any other level, and any level of a model
-  // the catalog does not know, is sent so the CLI runs at exactly what the picker shows.
-  const serverDefaultEffort = getDefaultEffort(getModelCapabilities("claudeAgent", model));
+  // With no effort sent, the native Claude driver starts at the model's default. Only the
+  // catalog's default is left out, since the server has it even before Claude Code reports; any
+  // other level is sent so the CLI runs at exactly what the picker shows.
+  const serverDefaultEffort = getDefaultEffort(getModelCapabilities("claudeAgent", model, null));
   const defaultAutoCompactWindow = getDefaultAutoCompactWindow(caps);
   const resolvedEffort = trimOrNull(modelOptions?.effort);
   const resolvedAutoCompactWindow =
@@ -810,7 +1011,7 @@ function claudeSpawnProfile(selection: Extract<ModelSelection, { provider: "clau
   const caps = getModelCapabilities("claudeAgent", selection.model);
   const requestedEffort = trimOrNull(selection.options?.effort ?? null);
   // The effort the native Claude driver spawns with: any Claude Code level as chosen, else the
-  // catalog default (none for a model the catalog does not know). A prompt-only level
+  // model's default (none for a model neither Claude Code nor the catalog knows). A prompt-only level
   // (ultrathink) is a word in the message, never a spawn setting.
   const effort =
     requestedEffort &&

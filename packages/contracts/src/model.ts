@@ -414,6 +414,14 @@ function claudeCodeModeOption(
   return { value, label, description, apiEffortValue, controlSource: "provider-setting" };
 }
 
+// Ultracode is xhigh plus Claude Code's ultracode setting, so every Claude model with xhigh has it.
+export const CLAUDE_ULTRACODE_EFFORT_OPTION = claudeCodeModeOption(
+  "ultracode",
+  "Ultracode",
+  "xhigh",
+  "xhigh + workflows",
+);
+
 // No-fast xhigh ladder: newer Claude Code models with xhigh/max API efforts and
 // the ultracode mode setting, but no ultrathink prompt mode or fast mode.
 const CLAUDE_NO_FAST_XHIGH_CAPABILITIES: ModelCapabilities = {
@@ -423,7 +431,7 @@ const CLAUDE_NO_FAST_XHIGH_CAPABILITIES: ModelCapabilities = {
     claudeApiEffortOption("high", "High", { isDefault: true }),
     claudeApiEffortOption("xhigh", "Extra High"),
     claudeApiEffortOption("max", "Max"),
-    claudeCodeModeOption("ultracode", "Ultracode", "xhigh", "xhigh + workflows"),
+    CLAUDE_ULTRACODE_EFFORT_OPTION,
   ],
   supportsFastMode: false,
   supportsThinkingToggle: false,
@@ -444,7 +452,7 @@ const CLAUDE_FLAGSHIP_CAPABILITIES: ModelCapabilities = {
     claudeApiEffortOption("xhigh", "Extra High"),
     claudeApiEffortOption("max", "Max"),
     claudePromptModeOption("ultrathink", "Ultrathink"),
-    claudeCodeModeOption("ultracode", "Ultracode", "xhigh", "xhigh + workflows"),
+    CLAUDE_ULTRACODE_EFFORT_OPTION,
   ],
   supportsFastMode: true,
   supportsThinkingToggle: false,

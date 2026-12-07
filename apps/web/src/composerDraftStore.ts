@@ -70,7 +70,7 @@ import {
 import { normalizeAssistantSelectionAttachment } from "./lib/assistantSelections";
 import { cloneComposerImageAttachment } from "./lib/composerSend";
 import { classifyProviderReasoningEffortSupport } from "./lib/codexReasoningEffort";
-import { buildModelSelection } from "./providerModelOptions";
+import { buildModelSelection, isClaudeReleaseSlug } from "./providerModelOptions";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { createDebouncedStorage, createMemoryStorage } from "./lib/storage";
@@ -1835,7 +1835,12 @@ export function deriveEffectiveComposerModelState(input: {
     persistedThreadModel ??
     persistedProjectModel ??
     unlistedDraftModel ??
-    input.availableModelOptionsByProvider?.[input.selectedProvider]?.[0]?.slug ??
+    // A Claude chat only falls back to a Claude model, never to a coding plan's vendor.
+    input.availableModelOptionsByProvider?.[input.selectedProvider]?.find(
+      (option) =>
+        input.selectedProvider !== "claudeAgent" ||
+        isClaudeReleaseSlug(input.selectedProvider, option.slug),
+    )?.slug ??
     selectedDraftModel ??
     baseModel ??
     getDefaultModel("codex");

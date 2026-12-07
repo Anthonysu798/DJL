@@ -33,6 +33,7 @@ import { ProviderAdapterRegistry } from "../Services/ProviderAdapterRegistry.ts"
 import { ProviderDiscoveryService } from "../Services/ProviderDiscoveryService.ts";
 import { makeNativeAdapter } from "../../harnesses/native/adapter";
 import { ThreadId } from "@djl/contracts";
+import { clearRuntimeModels, getModelCapabilities } from "@djl/shared/model";
 import { clearSkillsCatalogCacheForTests } from "../skillsCatalog.ts";
 import { ProviderDiscoveryServiceLive } from "./ProviderDiscoveryService.ts";
 
@@ -258,4 +259,80 @@ it("does not invoke provider-native skill discovery in Computer QA", async () =>
   const result = await runListSkills({ adapter: { listSkills: native }, provider: "opencode" });
   expect(native).not.toHaveBeenCalled();
   expect(result).toEqual({ skills: [], source: "qa.builtin-only", cached: false });
+});
+
+describe("ProviderDiscoveryService.listModels", () => {
+  const discoveryLayer = (adapter: Partial<ProviderAdapterShape<ProviderAdapterError>>) =>
+    ProviderDiscoveryServiceLive.pipe(
+      Layer.provideMerge(
+        Layer.mergeAll(
+          makeConfigLayer(),
+          ServerSettingsService.layerTest(),
+          makeRegistryLayer(adapter),
+        ).pipe(Layer.provideMerge(NodeServices.layer)),
+      ),
+    );
+  const efforts = (model: string) =>
+    getModelCapabilities("claudeAgent", model).reasoningEffortLevels.map((level) => level.value);
+
+  afterEach(() => clearRuntimeModels());
+
+  it("keeps the models Claude Code reports, across a server restart", async () => {
+    const reported = {
+      models: [
+        {
+          slug: "claude-opus-6",
+          name: "Opus 6",
+          supportedReasoningEfforts: [{ value: "low" }, { value: "high" }, { value: "max" }],
+        },
+      ],
+      source: "claude.agent-sdk",
+    };
+    await Effect.runPromise(
+      Effect.gen(function* () {
+        const discovery = yield* ProviderDiscoveryService;
+        yield* discovery.listModels({ provider: "claudeAgent", cwd });
+      }).pipe(
+        Effect.provide(discoveryLayer({ listModels: () => Effect.succeed(reported) })),
+      ) as Effect.Effect<void, never, never>,
+    );
+    expect(efforts("claude-opus-6")).toEqual(["low", "high", "max"]);
+
+    // A restarted server knows the model before Claude Code reports again.
+    clearRuntimeModels();
+    await Effect.runPromise(
+      Effect.gen(function* () {
+        yield* ProviderDiscoveryService;
+      }).pipe(Effect.provide(discoveryLayer({}))) as Effect.Effect<void, never, never>,
+    );
+    expect(efforts("claude-opus-6")).toEqual(["low", "high", "max"]);
+  });
+
+  it("replaces an account's saved report, so a model Claude Code dropped stays dropped", async () => {
+    const list = (slug: string) =>
+      Effect.gen(function* () {
+        const discovery = yield* ProviderDiscoveryService;
+        yield* discovery.listModels({ provider: "claudeAgent", cwd });
+      }).pipe(
+        Effect.provide(
+          discoveryLayer({
+            listModels: () =>
+              Effect.succeed({
+                models: [{ slug, name: slug, supportedReasoningEfforts: [{ value: "high" }] }],
+              }),
+          }),
+        ),
+      ) as Effect.Effect<void, never, never>;
+    await Effect.runPromise(list("claude-opus-6"));
+    await Effect.runPromise(list("claude-opus-6-1"));
+
+    clearRuntimeModels();
+    await Effect.runPromise(
+      Effect.gen(function* () {
+        yield* ProviderDiscoveryService;
+      }).pipe(Effect.provide(discoveryLayer({}))) as Effect.Effect<void, never, never>,
+    );
+    expect(efforts("claude-opus-6")).toEqual([]);
+    expect(efforts("claude-opus-6-1")).toEqual(["high"]);
+  });
 });
