@@ -221,6 +221,78 @@ for (const signal of ["SIGINT", "SIGTERM"])
     })();
   });
 
+// Route changes, focus moves and composer text from now on, for a failure report.
+const recordComposerEvents = (page) =>
+  page.evaluate(() => {
+    const events = (window.__e2eComposerEvents = []);
+    const start = performance.now();
+    const push = (type, detail) => {
+      if (events.length < 300)
+        events.push({ t: Math.round(performance.now() - start), type, detail });
+    };
+    for (const method of ["pushState", "replaceState"]) {
+      const original = history[method].bind(history);
+      history[method] = (...args) => {
+        push(method, String(args[2] ?? ""));
+        return original(...args);
+      };
+    }
+    addEventListener("popstate", () => push("popstate", location.href));
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- runs in the page
+    const name = (node) =>
+      node?.tagName
+        ? node.tagName.toLowerCase() + (node.dataset?.testid ? `[${node.dataset.testid}]` : "")
+        : String(node);
+    document.addEventListener("focusin", (event) => push("focusin", name(event.target)), true);
+    document.addEventListener("focusout", (event) => push("focusout", name(event.target)), true);
+    let last = "";
+    window.__e2eComposerObserver = new MutationObserver(() => {
+      const summary = [...document.querySelectorAll('[data-testid="composer-editor"]')]
+        .map((node) => `${node.isContentEditable ? "" : "ro:"}${node.textContent.slice(0, 24)}`)
+        .join(" | ");
+      const send = document.querySelector('button[aria-label="Send message"]');
+      const now = `${summary} send=${send ? (send.disabled ? "off" : "on") : "none"} inert=${document.getElementById("root")?.hasAttribute("inert")}`;
+      if (now !== last) push("composer", (last = now));
+    }).observe(document.body, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+    });
+  });
+
+// What the composer looks like now. Bounded, so a renderer that stopped answering says so.
+const composerState = (page) =>
+  within(
+    page.evaluate(() => {
+      // oxlint-disable-next-line unicorn/consistent-function-scoping -- runs in the page
+      const name = (node) =>
+        node?.tagName
+          ? node.tagName.toLowerCase() + (node.dataset?.testid ? `[${node.dataset.testid}]` : "")
+          : null;
+      return {
+        url: location.href,
+        active: name(document.activeElement),
+        rootInert: document.getElementById("root")?.hasAttribute("inert") ?? null,
+        editors: [...document.querySelectorAll('[data-testid="composer-editor"]')].map((node) => ({
+          text: node.textContent.slice(0, 80),
+          editable: node.isContentEditable,
+          inert: Boolean(node.closest("[inert]")),
+          focused: node.contains(document.activeElement),
+        })),
+        send: [...document.querySelectorAll('button[aria-label="Send message"]')].map((b) =>
+          b.disabled ? "off" : "on",
+        ),
+        dialogs: [...document.querySelectorAll('[role="dialog"],[role="alertdialog"]')].map((d) =>
+          (d.getAttribute("aria-label") ?? d.textContent).slice(0, 80),
+        ),
+        events: window.__e2eComposerEvents ?? [],
+      };
+    }),
+    5_000,
+    "Reading the composer",
+  ).catch((error) => ({ error: String(error?.message ?? error) }));
+
 // Launch → the composer takes typed text and can send it. The composer is on screen before the
 // backend is up, and Enter does nothing until it is. On a fresh profile the welcome dialog covers
 // the composer, so the cold launch counts until it and its Send button are on screen.
@@ -232,15 +304,23 @@ async function composerUsableMs(running, { typed = true } = {}) {
     await page.locator('button[aria-label="Send message"]').waitFor({ timeout: 90_000 });
     return Date.now() - running.start;
   }
+  await recordComposerEvents(page);
   await editor.click();
+  const clicked = await composerState(page);
   await page.keyboard.insertText("probe");
-  await page.waitForFunction(
-    () =>
-      document.querySelector('[data-testid="composer-editor"]')?.textContent.includes("probe") &&
-      document.querySelector('button[aria-label="Send message"]')?.disabled === false,
-    null,
-    { timeout: 90_000 },
-  );
+  await page
+    .waitForFunction(
+      () =>
+        document.querySelector('[data-testid="composer-editor"]')?.textContent.includes("probe") &&
+        document.querySelector('button[aria-label="Send message"]')?.disabled === false,
+      null,
+      { timeout: 90_000 },
+    )
+    .catch(async (error) => {
+      const state = { clicked, now: await composerState(page) };
+      throw Error(`${error.message}\nComposer: ${JSON.stringify(state, null, 1)}`);
+    })
+    .finally(() => page.evaluate(() => window.__e2eComposerObserver?.disconnect()).catch(() => {}));
   const ms = Date.now() - running.start;
   await page.keyboard.press("ControlOrMeta+A");
   await page.keyboard.press("Backspace");
