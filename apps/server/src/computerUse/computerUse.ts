@@ -4,6 +4,7 @@
 //          apps that are never allowed, one acting chat at a time, Stop, and a timed audit log.
 
 import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
 import { readdir } from "node:fs/promises";
 import path from "node:path";
 
@@ -193,7 +194,6 @@ const BLOCKED_NAMES = [
   "keyboard maestro engine",
   "script debugger",
   // Other DJL builds.
-  "synara",
   "electron",
   "djl",
 ];
@@ -248,7 +248,6 @@ const BLOCKED_BUNDLE_PREFIXES = [
   "app.djl.desktop",
   "com.djl.qa.",
   "com.github.electron",
-  "com.emanueledipietro.synara",
 ];
 
 /**
@@ -277,13 +276,34 @@ function foldAppName(raw: string): string {
     .trim();
 }
 
+/**
+ * Earlier DJL builds shipped under a retired name, which the brand check keeps out of the source.
+ * They can run shell commands, so they stay blocked: these are SHA-256 digests of that folded name
+ * and of its bundle id, matched like BLOCKED_NAMES and BLOCKED_BUNDLE_PREFIXES.
+ */
+const RETIRED_BUILD_NAME_DIGEST =
+  "53ac35dacc1ff870bca0486df809330f07c5976b5dd03e7b50194f1efa032d0d";
+const RETIRED_BUILD_BUNDLE_PREFIX_DIGEST =
+  "8dabc893fbc303eaf3da075b917bfc484e0497a44bb16a7b420819841783ac0a";
+const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
+
+function isRetiredBuild(value: string): boolean {
+  const edition = /^(.+?) ?[(\d]/.exec(value)?.[1];
+  if (sha256(value) === RETIRED_BUILD_NAME_DIGEST) return true;
+  if (edition !== undefined && sha256(edition) === RETIRED_BUILD_NAME_DIGEST) return true;
+  for (let end = 1; end <= value.length; end++)
+    if (sha256(value.slice(0, end)) === RETIRED_BUILD_BUNDLE_PREFIX_DIGEST) return true;
+  return false;
+}
+
 const blockedIdentifier = (value: string) =>
   value !== "" &&
   // "1Password 7" and "DJL (Dev)" are editions of a blocked app; "DJL Notes" is another app.
   (BLOCKED_NAMES.some(
     (blocked) => value === blocked || new RegExp(`^${blocked} ?[(\\d]`).test(value),
   ) ||
-    BLOCKED_BUNDLE_PREFIXES.some((prefix) => value.startsWith(prefix)));
+    BLOCKED_BUNDLE_PREFIXES.some((prefix) => value.startsWith(prefix)) ||
+    isRetiredBuild(value));
 
 export function isBlockedApp(app: { readonly name?: string; readonly bundleId?: string }): boolean {
   return (

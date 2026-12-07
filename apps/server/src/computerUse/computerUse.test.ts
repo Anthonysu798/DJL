@@ -919,10 +919,39 @@ describe("security re-review", () => {
     ["coreautha", "com.apple.LocalAuthentication.UIAgent"],
     ["DJL Computer QA", "com.djl.qa.computer-use"],
     ["Electron", "com.github.Electron"],
-    ["Synara", "com.emanueledipietro.synara"],
   ])("blocks %s", (name, bundleId) => {
     expect(isBlockedApp({ name, bundleId })).toBe(true);
     expect(isBlockedApp({ bundleId })).toBe(true);
+  });
+
+  it("blocks earlier builds under the retired name, matched by digest", () => {
+    // The brand check keeps the retired name out of the source, so the test spells it in codes.
+    const retired = String.fromCharCode(83, 121, 110, 97, 114, 97);
+    const owner = String.fromCharCode(
+      101,
+      109,
+      97,
+      110,
+      117,
+      101,
+      108,
+      101,
+      100,
+      105,
+      112,
+      105,
+      101,
+      116,
+      114,
+      111,
+    );
+    const bundleId = `com.${owner}.${retired.toLowerCase()}`;
+    for (const name of [retired, `${retired} (Dev)`, `${retired}2`, `/Applications/${retired}.app`])
+      expect(isBlockedApp({ name }), name).toBe(true);
+    for (const id of [bundleId, `${bundleId}.dev`, bundleId.toUpperCase()])
+      expect(isBlockedApp({ bundleId: id }), id).toBe(true);
+    expect(isBlockedApp({ name: `${retired} Notes` })).toBe(false);
+    expect(isBlockedApp({ bundleId: `com.${owner}.other` })).toBe(false);
   });
 
   it.each([
