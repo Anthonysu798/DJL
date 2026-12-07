@@ -197,5 +197,12 @@ export default defineConfig(({ command }) => ({
     outDir: "dist",
     emptyOutDir: true,
     sourcemap: buildSourcemap,
+    // The desktop app's computer-use overlay and preview windows load their own small page.
+    rollupOptions: {
+      input: {
+        main: path.resolve(import.meta.dirname, "index.html"),
+        "computer-surface": path.resolve(import.meta.dirname, "computer-surface.html"),
+      },
+    },
   },
 }));

@@ -77,6 +77,7 @@ import type {
   MenuItemConstructorOptions,
 } from "electron";
 import * as Effect from "effect/Effect";
+import { AGENT_COMPUTER_IPC, startAgentComputerDesktop } from "./agentComputerDesktop";
 import type {
   DesktopAgentLink,
   DesktopGroupGuestInvite,
@@ -441,6 +442,13 @@ type DesktopUpdateErrorContext = DesktopUpdateState["errorContext"];
 let mainWindow: BrowserWindow | null = null;
 // The replacement is opt-in until packaged acceptance; one actuator is chosen at boot.
 const useCuaComputerEngine = computerQaBuild || process.env.DJL_COMPUTER_ENGINE === "cua";
+// The engine the backend drives computer use with; matches the server's computerUseEngine().
+const computerEngine: "cua" | "legacy" | "agent-desktop" = useCuaComputerEngine
+  ? "cua"
+  : process.env.DJL_COMPUTER_ENGINE === "legacy" || process.platform !== "darwin"
+    ? "legacy"
+    : "agent-desktop";
+let agentComputerDesktop: { dispose(): void } | null = null;
 const cuaCapability = Crypto.randomBytes(32).toString("hex");
 let cuaRuntime: DesktopComputerRuntime | null = null;
 let cuaHostEndpoint: string | undefined;
@@ -4083,6 +4091,8 @@ async function shutdownDesktopRuntime(reason: string): Promise<void> {
       for (const release of cuaPreviewSubscribers.values()) release();
       await computerUseManager?.dispose();
       computerUseManager = null;
+      agentComputerDesktop?.dispose();
+      agentComputerDesktop = null;
       computerUseEndpoint = null;
       await disposeBrowserUsePipeServerForShutdown(reason);
       multiPostTray?.dispose();
@@ -4672,8 +4682,23 @@ function registerIpcHandlers(): void {
   });
 
   ipcMain.on("desktop:computer-engine", (event) => {
-    event.returnValue = trustedComputerSender(event) && useCuaComputerEngine ? "cua" : "legacy";
+    event.returnValue = trustedComputerSender(event) ? computerEngine : "legacy";
   });
+  // DJL's own cursor overlay and floating preview for the agent-desktop engine.
+  if (computerEngine === "agent-desktop")
+    agentComputerDesktop = startAgentComputerDesktop({
+      entryUrl: isDevelopment ? process.env.VITE_DEV_SERVER_URL! : DJL_DESKTOP_ENTRY_URL,
+      preload: Path.join(__dirname, "computerSurfacePreload.js"),
+      background: backgroundRun,
+      backendWsUrl: () => backendWsUrl,
+      isTrustedSender: trustedComputerSender,
+      onError: (message, error) => console.warn(message, error),
+    });
+  else
+    ipcMain.handle(AGENT_COMPUTER_IPC.permissions, () => ({
+      accessibility: false,
+      screenRecording: false,
+    }));
   registerComputerUseIpcHandlers(ipcMain, getComputerUseManager, (event) => {
     const owner = BrowserWindow.fromWebContents(event.sender);
     return (

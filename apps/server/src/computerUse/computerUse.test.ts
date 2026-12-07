@@ -1300,6 +1300,27 @@ describe("live activity for the cursor overlay and preview", () => {
     }
   });
 
+  it("uses where the window was seen while reading it, even before the named window is looked up", async () => {
+    let lists = 0;
+    const { run, calls } = setup({
+      activity: { cursor: true },
+      overrides: {
+        desktop_snapshot: () => boundedSnapshot(),
+        // Only the first lookup, made as the read starts, answers before the agent acts.
+        desktop_list_windows: () =>
+          ++lists === 1
+            ? ok([{ id: "w-1", pid: 10, bounds: BOUNDS.window, visible: true, minimized: false }])
+            : new Promise(() => undefined),
+      },
+    });
+    await run("t1", "computer_observe", { app: "Notes" });
+    await run("t1", "computer_act", { snapshot: "s1", actions: [{ do: "click", ref: "e1" }] });
+    const batch = JSON.parse(
+      String(calls.findLast((call) => call.tool === "desktop_batch")!.args.commands_json),
+    ) as Array<{ command: string }>;
+    expect(batch[0]!.command).toBe("wait");
+  });
+
   it("knows which chats are using the computer, for Stop all", async () => {
     let release: () => void = () => undefined;
     const { run, computer } = setup({

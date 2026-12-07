@@ -255,6 +255,10 @@ export const AppSettingsSchema = Schema.Struct({
   ),
   agentCursorFillColor: Schema.String.check(Schema.isMaxLength(7)).pipe(withDefaults(() => "")),
   agentCursorRimColor: Schema.String.check(Schema.isMaxLength(7)).pipe(withDefaults(() => "")),
+  // DJL's own cursor, focus ring and window highlight while an agent uses an app.
+  computerShowCursor: Schema.Boolean.pipe(withDefaults(() => true)),
+  // The floating preview of the app an agent is using, with its Stop button.
+  computerShowPreview: Schema.Boolean.pipe(withDefaults(() => true)),
   dismissedComputerControlEffortHint: Schema.Boolean.pipe(withDefaults(() => false)),
   enableAssistantStreaming: Schema.Boolean.pipe(withDefaults(() => true)),
   showNextMessageSuggestions: Schema.Boolean.pipe(withDefaults(() => true)),

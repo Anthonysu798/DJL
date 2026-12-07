@@ -14,6 +14,7 @@ import {
   resolveAssistantMessageDisplayText,
   type MessagesTimelineRow,
   type StableMessagesTimelineRowsState,
+  isAgentComputerToolName,
 } from "./MessagesTimeline.logic";
 import type { TimelineEntry, WorkLogEntry } from "../../session-logic";
 import type { TurnDiffSummary, WorktreeSetupSnapshot } from "../../types";
@@ -1672,4 +1673,18 @@ const makeRow = (
 const emptyStableRows = (): StableMessagesTimelineRowsState => ({
   byId: new Map(),
   result: [],
+});
+
+describe("isAgentComputerToolName", () => {
+  it("recognizes DJL's computer tools under every provider's naming", () => {
+    for (const name of [
+      "mcp__djl_work_0a1b2c3d4e5f__computer_act",
+      "djl_work_0a1b2c3d4e5f_computer_observe",
+      "computer_screenshot",
+      "computer_apps",
+    ])
+      expect(isAgentComputerToolName(name)).toBe(true);
+    for (const name of ["mcp__github__computer_act", "computer_click", "Bash", undefined])
+      expect(isAgentComputerToolName(name)).toBe(false);
+  });
 });

@@ -12,6 +12,10 @@ import type {
 } from "./desktopComputerSetup";
 import type { ComputerUseRequest, ComputerUseResponse } from "./computerUse";
 import type {
+  DesktopComputerOverlayPreferences,
+  DesktopComputerPermissions,
+} from "./agentComputer";
+import type {
   HarnessTool,
   HarnessToolsResult,
   HarnessMaintainToolInput,
@@ -865,7 +869,12 @@ export interface DesktopBridge {
   };
   computer?:
     | {
-        readonly engine?: "legacy" | "cua";
+        readonly engine?: "legacy" | "cua" | "agent-desktop";
+        /** Accessibility and Screen Recording for DJL. Reading them never prompts. */
+        getPermissions?: () => Promise<DesktopComputerPermissions>;
+        /** Opens a System Settings privacy pane; DJL never changes a setting itself. */
+        openPrivacyPane?: (pane: "accessibility" | "screen-recording") => Promise<void>;
+        setOverlayPreferences?: (preferences: DesktopComputerOverlayPreferences) => Promise<void>;
         request: (input: {
           threadId: string;
           request: ComputerUseRequest;

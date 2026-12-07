@@ -118,3 +118,41 @@ export const AgentComputerStopResult = Schema.Struct({
   stopped: Schema.Array(ThreadId),
 });
 export type AgentComputerStopResult = typeof AgentComputerStopResult.Type;
+
+/** What DJL's desktop app may do for computer use, from the user's macOS privacy settings. */
+export interface DesktopComputerPermissions {
+  readonly accessibility: boolean;
+  readonly screenRecording: boolean;
+}
+
+/** The cursor overlay's and floating preview's switches, mirrored to the desktop app. */
+export interface DesktopComputerOverlayPreferences {
+  readonly cursor: boolean;
+  readonly preview: boolean;
+}
+
+/** What the desktop app sends its cursor overlay and floating preview windows. */
+export type AgentComputerSurfaceMessage =
+  | { readonly kind: "event"; readonly event: AgentComputerEvent }
+  /** The overlay window's display, in global points. */
+  | { readonly kind: "display"; readonly bounds: AgentComputerRect }
+  | {
+      readonly kind: "preview";
+      readonly appIcon: string | null;
+      /** A JPEG of the target window, only when DJL already has Screen Recording access. */
+      readonly thumbnail: {
+        readonly dataUrl: string;
+        readonly width: number;
+        readonly height: number;
+      } | null;
+      readonly screenAccess: boolean;
+    };
+
+/** The bridge the overlay and preview windows get from their preload; nothing else. */
+export interface AgentComputerSurfaceBridge {
+  onMessage(listener: (message: AgentComputerSurfaceMessage) => void): () => void;
+  ready(): void;
+  /** The preview's Stop: the same Stop as the chat's. */
+  stop(threadId: string): void;
+  openScreenRecordingSettings(): void;
+}

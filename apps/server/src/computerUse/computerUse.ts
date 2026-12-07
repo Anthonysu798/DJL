@@ -431,6 +431,7 @@ interface ElementInfo {
 }
 interface Placement {
   readonly at: number;
+  readonly windowId?: string;
   readonly visible: boolean;
   readonly frame?: AgentComputerRect;
 }
@@ -616,7 +617,7 @@ export class ComputerUse {
       },
       actions: actions.slice(0, 25),
     });
-    const placed = this.placements.get(placementKey(app, window.id));
+    const placed = this.placement(app, window.id);
     if (placed)
       activity.publish({
         type: "window",
@@ -626,6 +627,15 @@ export class ComputerUse {
       });
     if (activity.watching()) this.refreshPlacement(app, window.id, batchId);
     return batchId;
+  }
+
+  /** Where the app's window was last seen: the named window, or the app's when none is named. */
+  private placement(app: Admitted, windowId: string | undefined): Placement | undefined {
+    const placed = this.placements.get(foldAppId(app.bundleId));
+    return placed &&
+      (windowId === undefined || placed.windowId === undefined || placed.windowId === windowId)
+      ? placed
+      : undefined;
   }
 
   private end(batchId: string | undefined, ok: boolean): void {
@@ -649,10 +659,11 @@ export class ComputerUse {
         const frame = rectOf(found.bounds);
         const placed: Placement = {
           at: this.now(),
+          ...(typeof found.id === "string" ? { windowId: found.id } : {}),
           visible: found.visible === true && found.minimized !== true,
           ...(frame ? { frame } : {}),
         };
-        this.placements.set(placementKey(app, windowId), placed);
+        this.placements.set(foldAppId(app.bundleId), placed);
         if (batchId)
           this.options.activity?.publish({
             type: "window",
@@ -1109,7 +1120,7 @@ export class ComputerUse {
         `This view takes typed keys one by one in the background: at most ${MAX_KEYSTROKES} characters per type action. Nothing was sent; split the text into several type actions.`,
       );
     }
-    const placed = this.placements.get(placementKey(app, owner?.windowId));
+    const placed = this.placement(app, owner?.windowId);
     const lead =
       this.options.activity?.cursorShown() &&
       placed?.visible &&
@@ -1540,10 +1551,6 @@ function rectOf(raw: unknown): AgentComputerRect | undefined {
   return [x, y, width, height].every((value) => typeof value === "number" && Number.isFinite(value))
     ? { x: x as number, y: y as number, width: width as number, height: height as number }
     : undefined;
-}
-
-function placementKey(app: Admitted, windowId: string | undefined): string {
-  return `${foldAppId(app.bundleId)}\n${windowId ?? ""}`;
 }
 
 /** Each ref's frame, label and the actions it takes, from an observation's tree. */

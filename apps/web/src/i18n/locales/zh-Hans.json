@@ -4301,6 +4301,57 @@
       "took": "启动用时 {{duration}}",
       "mcpNotReady": "MCP 未就绪：{{names}}",
       "background": "在后台运行"
+    },
+    "agentComputer": {
+      "intro": "智能体在后台使用应用。你的光标、键盘和前台应用始终归你使用。",
+      "refresh": "刷新状态",
+      "statusError": "无法读取电脑引擎的状态。",
+      "engine": {
+        "title": "电脑引擎",
+        "installed": "已安装，版本 {{version}}",
+        "installedNoVersion": "已安装",
+        "missing": "此版本未安装，智能体无法使用应用。",
+        "running": "运行中",
+        "idle": "智能体首次使用应用时启动"
+      },
+      "permissions": {
+        "title": "权限",
+        "note": "DJL 绝不会替你更改这些设置。请在“系统设置”中开启 DJL，然后回到这里。",
+        "on": "已开启",
+        "off": "已关闭"
+      },
+      "accessibility": {
+        "title": "辅助功能",
+        "granted": "智能体可以读取和使用你批准的应用。",
+        "missing": "在这里开启 DJL 之前，智能体无法读取或使用应用。",
+        "open": "打开辅助功能设置"
+      },
+      "screenRecording": {
+        "title": "屏幕录制",
+        "granted": "悬浮预览会显示实时画面，智能体也可以截取窗口。",
+        "missing": "预览只显示简单示意图，也无法截取窗口。",
+        "open": "打开屏幕录制设置"
+      },
+      "display": {
+        "title": "智能体工作时"
+      },
+      "showCursor": {
+        "label": "显示光标和高亮",
+        "description": "第二个光标会滑向每个控件，控件周围显示圆环，应用窗口显示彩色边框。你自己的光标不会移动。"
+      },
+      "showPreview": {
+        "label": "显示悬浮预览",
+        "description": "一个小面板显示应用、当前步骤和“停止”按钮。"
+      },
+      "stop": {
+        "title": "停止电脑操控",
+        "description": "像聊天中的“停止”一样，立即结束所有聊天的电脑操作。",
+        "button": "停止所有电脑操控",
+        "done_one": "已停止 {{count}} 个聊天。",
+        "done_other": "已停止 {{count}} 个聊天。",
+        "none": "没有正在使用电脑的聊天。",
+        "failed": "无法停止电脑操控，请重试。"
+      }
     }
   },
   "shell": {
@@ -7875,6 +7926,37 @@
     "steps": "步骤",
     "stopTask": "停止",
     "stoppingTask": "正在停止…",
-    "inChatPreview": "电脑预览"
+    "inChatPreview": "电脑预览",
+    "agentSurface": {
+      "badge": "DJL · 电脑操控 · {{app}}",
+      "previewLabel": "电脑操控预览",
+      "progress": "第 {{current}} 步，共 {{total}} 步",
+      "starting": "正在开始",
+      "done": "已完成",
+      "failed": "有一步没有成功",
+      "typingIndicator": "正在输入",
+      "turnOnPreview": "开启屏幕预览",
+      "previewNeedsAccess": "实时画面需要“屏幕录制”权限。",
+      "stop": "停止",
+      "stopping": "正在停止…",
+      "steps": {
+        "clicking": "正在点击“{{label}}”",
+        "clickingUnnamed": "正在点击",
+        "settingValue": "正在填写“{{label}}”",
+        "settingValueUnnamed": "正在填写字段",
+        "typing_one": "正在输入 {{count}} 个字符",
+        "typing_other": "正在输入 {{count}} 个字符",
+        "pressing": "正在按 {{key}}",
+        "scrolling": "正在滚动",
+        "selecting": "正在“{{label}}”中选择",
+        "selectingUnnamed": "正在选择选项",
+        "focusing": "正在选中“{{label}}”",
+        "focusingUnnamed": "正在选中字段",
+        "launching": "正在打开 {{app}}",
+        "waiting": "正在等待应用",
+        "observing": "正在读取窗口",
+        "screenshot": "正在查看窗口"
+      }
+    }
   }
 }

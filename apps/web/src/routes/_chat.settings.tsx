@@ -2,6 +2,8 @@ import { ComputerSettingsPanel } from "../components/settings/ComputerSettingsPa
 import { useHistorySuggestionDraft } from "../hooks/useHistorySuggestionDraft";
 import { rendererI18n } from "../i18n";
 import { ComputerUseSettingsPanel } from "../components/settings/ComputerUseSettingsPanel";
+import { AgentComputerSettingsPanel } from "../components/settings/AgentComputerSettingsPanel";
+import { ComputerAuditHistorySection } from "../components/settings/ComputerAuditHistorySection";
 import type { ComputerUseRequest, ComputerUseResponse } from "@djl/contracts";
 // FILE: _chat.settings.tsx
 // Purpose: Render the dedicated settings experience with its own section sidebar and grouped panels.
@@ -2526,6 +2528,20 @@ function SettingsRouteView() {
       case "appearance":
         return renderAppearancePanel();
       case "computer":
+        // The agent-desktop engine has its own page; the old engines keep theirs.
+        if (window.desktopBridge?.computer?.engine === "agent-desktop")
+          return (
+            <AgentComputerSettingsPanel
+              settings={settings}
+              updateSettings={updateSettings}
+              loadStatus={loadAgentComputerStatus}
+              loadPermissions={loadDesktopComputerPermissions}
+              openPrivacyPane={openDesktopPrivacyPane}
+              stopAll={stopAllAgentComputerWork}
+              syncOverlay={syncAgentComputerOverlay}
+              history={<ComputerAuditHistorySection />}
+            />
+          );
         return (
           <div className="space-y-8">
             {window.desktopBridge?.computer?.engine !== "legacy" ? (
@@ -2710,6 +2726,19 @@ async function requestDesktopComputer(request: ComputerUseRequest): Promise<Comp
 function subscribeDesktopComputer(listener: () => void): () => void {
   return window.desktopBridge?.computer?.onEvent(listener) ?? (() => {});
 }
+const loadAgentComputerStatus = () => ensureNativeApi().computer.agentStatus();
+const loadDesktopComputerPermissions = async () =>
+  (await window.desktopBridge?.computer?.getPermissions?.()) ?? {
+    accessibility: false,
+    screenRecording: false,
+  };
+const openDesktopPrivacyPane = async (pane: "accessibility" | "screen-recording") => {
+  await window.desktopBridge?.computer?.openPrivacyPane?.(pane);
+};
+const stopAllAgentComputerWork = () => ensureNativeApi().computer.agentStop({});
+const syncAgentComputerOverlay = (preferences: { cursor: boolean; preview: boolean }) => {
+  void window.desktopBridge?.computer?.setOverlayPreferences?.(preferences).catch(() => undefined);
+};
 async function stopDesktopComputer(): Promise<void> {
   await requestDesktopComputer({ method: "stop" }).then((response) => {
     if ("error" in response) throw new Error(response.error.message);

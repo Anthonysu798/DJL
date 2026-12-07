@@ -1185,7 +1185,7 @@ export default function ChatView({
   const setStoreThreadError = useStore((store) => store.setError);
   const setStoreThreadWorkspace = useStore((store) => store.setThreadWorkspace);
   const { settings, updateSettings } = useAppSettings();
-  const computerEngineAvailable = window.desktopBridge?.computer?.engine !== "legacy";
+  const computerEngineAvailable = window.desktopBridge?.computer?.engine === "cua";
   const assistantDeliveryMode = resolveAssistantDeliveryMode(settings);
   const desktopTopBarTrafficLightGutterClassName = useDesktopTopBarTrafficLightGutterClassName();
   const desktopTopBarWindowControlsGutterClassName =

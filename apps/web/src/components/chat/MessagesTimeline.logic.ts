@@ -23,6 +23,14 @@ import {
 
 export const MAX_VISIBLE_WORK_LOG_ENTRIES = 6;
 
+/** DJL's own computer-use tools, as each provider names an MCP tool of the chat's Work server. */
+export function isAgentComputerToolName(toolName: string | undefined): boolean {
+  const name = toolName?.trim().toLowerCase() ?? "";
+  return /^(?:.*djl_work_[0-9a-f]+(?:__|[_.:/]))?computer_(?:apps|observe|act|screenshot)$/.test(
+    name,
+  );
+}
+
 // Ordered item folded into a settled turn's single "Worked for Xs" disclosure.
 // A turn can interleave tool work and intermediate assistant narration
 // (preambles), so the collapsed panel keeps both in chronological order.

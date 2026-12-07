@@ -80,7 +80,7 @@ export const SETTINGS_NAV_ITEMS: readonly SettingsNavItem[] = [
     labelKey: "navigation.items.computer.label",
     descriptionKey: "navigation.items.computer.description",
     eyebrowKey: "navigation.items.computer.eyebrow",
-    icon: "computer-use",
+    icon: "djl-agent-cursor",
     desktopOnly: true,
   },
   {

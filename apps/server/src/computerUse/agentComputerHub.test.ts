@@ -61,6 +61,6 @@ describe("agent computer activity hub", () => {
     });
     expect((await hub.status()).version).toBe("1.4.0");
     expect(hub.stop()).toEqual(["t1", "t2"]);
-    expect(hub.stop("t3")).toEqual(["t3"]);
+    expect(hub.stop("t9")).toEqual(["t9"]);
   });
 });
