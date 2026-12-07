@@ -26,9 +26,11 @@ const draft = (
   });
 
 describe("resolveSessionPrewarm", () => {
-  it("warms a new chat in the folder its message will name, once a few words are typed", () => {
-    expect(draft("fix the")).toBeNull();
-    // While typing goes on, six words name the folder; a pause settles it at three.
+  it("warms a new chat in the folder its message will name, once a word is typed", () => {
+    // A pause settles a message of any length, so a quick "hi" starts warm too.
+    expect(draft("hi")?.cwd).toBe(`${root}/2026-12-02/hi`);
+    expect(draft("fix the")?.cwd).toBe(`${root}/2026-12-02/fix-the`);
+    // While typing goes on, six finished words name the folder.
     expect(draft("Fix the login bug", { paused: false })).toBeNull();
     // A word still being typed does not name the folder.
     expect(draft("Reply with only the word PONG", { paused: false })).toBeNull();
@@ -64,6 +66,23 @@ describe("resolveSessionPrewarm", () => {
     ).toBe(`${root}/2026-12-02/fix-the-login-bug`);
   });
 
+  it("names a quick message's folder again, once, when it grows into a request", () => {
+    const quick = { cwd: `${root}/2026-12-02/hi`, slug: "hi" };
+    // A word or two more is still the quick message.
+    expect(draft("hi there", { warmed: quick })).toEqual({ cwd: quick.cwd, chatFolder: quick });
+    expect(draft("hi can you fix", { warmed: quick, paused: false })).toEqual({
+      cwd: quick.cwd,
+      chatFolder: quick,
+    });
+    // A real request gets a folder named after it.
+    expect(draft("hi can you fix the login bug", { warmed: quick, paused: false })?.cwd).toBe(
+      `${root}/2026-12-02/hi-can-you-fix-the-login`,
+    );
+    expect(draft("hi can you fix", { warmed: quick })?.cwd).toBe(
+      `${root}/2026-12-02/hi-can-you-fix`,
+    );
+  });
+
   it("warms a chat whose folder is known from its first word", () => {
     expect(draft("a", { workspace: { kind: "folder", cwd: "/work/app" }, paused: false })).toEqual({
       cwd: "/work/app",
@@ -88,5 +107,15 @@ describe("warmedChatFolderFor", () => {
     expect(warmedChatFolderFor("other", "Fix the login bug", [])).toBeNull();
     forgetChatFolderPrewarm("draft");
     expect(warmedChatFolderFor("draft", "Fix the login bug", [])).toBeNull();
+  });
+
+  it("never starts a request in a folder named after a quick hello", () => {
+    const quick = { cwd: `${root}/2026-12-02/hi`, slug: "hi" };
+    rememberChatFolderPrewarm("quick", quick);
+    expect(warmedChatFolderFor("quick", "hi", [])).toBe(quick.cwd);
+    expect(warmedChatFolderFor("quick", "hi there", [])).toBe(quick.cwd);
+    // Sent before typing paused long enough to rename the folder: it gets its own folder.
+    expect(warmedChatFolderFor("quick", "hi fix the auth bug", [])).toBeNull();
+    forgetChatFolderPrewarm("quick");
   });
 });

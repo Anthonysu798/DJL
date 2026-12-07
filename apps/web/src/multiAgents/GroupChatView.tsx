@@ -339,7 +339,7 @@ export function GroupChatView(props: { group: Group; headerActions?: ReactNode }
             </div>
           ))}
           {group.pendingHandoffs.length > 0 && !running ? (
-            <div className="my-3 ml-10 flex animate-in flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-xl border border-[color:var(--color-border-light)] bg-[var(--color-background-elevated-secondary)] px-4 py-3 duration-200 fade-in slide-in-from-bottom-2 motion-reduce:animate-none">
+            <div className="app-glass-raised my-3 ml-10 flex animate-in flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-xl border border-[color:var(--color-border-light)] bg-[var(--color-background-elevated-secondary)] px-4 py-3 duration-200 fade-in slide-in-from-bottom-2 motion-reduce:animate-none">
               <div className="min-w-0 text-[13px] leading-relaxed">
                 <p className="font-medium">
                   {t("multiAgents.pause.title", { count: group.hopLimit })}

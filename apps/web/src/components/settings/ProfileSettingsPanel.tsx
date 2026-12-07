@@ -8,7 +8,7 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
-import { type ProfileStats, type ProfileTokenStats } from "@djl/contracts";
+import { PROVIDER_DISPLAY_NAMES, type ProfileStats, type ProfileTokenStats } from "@djl/contracts";
 import {
   serverProfileStatsQueryOptions,
   serverProfileTokenStatsQueryOptions,
@@ -17,7 +17,8 @@ import { CentralIcon } from "~/lib/central-icons";
 import { Button } from "~/components/ui/button";
 import { Skeleton } from "~/components/ui/skeleton";
 import { ActivityHeatmap } from "../profile/ActivityHeatmap";
-import { selectProfileHeatmap } from "../profile/profileSelectors";
+import { selectProfileHeatmap, selectProfileTopProvider } from "../profile/profileSelectors";
+import { ProfileUsageDetails } from "../profile/ProfileUsageDetails";
 import { ShareDialog } from "../profile/ShareDialog";
 import { EditProfileDialog } from "../profile/EditProfileDialog";
 import { useProfileHandle } from "../profile/useProfileHandle";
@@ -82,6 +83,7 @@ function ProfileContent({
   // Tokens/day when available, prompts/day otherwise — shared with ShareCard.
   const heatmap = selectProfileHeatmap(stats, tokenStats);
   const peakHourLabel = formatPeakHourLabel(stats.activeHours.startHour, locale);
+  const topProvider = selectProfileTopProvider(stats, tokenStats);
   const mostWorkedProjectLabel = stats.mostWorkedProject
     ? t("profile.insights.projectPrompts", {
         project: stats.mostWorkedProject.title,
@@ -188,7 +190,21 @@ function ProfileContent({
                   : "—"
               }
             />
+            <InsightRow
+              label={t("profile.insights.mostUsedProvider")}
+              value={
+                topProvider.provider
+                  ? `${PROVIDER_DISPLAY_NAMES[topProvider.provider]}${
+                      topProvider.percent !== null ? ` · ${Math.round(topProvider.percent)}%` : ""
+                    }`
+                  : "—"
+              }
+            />
             <InsightRow label={t("profile.insights.mostActiveHour")} value={peakHourLabel} />
+            <InsightRow
+              label={t("profile.insights.promptsToday")}
+              value={formatNumber(stats.activity.promptsToday, locale)}
+            />
             <InsightRow
               label={t("profile.insights.mostWorkedProject")}
               value={mostWorkedProjectLabel}
@@ -237,6 +253,9 @@ function ProfileContent({
           )}
         </section>
       </div>
+
+      {/* Recent models, model mix and tools */}
+      <ProfileUsageDetails stats={stats} tokenStats={tokenStats} locale={locale} />
 
       <ShareDialog
         stats={stats}

@@ -114,7 +114,12 @@ export function getRuntimeAwareModelCapabilities(input: {
     trimOrNull(input.runtimeModel?.defaultReasoningEffort) ??
     (staticDefaultEffort && runtimeEfforts.some((effort) => effort.value === staticDefaultEffort)
       ? staticDefaultEffort
-      : null);
+      : // Claude Code reports levels but no default; High is its default for every model.
+        input.provider === "claudeAgent" &&
+          !staticDefaultEffort &&
+          runtimeEfforts.some((effort) => effort.value === "high")
+        ? "high"
+        : null);
 
   const runtimeOptions: EffortOption[] = runtimeEfforts.map((effort) => {
     const description = trimOrNull(effort.description);

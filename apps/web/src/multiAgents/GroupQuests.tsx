@@ -58,7 +58,7 @@ export function GroupQuests(props: {
       data-testid="group-quests"
       aria-label={t("multiAgents.quests.title")}
       className={cn(
-        "mt-3 mb-1 animate-in rounded-2xl border border-[color:var(--color-border-light)] bg-[var(--color-background-elevated-secondary)] px-4 py-3 duration-300 fade-in slide-in-from-top-1 motion-reduce:animate-none",
+        "app-glass-raised mt-3 mb-1 animate-in rounded-2xl border border-[color:var(--color-border-light)] bg-[var(--color-background-elevated-secondary)] px-4 py-3 duration-300 fade-in slide-in-from-top-1 motion-reduce:animate-none",
         allDone && "animate-[group-mission-complete_900ms_ease-out_1]",
       )}
     >

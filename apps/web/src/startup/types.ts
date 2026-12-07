@@ -28,10 +28,6 @@ export interface StartupShellOptions {
   draft: StartupDraft;
   snapshot: StartupSnapshot | null;
   locale: string;
-  editable: boolean;
-  onEdit: (text: string) => void;
-  onSend: () => void;
-  onCancelSend: () => void;
   onNavigate: (path: string) => void;
   onRetry: () => void;
 }

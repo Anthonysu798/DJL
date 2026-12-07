@@ -403,6 +403,36 @@ describe("getComposerProviderState", () => {
     expect(selection.ultrathinkPromptControlled).toBe(true);
   });
 
+  it("sends the effort shown in the picker for a Claude model newer than the catalog", () => {
+    const runtimeModel: ProviderModelDescriptor = {
+      slug: "claude-new-9",
+      name: "New 9",
+      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"].map((value) => ({
+        value,
+      })),
+    };
+    const chosen = getComposerProviderState({
+      provider: "claudeAgent",
+      model: "claude-new-9",
+      prompt: "",
+      runtimeModel,
+      modelOptions: { claudeAgent: { effort: "max" } },
+    });
+    expect(chosen.promptEffort).toBe("max");
+    expect(chosen.modelOptionsForDispatch).toEqual({ effort: "max" });
+
+    // Nothing chosen yet: the picker shows High as recommended, and the CLI must get High too.
+    const untouched = getComposerProviderState({
+      provider: "claudeAgent",
+      model: "claude-new-9",
+      prompt: "",
+      runtimeModel,
+      modelOptions: undefined,
+    });
+    expect(untouched.promptEffort).toBe("high");
+    expect(untouched.modelOptionsForDispatch).toEqual({ effort: "high" });
+  });
+
   it("drops unsupported Claude effort options for models without effort controls", () => {
     const state = getComposerProviderState({
       provider: "claudeAgent",

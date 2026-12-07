@@ -11,11 +11,14 @@ import { buildChatWorkspaceFolderPath, slugifyChatWorkspaceSeed } from "./chatWo
 /** Providers whose CLI is started ahead of a new chat's first message. */
 const PREWARM_PROVIDERS: ReadonlySet<ProviderKind> = new Set(["claudeAgent"]);
 /** A typing pause this long counts as the message having settled. */
-export const PREWARM_TYPING_PAUSE_MS = 500;
+export const PREWARM_TYPING_PAUSE_MS = 300;
 // A new chat's folder is named after its first words: enough of them name it well while typing
-// goes on, fewer once typing pauses.
+// goes on; once typing pauses, any message is settled, so a quick "hi" starts warm too.
 const FOLDER_NAME_WORDS_WHILE_TYPING = 6;
-const FOLDER_NAME_WORDS_AFTER_PAUSE = 3;
+const FOLDER_NAME_WORDS_AFTER_PAUSE = 1;
+// A folder named from fewer words than this (a quick "hi") is named again, once, if the message
+// grows into a request.
+const SHORT_FOLDER_NAME_WORDS = 3;
 
 /** A new chat folder warmed for a draft, and the message slug it was named from. */
 export interface ChatFolderPrewarm {
@@ -32,6 +35,8 @@ export type PrewarmWorkspace =
     }
   /** A chat whose folder is already known. */
   | { readonly kind: "folder"; readonly cwd: string };
+
+const wordCount = (slug: string) => slug.split("-").length;
 
 // A longer message keeps the folder named after its first words.
 const folderFits = (warmed: ChatFolderPrewarm, slug: string) =>
@@ -58,8 +63,11 @@ export function resolveSessionPrewarm(input: {
   if (workspace.kind === "folder") return { cwd: workspace.cwd };
 
   const slug = slugifyChatWorkspaceSeed(prompt);
-  if (warmed && folderFits(warmed, slug) && !isTaken(warmed.cwd, workspace.existingWorkspaceRoots))
-    return { cwd: warmed.cwd, chatFolder: warmed };
+  const keep =
+    warmed && folderFits(warmed, slug) && !isTaken(warmed.cwd, workspace.existingWorkspaceRoots)
+      ? { cwd: warmed.cwd, chatFolder: warmed }
+      : null;
+  if (keep && wordCount(warmed!.slug) >= SHORT_FOLDER_NAME_WORDS) return keep;
   // Text with no Latin letters or digits always gets the fallback name, so it is final already.
   // Otherwise only finished words name the folder while typing goes on.
   const latin = /[a-z0-9]/i.test(prompt);
@@ -70,7 +78,8 @@ export function resolveSessionPrewarm(input: {
     latin &&
     words < (input.paused ? FOLDER_NAME_WORDS_AFTER_PAUSE : FOLDER_NAME_WORDS_WHILE_TYPING)
   )
-    return null;
+    return keep;
+  if (keep && words < SHORT_FOLDER_NAME_WORDS) return keep;
   const cwd = buildChatWorkspaceFolderPath({
     chatWorkspaceRoot: workspace.chatWorkspaceRoot,
     createdAt: input.now,
@@ -105,5 +114,12 @@ export function warmedChatFolderFor(
 ): string | null {
   const warmed = warmedChatFolders.get(threadId);
   if (!warmed || isTaken(warmed.cwd, existingWorkspaceRoots)) return null;
-  return folderFits(warmed, slugifyChatWorkspaceSeed(titleSeed)) ? warmed.cwd : null;
+  const slug = slugifyChatWorkspaceSeed(titleSeed);
+  // A folder named after a quick "hi" is never a real request's folder.
+  if (
+    wordCount(warmed.slug) < SHORT_FOLDER_NAME_WORDS &&
+    wordCount(slug) >= SHORT_FOLDER_NAME_WORDS
+  )
+    return null;
+  return folderFits(warmed, slug) ? warmed.cwd : null;
 }
