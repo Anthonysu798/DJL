@@ -91,6 +91,38 @@ node -e '
   exit 1
 }
 
+# The server spawns this pinned engine for computer use. `version` needs no permission.
+agent_desktop="$app/Contents/Resources/agent-desktop/agent-desktop"
+[[ -x "$agent_desktop" ]] || {
+  echo "The agent-desktop engine is missing from $agent_desktop." >&2
+  exit 1
+}
+agent_desktop_description="$(file -b "$agent_desktop")"
+grep -qF "$expected_arch" <<<"$agent_desktop_description" || {
+  echo "The agent-desktop engine is not $expected_arch: $agent_desktop_description" >&2
+  exit 1
+}
+codesign --verify --strict "$agent_desktop" || {
+  echo "The agent-desktop engine's code signature is invalid." >&2
+  exit 1
+}
+expected_agent_desktop="$(
+  sed -nE 's/^  version: "([^"]+)",$/\1/p' "$repo_root/apps/desktop/scripts/provision-agent-desktop.mjs" |
+    head -1
+)"
+agent_desktop_version="$("$agent_desktop" version)" || {
+  echo "The agent-desktop version command failed: $agent_desktop_version" >&2
+  exit 1
+}
+node -e '
+  const line = JSON.parse(process.argv[1]);
+  if (line.data?.version !== process.argv[2])
+    throw new Error(`Expected agent-desktop ${process.argv[2]}, got ${process.argv[1]}`);
+' "$agent_desktop_version" "$expected_agent_desktop" || {
+  echo "The bundled agent-desktop is not the pinned version $expected_agent_desktop." >&2
+  exit 1
+}
+
 expected_onnx="$(
   sed -nE 's/.*"onnxruntime-node":[[:space:]]*"([^"]+)".*/\1/p' \
     "$repo_root/scripts/lib/desktop-stage-dependency-overrides.ts" | head -1

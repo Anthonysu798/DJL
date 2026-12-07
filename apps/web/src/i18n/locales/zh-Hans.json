@@ -39,6 +39,8 @@
           "label": "拒绝"
         }
       },
+      "computerApp": "允许智能体在本次对话的剩余时间里于后台使用 {{app}}（{{bundleId}}）。",
+      "computerAppReadOnly": "智能体只能查看 {{app}}，不能在其中操作。处理文件时使用它自己的文件工具。",
       "details": "详情",
       "plainPrompt": {
         "command": "DJL 想在你的电脑上执行一个步骤。是否允许？",

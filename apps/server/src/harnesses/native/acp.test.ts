@@ -24,6 +24,24 @@ describe("ACP plugin servers", () => {
       },
     ]);
   });
+  it("offers DJL's work tools, computer use included, beside the plugins", () => {
+    const work = {
+      name: "djl_work_1",
+      url: "http://127.0.0.1:6000/mcp",
+      bearerToken: "work-token",
+    };
+    expect(
+      acpPluginServers({ agentCapabilities: { mcpCapabilities: { http: true } } }, undefined, work),
+    ).toEqual([
+      {
+        type: "http",
+        name: "djl_work_1",
+        url: "http://127.0.0.1:6000/mcp",
+        headers: [{ name: "Authorization", value: "Bearer work-token" }],
+      },
+    ]);
+    expect(acpPluginServers({ agentCapabilities: {} }, plugins, work)).toEqual([]);
+  });
   it("offers nothing to an agent without HTTP tool servers, or when no plugin is connected", () => {
     expect(acpPluginServers({ agentCapabilities: {} }, plugins)).toEqual([]);
     expect(acpPluginServers({}, plugins)).toEqual([]);

@@ -125,7 +125,29 @@ export const ComposerPendingApprovalPanel = memo(function ComposerPendingApprova
           </span>
         ) : null}
       </div>
-      {plainLanguage ? (
+      {approval.computerApp ? (
+        // DJL's own computer-use approval (the server marks it; agent text can't): say which app,
+        // and keep the full request behind Details.
+        <>
+          <p className="mt-2 text-[12.5px] leading-snug text-foreground/85">
+            {t("approval.computerApp", {
+              app: approval.computerApp,
+              bundleId: approval.computerAppBundleId ?? "?",
+            })}
+          </p>
+          {approval.computerAppReadOnly ? (
+            <p className="mt-1 text-[12.5px] font-medium leading-snug text-foreground/90">
+              {t("approval.computerAppReadOnly", { app: approval.computerApp })}
+            </p>
+          ) : null}
+          <details className="mt-1.5">
+            <summary className="cursor-pointer text-[12px] text-muted-foreground/65">
+              {t("approval.details")}
+            </summary>
+            <ApprovalDetail parsed={parsed} />
+          </details>
+        </>
+      ) : plainLanguage ? (
         // Open by default: the user must be able to see what they are allowing.
         <details className="mt-1.5" open>
           <summary className="cursor-pointer text-[12px] text-muted-foreground/65">

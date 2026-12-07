@@ -72,16 +72,27 @@ export function readAcpCommands(update: JsonObject): ProviderNativeCommandDescri
   });
 }
 
-export function acpPluginServers(init: JsonObject, plugins: PluginGatewaySession | undefined) {
-  if (!plugins) return [];
+const acpHttpServer = (name: string, url: string, bearerToken: string) => ({
+  type: "http",
+  name,
+  url,
+  headers: [{ name: "Authorization", value: `Bearer ${bearerToken}` }],
+});
+
+export function acpPluginServers(
+  init: JsonObject,
+  plugins: PluginGatewaySession | undefined,
+  workTools?: { readonly name: string; readonly url: string; readonly bearerToken: string },
+) {
   const capabilities = object(object(init.agentCapabilities ?? {}).mcpCapabilities ?? {});
   if (capabilities.http !== true) return [];
-  return plugins.servers.map((server) => ({
-    type: "http",
-    name: server.name,
-    url: server.url,
-    headers: [{ name: "Authorization", value: `Bearer ${plugins.bearerToken}` }],
-  }));
+  return [
+    // DJL's own work tools, computer use included.
+    ...(workTools ? [acpHttpServer(workTools.name, workTools.url, workTools.bearerToken)] : []),
+    ...(plugins?.servers ?? []).map((entry) =>
+      acpHttpServer(entry.name, entry.url, plugins!.bearerToken),
+    ),
+  ];
 }
 
 // Fresh ACP event/permission bridge shared by official subscription runtimes.
@@ -103,7 +114,7 @@ export function createNativeAcpDriver(config: {
   /** Offer the runtime's advertised slash commands (Cursor's `/goal`). */
   commands?: boolean;
 }): NativeDriverFactory {
-  return async (input, sink, _workTools, plugins) => {
+  return async (input, sink, workTools, plugins) => {
     if (input.approvalPolicy)
       throw new Error(
         `${config.label} ACP does not expose the requested Codex approval policy; use native permission prompts`,
@@ -270,7 +281,7 @@ export function createNativeAcpDriver(config: {
         await rpc.request(resume ? "session/load" : "session/new", {
           ...(resume ? { sessionId: resume } : {}),
           cwd: input.cwd,
-          mcpServers: acpPluginServers(init, plugins),
+          mcpServers: acpPluginServers(init, plugins, workTools),
         }),
       );
       id = resume ?? string(session.sessionId);

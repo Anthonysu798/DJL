@@ -531,6 +531,12 @@ const RequestOpenedPayload = Schema.Struct({
   requestType: CanonicalRequestType,
   detail: Schema.optional(TrimmedNonEmptyStringSchema),
   args: Schema.optional(Schema.Unknown),
+  /** Set only by DJL's own computer-use approval: the app the chat may use. Never agent input. */
+  computerApp: Schema.optional(TrimmedNonEmptyStringSchema),
+  /** That app's bundle id, shown beside its name, which an app can choose freely. */
+  computerAppBundleId: Schema.optional(TrimmedNonEmptyStringSchema),
+  /** Agents may only look at the app, never act in it (Finder). */
+  computerAppReadOnly: Schema.optional(Schema.Boolean),
 });
 export type RequestOpenedPayload = typeof RequestOpenedPayload.Type;
 

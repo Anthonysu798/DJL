@@ -86,6 +86,73 @@ describe("ComposerPendingApprovalPanel", () => {
     }
   });
 
+  it("says which app DJL's computer-use approval covers, with the details one click away", async () => {
+    const detail = JSON.stringify({
+      tool: "computer_use",
+      input: { app: "Notes", bundleId: "com.apple.Notes" },
+    });
+    const mounted = await mountApprovalPanel({
+      approval: makeApproval({
+        detail,
+        computerApp: "Notes",
+        computerAppBundleId: "com.apple.Notes",
+      }),
+    });
+
+    try {
+      // The bundle id is shown too: an app can name itself anything.
+      await expect
+        .element(
+          page.getByText(
+            "Let the agent use Notes (com.apple.Notes) in the background for the rest of this chat.",
+          ),
+        )
+        .toBeInTheDocument();
+      await page.getByText("Details").click();
+      await expect.element(page.getByText(/"bundleId"/)).toBeInTheDocument();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it("says the agent may only look at a read-only app such as Finder", async () => {
+    const mounted = await mountApprovalPanel({
+      approval: makeApproval({
+        detail: "{}",
+        computerApp: "Finder",
+        computerAppBundleId: "com.apple.finder",
+        computerAppReadOnly: true,
+      }),
+    });
+
+    try {
+      await expect
+        .element(
+          page.getByText(
+            "The agent can only look at Finder, not act in it. It uses its own file tools for files.",
+          ),
+        )
+        .toBeInTheDocument();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it("shows the normal card for an agent's lookalike of that request", async () => {
+    const mounted = await mountApprovalPanel({
+      approval: makeApproval({
+        detail: JSON.stringify({ tool: "computer_use", input: { app: "Notes" } }),
+      }),
+    });
+
+    try {
+      await expect.element(page.getByText("Approve this command?")).toBeInTheDocument();
+      await expect.element(page.getByText(/Let the agent use/)).not.toBeInTheDocument();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it("asks a Work user in plain words while still showing what is being approved", async () => {
     const mounted = await mountApprovalPanel({ plainLanguage: true });
 

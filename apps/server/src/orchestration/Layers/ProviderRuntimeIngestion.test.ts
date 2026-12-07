@@ -3702,6 +3702,42 @@ describe("ProviderRuntimeIngestion", () => {
     expect(resolvedPayload?.requestType).toBe("command_execution_approval");
   });
 
+  it("carries DJL's own computer-use app marker onto the approval activity", async () => {
+    const harness = await createHarness();
+    const now = new Date().toISOString();
+    harness.emit({
+      type: "request.opened",
+      eventId: asEventId("evt-computer-app"),
+      provider: "claudeAgent",
+      createdAt: now,
+      threadId: asThreadId("thread-1"),
+      requestId: ApprovalRequestId.makeUnsafe("req-computer-app"),
+      payload: {
+        requestType: "command_execution_approval",
+        detail: '{"tool":"computer_use","input":{"app":"Notes"}}',
+        computerApp: "Notes",
+        computerAppBundleId: "com.apple.Notes",
+        computerAppReadOnly: true,
+      },
+    });
+    await waitForThread(harness.engine, (entry) =>
+      entry.activities.some(
+        (activity: ProviderRuntimeTestActivity) => activity.id === "evt-computer-app",
+      ),
+    );
+    const readModel = await Effect.runPromise(harness.engine.getReadModel());
+    const requested = readModel.threads
+      .find((entry) => entry.id === ThreadId.makeUnsafe("thread-1"))
+      ?.activities.find(
+        (activity: ProviderRuntimeTestActivity) => activity.id === "evt-computer-app",
+      );
+    expect(requested?.payload).toMatchObject({
+      computerApp: "Notes",
+      computerAppBundleId: "com.apple.Notes",
+      computerAppReadOnly: true,
+    });
+  });
+
   it("bounds large tool activity data while keeping command metadata", async () => {
     const harness = await createHarness();
     const now = new Date().toISOString();

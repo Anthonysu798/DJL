@@ -80,6 +80,10 @@ export interface ComputerAuditEntry {
   /** Native actuator metadata only; never raw driver messages or field values. */
   readonly diagnostics?: CuaActionDiagnostics;
   readonly layer?: "driver-host" | "native-driver" | "server-manager";
+  /** Wall time of the call that delivered the action, in milliseconds. */
+  readonly durationMs?: number;
+  /** The engine's own time on the action (agent-desktop's input-lease hold), in milliseconds. */
+  readonly engineMs?: number;
 }
 
 /**

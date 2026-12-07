@@ -39,6 +39,8 @@
           "label": "拒絕"
         }
       },
+      "computerApp": "允許代理程式在本次對話的剩餘時間裡於背景使用 {{app}}（{{bundleId}}）。",
+      "computerAppReadOnly": "代理程式只能查看 {{app}}，不能在其中操作。處理檔案時使用它自己的檔案工具。",
       "details": "詳細資料",
       "plainPrompt": {
         "command": "DJL 想在你的電腦上執行一個步驟。是否允許？",

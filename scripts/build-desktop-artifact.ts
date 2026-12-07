@@ -814,6 +814,17 @@ const buildDesktopArtifact = Effect.fn("buildDesktopArtifact")(function* (
         ...commandOutputOptions(options.verbose),
       })`node ${provisioner} --destination ${destination} --platform darwin --arch ${options.arch}`,
     );
+    // Outside stageResourcesDir, which is also copied into app.asar below.
+    const agentDesktopProvisioner = path.join(
+      repoRoot,
+      "apps/desktop/scripts/provision-agent-desktop.mjs",
+    );
+    yield* runCommand(
+      ChildProcess.make({
+        cwd: repoRoot,
+        ...commandOutputOptions(options.verbose),
+      })`node ${agentDesktopProvisioner} --destination ${path.join(stageRoot, "agent-desktop")} --arch ${options.arch}`,
+    );
     const helperBuilder = path.join(repoRoot, "apps/desktop/scripts/build-appsnap-helper.mjs");
     const helper = path.join(stageRoot, "appsnap/djl-appsnap-helper");
     yield* fs.makeDirectory(path.dirname(helper), { recursive: true });
@@ -886,6 +897,7 @@ const buildDesktopArtifact = Effect.fn("buildDesktopArtifact")(function* (
         ? desktopBuildConfig.extraResources
         : []),
       { from: path.join(stageResourcesDir, "cua-driver"), to: "cua-driver", filter: ["**/*"] },
+      { from: path.join(stageRoot, "agent-desktop"), to: "agent-desktop", filter: ["**/*"] },
     ];
     desktopBuildConfig.extraFiles = [
       {

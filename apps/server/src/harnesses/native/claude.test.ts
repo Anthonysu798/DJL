@@ -656,6 +656,62 @@ describe("fresh Claude SDK bridge", () => {
     }
     expect(state.closed).toBeGreaterThan(0);
   });
+  it("leaves computer-use approval to DJL's once-per-app card", async () => {
+    const driver = await createClaudeDriver(
+      input,
+      { emit: () => {}, request: async () => "decline", fail: () => {} },
+      { name: "djl_work_abc", url: "http://127.0.0.1:1/mcp", bearerToken: "token" },
+    );
+    try {
+      const request = state.options!.canUseTool as (
+        name: string,
+        args: Record<string, unknown>,
+        context: { toolUseID: string; signal: AbortSignal },
+      ) => Promise<Record<string, unknown>>;
+      const context = { toolUseID: "t", signal: new AbortController().signal };
+      expect(await request("mcp__djl_work_abc__computer_act", {}, context)).toMatchObject({
+        behavior: "allow",
+      });
+      expect(await request("mcp__djl_work_abc__djl_publish_site", {}, context)).toMatchObject({
+        behavior: "deny",
+      });
+      expect(await request("mcp__other__computer_act", {}, context)).toMatchObject({
+        behavior: "deny",
+      });
+    } finally {
+      driver.close();
+    }
+  });
+
+  it("refuses computer actions while the chat is planning, and still allows reads", async () => {
+    const driver = await createClaudeDriver(
+      { ...input, runtimeMode: "bypass-permissions" },
+      { emit: () => {}, request: async () => "accept", fail: () => {} },
+      { name: "djl_work_abc", url: "http://127.0.0.1:1/mcp", bearerToken: "token" },
+    );
+    try {
+      const request = state.options!.canUseTool as (
+        name: string,
+        args: Record<string, unknown>,
+        context: { toolUseID: string; signal: AbortSignal },
+      ) => Promise<Record<string, unknown>>;
+      const context = { toolUseID: "t", signal: new AbortController().signal };
+      await driver.send({ threadId: input.threadId, input: "plan", interactionMode: "plan" });
+      expect(await request("mcp__djl_work_abc__computer_act", {}, context)).toMatchObject({
+        behavior: "deny",
+      });
+      expect(await request("mcp__djl_work_abc__computer_observe", {}, context)).toMatchObject({
+        behavior: "allow",
+      });
+      await driver.send({ threadId: input.threadId, input: "go", interactionMode: "default" });
+      expect(await request("mcp__djl_work_abc__computer_act", {}, context)).toMatchObject({
+        behavior: "allow",
+      });
+    } finally {
+      driver.close();
+    }
+  });
+
   it("surfaces an expired native OAuth session as a failed turn", async () => {
     state.resultError = "Failed to authenticate: OAuth session expired and could not be refreshed";
     const driver = await createClaudeDriver(input, {

@@ -39,6 +39,8 @@
           "label": "Decline"
         }
       },
+      "computerApp": "Let the agent use {{app}} ({{bundleId}}) in the background for the rest of this chat.",
+      "computerAppReadOnly": "The agent can only look at {{app}}, not act in it. It uses its own file tools for files.",
       "details": "Details",
       "plainPrompt": {
         "command": "DJL wants to run a step on your computer. Allow it?",

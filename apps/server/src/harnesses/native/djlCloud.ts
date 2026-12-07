@@ -2,6 +2,11 @@ import { MULTIPOST_TOOLS } from "../../multipost/mcp";
 import { computerToolInstructions } from "../../agentGateway/computerGuidance";
 import { MARKETING_TOOLS } from "../../marketing/chatTools";
 import { COMPUTER_TOOLS } from "../../work/computerTools";
+import {
+  COMPUTER_USE_INSTRUCTIONS,
+  COMPUTER_USE_TOOLS,
+  computerUseEngine,
+} from "../../computerUse/computerUse";
 import { BUILT_IN_PLUGINS, pluginServerName } from "@djl/contracts";
 import { runMarketingConversation } from "../../marketing/cloudConversation";
 /**
@@ -86,7 +91,11 @@ export const createDjlCloudDriverFactory =
       async send(request) {
         const computerRequestHeaders = workTools?.computer?.requestHeaders() ?? {};
         if (request.modelSelection?.model) model = request.modelSelection.model;
-        let computerTools = COMPUTER_TOOLS;
+        // The selected engine's tools; agent-desktop's four replace the old ones.
+        const agentDesktop = computerUseEngine() === "agent-desktop";
+        let computerTools: ReadonlyArray<
+          (typeof COMPUTER_TOOLS)[number] | (typeof COMPUTER_USE_TOOLS)[number]
+        > = agentDesktop ? COMPUTER_USE_TOOLS : COMPUTER_TOOLS;
         let computerRequest: boolean;
         if (workTools?.computer) {
           const response = await fetch(workTools.url, {
@@ -109,7 +118,9 @@ export const createDjlCloudDriverFactory =
           );
           computerRequest = computerTools.length > 0;
         } else {
-          computerToolsActive ||= request.input?.includes("djl_computer_status") === true;
+          computerToolsActive ||=
+            request.input?.includes(agentDesktop ? "computer_observe" : "djl_computer_status") ===
+            true;
           computerRequest = computerToolsActive;
         }
         // Plugin tools only on a turn that @-mentions a plugin, and only that plugin's: every
@@ -168,9 +179,11 @@ export const createDjlCloudDriverFactory =
                           role: "system",
                           content: workTools.computer
                             ? computerToolInstructions()
-                            : BUILT_IN_PLUGINS.find(
-                                (entry) => entry.plugin.id === "djl-computer-use",
-                              )!.instructions,
+                            : agentDesktop
+                              ? COMPUTER_USE_INSTRUCTIONS
+                              : BUILT_IN_PLUGINS.find(
+                                  (entry) => entry.plugin.id === "djl-computer-use",
+                                )!.instructions,
                         },
                       ]
                     : marketingSystem),

@@ -4,6 +4,8 @@ import type { ProviderApprovalDecision } from "@djl/contracts";
 interface PendingApproval {
   readonly threadId: string;
   readonly turnId?: string | undefined;
+  /** Whether "accept for this chat" counts as yes; the old turn-scoped grants refuse it. */
+  readonly allowSession?: boolean;
   readonly settle: (decision: ProviderApprovalDecision) => void;
 }
 
@@ -183,8 +185,9 @@ export class ComputerApprovalGate {
     const pending = this.pending.get(requestId);
     if (!pending || pending.threadId !== threadId) return false;
     this.pending.delete(requestId);
-    // Session-wide approval is deliberately unavailable for this gate.
-    const effective = decision === "acceptForSession" ? "decline" : decision;
+    // Session-wide approval is unavailable for turn-scoped grants.
+    const effective =
+      decision === "acceptForSession" ? (pending.allowSession ? "accept" : "decline") : decision;
     pending.settle(effective);
     return true;
   }
@@ -192,15 +195,18 @@ export class ComputerApprovalGate {
   async request(input: {
     threadId: string;
     turnId?: string | undefined;
+    allowSession?: boolean;
     signal: AbortSignal;
     publish: (requestId: string, decision?: ProviderApprovalDecision) => Promise<void>;
   }): Promise<boolean> {
     return (await this.requestDecision(input)) === "accept";
   }
 
-  private async requestDecision(input: {
+  /** The decision itself, so a caller can tell a decline from a prompt no one answered. */
+  async requestDecision(input: {
     threadId: string;
     turnId?: string | undefined;
+    allowSession?: boolean;
     signal: AbortSignal;
     publish: (requestId: string, decision?: ProviderApprovalDecision) => Promise<void>;
   }): Promise<ProviderApprovalDecision> {
@@ -226,6 +232,7 @@ export class ComputerApprovalGate {
     this.pending.set(requestId, {
       threadId: input.threadId,
       turnId: input.turnId,
+      ...(input.allowSession ? { allowSession: true } : {}),
       settle,
     });
     const cancel = () => settle("cancel");

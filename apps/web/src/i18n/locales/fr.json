@@ -39,6 +39,8 @@
           "label": "Refuser"
         }
       },
+      "computerApp": "Autoriser l’agent à utiliser {{app}} ({{bundleId}}) en arrière-plan pour le reste de cette conversation.",
+      "computerAppReadOnly": "L’agent peut seulement regarder {{app}}, sans y agir. Pour les fichiers, il utilise ses propres outils.",
       "details": "Détails",
       "plainPrompt": {
         "command": "DJL veut exécuter une étape sur votre ordinateur. Autoriser ?",

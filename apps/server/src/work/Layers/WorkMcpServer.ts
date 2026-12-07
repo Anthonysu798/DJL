@@ -9,15 +9,27 @@ import { reportAutomationRunResult } from "../../automation/runResultReporter";
 import { requestBotApproval } from "../../bots/botApprovalRequester";
 import { handOffToBot } from "../../bots/botHandoff";
 import { COMPUTER_TOOLS, executeComputerTool, computerToolMcpResult } from "../computerTools";
+import { computerApprovalGate } from "../../computer/ComputerApprovalGate";
+import { ComputerAuditLog } from "../../computer/computerAuditLog";
+import { AgentDesktopClient } from "../../computerUse/agentDesktopClient";
+import {
+  COMPUTER_USE_TOOL_NAMES,
+  COMPUTER_USE_TOOLS,
+  ComputerUse,
+  computerUseEngine,
+  type ComputerEngineKind,
+  type ComputerUseResult,
+} from "../../computerUse/computerUse";
 import { mediaEvidenceMcpResult, type MediaEvidence } from "../../marketing/mediaEvidence";
 import { MARKETING_TOOLS, type MarketingToolHandler } from "../../marketing/chatTools";
 // FILE: WorkMcpServer.ts
 // Purpose: Localhost-only, bearer-scoped Streamable HTTP MCP implementation for Work tools.
 
 import { createHash, randomBytes } from "node:crypto";
+import { existsSync } from "node:fs";
 import { lstat, mkdir, readdir, realpath, statfs } from "node:fs/promises";
 import http from "node:http";
-import { cpus, platform, release, totalmem } from "node:os";
+import { cpus, platform, release, tmpdir, totalmem } from "node:os";
 import path from "node:path";
 
 import {
@@ -54,9 +66,15 @@ const MAX_DIRECTORY_ENTRIES = 500;
 const SUPPORTED_PROTOCOL_VERSIONS = new Set(["2025-06-18", "2025-03-26", "2024-11-05"]);
 
 interface SessionScope {
-  readonly computerEngine: "legacy" | "cua";
+  readonly computerEngine: ComputerEngineKind;
   readonly computerQa: boolean;
   readonly computer?: CuaComputerSession;
+  /** The agent-desktop tools, bound to this chat and its approval card. */
+  readonly computerUse?: (
+    name: string,
+    args: unknown,
+    signal: AbortSignal,
+  ) => Promise<ComputerUseResult>;
   readonly threadId: ThreadId;
   readonly projectId: ProjectId;
   readonly authorizedRoot: string;
@@ -579,6 +597,14 @@ async function executeTool(
   }
   if (scope.computerQa)
     throw new Error("Only the scoped Computer QA tools may run in this test package.");
+  if (
+    scope.computerEngine === "agent-desktop" &&
+    name.startsWith("djl_computer_") &&
+    name !== "djl_computer_activity"
+  )
+    throw new Error(
+      "Computer use runs through computer_apps, computer_observe, computer_act and computer_screenshot.",
+    );
   if (COMPUTER_TOOLS.some((tool) => tool.name === name)) {
     if (
       scope.computerEngine === "cua" &&
@@ -845,6 +871,7 @@ async function handleRpcRequest(
   scope: SessionScope,
   request: JsonRpcRequest,
   computerTurnId?: string,
+  signal: AbortSignal = new AbortController().signal,
 ): Promise<Record<string, unknown> | null> {
   if (request.jsonrpc !== "2.0" || typeof request.method !== "string") {
     return jsonRpcError(request.id, -32600, "Invalid Request");
@@ -874,13 +901,18 @@ async function handleRpcRequest(
           ...TOOLS.filter(
             (tool) =>
               !scope.computerQa &&
-              (scope.computerEngine !== "cua" ||
+              (scope.computerEngine === "legacy" ||
                 !tool.name.startsWith("djl_computer_") ||
-                ((tool.name === "djl_computer_activity" || tool.name === "djl_computer_history") &&
-                  scope.computer?.canReadActivityHistory(computerTurnId) &&
-                  isComputerActivityHistoryAuthorized(scope.threadId))),
+                (scope.computerEngine === "agent-desktop"
+                  ? tool.name === "djl_computer_activity" &&
+                    isComputerActivityHistoryAuthorized(scope.threadId)
+                  : (tool.name === "djl_computer_activity" ||
+                      tool.name === "djl_computer_history") &&
+                    scope.computer?.canReadActivityHistory(computerTurnId) &&
+                    isComputerActivityHistoryAuthorized(scope.threadId))),
           ),
           ...(scope.computer?.requestDefinitions(computerTurnId) ?? []),
+          ...(scope.computerUse ? COMPUTER_USE_TOOLS : []),
           ...(!scope.computerQa && scope.marketing ? MARKETING_TOOLS : []),
         ],
       });
@@ -888,6 +920,11 @@ async function handleRpcRequest(
       const params = object(request.params);
       const name = stringField(params, "name");
       try {
+        if (scope.computerEngine === "agent-desktop" && COMPUTER_USE_TOOL_NAMES.has(name)) {
+          if (!scope.computerUse)
+            throw new Error("Computer use is not installed in this build of DJL.");
+          return jsonRpcResult(request.id, await scope.computerUse(name, params.arguments, signal));
+        }
         const result = await executeTool(scope, name, params.arguments, computerTurnId);
         return jsonRpcResult(
           request.id,
@@ -980,7 +1017,34 @@ const make = (
         next: "A Publish card is now in the chat. Tell the user in one short sentence to tap Publish on it. Do not claim the site is online.",
       };
     };
-    const cuaEnabled = process.env.DJL_COMPUTER_ENGINE === "cua";
+    const computerEngine = computerUseEngine();
+    const cuaEnabled = computerEngine === "cua";
+    // One pinned agent-desktop child for the whole server, started on first use. The server is a
+    // child of DJL.app, so macOS asks for Accessibility once, for DJL.
+    const stateDir = Option.isSome(serverConfig) ? serverConfig.value.stateDir : undefined;
+    const enginePath = process.env.DJL_AGENT_DESKTOP_PATH;
+    // A build without the engine (an unprovisioned dev checkout) offers no computer tools at all.
+    const engineInstalled = !!enginePath && existsSync(enginePath);
+    if (computerEngine === "agent-desktop" && !engineInstalled)
+      yield* Effect.logWarning(
+        "computer use is off: the agent-desktop engine is not installed (run node apps/desktop/scripts/provision-agent-desktop.mjs)",
+      );
+    const agentDesktop =
+      computerEngine === "agent-desktop" && engineInstalled
+        ? new AgentDesktopClient({
+            binaryPath: enginePath,
+            home: path.join(stateDir ?? tmpdir(), "agent-desktop"),
+          })
+        : undefined;
+    const computerUse = agentDesktop
+      ? new ComputerUse({
+          engine: agentDesktop,
+          audit: new ComputerAuditLog(
+            stateDir ? path.join(stateDir, "computer-audit.jsonl") : undefined,
+          ),
+          selfPids: [process.pid, process.ppid],
+        })
+      : undefined;
     const addressRef = yield* Ref.make<string | null>(null);
     const scopes = new Map<string, SessionScope>();
 
@@ -1026,6 +1090,10 @@ const make = (
           response.end(JSON.stringify(jsonRpcError(null, -32001, "Unauthorized")));
           return;
         }
+        const disconnected = new AbortController();
+        response.on("close", () => {
+          if (!response.writableFinished) disconnected.abort();
+        });
         const turnHeader = request.headers["x-djl-computer-turn"];
         const computerTurnId =
           typeof turnHeader === "string" && turnHeader.length <= 128 ? turnHeader : undefined;
@@ -1035,7 +1103,12 @@ const make = (
           const results = (
             await Promise.all(
               requests.map((entry) =>
-                handleRpcRequest(scope, entry as JsonRpcRequest, computerTurnId),
+                handleRpcRequest(
+                  scope,
+                  entry as JsonRpcRequest,
+                  computerTurnId,
+                  disconnected.signal,
+                ),
               ),
             )
           ).filter((entry): entry is Record<string, unknown> => entry !== null);
@@ -1091,6 +1164,7 @@ const make = (
         const ownedScopes = [...scopes.values()];
         scopes.clear();
         await Promise.all(ownedScopes.map((scope) => scope.computer?.end()));
+        agentDesktop?.stop();
         await new Promise<void>((resolve) => server.close(() => resolve()));
       }),
     );
@@ -1140,10 +1214,72 @@ const make = (
                     : {}),
                 })
               : undefined;
+          // The user approves each app once per chat, on the chat's own approval card.
+          const approveApp = async (
+            app: {
+              readonly name: string;
+              readonly bundleId: string;
+              readonly readOnly?: boolean;
+            },
+            signal: AbortSignal,
+          ) => {
+            const { requestComputerApproval, publishComputerApproval } = input;
+            if (!requestComputerApproval && !publishComputerApproval) return false;
+            const request = {
+              tool: "computer_use",
+              arguments: { app: app.name, ...(app.bundleId ? { bundleId: app.bundleId } : {}) },
+              foreground: false,
+              // Marks the card as DJL's own; the chat shows the short app card only for this.
+              computerApp: app.name,
+              computerAppBundleId: app.bundleId,
+              ...(app.readOnly ? { computerAppReadOnly: true } : {}),
+            };
+            const decision = await computerApprovalGate
+              .requestDecision({
+                threadId: input.threadId,
+                signal,
+                allowSession: true,
+                publish: async (requestId, decision) => {
+                  if (publishComputerApproval) {
+                    await publishComputerApproval({
+                      requestId,
+                      ...request,
+                      ...(decision !== undefined ? { decision } : {}),
+                    });
+                    return;
+                  }
+                  if (decision !== undefined) return;
+                  const reply = await requestComputerApproval!(request, signal);
+                  computerApprovalGate.respond(
+                    input.threadId,
+                    requestId,
+                    reply === "acceptForSession" ? "accept" : reply,
+                  );
+                },
+              })
+              .catch(() => "cancel" as const);
+            // An expired, cancelled or replaced prompt is not a decline.
+            return decision === "accept" || decision === "acceptForSession"
+              ? true
+              : decision === "decline"
+                ? false
+                : "cancelled";
+          };
           scopes.set(tokenKey(bearerToken), {
-            computerEngine: cuaEnabled ? "cua" : "legacy",
+            computerEngine,
             computerQa: process.env.DJL_COMPUTER_QA_PROFILE === "1",
             ...(computer ? { computer } : {}),
+            ...(computerUse
+              ? {
+                  computerUse: (name: string, args: unknown, signal: AbortSignal) =>
+                    computerUse.execute(
+                      { threadId: input.threadId, approve: approveApp },
+                      name,
+                      args,
+                      signal,
+                    ),
+                }
+              : {}),
             threadId: input.threadId,
             projectId: input.projectId ?? ProjectId.makeUnsafe(`work-${input.threadId}`),
             authorizedRoot: root,
@@ -1165,6 +1301,7 @@ const make = (
             name: `djl_work_${createHash("sha256").update(input.threadId).digest("hex").slice(0, 12)}`,
             url: address,
             bearerToken,
+            ...(computerUse ? { stopComputer: () => computerUse.stop(input.threadId) } : {}),
             ...(computer
               ? {
                   computer: {
@@ -1194,6 +1331,7 @@ const make = (
           (await getMultiPost(multiPostSql)).mcp.unregister(multipostToken);
         multipostTokens.delete(bearerToken);
         await scope?.computer?.end();
+        if (scope?.computerUse) computerUse?.stop(scope.threadId);
       });
 
     return { start, registerSession, unregisterSession } satisfies WorkMcpServerShape;
