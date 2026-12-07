@@ -44,6 +44,18 @@ export function computerSurfaceWindowOptions(
   };
 }
 
+const surfaceWindowIds = new Set<number>();
+
+/** Remembers a window as an overlay or preview, never the app's own window. */
+export function markComputerSurfaceWindow(id: number): void {
+  surfaceWindowIds.add(id);
+}
+
+/** The app's own windows: every fallback that picks "a window" must choose from these. */
+export function appWindows<T extends { readonly id: number }>(windows: readonly T[]): T[] {
+  return windows.filter((window) => !surfaceWindowIds.has(window.id));
+}
+
 /** The surface page, served beside the app's own entry page. */
 export function computerSurfaceUrl(kind: "overlay" | "preview", entryUrl: string): string {
   const url = new URL("computer-surface.html", entryUrl);

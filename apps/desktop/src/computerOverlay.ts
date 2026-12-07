@@ -12,10 +12,8 @@ import type {
 } from "@djl/contracts";
 
 import {
-  displayHolding,
   displaysShowing,
-  previewBounds,
-  windowIdNumber,
+  previewPlacement,
   type DisplayInfo,
   type Rect,
 } from "./computerOverlayLayout";
@@ -35,8 +33,10 @@ export const PREVIEW_SIZE = { width: 320, height: 300 };
 /** The overlay fades for 2 s after a batch (in the page), then its windows hide. */
 const OVERLAY_HIDE_MS = 2_600;
 const PREVIEW_HIDE_MS = 4_000;
-/** Thumbnails come at most twice a second, never on the action path. */
-const THUMBNAIL_EVERY_MS = 500;
+/** Thumbnails of the target window only, every 2 s at most, never on the action path. */
+const THUMBNAIL_EVERY_MS = 2_000;
+/** A batch that goes this long without news is treated as over (its end may have been lost). */
+const SAFETY_MS = 150_000;
 
 export class AgentComputerSurfaces {
   private readonly overlays = new Map<number, SurfaceWindow>();
@@ -45,7 +45,10 @@ export class AgentComputerSurfaces {
   private batch: AgentComputerEvent[] = [];
   private frame: Rect | null = null;
   private visible = false;
-  private windowNumber: number | null = null;
+  private windowId: string | null = null;
+  /** The batch ended (or was given up on): its late events change nothing. */
+  private ended = true;
+  private safetyTimer: ReturnType<typeof setTimeout> | undefined;
   private appIcon: string | null = null;
   private thumbnail: Thumbnail | null = null;
   private overlayTimer: ReturnType<typeof setTimeout> | undefined;
@@ -63,7 +66,8 @@ export class AgentComputerSurfaces {
       readonly showWindows: boolean;
       /** DJL already has Screen Recording; checking never prompts. */
       readonly screenAccess: () => boolean;
-      readonly captureWindow?: (windowNumber: number) => Promise<Thumbnail | null>;
+      /** A small picture of the target window, taken by the engine. */
+      readonly captureWindow?: (windowId: string) => Promise<Thumbnail | null>;
       readonly appIcon?: (app: { bundleId: string; pid?: number }) => Promise<string | null>;
     },
   ) {}
@@ -73,35 +77,57 @@ export class AgentComputerSurfaces {
     if (event.type === "batch-start") {
       clearTimeout(this.overlayTimer);
       clearTimeout(this.previewTimer);
-      const sameWindow =
-        this.windowNumber !== null && this.windowNumber === windowIdNumber(event.window.id);
+      const sameWindow = this.windowId !== null && this.windowId === (event.window.id ?? null);
       this.batch = [event];
+      this.ended = false;
+      this.armSafety();
       this.frame = event.window.frame ?? (sameWindow ? this.frame : null);
       this.visible = sameWindow && this.visible;
-      this.windowNumber = windowIdNumber(event.window.id);
+      this.windowId = event.window.id ?? null;
       this.thumbnail = null;
       if (preferences.preview) this.showPreview(event);
       else this.hidePreview();
       this.broadcast({ kind: "event", event }, this.syncOverlays(preferences));
       return;
     }
-    if (event.batchId !== this.batch[0]?.batchId) return;
+    if (this.ended || event.batchId !== this.batch[0]?.batchId) return;
     this.batch.push(event);
+    this.armSafety();
     if (event.type === "window") {
       this.visible = event.visible;
       this.frame = event.frame ?? this.frame;
+      if (event.frame) this.placePreview();
     }
     // An overlay made now already got the batch so far, this event included.
     const made = event.type === "window" ? this.syncOverlays(preferences) : new Set<number>();
     this.broadcast({ kind: "event", event }, made);
     if (event.type === "batch-end") {
+      this.ended = true;
+      clearTimeout(this.safetyTimer);
       this.stopThumbnails();
       this.overlayTimer = setTimeout(() => this.hideOverlays(), OVERLAY_HIDE_MS);
       this.previewTimer = setTimeout(() => this.hidePreview(), PREVIEW_HIDE_MS);
     }
   }
 
+  /** The feed reconnected: whatever was on show may never end, so put it all away now. */
+  reset(): void {
+    this.ended = true;
+    this.batch = [];
+    clearTimeout(this.safetyTimer);
+    clearTimeout(this.overlayTimer);
+    clearTimeout(this.previewTimer);
+    this.hideOverlays();
+    this.hidePreview();
+  }
+
+  private armSafety(): void {
+    clearTimeout(this.safetyTimer);
+    this.safetyTimer = setTimeout(() => this.reset(), SAFETY_MS);
+  }
+
   dispose(): void {
+    clearTimeout(this.safetyTimer);
     clearTimeout(this.overlayTimer);
     clearTimeout(this.previewTimer);
     this.stopThumbnails();
@@ -147,12 +173,22 @@ export class AgentComputerSurfaces {
     for (const window of this.overlays.values()) if (!window.isDestroyed()) window.hide();
   }
 
-  private showPreview(event: Extract<AgentComputerEvent, { type: "batch-start" }>): void {
-    const displays = this.options.displays();
-    const bounds = previewBounds(
-      displayHolding(this.frame, displays, this.options.primary()),
+  private previewBounds(): Rect {
+    return previewPlacement(
+      this.frame,
+      this.options.displays(),
+      this.options.primary(),
       PREVIEW_SIZE,
     );
+  }
+
+  /** Keeps the preview off the window being used as the window's place becomes known. */
+  private placePreview(): void {
+    if (this.preview && !this.preview.isDestroyed()) this.preview.setBounds(this.previewBounds());
+  }
+
+  private showPreview(event: Extract<AgentComputerEvent, { type: "batch-start" }>): void {
+    const bounds = this.previewBounds();
     if (!this.preview || this.preview.isDestroyed())
       this.preview = this.options.createWindow("preview", bounds);
     else this.preview.setBounds(bounds);
@@ -190,14 +226,14 @@ export class AgentComputerSurfaces {
   private startThumbnails(): void {
     this.stopThumbnails();
     const capture = this.options.captureWindow;
-    if (!capture || !this.options.screenAccess() || this.windowNumber === null) return;
-    const windowNumber = this.windowNumber;
+    if (!capture || !this.options.screenAccess() || this.windowId === null) return;
+    const windowId = this.windowId;
     const tick = () => {
       if (this.capturing) return;
       this.capturing = true;
-      void capture(windowNumber)
+      void capture(windowId)
         .then((thumbnail) => {
-          if (!thumbnail || this.windowNumber !== windowNumber) return;
+          if (!thumbnail || this.windowId !== windowId || this.ended) return;
           this.thumbnail = thumbnail;
           this.sendPreview();
         })

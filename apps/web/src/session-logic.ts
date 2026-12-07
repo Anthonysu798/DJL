@@ -1,4 +1,5 @@
 import {
+  AgentComputerToolLabel,
   ApprovalRequestId,
   BOT_ATTENTION_ACTIVITY_KIND,
   BOT_HANDOFF_ACTIVITY_KIND,
@@ -19,7 +20,7 @@ import {
   type ThreadId,
   type TurnId,
 } from "@djl/contracts";
-import { Schema } from "effect";
+import { Option, Schema } from "effect";
 import {
   decodeSubagentAgentStates,
   extractSubagentIdentityHints,
@@ -78,6 +79,8 @@ export interface WorkLogEntry {
   tone: "thinking" | "tool" | "info" | "error";
   toolTitle?: string;
   toolName?: string;
+  /** DJL's computer tool calls in the server's words (app and element, never typed text). */
+  computerTool?: AgentComputerToolLabel;
   toolCallId?: string;
   toolDetails?: WorkLogToolDetails;
   itemType?: ToolLifecycleItemType;
@@ -1086,6 +1089,7 @@ function toDerivedWorkLogEntry(activity: OrchestrationThreadActivity): DerivedWo
   const title = extractToolTitle(payload);
   const toolName = extractToolName(payload);
   const toolCallId = extractToolCallId(payload);
+  const computerTool = Schema.decodeUnknownOption(AgentComputerToolLabel)(payload?.computerTool);
   const entry: DerivedWorkLogEntry = {
     id: activity.id,
     createdAt: activity.createdAt,
@@ -1095,6 +1099,7 @@ function toDerivedWorkLogEntry(activity: OrchestrationThreadActivity): DerivedWo
     activityKind: activity.kind,
     ...(toolName ? { toolName } : {}),
     ...(toolCallId ? { toolCallId } : {}),
+    ...(Option.isSome(computerTool) ? { computerTool: computerTool.value } : {}),
   };
   const itemType = extractWorkLogItemType(payload);
   const requestKind = extractWorkLogRequestKind(payload);

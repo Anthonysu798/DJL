@@ -1981,6 +1981,33 @@
       "unnamedHook": "이름 없는 훅",
       "preparing": "{{provider}} 준비 {{duration}}",
       "preparingMcp": "{{provider}} MCP 서버 대기 {{duration}} ({{names}} 준비 안 됨)"
+    },
+    "computerTool": {
+      "apps": "열린 앱 보기",
+      "observe": "{{app}} 살펴보기",
+      "observeUnknown": "앱 살펴보기",
+      "screenshot": "{{app}} 보기",
+      "screenshotUnknown": "앱 창 보기",
+      "inApp": "{{app}}에서 {{step}}",
+      "more_one": "{{step}}, 그다음 {{count}}단계 더",
+      "more_other": "{{step}}, 그다음 {{count}}단계 더",
+      "steps": {
+        "click": "“{{label}}” 클릭",
+        "clickUnnamed": "클릭",
+        "setValue": "“{{label}}” 입력",
+        "setValueUnnamed": "필드 입력",
+        "select": "“{{label}}”에서 선택",
+        "selectUnnamed": "옵션 선택",
+        "focus": "“{{label}}” 선택",
+        "focusUnnamed": "필드 선택",
+        "type_one": "{{count}}자 입력",
+        "type_other": "{{count}}자 입력",
+        "press": "{{key}} 누르기",
+        "scroll": "스크롤",
+        "launch": "{{app}} 열기",
+        "wait": "기다리기",
+        "act": "작업"
+      }
     }
   },
   "common": {

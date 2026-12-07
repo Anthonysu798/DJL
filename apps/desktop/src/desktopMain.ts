@@ -78,6 +78,7 @@ import type {
 } from "electron";
 import * as Effect from "effect/Effect";
 import { AGENT_COMPUTER_IPC, startAgentComputerDesktop } from "./agentComputerDesktop";
+import { appWindows } from "./computerSurfaceWindow";
 import type {
   DesktopAgentLink,
   DesktopGroupGuestInvite,
@@ -1576,7 +1577,7 @@ function registerDesktopProtocol(): void {
 
 function dispatchMenuAction(action: string): void {
   const existingWindow =
-    BrowserWindow.getFocusedWindow() ?? mainWindow ?? BrowserWindow.getAllWindows()[0];
+    BrowserWindow.getFocusedWindow() ?? mainWindow ?? appWindows(BrowserWindow.getAllWindows())[0];
   const targetWindow = existingWindow ?? createWindow();
   if (!existingWindow) {
     mainWindow = targetWindow;
@@ -1600,7 +1601,12 @@ function dispatchMenuAction(action: string): void {
 }
 
 function resolveMenuTargetWindow(): BrowserWindow | null {
-  return BrowserWindow.getFocusedWindow() ?? mainWindow ?? BrowserWindow.getAllWindows()[0] ?? null;
+  return (
+    BrowserWindow.getFocusedWindow() ??
+    mainWindow ??
+    appWindows(BrowserWindow.getAllWindows())[0] ??
+    null
+  );
 }
 
 function sendDesktopZoomFactor(webContents: Electron.WebContents): void {

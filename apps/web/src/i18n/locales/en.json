@@ -1981,6 +1981,33 @@
       "unnamedHook": "an unnamed hook",
       "preparing": "{{provider}} getting ready {{duration}}",
       "preparingMcp": "{{provider}} waiting for MCP servers {{duration}} ({{names}} not ready)"
+    },
+    "computerTool": {
+      "apps": "List open apps",
+      "observe": "Observe {{app}}",
+      "observeUnknown": "Observe an app",
+      "screenshot": "Look at {{app}}",
+      "screenshotUnknown": "Look at an app window",
+      "inApp": "{{step}} in {{app}}",
+      "more_one": "{{step}}, then {{count}} more step",
+      "more_other": "{{step}}, then {{count}} more steps",
+      "steps": {
+        "click": "Click “{{label}}”",
+        "clickUnnamed": "Click",
+        "setValue": "Fill in “{{label}}”",
+        "setValueUnnamed": "Fill in a field",
+        "select": "Choose in “{{label}}”",
+        "selectUnnamed": "Choose an option",
+        "focus": "Select “{{label}}”",
+        "focusUnnamed": "Select a field",
+        "type_one": "Type {{count}} character",
+        "type_other": "Type {{count}} characters",
+        "press": "Press {{key}}",
+        "scroll": "Scroll",
+        "launch": "Open {{app}}",
+        "wait": "Wait",
+        "act": "Act"
+      }
     }
   },
   "common": {

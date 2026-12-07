@@ -3,7 +3,13 @@
 // Layer: Web chat presentation helpers
 // Exports: row derivation, structural sharing, copy/timer helpers
 
-import { STUDIO_OUTPUTS_ACTIVITY_KIND, type MessageId, type TurnId } from "@djl/contracts";
+import { t } from "~/i18n";
+import {
+  STUDIO_OUTPUTS_ACTIVITY_KIND,
+  type AgentComputerToolLabel,
+  type MessageId,
+  type TurnId,
+} from "@djl/contracts";
 import { isProviderProtocolOnlyText } from "@djl/shared/chatThreads";
 import {
   type ProviderHandoffMarker,
@@ -22,6 +28,58 @@ import {
 } from "../../types";
 
 export const MAX_VISIBLE_WORK_LOG_ENTRIES = 6;
+
+/** A computer tool call in plain words: "Click “5” in Calculator", "Type 42 characters in Word". */
+export function agentComputerToolHeading(
+  label: AgentComputerToolLabel,
+  translate: typeof t = t,
+): string {
+  const app = label.app;
+  if (label.tool === "apps") return translate("chat:computerTool.apps");
+  if (label.tool !== "act")
+    return app
+      ? translate(`chat:computerTool.${label.tool}`, { app })
+      : translate(`chat:computerTool.${label.tool}Unknown`);
+  const first = label.first;
+  const named = (key: string) =>
+    first?.label
+      ? translate(`chat:computerTool.steps.${key}`, { label: first.label })
+      : translate(`chat:computerTool.steps.${key}Unnamed`);
+  let step: string;
+  switch (first?.kind) {
+    case "click":
+      step = named("click");
+      break;
+    case "set_value":
+      step = named("setValue");
+      break;
+    case "select":
+      step = named("select");
+      break;
+    case "focus":
+      step = named("focus");
+      break;
+    case "type":
+      step = translate("chat:computerTool.steps.type", { count: first.chars ?? 0 });
+      break;
+    case "press":
+      step = translate("chat:computerTool.steps.press", { key: first.key ?? "" });
+      break;
+    case "scroll":
+      step = translate("chat:computerTool.steps.scroll");
+      break;
+    case "launch":
+      return translate("chat:computerTool.steps.launch", { app: app ?? "" });
+    case "wait":
+      step = translate("chat:computerTool.steps.wait");
+      break;
+    default:
+      step = translate("chat:computerTool.steps.act");
+  }
+  const more = (label.count ?? 1) - 1;
+  if (more > 0) step = translate("chat:computerTool.more", { step, count: more });
+  return app ? translate("chat:computerTool.inApp", { step, app }) : step;
+}
 
 /** A work row for one of DJL's computer tools; Claude names its MCP tools only in the title. */
 export function isAgentComputerWorkEntry(entry: {

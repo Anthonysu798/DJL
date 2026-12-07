@@ -1981,6 +1981,33 @@
       "unnamedHook": "名前のないフック",
       "preparing": "{{provider}} の準備 {{duration}}",
       "preparingMcp": "{{provider}} が MCP サーバーを待機 {{duration}}（{{names}} が未準備）"
+    },
+    "computerTool": {
+      "apps": "開いているアプリを一覧",
+      "observe": "{{app}} を確認",
+      "observeUnknown": "アプリを確認",
+      "screenshot": "{{app}} を見る",
+      "screenshotUnknown": "アプリのウインドウを見る",
+      "inApp": "{{app}} で{{step}}",
+      "more_one": "{{step}}、ほか {{count}} ステップ",
+      "more_other": "{{step}}、ほか {{count}} ステップ",
+      "steps": {
+        "click": "「{{label}}」をクリック",
+        "clickUnnamed": "クリック",
+        "setValue": "「{{label}}」に入力",
+        "setValueUnnamed": "フィールドに入力",
+        "select": "「{{label}}」で選択",
+        "selectUnnamed": "項目を選択",
+        "focus": "「{{label}}」を選択",
+        "focusUnnamed": "フィールドを選択",
+        "type_one": "{{count}} 文字を入力",
+        "type_other": "{{count}} 文字を入力",
+        "press": "{{key}} を押す",
+        "scroll": "スクロール",
+        "launch": "{{app}} を開く",
+        "wait": "待機",
+        "act": "操作"
+      }
     }
   },
   "common": {

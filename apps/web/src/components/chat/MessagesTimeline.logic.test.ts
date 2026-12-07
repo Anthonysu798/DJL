@@ -1,5 +1,5 @@
 import { CheckpointRef, MessageId, OrchestrationProposedPlanId, TurnId } from "@djl/contracts";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import {
   buildStudioOutputPathsByAssistantMessageId,
   buildTurnDiffSummaryByAssistantMessageId,
@@ -16,7 +16,9 @@ import {
   type StableMessagesTimelineRowsState,
   isAgentComputerToolName,
   isAgentComputerWorkEntry,
+  agentComputerToolHeading,
 } from "./MessagesTimeline.logic";
+import { changeRendererLocale, t } from "~/i18n";
 import type { TimelineEntry, WorkLogEntry } from "../../session-logic";
 import type { TurnDiffSummary, WorktreeSetupSnapshot } from "../../types";
 
@@ -1697,5 +1699,38 @@ describe("isAgentComputerToolName", () => {
       }),
     ).toBe(true);
     expect(isAgentComputerWorkEntry({ toolTitle: "Bash", label: "Ran a command" })).toBe(false);
+  });
+});
+
+describe("agentComputerToolHeading", () => {
+  beforeAll(async () => {
+    await changeRendererLocale("en");
+  });
+
+  it("says what a computer tool call does, in plain words, never with the typed text", () => {
+    expect(agentComputerToolHeading({ tool: "observe", app: "Calculator" }, t)).toBe(
+      "Observe Calculator",
+    );
+    expect(
+      agentComputerToolHeading(
+        { tool: "act", app: "Calculator", count: 1, first: { kind: "click", label: "5" } },
+        t,
+      ),
+    ).toBe("Click “5” in Calculator");
+    expect(
+      agentComputerToolHeading(
+        { tool: "act", app: "Word", count: 1, first: { kind: "type", label: "Page", chars: 42 } },
+        t,
+      ),
+    ).toBe("Type 42 characters in Word");
+    expect(
+      agentComputerToolHeading(
+        { tool: "act", app: "Calculator", count: 7, first: { kind: "click", label: "C" } },
+        t,
+      ),
+    ).toBe("Click “C”, then 6 more steps in Calculator");
+    expect(agentComputerToolHeading({ tool: "apps" }, t)).toBe("List open apps");
+    expect(agentComputerToolHeading({ tool: "screenshot", app: "Notes" }, t)).toBe("Look at Notes");
+    expect(agentComputerToolHeading({ tool: "observe" }, t)).toBe("Observe an app");
   });
 });

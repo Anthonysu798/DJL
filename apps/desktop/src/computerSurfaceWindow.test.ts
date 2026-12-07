@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { computerSurfaceUrl, computerSurfaceWindowOptions } from "./computerSurfaceWindow";
+import {
+  appWindows,
+  computerSurfaceUrl,
+  computerSurfaceWindowOptions,
+  markComputerSurfaceWindow,
+} from "./computerSurfaceWindow";
 
 const BOUNDS = { x: -1920, y: 0, width: 1920, height: 1080 };
 
@@ -51,5 +56,13 @@ describe("computer-use surface windows", () => {
     expect(computerSurfaceUrl("preview", "http://localhost:5733/")).toBe(
       "http://localhost:5733/computer-surface.html?surface=preview",
     );
+  });
+
+  it("are never taken for the app's own window", () => {
+    const main = { id: 1 };
+    const overlay = { id: 2 };
+    markComputerSurfaceWindow(overlay.id);
+    expect(appWindows([overlay, main])).toEqual([main]);
+    expect(appWindows([overlay])).toEqual([]);
   });
 });

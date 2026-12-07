@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { glideDurationMs, glidePath } from "./cursorMotion";
+import { glideDurationMs, glidePath, paceGlide } from "./cursorMotion";
 
 const distance = (a: { x: number; y: number }, b: { x: number; y: number }) =>
   Math.hypot(a.x - b.x, a.y - b.y);
@@ -49,5 +49,12 @@ describe("agent cursor motion", () => {
   it("stays put when it is already there", () => {
     const at = { x: 10, y: 20 };
     expect(glidePath(at, at)(0.5)).toEqual(at);
+  });
+
+  it("glides faster when the actions come fast, so the cursor keeps up", () => {
+    expect(paceGlide(600, Number.POSITIVE_INFINITY)).toBe(600);
+    expect(paceGlide(600, 200)).toBeLessThanOrEqual(160);
+    expect(paceGlide(600, 50)).toBe(120);
+    expect(paceGlide(200, 1_000)).toBe(200);
   });
 });

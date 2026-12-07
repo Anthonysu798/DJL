@@ -125,6 +125,7 @@ import {
   resolveAssistantMessageDisplayText,
   type StableMessagesTimelineRowsState,
   isAgentComputerWorkEntry,
+  agentComputerToolHeading,
 } from "./MessagesTimeline.logic";
 import {
   deriveReadableCommandDisplay,
@@ -3279,8 +3280,10 @@ const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: {
         : isComputerToolRow
           ? "computer"
           : undefined;
-  const heading = toolWorkEntryHeading(workEntry);
-  const preview = workEntryPreview(workEntry);
+  const heading = workEntry.computerTool
+    ? agentComputerToolHeading(workEntry.computerTool)
+    : toolWorkEntryHeading(workEntry);
+  const preview = workEntry.computerTool ? null : workEntryPreview(workEntry);
   const displayText = webFetchUrl
     ? describeLinkChip(webFetchUrl).label
     : isReasoningUpdateWorkEntry(workEntry) && preview

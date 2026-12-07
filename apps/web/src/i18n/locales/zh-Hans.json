@@ -1981,6 +1981,33 @@
       "unnamedHook": "未命名的钩子",
       "preparing": "{{provider}} 准备 {{duration}}",
       "preparingMcp": "{{provider}} 等待 MCP 服务器 {{duration}}（{{names}} 未就绪）"
+    },
+    "computerTool": {
+      "apps": "列出打开的应用",
+      "observe": "查看 {{app}}",
+      "observeUnknown": "查看应用",
+      "screenshot": "看看 {{app}}",
+      "screenshotUnknown": "看看应用窗口",
+      "inApp": "在 {{app}} 中{{step}}",
+      "more_one": "{{step}}，然后还有 {{count}} 步",
+      "more_other": "{{step}}，然后还有 {{count}} 步",
+      "steps": {
+        "click": "点击“{{label}}”",
+        "clickUnnamed": "点击",
+        "setValue": "填写“{{label}}”",
+        "setValueUnnamed": "填写字段",
+        "select": "在“{{label}}”中选择",
+        "selectUnnamed": "选择选项",
+        "focus": "选中“{{label}}”",
+        "focusUnnamed": "选中字段",
+        "type_one": "输入 {{count}} 个字符",
+        "type_other": "输入 {{count}} 个字符",
+        "press": "按 {{key}}",
+        "scroll": "滚动",
+        "launch": "打开 {{app}}",
+        "wait": "等待",
+        "act": "操作"
+      }
     }
   },
   "common": {

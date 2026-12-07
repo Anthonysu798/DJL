@@ -12,6 +12,15 @@ export function glideDurationMs(distance: number): number {
   return Math.round(Math.min(600, Math.max(200, 200 + distance * 0.4)));
 }
 
+/**
+ * A glide shortened to keep up when actions come fast: at most 80% of the time since the last
+ * one started, and never under 120 ms.
+ */
+export function paceGlide(durationMs: number, sinceLastMs: number): number {
+  if (!Number.isFinite(sinceLastMs)) return durationMs;
+  return Math.round(Math.max(120, Math.min(durationMs, sinceLastMs * 0.8)));
+}
+
 /** The share of the glide spent reaching the overshoot point; the rest settles back. */
 const OVERSHOOT_AT = 0.82;
 

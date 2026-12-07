@@ -18,7 +18,7 @@ import {
   type AgentComputerView,
 } from "./agentComputerActivity";
 import { AGENT_CURSOR_TIP, AgentCursorGlyph } from "./AgentCursorGlyph";
-import { glideDurationMs, glidePath, type Point } from "./cursorMotion";
+import { glideDurationMs, glidePath, paceGlide, type Point } from "./cursorMotion";
 
 /** DJL's computer-use accent: clear on light and dark windows alike. */
 export const AGENT_COMPUTER_ACCENT = "#7c5cff";
@@ -32,6 +32,7 @@ const TIP = {
 function useGlidingCursor(target: Point | null, origin: Point | null, reducedMotion: boolean) {
   const [point, setPoint] = useState<Point | null>(null);
   const pointRef = useRef<Point | null>(null);
+  const lastGlideAt = useRef(Number.NEGATIVE_INFINITY);
   // Only the first glide starts from the origin.
   const originRef = useRef(origin);
   originRef.current = origin;
@@ -50,8 +51,12 @@ function useGlidingCursor(target: Point | null, origin: Point | null, reducedMot
       return;
     }
     const path = glidePath(from, to);
-    const duration = glideDurationMs(Math.hypot(to.x - from.x, to.y - from.y));
     const started = performance.now();
+    const duration = paceGlide(
+      glideDurationMs(Math.hypot(to.x - from.x, to.y - from.y)),
+      started - lastGlideAt.current,
+    );
+    lastGlideAt.current = started;
     let frame = 0;
     const tick = (now: number) => {
       const t = Math.min(1, (now - started) / duration);

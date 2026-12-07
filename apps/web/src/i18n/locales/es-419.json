@@ -1981,6 +1981,33 @@
       "unnamedHook": "un hook sin nombre",
       "preparing": "preparación de {{provider}} {{duration}}",
       "preparingMcp": "{{provider}} esperando servidores MCP {{duration}} ({{names}} sin responder)"
+    },
+    "computerTool": {
+      "apps": "Ver las apps abiertas",
+      "observe": "Observar {{app}}",
+      "observeUnknown": "Observar una app",
+      "screenshot": "Mirar {{app}}",
+      "screenshotUnknown": "Mirar una ventana de app",
+      "inApp": "{{step}} en {{app}}",
+      "more_one": "{{step}} y {{count}} paso más",
+      "more_other": "{{step}} y {{count}} pasos más",
+      "steps": {
+        "click": "Hacer clic en “{{label}}”",
+        "clickUnnamed": "Hacer clic",
+        "setValue": "Completar “{{label}}”",
+        "setValueUnnamed": "Completar un campo",
+        "select": "Elegir en “{{label}}”",
+        "selectUnnamed": "Elegir una opción",
+        "focus": "Seleccionar “{{label}}”",
+        "focusUnnamed": "Seleccionar un campo",
+        "type_one": "Escribir {{count}} carácter",
+        "type_other": "Escribir {{count}} caracteres",
+        "press": "Pulsar {{key}}",
+        "scroll": "Desplazar",
+        "launch": "Abrir {{app}}",
+        "wait": "Esperar",
+        "act": "Actuar"
+      }
     }
   },
   "common": {

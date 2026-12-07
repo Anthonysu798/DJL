@@ -64,10 +64,41 @@ export function previewBounds(
   };
 }
 
-/** agent-desktop names windows `w-<CGWindowID>`; the number is what screen capture knows. */
-export function windowIdNumber(id: string | undefined): number | null {
-  const match = id ? /^w-(\d+)$/.exec(id) : null;
-  return match ? Number(match[1]) : null;
+/** The preview's height when no corner is free of the window: just the app, step and Stop. */
+const SLIM_PREVIEW_HEIGHT = 96;
+
+function corners(display: DisplayInfo, size: { readonly width: number; readonly height: number }) {
+  const area = display.workArea;
+  const left = area.x + PREVIEW_MARGIN;
+  const right = area.x + area.width - size.width - PREVIEW_MARGIN;
+  const top = area.y + PREVIEW_MARGIN;
+  const bottom = area.y + area.height - size.height - PREVIEW_MARGIN;
+  return [
+    { x: right, y: bottom },
+    { x: left, y: bottom },
+    { x: right, y: top },
+    { x: left, y: top },
+  ].map((corner) => ({ ...corner, width: size.width, height: size.height }));
+}
+
+/**
+ * Where the preview goes: a corner that leaves the window being used uncovered, so it never sits
+ * over the button the agent is about to press. The window's own display first, then the others;
+ * when every corner overlaps it, a slim preview in the corner it covers least.
+ */
+export function previewPlacement(
+  frame: Rect | null,
+  displays: readonly DisplayInfo[],
+  fallback: DisplayInfo,
+  size: { readonly width: number; readonly height: number },
+): Rect {
+  if (!frame) return previewBounds(fallback, size);
+  const home = displayHolding(frame, displays, fallback);
+  for (const display of [home, ...displays.filter((each) => each.id !== home.id)])
+    for (const corner of corners(display, size)) if (overlap(corner, frame) === 0) return corner;
+  return corners(home, { width: size.width, height: SLIM_PREVIEW_HEIGHT }).reduce((best, corner) =>
+    overlap(corner, frame) < overlap(best, frame) ? corner : best,
+  );
 }
 
 /** Both switches default on; only an explicit `false` turns one off. */

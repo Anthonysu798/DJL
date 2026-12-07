@@ -47,7 +47,7 @@ function setup(
   } = {},
 ) {
   const windows: FakeWindow[] = [];
-  const captures: number[] = [];
+  const captures: string[] = [];
   const surfaces = new AgentComputerSurfaces({
     createWindow: (kind, bounds) => {
       const window: FakeWindow = {
@@ -76,8 +76,8 @@ function setup(
     preferences: () => options.preferences ?? { cursor: true, preview: true },
     showWindows: options.showWindows ?? true,
     screenAccess: () => options.screenAccess ?? false,
-    captureWindow: async (windowNumber) => {
-      captures.push(windowNumber);
+    captureWindow: async (windowId) => {
+      captures.push(windowId);
       return { dataUrl: "data:image/jpeg;base64,AA==", width: 400, height: 300 };
     },
     appIcon: async () => "data:image/png;base64,AA==",
@@ -151,7 +151,7 @@ describe("computer-use overlay and preview windows", () => {
     expect(windows.every((window) => window.messages.length > 0)).toBe(true);
   });
 
-  it("captures thumbnails only with Screen Recording already on, at most twice a second", async () => {
+  it("captures thumbnails of the target window only, with Screen Recording already on, every 2 s at most", async () => {
     const without = setup();
     without.surfaces.handle(start);
     await vi.advanceTimersByTimeAsync(3_000);
@@ -159,10 +159,10 @@ describe("computer-use overlay and preview windows", () => {
 
     const { surfaces, captures, preview } = setup({ screenAccess: true });
     surfaces.handle(start);
-    await vi.advanceTimersByTimeAsync(2_000);
-    expect(captures.every((id) => id === 71903)).toBe(true);
+    await vi.advanceTimersByTimeAsync(4_000);
+    expect(captures.every((id) => id === "w-71903")).toBe(true);
     expect(captures.length).toBeGreaterThan(1);
-    expect(captures.length).toBeLessThanOrEqual(5);
+    expect(captures.length).toBeLessThanOrEqual(3);
     expect(preview()?.messages).toContainEqual(
       expect.objectContaining({
         kind: "preview",
@@ -175,5 +175,41 @@ describe("computer-use overlay and preview windows", () => {
     const after = captures.length;
     await vi.advanceTimersByTimeAsync(3_000);
     expect(captures.length).toBe(after);
+  });
+
+  it("hides everything when a batch never ends, so nothing sticks on screen", async () => {
+    const { surfaces, overlays, preview, captures } = setup({ screenAccess: true });
+    surfaces.handle(start);
+    surfaces.handle(shown(true));
+    await vi.advanceTimersByTimeAsync(200_000);
+    expect(preview()?.visible).toBe(false);
+    expect(overlays().some((window) => window.visible)).toBe(false);
+    const after = captures.length;
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(captures.length).toBe(after);
+  });
+
+  it("starts clean after the feed reconnects", async () => {
+    const { surfaces, overlays, preview } = setup();
+    surfaces.handle(start);
+    surfaces.handle(shown(true));
+    surfaces.reset();
+    expect(preview()?.visible).toBe(false);
+    expect(overlays().some((window) => window.visible)).toBe(false);
+    // Late events of the lost batch change nothing.
+    surfaces.handle(shown(true));
+    expect(overlays().some((window) => window.visible)).toBe(false);
+  });
+
+  it("ignores where the window is once the batch has ended", async () => {
+    const { surfaces, overlays } = setup();
+    surfaces.handle(start);
+    surfaces.handle(shown(true));
+    surfaces.handle(end);
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(overlays().some((window) => window.visible)).toBe(false);
+    surfaces.handle(shown(true));
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(overlays().some((window) => window.visible)).toBe(false);
   });
 });

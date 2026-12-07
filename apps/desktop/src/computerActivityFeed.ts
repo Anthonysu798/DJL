@@ -8,6 +8,7 @@ import {
   ThreadId,
   WsRpcGroup,
   type AgentComputerEvent,
+  type AgentComputerThumbnail,
 } from "@djl/contracts";
 import { Effect, Fiber, Layer, Stream } from "effect";
 import { RpcClient, RpcSerialization } from "effect/unstable/rpc";
@@ -29,6 +30,8 @@ function protocolFor(rawUrl: string) {
 export interface AgentComputerFeed {
   /** Subscribes again, for a changed cursor switch or a restarted backend. */
   restart(): void;
+  /** A small picture of the window on show, taken by the engine; null when not connected. */
+  thumbnail(windowId: string): Promise<AgentComputerThumbnail>;
   dispose(): void;
 }
 
@@ -38,8 +41,11 @@ export function startAgentComputerFeed(options: {
   /** Whether the overlay draws the cursor on screen (actions then wait a moment for it). */
   readonly cursor: () => boolean;
   readonly onEvent: (event: AgentComputerEvent) => void;
+  /** Each new subscription, after which events of an earlier batch never arrive. */
+  readonly onConnect?: () => void;
 }): AgentComputerFeed {
   let disposed = false;
+  let thumbnail: ((windowId: string) => Promise<AgentComputerThumbnail>) | undefined;
   let fiber: Fiber.Fiber<void, unknown> | undefined;
   let retry: ReturnType<typeof setTimeout> | undefined;
   let failures = 0;
@@ -54,6 +60,14 @@ export function startAgentComputerFeed(options: {
     const subscribe = Effect.scoped(
       Effect.gen(function* () {
         const client = yield* RpcClient.make(WsRpcGroup);
+        thumbnail = (windowId) =>
+          Effect.runPromise(
+            client[AGENT_COMPUTER_WS_METHODS.thumbnail]({ windowId }).pipe(
+              Effect.timeout("10 seconds"),
+              Effect.orElseSucceed(() => null),
+            ),
+          );
+        options.onConnect?.();
         yield* client[AGENT_COMPUTER_WS_METHODS.subscribe]({ cursor: options.cursor() }).pipe(
           Stream.runForEach((event) =>
             Effect.sync(() => {
@@ -63,7 +77,14 @@ export function startAgentComputerFeed(options: {
           ),
         );
       }),
-    ).pipe(Effect.provide(protocolFor(url)));
+    ).pipe(
+      Effect.ensuring(
+        Effect.sync(() => {
+          thumbnail = undefined;
+        }),
+      ),
+      Effect.provide(protocolFor(url)),
+    );
     const current = Effect.runFork(subscribe);
     fiber = current;
     current.addObserver(() => {
@@ -82,6 +103,7 @@ export function startAgentComputerFeed(options: {
       failures = 0;
       connect();
     },
+    thumbnail: (windowId) => thumbnail?.(windowId) ?? Promise.resolve(null),
     dispose: () => {
       disposed = true;
       clearTimeout(retry);

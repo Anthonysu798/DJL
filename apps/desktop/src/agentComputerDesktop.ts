@@ -17,7 +17,6 @@ import type {
 import {
   app,
   BrowserWindow,
-  desktopCapturer,
   ipcMain,
   nativeImage,
   screen,
@@ -28,11 +27,20 @@ import {
 } from "electron";
 
 import { APP_SNAP_SETTINGS_PANE_URLS } from "./appSnapIpc";
-import { startAgentComputerFeed, stopAgentComputerWork } from "./computerActivityFeed";
+import { cachedIconLookup } from "./agentComputerIcons";
+import {
+  startAgentComputerFeed,
+  stopAgentComputerWork,
+  type AgentComputerFeed,
+} from "./computerActivityFeed";
 import { AgentComputerSurfaces, type SurfaceWindow } from "./computerOverlay";
 import { normalizeOverlayPreferences, type DisplayInfo, type Rect } from "./computerOverlayLayout";
 import { COMPUTER_SURFACE_CHANNELS } from "./computerSurfaceChannels";
-import { computerSurfaceUrl, computerSurfaceWindowOptions } from "./computerSurfaceWindow";
+import {
+  computerSurfaceUrl,
+  computerSurfaceWindowOptions,
+  markComputerSurfaceWindow,
+} from "./computerSurfaceWindow";
 
 export const AGENT_COMPUTER_IPC = {
   permissions: "desktop:computer-permissions",
@@ -55,29 +63,10 @@ function displays(): DisplayInfo[] {
     .map((display) => ({ id: display.id, bounds: display.bounds, workArea: display.workArea }));
 }
 
-async function captureWindow(windowNumber: number) {
-  const sources = await desktopCapturer.getSources({
-    types: ["window"],
-    thumbnailSize: { width: 640, height: 400 },
-    fetchWindowIcons: false,
-  });
-  const source = sources.find((entry) => entry.id.startsWith(`window:${windowNumber}:`));
-  if (!source || source.thumbnail.isEmpty()) return null;
-  const size = source.thumbnail.getSize();
-  return {
-    dataUrl: `data:image/jpeg;base64,${source.thumbnail.toJPEG(72).toString("base64")}`,
-    width: size.width,
-    height: size.height,
-  };
-}
-
-const appIcons = new Map<string, Promise<string | null>>();
-function appIcon(target: { bundleId: string; pid?: number }): Promise<string | null> {
-  const { pid } = target;
-  if (pid === undefined) return Promise.resolve(null);
-  let icon = appIcons.get(target.bundleId);
-  if (!icon) {
-    icon = new Promise<string | null>((resolve) => {
+const appIcon = cachedIconLookup(
+  (_bundleId, pid) =>
+    new Promise<string | null>((resolve) => {
+      if (pid === undefined) return resolve(null);
       ChildProcess.execFile(
         "lsappinfo",
         ["info", "-only", "bundlepath", String(pid)],
@@ -91,11 +80,8 @@ function appIcon(target: { bundleId: string; pid?: number }): Promise<string | n
             .catch(() => resolve(null));
         },
       );
-    });
-    appIcons.set(target.bundleId, icon);
-  }
-  return icon;
-}
+    }),
+);
 
 /** One surface window; messages wait until its page says it is ready. */
 function createSurfaceWindow(
@@ -107,6 +93,8 @@ function createSurfaceWindow(
   const window = new BrowserWindow(
     computerSurfaceWindowOptions(kind, bounds, options.preload, options.offscreen),
   );
+  // Never the app's own window: hidden, not closed, so window fallbacks must skip it.
+  markComputerSurfaceWindow(window.id);
   if (kind === "overlay") window.setIgnoreMouseEvents(true);
   window.setAlwaysOnTop(true, "screen-saver");
   window.setVisibleOnAllWorkspaces(true, {
@@ -183,15 +171,34 @@ export function startAgentComputerDesktop(options: {
     preferences: () => preferences,
     showWindows: !options.background,
     screenAccess: () => readDesktopComputerPermissions().screenRecording,
-    // Background test runs never capture the screen: capturing shows macOS's recording indicator.
-    ...(options.background ? {} : { captureWindow }),
-    appIcon,
+    // Only the target window, through the engine. Background test runs never capture the
+    // screen: capturing shows macOS's recording indicator.
+    ...(options.background
+      ? {}
+      : {
+          captureWindow: (windowId: string) => feed?.thumbnail(windowId) ?? Promise.resolve(null),
+        }),
+    appIcon: (target) => appIcon(target.bundleId, target.pid),
   });
-  const feed = startAgentComputerFeed({
-    url: options.backendWsUrl,
-    cursor: () => preferences.cursor,
-    onEvent: (event) => surfaces.handle(event),
-  });
+  // Only while there is something to show: with both switches off the server does no extra work.
+  let feed: AgentComputerFeed | undefined;
+  const syncFeed = () => {
+    const wanted = preferences.cursor || preferences.preview;
+    if (wanted && !feed)
+      feed = startAgentComputerFeed({
+        url: options.backendWsUrl,
+        cursor: () => preferences.cursor,
+        onEvent: (event) => surfaces.handle(event),
+        // A new subscription may have missed a batch's end: start clean.
+        onConnect: () => surfaces.reset(),
+      });
+    else if (!wanted && feed) {
+      feed.dispose();
+      feed = undefined;
+      surfaces.reset();
+    }
+  };
+  syncFeed();
 
   const onReady = (event: IpcMainEvent) => ready.get(event.sender.id)?.(event);
   const onStop = (event: IpcMainEvent, threadId: unknown) => {
@@ -227,13 +234,14 @@ export function startAgentComputerDesktop(options: {
     } catch (error) {
       options.onError("[DJL computer] Could not save the overlay switches", error);
     }
+    syncFeed();
     // The server waits for the on-screen cursor only while someone draws it.
-    if (cursorChanged) feed.restart();
+    if (cursorChanged) feed?.restart();
   });
 
   return {
     dispose: () => {
-      feed.dispose();
+      feed?.dispose();
       surfaces.dispose();
       ipcMain.removeListener(COMPUTER_SURFACE_CHANNELS.ready, onReady);
       ipcMain.removeListener(COMPUTER_SURFACE_CHANNELS.stop, onStop);
