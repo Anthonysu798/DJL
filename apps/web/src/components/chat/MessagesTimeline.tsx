@@ -124,7 +124,7 @@ import {
   resolveAssistantMessageCopyState,
   resolveAssistantMessageDisplayText,
   type StableMessagesTimelineRowsState,
-  isAgentComputerToolName,
+  isAgentComputerWorkEntry,
 } from "./MessagesTimeline.logic";
 import {
   deriveReadableCommandDisplay,
@@ -3260,7 +3260,7 @@ const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: {
   // Standard tool rows keep one discoverable left glyph. Codex status rows
   // deliberately skip it and reuse only the shared tool-label typography.
   const isGitHubToolRow = isGitHubMcpToolCall(workEntry);
-  const isComputerToolRow = isAgentComputerToolName(workEntry.toolName);
+  const isComputerToolRow = isAgentComputerWorkEntry(workEntry);
   const isMcpToolRow =
     workEntry.itemType === "mcp_tool_call" && !isGitHubToolRow && !isComputerToolRow;
   const LeftIcon = isComputerToolRow

@@ -1171,7 +1171,10 @@ export class ComputerUse {
     const progress = batchProgress(actions.length, stepOf, actionOf, (index, phase) => {
       if (batchId) this.options.activity?.publish({ type: "action", batchId, index, phase });
     });
-    const unfollow = batchId ? this.options.trace?.follow(progress.step) : undefined;
+    const unfollow =
+      batchId && this.options.activity?.watching()
+        ? this.options.trace?.follow(progress.step)
+        : undefined;
 
     const started = performance.now();
     let envelope: AgentDesktopEnvelope;

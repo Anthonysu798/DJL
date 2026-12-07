@@ -15,6 +15,7 @@ import {
   type MessagesTimelineRow,
   type StableMessagesTimelineRowsState,
   isAgentComputerToolName,
+  isAgentComputerWorkEntry,
 } from "./MessagesTimeline.logic";
 import type { TimelineEntry, WorkLogEntry } from "../../session-logic";
 import type { TurnDiffSummary, WorktreeSetupSnapshot } from "../../types";
@@ -1686,5 +1687,15 @@ describe("isAgentComputerToolName", () => {
       expect(isAgentComputerToolName(name)).toBe(true);
     for (const name of ["mcp__github__computer_act", "computer_click", "Bash", undefined])
       expect(isAgentComputerToolName(name)).toBe(false);
+  });
+
+  it("finds the tool in a Claude row, which names it only in the title", () => {
+    expect(
+      isAgentComputerWorkEntry({
+        toolTitle: "Mcp__djl_work_f2ef6bc42df0__computer_observe",
+        label: "Tool",
+      }),
+    ).toBe(true);
+    expect(isAgentComputerWorkEntry({ toolTitle: "Bash", label: "Ran a command" })).toBe(false);
   });
 });

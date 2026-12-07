@@ -23,6 +23,15 @@ import {
 
 export const MAX_VISIBLE_WORK_LOG_ENTRIES = 6;
 
+/** A work row for one of DJL's computer tools; Claude names its MCP tools only in the title. */
+export function isAgentComputerWorkEntry(entry: {
+  readonly toolName?: string | undefined;
+  readonly toolTitle?: string | undefined;
+  readonly label: string;
+}): boolean {
+  return [entry.toolName, entry.toolTitle, entry.label].some(isAgentComputerToolName);
+}
+
 /** DJL's own computer-use tools, as each provider names an MCP tool of the chat's Work server. */
 export function isAgentComputerToolName(toolName: string | undefined): boolean {
   const name = toolName?.trim().toLowerCase() ?? "";
