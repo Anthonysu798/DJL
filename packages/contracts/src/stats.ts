@@ -9,6 +9,7 @@
 import { Schema } from "effect";
 import { IsoDateTime, NonNegativeInt, TrimmedNonEmptyString } from "./baseSchemas";
 import { ProviderKind } from "./orchestration";
+import { RuntimeTurnTiming } from "./providerRuntime";
 
 // ── Input ────────────────────────────────────────────────────────────
 
@@ -193,3 +194,14 @@ export type ProfileTokenStats = typeof ProfileTokenStats.Type;
 
 export const StatsGetProfileTokenStatsResult = ProfileTokenStats;
 export type StatsGetProfileTokenStatsResult = typeof StatsGetProfileTokenStatsResult.Type;
+
+// A provider's recent CLI startups (replies that started a CLI), newest first, so Settings can
+// show which startup hooks slow every new chat.
+export const StatsGetRecentStartupsInput = Schema.Struct({ provider: ProviderKind });
+export type StatsGetRecentStartupsInput = typeof StatsGetRecentStartupsInput.Type;
+
+export const StatsGetRecentStartupsResult = Schema.Struct({
+  /** Each by its activity id. */
+  startups: Schema.Array(Schema.Struct({ id: TrimmedNonEmptyString, timing: RuntimeTurnTiming })),
+});
+export type StatsGetRecentStartupsResult = typeof StatsGetRecentStartupsResult.Type;

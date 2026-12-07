@@ -1950,6 +1950,28 @@
       "from": "来自 {{name}}",
       "handedTo": "已交给 {{name}}",
       "openChat": "打开聊天"
+    },
+    "replyTiming": {
+      "startedIn": "{{duration}} 后开始回复",
+      "finishedIn": "{{duration}} 后完成",
+      "startedSummary": "{{duration}} 后开始回复：{{parts}}",
+      "doneSummary": "{{duration}} 后完成：{{parts}}",
+      "djl": "DJL {{duration}}",
+      "startup": "{{provider}} 启动 {{duration}}",
+      "hooks": "启动钩子 {{duration}}",
+      "hooksSlowest": "启动钩子 {{duration}}（{{name}} {{slowest}}）",
+      "model": "模型 {{duration}}",
+      "detail": "{{start}} · {{duration}} 后完成",
+      "start": {
+        "warm": "{{provider}} 已在你输入时启动",
+        "reused": "使用了此对话正在运行的 {{provider}}",
+        "cold": "启动了新的 {{provider}} 会话",
+        "restart": "因设置更改重新启动了 {{provider}}"
+      },
+      "settingsHook": "你设置中的钩子",
+      "unnamedHook": "未命名的钩子",
+      "preparing": "{{provider}} 准备 {{duration}}",
+      "preparingMcp": "{{provider}} 等待 MCP 服务器 {{duration}}（{{names}} 未就绪）"
     }
   },
   "common": {
@@ -4255,6 +4277,19 @@
       },
       "title": "语音输入",
       "voiceNotes": "语音笔记"
+    },
+    "startups": {
+      "title": "最近的 Claude 启动",
+      "description": "每个新对话都会启动 Claude Code。插件在启动时运行的钩子会拖慢每个新对话。要关闭某个插件，请在 Claude Code 中运行 /plugin，然后开始新对话。",
+      "empty": "还没有记录到 Claude 启动。下次开始新的 Claude 对话后会显示在这里。",
+      "loadError": "无法加载最近的 Claude 启动记录。",
+      "typical": "通常启动用时：{{duration}}",
+      "slowestHooks": "最慢的启动钩子",
+      "hookTimes": "平均 {{average}}，最慢 {{slowest}}",
+      "latest": "最近的启动",
+      "took": "启动用时 {{duration}}",
+      "mcpNotReady": "MCP 未就绪：{{names}}",
+      "background": "在后台运行"
     }
   },
   "shell": {

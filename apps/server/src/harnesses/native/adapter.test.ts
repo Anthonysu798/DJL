@@ -1255,3 +1255,224 @@ describe("sessions warmed while the first message is typed", () => {
     );
   });
 });
+
+const timingsOf = (events: ProviderRuntimeEvent[]) =>
+  events.flatMap((event) =>
+    event.type === "turn.completed" && event.payload.timing ? [event.payload.timing] : [],
+  );
+
+describe("reply timing", () => {
+  // A driver whose turns end when released, reporting what it saw while its CLI started.
+  const timed = () => {
+    const sinks: NativeSink[] = [];
+    const releases: Array<() => void> = [];
+    let count = 0;
+    let preparedAt: number | undefined;
+    let mcpPending = ["firebase"];
+    const factory: NativeDriverFactory = async (_input, sink) => {
+      sinks.push(sink);
+      const spawnedAt = Date.now();
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      return {
+        id: `timed-${(count += 1)}`,
+        send: () =>
+          new Promise<void>((resolve) => {
+            releases.push(resolve);
+          }),
+        interrupt: async () => {},
+        close: () => {},
+        models: async () => ({ models: [] }),
+        startup: () => ({
+          spawnedAt,
+          hooksStartedAt: spawnedAt + 10,
+          readyAt: spawnedAt + 30,
+          hooks: [{ ms: 20, source: "plugin" as const, name: "stripe" }],
+          ...(preparedAt ? { preparedAt, hooksEndedAt: preparedAt - 1, mcpPending } : {}),
+        }),
+      };
+    };
+    // The CLI began its first turn (after waiting for its MCP servers).
+    const prepared = () => {
+      preparedAt = Date.now();
+    };
+    // A driver report that is not a valid timing.
+    const corrupt = () => {
+      mcpPending = [""];
+    };
+    return { sinks, releases, factory, prepared, corrupt };
+  };
+
+  it("times a new session's reply from the accepted message to its first token and end", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const cli = timed();
+          const events: ProviderRuntimeEvent[] = [];
+          const adapter = yield* makeNativeAdapter("claudeAgent", cli.factory);
+          yield* Stream.runForEach(adapter.streamEvents, (event) =>
+            Effect.sync(() => {
+              events.push(event);
+            }),
+          ).pipe(Effect.forkChild);
+          const acceptedAt = new Date().toISOString();
+          yield* adapter.startSession(start);
+          yield* adapter.sendTurn({ threadId, input: "first", acceptedAt });
+          yield* Effect.promise(tick);
+          cli.prepared();
+          cli.sinks[0]!.emit({
+            type: "content.delta",
+            itemId: "a",
+            payload: { streamKind: "assistant_text", delta: "Hi" },
+          });
+          cli.releases[0]!();
+          yield* Effect.promise(tick);
+          const [first] = timingsOf(events);
+          expect(first).toMatchObject({
+            provider: "claudeAgent",
+            start: "cold",
+            acceptedAt,
+            hooks: [{ ms: 20, source: "plugin", name: "stripe" }],
+            mcpPending: ["firebase"],
+          });
+          expect(first!.preparedMs).toBeGreaterThan(first!.sentMs);
+          expect(first!.hooksEndMs).toBe(first!.preparedMs! - 1);
+          expect(first!.firstTokenMs).toBeGreaterThanOrEqual(first!.preparedMs!);
+          expect(first!.sessionMs).toBeGreaterThanOrEqual(0);
+          expect(first!.spawnMs).toBeGreaterThanOrEqual(first!.sessionMs!);
+          expect(first!.hooksMs).toBe(first!.spawnMs! + 10);
+          expect(first!.readyMs).toBe(first!.spawnMs! + 30);
+          expect(first!.sentMs).toBeGreaterThanOrEqual(first!.readyMs!);
+          expect(first!.firstTokenMs).toBeGreaterThanOrEqual(first!.sentMs);
+          expect(first!.doneMs).toBeGreaterThanOrEqual(first!.firstTokenMs!);
+
+          // The next message reuses the running session, and counts from when it could start.
+          yield* adapter.sendTurn({ threadId, input: "second", acceptedAt });
+          cli.releases[1]!();
+          yield* Effect.promise(tick);
+          const second = timingsOf(events)[1]!;
+          expect(second.start).toBe("reused");
+          expect(second.sessionMs).toBeUndefined();
+          expect(second.hooks).toBeUndefined();
+          expect(second.preparedMs).toBeUndefined();
+          expect(second.firstTokenMs).toBeUndefined();
+          expect(Date.parse(second.acceptedAt)).toBeGreaterThan(Date.parse(acceptedAt));
+
+          // A settings change restarts the CLI.
+          yield* adapter.startSession({ ...start, runtimeMode: "full-access" });
+          yield* adapter.sendTurn({ threadId, input: "third" });
+          cli.releases[2]!();
+          yield* Effect.promise(tick);
+          expect(timingsOf(events)[2]!.start).toBe("restart");
+        }),
+      ),
+    );
+  });
+
+  it("says a reply used the session warmed while the message was typed", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const cli = timed();
+          const events: ProviderRuntimeEvent[] = [];
+          const adapter = yield* makeNativeAdapter("claudeAgent", cli.factory);
+          yield* Stream.runForEach(adapter.streamEvents, (event) =>
+            Effect.sync(() => {
+              events.push(event);
+            }),
+          ).pipe(Effect.forkChild);
+          yield* adapter.prewarmSession!(start);
+          yield* Effect.promise(() => new Promise((resolve) => setTimeout(resolve, 60)));
+          const acceptedAt = new Date().toISOString();
+          yield* adapter.startSession(start);
+          yield* adapter.sendTurn({ threadId, input: "hello", acceptedAt });
+          cli.releases[0]!();
+          yield* Effect.promise(tick);
+          const [timing] = timingsOf(events);
+          expect(timing!.start).toBe("warm");
+          // The CLI was ready before the message was sent.
+          expect(timing!.readyMs).toBeLessThan(0);
+          expect(timing!.spawnMs).toBeLessThan(0);
+        }),
+      ),
+    );
+  });
+
+  it("leaves turns the CLI starts itself untimed", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const cli = timed();
+          const events: ProviderRuntimeEvent[] = [];
+          const adapter = yield* makeNativeAdapter("claudeAgent", cli.factory);
+          yield* Stream.runForEach(adapter.streamEvents, (event) =>
+            Effect.sync(() => {
+              events.push(event);
+            }),
+          ).pipe(Effect.forkChild);
+          yield* adapter.startSession(start);
+          cli.sinks[0]!.providerTurnStarted!();
+          cli.sinks[0]!.providerTurnCompleted!("completed");
+          yield* Effect.promise(tick);
+          expect(events.some((event) => event.type === "turn.completed")).toBe(true);
+          expect(timingsOf(events)).toEqual([]);
+        }),
+      ),
+    );
+  });
+
+  it("counts a queued message from when it could start, even after its session was replaced", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const cli = timed();
+          const events: ProviderRuntimeEvent[] = [];
+          const adapter = yield* makeNativeAdapter("claudeAgent", cli.factory);
+          yield* Stream.runForEach(adapter.streamEvents, (event) =>
+            Effect.sync(() => {
+              events.push(event);
+            }),
+          ).pipe(Effect.forkChild);
+          const queuedAt = new Date(Date.now() - 60_000).toISOString();
+          yield* adapter.startSession(start);
+          yield* adapter.sendTurn({ threadId, input: "first" });
+          // The first reply fails, which stops its session; the queued one restarts it.
+          cli.sinks[0]!.fail(new Error("boom"));
+          yield* Effect.promise(tick);
+          const failedAt = Date.now();
+          yield* adapter.startSession({ ...start, runtimeMode: "full-access" });
+          yield* adapter.sendTurn({ threadId, input: "queued", acceptedAt: queuedAt });
+          cli.releases[1]!();
+          yield* Effect.promise(tick);
+          const queued = timingsOf(events)[1]!;
+          expect(Date.parse(queued.acceptedAt)).toBeGreaterThanOrEqual(failedAt - 50);
+        }),
+      ),
+    );
+  });
+
+  it("still completes a turn when the timing cannot be recorded", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const cli = timed();
+          cli.prepared();
+          cli.corrupt();
+          const events: ProviderRuntimeEvent[] = [];
+          const adapter = yield* makeNativeAdapter("claudeAgent", cli.factory);
+          yield* Stream.runForEach(adapter.streamEvents, (event) =>
+            Effect.sync(() => {
+              events.push(event);
+            }),
+          ).pipe(Effect.forkChild);
+          yield* adapter.startSession(start);
+          yield* adapter.sendTurn({ threadId, input: "hello" });
+          cli.releases[0]!();
+          yield* Effect.promise(tick);
+          expect(events.filter((event) => event.type === "turn.completed")).toHaveLength(1);
+          expect(timingsOf(events)).toEqual([]);
+          expect((yield* adapter.listSessions())[0]?.activeTurnId).toBeUndefined();
+        }),
+      ),
+    );
+  });
+});

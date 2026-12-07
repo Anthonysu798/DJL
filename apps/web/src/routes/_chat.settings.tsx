@@ -83,6 +83,7 @@ import { ProfileSettingsPanel } from "../components/settings/ProfileSettingsPane
 import { RemoteSettingsPanel } from "../components/settings/RemoteSettingsPanel";
 import { KeyboardShortcutsSettingsPanel } from "../components/settings/KeyboardShortcutsSettingsPanel";
 import { PluginsSettingsPanel } from "../components/plugins/PluginsSettingsPanel";
+import { ClaudeStartupsPanel } from "../components/settings/ClaudeStartupsPanel";
 import { SkillsSettingsPanel } from "../components/settings/SkillsSettingsPanel";
 import { GitWritingModelSetting } from "../components/settings/GitWritingModelSetting";
 import { HarnessAccountsPanel } from "../components/settings/HarnessAccountsPanel";
@@ -2585,6 +2586,7 @@ function SettingsRouteView() {
         return (
           <div className="space-y-12">
             <PluginsSettingsPanel />
+            <ClaudeStartupsPanel />
             {renderMergedSection("skills", <SkillsSettingsPanel />)}
           </div>
         );

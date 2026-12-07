@@ -98,6 +98,7 @@ import {
 import { resolveProviderDiscoveryCwd } from "~/lib/providerDiscovery";
 import { useDictationStatus } from "~/lib/dictationStatus";
 import { deriveLatestRateLimitStatus } from "~/lib/rateLimits";
+import { createReplyTimingsReader } from "~/lib/replyTiming";
 import {
   providerAgentsQueryOptions,
   providerComposerCapabilitiesQueryOptions,
@@ -3725,6 +3726,12 @@ export default function ChatView({
           })
         : undefined,
     [isStudioContainer, threadActivities, timelineMessages],
+  );
+  // Same map until a turn completes, so tool and usage updates do not re-render every row.
+  const [readReplyTimings] = useState(createReplyTimingsReader);
+  const replyTimingByTurnId = useMemo(
+    () => readReplyTimings(threadActivities),
+    [readReplyTimings, threadActivities],
   );
   const revertTurnCountByUserMessageId = useMemo(() => {
     const byUserMessageId = new Map<MessageId, number>();
@@ -12755,6 +12762,7 @@ export default function ChatView({
                       }
                       simpleView={isStudioContainer || isBotContainer}
                       {...(workFilesByAssistantMessageId ? { workFilesByAssistantMessageId } : {})}
+                      replyTimingByTurnId={replyTimingByTurnId}
                       onOpenTurnDiff={onOpenTurnDiff}
                       onOpenThread={onNavigateToThread}
                       onOpenAutomation={onOpenAutomation}

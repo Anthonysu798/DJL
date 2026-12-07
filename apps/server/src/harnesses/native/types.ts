@@ -9,6 +9,7 @@ import type {
   ProviderSendTurnInput,
   ProviderSessionStartInput,
   ProviderUserInputAnswers,
+  RuntimeTurnTimingHook,
 } from "@djl/contracts";
 export type NativeProvider =
   | "codex"
@@ -101,8 +102,23 @@ export interface NativeTurnFile {
 export type NativeTurn = ProviderSendTurnInput & {
   readonly files?: ReadonlyArray<NativeTurnFile>;
 };
+/** What a driver saw while its CLI started (epoch ms), for the first reply's timing. */
+export interface NativeDriverStartup {
+  spawnedAt: number;
+  /** The CLI began its startup hooks. */
+  hooksStartedAt?: number;
+  /** Its last startup hook finished (possibly after it was ready). */
+  hooksEndedAt?: number;
+  readyAt?: number;
+  hooks?: ReadonlyArray<RuntimeTurnTimingHook>;
+  /** The CLI finished preparing its first turn and began it (Claude: its `init` message). */
+  preparedAt?: number;
+  /** MCP servers still connecting when the first message reached the CLI. */
+  mcpPending?: ReadonlyArray<string>;
+}
 export interface NativeDriver {
   id: string;
+  startup?(): NativeDriverStartup;
   send(input: NativeTurn): Promise<void>;
   /** Adds a message to the running turn; resolves false when no turn can take it. */
   steer?(input: NativeTurn): Promise<boolean | void>;

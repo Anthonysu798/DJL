@@ -108,6 +108,7 @@ interface ChatTranscriptPaneProps {
   workFilesByAssistantMessageId?: ComponentProps<
     typeof MessagesTimeline
   >["workFilesByAssistantMessageId"];
+  replyTimingByTurnId?: ComponentProps<typeof MessagesTimeline>["replyTimingByTurnId"];
   workspaceRoot: string | undefined;
   worktreeSetup: WorktreeSetupSnapshot | null;
 }
@@ -174,6 +175,7 @@ export const ChatTranscriptPane = memo(function ChatTranscriptPane({
   turnDiffSummaryByAssistantMessageId,
   simpleView,
   workFilesByAssistantMessageId,
+  replyTimingByTurnId,
   workspaceRoot,
   worktreeSetup,
 }: ChatTranscriptPaneProps) {
@@ -267,6 +269,7 @@ export const ChatTranscriptPane = memo(function ChatTranscriptPane({
             turnDiffSummaryByAssistantMessageId={turnDiffSummaryByAssistantMessageId}
             {...(simpleView ? { simpleView } : {})}
             {...(workFilesByAssistantMessageId ? { workFilesByAssistantMessageId } : {})}
+            {...(replyTimingByTurnId ? { replyTimingByTurnId } : {})}
             onOpenTurnDiff={onOpenTurnDiff}
             onOpenThread={onOpenThread}
             {...(onOpenAutomation ? { onOpenAutomation } : {})}

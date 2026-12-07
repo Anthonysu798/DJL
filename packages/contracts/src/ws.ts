@@ -175,7 +175,11 @@ import {
   ServerStopLocalServerInput,
   ServerVoiceTranscriptionInput,
 } from "./server";
-import { StatsGetProfileStatsInput, StatsGetProfileTokenStatsInput } from "./stats";
+import {
+  StatsGetProfileStatsInput,
+  StatsGetProfileTokenStatsInput,
+  StatsGetRecentStartupsInput,
+} from "./stats";
 import {
   ProviderListCommandsInput,
   ProviderGetComposerCapabilitiesInput,
@@ -327,6 +331,7 @@ export const WS_METHODS = {
   serverListProviderUsage: "server.listProviderUsage",
   statsGetProfileStats: "stats.getProfileStats",
   statsGetProfileTokenStats: "stats.getProfileTokenStats",
+  statsGetRecentStartups: "stats.getRecentStartups",
   serverGetDiagnostics: "server.getDiagnostics",
   serverTranscribeVoice: "server.transcribeVoice",
   serverGenerateThreadRecap: "server.generateThreadRecap",
@@ -656,6 +661,7 @@ const WebSocketRequestBody = Schema.Union([
   tagRequestBody(WS_METHODS.serverListProviderUsage, ServerListProviderUsageInput),
   tagRequestBody(WS_METHODS.statsGetProfileStats, StatsGetProfileStatsInput),
   tagRequestBody(WS_METHODS.statsGetProfileTokenStats, StatsGetProfileTokenStatsInput),
+  tagRequestBody(WS_METHODS.statsGetRecentStartups, StatsGetRecentStartupsInput),
   tagRequestBody(WS_METHODS.serverGetDiagnostics, Schema.Struct({})),
   tagRequestBody(WS_METHODS.serverTranscribeVoice, ServerVoiceTranscriptionInput),
   tagRequestBody(WS_METHODS.serverGenerateThreadRecap, ServerGenerateThreadRecapInput),

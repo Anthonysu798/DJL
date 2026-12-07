@@ -10,6 +10,7 @@ import {
   PROVIDER_DISPLAY_NAMES,
   type ProviderKind,
   type ProviderMentionReference,
+  type RuntimeTurnTiming,
   ThreadId,
   type ThreadMarker,
   type TurnId,
@@ -101,6 +102,7 @@ import { MessageActionButton, MESSAGE_ACTION_ICON_CLASS_NAME } from "./MessageAc
 import { messageSpeechKey } from "~/lib/speech";
 import { MessageCopyButton } from "./MessageCopyButton";
 import { MessageReadAloudButton, type MessageReadAloudContext } from "./MessageReadAloudButton";
+import { ReplyTimingNote } from "./ReplyTimingNote";
 import { AssistantSelectionsSummaryChip } from "./AssistantSelectionsSummaryChip";
 import { FileAttachmentChip } from "./FileAttachmentChip";
 import { FileCommentsSummaryChip } from "./FileCommentsSummaryChip";
@@ -444,6 +446,8 @@ interface MessagesTimelineProps {
   simpleView?: boolean;
   /** Files each Work turn produced, keyed by that reply's final answer. */
   workFilesByAssistantMessageId?: ReadonlyMap<MessageId, ReadonlyArray<string>>;
+  /** How long each reply took to start, shown on its footer. */
+  replyTimingByTurnId?: ReadonlyMap<TurnId, RuntimeTurnTiming>;
   nowIso?: string;
   expandedWorkGroups?: Record<string, boolean>;
   onToggleWorkGroup?: (groupId: string) => void;
@@ -511,6 +515,7 @@ export const MessagesTimeline = memo(function MessagesTimeline({
   turnDiffSummaryByAssistantMessageId,
   simpleView = false,
   workFilesByAssistantMessageId,
+  replyTimingByTurnId,
   nowIso,
   expandedWorkGroups,
   onToggleWorkGroup,
@@ -753,6 +758,7 @@ export const MessagesTimeline = memo(function MessagesTimeline({
       submittingEditedUserMessageId,
       threadMarkersByMessageId,
       workFilesByAssistantMessageId,
+      replyTimingByTurnId,
     }),
     [
       editingUserMessageId,
@@ -770,6 +776,7 @@ export const MessagesTimeline = memo(function MessagesTimeline({
       submittingEditedUserMessageId,
       threadMarkersByMessageId,
       workFilesByAssistantMessageId,
+      replyTimingByTurnId,
     ],
   );
   const selectedToolDetailsEntry = useMemo(
@@ -1515,6 +1522,10 @@ export const MessagesTimeline = memo(function MessagesTimeline({
           ]
             .filter((value): value is string => Boolean(value))
             .join(" • ");
+          const replyTiming =
+            isTerminalAssistantMessage && row.message.turnId
+              ? replyTimingByTurnId?.get(row.message.turnId)
+              : undefined;
           const collapsedTurnItems = row.collapsedTurnItems;
           const hasCollapsedWork = Boolean(collapsedTurnItems && collapsedTurnItems.length > 0);
           const isCollapsedWorkExpanded = hasCollapsedWork
@@ -1771,9 +1782,17 @@ export const MessagesTimeline = memo(function MessagesTimeline({
                       />
                     ) : null}
                     {assistantMeta.length > 0 ? (
-                      <p className={cn("tabular-nums", MESSAGE_HOVER_REVEAL_CLASS_NAME)}>
-                        {assistantMeta}
-                      </p>
+                      replyTiming ? (
+                        <ReplyTimingNote
+                          timing={replyTiming}
+                          meta={assistantMeta}
+                          className={MESSAGE_HOVER_REVEAL_CLASS_NAME}
+                        />
+                      ) : (
+                        <p className={cn("tabular-nums", MESSAGE_HOVER_REVEAL_CLASS_NAME)}>
+                          {assistantMeta}
+                        </p>
+                      )
                     ) : null}
                   </div>
                 )}

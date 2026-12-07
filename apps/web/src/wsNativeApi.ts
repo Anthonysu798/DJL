@@ -868,6 +868,7 @@ export function createWsNativeApi(): NativeApi {
       getProfileStats: (input) => transport.request(WS_METHODS.statsGetProfileStats, input),
       getProfileTokenStats: (input) =>
         transport.request(WS_METHODS.statsGetProfileTokenStats, input),
+      getRecentStartups: (input) => transport.request(WS_METHODS.statsGetRecentStartups, input),
     },
     harnesses: {
       getProfileAccount: (input) =>

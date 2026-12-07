@@ -30,6 +30,7 @@ export const serverQueryKeys = {
     ["server", "profileStats", "peak-hour-v2", utcOffsetMinutes] as const,
   profileTokenStats: (utcOffsetMinutes: number) =>
     ["server", "profileTokenStats", utcOffsetMinutes] as const,
+  recentStartups: (provider: ProviderKind) => ["server", "recentStartups", provider] as const,
   studioThreadOutputs: (threadId: ThreadId | null) =>
     ["server", "studioThreadOutputs", threadId] as const,
 };
@@ -238,6 +239,15 @@ export function serverProfileTokenStatsQueryOptions(input: { enabled?: boolean }
         utcOffsetMinutes,
       });
     },
+  });
+}
+
+// A provider's recent CLI startups, for Settings' "Recent Claude startups".
+export function serverRecentStartupsQueryOptions(provider: ProviderKind) {
+  return queryOptions({
+    queryKey: serverQueryKeys.recentStartups(provider),
+    staleTime: 30_000,
+    queryFn: () => ensureNativeApi().stats.getRecentStartups({ provider }),
   });
 }
 

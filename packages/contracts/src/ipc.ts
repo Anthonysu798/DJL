@@ -346,6 +346,8 @@ import type {
   StatsGetProfileStatsResult,
   StatsGetProfileTokenStatsInput,
   StatsGetProfileTokenStatsResult,
+  StatsGetRecentStartupsInput,
+  StatsGetRecentStartupsResult,
 } from "./stats";
 import type {
   LocalModelCancelInstallInput,
@@ -1129,6 +1131,9 @@ export interface NativeApi {
     getProfileTokenStats: (
       input: StatsGetProfileTokenStatsInput,
     ) => Promise<StatsGetProfileTokenStatsResult>;
+    getRecentStartups: (
+      input: StatsGetRecentStartupsInput,
+    ) => Promise<StatsGetRecentStartupsResult>;
   };
   harnesses: {
     getProfileAccount: (input: HarnessProfileAccountInput) => Promise<HarnessProfileAccount>;

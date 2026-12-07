@@ -48,6 +48,7 @@ const ENGLISH_EQUAL_INVARIANTS = new Map<string, string>([
   ["shell.bots.importDialog.linkPlaceholder", "https://…"],
   ["shell.bots.header.aiPill", "AI"],
   ["shell.bots.memory.diff", "+{{added}} −{{removed}}"],
+  ["chat.replyTiming.djl", "DJL {{duration}}"],
 ]);
 
 function collectLeaves(value: unknown, path: readonly string[] = []): Map<string, unknown> {

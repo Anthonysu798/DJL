@@ -1,9 +1,10 @@
 import type { HookCallback } from "@anthropic-ai/claude-agent-sdk";
 import { randomUUID } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { modelImages } from "./attachments";
+import { claudeSessionStartHookSources, type ClaudeHookSource } from "./claudeStartupHooks";
 import { withDjlThreadId } from "./driverEnv";
 import type {
   PermissionMode,
@@ -274,6 +275,18 @@ const startClaudeDriver = async (
   if (typeof settings === "string")
     await writeFile(settings, JSON.stringify(flagSettings), { mode: 0o600 });
   const { query } = await import("@anthropic-ai/claude-agent-sdk");
+  // What Claude did as it started (epoch ms), and its SessionStart hooks in the order it ran them.
+  const startup: {
+    spawnedAt: number;
+    readyAt?: number;
+    hooksEndedAt?: number;
+    preparedAt?: number;
+    mcpPending?: string[];
+  } = { spawnedAt: Date.now() };
+  const startHooks: Array<{ id: string; startedAt: number; ms?: number; async?: boolean }> = [];
+  let startHookName: string | undefined;
+  let startHookSources: ClaudeHookSource[] | undefined;
+  let mcpChecked = false;
   const runtime = query({
     prompt,
     options: {
@@ -454,6 +467,54 @@ const startClaudeDriver = async (
       for await (const message of runtime) {
         if (closed) break;
         lastActivity = Date.now();
+        if (
+          message.type === "system" &&
+          (message.subtype === "hook_started" || message.subtype === "hook_response")
+        ) {
+          // Only the start's batch (`SessionStart:startup` or `:resume`); compaction runs its own.
+          if (
+            message.hook_event === "SessionStart" &&
+            /^SessionStart:(startup|resume)$/.test(message.hook_name) &&
+            (startHookName ??= message.hook_name) === message.hook_name
+          ) {
+            if (message.subtype === "hook_started")
+              startHooks.push({ id: message.hook_id, startedAt: Date.now() });
+            const hook = startHooks.find((entry) => entry.id === message.hook_id);
+            if (hook && message.subtype === "hook_response") {
+              hook.ms = Date.now() - hook.startedAt;
+              // Claude waits for these before its first turn, which can be after it is ready;
+              // not for one that went async (its output starts with `{"async": true}`).
+              if (/^\s*\{[^\n]*"async"\s*:\s*true/.test(message.output ?? "")) hook.async = true;
+              else startup.hooksEndedAt = Date.now();
+            }
+          }
+          continue;
+        }
+        // The first turn begins only once every MCP server has connected or failed. Its init
+        // lists the plugins Claude loaded, in the order it ran their hooks.
+        if (
+          message.type === "system" &&
+          message.subtype === "init" &&
+          djlTurn &&
+          startup.preparedAt === undefined
+        ) {
+          startup.preparedAt = Date.now();
+          if (startHookName && !lent)
+            void claudeSessionStartHookSources({
+              configDir:
+                (!profile && configured?.configDir) ||
+                process.env.CLAUDE_CONFIG_DIR ||
+                join(homedir(), ".claude"),
+              cwd: input.cwd!,
+              trigger: startHookName.split(":")[1]!,
+              plugins: message.plugins ?? [],
+            }).then(
+              (sources) => {
+                startHookSources = sources;
+              },
+              () => {},
+            );
+        }
         if (message.type === "system" && message.subtype === "session_state_changed") {
           if (message.state === "running" && !djlTurn && providerRun === "idle")
             providerRun = "pending";
@@ -676,6 +737,7 @@ const startClaudeDriver = async (
   };
   try {
     await bounded(runtime.initializationResult());
+    startup.readyAt = Date.now();
   } catch (error) {
     close();
     await bounded(pump, 2000).catch(() => {});
@@ -683,6 +745,25 @@ const startClaudeDriver = async (
   }
   return {
     id,
+    startup() {
+      // Named only when DJL found exactly the hooks Claude ran; otherwise a name could be wrong.
+      const sources = startHookSources?.length === startHooks.length ? startHookSources : undefined;
+      return {
+        ...startup,
+        ...(startHooks[0] ? { hooksStartedAt: startHooks[0].startedAt } : {}),
+        hooks: startHooks.flatMap((hook, index) =>
+          hook.ms === undefined
+            ? []
+            : [
+                {
+                  ms: hook.ms,
+                  ...(sources?.[index] ?? { source: "unknown" as const }),
+                  ...(hook.async ? { async: true } : {}),
+                },
+              ],
+        ),
+      };
+    },
     async send(turn) {
       assistantMessageId = randomUUID();
       textInTurn = false;
@@ -768,6 +849,17 @@ const startClaudeDriver = async (
         });
       }
       push(message);
+      if (!mcpChecked) {
+        mcpChecked = true;
+        void runtime.mcpServerStatus().then(
+          (servers) => {
+            startup.mcpPending = servers
+              .filter((server) => server.status === "pending")
+              .map((server) => server.name.replace(/^plugin:[^:]+:(?=.)/, ""));
+          },
+          () => {},
+        );
+      }
       const watchdog = setInterval(() => {
         if (Date.now() - lastActivity > claudeWatchdog.limitMs)
           fail?.(new Error("Claude stopped responding"));

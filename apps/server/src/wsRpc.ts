@@ -96,6 +96,7 @@ import { createLocalPreviewGrant } from "./localImageFiles";
 import { listLocalServers, stopLocalServer } from "./localServerMonitor";
 import { Open, resolveAvailableEditors } from "./open";
 import { makeDispatchCommandNormalizer } from "./orchestration/dispatchCommandNormalization";
+import { noteTurnReceived } from "./orchestration/turnReceipts";
 import { makeImportThreadHandler } from "./orchestration/importThreadRoute";
 import { OrchestrationEngineService } from "./orchestration/Services/OrchestrationEngine";
 import { ProjectionSnapshotQuery } from "./orchestration/Services/ProjectionSnapshotQuery";
@@ -1026,6 +1027,7 @@ export const makeWsRpcLayer = () =>
 
         [ORCHESTRATION_WS_METHODS.dispatchCommand]: (command) =>
           Effect.gen(function* () {
+            if (command.type === "thread.turn.start") noteTurnReceived(command.message.messageId);
             const { command: normalizedCommand, prepareWorkspaceRoot } =
               yield* normalizeDispatchCommand({ command });
             let commandWithComputerControl = normalizedCommand;
@@ -1826,6 +1828,8 @@ export const makeWsRpcLayer = () =>
             profileStatsQuery.getProfileTokenStats(input),
             "Failed to load profile token stats",
           ),
+        [WS_METHODS.statsGetRecentStartups]: (input) =>
+          rpcEffect(profileStatsQuery.getRecentStartups(input), "Failed to load recent startups"),
         [WS_METHODS.serverGetProviderUsageSnapshot]: (input) =>
           rpcEffect(getProviderUsageSnapshot(input), "Failed to load provider usage"),
         [WS_METHODS.serverListProviderUsage]: (input) =>

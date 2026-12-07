@@ -1950,6 +1950,28 @@
       "from": "From {{name}}",
       "handedTo": "Handed to {{name}}",
       "openChat": "Open chat"
+    },
+    "replyTiming": {
+      "startedIn": "Started in {{duration}}",
+      "finishedIn": "Finished in {{duration}}",
+      "startedSummary": "Started in {{duration}} — {{parts}}",
+      "doneSummary": "Finished in {{duration}} — {{parts}}",
+      "djl": "DJL {{duration}}",
+      "startup": "{{provider}} startup {{duration}}",
+      "hooks": "startup hooks {{duration}}",
+      "hooksSlowest": "startup hooks {{duration}} ({{name}} {{slowest}})",
+      "model": "model {{duration}}",
+      "detail": "{{start}} · finished in {{duration}}",
+      "start": {
+        "warm": "{{provider}} was started while you typed",
+        "reused": "Ran on this chat's running {{provider}}",
+        "cold": "Started a new {{provider}} session",
+        "restart": "Restarted {{provider}} for changed settings"
+      },
+      "settingsHook": "a hook in your settings",
+      "unnamedHook": "an unnamed hook",
+      "preparing": "{{provider}} getting ready {{duration}}",
+      "preparingMcp": "{{provider}} waiting for MCP servers {{duration}} ({{names}} not ready)"
     }
   },
   "common": {
@@ -4255,6 +4277,19 @@
       },
       "title": "Dictation",
       "voiceNotes": "Voice notes"
+    },
+    "startups": {
+      "title": "Recent Claude startups",
+      "description": "Every new chat starts Claude Code. Hooks that plugins run at startup can slow down each new chat. To turn a plugin off, run /plugin in Claude Code, then start a new chat.",
+      "empty": "No Claude startups recorded yet. They show up here after your next new Claude chat.",
+      "loadError": "Couldn't load recent Claude startups.",
+      "typical": "Typical startup: {{duration}}",
+      "slowestHooks": "Slowest startup hooks",
+      "hookTimes": "average {{average}}, slowest {{slowest}}",
+      "latest": "Latest startups",
+      "took": "{{duration}} to start",
+      "mcpNotReady": "MCP not ready: {{names}}",
+      "background": "runs in the background"
     }
   },
   "shell": {

@@ -1950,6 +1950,28 @@
       "from": "來自 {{name}}",
       "handedTo": "已交給 {{name}}",
       "openChat": "打開聊天"
+    },
+    "replyTiming": {
+      "startedIn": "{{duration}} 後開始回覆",
+      "finishedIn": "{{duration}} 後完成",
+      "startedSummary": "{{duration}} 後開始回覆：{{parts}}",
+      "doneSummary": "{{duration}} 後完成：{{parts}}",
+      "djl": "DJL {{duration}}",
+      "startup": "{{provider}} 啟動 {{duration}}",
+      "hooks": "啟動鉤子 {{duration}}",
+      "hooksSlowest": "啟動鉤子 {{duration}}（{{name}} {{slowest}}）",
+      "model": "模型 {{duration}}",
+      "detail": "{{start}} · {{duration}} 後完成",
+      "start": {
+        "warm": "{{provider}} 已在你輸入時啟動",
+        "reused": "使用了此對話正在執行的 {{provider}}",
+        "cold": "啟動了新的 {{provider}} 工作階段",
+        "restart": "因設定變更重新啟動了 {{provider}}"
+      },
+      "settingsHook": "你設定中的鉤子",
+      "unnamedHook": "未命名的鉤子",
+      "preparing": "{{provider}} 準備 {{duration}}",
+      "preparingMcp": "{{provider}} 等待 MCP 伺服器 {{duration}}（{{names}} 未就緒）"
     }
   },
   "common": {
@@ -4255,6 +4277,19 @@
       },
       "title": "語音輸入",
       "voiceNotes": "語音筆記"
+    },
+    "startups": {
+      "title": "最近的 Claude 啟動",
+      "description": "每個新對話都會啟動 Claude Code。外掛在啟動時執行的鉤子會拖慢每個新對話。要關閉某個外掛，請在 Claude Code 中執行 /plugin，然後開始新對話。",
+      "empty": "尚未記錄到 Claude 啟動。下次開始新的 Claude 對話後會顯示在這裡。",
+      "loadError": "無法載入最近的 Claude 啟動記錄。",
+      "typical": "通常啟動用時：{{duration}}",
+      "slowestHooks": "最慢的啟動鉤子",
+      "hookTimes": "平均 {{average}}，最慢 {{slowest}}",
+      "latest": "最近的啟動",
+      "took": "啟動用時 {{duration}}",
+      "mcpNotReady": "MCP 未就緒：{{names}}",
+      "background": "在背景執行"
     }
   },
   "shell": {

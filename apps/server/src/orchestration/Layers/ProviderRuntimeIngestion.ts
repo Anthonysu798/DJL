@@ -1529,6 +1529,7 @@ function runtimeEventToActivities(
             ...(runtimeTurnErrorMessage(event)
               ? { errorMessage: runtimeTurnErrorMessage(event) }
               : {}),
+            ...(event.payload.timing ? { timing: event.payload.timing } : {}),
           }),
           turnId: toTurnId(event.turnId) ?? null,
           ...maybeSequence,

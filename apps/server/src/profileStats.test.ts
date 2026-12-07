@@ -442,6 +442,61 @@ describe("ProfileStatsQuery", () => {
     );
   });
 
+  it("lists a provider's recent CLI startups, newest first, skipping replies on a running CLI", async () => {
+    await runProfileStatsTest(
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        const statsQuery = yield* ProfileStatsQuery;
+        const timing = (provider: string, start: string, at: string) => ({
+          provider,
+          start,
+          acceptedAt: at,
+          sentMs: 10,
+          doneMs: 900,
+          ...(start === "reused"
+            ? {}
+            : { sessionMs: 5, readyMs: 8, hooks: [{ ms: 3, source: "plugin", name: "stripe" }] }),
+        });
+        const completed = (id: string, at: string, payload: unknown) => sql`
+          INSERT INTO projection_thread_activities (
+            activity_id, thread_id, turn_id, tone, kind, summary, payload_json, created_at
+          )
+          VALUES (
+            ${id}, 'thread-timing', ${id}, 'info', 'turn.completed', 'Turn completed',
+            ${JSON.stringify(payload)}, ${at}
+          )
+        `;
+        yield* completed("activity-1", "2026-06-13T09:00:00.000Z", {
+          state: "completed",
+          timing: timing("claudeAgent", "cold", "2026-06-13T08:59:58.000Z"),
+        });
+        yield* completed("activity-2", "2026-06-13T09:01:00.000Z", {
+          state: "completed",
+          timing: timing("claudeAgent", "reused", "2026-06-13T09:00:59.000Z"),
+        });
+        yield* completed("activity-3", "2026-06-13T09:02:00.000Z", {
+          state: "completed",
+          timing: timing("codex", "cold", "2026-06-13T09:01:59.000Z"),
+        });
+        yield* completed("activity-4", "2026-06-13T09:03:00.000Z", { state: "completed" });
+        yield* completed("activity-5", "2026-06-13T09:04:00.000Z", {
+          state: "failed",
+          timing: timing("claudeAgent", "warm", "2026-06-13T09:03:59.000Z"),
+        });
+
+        const result = yield* statsQuery.getRecentStartups({ provider: "claudeAgent" });
+
+        expect(result.startups.map((entry) => [entry.id, entry.timing.acceptedAt])).toEqual([
+          ["activity-5", "2026-06-13T09:03:59.000Z"],
+          ["activity-1", "2026-06-13T08:59:58.000Z"],
+        ]);
+        expect(result.startups[1]!.timing).toEqual(
+          timing("claudeAgent", "cold", "2026-06-13T08:59:58.000Z"),
+        );
+      }),
+    );
+  });
+
   it("reports token-based provider ranking separately from turn-count profile stats", async () => {
     await runProfileStatsTest(
       Effect.gen(function* () {
