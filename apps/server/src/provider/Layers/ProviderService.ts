@@ -274,6 +274,7 @@ const makeProviderService = (options?: ProviderServiceLiveOptions) =>
           idleMs: 30 * 60_000,
         })
       : undefined;
+    let shuttingDown = false;
     const runtimeEventPubSub = yield* PubSub.unbounded<ProviderRuntimeEvent>();
     const runtimeIdleTimers = new Map<ThreadId, ReturnType<typeof setTimeout>>();
     // Fired idle callbacks outlive their timer map entry, so use generations to
@@ -810,14 +811,23 @@ const makeProviderService = (options?: ProviderServiceLiveOptions) =>
           schema: ProviderSessionStartInput,
           payload: rawInput,
         });
+        // Nothing new is warmed, nor a chat folder made, once shutdown began.
+        if (shuttingDown) return;
         const provider = parsed.provider ?? "codex";
         const cwd = parsed.cwd;
         const adapter = yield* registry.getByProvider(provider);
-        if (!adapter.prewarmSession || !cwd) return;
+        // A draft with no folder to warm gives up the runtime warmed for it.
+        if (!cwd) {
+          if (adapter.discardPrewarm) yield* adapter.discardPrewarm(parsed.threadId);
+          if (chatFolders) yield* Effect.promise(() => chatFolders.started(parsed.threadId, cwd));
+          return;
+        }
+        if (!adapter.prewarmSession) return;
         // A chat that already ran resumes its own session instead.
         if (Option.isSome(yield* directory.getBinding(parsed.threadId))) return;
-        if (chatFolders)
-          yield* Effect.tryPromise({
+        if (chatFolders) {
+          // One new chat is warm at a time: the draft whose folder was replaced loses its CLI.
+          const displaced = yield* Effect.tryPromise({
             try: () => chatFolders.prepare(parsed.threadId, cwd),
             catch: (cause) =>
               toValidationError(
@@ -826,6 +836,10 @@ const makeProviderService = (options?: ProviderServiceLiveOptions) =>
                 cause,
               ),
           });
+          if (adapter.discardPrewarm)
+            for (const threadId of displaced)
+              yield* adapter.discardPrewarm(ThreadId.makeUnsafe(threadId));
+        }
         // Started exactly as the chat's first turn will start it (see ensureSessionForThread).
         yield* adapter.prewarmSession({
           ...parsed,
@@ -1484,6 +1498,7 @@ const makeProviderService = (options?: ProviderServiceLiveOptions) =>
 
     yield* Effect.addFinalizer(() =>
       Effect.sync(() => {
+        shuttingDown = true;
         for (const timer of runtimeIdleTimers.values()) {
           clearTimeout(timer);
         }
@@ -1493,6 +1508,7 @@ const makeProviderService = (options?: ProviderServiceLiveOptions) =>
         stopIdleRuntimeSession = null;
       }).pipe(
         Effect.andThen(runStopAll()),
+        Effect.andThen(Effect.promise(async () => chatFolders?.releaseAll())),
         Effect.catch((cause) => Effect.logWarning("failed to stop provider service", { cause })),
       ),
     );

@@ -97,7 +97,8 @@ interface WarmSession {
 }
 // An unsent draft keeps its CLI this long; a few drafts at most keep one at a time.
 const WARM_SESSION_IDLE_MS = 10 * 60_000;
-const MAX_WARM_SESSIONS = 2;
+// The spare kept for the next Home chat plus two drafts of chats in projects.
+const MAX_WARM_SESSIONS = 3;
 // Model lists do not depend on the folder, so one discovery serves every chat for a while.
 const MODEL_LIST_TTL_MS = 10 * 60_000;
 
@@ -336,13 +337,22 @@ export const makeNativeAdapter = (
       entry.sink = sink;
       return entry.driver;
     };
+    // Set once everything stops for shutdown: a late warm request must not start a CLI then.
+    let closed = false;
+    // The latest warm request per chat: one overtaken while it read its settings is dropped, so
+    // older settings never replace newer ones.
+    const latestWarmRequest = new Map<string, symbol>();
     const prewarm = async (input: ProviderSessionStartInput) => {
-      if (sessions.has(input.threadId)) return;
+      if (closed || sessions.has(input.threadId)) return;
+      const request = Symbol(input.threadId);
+      latestWarmRequest.set(input.threadId, request);
       await assertWorkspace(input);
       const { effectiveInput } = await resolveStart(input, await readProfile());
       const key = startKey(effectiveInput);
+      if (latestWarmRequest.get(input.threadId) !== request) return;
+      latestWarmRequest.delete(input.threadId);
       // Nothing below awaits, so two prewarms of one chat cannot both start a CLI.
-      if (sessions.has(input.threadId)) return;
+      if (closed || sessions.has(input.threadId)) return;
       const current = warm.get(input.threadId);
       if (current && !current.dead && current.key === key) {
         current.timer.refresh();
@@ -472,6 +482,13 @@ export const makeNativeAdapter = (
           : {}),
       },
       prewarmSession: (input) => attempt("prewarmSession", () => prewarm(input)),
+      discardPrewarm: (threadId) =>
+        Effect.sync(() => {
+          // A warm request still reading its settings is dropped too.
+          latestWarmRequest.delete(threadId);
+          const entry = warm.get(threadId);
+          if (entry) discardWarm(threadId, entry);
+        }),
       startSession: (input) =>
         attempt("startSession", async () => {
           await assertWorkspace(input);
@@ -737,6 +754,7 @@ export const makeNativeAdapter = (
         }),
       stopAll: () =>
         Effect.sync(() => {
+          closed = true;
           for (const state of sessions.values()) stop(state);
           for (const [threadId, entry] of warm) discardWarm(threadId, entry);
         }),

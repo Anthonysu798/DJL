@@ -1,12 +1,9 @@
 // FILE: chatWorkspaceFolders.ts
 // Purpose: Build Codex-style local workspace folders for general chats.
 // Layer: Web domain helper
-// Exports: date/slug helpers plus unique chat workspace path resolution.
+// Exports: date helpers plus new chat workspace folder paths.
 
-import { workspaceRootsEqual } from "@djl/shared/threadWorkspace";
-
-const FALLBACK_CHAT_WORKSPACE_SLUG = "new-thread";
-const MAX_CHAT_WORKSPACE_SLUG_LENGTH = 72;
+import { randomUUID } from "./utils";
 
 function padDatePart(value: number): string {
   return value.toString().padStart(2, "0");
@@ -32,34 +29,22 @@ export function formatChatWorkspaceDate(date: Date): string {
   );
 }
 
-export function slugifyChatWorkspaceSeed(seed: string): string {
-  const normalized = seed
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .replace(/-{2,}/g, "-");
-  const truncated = normalized.slice(0, MAX_CHAT_WORKSPACE_SLUG_LENGTH).replace(/-+$/g, "");
-  return truncated || FALLBACK_CHAT_WORKSPACE_SLUG;
+/**
+ * A new chat's folder, `<chat root>/<YYYY-MM-DD>/<short id>`. Its title comes from its first
+ * message; its folder does not, so the folder (and a CLI warm in it) exists before anything is
+ * typed.
+ */
+export function newChatWorkspaceFolderPath(chatWorkspaceRoot: string, createdAt: Date): string {
+  const id = randomUUID().replaceAll("-", "").slice(0, 8);
+  return joinWorkspacePath(chatWorkspaceRoot, formatChatWorkspaceDate(createdAt), id);
 }
 
-export function buildChatWorkspaceFolderPath(input: {
-  readonly chatWorkspaceRoot: string;
-  readonly createdAt: Date;
-  readonly existingWorkspaceRoots: readonly string[];
-  readonly titleSeed: string;
-}): string {
-  const dateSegment = formatChatWorkspaceDate(input.createdAt);
-  const baseSlug = slugifyChatWorkspaceSeed(input.titleSeed);
-
-  for (let index = 1; index < 1_000; index += 1) {
-    const slug = index === 1 ? baseSlug : `${baseSlug}-${index}`;
-    const candidate = joinWorkspacePath(input.chatWorkspaceRoot, dateSegment, slug);
-    if (!input.existingWorkspaceRoots.some((root) => workspaceRootsEqual(root, candidate))) {
-      return candidate;
-    }
-  }
-
-  return joinWorkspacePath(input.chatWorkspaceRoot, dateSegment, `${baseSlug}-${Date.now()}`);
+/** Whether `folder` is a chat folder dated on `date`'s day. */
+export function isChatWorkspaceFolderOfDay(
+  folder: string,
+  chatWorkspaceRoot: string,
+  date: Date,
+): boolean {
+  const day = joinWorkspacePath(chatWorkspaceRoot, formatChatWorkspaceDate(date));
+  return folder.startsWith(day) && /^[\\/][^\\/]+$/.test(folder.slice(day.length));
 }

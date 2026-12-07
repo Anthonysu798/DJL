@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { crc32 } from "node:zlib";
-import { Effect, Stream } from "effect";
+import { Effect, Fiber, Stream } from "effect";
 import { ApprovalRequestId, ThreadId, type ProviderRuntimeEvent } from "@djl/contracts";
 import { describe, expect, it } from "vitest";
 import { makeNativeAdapter } from "./adapter";
@@ -1102,6 +1102,131 @@ describe("sessions warmed while the first message is typed", () => {
           yield* adapter.stopAll();
           yield* Effect.promise(tick);
           expect(cli.closed).toEqual(["warm-1", "warm-2", "warm-3"]);
+        }),
+      ),
+    );
+  });
+
+  it("closes a warmed session its draft gave up, so the chat starts fresh", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const cli = counting();
+          const adapter = yield* makeNativeAdapter("claudeAgent", cli.factory);
+          yield* adapter.prewarmSession!(start);
+          yield* Effect.promise(tick);
+          yield* adapter.discardPrewarm!(threadId);
+          yield* adapter.discardPrewarm!(ThreadId.makeUnsafe("never-warmed"));
+          yield* Effect.promise(tick);
+          expect(cli.closed).toEqual(["warm-1"]);
+          const session = yield* adapter.startSession(start);
+          expect((session.resumeCursor as { nativeSessionId: string }).nativeSessionId).toBe(
+            "warm-2",
+          );
+        }),
+      ),
+    );
+  });
+
+  it("keeps the spare warm while two project drafts warm beside it", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const cli = counting();
+          const adapter = yield* makeNativeAdapter("claudeAgent", cli.factory);
+          yield* adapter.prewarmSession!({ ...start, threadId: ThreadId.makeUnsafe("spare") });
+          yield* adapter.prewarmSession!({ ...start, threadId: ThreadId.makeUnsafe("project-1") });
+          yield* adapter.prewarmSession!({ ...start, threadId: ThreadId.makeUnsafe("project-2") });
+          yield* Effect.promise(tick);
+          expect(cli.started).toEqual(["warm-1", "warm-2", "warm-3"]);
+          expect(cli.closed).toEqual([]);
+          const session = yield* adapter.startSession({
+            ...start,
+            threadId: ThreadId.makeUnsafe("spare"),
+          });
+          expect((session.resumeCursor as { nativeSessionId: string }).nativeSessionId).toBe(
+            "warm-1",
+          );
+        }),
+      ),
+    );
+  });
+
+  it("keeps the newest settings when an older warm request finishes reading them last", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const cli = counting();
+          // The first request's settings read is slow, so it finishes after the second's.
+          let reads = 0;
+          const readProfile = async () => {
+            if (reads++ === 0) await new Promise((resolve) => setTimeout(resolve, 40));
+            return {};
+          };
+          const adapter = yield* makeNativeAdapter("claudeAgent", cli.factory, readProfile);
+          const sonnet = {
+            ...start,
+            modelSelection: { provider: "claudeAgent" as const, model: "claude-sonnet-4-6" },
+          };
+          const opus = {
+            ...start,
+            modelSelection: { provider: "claudeAgent" as const, model: "claude-opus-4-7" },
+          };
+          const first = yield* Effect.forkChild(adapter.prewarmSession!(sonnet));
+          yield* Effect.promise(() => new Promise((resolve) => setTimeout(resolve, 5)));
+          yield* adapter.prewarmSession!(opus);
+          yield* Fiber.join(first);
+          yield* Effect.promise(tick);
+          const session = yield* adapter.startSession(opus);
+          expect(cli.started).toEqual(["warm-1"]);
+          expect((session.resumeCursor as { nativeSessionId: string }).nativeSessionId).toBe(
+            "warm-1",
+          );
+        }),
+      ),
+    );
+  });
+
+  it("starts no CLI for a warm request its draft gave up while it read its settings", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const cli = counting();
+          // Its settings take a moment to read, so the draft gives it up meanwhile.
+          const adapter = yield* makeNativeAdapter("claudeAgent", cli.factory, async () => {
+            await new Promise((resolve) => setTimeout(resolve, 40));
+            return {};
+          });
+          const inFlight = yield* Effect.forkChild(adapter.prewarmSession!(start));
+          yield* Effect.promise(() => new Promise((resolve) => setTimeout(resolve, 5)));
+          yield* adapter.discardPrewarm!(threadId);
+          yield* Fiber.join(inFlight);
+          yield* Effect.promise(tick);
+          expect(cli.started).toEqual([]);
+        }),
+      ),
+    );
+  });
+
+  it("starts no CLI for a warm request that arrives once everything has stopped", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const cli = counting();
+          // The first request is still reading its settings when the app quits.
+          let reads = 0;
+          const readProfile = async () => {
+            if (reads++ === 0) await new Promise((resolve) => setTimeout(resolve, 40));
+            return {};
+          };
+          const adapter = yield* makeNativeAdapter("claudeAgent", cli.factory, readProfile);
+          const inFlight = yield* Effect.forkChild(adapter.prewarmSession!(start));
+          yield* Effect.promise(() => new Promise((resolve) => setTimeout(resolve, 5)));
+          yield* adapter.stopAll();
+          yield* Fiber.join(inFlight);
+          yield* adapter.prewarmSession!({ ...start, threadId: ThreadId.makeUnsafe("late") });
+          yield* Effect.promise(tick);
+          expect(cli.started).toEqual([]);
         }),
       ),
     );

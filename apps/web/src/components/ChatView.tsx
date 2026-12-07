@@ -133,6 +133,7 @@ import {
 import { getLocalFolderBrowseRootPath, isLocalFolderMentionQuery } from "~/lib/localFolderMentions";
 import {
   findProviderStatus,
+  isProviderUsable,
   normalizeCustomBinaryPath,
   normalizeProviderStatusForLocalConfig,
   resolveProviderSendAvailabilityWithRefresh,
@@ -148,7 +149,7 @@ import { ensureHomeChatProject, isHomeChatContainerProject } from "../lib/chatPr
 import { ensureStudioProject, isStudioContainerProject } from "../lib/studioProjects";
 import { workDraftRuntimeMode } from "../lib/workDraftRuntimeMode";
 import { resolveFirstSendTarget } from "../lib/chatFirstSend";
-import { forgetChatFolderPrewarm, warmedChatFolderFor } from "../lib/nativeSessionPrewarm";
+import { chatFolderFor, forgetChatFolder } from "../lib/nativeSessionPrewarm";
 import {
   createOrRecoverProjectFromPath,
   PROJECT_CREATE_EXISTING_SYNC_ERROR,
@@ -277,7 +278,7 @@ import {
 import { selectRightDockState, useRightDockStore } from "../rightDockStore";
 import { resolveActivePane } from "../rightDockStore.logic";
 import { useStore } from "../store";
-import { useNativeSessionPrewarm } from "../hooks/useNativeSessionPrewarm";
+import { homeChatSpare, useNativeSessionPrewarm } from "../hooks/useNativeSessionPrewarm";
 import { RenameThreadDialog } from "./RenameThreadDialog";
 import { getThreadFromState } from "../threadDerivation";
 import { useWorkspaceStore } from "../workspaceStore";
@@ -6657,7 +6658,8 @@ export default function ChatView({
     envMode: resolvedThreadEnvMode,
     worktreePath: resolvedThreadWorktreePath,
   });
-  // Start the chat's CLI while its first message is typed, in the folder it will run in.
+  const claudeStatus = findProviderStatus(providerStatuses, "claudeAgent");
+  // Start the chat's CLI before its first message is sent, in the folder it will run in.
   useNativeSessionPrewarm({
     threadId: activeThread?.id ?? null,
     provider: selectedProvider,
@@ -6680,6 +6682,8 @@ export default function ChatView({
     providerOptions: providerOptionsForDispatch,
     runtimeMode,
     sending: isSendBusy,
+    claudeUsable: claudeStatus ? isProviderUsable(claudeStatus) : null,
+    focused: isFocusedPane,
   });
 
   const beginLocalDispatch = useCallback(
@@ -8631,21 +8635,21 @@ export default function ChatView({
       isFirstMessage,
       isHomeChatContainer,
       isStudioContainer,
-      prewarmedChatFolder: isFirstMessage
-        ? warmedChatFolderFor(
-            threadIdForSend,
-            titleSeed,
-            projectsForSend.map((project) => project.cwd),
-          )
-        : null,
+      chatFolder:
+        isFirstMessage && isHomeChatContainer && chatWorkspaceRoot
+          ? chatFolderFor(
+              threadIdForSend,
+              chatWorkspaceRoot,
+              firstSendCreatedAt,
+              projectsForSend.map((project) => project.cwd),
+            )
+          : null,
       projects: projectsForSend,
       selectedWorkspaceRoot: isContainerLandingProject
         ? (resolvedThreadWorktreePath ?? null)
         : null,
       title,
-      titleSeed,
     });
-    if (isFirstMessage) forgetChatFolderPrewarm(threadIdForSend);
     let {
       targetProjectId: targetProjectIdForSend,
       targetProjectKind: targetProjectKindForSend,
@@ -8732,6 +8736,23 @@ export default function ChatView({
       nextThreadEnvMode = "local";
       nextThreadBranch = null;
       nextThreadWorktreePath = null;
+    }
+    // The chat has its folder now, so the spare it held is used up. A create that failed above
+    // leaves the draft its folder and warm CLI for the retry.
+    if (isFirstMessage) {
+      forgetChatFolder(threadIdForSend);
+      homeChatSpare.take(
+        threadIdForSend,
+        chatWorkspaceRoot
+          ? (threadId) =>
+              chatFolderFor(
+                threadId,
+                chatWorkspaceRoot,
+                new Date(),
+                useStore.getState().projects.map((project) => project.cwd),
+              )
+          : undefined,
+      );
     }
 
     // The branch query can finish just after the user chooses New worktree. Use the
