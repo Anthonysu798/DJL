@@ -44,6 +44,7 @@ async function mount(
     { accountId: "default", provider: "claudeAgent", snapshot: snapshot("claudeAgent", 92) },
     { accountId: "claude-work", provider: "claudeAgent", snapshot: snapshot("claudeAgent", 30) },
   ],
+  providers: ReadonlyArray<Record<string, unknown>> = [],
 ) {
   api.cloud.getStatus.mockResolvedValue({
     signedIn: false,
@@ -51,7 +52,7 @@ async function mount(
     checkedAt: AT,
   });
   api.server.listProviderUsage.mockResolvedValue(usage);
-  api.server.getConfig.mockResolvedValue({ providers: [] });
+  api.server.getConfig.mockResolvedValue({ providers });
   api.server.getSettings.mockResolvedValue({ ...DEFAULT_SERVER_SETTINGS, cliAccounts });
   api.cliAccounts.usage.mockResolvedValue({ usage: aiUsage });
   const { ProviderUsageSettingsPanel } = await import("./ProviderUsageSettingsPanel");
@@ -119,17 +120,31 @@ it("does not ask for account usage when there are no extra accounts", async () =
 });
 
 it("offers a Sign in button instead of a terminal command when an account is signed out", async () => {
-  const router = await mount({ accounts: [], active: {} }, [
-    {
-      provider: "cursor",
-      updatedAt: AT,
-      source: "cursor",
-      status: "needs-auth",
-      detail: "Sign in with `cursor-agent login` to see usage.",
-      usageLines: [],
-      limits: [],
-    },
-  ]);
+  const router = await mount(
+    { accounts: [], active: {} },
+    [
+      {
+        provider: "cursor",
+        updatedAt: AT,
+        source: "cursor",
+        status: "needs-auth",
+        detail: "Sign in with `cursor-agent login` to see usage.",
+        usageLines: [],
+        limits: [],
+      },
+    ],
+    undefined,
+    // Cursor's own CLI check says signed out; without one the card says Checking.
+    [
+      {
+        provider: "cursor",
+        status: "warning",
+        available: true,
+        authStatus: "unauthenticated",
+        checkedAt: AT,
+      },
+    ],
+  );
   await expect
     .element(page.getByText("Sign in to Cursor to see what you have left."))
     .toBeVisible();
@@ -138,6 +153,22 @@ it("offers a Sign in button instead of a terminal command when an account is sig
   await expect
     .poll(() => (router.state.location.search as Record<string, unknown>).section)
     .toBe("accounts");
+});
+
+it("says only Checking while the CLI's own sign-in check has not answered", async () => {
+  await mount({ accounts: [], active: {} }, [
+    {
+      provider: "cursor",
+      updatedAt: AT,
+      source: "cursor",
+      status: "needs-auth",
+      usageLines: [],
+      limits: [],
+    },
+  ]);
+  await expect.element(page.getByText("Checking…")).toBeVisible();
+  expect(page.getByText(/You're signed in to Cursor/).elements()).toHaveLength(0);
+  expect(page.getByText(/Sign in to Cursor/).elements()).toHaveLength(0);
 });
 
 it("calls a signed-out extra account Not signed in, with no numbers", async () => {

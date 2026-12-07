@@ -1,7 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
 import { execFile, spawnSync } from "node:child_process";
 import { DEFAULT_SERVER_SETTINGS } from "@djl/contracts";
-import { buildHarnessInvocation, parseHarnessAccountStatus, probe } from "./accounts";
+import { stabilizeProviderStatusesAgainstTransientTimeouts } from "../provider/Layers/ProviderHealth";
+import {
+  buildHarnessInvocation,
+  parseHarnessAccountStatus,
+  probe,
+  probeHarnessAccount,
+  probeNativeHarnessStatuses,
+  type AccountProbe,
+} from "./accounts";
 
 vi.mock("node:child_process", async (importOriginal) => ({
   ...(await importOriginal<typeof import("node:child_process")>()),
@@ -96,5 +104,51 @@ describe("fresh harness accounts", () => {
     expect(
       parseHarnessAccountStatus("cursor", { code: 0, stdout: "Unknown response", stderr: "" }),
     ).toBe("unknown");
+  });
+
+  it("reports a CLI that did not answer in time as installed, not missing", async () => {
+    const timedOut: AccountProbe = async () => ({
+      code: 1,
+      stdout: "",
+      stderr: "timed out",
+      timedOut: true,
+    });
+    const account = await probeHarnessAccount("codex", DEFAULT_SERVER_SETTINGS, timedOut);
+    expect(account).toMatchObject({ id: "codex", installed: true, status: "unknown" });
+  });
+
+  it("marks a timed-out CLI probe so a saved ready status survives it", async () => {
+    const statuses = await probeNativeHarnessStatuses(DEFAULT_SERVER_SETTINGS, async () => ({
+      code: 1,
+      stdout: "",
+      stderr: "timed out",
+      timedOut: true,
+    }));
+    const codex = statuses.find((status) => status.provider === "codex")!;
+    expect(codex).toMatchObject({ available: true, authStatus: "unknown" });
+
+    const ready = { ...codex, status: "ready" as const, authStatus: "authenticated" as const };
+    const [kept] = stabilizeProviderStatusesAgainstTransientTimeouts([ready], [codex]);
+    expect(kept).toMatchObject({ status: "ready", authStatus: "authenticated" });
+  });
+
+  it("says when a probe was cut off by its time limit", async () => {
+    const exec = vi.mocked(execFile).mockImplementation(((
+      _file: string,
+      _args: string[],
+      _options: unknown,
+      callback: (error: Error | null, stdout: string, stderr: string) => void,
+    ) => {
+      callback(Object.assign(new Error("killed"), { killed: true, signal: "SIGTERM" }), "", "");
+      return {} as ReturnType<typeof execFile>;
+    }) as typeof execFile);
+    try {
+      await expect(probe("codex", ["--version"], {}, "darwin")).resolves.toMatchObject({
+        code: 1,
+        timedOut: true,
+      });
+    } finally {
+      exec.mockRestore();
+    }
   });
 });

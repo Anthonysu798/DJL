@@ -7,6 +7,7 @@ import {
   PROVIDER_DISPLAY_NAMES,
   type GroupMemberProvider,
   type HarnessAccount,
+  type ServerProviderStatus,
 } from "@djl/contracts";
 
 /** `ready` is null when the account check failed and readiness is unknown. */
@@ -15,6 +16,27 @@ export type AccountCheck = { checkFailed?: boolean };
 
 const readyIn = (accounts: readonly HarnessAccount[], provider: GroupMemberProvider) =>
   accounts.some((account) => account.id === provider && account.status === "ready");
+
+/**
+ * The ready agents as the server's provider check last saw them: kept across launches and
+ * refreshed in the background, so nothing waits on every CLI. Null before the first check.
+ */
+export function accountsFromProviderStatuses(
+  statuses: readonly ServerProviderStatus[] | undefined,
+): HarnessAccount[] | null {
+  const members = (statuses ?? []).filter((status) =>
+    (GROUP_MEMBER_PROVIDERS as readonly string[]).includes(status.provider),
+  );
+  if (members.length === 0) return null;
+  return members
+    .filter((status) => status.available && status.authStatus === "authenticated")
+    .map((status) => ({
+      id: status.provider as GroupMemberProvider,
+      installed: true,
+      enabled: true,
+      status: "ready",
+    }));
+}
 
 /** Every member kind, ready ones first; the rest are shown with a Set up button. */
 export function memberChoices(

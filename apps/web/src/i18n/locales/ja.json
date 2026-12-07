@@ -4065,11 +4065,13 @@
         "weekly": "週間"
       },
       "rateLimitsRemaining": "残りのレート制限",
+      "refreshing": "更新中…",
       "remainingAriaLabel": "{{label}}：残り {{remaining}}",
       "signInToSee": "{{provider}} にサインインすると、残りの利用量を確認できます。",
       "signedInNoUsage": "{{provider}} にサインイン済みです。次のチャットの後に利用状況が表示されます。",
       "source": "使用量の取得元：{{source}}",
       "status": {
+        "checking": "確認中…",
         "notSignedIn": "未ログイン",
         "signedIn": "サインイン済み",
         "unavailable": "利用不可",

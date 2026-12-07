@@ -17,6 +17,7 @@ import { Effect, Exit, Fiber, Layer, Random, Stream } from "effect";
 
 import { attachmentRelativePath } from "../../attachmentStore.ts";
 import { ServerConfig } from "../../config.ts";
+import { ServerSettingsService } from "../../serverSettings.ts";
 import { ProviderAdapterValidationError } from "../Errors.ts";
 import { ClaudeAdapter } from "../Services/ClaudeAdapter.ts";
 import { makeClaudeAdapterLive, type ClaudeAdapterLiveOptions } from "./ClaudeAdapter.ts";
@@ -4404,6 +4405,50 @@ describe("ClaudeAdapterLive", () => {
       Effect.provide(harness.layer),
     );
   });
+
+  it.effect("discovers commands with the configured Claude binary", () => {
+    const harness = makeHarness();
+    return Effect.gen(function* () {
+      const adapter = yield* ClaudeAdapter;
+      yield* adapter.listCommands!({
+        provider: "claudeAgent",
+        cwd: "/tmp/claude-adapter-test",
+        binaryPath: "/opt/custom/claude",
+      });
+
+      assert.equal(
+        harness.getLastCreateQueryInput()?.options.pathToClaudeCodeExecutable,
+        "/opt/custom/claude",
+      );
+    }).pipe(Effect.provide(harness.layer));
+  });
+
+  it.effect(
+    "discovers commands with the Claude binary from settings when the caller sends none",
+    () => {
+      const harness = makeHarness();
+      return Effect.gen(function* () {
+        const adapter = yield* ClaudeAdapter;
+        // What the composer and the discovery service send for Claude: no binary path.
+        yield* adapter.listCommands!({ provider: "claudeAgent", cwd: "/tmp/claude-adapter-test" });
+
+        assert.equal(
+          harness.getLastCreateQueryInput()?.options.pathToClaudeCodeExecutable,
+          "/opt/settings/claude",
+        );
+      }).pipe(
+        Effect.provide(
+          harness.layer.pipe(
+            Layer.provideMerge(
+              ServerSettingsService.layerTest({
+                providers: { claudeAgent: { binaryPath: "/opt/settings/claude" } },
+              }),
+            ),
+          ),
+        ),
+      );
+    },
+  );
 
   it.effect("closes an uninstalled Claude query when post-spawn setup fails", () => {
     const query = new FakeClaudeQuery();

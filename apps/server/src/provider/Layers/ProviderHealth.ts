@@ -2481,6 +2481,7 @@ export const ProviderHealthLive = Layer.effect(
                           code: 1,
                           stdout: "",
                           stderr: "timed out",
+                          timedOut: true,
                         })),
                       ),
                       Effect.catch(() =>

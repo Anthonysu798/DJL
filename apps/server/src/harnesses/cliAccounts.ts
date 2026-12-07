@@ -387,6 +387,7 @@ export async function cliAccountsUsage(
           homeDir: input.homeDir,
           ...(dir ? { accountDir: dir } : {}),
           ...(input.forceRefresh ? { forceRefresh: true } : {}),
+          claudeBinaryPath: settings.providers.claudeAgent.binaryPath,
         }),
         readLoginIdentity(provider, dir, settings, input.homeDir),
       ]);

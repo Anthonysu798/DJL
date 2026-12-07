@@ -110,6 +110,7 @@ export async function fetchCliAccountUsage(input: {
   readonly homeDir: string;
   readonly accountDir?: string;
   readonly forceRefresh?: boolean;
+  readonly claudeBinaryPath?: string;
 }): Promise<ServerProviderUsageSnapshot | null> {
   const ctx: ProviderUsageContext = {
     ...buildContext(),
@@ -120,6 +121,7 @@ export async function fetchCliAccountUsage(input: {
       ...(input.accountDir && input.provider === "claudeAgent"
         ? { claudeConfigDir: input.accountDir }
         : {}),
+      ...(input.claudeBinaryPath ? { claudeBinaryPath: input.claudeBinaryPath } : {}),
     }),
   };
   return fetchProviderUsageCached(input.provider, ctx, {
@@ -147,7 +149,10 @@ export async function collectProviderUsageSnapshots(
     .filter((snapshot): snapshot is ServerProviderUsageSnapshot => snapshot !== null);
 }
 
-export const listProviderUsage = Effect.fn(function* (input: ServerListProviderUsageInput) {
+export const listProviderUsage = Effect.fn(function* (
+  input: ServerListProviderUsageInput,
+  claudeBinaryPath?: string,
+) {
   const serverConfig = yield* ServerConfig;
   return yield* Effect.tryPromise({
     try: () =>
@@ -155,7 +160,10 @@ export const listProviderUsage = Effect.fn(function* (input: ServerListProviderU
         {
           ...buildContext(),
           homeDir: serverConfig.homeDir,
-          refreshCliCredentials: makeCliCredentialRefresher({ homeDir: serverConfig.homeDir }),
+          refreshCliCredentials: makeCliCredentialRefresher({
+            homeDir: serverConfig.homeDir,
+            ...(claudeBinaryPath ? { claudeBinaryPath } : {}),
+          }),
         },
         {
           forceRefresh: input.forceRefresh === true,

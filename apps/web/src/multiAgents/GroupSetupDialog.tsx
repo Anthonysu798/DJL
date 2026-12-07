@@ -3,7 +3,12 @@
 //          ones offer Set up), then name it.
 // Layer: UI component
 
-import { PROVIDER_DISPLAY_NAMES, type Group, type GroupMemberProvider } from "@djl/contracts";
+import {
+  GROUP_MEMBER_PROVIDERS,
+  PROVIDER_DISPLAY_NAMES,
+  type Group,
+  type GroupMemberProvider,
+} from "@djl/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -19,7 +24,9 @@ import {
   DialogTitle,
 } from "~/components/ui/dialog";
 import { Input } from "~/components/ui/input";
+import { useRefreshProviderStatusesNow } from "~/hooks/useProviderStatusRefresh";
 import { ArrowRightIcon, CheckIcon } from "~/lib/icons";
+import { serverConfigQueryOptions } from "~/lib/serverReactQuery";
 import { cn } from "~/lib/utils";
 import { ensureNativeApi } from "~/nativeApi";
 
@@ -28,6 +35,7 @@ import { GroupAgentAvatar } from "./GroupAgentAvatar";
 import { roleLabel } from "./groupLabels";
 import {
   GROUP_TEMPLATES,
+  accountsFromProviderStatuses,
   canCreate,
   defaultGroupName,
   fillTemplate,
@@ -37,6 +45,10 @@ import {
 } from "./GroupSetupDialog.logic";
 
 const selectable = (ready: boolean | null) => ready !== false;
+
+// Opening the picker re-checks the agents only when the last check is older than this; the app's
+// own focus and periodic refreshes cover the rest.
+const RECHECK_AFTER_MS = 5 * 60_000;
 
 // Rows arrive one after another once, when the dialog opens.
 const enter = (index: number) => ({
@@ -58,15 +70,29 @@ export function GroupSetupDialog(props: {
   const [name, setName] = useState("");
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const accountsQuery = useQuery({
-    queryKey: ["harness-accounts"],
-    queryFn: () => ensureNativeApi().harnesses.listAccounts(),
-    enabled: props.open,
-  });
-  const accounts = accountsQuery.data?.accounts ?? [];
-  const check = { checkFailed: accountsQuery.isError };
+  // The last provider check is shown at once; a fresh one runs in the background and its
+  // answer streams into the same config.
+  const config = useQuery(serverConfigQueryOptions());
+  const refreshProviderStatuses = useRefreshProviderStatusesNow();
+  const lastCheckedAt = Math.max(
+    0,
+    ...(config.data?.providers ?? [])
+      .filter((status) => (GROUP_MEMBER_PROVIDERS as readonly string[]).includes(status.provider))
+      .map((status) => Date.parse(status.checkedAt) || 0),
+  );
+  const configLoaded = config.data !== undefined;
+  useEffect(() => {
+    if (props.open && configLoaded && Date.now() - lastCheckedAt > RECHECK_AFTER_MS) {
+      void refreshProviderStatuses({ silent: true });
+    }
+    // Once per opening: the answer itself updates lastCheckedAt.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.open, configLoaded, refreshProviderStatuses]);
+  const knownAccounts = accountsFromProviderStatuses(config.data?.providers);
+  const accounts = knownAccounts ?? [];
+  const check = { checkFailed: config.isError };
   const choices = memberChoices(accounts, check);
-  const checking = accountsQuery.isPending;
+  const checking = knownAccounts === null && !config.isError;
 
   useEffect(() => {
     if (!props.open) {
@@ -117,6 +143,18 @@ export function GroupSetupDialog(props: {
 
   const ready = choices.filter((choice) => selectable(choice.ready));
   const notReady = choices.filter((choice) => !selectable(choice.ready));
+  // A background check can find a picked agent no longer ready: it leaves the selection, so a
+  // hidden agent is never added to the group.
+  const notReadyKey = checking ? "" : notReady.map((choice) => choice.provider).join(",");
+  useEffect(() => {
+    if (!notReadyKey) return;
+    const dropped = new Set(notReadyKey.split(","));
+    setSelected((current) =>
+      current.some((provider) => dropped.has(provider))
+        ? current.filter((provider) => !dropped.has(provider))
+        : current,
+    );
+  }, [notReadyKey]);
   const canContinue = canCreate(selected, accounts, check);
   const templateMembers = template
     ? fillTemplate(

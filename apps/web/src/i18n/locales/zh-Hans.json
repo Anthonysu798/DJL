@@ -4065,11 +4065,13 @@
         "weekly": "每周"
       },
       "rateLimitsRemaining": "剩余速率限额",
+      "refreshing": "正在刷新…",
       "remainingAriaLabel": "{{label}}：剩余 {{remaining}}",
       "signInToSee": "登录 {{provider}} 后即可查看剩余用量。",
       "signedInNoUsage": "你已登录 {{provider}}。下次聊天后会显示用量。",
       "source": "用量来源：{{source}}",
       "status": {
+        "checking": "正在检查…",
         "notSignedIn": "未登录",
         "signedIn": "已登录",
         "unavailable": "不可用",

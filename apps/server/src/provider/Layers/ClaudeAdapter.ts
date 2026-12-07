@@ -86,6 +86,7 @@ import {
 
 import { resolveAttachmentPath } from "../../attachmentStore.ts";
 import { ServerConfig } from "../../config.ts";
+import { ServerSettingsService } from "../../serverSettings.ts";
 import { buildFileAttachmentsPromptBlock } from "../attachmentProjection.ts";
 import { buildClaudeProcessEnv } from "../claudeProcessEnv.ts";
 import {
@@ -1374,6 +1375,7 @@ function makeClaudeAdapter(options?: ClaudeAdapterLiveOptions) {
   return Effect.gen(function* () {
     const fileSystem = yield* FileSystem.FileSystem;
     const serverConfig = yield* ServerConfig;
+    const settingsService = yield* Effect.serviceOption(ServerSettingsService);
     const nativeEventLogger =
       options?.nativeEventLogger ??
       (options?.nativeEventLogPath !== undefined
@@ -4154,12 +4156,26 @@ function makeClaudeAdapter(options?: ClaudeAdapterLiveOptions) {
       });
 
     // Native command discovery cache — avoids spawning a process per query.
-    let commandsCache: { result: ProviderListCommandsResult; cwd: string } | null = null;
+    let commandsCache: {
+      result: ProviderListCommandsResult;
+      cwd: string;
+      binaryPath: string;
+    } | null = null;
+    // The caller's binary, else Settings → Claude's executable path, else `claude` on PATH.
+    const resolveClaudeBinaryPath = (candidate: string | undefined): Effect.Effect<string> => {
+      if (candidate?.trim()) return Effect.succeed(candidate.trim());
+      if (Option.isNone(settingsService)) return Effect.succeed("claude");
+      return settingsService.value.getSettings.pipe(
+        Effect.map((settings) => settings.providers.claudeAgent.binaryPath.trim() || "claude"),
+        Effect.orElseSucceed(() => "claude"),
+      );
+    };
     let pendingCommandDiscovery: Promise<ProviderListCommandsResult> | null = null;
 
     async function discoverCommandsViaTemporaryProcess(
       cwd: string,
       env: NodeJS.ProcessEnv,
+      binaryPath: string,
     ): Promise<ProviderListCommandsResult> {
       // Spawn a lightweight Claude Code process for native command discovery.
       // The SDK's supportedCommands() awaits an internal initialization promise
@@ -4169,7 +4185,7 @@ function makeClaudeAdapter(options?: ClaudeAdapterLiveOptions) {
         prompt: neverResolvingUserMessageStream(),
         options: {
           cwd,
-          pathToClaudeCodeExecutable: "claude",
+          pathToClaudeCodeExecutable: binaryPath,
           settingSources: [...CLAUDE_SETTING_SOURCES],
           permissionMode: "plan" as PermissionMode,
           persistSession: false,
@@ -4198,6 +4214,7 @@ function makeClaudeAdapter(options?: ClaudeAdapterLiveOptions) {
       input: ProviderListCommandsInput,
     ) =>
       Effect.gen(function* () {
+        const binaryPath = yield* resolveClaudeBinaryPath(input.binaryPath);
         // 1. Try an active session first (cheapest path).
         const context = input.threadId
           ? sessions.get(ThreadId.makeUnsafe(input.threadId))
@@ -4209,19 +4226,25 @@ function makeClaudeAdapter(options?: ClaudeAdapterLiveOptions) {
             catch: (cause) => toRequestError(context.session.threadId, "listCommands", cause),
           });
           const result = mapSupportedCommands(commands);
-          commandsCache = { result, cwd: input.cwd };
+          commandsCache = { result, cwd: input.cwd, binaryPath };
           return result;
         }
 
         // 2. Return from cache if valid and not force-reloading.
-        if (commandsCache && commandsCache.cwd === input.cwd && !input.forceReload) {
+        if (
+          commandsCache &&
+          commandsCache.cwd === input.cwd &&
+          commandsCache.binaryPath === binaryPath &&
+          !input.forceReload
+        ) {
           return { ...commandsCache.result, cached: true } satisfies ProviderListCommandsResult;
         }
 
         // 3. Spawn a temporary process for discovery (deduplicating concurrent requests).
         const claudeSdkEnv = yield* resolveClaudeSdkEnv;
         const discoveryPromise =
-          pendingCommandDiscovery ?? discoverCommandsViaTemporaryProcess(input.cwd, claudeSdkEnv);
+          pendingCommandDiscovery ??
+          discoverCommandsViaTemporaryProcess(input.cwd, claudeSdkEnv, binaryPath);
         pendingCommandDiscovery = discoveryPromise;
 
         const result = yield* Effect.tryPromise({
@@ -4246,7 +4269,7 @@ function makeClaudeAdapter(options?: ClaudeAdapterLiveOptions) {
           ),
         );
 
-        commandsCache = { result, cwd: input.cwd };
+        commandsCache = { result, cwd: input.cwd, binaryPath };
         return result;
       });
 

@@ -4065,11 +4065,13 @@
         "weekly": "Semanal"
       },
       "rateLimitsRemaining": "Límites de uso restantes",
+      "refreshing": "Actualizando…",
       "remainingAriaLabel": "{{label}}: {{remaining}} restantes",
       "signInToSee": "Inicia sesión en {{provider}} para ver cuánto te queda.",
       "signedInNoUsage": "Iniciaste sesión en {{provider}}. El uso aparecerá después de tu próximo chat.",
       "source": "Fuente de uso: {{source}}",
       "status": {
+        "checking": "Verificando…",
         "notSignedIn": "Sesión no iniciada",
         "signedIn": "Sesión iniciada",
         "unavailable": "No disponible",

@@ -4065,11 +4065,13 @@
         "weekly": "Hebdomadaire"
       },
       "rateLimitsRemaining": "Limites restantes",
+      "refreshing": "Actualisation…",
       "remainingAriaLabel": "{{label}} : {{remaining}} restants",
       "signInToSee": "Connectez-vous à {{provider}} pour voir ce qu'il vous reste.",
       "signedInNoUsage": "Vous êtes connecté à {{provider}}. L'utilisation s'affichera après votre prochaine conversation.",
       "source": "Source d’utilisation : {{source}}",
       "status": {
+        "checking": "Vérification…",
         "notSignedIn": "Non connecté",
         "signedIn": "Connecté",
         "unavailable": "Indisponible",

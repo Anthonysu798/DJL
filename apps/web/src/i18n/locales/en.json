@@ -4065,11 +4065,13 @@
         "weekly": "Weekly"
       },
       "rateLimitsRemaining": "Rate limits remaining",
+      "refreshing": "Refreshing…",
       "remainingAriaLabel": "{{label}}: {{remaining}} left",
       "signInToSee": "Sign in to {{provider}} to see what you have left.",
       "signedInNoUsage": "You're signed in to {{provider}}. Usage will show after your next chat.",
       "source": "Usage source: {{source}}",
       "status": {
+        "checking": "Checking…",
         "notSignedIn": "Not signed in",
         "signedIn": "Signed in",
         "unavailable": "Unavailable",

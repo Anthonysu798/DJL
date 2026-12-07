@@ -4065,11 +4065,13 @@
         "weekly": "주간"
       },
       "rateLimitsRemaining": "남은 사용 한도",
+      "refreshing": "새로 고치는 중…",
       "remainingAriaLabel": "{{label}}: {{remaining}} 남음",
       "signInToSee": "{{provider}}에 로그인하면 남은 사용량을 볼 수 있습니다.",
       "signedInNoUsage": "{{provider}}에 로그인되어 있습니다. 다음 채팅 후에 사용량이 표시됩니다.",
       "source": "사용량 출처: {{source}}",
       "status": {
+        "checking": "확인 중…",
         "notSignedIn": "로그인하지 않음",
         "signedIn": "로그인됨",
         "unavailable": "사용할 수 없음",

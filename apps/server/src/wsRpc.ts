@@ -1833,7 +1833,15 @@ export const makeWsRpcLayer = () =>
         [WS_METHODS.serverGetProviderUsageSnapshot]: (input) =>
           rpcEffect(getProviderUsageSnapshot(input), "Failed to load provider usage"),
         [WS_METHODS.serverListProviderUsage]: (input) =>
-          rpcEffect(listProviderUsage(input), "Failed to load provider usage"),
+          rpcEffect(
+            serverSettings.getSettings.pipe(
+              Effect.orElseSucceed(() => null),
+              Effect.flatMap((settings) =>
+                listProviderUsage(input, settings?.providers.claudeAgent.binaryPath),
+              ),
+            ),
+            "Failed to load provider usage",
+          ),
         [WS_METHODS.serverGetDiagnostics]: () =>
           rpcEffect(
             Effect.gen(function* () {
