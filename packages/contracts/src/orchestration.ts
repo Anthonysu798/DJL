@@ -766,6 +766,9 @@ export const ProviderHandoffActivityPayload = Schema.Struct({
 });
 export type ProviderHandoffActivityPayload = typeof ProviderHandoffActivityPayload.Type;
 
+/** Inline note recorded where a chat's saved session could not be resumed and a new one began. */
+export const FRESH_SESSION_ACTIVITY_KIND = "provider.session.fresh-start";
+
 export const OrchestrationProposedPlanId = TrimmedNonEmptyString;
 export type OrchestrationProposedPlanId = typeof OrchestrationProposedPlanId.Type;
 

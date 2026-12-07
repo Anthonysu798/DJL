@@ -1033,6 +1033,28 @@ describe("deriveMessagesTimelineRows", () => {
     expect(again.result[2]).toBe(stable.result[2]);
   });
 
+  it("keeps the new-session note visible above the answer instead of folding it away", () => {
+    const note = workEntry("fresh-1", "2026-01-01T00:00:01Z", "Started a new session", "info");
+    if (note.kind === "work") note.entry = { ...note.entry, freshSession: true };
+    const rows = deriveMessagesTimelineRows({
+      ...baseInput,
+      timelineEntries: [
+        userEntry("u1", "2026-01-01T00:00:00Z"),
+        note,
+        workEntry("w1", "2026-01-01T00:00:02Z", "tool 1"),
+        assistantEntry("a1", "2026-01-01T00:00:03Z", {
+          turnId: "t1",
+          text: "ping",
+          completedAt: "2026-01-01T00:00:04Z",
+        }),
+      ],
+    });
+
+    const terminal = messageRow(rows, "a1");
+    expect(collapsedSignature(terminal!)).toEqual(["work:w1"]);
+    expect(terminal!.leadingWorkEntries?.map((entry) => entry.id)).toEqual(["fresh-1"]);
+  });
+
   it("keeps an account switch visible above the answer instead of folding it away", () => {
     const switched = workEntry("switch-1", "2026-01-01T00:00:01Z", "Switched account", "info");
     if (switched.kind === "work") {

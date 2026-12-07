@@ -21,7 +21,31 @@ const ProviderSessionRuntimeDbRowSchema = ProviderSessionRuntime.mapFields(
   }),
 );
 
-const decodeRuntime = Schema.decodeUnknownEffect(ProviderSessionRuntime);
+// Read as text: another version, or a damaged file, may have stored something that is not JSON.
+const ProviderSessionRuntimeStoredRowSchema = ProviderSessionRuntime.mapFields(
+  Struct.assign({
+    resumeCursor: Schema.NullOr(Schema.String),
+    runtimePayload: Schema.NullOr(Schema.String),
+  }),
+);
+
+// Text that is not JSON still loads, as itself: the adapter then reports the cursor unusable and
+// the chat starts over, instead of this row (and every list of rows) failing to load at all.
+const parseStoredJson = (text: string | null): unknown => {
+  if (text === null) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+};
+
+const decodeRuntime = (row: typeof ProviderSessionRuntimeStoredRowSchema.Type) =>
+  Schema.decodeUnknownEffect(ProviderSessionRuntime)({
+    ...row,
+    resumeCursor: parseStoredJson(row.resumeCursor),
+    runtimePayload: parseStoredJson(row.runtimePayload),
+  });
 
 const GetRuntimeRequestSchema = Schema.Struct({
   threadId: ThreadId,
@@ -77,7 +101,7 @@ const makeProviderSessionRuntimeRepository = Effect.gen(function* () {
 
   const getRuntimeRowByThreadId = SqlSchema.findOneOption({
     Request: GetRuntimeRequestSchema,
-    Result: ProviderSessionRuntimeDbRowSchema,
+    Result: ProviderSessionRuntimeStoredRowSchema,
     execute: ({ threadId }) =>
       sql`
         SELECT
@@ -96,7 +120,7 @@ const makeProviderSessionRuntimeRepository = Effect.gen(function* () {
 
   const listRuntimeRows = SqlSchema.findAll({
     Request: Schema.Void,
-    Result: ProviderSessionRuntimeDbRowSchema,
+    Result: ProviderSessionRuntimeStoredRowSchema,
     execute: () =>
       sql`
         SELECT

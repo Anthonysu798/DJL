@@ -38,6 +38,7 @@ import type { ProviderAdapterShape } from "../Services/ProviderAdapter.ts";
 import { ProviderAdapterRegistry } from "../Services/ProviderAdapterRegistry.ts";
 import { ProviderService } from "../Services/ProviderService.ts";
 import { ProviderSessionDirectory } from "../Services/ProviderSessionDirectory.ts";
+import { isUnusableSavedSessionError } from "../savedSession.ts";
 import { makeProviderServiceLive } from "./ProviderService.ts";
 import { ProviderSessionDirectoryLive } from "./ProviderSessionDirectory.ts";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -1415,12 +1416,19 @@ routing.layer("ProviderServiceLive routing", (it) => {
 
       yield* Effect.gen(function* () {
         const provider = yield* ProviderService;
-        yield* provider.startSession(initial.threadId, {
-          provider: "codex",
+        const start = {
+          provider: "codex" as const,
           threadId: initial.threadId,
           cwd: "/tmp/project-clear-resume",
-          runtimeMode: "full-access",
-        });
+          runtimeMode: "full-access" as const,
+        };
+        // A cleared cursor lost the native session: a plain start reports it as saved state the
+        // chat recovers from (with its transcript), instead of silently starting without history.
+        const plain = yield* Effect.flip(provider.startSession(initial.threadId, start));
+        assert.equal(isUnusableSavedSessionError(plain), true);
+        assert.equal(secondCodex.startSession.mock.calls.length, 0);
+        // The recovery asks for a fresh start explicitly.
+        yield* provider.startSession(initial.threadId, { ...start, resumeCursor: null });
       }).pipe(Effect.provide(secondProviderLayer));
 
       assert.equal(secondCodex.startSession.mock.calls.length, 1);

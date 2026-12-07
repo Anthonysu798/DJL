@@ -1917,6 +1917,9 @@
       "unpublishTitle": "Unpublish {{address}}?",
       "unpublishDescription": "The site goes offline right away and its address becomes free for anyone to claim. Your project files stay on this computer."
     },
+    "freshSession": {
+      "note": "Couldn't resume the previous session, so this reply started a new one."
+    },
     "accountSwitch": {
       "switched": "Switched to {{to}}: {{from}} reached its usage limit.",
       "resets": "It resets at {{time}}.",

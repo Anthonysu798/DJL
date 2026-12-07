@@ -747,6 +747,7 @@ function collapseSettledTurns(
         item.entry.siteReady ||
         item.entry.botHandoff ||
         item.entry.accountSwitch ||
+        item.entry.freshSession ||
         (item.entry.providerGoal && !isProviderGoalProgress(item.entry.providerGoal)) ||
         (options.simpleView && isSimpleViewResultEntry(item.entry)),
       );

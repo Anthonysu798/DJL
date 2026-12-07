@@ -2,9 +2,10 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { crc32 } from "node:zlib";
-import { Effect, Fiber, Stream } from "effect";
+import { Cause, Effect, Exit, Fiber, Stream } from "effect";
 import { ApprovalRequestId, ThreadId, type ProviderRuntimeEvent } from "@djl/contracts";
 import { describe, expect, it } from "vitest";
+import { isUnusableSavedSessionError } from "../../provider/savedSession";
 import { makeNativeAdapter } from "./adapter";
 import { codexPermissions } from "./codex";
 import { isLocalHarness, isNativeProvider } from "./types";
@@ -216,6 +217,33 @@ describe("fresh native adapter lifecycle", () => {
         }),
       ),
     );
+  });
+
+  it("reports a saved cursor it cannot read as unusable saved state, without starting the CLI", async () => {
+    // Garbage text, a cursor from the old Claude adapter, and an empty session id.
+    for (const resumeCursor of [
+      "{not json",
+      42,
+      { threadId: "thread-1", resume: "b469168a", resumeSessionAt: "msg-1", turnCount: 3 },
+      { nativeSessionId: "" },
+    ]) {
+      let started = 0;
+      const exit = await Effect.runPromise(
+        Effect.scoped(
+          Effect.gen(function* () {
+            const adapter = yield* makeNativeAdapter("claudeAgent", async (input) => {
+              started += 1;
+              return resumeFactory(input);
+            });
+            return yield* Effect.exit(adapter.startSession({ ...start, resumeCursor }));
+          }),
+        ),
+      );
+      expect(Exit.isFailure(exit) && isUnusableSavedSessionError(Cause.squash(exit.cause))).toBe(
+        true,
+      );
+      expect(started).toBe(0);
+    }
   });
 
   it("replaces a live session when the chat is restarted, without announcing an exit", async () => {

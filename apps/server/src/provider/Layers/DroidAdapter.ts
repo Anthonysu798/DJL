@@ -51,6 +51,7 @@ import {
   ProviderAdapterSessionClosedError,
   ProviderAdapterSessionNotFoundError,
   ProviderAdapterValidationError,
+  UnusableSavedSessionError,
 } from "../Errors.ts";
 import {
   classifyAcpPromptTurnCompletion,
@@ -1727,7 +1728,8 @@ export function makeDroidAdapter(
           cause instanceof ProviderAdapterProcessError ||
           cause instanceof ProviderAdapterSessionClosedError ||
           cause instanceof ProviderAdapterSessionNotFoundError ||
-          cause instanceof ProviderAdapterValidationError
+          cause instanceof ProviderAdapterValidationError ||
+          cause instanceof UnusableSavedSessionError
             ? cause
             : mapAcpToAdapterError(PROVIDER, input.sourceThreadId, "session/fork", cause),
         ),

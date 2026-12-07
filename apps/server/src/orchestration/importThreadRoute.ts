@@ -20,6 +20,7 @@ import type { ProjectionSnapshotQueryShape } from "./Services/ProjectionSnapshot
 import type { ProviderAdapterRegistryShape } from "../provider/Services/ProviderAdapterRegistry";
 import type { ProviderServiceShape } from "../provider/Services/ProviderService";
 import { parseManagedWorktreeWorkspaceRoot } from "../workspace/managedWorktree";
+import { isNativeProvider } from "../harnesses/native/types";
 import {
   mapClaudeSessionMessages,
   mapCodexSnapshotMessages,
@@ -37,10 +38,10 @@ function importMessagesError(message: string): ImportThreadError {
   return new ImportThreadError({ message });
 }
 
-function providerResumeCursorForImport(provider: ProviderKind, externalId: string): unknown {
+export function providerResumeCursorForImport(provider: ProviderKind, externalId: string): unknown {
+  // Native harnesses (Claude Code, Codex, ...) resume from their own cursor shape.
+  if (isNativeProvider(provider)) return { nativeSessionId: externalId };
   switch (provider) {
-    case "claudeAgent":
-      return { resume: externalId };
     case "droid":
       return { schemaVersion: 1, sessionId: externalId };
     case "kilo":

@@ -147,7 +147,25 @@ export class ProviderSessionDirectoryPersistenceError extends Schema.TaggedError
   }
 }
 
+/**
+ * UnusableSavedSessionError - The chat's saved session state cannot be used (unreadable, cleared,
+ * or one this runtime cannot resume). The chat recovers by starting a new session.
+ */
+export class UnusableSavedSessionError extends Schema.TaggedErrorClass<UnusableSavedSessionError>()(
+  "UnusableSavedSessionError",
+  {
+    provider: Schema.String,
+    detail: Schema.String,
+    cause: Schema.optional(Schema.Defect),
+  },
+) {
+  override get message(): string {
+    return `The saved session for this chat can't be used (${this.provider}): ${this.detail}`;
+  }
+}
+
 export type ProviderAdapterError =
+  | UnusableSavedSessionError
   | ProviderAdapterValidationError
   | ProviderAdapterSessionNotFoundError
   | ProviderAdapterSessionClosedError

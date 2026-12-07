@@ -36,7 +36,8 @@ import { ServerRepositoryLive } from "../src/persistence/Layers/ServerRepository
 import { makeSqlitePersistenceLive } from "../src/persistence/Layers/Sqlite.ts";
 import { ProjectionCheckpointRepository } from "../src/persistence/Services/ProjectionCheckpoints.ts";
 import { ProjectionPendingApprovalRepository } from "../src/persistence/Services/ProjectionPendingApprovals.ts";
-import { ProviderUnsupportedError } from "../src/provider/Errors.ts";
+import { type ProviderAdapterError, ProviderUnsupportedError } from "../src/provider/Errors.ts";
+import type { ProviderAdapterShape } from "../src/provider/Services/ProviderAdapter.ts";
 import { ProviderAdapterRegistry } from "../src/provider/Services/ProviderAdapterRegistry.ts";
 import { ProviderSessionDirectoryLive } from "../src/provider/Layers/ProviderSessionDirectory.ts";
 import { makeProviderServiceLive } from "../src/provider/Layers/ProviderService.ts";
@@ -218,6 +219,13 @@ interface MakeOrchestrationIntegrationHarnessOptions {
   readonly realCodex?: boolean;
   /** Run the real AccountFailoverReactor (subscription account switching) instead of a no-op. */
   readonly accountFailover?: boolean;
+  /** A real adapter (e.g. a native harness over a fake CLI) instead of the scripted test adapter. */
+  readonly adapter?: ProviderAdapterShape<ProviderAdapterError>;
+  /** Writes the database before the app opens it, as an older version would have left it. */
+  readonly seedDatabase?: (input: {
+    readonly dbPath: string;
+    readonly workspaceDir: string;
+  }) => Effect.Effect<void, unknown>;
 }
 
 export const makeOrchestrationIntegrationHarness = (
@@ -229,18 +237,20 @@ export const makeOrchestrationIntegrationHarness = (
 
     const provider = options?.provider ?? "codex";
     const useRealCodex = options?.realCodex === true;
-    const adapterHarness = useRealCodex
-      ? null
-      : yield* makeTestProviderAdapterHarness({
-          provider,
-        });
-    const fakeRegistry = adapterHarness
+    const adapterHarness =
+      useRealCodex || options?.adapter
+        ? null
+        : yield* makeTestProviderAdapterHarness({
+            provider,
+          });
+    const fakeAdapter = options?.adapter ?? adapterHarness?.adapter;
+    const fakeRegistry = fakeAdapter
       ? Layer.succeed(ProviderAdapterRegistry, {
           getByProvider: (resolvedProvider) =>
-            resolvedProvider === adapterHarness.provider
-              ? Effect.succeed(adapterHarness.adapter)
+            resolvedProvider === fakeAdapter.provider
+              ? Effect.succeed(fakeAdapter)
               : Effect.fail(new ProviderUnsupportedError({ provider: resolvedProvider })),
-          listProviders: () => Effect.succeed([adapterHarness.provider]),
+          listProviders: () => Effect.succeed([fakeAdapter.provider]),
         } as typeof ProviderAdapterRegistry.Service)
       : null;
     const rootDir = yield* fileSystem.makeTempDirectoryScoped({
@@ -253,6 +263,7 @@ export const makeOrchestrationIntegrationHarness = (
     yield* fileSystem.makeDirectory(workspaceDir, { recursive: true });
     yield* fileSystem.makeDirectory(stateDir, { recursive: true });
     yield* initializeGitWorkspace(workspaceDir);
+    if (options?.seedDatabase) yield* Effect.orDie(options.seedDatabase({ dbPath, workspaceDir }));
 
     const persistenceLayer = makeSqlitePersistenceLive(dbPath);
     const orchestrationLayer = OrchestrationEngineLive.pipe(

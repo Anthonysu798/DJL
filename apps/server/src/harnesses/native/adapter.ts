@@ -29,7 +29,11 @@ import {
   parseModelBackend,
 } from "../../codingPlans/backend";
 import { Effect, Queue, Schema, Stream } from "effect";
-import { ProviderAdapterRequestError, type ProviderAdapterError } from "../../provider/Errors";
+import {
+  ProviderAdapterRequestError,
+  UnusableSavedSessionError,
+  type ProviderAdapterError,
+} from "../../provider/Errors";
 import type { ProviderAdapterShape } from "../../provider/Services/ProviderAdapter";
 import { nativeTurn, withAttachedFiles } from "./attachments";
 import { fakeUsageLimitError } from "./devFakeUsageLimit";
@@ -46,7 +50,7 @@ import {
 import { nativePermissionModes, recordPermissionRejection } from "./permissionCapabilities";
 
 const NativeResumeCursor = Schema.Struct({
-  nativeSessionId: Schema.String,
+  nativeSessionId: Schema.NonEmptyString,
   approvalPolicy: Schema.optional(ProviderApprovalPolicy),
   sandboxMode: Schema.optional(ProviderSandboxMode),
   providerOptions: Schema.optional(ProviderStartOptions),
@@ -325,11 +329,13 @@ export const makeNativeAdapter = (
       Effect.tryPromise({
         try: run,
         catch: (cause) =>
-          new ProviderAdapterRequestError({
-            provider,
-            method,
-            detail: cause instanceof Error ? cause.message : "Native runtime operation failed",
-          }),
+          cause instanceof UnusableSavedSessionError
+            ? cause
+            : new ProviderAdapterRequestError({
+                provider,
+                method,
+                detail: cause instanceof Error ? cause.message : "Native runtime operation failed",
+              }),
       });
     const assertWorkspace = async (input: ProviderSessionStartInput) => {
       // Hosted and Local chat never read the workspace; agent runtimes still require it.
@@ -349,11 +355,22 @@ export const makeNativeAdapter = (
     ) => {
       if (input.modelSelection && input.modelSelection.provider !== provider)
         throw new Error("Model provider does not match runtime");
-      // A cleared binding stores its cursor as null: that chat simply starts fresh.
-      const saved =
-        input.resumeCursor == null
-          ? undefined
-          : Schema.decodeUnknownSync(NativeResumeCursor)(input.resumeCursor);
+      // A cleared binding stores its cursor as null: that chat simply starts fresh. One this
+      // version cannot read (corrupt, or written by another version) is reported, so the chat can
+      // start over with its transcript instead of failing here on every message.
+      let saved: typeof NativeResumeCursor.Type | undefined;
+      try {
+        saved =
+          input.resumeCursor == null
+            ? undefined
+            : Schema.decodeUnknownSync(NativeResumeCursor)(input.resumeCursor);
+      } catch (error) {
+        throw new UnusableSavedSessionError({
+          provider,
+          detail: (error as Error).message,
+          cause: error,
+        });
+      }
       if (saved?.modelBackend === "ollama") throw new Error(LOCAL_MODEL_MOVED_MESSAGE);
       const startBackend = backendOf(provider, input.modelSelection?.model);
       const modelBackend = startBackend ? modelBackendKey(startBackend) : "default";

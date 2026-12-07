@@ -253,14 +253,19 @@ const readLines = (path) =>
   existsSync(path) ? readFileSync(path, "utf8").trim().split("\n").filter(Boolean) : [];
 const readLog = () => readLines(fakeLog).map((line) => JSON.parse(line));
 const flag = (argv, name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : undefined);
+// The user's own words. A chat restarted without its session sends them after the chat so far.
+const userWords = (text) =>
+  /<latest_user_message>\n([\s\S]*)\n<\/latest_user_message>$/.exec(text)?.[1] ?? text;
+
 // The chat process that received this message, and the requests it got before it.
 function cliFor(text) {
   const log = readLog();
-  const user = log.findLast((entry) => entry.event === "user" && entry.text === text);
+  const user = log.findLast((entry) => entry.event === "user" && userWords(entry.text) === text);
   if (!user) throw Error(`The fake CLI never received "${text}"`);
   const spawned = log.findLast((entry) => entry.event === "spawn" && entry.pid === user.pid);
   return {
     pid: user.pid,
+    text: user.text,
     argv: spawned.argv,
     configDir: spawned.configDir,
     model: user.model,
@@ -690,12 +695,28 @@ async function secondLaunch() {
   await check("a chat whose saved cursor is null still replies", async () => {
     await openThread(page, chats.effort, ids.effort);
     await waitForText(page, replyTo(chats.effort));
-    await send(page, "null cursor").catch(async (error) => {
-      const text = await page.locator("main").innerText();
-      throw /Expected object, got null/.test(text) ? Error("The null-cursor error is back") : error;
-    });
+    await send(page, "null cursor", { waitForReply: false })
+      // With no session to resume, the reply starts a new one that carries the chat so far, which
+      // the fake echoes before the latest message.
+      .then(() =>
+        page.waitForFunction(
+          () =>
+            [...document.querySelectorAll('[data-message-role="assistant"]')].some((n) =>
+              /Fake reply:[\s\S]*<LATEST_USER_MESSAGE>\s*NULL CURSOR/.test(n.textContent),
+            ),
+          null,
+          { timeout: 30_000 },
+        ),
+      )
+      .catch(async (error) => {
+        const text = await page.locator("main").innerText();
+        throw /Expected object, got null/.test(text)
+          ? Error("The null-cursor error is back")
+          : error;
+      });
     const cli = cliFor("null cursor");
     assert(!cli.argv.includes("--resume"), "A null cursor should start a fresh session");
+    assert(cli.text.includes("Fake reply: MODEL ONLY"), "The fresh session lost the chat so far");
   });
 
   await close(running);
