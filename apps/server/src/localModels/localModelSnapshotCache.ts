@@ -7,6 +7,19 @@ import {
 } from "@djl/contracts";
 import { Schema } from "effect";
 
+// Free disk and free memory change on every refresh. Comparing free disk to the gigabyte (the
+// Local models card shows it) and leaving free memory out keeps an otherwise unchanged snapshot
+// from being saved and pushed to every window each refresh; any real change sends current values.
+const GIB = 1024 ** 3;
+
+export function localModelsSnapshotFingerprint(snapshot: LocalModelsSnapshotValue): string {
+  return JSON.stringify(snapshot, (key, value: unknown) => {
+    if (key === "availableMemoryBytes") return undefined;
+    if (key === "freeDiskBytes" && typeof value === "number") return Math.round(value / GIB);
+    return value;
+  });
+}
+
 export class LocalModelSnapshotCache {
   readonly #path: string;
   #write = Promise.resolve();

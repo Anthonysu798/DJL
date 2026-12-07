@@ -3,7 +3,7 @@ import { Duration, Effect, Layer, PubSub, Schedule, Stream } from "effect";
 
 import { ServerConfig } from "../config";
 import { LocalModelManager, LocalModelManagerError } from "./LocalModelManager";
-import { LocalModelSnapshotCache } from "./localModelSnapshotCache";
+import { LocalModelSnapshotCache, localModelsSnapshotFingerprint } from "./localModelSnapshotCache";
 import {
   LocalModelsService,
   LocalModelsServiceError,
@@ -29,10 +29,10 @@ const make = Effect.gen(function* () {
   let refreshPromise: Promise<LocalModelsSnapshot> | null = null;
   const publishSnapshot = async (snapshot: LocalModelsSnapshot) => {
     lastSnapshot = snapshot;
-    await snapshotCache.save(snapshot).catch(() => undefined);
-    const fingerprint = JSON.stringify(snapshot);
+    const fingerprint = localModelsSnapshotFingerprint(snapshot);
     if (fingerprint === lastSnapshotFingerprint) return;
     lastSnapshotFingerprint = fingerprint;
+    await snapshotCache.save(snapshot).catch(() => undefined);
     const event: LocalModelEvent = { type: "snapshot.updated", snapshot };
     await Effect.runPromise(PubSub.publish(events, event));
   };

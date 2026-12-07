@@ -373,6 +373,8 @@ import {
 } from "~/lib/localModelsBrowserCache";
 import {
   isOpenCodeTheOnlyReadyRemoteProvider,
+  replacementForUnavailableCodexDefault,
+  resolveZeroConfigReportedModels,
   selectZeroConfigModel,
 } from "~/lib/zeroConfigModelSelection";
 import { readLocalModelUseCase, writeLocalModelUseCase } from "~/lib/localModelUseCaseStore";
@@ -2298,13 +2300,23 @@ export default function ChatView({
       enabled: selectedProvider === "claudeAgent" || isModelPickerOpen || isAgentMentionPickerOpen,
     }),
   );
+  // Set when a new chat's automatic pick falls back to Codex: the pick then needs the models Codex
+  // reports for this login, since a ChatGPT login can't run every catalog model.
+  const [zeroConfigCodexModelsRequest, setZeroConfigCodexModelsRequest] = useState<{
+    threadId: ThreadId;
+    at: number;
+  } | null>(null);
   const codexDynamicModelsQuery = useQuery(
     providerModelsQueryOptions({
       provider: "codex",
       binaryPath: settings.codexBinaryPath || null,
       homePath: settings.codexHomePath || null,
       cwd: providerModelDiscoveryCwd,
-      enabled: selectedProvider === "codex" || isModelPickerOpen || isAgentMentionPickerOpen,
+      enabled:
+        selectedProvider === "codex" ||
+        isModelPickerOpen ||
+        isAgentMentionPickerOpen ||
+        zeroConfigCodexModelsRequest?.threadId === threadId,
     }),
   );
   const providerStatuses = useMemo(
@@ -4249,6 +4261,10 @@ export default function ChatView({
   });
   // Work needs tools, so its zero-config default never lands on Local chat.
   const zeroConfigExcludedProviders = isStudioContainer ? WORK_EXCLUDED_PROVIDERS : undefined;
+  const zeroConfigReportedModelSlugs = useMemo(
+    () => ({ codex: runtimeModelsByProvider.codex.map((model) => model.slug) }),
+    [runtimeModelsByProvider.codex],
+  );
   const zeroConfigRemoteSelection = useMemo(
     () =>
       selectZeroConfigModel({
@@ -4256,6 +4272,7 @@ export default function ChatView({
         providerStatuses,
         openCodeProviders: openCodeModelProvidersQuery.data?.providers,
         excludedProviders: zeroConfigExcludedProviders,
+        runtimeModelSlugsByProvider: zeroConfigReportedModelSlugs,
         localModels: null,
         currentSelection: {
           provider: selectedProvider,
@@ -4269,6 +4286,7 @@ export default function ChatView({
       selectedModel,
       selectedProvider,
       zeroConfigExcludedProviders,
+      zeroConfigReportedModelSlugs,
     ],
   );
   // On a first launch the server is still checking which AI apps are installed. Until that check
@@ -4320,6 +4338,7 @@ export default function ChatView({
         providerStatuses,
         openCodeProviders: openCodeModelProvidersQuery.data?.providers,
         excludedProviders: zeroConfigExcludedProviders,
+        runtimeModelSlugsByProvider: zeroConfigReportedModelSlugs,
         localModels: freshLocalModelsSnapshot ?? null,
         currentSelection: {
           provider: selectedProvider,
@@ -4334,6 +4353,7 @@ export default function ChatView({
       selectedModel,
       selectedProvider,
       zeroConfigExcludedProviders,
+      zeroConfigReportedModelSlugs,
     ],
   );
   const hasUsableZeroConfigModel = zeroConfigModelSelection.kind === "selected";
@@ -4342,6 +4362,21 @@ export default function ChatView({
     !zeroConfigDiscoverySettled ||
     (shouldInspectLocalAi &&
       (!localModelsSnapshotQuery.isFetchedAfterMount || localModelsSnapshotQuery.isFetching));
+  // The default is saved as the sticky model for later chats, so a fallback to Codex's catalog
+  // waits for the models Codex reports instead of committing to one its login may not run.
+  const zeroConfigCodexModels = resolveZeroConfigReportedModels({
+    needed:
+      zeroConfigModelSelection.kind === "selected" &&
+      zeroConfigModelSelection.source === "remote" &&
+      zeroConfigModelSelection.provider === "codex",
+    requestedAt:
+      zeroConfigCodexModelsRequest?.threadId === threadId ? zeroConfigCodexModelsRequest.at : null,
+    fetching: codexDynamicModelsQuery.isFetching,
+    modelCount: runtimeModelsByProvider.codex.length,
+    dataUpdatedAt: codexDynamicModelsQuery.dataUpdatedAt,
+    errorUpdatedAt: codexDynamicModelsQuery.errorUpdatedAt,
+  });
+  const refetchCodexModels = codexDynamicModelsQuery.refetch;
   const zeroConfigAutomaticChoicePending =
     selectedProviderByThreadId === null &&
     zeroConfigModelSelection.kind === "selected" &&
@@ -4370,10 +4405,20 @@ export default function ChatView({
     ) {
       return;
     }
-    setComposerDraftModelSelectionAndSticky(threadId, {
+    if (zeroConfigCodexModels === "request") {
+      setZeroConfigCodexModelsRequest({ threadId, at: Date.now() });
+      void refetchCodexModels();
+      return;
+    }
+    if (zeroConfigCodexModels === "wait") return;
+    const pick = {
       provider: zeroConfigModelSelection.provider,
       model: zeroConfigModelSelection.modelSlug as ModelSlug,
-    });
+    };
+    // Codex could not confirm its models: this chat tries the catalog pick, but it is not saved
+    // as the default for later chats, where a model the account can't run would stick.
+    if (zeroConfigCodexModels === "unavailable") setComposerDraftModelSelection(threadId, pick);
+    else setComposerDraftModelSelectionAndSticky(threadId, pick);
   }, [
     isZeroConfigEntry,
     selectedModel,
@@ -4382,6 +4427,43 @@ export default function ChatView({
     setComposerDraftModelSelectionAndSticky,
     threadId,
     zeroConfigModelSelection,
+    zeroConfigCodexModels,
+    refetchCodexModels,
+    setComposerDraftModelSelection,
+  ]);
+
+  // Earlier builds saved GPT-6 Astra as the automatic default, which a ChatGPT-login Codex
+  // refuses. Once Codex lists its models without it, move the saved default (and this new chat,
+  // which inherited it) to Codex's first model.
+  const stickyCodexModel = useComposerDraftStore(
+    (store) => store.stickyModelSelectionByProvider.codex?.model ?? null,
+  );
+  const setStickyModelSelection = useComposerDraftStore((store) => store.setStickyModelSelection);
+  useEffect(() => {
+    if (!stickyCodexModel || codexDynamicModelsQuery.isError) return;
+    const replacement = replacementForUnavailableCodexDefault({
+      model: stickyCodexModel,
+      isCustom: customModelsByProvider.codex.includes(stickyCodexModel),
+      reportedSlugs: runtimeModelsByProvider.codex.map((model) => model.slug),
+    });
+    if (!replacement) return;
+    setStickyModelSelection({ provider: "codex", model: replacement as ModelSlug });
+    if (!hasThreadStarted && selectedProvider === "codex" && selectedModel === stickyCodexModel)
+      setComposerDraftModelSelection(threadId, {
+        provider: "codex",
+        model: replacement as ModelSlug,
+      });
+  }, [
+    codexDynamicModelsQuery.isError,
+    customModelsByProvider.codex,
+    hasThreadStarted,
+    runtimeModelsByProvider.codex,
+    selectedModel,
+    selectedProvider,
+    setComposerDraftModelSelection,
+    setStickyModelSelection,
+    stickyCodexModel,
+    threadId,
   ]);
 
   const localAiContinuationForThread =
@@ -12629,7 +12711,12 @@ export default function ChatView({
 
       {/* Error banner */}
       <ProviderHealthBanner
-        status={shouldShowProviderHealthBanner ? visibleActiveProviderStatus : null}
+        status={
+          // While a new chat waits for its automatic model, the provider shown is a placeholder.
+          shouldShowProviderHealthBanner && !waitForZeroConfigModel
+            ? visibleActiveProviderStatus
+            : null
+        }
         onDismiss={dismissActiveProviderHealthBanner}
       />
       <ThreadErrorBanner
@@ -12987,7 +13074,7 @@ export default function ChatView({
             <div
               aria-hidden={!terminalWorkspaceTerminalTabActive}
               className={cn(
-                "absolute inset-0 min-h-0 min-w-0 transition-all duration-200 ease-out",
+                "absolute inset-0 min-h-0 min-w-0 transition-[opacity,translate] duration-200 ease-out",
                 terminalWorkspaceTerminalTabActive
                   ? "translate-y-0 opacity-100"
                   : "pointer-events-none translate-y-1 opacity-0",

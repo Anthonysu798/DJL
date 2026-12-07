@@ -1,10 +1,11 @@
-import { ThreadId, type ModelSelection } from "@djl/contracts";
+import { MessageId, ThreadId, type ModelSelection } from "@djl/contracts";
 import { StrictMode, useRef, useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
 import { ComposerPromptEditor, type ComposerPromptEditorHandle } from "./ComposerPromptEditor";
 import { useComposerDraftStore } from "../composerDraftStore";
+import { useStore } from "../store";
 import { StartupStorage } from "../startup/storage";
 import { StartupSession, getStartupSession, setStartupSession } from "../startup/session";
 import { mountStartupShell } from "../startup/shell";
@@ -101,6 +102,7 @@ afterEach(async () => {
   getStartupSession()?.finishPreview();
   setStartupSession(null);
   useComposerDraftStore.setState(initialDrafts, true);
+  useStore.setState({ messageByThreadId: {} });
   for (const key of Object.keys(localStorage))
     if (key.startsWith("djl:startup:v1:browser-test:")) localStorage.removeItem(key);
   sends.length = 0;
@@ -207,4 +209,31 @@ it("does not overwrite an unbound startup draft after cached-thread navigation",
   await render(<FullComposer active threadOverride={ThreadId.makeUnsafe("cached-thread")} />);
   expect(session.storage.readDraft("home")?.text).toBe("keep this unbound text");
   expect(session.draft.threadId).toBeNull();
+});
+
+it("keeps text typed into a restored draft whose id an earlier send already used", async () => {
+  // A new chat takes the startup draft's id as its thread id, and its first send uses the same
+  // id for the message. If the app quits before the writes after that send are saved, the next
+  // launch restores this earlier copy of the draft.
+  const first = start();
+  const threadId = ThreadId.makeUnsafe(first.draft.id);
+  first.bindThread(threadId);
+  first.finishPreview();
+  const restored = new StartupSession(first.storage, "home", null);
+  setStartupSession(restored);
+  restored.finishPreview();
+  useStore.setState({
+    messageByThreadId: { [threadId]: { [MessageId.makeUnsafe(threadId)]: {} } },
+  } as never);
+  await render(<FullComposer active />);
+
+  await page.getByTestId("composer-editor").fill("new words");
+  await new Promise((resolve) => setTimeout(resolve, 200));
+
+  await expect.element(page.getByTestId("composer-editor")).toHaveTextContent("new words");
+  expect(useComposerDraftStore.getState().draftsByThreadId[threadId]?.prompt).toBe("new words");
+  expect(restored.draft.id).not.toBe(threadId);
+  expect(restored.draft.threadId).toBe(threadId);
+  expect(restored.storage.readDraft("home")?.text).toBe("new words");
+  expect(sends).toEqual([]);
 });

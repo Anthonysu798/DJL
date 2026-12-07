@@ -481,6 +481,10 @@
           "action": "Git reported a problem with this project. The details below show what it said.",
           "title": "Git couldn't finish that"
         },
+        "modelUnavailable": {
+          "action": "Pick another model in the model menu below, then send your message again.",
+          "title": "Your account can't use this model"
+        },
         "permission": {
           "action": "Make sure DJL can open this folder, then send your message again.",
           "title": "DJL couldn't open a file it needed"

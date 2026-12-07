@@ -99,6 +99,8 @@ let attachmentResponseDelayMs = 0;
 let nextMessageSuggestionResponse = "";
 // When set, provider refreshes wait here until the test answers them (a first launch's check).
 let heldProviderRefreshes: Array<() => void> | null = null;
+// When set, Codex model lists wait here until the test answers them.
+let heldCodexModelLists: Array<() => void> | null = null;
 
 interface WsRequestEnvelope {
   id: string;
@@ -1395,6 +1397,17 @@ const worker = setupWorker(
         );
         return;
       }
+      if (
+        method === WS_METHODS.providerListModels &&
+        requestBody.provider === "codex" &&
+        heldCodexModelLists
+      ) {
+        const requestId = parsed.request.id;
+        heldCodexModelLists.push(() =>
+          sendEffectRpcExit(client, requestId, resolveWsRpc(requestBody)),
+        );
+        return;
+      }
       sendEffectRpcExit(client, parsed.request.id, resolveWsRpc(requestBody));
     });
   }),
@@ -1954,6 +1967,7 @@ describe("ChatView timeline estimator parity (full app)", () => {
     await resetWsNativeApiForTest();
     heldProviderRefreshes = null;
     resetFirstProviderCheckForTests();
+    heldCodexModelLists = null;
     document.body.innerHTML = "";
   });
 
@@ -5325,6 +5339,76 @@ describe("ChatView timeline estimator parity (full app)", () => {
       },
     });
   }
+
+  it("a send pressed while Codex lists its models goes to the model Codex reports, once", async () => {
+    // A fresh profile with a ChatGPT-login Codex: the automatic pick waits for Codex's own list,
+    // because its catalog-first GPT-6 Astra is refused for ChatGPT accounts.
+    seedLocalDraft(PROJECT_ID);
+    heldCodexModelLists = [];
+    const mounted = await mountChatView({
+      viewport: DEFAULT_VIEWPORT,
+      snapshot: createDraftOnlySnapshot(),
+      configureFixture: (nextFixture) => {
+        nextFixture.serverConfig = {
+          ...nextFixture.serverConfig,
+          providers: [
+            {
+              provider: "codex",
+              status: "ready",
+              available: true,
+              authStatus: "authenticated",
+              checkedAt: NOW_ISO,
+            },
+          ],
+        };
+        nextFixture.providerModels = {
+          codex: [
+            { slug: "gpt-6-luna", name: "GPT-6-Luna" },
+            { slug: "gpt-5.6-luna", name: "GPT-5.6-Luna" },
+          ],
+        };
+      },
+    });
+    const turnStarts = () =>
+      wsRequests
+        .map(readDispatchedCommand)
+        .filter((command) => command?.type === "thread.turn.start");
+
+    try {
+      await vi.waitFor(() => expect(heldCodexModelLists!.length).toBeGreaterThan(0), {
+        timeout: 8_000,
+        interval: 16,
+      });
+      useComposerDraftStore.getState().setPrompt(THREAD_ID, "hello while codex lists");
+      const sendButton = await waitForSendButton();
+      await vi.waitFor(() => expect(sendButton.disabled).toBe(false));
+      wsRequests.length = 0;
+      sendButton.click();
+
+      // Held, not sent to the settings default: Send is busy and nothing has started.
+      await vi.waitFor(() => expect(sendButton.disabled).toBe(true));
+      const editor = await waitForComposerEditor();
+      editor.focus();
+      await userEvent.keyboard("{Enter}");
+      expect(turnStarts()).toEqual([]);
+
+      for (const answer of heldCodexModelLists!.splice(0)) answer();
+
+      await vi.waitFor(
+        () => {
+          expect(turnStarts()).toHaveLength(1);
+          expect(turnStarts()[0]).toMatchObject({
+            modelSelection: { provider: "codex", model: "gpt-6-luna" },
+          });
+        },
+        { timeout: 8_000, interval: 16 },
+      );
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      expect(turnStarts()).toHaveLength(1);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
 
   async function waitForComposerHeader(): Promise<HTMLElement> {
     return waitForElement(

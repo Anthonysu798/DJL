@@ -88,8 +88,34 @@ export function settingsTourTarget(sectionId: string): string {
 export function shouldAutoStartFirstRunTour(input: {
   readonly threadsHydrated: boolean;
   readonly seenVersion: number;
+  /** The DJL Cloud welcome dialog is open or about to open; the tour waits for it to close. */
+  readonly welcomePending: boolean;
 }): boolean {
-  return input.threadsHydrated && input.seenVersion < FIRST_RUN_TOUR_VERSION;
+  return (
+    input.threadsHydrated && !input.welcomePending && input.seenVersion < FIRST_RUN_TOUR_VERSION
+  );
+}
+
+export const CLOUD_WELCOME_DISMISSED_STORAGE_KEY = "djl.account.welcome.dismissed";
+
+/**
+ * Whether the DJL Cloud welcome dialog opens on launch. DjlAccountEntry opens it on "show"; the
+ * first-run tour waits while it is anything but "none". A failed status check never shows it.
+ */
+export function resolveCloudWelcome(input: {
+  readonly electron: boolean;
+  readonly dismissed: boolean;
+  readonly status: {
+    readonly data:
+      | { readonly signedIn: boolean; readonly problem?: string | undefined }
+      | undefined;
+    readonly isError: boolean;
+  };
+}): "pending" | "show" | "none" {
+  if (!input.electron || input.dismissed) return "none";
+  const data = input.status.data;
+  if (!data) return input.status.isError ? "none" : "pending";
+  return data.signedIn && data.problem !== "session_expired" ? "none" : "show";
 }
 
 export function markFirstRunTourSeen(storage: FirstRunTourStorage): FirstRunTourStorage {
@@ -101,12 +127,15 @@ export function markFirstRunTourSeen(storage: FirstRunTourStorage): FirstRunTour
 export function shouldAutoStartSettingsTour(input: {
   readonly firstRunSeenVersion: number;
   readonly pathname: string;
+  /** A section the link asked for; the tour would replace it with its first step. */
+  readonly section?: string | undefined;
   readonly seenVersion: number;
   readonly threadsHydrated: boolean;
 }): boolean {
   return (
     input.threadsHydrated &&
     input.pathname === "/settings" &&
+    !input.section &&
     input.firstRunSeenVersion >= FIRST_RUN_TOUR_VERSION &&
     input.seenVersion < SETTINGS_TOUR_VERSION
   );

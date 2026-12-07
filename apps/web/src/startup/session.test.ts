@@ -17,6 +17,36 @@ function setup() {
 }
 
 describe("startup session", () => {
+  it("gives a restored draft bound to a chat a fresh id when new text is typed", () => {
+    // A new chat's thread and its first message take the draft's id. This copy was saved before
+    // that send, and is what the next launch finds if later writes were lost.
+    const { storage, session } = setup();
+    session.bindThread(session.draft.id);
+    const spent = session.draft.id;
+    const restored = new StartupSession(storage, "home", null);
+    expect(restored.draft.id).toBe(spent);
+    restored.edit("new words");
+    const renewed = restored.draft.id;
+    expect(renewed).not.toBe(spent);
+    expect(restored.draft).toMatchObject({ threadId: spent, text: "new words" });
+    expect(storage.readDraft("home")?.id).toBe(renewed);
+    restored.edit("new words, more");
+    expect(restored.draft.id).toBe(renewed);
+  });
+
+  it("keeps the id of an unbound restored draft and of drafts made this launch", () => {
+    const { storage, session } = setup();
+    session.edit("unbound");
+    const unbound = new StartupSession(storage, "home", null);
+    unbound.edit("unbound, edited");
+    // An unbound draft's id is the id its new chat will get.
+    expect(unbound.draft.id).toBe(session.draft.id);
+
+    unbound.bindThread(unbound.draft.id);
+    unbound.edit("bound this launch");
+    expect(unbound.draft.id).toBe(session.draft.id);
+  });
+
   it("saves text synchronously and restores the same draft after a restart", () => {
     const { storage, session } = setup();
     session.edit("draft 中文");

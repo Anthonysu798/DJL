@@ -16,6 +16,7 @@ import {
   shouldAutoStartFirstRunTour,
   shouldAutoStartModelGuide,
   shouldAutoStartSettingsTour,
+  resolveCloudWelcome,
 } from "./firstRunTour";
 
 describe("first-run tour state", () => {
@@ -54,14 +55,26 @@ describe("first-run tour state", () => {
       shouldAutoStartFirstRunTour({
         threadsHydrated: false,
         seenVersion: 0,
+        welcomePending: false,
       }),
     ).toBe(false);
     expect(
       shouldAutoStartFirstRunTour({
         threadsHydrated: true,
         seenVersion: 0,
+        welcomePending: false,
       }),
     ).toBe(true);
+  });
+
+  it("waits while the DJL Cloud welcome dialog is open or about to open", () => {
+    expect(
+      shouldAutoStartFirstRunTour({
+        threadsHydrated: true,
+        seenVersion: 0,
+        welcomePending: true,
+      }),
+    ).toBe(false);
   });
 
   it("does not reopen a completed tour at the current version", () => {
@@ -69,6 +82,7 @@ describe("first-run tour state", () => {
       shouldAutoStartFirstRunTour({
         threadsHydrated: true,
         seenVersion: FIRST_RUN_TOUR_VERSION,
+        welcomePending: false,
       }),
     ).toBe(false);
   });
@@ -147,6 +161,20 @@ describe("settings tour state", () => {
     ).toBe(true);
   });
 
+  it("leaves a link to a specific section alone", () => {
+    // Remote, Manage usage and other links open /settings?section=…; the tour would replace that
+    // section with its own first step.
+    expect(
+      shouldAutoStartSettingsTour({
+        firstRunSeenVersion: FIRST_RUN_TOUR_VERSION,
+        pathname: "/settings",
+        section: "remote",
+        seenVersion: 0,
+        threadsHydrated: true,
+      }),
+    ).toBe(false);
+  });
+
   it("does not reopen after it has been seen", () => {
     expect(
       shouldAutoStartSettingsTour({
@@ -165,5 +193,43 @@ describe("settings tour state", () => {
     expect(markSettingsTourSeen({ seenVersion: SETTINGS_TOUR_VERSION + 1 })).toEqual({
       seenVersion: SETTINGS_TOUR_VERSION + 1,
     });
+  });
+});
+
+describe("DJL Cloud welcome dialog", () => {
+  const signedOut = { signedIn: false } as const;
+  const base = { electron: true, dismissed: false, status: { data: signedOut, isError: false } };
+
+  it("shows on a fresh desktop profile once the account status says signed out", () => {
+    expect(resolveCloudWelcome(base)).toBe("show");
+  });
+
+  it("is pending while the account status is loading", () => {
+    expect(resolveCloudWelcome({ ...base, status: { data: undefined, isError: false } })).toBe(
+      "pending",
+    );
+  });
+
+  it("never shows when the status check fails, so the tour is not held forever", () => {
+    expect(resolveCloudWelcome({ ...base, status: { data: undefined, isError: true } })).toBe(
+      "none",
+    );
+  });
+
+  it("never shows once dismissed, when signed in, or outside the desktop app", () => {
+    expect(resolveCloudWelcome({ ...base, dismissed: true })).toBe("none");
+    expect(
+      resolveCloudWelcome({ ...base, status: { data: { signedIn: true }, isError: false } }),
+    ).toBe("none");
+    expect(resolveCloudWelcome({ ...base, electron: false })).toBe("none");
+  });
+
+  it("shows again for an expired session", () => {
+    expect(
+      resolveCloudWelcome({
+        ...base,
+        status: { data: { signedIn: true, problem: "session_expired" }, isError: false },
+      }),
+    ).toBe("show");
   });
 });

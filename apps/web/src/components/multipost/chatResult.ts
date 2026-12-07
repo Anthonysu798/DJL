@@ -38,3 +38,27 @@ export function alreadySent(captions: Record<string, string>, jobs: readonly Mul
     );
   });
 }
+
+// States DJL moves on by itself right now. A queued post moves on when it is due; anything else
+// waits for the user, whose actions refetch.
+const IN_FLIGHT = new Set(["preparing", "submitting", "prepared"]);
+const ACTIVE_MS = 3000;
+// Slow enough to cost nothing, quick enough to show posts made from the phone or another window.
+const IDLE_MS = 45_000;
+/** How often a chat checks its posts: every 3 s while something moves, else when due, else 45 s. */
+export function multiPostChatRefetchInterval(
+  jobs: readonly MultiPostJob[],
+  isWorking: boolean,
+  now = Date.now(),
+): number {
+  if (isWorking) return ACTIVE_MS;
+  let interval = IDLE_MS;
+  for (const job of jobs) {
+    if (IN_FLIGHT.has(job.state) && !(job.state === "prepared" && job.evidence?.requiresManual))
+      return ACTIVE_MS;
+    if (job.state === "queued") {
+      interval = Math.min(interval, Math.max(ACTIVE_MS, Date.parse(job.dueAt) - now));
+    }
+  }
+  return interval;
+}

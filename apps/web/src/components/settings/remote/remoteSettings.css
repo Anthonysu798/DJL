@@ -98,6 +98,113 @@
   width: 14px;
   height: 14px;
 }
+/* A 9 s loop (the Remotion composition's 270 frames at 30 fps). Only transform and opacity
+   animate, on whole layers, so the compositor runs it without style, layout or DOM work. */
+.remote-scene {
+  position: absolute;
+  inset: 0;
+}
+.remote-scene-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* Longhands: the CSS minifier turns a shorthand without a name into "animation: none". */
+  animation-duration: 9s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-iteration-count: infinite;
+  animation-fill-mode: both;
+}
+.remote-scene[data-paused] .remote-scene-layer {
+  animation-play-state: paused;
+}
+.remote-scene-logo {
+  transform-origin: 50% 48.571%;
+  animation-name: remote-scene-logo;
+}
+.remote-scene-devices {
+  animation-name: remote-scene-devices;
+}
+.remote-scene-reply {
+  animation-name: remote-scene-reply;
+}
+.remote-scene-pulse {
+  animation-name: remote-scene-pulse;
+}
+.remote-scene-pulse span {
+  position: absolute;
+  left: 30.714%;
+  top: 48%;
+  width: 0.476%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #d6e1f0;
+}
+@keyframes remote-scene-logo {
+  0% {
+    opacity: 0;
+    transform: translateX(0) scale(1.35);
+  }
+  8.148% {
+    opacity: 1;
+  }
+  23.704%,
+  31.852% {
+    transform: translateX(0) scale(1);
+  }
+  47.407%,
+  91.481% {
+    opacity: 1;
+    transform: translateX(-10.714%) scale(0.28);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-10.714%) scale(0.28);
+  }
+}
+@keyframes remote-scene-devices {
+  0%,
+  33.704% {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  48.889%,
+  91.481% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+@keyframes remote-scene-reply {
+  0%,
+  60.37% {
+    opacity: 0;
+  }
+  81.111%,
+  91.481% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes remote-scene-pulse {
+  0%,
+  46.296% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  53.889% {
+    opacity: 1;
+  }
+  61.481%,
+  100% {
+    opacity: 0;
+    transform: translateX(17.262%);
+  }
+}
 .remote-hero h1 {
   margin: 27px 0 9px;
   font-size: clamp(25px, 3.5vw, 38px);

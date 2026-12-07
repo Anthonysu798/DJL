@@ -16,6 +16,8 @@ export interface StartupSendIdentity {
 
 export class StartupSession {
   private drafts = new Map<StartupSurface, StartupDraft>();
+  /** Ids of the drafts read from storage at launch that have not been edited since. */
+  private restoredIds = new Map<StartupSurface, string>();
   private listeners = new Set<() => void>();
   private shell: StartupShellHandle | null = null;
   private revision = 0;
@@ -33,8 +35,9 @@ export class StartupSession {
   private load(surface: StartupSurface): StartupDraft {
     const cached = this.drafts.get(surface);
     if (cached) return cached;
-    const draft =
-      this.storage.readDraft(surface) ?? createStartupDraft(surface, this.snapshot?.model ?? null);
+    const stored = this.storage.readDraft(surface);
+    if (stored) this.restoredIds.set(surface, stored.id);
+    const draft = stored ?? createStartupDraft(surface, this.snapshot?.model ?? null);
     if (draft.sendState === "claimed" || draft.sendState === "pending") {
       draft.sendState = "uncertain";
       if (!this.storage.writeDraft(draft)) this.status = "storage-error";
@@ -76,9 +79,15 @@ export class StartupSession {
     if (draft.sendState === "pending" || draft.sendState === "claimed" || text === draft.text)
       return;
     if (this.previewActive) this.editedDuringPreview = true;
+    // A restored draft bound to a chat can be an earlier copy whose id a send already used as its
+    // message id (the app quit before the writes after that send were saved). Like an uncertain
+    // send, new text in it is a new message and gets a fresh id.
+    const restoredCopy =
+      draft.threadId !== null && this.restoredIds.get(draft.surface) === draft.id;
+    this.restoredIds.delete(draft.surface);
     this.save({
       ...draft,
-      id: draft.sendState === "uncertain" ? crypto.randomUUID() : draft.id,
+      id: draft.sendState === "uncertain" || restoredCopy ? crypto.randomUUID() : draft.id,
       text,
       sendState: "editing",
       revision: draft.revision + 1,

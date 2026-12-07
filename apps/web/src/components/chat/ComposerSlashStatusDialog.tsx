@@ -183,7 +183,7 @@ export function ComposerSlashStatusDialog(props: {
               ) : null}
             </div>
             {contextWindow ? (
-              <div className="grid gap-3 text-sm sm:grid-cols-2">
+              <div className="grid gap-3 text-sm tabular-nums sm:grid-cols-2">
                 <div>
                   <p className="text-muted-foreground">{t("status.used", { ns: "chat" })}</p>
                   <p className="font-medium text-foreground">

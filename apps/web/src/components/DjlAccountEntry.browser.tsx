@@ -43,7 +43,10 @@ vi.mock("~/appSettings", () => ({
   useAppSettings: () => ({ settings: { defaultProvider: "opencode" }, updateSettings: vi.fn() }),
 }));
 vi.mock("~/env", () => ({ isElectron: true }));
-vi.mock("~/onboarding/firstRunTour", () => tour);
+vi.mock("~/onboarding/firstRunTour", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("~/onboarding/firstRunTour")>()),
+  ...tour,
+}));
 
 function renderRailEntry(platform = "MacIntel") {
   vi.spyOn(navigator, "platform", "get").mockReturnValue(platform);

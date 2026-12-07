@@ -1,6 +1,6 @@
 import { MultiPostChatCard } from "../multipost/MultiPostChatCard";
 import { CampaignPost } from "../multipost/CampaignPost";
-import { alreadySent } from "../multipost/chatResult";
+import { alreadySent, multiPostChatRefetchInterval } from "../multipost/chatResult";
 import { multiPostState } from "../multipost/client";
 import { useEffect, useId, useRef, useState } from "react";
 import { gsap } from "gsap";
@@ -56,12 +56,24 @@ export function MarketingChatCards({
   isWorking: boolean;
   onPrompt?: (text: string) => Promise<boolean>;
 }) {
+  // Every open chat mounts this. Idle chats with nothing to show ask only every 45 s (posts can
+  // come from the phone or another window); the end of a turn checks once more.
   const query = useQuery({
     queryKey: ["marketing-chat", threadId],
     queryFn: () => loadThreadMarketing(threadId),
-    refetchInterval: isWorking ? 1500 : 10000,
+    refetchInterval: (current) =>
+      isWorking ? 1500 : current.state.data?.campaigns.length ? 10000 : 45_000,
     retry: false,
   });
+  const client = useQueryClient();
+  const wasWorking = useRef(isWorking);
+  useEffect(() => {
+    if (wasWorking.current && !isWorking) {
+      void client.invalidateQueries({ queryKey: ["marketing-chat", threadId] });
+      void client.invalidateQueries({ queryKey: ["multipost", threadId] });
+    }
+    wasWorking.current = isWorking;
+  }, [client, isWorking, threadId]);
   const navigate = useNavigate();
   const open = (multipostView: "accounts" | "queue") =>
     void navigate({
@@ -74,7 +86,11 @@ export function MarketingChatCards({
     queryKey: ["multipost", threadId],
     queryFn: () => multiPostState(threadId),
     retry: false,
-    refetchInterval: 3000,
+    refetchInterval: (current) =>
+      multiPostChatRefetchInterval(
+        current.state.data?.jobs.filter((job) => job.threadId === threadId) ?? [],
+        isWorking,
+      ),
   });
   const jobs = posts.data?.jobs.filter((job) => job.threadId === threadId) ?? [];
   return (
@@ -82,7 +98,7 @@ export function MarketingChatCards({
       aria-label="Marketing previews"
       className="mx-auto w-full max-w-3xl space-y-4 px-5 py-4"
     >
-      <MultiPostChatCard threadId={threadId} onSeeAll={() => open("queue")} />
+      <MultiPostChatCard threadId={threadId} isWorking={isWorking} onSeeAll={() => open("queue")} />
       {query.data?.campaigns.map((c) => (
         <MarketingChatCard
           key={c.value.id}

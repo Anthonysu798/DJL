@@ -13,7 +13,7 @@ import { isProviderUsable } from "./providerAvailability";
 export type ZeroConfigModelOption = Pick<
   ProviderModelOption,
   "slug" | "processingLocality" | "upstreamProviderId"
->;
+> & { readonly isCustom?: boolean };
 
 export interface ZeroConfigLocalModelsState {
   readonly runtimes: ReadonlyArray<Pick<LocalModelRuntimeStatus, "runtime" | "state">>;
@@ -40,6 +40,14 @@ export interface ZeroConfigModelSelectionInput {
   readonly currentSelection?: ZeroConfigCurrentSelection | null | undefined;
   /** Providers this surface must never pick, e.g. Local in Work, which needs tools. */
   readonly excludedProviders?: ReadonlyArray<ProviderKind> | undefined;
+  /**
+   * The models each provider itself reported for the signed-in account. When a provider reported
+   * any, DJL's built-in catalog models it left out are not picked: a ChatGPT-login Codex rejects
+   * catalog models that need an API key.
+   */
+  readonly runtimeModelSlugsByProvider?:
+    | Partial<Record<ProviderKind, ReadonlyArray<string>>>
+    | undefined;
 }
 
 export type ZeroConfigNoModelReason =
@@ -88,6 +96,8 @@ type Candidate = {
   readonly locality: "remote" | "local";
   readonly upstreamProviderId: string | null;
   readonly localIdentity: LocalIdentity | null;
+  /** False when the provider listed its models for this account and this built-in one was left out. */
+  readonly reported: boolean;
 };
 
 function normalized(value: string): string {
@@ -127,6 +137,9 @@ function buildCandidates(input: ZeroConfigModelSelectionInput): Candidate[] {
   for (const [providerRank, provider] of PROVIDER_PRIORITY.entries()) {
     if (excluded.has(provider)) continue;
     const options = input.modelOptionsByProvider[provider] ?? [];
+    const reportedSlugs = new Set(
+      (input.runtimeModelSlugsByProvider?.[provider] ?? []).map(normalized),
+    );
     for (const [catalogRank, option] of options.entries()) {
       const modelSlug = option.slug.trim();
       if (modelSlug.length === 0) continue;
@@ -147,6 +160,10 @@ function buildCandidates(input: ZeroConfigModelSelectionInput): Candidate[] {
         upstreamProviderId:
           option.upstreamProviderId?.trim() || (provider === "opencode" ? slugProvider : null),
         localIdentity,
+        reported:
+          reportedSlugs.size === 0 ||
+          option.isCustom === true ||
+          reportedSlugs.has(normalized(modelSlug)),
       });
     }
   }
@@ -169,6 +186,7 @@ function buildCandidates(input: ZeroConfigModelSelectionInput): Candidate[] {
       locality: "local",
       upstreamProviderId: model.runtime,
       localIdentity: { runtime: model.runtime, modelId },
+      reported: true,
     });
   }
 
@@ -327,9 +345,14 @@ export function selectZeroConfigModel(
     }
   }
 
+  // A thread or project model stays even when the provider didn't list it (Codex hides some models
+  // it accepts); only the automatic fallback is limited to what the account reported.
   const remoteCandidate = candidates
     .filter(
-      (candidate) => candidate.locality === "remote" && remoteCandidateIsReady(candidate, input),
+      (candidate) =>
+        candidate.locality === "remote" &&
+        candidate.reported &&
+        remoteCandidateIsReady(candidate, input),
     )
     .toSorted(compareCandidates)[0];
   if (remoteCandidate) {
@@ -356,4 +379,47 @@ export function selectZeroConfigModel(
   }
 
   return { kind: "no-model", reason: noModelReason(candidates, input) };
+}
+
+export type ZeroConfigReportedModelsState =
+  | "not-needed"
+  | "request"
+  | "wait"
+  | "listed"
+  | "unavailable";
+
+/**
+ * Whether a new chat's automatic pick still needs the provider's own model list. Codex is asked
+ * only when the pick falls back to its catalog. An empty list fetched before the request (e.g.
+ * before sign-in) is not an answer; an error or an empty answer means the list is unavailable.
+ */
+export function resolveZeroConfigReportedModels(input: {
+  readonly needed: boolean;
+  readonly requestedAt: number | null;
+  readonly fetching: boolean;
+  readonly modelCount: number;
+  readonly dataUpdatedAt: number;
+  readonly errorUpdatedAt: number;
+}): ZeroConfigReportedModelsState {
+  if (!input.needed) return "not-needed";
+  if (input.modelCount > 0) return "listed";
+  if (input.requestedAt === null) return "request";
+  if (input.fetching) return "wait";
+  return Math.max(input.dataUpdatedAt, input.errorUpdatedAt) >= input.requestedAt
+    ? "unavailable"
+    : "wait";
+}
+
+/**
+ * Earlier builds saved GPT-6 Astra, which a ChatGPT-login Codex rejects, as the automatic default.
+ * Once Codex lists its models without it, the saved default moves to Codex's first model.
+ */
+export function replacementForUnavailableCodexDefault(input: {
+  readonly model: string;
+  readonly isCustom: boolean;
+  readonly reportedSlugs: ReadonlyArray<string>;
+}): string | null {
+  if (input.isCustom || normalized(input.model) !== "gpt-6-astra") return null;
+  if (input.reportedSlugs.some((slug) => normalized(slug) === "gpt-6-astra")) return null;
+  return input.reportedSlugs[0] ?? null;
 }

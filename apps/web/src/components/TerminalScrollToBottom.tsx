@@ -59,7 +59,7 @@ export function TerminalScrollToBottom({ terminal }: TerminalScrollToBottomProps
   return (
     <div
       className={cn(
-        "absolute bottom-4 left-1/2 z-10 -translate-x-1/2 transition-all duration-200",
+        "absolute bottom-4 left-1/2 z-10 -translate-x-1/2 transition-[opacity,translate] duration-200",
         isVisible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0",
       )}
     >

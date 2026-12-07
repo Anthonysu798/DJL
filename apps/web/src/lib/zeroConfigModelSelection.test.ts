@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   isOpenCodeTheOnlyReadyRemoteProvider,
+  replacementForUnavailableCodexDefault,
+  resolveZeroConfigReportedModels,
   selectZeroConfigModel,
   type ZeroConfigLocalModelsState,
   type ZeroConfigModelSelectionInput,
@@ -279,6 +281,73 @@ describe("selectZeroConfigModel", () => {
     });
   });
 
+  describe("when the provider reports the models its login can use", () => {
+    // A ChatGPT-login Codex lists only the models that account may run. DJL's built-in catalog
+    // starts with GPT-6 Astra, which Codex rejects for ChatGPT accounts, so a fresh profile's
+    // first chat failed.
+    const codexOptions = [
+      { slug: "gpt-6-astra" },
+      { slug: "gpt-5.5" },
+      { slug: "gpt-6-luna" },
+      { slug: "gpt-5.6-luna" },
+    ];
+    const reported = { codex: ["gpt-6-luna", "gpt-5.6-luna"] };
+
+    it("picks a reported model over a catalog model the login can't use", () => {
+      expect(
+        selectZeroConfigModel(
+          input({
+            currentSelection: { provider: "opencode", modelSlug: "openai/gpt-5" },
+            providerStatuses: [providerStatus("codex")],
+            modelOptionsByProvider: { codex: codexOptions },
+            runtimeModelSlugsByProvider: reported,
+          }),
+        ),
+      ).toEqual({ kind: "selected", provider: "codex", modelSlug: "gpt-6-luna", source: "remote" });
+    });
+
+    it("keeps a thread or project model the provider doesn't list, since it may still run", () => {
+      // Codex hides some models it accepts; only the automatic fallback is limited to its list.
+      expect(
+        selectZeroConfigModel(
+          input({
+            currentSelection: { provider: "codex", modelSlug: "gpt-5.5" },
+            providerStatuses: [providerStatus("codex")],
+            modelOptionsByProvider: { codex: codexOptions },
+            runtimeModelSlugsByProvider: reported,
+          }),
+        ),
+      ).toEqual({ kind: "selected", provider: "codex", modelSlug: "gpt-5.5", source: "current" });
+    });
+
+    it("keeps a custom model the user added, even when the provider doesn't report it", () => {
+      expect(
+        selectZeroConfigModel(
+          input({
+            currentSelection: { provider: "codex", modelSlug: "my-proxy-model" },
+            providerStatuses: [providerStatus("codex")],
+            modelOptionsByProvider: {
+              codex: [...codexOptions, { slug: "my-proxy-model", isCustom: true }],
+            },
+            runtimeModelSlugsByProvider: reported,
+          }),
+        ),
+      ).toMatchObject({ modelSlug: "my-proxy-model", source: "current" });
+    });
+
+    it("falls back to the catalog order when the provider reported nothing", () => {
+      expect(
+        selectZeroConfigModel(
+          input({
+            providerStatuses: [providerStatus("codex")],
+            modelOptionsByProvider: { codex: codexOptions },
+            runtimeModelSlugsByProvider: { codex: [] },
+          }),
+        ),
+      ).toMatchObject({ provider: "codex", modelSlug: "gpt-6-astra" });
+    });
+  });
+
   it("returns an explicit reason when no catalog or installed model exists", () => {
     expect(selectZeroConfigModel(input())).toEqual({ kind: "no-model", reason: "catalog-empty" });
   });
@@ -322,5 +391,98 @@ describe("isOpenCodeTheOnlyReadyRemoteProvider", () => {
       ]),
     ).toBe(false);
     expect(isOpenCodeTheOnlyReadyRemoteProvider([])).toBe(false);
+  });
+});
+
+describe("resolveZeroConfigReportedModels", () => {
+  const idle = { fetching: false, modelCount: 0, dataUpdatedAt: 0, errorUpdatedAt: 0 };
+
+  it("asks only when the automatic pick falls back to Codex's catalog", () => {
+    expect(resolveZeroConfigReportedModels({ ...idle, needed: false, requestedAt: null })).toBe(
+      "not-needed",
+    );
+    expect(resolveZeroConfigReportedModels({ ...idle, needed: true, requestedAt: null })).toBe(
+      "request",
+    );
+  });
+
+  it("uses a list that is already there", () => {
+    expect(
+      resolveZeroConfigReportedModels({ ...idle, needed: true, requestedAt: null, modelCount: 2 }),
+    ).toBe("listed");
+  });
+
+  it("waits for the answer, ignoring an empty list from before it asked", () => {
+    expect(
+      resolveZeroConfigReportedModels({ ...idle, needed: true, requestedAt: 100, fetching: true }),
+    ).toBe("wait");
+    expect(
+      resolveZeroConfigReportedModels({
+        ...idle,
+        needed: true,
+        requestedAt: 100,
+        dataUpdatedAt: 50,
+      }),
+    ).toBe("wait");
+  });
+
+  it("reports unavailable when the answer is an error or an empty list", () => {
+    expect(
+      resolveZeroConfigReportedModels({
+        ...idle,
+        needed: true,
+        requestedAt: 100,
+        errorUpdatedAt: 120,
+      }),
+    ).toBe("unavailable");
+    expect(
+      resolveZeroConfigReportedModels({
+        ...idle,
+        needed: true,
+        requestedAt: 100,
+        dataUpdatedAt: 120,
+      }),
+    ).toBe("unavailable");
+  });
+});
+
+describe("replacementForUnavailableCodexDefault", () => {
+  const reportedSlugs = ["gpt-6-luna", "gpt-5.6-luna"];
+
+  it("replaces a saved GPT-6 Astra that Codex doesn't list with its first model", () => {
+    expect(
+      replacementForUnavailableCodexDefault({
+        model: "gpt-6-astra",
+        isCustom: false,
+        reportedSlugs,
+      }),
+    ).toBe("gpt-6-luna");
+  });
+
+  it("leaves everything else alone", () => {
+    expect(
+      replacementForUnavailableCodexDefault({
+        model: "gpt-6-astra",
+        isCustom: true,
+        reportedSlugs,
+      }),
+    ).toBeNull();
+    expect(
+      replacementForUnavailableCodexDefault({
+        model: "gpt-6-astra",
+        isCustom: false,
+        reportedSlugs: ["gpt-6-astra", ...reportedSlugs],
+      }),
+    ).toBeNull();
+    expect(
+      replacementForUnavailableCodexDefault({
+        model: "gpt-6-astra",
+        isCustom: false,
+        reportedSlugs: [],
+      }),
+    ).toBeNull();
+    expect(
+      replacementForUnavailableCodexDefault({ model: "gpt-5.5", isCustom: false, reportedSlugs }),
+    ).toBeNull();
   });
 });
