@@ -31,6 +31,8 @@ const shown = (visible: boolean): AgentComputerEvent => ({
   frame: FRAME,
 });
 const end: AgentComputerEvent = { type: "batch-end", batchId: "b1", ok: true };
+const covers = (a: Rect, b: Rect) =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
 interface FakeWindow extends SurfaceWindow {
   readonly kind: "overlay" | "preview";
@@ -217,8 +219,6 @@ describe("computer-use overlay and preview windows", () => {
     const { surfaces, preview } = setup();
     // The window sits where the preview would go first: the bottom-right of the main display.
     const corner = { x: 1150, y: 500, width: 460, height: 552 };
-    const covers = (a: Rect, b: Rect) =>
-      a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
     surfaces.handle({ ...start, window: { id: "w-1", frame: corner } });
     expect(covers(preview()!.bounds, corner)).toBe(false);
     // Known only from a later window event.

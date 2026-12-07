@@ -1190,6 +1190,14 @@ const boundedSnapshot = (id = "s1", tree: unknown = BOUNDED_TREE): AgentDesktopE
     window: { id: "w-1", title: "Shopping" },
   });
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+type EngineCall = { tool: string; args: Record<string, unknown> };
+type BatchEntry = { command: string; args: Record<string, unknown> };
+/** Every batch sent to the engine, and the last one. */
+const batches = (calls: EngineCall[]) =>
+  calls
+    .filter((call) => call.tool === "desktop_batch")
+    .map((call) => JSON.parse(String(call.args.commands_json)) as BatchEntry[]);
+const batchOf = (calls: EngineCall[]) => batches(calls).at(-1)!;
 
 describe("live activity for the cursor overlay and preview", () => {
   it("publishes the batch, each action as it runs and the end, typed text only as a length", async () => {
@@ -1285,10 +1293,6 @@ describe("live activity for the cursor overlay and preview", () => {
   });
 
   it("waits a moment before each pointer action only while the cursor is drawn on screen", async () => {
-    const batchOf = (calls: Array<{ tool: string; args: Record<string, unknown> }>) =>
-      JSON.parse(
-        String(calls.findLast((call) => call.tool === "desktop_batch")!.args.commands_json),
-      ) as Array<{ command: string; args: Record<string, unknown> }>;
     for (const [cursor, visible] of [
       [true, true],
       [true, false],
@@ -1515,16 +1519,6 @@ describe("keys-only typing, safely", () => {
       },
     ],
   });
-  const batches = (calls: Array<{ tool: string; args: Record<string, unknown> }>) =>
-    calls
-      .filter((call) => call.tool === "desktop_batch")
-      .map(
-        (call) =>
-          JSON.parse(String(call.args.commands_json)) as Array<{
-            command: string;
-            args: Record<string, unknown>;
-          }>,
-      );
 
   it("types long text within the engine's 64-entry batch limit", async () => {
     const { run, calls } = setup({

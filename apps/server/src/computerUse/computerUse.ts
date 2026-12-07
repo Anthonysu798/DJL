@@ -1350,10 +1350,9 @@ export class ComputerUse {
           results.push({ index: first < 0 ? offset : first, ok: false, error: envelope.error });
           break;
         }
-        const own: Array<Record<string, unknown>> = (
-          (envelope.data as { results?: Array<Record<string, unknown>> }).results ?? []
-        ).map((entry) => ({ ...entry, index: Number(entry.index) + offset }));
-        results.push(...own);
+        const own = (envelope.data as { results?: Array<Record<string, unknown>> }).results ?? [];
+        for (const entry of own)
+          results.push(Object.assign(entry, { index: Number(entry.index) + offset }));
         if (own.length < chunk.length || own.some((entry) => entry.ok !== true)) break;
       }
     } catch (error) {
