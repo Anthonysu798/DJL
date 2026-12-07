@@ -210,6 +210,19 @@ jobs:
       - name: Smoke-test Electron
         run: xvfb-run -a bun run test:desktop-smoke
 
+      # Drives the built app with a fake Claude CLI and fails on a broken flow or a speed budget.
+      - name: Real-app e2e and speed budgets
+        timeout-minutes: 15
+        run: xvfb-run -a -s "-screen 0 1920x1080x24" bun run test:desktop-e2e --out "$RUNNER_TEMP/real-app-e2e/results.json"
+
+      - name: Upload real-app e2e results
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: real-app-e2e
+          path: ${{ runner.temp }}/real-app-e2e/
+          if-no-files-found: ignore
+
   multipost-native:
     name: MultiPost native (${{ matrix.runner }})
     needs: changes
