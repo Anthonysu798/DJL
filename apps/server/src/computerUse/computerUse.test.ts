@@ -1418,9 +1418,15 @@ describe("typing into document views", () => {
       actions: [{ do: "type", ref: "e1", text: "Hi you" }],
     });
     expect(result.isError).toBe(false);
-    const batch = JSON.parse(
-      String(calls.find((call) => call.tool === "desktop_batch")!.args.commands_json),
-    ) as Array<{ command: string; args: Record<string, unknown> }>;
+    const batch = calls
+      .filter((call) => call.tool === "desktop_batch")
+      .flatMap(
+        (call) =>
+          JSON.parse(String(call.args.commands_json)) as Array<{
+            command: string;
+            args: Record<string, unknown>;
+          }>,
+      );
     expect(batch[0]).toEqual({ command: "focus", args: { ref_id: "@s1:e1" } });
     expect(batch.slice(1).map((entry) => entry.args.combo)).toEqual([
       "shift+h",
@@ -1638,6 +1644,8 @@ describe("keys-only typing, safely", () => {
     ["com.apple.keylayout.ABC", true],
     ["com.apple.keylayout.Canadian", true],
     ["com.apple.keylayout.French", false],
+    // Its dead keys turn ' " ` ~ ^ into accents on the next letter.
+    ["com.apple.keylayout.USInternational-PC", false],
     ["com.apple.inputmethod.SCIM.ITABC", false],
     ["com.apple.inputmethod.Kotoeri.RomajiTyping.Japanese", false],
     [null, false],
@@ -1774,5 +1782,211 @@ describe("chat labels and preview thumbnails", () => {
       window_id: "w-1",
     });
     expect(await computer.thumbnail("w-9")).toBeNull();
+  });
+});
+
+const failure = (code: string, message: string): AgentDesktopEnvelope => ({
+  ok: false,
+  error: { code, message, disposition: { delivery: "not_delivered", retry: "safe" } },
+});
+
+describe("keys-only typing that stops partway", () => {
+  const keysTree = {
+    role: "window",
+    bounds: BOUNDS.window,
+    children: [
+      {
+        role: "textfield",
+        name: "Page",
+        ref_id: "@s1:e1",
+        available_actions: ["SetFocus"],
+        states: ["readonly"],
+        bounds: BOUNDS.e2,
+      },
+    ],
+  };
+
+  it("says how much was typed when a key fails partway, so the agent continues instead of retyping", async () => {
+    let presses = 0;
+    const { run, audit } = setup({
+      overrides: {
+        desktop_snapshot: () => boundedSnapshot("s1", keysTree),
+        desktop_press: () => (++presses === 5 ? failure("ACTION_FAILED", "boom") : delivered()),
+      },
+    });
+    await run("t1", "computer_observe", { app: "Notes" });
+    const result = await run("t1", "computer_act", {
+      snapshot: "s1",
+      observe: false,
+      actions: [{ do: "type", ref: "e1", text: "hello world" }],
+    });
+    expect(result.isError).toBe(true);
+    expect(result.text).toMatch(/1 type e1: delivered_unverified, retry unsafe/);
+    expect(result.text).toMatch(/4 of 11 characters/);
+    expect(audit.at(-1)).toMatchObject({
+      tool: "computer_act.type",
+      effect: "error",
+      args: { text: { chars: 11, sent: 4 } },
+    });
+  });
+
+  it("says how much was typed when the engine refuses a later batch of keys", async () => {
+    let batches = 0;
+    const { run, audit } = setup({
+      overrides: {
+        desktop_snapshot: () => boundedSnapshot("s1", keysTree),
+        desktop_batch: (args) => {
+          const entries = JSON.parse(String(args.commands_json)) as Array<{ command: string }>;
+          if (++batches === 3) return failure("INTERNAL", "engine busy");
+          return ok({
+            results: entries.map((entry, index) => ({
+              index,
+              ok: true,
+              data: {
+                disposition: {
+                  delivery:
+                    entry.command === "focus" ? "delivered_verified" : "delivered_unverified",
+                  retry: "unsafe",
+                },
+              },
+            })),
+          });
+        },
+      },
+    });
+    await run("t1", "computer_observe", { app: "Notes" });
+    const result = await run("t1", "computer_act", {
+      snapshot: "s1",
+      observe: false,
+      actions: [{ do: "type", ref: "e1", text: "x".repeat(100) }],
+    });
+    expect(result.isError).toBe(true);
+    expect(result.text).toMatch(/delivered_unverified, retry unsafe/);
+    expect(result.text).toMatch(/64 of 100 characters/);
+    expect(audit.at(-1)).toMatchObject({
+      effect: "error",
+      args: { text: { chars: 100, sent: 64 } },
+    });
+  });
+
+  it("sends no keys unless the engine confirms the field took the focus", async () => {
+    const { run, calls } = setup({
+      overrides: {
+        desktop_snapshot: () => boundedSnapshot("s1", keysTree),
+        desktop_focus: () => delivered("delivered_unverified"),
+      },
+    });
+    await run("t1", "computer_observe", { app: "Notes" });
+    calls.length = 0;
+    const result = await run("t1", "computer_act", {
+      snapshot: "s1",
+      observe: false,
+      actions: [{ do: "type", ref: "e1", text: "hello" }],
+    });
+    expect(result.isError).toBe(true);
+    expect(result.text).toMatch(/1 type e1: not_delivered, retry safe/);
+    expect(result.text).toMatch(/couldn't confirm/i);
+    expect(calls.map((call) => call.tool)).not.toContain("desktop_press");
+  });
+
+  it("keeps a batch of separate actions whole where it can, splitting between actions", async () => {
+    const { run, calls } = setup({
+      overrides: { desktop_snapshot: () => boundedSnapshot("s1", keysTree) },
+    });
+    await run("t1", "computer_observe", { app: "Notes" });
+    calls.length = 0;
+    await run("t1", "computer_act", {
+      snapshot: "s1",
+      observe: false,
+      actions: [
+        { do: "type", ref: "e1", text: "a".repeat(40) },
+        { do: "type", ref: "e1", text: "b".repeat(40) },
+      ],
+    });
+    const sent = calls
+      .filter((call) => call.tool === "desktop_batch")
+      .map((call) =>
+        (JSON.parse(String(call.args.commands_json)) as Array<{ args: { combo?: string } }>)
+          .map((entry) => entry.args.combo?.[0] ?? "-")
+          .join(""),
+      );
+    // Focus, then each action's keys in a batch of their own.
+    expect(sent).toEqual(["-", "a".repeat(40), "-", "b".repeat(40)]);
+  });
+
+  it("says exactly which characters work in a view that takes keys only", async () => {
+    const { run } = setup({
+      overrides: { desktop_snapshot: () => boundedSnapshot("s1", keysTree) },
+    });
+    await run("t1", "computer_observe", { app: "Notes" });
+    const result = await run("t1", "computer_act", {
+      snapshot: "s1",
+      actions: [{ do: "type", ref: "e1", text: "café" }],
+    });
+    expect(result.text).toMatch(/capitals/i);
+    expect(result.text).toMatch(/new lines don't/i);
+    expect(result.text).not.toMatch(/new lines and/i);
+  });
+});
+
+describe("preview thumbnails stay cheap", () => {
+  it("takes one at a time, at most once per window every 2 s, and logs each without the image", async () => {
+    let clock = 1_000_000;
+    let release: () => void = () => undefined;
+    let screenshots = 0;
+    const png = await sharp({
+      create: { width: 40, height: 30, channels: 3, background: "#ffffff" },
+    })
+      .png()
+      .toBuffer();
+    const { run, computer, audit } = setup({
+      activity: { cursor: false },
+      now: () => clock,
+      overrides: {
+        desktop_snapshot: () => boundedSnapshot(),
+        desktop_screenshot: () => {
+          screenshots += 1;
+          return new Promise((resolve) => {
+            release = () =>
+              resolve({
+                ok: true,
+                data: { format: "png" },
+                image: { data: png.toString("base64"), mimeType: "image/png" },
+              });
+          });
+        },
+      },
+    });
+    await run("t1", "computer_observe", { app: "Notes" });
+    const first = computer.thumbnail("w-1");
+    expect(await computer.thumbnail("w-1")).toBeNull();
+    release();
+    expect(await first).not.toBeNull();
+    clock += 500;
+    expect(await computer.thumbnail("w-1")).toBeNull();
+    expect(screenshots).toBe(1);
+    clock += 2_000;
+    const third = computer.thumbnail("w-1");
+    release();
+    expect(await third).not.toBeNull();
+    expect(screenshots).toBe(2);
+    const logged = audit.filter((entry) => entry.tool === "computer_thumbnail");
+    expect(logged).toHaveLength(2);
+    expect(logged[0]).toMatchObject({ target: { windowId: "w-1" }, effect: "verified" });
+    expect(JSON.stringify(logged)).not.toMatch(/base64/);
+  });
+
+  it("forgets windows shown long ago", async () => {
+    let clock = 1_000_000;
+    const { run, computer, calls } = setup({
+      activity: { cursor: false },
+      now: () => clock,
+      overrides: { desktop_snapshot: () => boundedSnapshot() },
+    });
+    await run("t1", "computer_observe", { app: "Notes" });
+    clock += 10 * 60_000;
+    calls.length = 0;
+    expect(await computer.thumbnail("w-1")).toBeNull();
+    expect(calls).toEqual([]);
   });
 });

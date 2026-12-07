@@ -41,6 +41,8 @@ const SAFETY_MS = 150_000;
 export class AgentComputerSurfaces {
   private readonly overlays = new Map<number, SurfaceWindow>();
   private preview: SurfaceWindow | undefined;
+  /** Batches started and not yet ended, by id. */
+  private readonly open = new Map<string, AgentComputerEvent>();
   /** The current batch's events, replayed to a window made partway through it. */
   private batch: AgentComputerEvent[] = [];
   private frame: Rect | null = null;
@@ -75,12 +77,26 @@ export class AgentComputerSurfaces {
   handle(event: AgentComputerEvent): void {
     const preferences = this.options.preferences();
     if (event.type === "batch-start") {
+      this.armSafety();
+      this.open.set(event.batchId, event);
+      // Another chat's read never takes the screen from an act that is still running.
+      const shown = this.batch[0];
+      const read = event.actions.every(
+        (action) => action.kind === "observe" || action.kind === "screenshot",
+      );
+      if (
+        read &&
+        shown?.type === "batch-start" &&
+        this.open.has(shown.batchId) &&
+        shown.threadId !== event.threadId &&
+        !shown.actions.every((action) => action.kind === "observe" || action.kind === "screenshot")
+      )
+        return;
       clearTimeout(this.overlayTimer);
       clearTimeout(this.previewTimer);
       const sameWindow = this.windowId !== null && this.windowId === (event.window.id ?? null);
       this.batch = [event];
       this.ended = false;
-      this.armSafety();
       this.frame = event.window.frame ?? (sameWindow ? this.frame : null);
       this.visible = sameWindow && this.visible;
       this.windowId = event.window.id ?? null;
@@ -90,7 +106,12 @@ export class AgentComputerSurfaces {
       this.broadcast({ kind: "event", event }, this.syncOverlays(preferences));
       return;
     }
-    if (this.ended || event.batchId !== this.batch[0]?.batchId) return;
+    if (event.type === "batch-end") this.open.delete(event.batchId);
+    if (this.ended || event.batchId !== this.batch[0]?.batchId) {
+      // A batch kept off screen ended: put everything away once nothing is running.
+      if (event.type === "batch-end" && this.ended) this.hideWhenIdle();
+      return;
+    }
     this.batch.push(event);
     this.armSafety();
     if (event.type === "window") {
@@ -103,17 +124,26 @@ export class AgentComputerSurfaces {
     this.broadcast({ kind: "event", event }, made);
     if (event.type === "batch-end") {
       this.ended = true;
-      clearTimeout(this.safetyTimer);
       this.stopThumbnails();
-      this.overlayTimer = setTimeout(() => this.hideOverlays(), OVERLAY_HIDE_MS);
-      this.previewTimer = setTimeout(() => this.hidePreview(), PREVIEW_HIDE_MS);
+      this.hideWhenIdle();
     }
+  }
+
+  /** Once every open batch has ended, fade out and hide. */
+  private hideWhenIdle(): void {
+    if (this.open.size > 0) return;
+    clearTimeout(this.safetyTimer);
+    clearTimeout(this.overlayTimer);
+    clearTimeout(this.previewTimer);
+    this.overlayTimer = setTimeout(() => this.hideOverlays(), OVERLAY_HIDE_MS);
+    this.previewTimer = setTimeout(() => this.hidePreview(), PREVIEW_HIDE_MS);
   }
 
   /** The feed reconnected: whatever was on show may never end, so put it all away now. */
   reset(): void {
     this.ended = true;
     this.batch = [];
+    this.open.clear();
     clearTimeout(this.safetyTimer);
     clearTimeout(this.overlayTimer);
     clearTimeout(this.previewTimer);

@@ -27,6 +27,8 @@ const TOP = {
   workArea: { x: 1512, y: -375, width: 2560, height: 1415 },
 };
 const DISPLAYS = [LEFT, MAIN, TOP];
+const overlaps = (a: { x: number; y: number; width: number; height: number }, b: typeof a) =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
 describe("computer overlay layout", () => {
   it("draws on every display a window spans, and only those", () => {
@@ -60,8 +62,6 @@ describe("computer overlay layout", () => {
 
   it("places the preview where it never covers the window being used", () => {
     const size = { width: 320, height: 300 };
-    const overlaps = (a: { x: number; y: number; width: number; height: number }, b: typeof a) =>
-      a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
     // A dialog sits in the bottom-right corner, where the preview would go first.
     const dialog = { x: 1100, y: 600, width: 400, height: 360 };
     const placed = previewPlacement(dialog, DISPLAYS, MAIN, size);

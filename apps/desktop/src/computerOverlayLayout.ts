@@ -73,12 +73,13 @@ function corners(display: DisplayInfo, size: { readonly width: number; readonly 
   const right = area.x + area.width - size.width - PREVIEW_MARGIN;
   const top = area.y + PREVIEW_MARGIN;
   const bottom = area.y + area.height - size.height - PREVIEW_MARGIN;
+  const { width, height } = size;
   return [
-    { x: right, y: bottom },
-    { x: left, y: bottom },
-    { x: right, y: top },
-    { x: left, y: top },
-  ].map((corner) => ({ ...corner, width: size.width, height: size.height }));
+    { x: right, y: bottom, width, height },
+    { x: left, y: bottom, width, height },
+    { x: right, y: top, width, height },
+    { x: left, y: top, width, height },
+  ];
 }
 
 /**

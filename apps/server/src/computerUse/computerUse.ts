@@ -462,7 +462,9 @@ const PERMISSION_MESSAGE =
 const WEB_APP_MESSAGE =
   "is a Chromium or Electron app. Accessibility actions don't reach its web content, so nothing was sent. Use DJL's browser tools for web pages, or another route the user agrees to.";
 const KEYS_ONLY_TEXT_MESSAGE =
-  "This view takes only typed keys in the background, and the text has characters DJL can't send as plain keys (only letters, digits, spaces, new lines and , . / ; ' [ ] \\ - = ` work). Nothing was sent. Send the text without those characters, or tell the user which ones to add.";
+  "This view takes only typed keys in the background, and the text has characters DJL can't send as keys there. Letters, capitals, digits, spaces and the symbols on a US keyboard work; accents, emoji, tabs and new lines don't. Nothing was sent. Send the text without those characters, or tell the user which ones to add.";
+const FOCUS_NOT_CONFIRMED_MESSAGE =
+  "DJL couldn't confirm that the field took the keyboard focus in its app, so no keys were sent: they could have gone to another field. Observe again and type into the text area itself, or ask the user to click into it once.";
 const NEW_LINE_MESSAGE =
   "This view takes typed keys one by one, and DJL doesn't send a new line as Return there: it could send or submit. Nothing was sent. Type each line on its own and press return between them only where a new line is wanted.";
 const PASSWORD_MESSAGE =
@@ -476,6 +478,8 @@ const CURSOR_LEAD_MS = 50;
 const PLACEMENT_FRESH_MS = 15_000;
 /** Within this, where the window is counts as known: no lookup is made. */
 const PLACEMENT_REFRESH_MS = 5_000;
+/** How long a window shown in a batch stays one the preview may take a thumbnail of. */
+const SHOWN_WINDOW_MS = 120_000;
 /** agent-desktop refuses a whole batch of more entries than this. */
 const MAX_BATCH_ENTRIES = 64;
 /** Keyboard layouts whose keys type what US keys type. Anything else (other layouts, input
@@ -484,7 +488,6 @@ const US_STYLE_INPUT_SOURCES: ReadonlySet<string> = new Set([
   "com.apple.keylayout.US",
   "com.apple.keylayout.ABC",
   "com.apple.keylayout.USExtended",
-  "com.apple.keylayout.USInternational-PC",
   "com.apple.keylayout.Canadian",
   "com.apple.keylayout.Australian",
 ]);
@@ -516,6 +519,9 @@ export class ComputerUse {
   private readonly placements = new Map<string, Placement>();
   /** Windows shown in a recent batch: the only ones the preview may take a thumbnail of. */
   private readonly shownWindows = new Map<string, number>();
+  /** Thumbnail captures: one at a time, each window at most once per 2 s. */
+  private thumbnailInFlight = false;
+  private readonly lastThumbnail = new Map<string, number>();
   private batches = 0;
 
   constructor(
@@ -654,23 +660,59 @@ export class ComputerUse {
    * window is refused, so the preview can't be used to look at other apps.
    */
   async thumbnail(windowId: string): Promise<AgentComputerThumbnail> {
+    const now = this.now();
     const shown = this.shownWindows.get(windowId);
-    if (shown === undefined || this.now() - shown > 120_000) return null;
-    const envelope = await this.options.engine
-      .call("desktop_screenshot", { window_id: windowId }, { timeoutMs: 10_000 })
-      .catch(() => undefined);
-    if (!envelope?.ok || !envelope.image) return null;
-    const image = await sharp(Buffer.from(envelope.image.data, "base64"))
-      .resize({ width: 480, height: 300, fit: "inside", withoutEnlargement: true })
-      .jpeg({ quality: 70 })
-      .toBuffer({ resolveWithObject: true })
-      .catch(() => undefined);
-    if (!image) return null;
-    return {
-      dataUrl: `data:image/jpeg;base64,${image.data.toString("base64")}`,
-      width: image.info.width,
-      height: image.info.height,
-    };
+    if (shown === undefined || now - shown > SHOWN_WINDOW_MS) return null;
+    if (this.thumbnailInFlight || now - (this.lastThumbnail.get(windowId) ?? -Infinity) < 2_000)
+      return null;
+    this.thumbnailInFlight = true;
+    this.lastThumbnail.set(windowId, now);
+    const started = performance.now();
+    const log = (effect: "verified" | "error", code?: string) =>
+      this.options.audit?.record({
+        tool: "computer_thumbnail",
+        target: { windowId },
+        effect,
+        ...(code ? { code } : {}),
+        durationMs: Math.round(performance.now() - started),
+      });
+    try {
+      const envelope = await this.options.engine
+        .call("desktop_screenshot", { window_id: windowId }, { timeoutMs: 10_000 })
+        .catch(() => undefined);
+      if (!envelope?.ok || !envelope.image) {
+        log("error", envelope && !envelope.ok ? envelope.error.code : "no_image");
+        return null;
+      }
+      const image = await sharp(Buffer.from(envelope.image.data, "base64"))
+        .resize({ width: 480, height: 300, fit: "inside", withoutEnlargement: true })
+        .jpeg({ quality: 70 })
+        .toBuffer({ resolveWithObject: true })
+        .catch(() => undefined);
+      if (!image) {
+        log("error", "no_image");
+        return null;
+      }
+      log("verified");
+      return {
+        dataUrl: `data:image/jpeg;base64,${image.data.toString("base64")}`,
+        width: image.info.width,
+        height: image.info.height,
+      };
+    } finally {
+      this.thumbnailInFlight = false;
+    }
+  }
+
+  /** Remembers a window shown in a batch, forgetting ones shown long ago. */
+  private showWindow(windowId: string): void {
+    const now = this.now();
+    for (const [id, at] of this.shownWindows)
+      if (now - at > SHOWN_WINDOW_MS) {
+        this.shownWindows.delete(id);
+        this.lastThumbnail.delete(id);
+      }
+    this.shownWindows.set(windowId, now);
   }
 
   /** The chats using the computer now: Settings' Stop all stops each of them. */
@@ -715,7 +757,7 @@ export class ComputerUse {
         ...(placed.frame ? { frame: placed.frame } : {}),
       });
     const windowId = window.id ?? placed?.windowId;
-    if (windowId) this.shownWindows.set(windowId, this.now());
+    if (windowId) this.showWindow(windowId);
     if (activity.watching() && !this.fresh(placed)) this.refreshPlacement(app, window.id, batchId);
     return batchId;
   }
@@ -759,7 +801,7 @@ export class ComputerUse {
           ...(frame ? { frame } : {}),
         };
         this.placements.set(foldAppId(app.bundleId), placed);
-        if (placed.windowId && batchId) this.shownWindows.set(placed.windowId, this.now());
+        if (placed.windowId && batchId) this.showWindow(placed.windowId);
         if (batchId)
           this.options.activity?.publish({
             type: "window",
@@ -1197,7 +1239,11 @@ export class ComputerUse {
     held.active += 1;
 
     // A text view that takes typed keys only gets its text as keys, after DJL focuses it in its
-    // app. Never a button, list row or password field.
+    // app and the engine confirms the focus. Never a button, list row or password field.
+    // Read-only text areas are allowed on purpose: agent-desktop calls a text area read-only when
+    // its value can't be written through accessibility, and that is exactly how a view that takes
+    // only typed keys looks (DJL's keys-only test view reports "readonly"). A text area that is
+    // truly not editable drops the keys.
     const elements = owner ? this.elements.get(owner.id) : undefined;
     const elementOf = (action: Action) =>
       action.ref !== undefined ? elements?.get(action.ref) : undefined;
@@ -1264,6 +1310,8 @@ export class ComputerUse {
     const stepOf: number[] = [];
     // Each command's share of its batch's time budget.
     const costOf: number[] = [];
+    // Focus commands the engine must confirm before any key goes out.
+    const focusChecks = new Set<number>();
     for (const [index, action] of actions.entries()) {
       if (lead > 0 && action.ref !== undefined && elementOf(action)?.frame) {
         commands.push({ command: "wait", args: { ms: lead } });
@@ -1277,6 +1325,7 @@ export class ComputerUse {
         app,
         keysFor[index] ?? undefined,
       ).entries()) {
+        if (position === 0 && keysFor[index]) focusChecks.add(commands.length);
         commands.push(command);
         actionOf.push(index);
         stepOf.push(index);
@@ -1320,8 +1369,9 @@ export class ComputerUse {
     // Results by their index in `commands`.
     const results: Array<Record<string, unknown>> = [];
     try {
-      for (let offset = 0; offset < commands.length; offset += MAX_BATCH_ENTRIES) {
-        const chunk = commands.slice(offset, offset + MAX_BATCH_ENTRIES);
+      for (let offset = 0; offset < commands.length; ) {
+        const end = batchEnd(offset, commands.length, stepOf, focusChecks);
+        const chunk = commands.slice(offset, end);
         const budgetMs = Math.min(
           120_000,
           5_000 + costOf.slice(offset, offset + chunk.length).reduce((sum, cost) => sum + cost, 0),
@@ -1354,6 +1404,26 @@ export class ComputerUse {
         for (const entry of own)
           results.push(Object.assign(entry, { index: Number(entry.index) + offset }));
         if (own.length < chunk.length || own.some((entry) => entry.ok !== true)) break;
+        // Keys go only where the engine confirmed the focus.
+        const check = end - 1;
+        if (focusChecks.has(check)) {
+          const focused = results.find((entry) => entry.index === check);
+          const delivery = (focused?.data as { disposition?: { delivery?: string } } | undefined)
+            ?.disposition?.delivery;
+          if (delivery !== "delivered_verified") {
+            if (focused)
+              Object.assign(focused, {
+                ok: false,
+                error: {
+                  code: "FOCUS_NOT_CONFIRMED",
+                  message: FOCUS_NOT_CONFIRMED_MESSAGE,
+                  disposition: { delivery: "not_delivered", retry: "safe" },
+                },
+              });
+            break;
+          }
+        }
+        offset = end;
       }
     } catch (error) {
       progress.fail();
@@ -1392,14 +1462,35 @@ export class ComputerUse {
         lines.push(`${actionLabel(action, index)}: not run`);
         continue;
       }
-      const outcome = outcomeOf(own);
+      let outcome = outcomeOf(own);
+      // Keys already typed stay typed: say how many, so the agent continues instead of retyping.
+      const sent = keysFor[index]
+        ? own.filter(
+            (entry) => entry.ok === true && commands[Number(entry.index)]?.command === "press",
+          ).length
+        : 0;
+      if (outcome.error && sent > 0) {
+        const total = (action.text ?? "").length;
+        outcome = {
+          ...outcome,
+          delivery: "delivered_unverified",
+          retry: "unsafe",
+          error: {
+            code: outcome.error.code,
+            message: `${outcome.error.message} The first ${sent} of ${total} characters were typed; type only the rest, from character ${sent + 1}.`,
+          },
+        };
+      }
       failed = outcome.error !== undefined;
       progress.settle(index, !failed);
       this.options.audit?.record({
         tool: `computer_act.${action.do}`,
         threadId: scope.threadId,
         target: { app: app.name, ...(app.bundleId ? { bundleId: app.bundleId } : {}) },
-        args: auditArgs(action),
+        args:
+          sent > 0
+            ? { ...auditArgs(action), text: { chars: (action.text ?? "").length, sent } }
+            : auditArgs(action),
         effect: outcome.error
           ? outcome.delivery === "not_delivered"
             ? "not-dispatched"
@@ -1412,8 +1503,9 @@ export class ComputerUse {
         durationMs,
       });
       const message = outcome.error
-        ? (typingMessage(action, outcome.error.code, own, app, !!keysFor[index]) ??
-          outcome.error.message)
+        ? ((sent === 0
+            ? typingMessage(action, outcome.error.code, own, app, !!keysFor[index])
+            : undefined) ?? outcome.error.message)
         : undefined;
       lines.push(
         action.do === "wait" && !outcome.error
@@ -1598,6 +1690,27 @@ function commandsFor(
           : { command: "wait", args: { ms: waitMs(action) } },
       ];
   }
+}
+
+/**
+ * Where the engine batch starting at `start` ends: at most 64 entries, a focus the engine must
+ * confirm in a batch of its own, and otherwise between actions rather than inside one.
+ */
+function batchEnd(
+  start: number,
+  length: number,
+  stepOf: readonly number[],
+  focusChecks: ReadonlySet<number>,
+): number {
+  const end = Math.min(start + MAX_BATCH_ENTRIES, length);
+  // A focus the engine must confirm goes out on its own; keys follow once it is confirmed.
+  if (focusChecks.has(start)) return start + 1;
+  for (let index = start + 1; index < end; index++) if (focusChecks.has(index)) return index;
+  if (end === length) return end;
+  let boundary = end;
+  while (boundary > start + 1 && stepOf[boundary] === stepOf[boundary - 1]) boundary--;
+  // One action longer than a batch is split where the batch is full.
+  return stepOf[boundary] === stepOf[boundary - 1] ? end : boundary;
 }
 
 const KEY_NAMES: Readonly<Record<string, string>> = {

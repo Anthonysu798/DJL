@@ -6,6 +6,10 @@
 //          Limit: lines carry no batch id, only the engine process that wrote them, so a follower
 //          takes the next batch process that starts. Only one chat acts at a time; if one chat
 //          sends two batches at once, their progress (never their actions) can be swapped.
+//          Typed text never reaches the file: checked against agent-desktop 1.4.0, a keys-only
+//          `press` writes only its command's start and end (no combo, failed or delivered), and
+//          the engine redacts values, names and keys. The engine appends (O_APPEND), so emptying
+//          the file while an unfollowed command writes leaves no gap or broken line.
 
 import { closeSync, openSync, readSync, statSync, truncateSync } from "node:fs";
 

@@ -227,4 +227,44 @@ describe("computer-use overlay and preview windows", () => {
     late.surfaces.handle({ type: "window", batchId: "b1", visible: true, frame: corner });
     expect(covers(late.preview()!.bounds, corner)).toBe(false);
   });
+
+  it("keeps a running act on show while another chat reads an app", async () => {
+    const { surfaces, preview, overlays } = setup();
+    surfaces.handle(start);
+    surfaces.handle(shown(true));
+    const read: AgentComputerEvent = {
+      ...start,
+      batchId: "b2",
+      threadId: "t2" as never,
+      window: { id: "w-9" },
+      actions: [{ kind: "observe" }],
+    };
+    surfaces.handle(read);
+    surfaces.handle({ type: "batch-end", batchId: "b2", ok: true });
+    await vi.advanceTimersByTimeAsync(5_000);
+    // The act is still running: its preview, Stop and overlay stay, and its events still arrive.
+    expect(preview()?.visible).toBe(true);
+    expect(overlays().every((window) => window.visible)).toBe(true);
+    const step: AgentComputerEvent = { type: "action", batchId: "b1", index: 0, phase: "start" };
+    surfaces.handle(step);
+    expect(preview()?.messages).toContainEqual({ kind: "event", event: step });
+    // The other chat's read never replaced it on screen.
+    expect(preview()?.messages).not.toContainEqual({ kind: "event", event: read });
+    surfaces.handle(end);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(preview()?.visible).toBe(false);
+  });
+
+  it("hides only once every open batch has ended", async () => {
+    const { surfaces, preview } = setup();
+    surfaces.handle(start);
+    const second: AgentComputerEvent = { ...start, batchId: "b2", threadId: "t2" as never };
+    surfaces.handle(second);
+    surfaces.handle({ type: "batch-end", batchId: "b2", ok: true });
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(preview()?.visible).toBe(true);
+    surfaces.handle(end);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(preview()?.visible).toBe(false);
+  });
 });
