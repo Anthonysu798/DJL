@@ -3,7 +3,12 @@
 //          API. The Work MCP server registers the engine; the desktop app subscribes to draw its
 //          cursor overlay and floating preview, and Settings reads the status.
 
-import type { AgentComputerEvent, AgentComputerStatus } from "@djl/contracts";
+import type {
+  AgentComputerEvent,
+  AgentComputerStatus,
+  AgentComputerThumbnail,
+  AgentComputerToolLabel,
+} from "@djl/contracts";
 
 import type { ComputerActivitySink } from "./computerUse.ts";
 
@@ -11,7 +16,15 @@ export interface AgentComputerControls {
   status(): Promise<AgentComputerStatus>;
   /** Stops one chat's computer work, or every chat's; returns the chats it stopped. */
   stop(threadId?: string): string[];
+  /** A computer tool call in the chat's words, from that chat's own observations. */
+  describe(threadId: string, tool: string, input: unknown): AgentComputerToolLabel | undefined;
+  /** A small picture of the window on show, for the floating preview. */
+  thumbnail(windowId: string): Promise<AgentComputerThumbnail>;
 }
+
+/** DJL's computer tools as providers name them: bare, or under the chat's Work MCP server. */
+const COMPUTER_TOOL_NAME =
+  /^(?:.*djl_work_[0-9a-f]+(?:__|[_.:/]))?(computer_(?:apps|observe|act|screenshot))$/i;
 
 interface Subscriber {
   readonly listener: (event: AgentComputerEvent) => void;
@@ -65,6 +78,15 @@ export class AgentComputerHub implements ComputerActivitySink {
 
   stop(threadId?: string): string[] {
     return this.controls?.stop(threadId) ?? [];
+  }
+
+  describe(threadId: string, toolName: string, input: unknown): AgentComputerToolLabel | undefined {
+    const tool = COMPUTER_TOOL_NAME.exec(toolName.trim())?.[1]?.toLowerCase();
+    return tool ? this.controls?.describe(threadId, tool, input) : undefined;
+  }
+
+  thumbnail(windowId: string): Promise<AgentComputerThumbnail> {
+    return this.controls?.thumbnail(windowId) ?? Promise.resolve(null);
   }
 }
 

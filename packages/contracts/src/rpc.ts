@@ -179,6 +179,8 @@ import {
   AgentComputerStopInput,
   AgentComputerStopResult,
   AgentComputerSubscribeInput,
+  AgentComputerThumbnail,
+  AgentComputerThumbnailInput,
 } from "./agentComputer";
 
 import {
@@ -2422,11 +2424,17 @@ export const WsAgentComputerStopRpc = Rpc.make(AGENT_COMPUTER_WS_METHODS.stop, {
   success: AgentComputerStopResult,
   error: WsRpcError,
 });
-// The agent-desktop engine's activity feed, status and Stop.
+export const WsAgentComputerThumbnailRpc = Rpc.make(AGENT_COMPUTER_WS_METHODS.thumbnail, {
+  payload: AgentComputerThumbnailInput,
+  success: AgentComputerThumbnail,
+  error: WsRpcError,
+});
+// The agent-desktop engine's activity feed, status, Stop and preview thumbnail.
 const WsAgentComputerRpcGroup = RpcGroup.make(
   WsAgentComputerSubscribeRpc,
   WsAgentComputerGetStatusRpc,
   WsAgentComputerStopRpc,
+  WsAgentComputerThumbnailRpc,
 );
 // Website publishing calls have their own group for the same reason.
 const WsSitesRpcGroup = RpcGroup.make(

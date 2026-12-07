@@ -1050,6 +1050,10 @@ export const makeWsRpcLayer = () =>
               ),
             ),
           ),
+        [AGENT_COMPUTER_WS_METHODS.thumbnail]: (input) =>
+          requireComputerOwner.pipe(
+            Effect.andThen(Effect.promise(() => agentComputerHub.thumbnail(input.windowId))),
+          ),
         [AGENT_COMPUTER_WS_METHODS.getStatus]: () =>
           requireComputerOwner.pipe(
             Effect.andThen(Effect.promise(() => agentComputerHub.status())),

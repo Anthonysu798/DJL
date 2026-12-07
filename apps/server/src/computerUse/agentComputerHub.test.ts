@@ -58,9 +58,47 @@ describe("agent computer activity hub", () => {
         version: "1.4.0",
       }),
       stop: (threadId) => (threadId ? [threadId] : ["t1", "t2"]),
+      describe: () => undefined,
+      thumbnail: async () => null,
     });
     expect((await hub.status()).version).toBe("1.4.0");
     expect(hub.stop()).toEqual(["t1", "t2"]);
     expect(hub.stop("t9")).toEqual(["t9"]);
+  });
+
+  it("names computer tool calls and gives thumbnails only through the registered engine", async () => {
+    const hub = new AgentComputerHub();
+    expect(hub.describe("t1", "mcp__djl_work_0a1b2c3d4e5f__computer_observe", {})).toBeUndefined();
+    expect(await hub.thumbnail("w-1")).toBeNull();
+    hub.register({
+      status: async () => ({
+        engine: "agent-desktop",
+        installed: true,
+        running: true,
+        version: null,
+      }),
+      stop: () => [],
+      describe: (threadId, tool, input) =>
+        tool === "computer_observe"
+          ? { tool: "observe", app: `${threadId}:${String((input as { app?: string }).app)}` }
+          : undefined,
+      thumbnail: async (windowId) => ({
+        dataUrl: `data:image/jpeg;base64,${windowId}`,
+        width: 1,
+        height: 1,
+      }),
+    });
+    // Each provider's name for the tool reaches the engine as the plain tool name.
+    for (const name of [
+      "mcp__djl_work_0a1b2c3d4e5f__computer_observe",
+      "djl_work_0a1b2c3d4e5f_computer_observe",
+      "computer_observe",
+    ])
+      expect(hub.describe("t1", name, { app: "Notes" })).toEqual({
+        tool: "observe",
+        app: "t1:Notes",
+      });
+    expect(hub.describe("t1", "mcp__github__computer_observe", { app: "Notes" })).toBeUndefined();
+    expect((await hub.thumbnail("w-1"))?.dataUrl).toContain("w-1");
   });
 });

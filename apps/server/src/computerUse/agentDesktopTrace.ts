@@ -2,7 +2,10 @@
 // Purpose: Live progress of an agent-desktop batch, read from the engine's own trace file while
 //          the batch runs. agent-desktop writes one JSON line per step (command start, dispatch,
 //          end) with names and values redacted, so the overlay can follow each action as it lands
-//          without splitting the batch. The file is emptied whenever no batch is followed.
+//          without splitting the batch. The file is emptied after every batch, followed or not.
+//          Limit: lines carry no batch id, only the engine process that wrote them, so a follower
+//          takes the next batch process that starts. Only one chat acts at a time; if one chat
+//          sends two batches at once, their progress (never their actions) can be swapped.
 
 import { closeSync, openSync, readSync, statSync, truncateSync } from "node:fs";
 
@@ -44,14 +47,19 @@ export class AgentDesktopTrace implements EngineTrace {
       if (this.followers.length > 0) return;
       clearInterval(this.timer);
       this.timer = undefined;
-      try {
-        truncateSync(this.file, 0);
-      } catch {
-        // No trace file: nothing to keep small.
-      }
-      this.offset = 0;
-      this.partial = "";
+      this.clear();
     };
+  }
+
+  clear(): void {
+    if (this.followers.length > 0) return;
+    try {
+      truncateSync(this.file, 0);
+    } catch {
+      // No trace file: nothing to keep small.
+    }
+    this.offset = 0;
+    this.partial = "";
   }
 
   close(): void {
@@ -105,7 +113,7 @@ export class AgentDesktopTrace implements EngineTrace {
     if (typeof writer !== "number") return;
     const batch = entry.command === "batch";
     if (batch && entry.event === "command.start") {
-      // Batches start in the order DJL sent them.
+      // The next batch process to start is taken to be this follower's (see the limit above).
       const next = this.followers.find((follower) => follower.writer === undefined);
       if (next) next.writer = writer;
       return;

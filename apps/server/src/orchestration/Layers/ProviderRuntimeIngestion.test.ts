@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { agentComputerHub } from "../../computerUse/agentComputerHub.ts";
 import os from "node:os";
 import path from "node:path";
 
@@ -3736,6 +3737,70 @@ describe("ProviderRuntimeIngestion", () => {
       computerAppBundleId: "com.apple.Notes",
       computerAppReadOnly: true,
     });
+  });
+
+  it("names DJL's computer tool calls in the chat's words", async () => {
+    agentComputerHub.register({
+      status: async () => ({
+        engine: "agent-desktop",
+        installed: true,
+        running: true,
+        version: null,
+      }),
+      stop: () => [],
+      describe: (threadId, tool, input) =>
+        tool === "computer_act" && threadId === "thread-1"
+          ? {
+              tool: "act",
+              app: "Calculator",
+              count: (input as { actions: unknown[] }).actions.length,
+              first: { kind: "click", label: "5" },
+            }
+          : undefined,
+      thumbnail: async () => null,
+    });
+    try {
+      const harness = await createHarness();
+      harness.emit({
+        type: "item.started",
+        eventId: asEventId("evt-computer-tool"),
+        provider: "claudeAgent",
+        createdAt: new Date().toISOString(),
+        threadId: asThreadId("thread-1"),
+        turnId: asTurnId("turn-computer-tool"),
+        payload: {
+          itemType: "dynamic_tool_call",
+          status: "inProgress",
+          title: "mcp__djl_work_0a1b2c3d4e5f__computer_act",
+          data: {
+            type: "tool_use",
+            name: "mcp__djl_work_0a1b2c3d4e5f__computer_act",
+            input: { snapshot: "s1", actions: [{ do: "click", ref: "e5" }] },
+          },
+        },
+      });
+      await waitForThread(harness.engine, (entry) =>
+        entry.activities.some(
+          (activity: ProviderRuntimeTestActivity) => activity.id === "evt-computer-tool",
+        ),
+      );
+      const readModel = await Effect.runPromise(harness.engine.getReadModel());
+      const started = readModel.threads
+        .find((entry) => entry.id === ThreadId.makeUnsafe("thread-1"))
+        ?.activities.find(
+          (activity: ProviderRuntimeTestActivity) => activity.id === "evt-computer-tool",
+        );
+      expect(started?.payload).toMatchObject({
+        computerTool: {
+          tool: "act",
+          app: "Calculator",
+          count: 1,
+          first: { kind: "click", label: "5" },
+        },
+      });
+    } finally {
+      agentComputerHub.register(undefined);
+    }
   });
 
   it("bounds large tool activity data while keeping command metadata", async () => {

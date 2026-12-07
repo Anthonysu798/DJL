@@ -84,4 +84,18 @@ describe("agent-desktop progress trace", () => {
     unfollow();
     expect(steps).toEqual([]);
   });
+
+  it("empties the file between batches, whether or not anyone follows them", () => {
+    const file = path.join(mkdtempSync(path.join(tmpdir(), "djl-trace-")), "progress.jsonl");
+    writeFileSync(file, line(5, { event: "command.start", command: "snapshot" }));
+    const trace = open(file);
+    trace.clear();
+    expect(readFileSync(file, "utf8")).toBe("");
+    // A followed batch keeps its lines until it is done.
+    const unfollow = trace.follow(() => undefined);
+    appendFileSync(file, line(6, { event: "command.start", command: "batch" }));
+    trace.clear();
+    expect(readFileSync(file, "utf8")).not.toBe("");
+    unfollow();
+  });
 });

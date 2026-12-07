@@ -10,6 +10,7 @@ export const AGENT_COMPUTER_WS_METHODS = {
   subscribe: "computer.agent.subscribe",
   getStatus: "computer.agent.getStatus",
   stop: "computer.agent.stop",
+  thumbnail: "computer.agent.thumbnail",
 } as const;
 
 const Label = Schema.String.check(Schema.isMaxLength(120));
@@ -118,6 +119,34 @@ export const AgentComputerStopResult = Schema.Struct({
   stopped: Schema.Array(ThreadId),
 });
 export type AgentComputerStopResult = typeof AgentComputerStopResult.Type;
+
+export const AgentComputerThumbnailInput = Schema.Struct({
+  /** The window of the batch on show; any other window is refused. */
+  windowId: Schema.String.check(Schema.isMaxLength(64)),
+});
+export type AgentComputerThumbnailInput = typeof AgentComputerThumbnailInput.Type;
+
+export const AgentComputerThumbnail = Schema.NullOr(
+  Schema.Struct({
+    dataUrl: Schema.String.check(Schema.isMaxLength(2_000_000)),
+    width: NonNegativeInt,
+    height: NonNegativeInt,
+  }),
+);
+export type AgentComputerThumbnail = typeof AgentComputerThumbnail.Type;
+
+/**
+ * A computer tool call in the chat's own words, worked out on the server from what the chat
+ * observed: "Click “5” in Calculator", "Type 42 characters in Word". Never the typed text.
+ */
+export const AgentComputerToolLabel = Schema.Struct({
+  tool: Schema.Literals(["apps", "observe", "act", "screenshot"]),
+  app: Schema.optional(Label),
+  first: Schema.optional(AgentComputerAction),
+  /** How many actions the call holds. */
+  count: Schema.optional(NonNegativeInt),
+});
+export type AgentComputerToolLabel = typeof AgentComputerToolLabel.Type;
 
 /** What DJL's desktop app may do for computer use, from the user's macOS privacy settings. */
 export interface DesktopComputerPermissions {

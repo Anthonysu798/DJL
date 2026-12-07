@@ -1079,6 +1079,8 @@ const make = (
         for (const thread of threads) computerUse?.stop(thread);
         return threads;
       },
+      describe: (threadId, tool, input) => computerUse?.describe(threadId, tool, input),
+      thumbnail: (windowId) => computerUse?.thumbnail(windowId) ?? Promise.resolve(null),
     });
     const addressRef = yield* Ref.make<string | null>(null);
     const scopes = new Map<string, SessionScope>();

@@ -12,6 +12,8 @@ import type {
   AgentComputerAction,
   AgentComputerEvent,
   AgentComputerRect,
+  AgentComputerThumbnail,
+  AgentComputerToolLabel,
   ThreadId,
 } from "@djl/contracts";
 import sharp from "sharp";
@@ -371,6 +373,8 @@ export type BatchStep = (index: number, event: "start" | "dispatch" | "end", ok?
 export interface EngineTrace {
   /** Reports the next batch's commands as they run; the returned function stops following. */
   follow(onStep: BatchStep): () => void;
+  /** Empties the engine's progress file when no batch is followed, so it never fills up. */
+  clear(): void;
 }
 
 export interface ComputerUseScope {
@@ -427,6 +431,8 @@ interface Action {
 interface ElementInfo {
   readonly frame?: AgentComputerRect;
   readonly label?: string;
+  readonly role?: string;
+  readonly states?: readonly string[];
   readonly actions?: readonly string[];
 }
 interface Placement {
@@ -457,13 +463,31 @@ const WEB_APP_MESSAGE =
   "is a Chromium or Electron app. Accessibility actions don't reach its web content, so nothing was sent. Use DJL's browser tools for web pages, or another route the user agrees to.";
 const KEYS_ONLY_TEXT_MESSAGE =
   "This view takes only typed keys in the background, and the text has characters DJL can't send as plain keys (only letters, digits, spaces, new lines and , . / ; ' [ ] \\ - = ` work). Nothing was sent. Send the text without those characters, or tell the user which ones to add.";
+const NEW_LINE_MESSAGE =
+  "This view takes typed keys one by one, and DJL doesn't send a new line as Return there: it could send or submit. Nothing was sent. Type each line on its own and press return between them only where a new line is wanted.";
+const PASSWORD_MESSAGE =
+  "That is a password field. DJL doesn't type into password fields key by key in the background; nothing was sent. Ask the user to fill it in.";
 const NO_TEXT_MESSAGE =
   "This element doesn't take text in the background. Use set_value if it shows a value, or observe again and type into the text area that holds the document's text.";
 const LEASE_IDLE_MS = 20_000;
 /** How long a pointer action waits for the on-screen cursor to arrive. */
-const CURSOR_LEAD_MS = 120;
+const CURSOR_LEAD_MS = 50;
 /** A window's on-screen state stays good this long. */
 const PLACEMENT_FRESH_MS = 15_000;
+/** Within this, where the window is counts as known: no lookup is made. */
+const PLACEMENT_REFRESH_MS = 5_000;
+/** agent-desktop refuses a whole batch of more entries than this. */
+const MAX_BATCH_ENTRIES = 64;
+/** Keyboard layouts whose keys type what US keys type. Anything else (other layouts, input
+ * methods such as Pinyin or Japanese) would turn the keys into other text. */
+const US_STYLE_INPUT_SOURCES: ReadonlySet<string> = new Set([
+  "com.apple.keylayout.US",
+  "com.apple.keylayout.ABC",
+  "com.apple.keylayout.USExtended",
+  "com.apple.keylayout.USInternational-PC",
+  "com.apple.keylayout.Canadian",
+  "com.apple.keylayout.Australian",
+]);
 /** Background keys go one by one, so a keys-only view takes shorter texts per action. */
 const MAX_KEYSTROKES = 300;
 /** Observations whose element frames DJL keeps, newest first. */
@@ -490,6 +514,8 @@ export class ComputerUse {
   private readonly isChromium: (pid: number, instance?: string) => Promise<boolean>;
   private readonly elements = new Map<string, Map<string, ElementInfo>>();
   private readonly placements = new Map<string, Placement>();
+  /** Windows shown in a recent batch: the only ones the preview may take a thumbnail of. */
+  private readonly shownWindows = new Map<string, number>();
   private batches = 0;
 
   constructor(
@@ -502,6 +528,8 @@ export class ComputerUse {
       readonly now?: () => number;
       readonly activity?: ComputerActivitySink;
       readonly trace?: EngineTrace;
+      /** The keyboard input source macOS reports, such as com.apple.keylayout.US. */
+      readonly inputSource?: () => Promise<string | null>;
     },
   ) {
     this.isChromium = options.isChromium ?? detectChromium;
@@ -584,6 +612,67 @@ export class ComputerUse {
       this.lease = { threadId, until: this.now() + STOP_GRACE_MS, active: 0 };
   }
 
+  /**
+   * A computer tool call in words for the chat: the app and the first action's element, from this
+   * chat's own observations. Typed text only as a length.
+   */
+  describe(threadId: string, tool: string, input: unknown): AgentComputerToolLabel | undefined {
+    const kind = /^computer_(apps|observe|act|screenshot)$/.exec(tool)?.[1] as
+      | AgentComputerToolLabel["tool"]
+      | undefined;
+    if (!kind) return undefined;
+    const args = input && typeof input === "object" ? (input as Record<string, unknown>) : {};
+    const snapshot =
+      typeof args.snapshot === "string" ? this.snapshots.get(args.snapshot) : undefined;
+    const owner = snapshot?.threadId === threadId ? snapshot : undefined;
+    const app = (owner?.app.name ?? str(args.app))?.slice(0, 120);
+    if (kind !== "act") return { tool: kind, ...(app && kind !== "apps" ? { app } : {}) };
+    const actions = Array.isArray(args.actions) ? args.actions : [];
+    const first = (actions[0] ?? {}) as Record<string, unknown>;
+    const ref = typeof first.ref === "string" ? first.ref : undefined;
+    const element = owner && ref ? this.elements.get(owner.id)?.get(ref) : undefined;
+    const known = (ACTIONS as readonly string[]).includes(String(first.do));
+    return {
+      tool: "act",
+      ...(app ? { app } : {}),
+      count: actions.length,
+      ...(known
+        ? {
+            first: {
+              kind: first.do as ActionName,
+              ...(element?.label ? { label: element.label.slice(0, 120) } : {}),
+              ...(typeof first.text === "string" ? { chars: first.text.length } : {}),
+              ...(typeof first.key === "string" ? { key: first.key.slice(0, 40) } : {}),
+            },
+          }
+        : {}),
+    };
+  }
+
+  /**
+   * A small picture of a window shown in a recent batch, for the floating preview. Any other
+   * window is refused, so the preview can't be used to look at other apps.
+   */
+  async thumbnail(windowId: string): Promise<AgentComputerThumbnail> {
+    const shown = this.shownWindows.get(windowId);
+    if (shown === undefined || this.now() - shown > 120_000) return null;
+    const envelope = await this.options.engine
+      .call("desktop_screenshot", { window_id: windowId }, { timeoutMs: 10_000 })
+      .catch(() => undefined);
+    if (!envelope?.ok || !envelope.image) return null;
+    const image = await sharp(Buffer.from(envelope.image.data, "base64"))
+      .resize({ width: 480, height: 300, fit: "inside", withoutEnlargement: true })
+      .jpeg({ quality: 70 })
+      .toBuffer({ resolveWithObject: true })
+      .catch(() => undefined);
+    if (!image) return null;
+    return {
+      dataUrl: `data:image/jpeg;base64,${image.data.toString("base64")}`,
+      width: image.info.width,
+      height: image.info.height,
+    };
+  }
+
   /** The chats using the computer now: Settings' Stop all stops each of them. */
   activeThreads(): string[] {
     const threads = new Set(this.running.keys());
@@ -625,7 +714,9 @@ export class ComputerUse {
         visible: placed.visible,
         ...(placed.frame ? { frame: placed.frame } : {}),
       });
-    if (activity.watching()) this.refreshPlacement(app, window.id, batchId);
+    const windowId = window.id ?? placed?.windowId;
+    if (windowId) this.shownWindows.set(windowId, this.now());
+    if (activity.watching() && !this.fresh(placed)) this.refreshPlacement(app, window.id, batchId);
     return batchId;
   }
 
@@ -636,6 +727,10 @@ export class ComputerUse {
       (windowId === undefined || placed.windowId === undefined || placed.windowId === windowId)
       ? placed
       : undefined;
+  }
+
+  private fresh(placed: Placement | undefined): boolean {
+    return !!placed && this.now() - placed.at < PLACEMENT_REFRESH_MS;
   }
 
   private end(batchId: string | undefined, ok: boolean): void {
@@ -664,6 +759,7 @@ export class ComputerUse {
           ...(frame ? { frame } : {}),
         };
         this.placements.set(foldAppId(app.bundleId), placed);
+        if (placed.windowId && batchId) this.shownWindows.set(placed.windowId, this.now());
         if (batchId)
           this.options.activity?.publish({
             type: "window",
@@ -948,6 +1044,7 @@ export class ComputerUse {
       ok = !result.isError;
       return result;
     } finally {
+      this.options.trace?.clear();
       this.end(batchId, ok);
     }
   }
@@ -1019,7 +1116,8 @@ export class ComputerUse {
     if (this.elements.size >= MAX_ELEMENT_MAPS)
       this.elements.delete(this.elements.keys().next().value!);
     this.elements.set(id, elements);
-    if (this.options.activity?.watching()) this.refreshPlacement(app, str(window.id));
+    if (this.options.activity?.watching() && !this.fresh(this.placement(app, str(window.id))))
+      this.refreshPlacement(app, str(window.id));
     const web = app.pid !== undefined && (await this.isChromium(app.pid, app.instance));
     const header = [
       `${app.name}${window.title ? ` window ${quote(String(window.title))}` : ""}${window.id ? ` (${String(window.id)})` : ""}`,
@@ -1098,17 +1196,47 @@ export class ComputerUse {
     this.lease = held;
     held.active += 1;
 
-    // A view that takes typed keys only gets its text as keys, after DJL focuses it in its app.
+    // A text view that takes typed keys only gets its text as keys, after DJL focuses it in its
+    // app. Never a button, list row or password field.
     const elements = owner ? this.elements.get(owner.id) : undefined;
     const elementOf = (action: Action) =>
       action.ref !== undefined ? elements?.get(action.ref) : undefined;
-    const keysFor = actions.map((action) => {
+    const keysOnly = actions.map((action) => {
       const element = elementOf(action);
-      if (action.do !== "type" || !element?.actions) return undefined;
-      if (element.actions.includes("TypeText") || !element.actions.includes("SetFocus"))
-        return undefined;
-      return keystrokesFor(action.text ?? "") ?? null;
+      return (
+        action.do === "type" &&
+        !!element?.actions &&
+        !element.actions.includes("TypeText") &&
+        element.actions.includes("SetFocus") &&
+        element.role === "textfield" &&
+        !element.states?.includes("disabled")
+      );
     });
+    const keysRefusal = await (async (): Promise<[string, string] | undefined> => {
+      if (!keysOnly.includes(true)) return undefined;
+      if (
+        actions.some(
+          (_, index) => keysOnly[index] && elementOf(actions[index]!)?.states?.includes("secure"),
+        )
+      )
+        return ["password_field", PASSWORD_MESSAGE];
+      if (actions.some((action, index) => keysOnly[index] && /[\r\n]/.test(action.text ?? "")))
+        return ["keys_only_newline", NEW_LINE_MESSAGE];
+      const source = await (this.options.inputSource ?? currentInputSource)().catch(() => null);
+      if (!source || !US_STYLE_INPUT_SOURCES.has(source))
+        return [
+          "keyboard_layout",
+          `This view takes typed keys one by one, and the keyboard input source is ${source ?? "unknown"}, so the keys would type other text. Nothing was sent. DJL types key by key only with a US-style keyboard layout: ask the user to switch the input source (or to type this part), or use set_value where the element shows a value.`,
+        ];
+      return undefined;
+    })();
+    if (keysRefusal) {
+      held.active -= 1;
+      return refuse(...keysRefusal);
+    }
+    const keysFor = actions.map((action, index) =>
+      keysOnly[index] ? (keystrokesFor(action.text ?? "") ?? null) : undefined,
+    );
     if (keysFor.includes(null)) {
       held.active -= 1;
       return refuse("keys_only_text", KEYS_ONLY_TEXT_MESSAGE);
@@ -1128,35 +1256,50 @@ export class ComputerUse {
         ? CURSOR_LEAD_MS
         : 0;
 
-    // One agent-desktop batch: one process for every action and the fresh observation after them.
+    // As few agent-desktop batches as its 64-entry limit allows: one process for every action
+    // and the fresh observation after them.
     const commands: Array<{ command: string; args: Record<string, unknown> }> = [];
     // The action each command reports to; a cursor lead reports progress only.
     const actionOf: number[] = [];
     const stepOf: number[] = [];
-    let budgetMs = 5_000;
+    // Each command's share of its batch's time budget.
+    const costOf: number[] = [];
     for (const [index, action] of actions.entries()) {
       if (lead > 0 && action.ref !== undefined && elementOf(action)?.frame) {
         commands.push({ command: "wait", args: { ms: lead } });
         actionOf.push(-1);
         stepOf.push(index);
+        costOf.push(1_000);
       }
-      for (const command of commandsFor(action, owner, app, keysFor[index] ?? undefined)) {
+      for (const [position, command] of commandsFor(
+        action,
+        owner,
+        app,
+        keysFor[index] ?? undefined,
+      ).entries()) {
         commands.push(command);
         actionOf.push(index);
         stepOf.push(index);
+        costOf.push(
+          position > 0
+            ? keysFor[index]
+              ? 250
+              : 0
+            : action.do === "wait"
+              ? waitMs(action) + 2_000
+              : action.do === "launch"
+                ? 30_000
+                : 10_000,
+        );
       }
-      budgetMs +=
-        action.do === "wait"
-          ? waitMs(action) + 2_000
-          : action.do === "launch"
-            ? 30_000
-            : 10_000 + (keysFor[index]?.length ?? 0) * 250;
     }
     const observeTarget =
       owner?.byWindow && owner.windowId ? { window_id: owner.windowId } : { app: app.bundleId };
     const observe = args.observe !== false && !launch;
-    if (observe) commands.push({ command: "snapshot", args: snapshotArgs(observeTarget) });
-    budgetMs = Math.min(budgetMs, 120_000);
+    if (observe) {
+      commands.push({ command: "snapshot", args: snapshotArgs(observeTarget) });
+      costOf.push(5_000);
+    }
 
     const batchId = this.begin(
       scope,
@@ -1171,22 +1314,49 @@ export class ComputerUse {
     const progress = batchProgress(actions.length, stepOf, actionOf, (index, phase) => {
       if (batchId) this.options.activity?.publish({ type: "action", batchId, index, phase });
     });
-    const unfollow =
-      batchId && this.options.activity?.watching()
-        ? this.options.trace?.follow(progress.step)
-        : undefined;
+    const watched = !!batchId && !!this.options.activity?.watching();
 
     const started = performance.now();
-    let envelope: AgentDesktopEnvelope;
+    // Results by their index in `commands`.
+    const results: Array<Record<string, unknown>> = [];
     try {
-      envelope = await this.call(
-        "desktop_batch",
-        { commands_json: JSON.stringify(commands), stop_on_error: true, timeout_ms: budgetMs },
-        signal,
-        budgetMs + 5_000,
-      );
+      for (let offset = 0; offset < commands.length; offset += MAX_BATCH_ENTRIES) {
+        const chunk = commands.slice(offset, offset + MAX_BATCH_ENTRIES);
+        const budgetMs = Math.min(
+          120_000,
+          5_000 + costOf.slice(offset, offset + chunk.length).reduce((sum, cost) => sum + cost, 0),
+        );
+        const unfollow = watched
+          ? this.options.trace?.follow((index, event, ok) =>
+              progress.step(index + offset, event, ok),
+            )
+          : undefined;
+        let envelope: AgentDesktopEnvelope;
+        try {
+          envelope = await this.call(
+            "desktop_batch",
+            { commands_json: JSON.stringify(chunk), stop_on_error: true, timeout_ms: budgetMs },
+            signal,
+            budgetMs + 5_000,
+          );
+        } finally {
+          unfollow?.();
+          this.options.trace?.clear();
+        }
+        if (!envelope.ok) {
+          // Refused as a whole before its first entry ran: it is the first action it holds that
+          // was not delivered.
+          const first = actionOf.findIndex((index, at) => at >= offset && index >= 0);
+          results.push({ index: first < 0 ? offset : first, ok: false, error: envelope.error });
+          break;
+        }
+        const own: Array<Record<string, unknown>> = (
+          (envelope.data as { results?: Array<Record<string, unknown>> }).results ?? []
+        ).map((entry) => ({ ...entry, index: Number(entry.index) + offset }));
+        results.push(...own);
+        if (own.length < chunk.length || own.some((entry) => entry.ok !== true)) break;
+      }
     } catch (error) {
-      unfollow?.();
       progress.fail();
       this.end(batchId, false);
       held.active -= 1;
@@ -1213,13 +1383,8 @@ export class ComputerUse {
       );
     }
     const durationMs = Math.round(performance.now() - started);
-    unfollow?.();
     held.active -= 1;
     held.until = this.now() + LEASE_IDLE_MS;
-    // A batch refused before its first entry ran delivered nothing.
-    const results: Array<Record<string, unknown>> = envelope.ok
-      ? ((envelope.data as { results?: Array<Record<string, unknown>> }).results ?? [])
-      : [{ index: 0, ok: false, error: envelope.error }];
     const lines: string[] = [];
     let failed = false;
     for (const [index, action] of actions.entries()) {
@@ -1259,7 +1424,7 @@ export class ComputerUse {
             }`,
       );
     }
-    this.end(batchId, !failed && envelope.ok);
+    this.end(batchId, !failed);
     if (launch && !failed) {
       // Check the app that really started: its own name and bundle id, before anything else.
       this.apps = undefined;
@@ -1438,7 +1603,6 @@ function commandsFor(
 
 const KEY_NAMES: Readonly<Record<string, string>> = {
   " ": "space",
-  "\n": "return",
   ",": "comma",
   ".": "period",
   "/": "slash",
@@ -1452,18 +1616,71 @@ const KEY_NAMES: Readonly<Record<string, string>> = {
   "`": "grave",
 };
 
+/** Characters a US layout types with shift held, and the key that types them. */
+const SHIFTED_KEYS: Readonly<Record<string, string>> = {
+  "!": "1",
+  "@": "2",
+  "#": "3",
+  $: "4",
+  "%": "5",
+  "^": "6",
+  "&": "7",
+  "*": "8",
+  "(": "9",
+  ")": "0",
+  _: "minus",
+  "+": "equal",
+  "{": "leftbracket",
+  "}": "rightbracket",
+  "|": "backslash",
+  ":": "semicolon",
+  '"': "quote",
+  "<": "comma",
+  ">": "period",
+  "?": "slash",
+  "~": "grave",
+};
+
 /**
- * Text as plain keys for a view that takes typed keys only, or undefined when a character has
- * no plain key in every layout (accents, shifted symbols) or would move focus (tab).
+ * Text as US keys for a view that takes typed keys only: capitals and shifted symbols with
+ * shift. Undefined when a character has no key (accents, emoji), would move focus (tab) or could
+ * send or submit (a new line).
  */
 export function keystrokesFor(text: string): string[] | undefined {
   const keys: string[] = [];
-  for (const character of text.replace(/\r\n?/g, "\n")) {
-    if (/^[A-Za-z0-9]$/.test(character)) keys.push(character);
+  for (const character of text) {
+    if (/^[a-z0-9]$/.test(character)) keys.push(character);
+    else if (/^[A-Z]$/.test(character)) keys.push(`shift+${character.toLowerCase()}`);
     else if (KEY_NAMES[character]) keys.push(KEY_NAMES[character]);
+    else if (SHIFTED_KEYS[character]) keys.push(`shift+${SHIFTED_KEYS[character]}`);
     else return undefined;
   }
   return keys;
+}
+
+let inputSourceCache: { at: number; source: Promise<string | null> } | undefined;
+/** The keyboard input source macOS types with now, read without any permission prompt. */
+function currentInputSource(): Promise<string | null> {
+  if (inputSourceCache && Date.now() - inputSourceCache.at < 10_000) return inputSourceCache.source;
+  const source = new Promise<string | null>((resolve) => {
+    try {
+      execFile(
+        "osascript",
+        [
+          "-l",
+          "JavaScript",
+          "-e",
+          'ObjC.import("Carbon"); ObjC.castRefToObject($.TISGetInputSourceProperty($.TISCopyCurrentKeyboardInputSource(), $.kTISPropertyInputSourceID)).js',
+        ],
+        { timeout: 5_000 },
+        (error, stdout) => resolve(error ? null : stdout.trim() || null),
+      );
+    } catch {
+      resolve(null);
+    }
+  });
+  inputSourceCache = { at: Date.now(), source };
+  return source;
 }
 
 /** An action as the overlay and preview show it: typed text only as a length. */
@@ -1473,7 +1690,7 @@ function activityAction(action: Action, element: ElementInfo | undefined): Agent
     ...(element?.frame ? { target: element.frame } : {}),
     ...(element?.label ? { label: element.label.slice(0, 120) } : {}),
     ...(action.text !== undefined ? { chars: action.text.length } : {}),
-    ...(action.key ? { key: action.key } : {}),
+    ...(action.key ? { key: action.key.slice(0, 40) } : {}),
   };
 }
 
@@ -1566,9 +1783,14 @@ function collectElements(raw: unknown, into: Map<string, ElementInfo>): void {
     const actions = Array.isArray(node.available_actions)
       ? node.available_actions.filter((entry): entry is string => typeof entry === "string")
       : undefined;
+    const states = Array.isArray(node.states)
+      ? node.states.filter((entry): entry is string => typeof entry === "string")
+      : undefined;
     into.set(node.ref_id.replace(/^@[^:]+:/, ""), {
       ...(frame ? { frame } : {}),
       ...(label ? { label } : {}),
+      ...(typeof node.role === "string" ? { role: node.role } : {}),
+      ...(states ? { states } : {}),
       ...(actions ? { actions } : {}),
     });
   }
