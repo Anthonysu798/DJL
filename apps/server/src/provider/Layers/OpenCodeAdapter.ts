@@ -199,6 +199,7 @@ interface OpenCodeSessionContext {
   activeTurnCompletionActivitySerial: number;
   activeTurnSawToolCallFinish: boolean;
   activeTurnSawSuccessfulTool: boolean;
+  activeTurnDeclinedRequest: boolean;
   activeTurnWebRetrievalTime: string | undefined;
   activeTurnWebSourceUrls: Array<string>;
   activeTurnSawFinalAssistant: boolean;
@@ -720,6 +721,7 @@ function clearActiveTurnState(context: OpenCodeSessionContext): void {
   context.activeTurnCompletionActivitySerial = 0;
   context.activeTurnSawToolCallFinish = false;
   context.activeTurnSawSuccessfulTool = false;
+  context.activeTurnDeclinedRequest = false;
   context.activeTurnWebRetrievalTime = undefined;
   context.activeTurnWebSourceUrls = [];
   context.activeTurnSawFinalAssistant = false;
@@ -2434,13 +2436,32 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
           readonly errorMessage?: string | undefined;
         },
       ) {
+        const completionError = workTurnCompletionError(
+          context.activeWorkTurnPolicy,
+          context.activeTurnSawSuccessfulTool,
+        );
+        // After the user declines a request the reply is shown, but the turn is not reported as
+        // verified: it ends with a note instead of the "could not verify" failure.
+        const declinedWithoutEvidence =
+          input.errorMessage === undefined &&
+          completionError !== undefined &&
+          context.activeTurnDeclinedRequest;
         const errorMessage =
-          input.errorMessage ??
-          workTurnCompletionError(
-            context.activeWorkTurnPolicy,
-            context.activeTurnSawSuccessfulTool,
-          );
+          input.errorMessage ?? (declinedWithoutEvidence ? undefined : completionError);
         clearActiveTurnState(context);
+        if (declinedWithoutEvidence) {
+          // No native payload: the idle event that ends the turn would label this "retrying".
+          yield* emit({
+            ...buildEventBase({
+              threadId: context.session.threadId,
+              turnId: input.turnId,
+            }),
+            type: "runtime.warning",
+            payload: {
+              message: "You declined a request in this turn, so no tool result backs this reply.",
+            },
+          });
+        }
         updateProviderSession(context, { status: "ready" }, { clearActiveTurnId: true });
         yield* emit({
           ...buildEventBase({
@@ -4096,7 +4117,15 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
               ? input.providerOptions?.opencode?.experimentalWebSockets
               : undefined;
           const resumeDirectory = extractResumeCwd(input.resumeCursor);
-          const directory = input.cwd ?? resumeDirectory ?? serverConfig.cwd;
+          // OpenCode runs a session in the folder it was created in and sends its events only to
+          // clients of that folder, so a resumed session stays where it started (a Home chat begun
+          // in the Home root before it had its own folder keeps working there). The folder
+          // OpenCode reports for the session wins; the cursor's is the fallback.
+          const requestedDirectory =
+            (extractResumeSessionId(input.resumeCursor) ? resumeDirectory : undefined) ??
+            input.cwd ??
+            resumeDirectory ??
+            serverConfig.cwd;
           const initialParsedModel =
             input.modelSelection?.provider === adapterConfig.provider
               ? parseOpenCodeModelSlug(input.modelSelection.model)
@@ -4124,12 +4153,30 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
                 const server = yield* openCodeRuntime.connectToOpenCodeServer({
                   binaryPath,
                   cliSpec: adapterConfig.cliSpec,
-                  cwd: directory,
+                  cwd: requestedDirectory,
                   ...(serverUrl ? { serverUrl } : {}),
                   ...(provider === "opencode" && experimentalWebSockets
                     ? { experimentalWebSockets: true }
                     : {}),
                 });
+                const resumedSession = resumedSessionId
+                  ? yield* Effect.exit(
+                      runOpenCodeSdk("session.get", () =>
+                        openCodeRuntime
+                          .createOpenCodeSdkClient({
+                            baseUrl: server.url,
+                            directory: requestedDirectory,
+                            cliSpec: adapterConfig.cliSpec,
+                            ...sdkServerPasswordOption(server, serverPassword),
+                          })
+                          .session.get({ sessionID: resumedSessionId }),
+                      ),
+                    )
+                  : undefined;
+                const directory =
+                  (resumedSession !== undefined && Exit.isSuccess(resumedSession)
+                    ? trimNonEmptyString(resumedSession.value.data?.directory)
+                    : undefined) ?? requestedDirectory;
                 const client = openCodeRuntime.createOpenCodeSdkClient({
                   baseUrl: server.url,
                   directory,
@@ -4303,8 +4350,11 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
                     // server before reporting the DJL provider session as ready. A server
                     // restart removes native sessions; treating that 404 as a successful
                     // resume deferred the failure until the user's first prompt.
-                    runOpenCodeSdk("session.get", () =>
-                      client.session.get({ sessionID: resumedSessionId }),
+                    Effect.suspend(
+                      (): Effect.Effect<void, OpenCodeRuntimeError> =>
+                        resumedSession === undefined || Exit.isSuccess(resumedSession)
+                          ? Effect.void
+                          : Effect.failCause(resumedSession.cause),
                     ).pipe(
                       Effect.flatMap(() =>
                         // Resumed sessions skip session.create, so re-apply the runtime-mode
@@ -4358,6 +4408,7 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
                   sessionScope,
                   server,
                   client,
+                  directory,
                   openCodeSessionId,
                   workMcpRegistration,
                   modelContextLimitBySlug: modelMetadata.contextLimits,
@@ -4388,12 +4439,12 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
             provider,
             status: "ready",
             runtimeMode: input.runtimeMode,
-            cwd: directory,
+            cwd: started.directory,
             ...(input.modelSelection ? { model: input.modelSelection.model } : {}),
             threadId: input.threadId,
             resumeCursor: {
               openCodeSessionId: started.openCodeSessionId,
-              cwd: directory,
+              cwd: started.directory,
             },
             createdAt,
             updatedAt: createdAt,
@@ -4406,7 +4457,7 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
             settleTurn: null,
             client: started.client,
             server: started.server,
-            directory,
+            directory: started.directory,
             openCodeSessionId: started.openCodeSessionId,
             workMcpRegistration: started.workMcpRegistration,
             pendingPermissions: new Map(),
@@ -4433,6 +4484,7 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
             activeTurnCompletionActivitySerial: 0,
             activeTurnSawToolCallFinish: false,
             activeTurnSawSuccessfulTool: false,
+            activeTurnDeclinedRequest: false,
             activeTurnWebRetrievalTime: undefined,
             activeTurnWebSourceUrls: [],
             activeTurnSawFinalAssistant: false,
@@ -4591,6 +4643,7 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
           context.activeTurnCompletionActivitySerial = 0;
           context.activeTurnSawToolCallFinish = false;
           context.activeTurnSawSuccessfulTool = false;
+          context.activeTurnDeclinedRequest = false;
           context.activeTurnWebRetrievalTime = undefined;
           context.activeTurnWebSourceUrls = [];
           context.activeTurnSawFinalAssistant = false;
@@ -4758,12 +4811,33 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
           });
         }
 
+        // OpenCode halts its loop on a bare reject and goes idle without a final answer, which
+        // the idle watchdog then reports as a failed turn. A reject with a message lets the agent
+        // continue (Decline); Cancel stops the turn the same way the Stop button does.
         yield* runOpenCodeSdk("permission.reply", () =>
           context.client.permission.reply({
             requestID: requestId,
             reply: toOpenCodePermissionReply(decision),
+            ...(decision === "decline"
+              ? { message: "The user declined this request. Continue without it." }
+              : {}),
           }),
         ).pipe(Effect.mapError(toAdapterRequestError));
+        if (decision === "cancel") {
+          yield* interruptTurn(threadId);
+        }
+        // The evidence policy tells the agent to say plainly when a tool was denied, so its reply
+        // is shown. The turn still needs a successful tool to count as verified; without one it
+        // ends with a note rather than a failure (see completeOpenCodeTurn).
+        if (decision === "decline") {
+          context.activeTurnDeclinedRequest = true;
+          if (context.activeWorkTurnPolicy) {
+            context.activeWorkTurnPolicy = {
+              ...context.activeWorkTurnPolicy,
+              evidenceRequired: false,
+            };
+          }
+        }
       });
 
       const respondToUserInput: OpenCodeAdapterShape["respondToUserInput"] = Effect.fn(

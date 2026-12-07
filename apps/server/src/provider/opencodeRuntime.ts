@@ -25,6 +25,7 @@ import {
 } from "@opencode-ai/sdk/v2";
 import {
   Cause,
+  Clock,
   Data,
   Deferred,
   Effect,
@@ -50,6 +51,9 @@ import { isWindowsShellCommandMissingResult } from "../shell-command-detection.t
 const DEFAULT_OPENCODE_SERVER_TIMEOUT_MS = 20_000;
 const DEFAULT_HOSTNAME = "127.0.0.1";
 export const OPENCODE_LOCAL_SERVER_IDLE_TTL_MS = 5 * 60_000;
+// A server that just failed to start is not spawned again for this long. The picker, Settings and
+// title requests all ask within seconds of each other and each used to spawn its own attempt.
+export const OPENCODE_STARTUP_FAILURE_COOLDOWN_MS = 10_000;
 const OPENCODE_STARTUP_OUTPUT_MAX_CHARS = 4_000;
 const REDACTED_STARTUP_SECRET = "[redacted]";
 const STARTUP_OUTPUT_AUTHORIZATION_PATTERN =
@@ -124,6 +128,8 @@ export class OpenCodeRuntimeError extends Data.TaggedError(OPENCODE_RUNTIME_ERRO
   readonly cause?: unknown;
   readonly detail: string;
   readonly startupDatabaseLocked?: boolean;
+  /** The process never started (for example a missing working folder): nothing to back off. */
+  readonly spawnFailed?: boolean;
 }> {
   static readonly is = (u: unknown): u is OpenCodeRuntimeError =>
     P.isTagged(u, OPENCODE_RUNTIME_ERROR_TAG);
@@ -983,6 +989,10 @@ const makeOpenCodeRuntime = Effect.gen(function* () {
   );
   const pooledServerMutex = yield* Semaphore.make(1);
   const pooledServers = new Map<string, PooledOpenCodeServer>();
+  const recentStartupFailures = new Map<
+    string,
+    { readonly at: number; readonly cause: Cause.Cause<OpenCodeRuntimeError> }
+  >();
 
   const runOpenCodeCommand: OpenCodeRuntimeShape["runOpenCodeCommand"] = (input) =>
     Effect.gen(function* () {
@@ -1079,6 +1089,7 @@ const makeOpenCodeRuntime = Effect.gen(function* () {
               new OpenCodeRuntimeError({
                 operation: "startOpenCodeServerProcess",
                 detail: `Failed to spawn OpenCode server process: ${openCodeRuntimeErrorDetail(cause)}`,
+                spawnFailed: true,
                 cause,
               }),
           ),
@@ -1324,6 +1335,18 @@ const makeOpenCodeRuntime = Effect.gen(function* () {
           existing.refCount += 1;
           return existing;
         }
+        // The key covers the executable and the user's config and credentials, so fixing any of
+        // them starts a fresh attempt at once. Entries for older keys expire here too.
+        const now = yield* Clock.currentTimeMillis;
+        for (const [failedKey, failure] of recentStartupFailures) {
+          if (now - failure.at >= OPENCODE_STARTUP_FAILURE_COOLDOWN_MS) {
+            recentStartupFailures.delete(failedKey);
+          }
+        }
+        const recentFailure = recentStartupFailures.get(key);
+        if (recentFailure) {
+          return yield* Effect.failCause(recentFailure.cause);
+        }
 
         // Start lazily on first real use, then keep warm only while recent sessions need it.
         return yield* Effect.uninterruptibleMask((restore) =>
@@ -1354,8 +1377,21 @@ const makeOpenCodeRuntime = Effect.gen(function* () {
                   yield* restore(Effect.sleep("250 millis"));
                   continue;
                 }
+                // Only a process that started and then failed is worth backing off: a spawn error
+                // (such as a missing working folder) depends on the caller's folder, which is not
+                // part of the key.
+                if (
+                  !Cause.hasInterruptsOnly(startedExit.cause) &&
+                  !(OpenCodeRuntimeError.is(failure) && failure.spawnFailed === true)
+                ) {
+                  recentStartupFailures.set(key, {
+                    at: yield* Clock.currentTimeMillis,
+                    cause: startedExit.cause,
+                  });
+                }
                 return yield* Effect.failCause(startedExit.cause);
               }
+              recentStartupFailures.delete(key);
 
               const pooledServer: PooledOpenCodeServer = {
                 key,

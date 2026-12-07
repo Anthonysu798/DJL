@@ -599,6 +599,39 @@ describe("ProviderCommandReactor", () => {
     },
   );
 
+  it("starts OpenCode standalone chats in their materialized folder, not the Home root", async () => {
+    const baseDir = fs.mkdtempSync(path.join(os.tmpdir(), "opencode-chat-cwd-"));
+    const workspaceRoot = path.join(baseDir, "materialized-chat");
+    fs.mkdirSync(workspaceRoot);
+    const harness = await createHarness({
+      baseDir,
+      projectKind: "chat",
+      projectWorkspaceRoot: workspaceRoot,
+      threadModelSelection: { provider: "opencode", model: "opencode/big-pickle" },
+    });
+    await Effect.runPromise(
+      harness.engine.dispatch({
+        type: "thread.turn.start",
+        commandId: CommandId.makeUnsafe("opencode-chat-start"),
+        threadId: ThreadId.makeUnsafe("thread-1"),
+        message: {
+          messageId: asMessageId("opencode-chat-message"),
+          role: "user",
+          text: "Hello",
+          attachments: [],
+        },
+        interactionMode: "default",
+        runtimeMode: "approval-required",
+        createdAt: new Date().toISOString(),
+      }),
+    );
+    await waitFor(() => harness.sendTurn.mock.calls.length === 1);
+    expect(harness.startSession.mock.calls[0]?.[1]).toMatchObject({
+      provider: "opencode",
+      cwd: workspaceRoot,
+    });
+  });
+
   it.each(["project", "worktree", "pending"] as const)(
     "preserves %s workspace semantics for native runtime startup",
     async (mode) => {

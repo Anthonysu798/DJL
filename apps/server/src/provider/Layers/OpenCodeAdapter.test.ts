@@ -2100,7 +2100,7 @@ describe("OpenCodeAdapter runtime lifecycle", () => {
   });
 
   it("uses the persisted resume cursor cwd when resuming OpenCode sessions", async () => {
-    const runtime = createMockOpenCodeRuntime();
+    const runtime = createMockOpenCodeRuntime({ session: { directory: "/repo/resume" } });
 
     const result = await Effect.runPromise(
       Effect.gen(function* () {
@@ -2136,6 +2136,58 @@ describe("OpenCodeAdapter runtime lifecycle", () => {
     expect(result.resumeCursor).toMatchObject({
       openCodeSessionId: "existing-session-1",
       cwd: "/repo/resume",
+    });
+  });
+
+  it.each([
+    {
+      name: "the cursor's folder when OpenCode does not report one",
+      reported: undefined,
+      cursorCwd: "/home",
+    },
+    {
+      name: "the folder OpenCode reports, even when the cursor names the chat's folder",
+      reported: "/home",
+      cursorCwd: "/home/chats/2026-12-06/new-chat-folder",
+    },
+  ])("resumes an OpenCode session in $name", async ({ reported, cursorCwd }) => {
+    // OpenCode runs a session in the folder it was created in and only sends its events to
+    // clients of that folder. A Home chat started in the Home root must resume there.
+    const runtime = createMockOpenCodeRuntime({ session: { directory: reported } });
+
+    const result = await Effect.runPromise(
+      Effect.gen(function* () {
+        const adapter = yield* OpenCodeAdapter;
+        return yield* adapter.startSession({
+          provider: "opencode",
+          threadId: asThreadId("thread-resume-moved-cwd"),
+          runtimeMode: "full-access",
+          cwd: "/home/chats/2026-12-06/new-chat-folder",
+          resumeCursor: {
+            openCodeSessionId: "existing-session-1",
+            cwd: cursorCwd,
+          },
+        });
+      }).pipe(
+        Effect.provide(
+          makeOpenCodeAdapterLive({ runtime: runtime.runtime }).pipe(
+            Layer.provideMerge(
+              ServerConfig.layerTest(process.cwd(), {
+                prefix: "opencode-adapter-test-",
+              }),
+            ),
+            Layer.provideMerge(NodeServices.layer),
+          ),
+        ),
+      ),
+    );
+
+    expect(runtime.createCalls).toEqual([]);
+    expect(runtime.getCalls).toEqual([{ sessionID: "existing-session-1" }]);
+    expect(result.cwd).toBe("/home");
+    expect(result.resumeCursor).toMatchObject({
+      openCodeSessionId: "existing-session-1",
+      cwd: "/home",
     });
   });
 
@@ -2311,7 +2363,7 @@ describe("OpenCodeAdapter runtime lifecycle", () => {
   });
 
   it("defaults inactive OpenCode native forks to the source cwd", async () => {
-    const runtime = createMockOpenCodeRuntime();
+    const runtime = createMockOpenCodeRuntime({ session: { directory: "/repo/source" } });
 
     const result = await Effect.runPromise(
       Effect.gen(function* () {
@@ -4181,6 +4233,153 @@ describe("OpenCodeAdapter runtime lifecycle", () => {
         },
       });
       expect(runtime.permissionReplyCalls).toEqual([]);
+    },
+  );
+
+  it.each(["decline", "cancel"] as const)(
+    "answers a %s approval so OpenCode does not stall the turn",
+    async (decision) => {
+      const eventQueue = createSubscribedEventQueue();
+      const runtime = createMockOpenCodeRuntime();
+      const client = runtime.runtime.createOpenCodeSdkClient({
+        baseUrl: "http://127.0.0.1:4099",
+        directory: process.cwd(),
+      }) as unknown as {
+        event: {
+          subscribe: () => Promise<{ stream: AsyncIterable<unknown> }>;
+        };
+      };
+      client.event.subscribe = async () => ({ stream: eventQueue.stream });
+      const threadId = asThreadId(`thread-${decision}-permission`);
+
+      const afterReply = await Effect.runPromise(
+        Effect.gen(function* () {
+          const adapter = yield* OpenCodeAdapter;
+          const openedFiber = yield* Stream.runCollect(Stream.take(adapter.streamEvents, 4)).pipe(
+            Effect.forkChild,
+          );
+          yield* adapter.startSession({
+            provider: "opencode",
+            threadId,
+            runtimeMode: "approval-required",
+          });
+          yield* adapter.sendTurn({
+            threadId,
+            input: "write a file",
+            attachments: [],
+            modelSelection: { provider: "opencode", model: "openai/gpt-5.4" },
+            // Home chats send file requests with DJL's evidence policy.
+            workTurnPolicy: {
+              route: "file",
+              visibleTools: ["write"],
+              requireSuccessfulTool: true,
+              evidenceRequired: true,
+              instructionScope: "work-isolated",
+            },
+          });
+          eventQueue.push({
+            id: "evt-permission-asked",
+            type: "permission.asked",
+            properties: {
+              id: "permission-1",
+              sessionID: "opencode-session-1",
+              permission: "edit",
+              patterns: ["hello.txt"],
+              metadata: {},
+              always: [],
+            },
+          });
+          yield* Fiber.join(openedFiber);
+          yield* adapter.respondToRequest(threadId, "permission-1" as never, decision);
+          if (decision === "decline") {
+            // The agent goes on and says what happened, as the evidence policy tells it to.
+            const assistantText = {
+              id: "part-declined",
+              messageID: "assistant-after-decline",
+              type: "text",
+              text: "skipped",
+              time: { start: 1, end: 2 },
+            };
+            eventQueue.push({
+              type: "message.updated",
+              properties: {
+                sessionID: "opencode-session-1",
+                info: { id: "assistant-after-decline", role: "assistant" },
+              },
+            });
+            eventQueue.push({
+              type: "message.part.updated",
+              properties: { sessionID: "opencode-session-1", part: assistantText },
+            });
+            eventQueue.push({
+              type: "session.status",
+              properties: { sessionID: "opencode-session-1", status: { type: "idle" } },
+            });
+          }
+          const next = Array.from(
+            yield* Stream.runCollect(
+              adapter.streamEvents.pipe(
+                Stream.takeUntil((event) =>
+                  decision === "cancel"
+                    ? event.type === "turn.aborted"
+                    : event.type === "turn.completed",
+                ),
+              ),
+            ),
+          );
+          eventQueue.close();
+          // Snapshot before teardown, which aborts the session on its own.
+          return { next, aborts: [...runtime.abortCalls] };
+        }).pipe(
+          Effect.provide(
+            makeOpenCodeAdapterLive({ runtime: runtime.runtime }).pipe(
+              Layer.provideMerge(
+                ServerConfig.layerTest(process.cwd(), {
+                  prefix: "opencode-adapter-test-",
+                }),
+              ),
+              Layer.provideMerge(NodeServices.layer),
+            ),
+          ),
+        ),
+      );
+
+      if (decision === "decline") {
+        // A plain reject halts OpenCode's loop; a reject with a message lets the agent continue,
+        // which is what "Decline: reject and let the agent continue" promises.
+        expect(runtime.permissionReplyCalls).toEqual([
+          { requestID: "permission-1", reply: "reject", message: expect.any(String) },
+        ]);
+        expect(afterReply.aborts).toEqual([]);
+        // Declining is not a failure: the reply about it is shown and the turn completes, but
+        // with a note that no tool result backs it, not as a verified answer.
+        expect(afterReply.next.map((event) => event.type).slice(-2)).toEqual([
+          "runtime.warning",
+          "turn.completed",
+        ]);
+        expect(afterReply.next.at(-2)).toMatchObject({
+          payload: { message: expect.stringContaining("declined") },
+        });
+        // A native session.status payload would make the timeline call this "OpenCode retrying".
+        expect(afterReply.next.at(-2)).not.toHaveProperty("raw");
+        expect(
+          afterReply.next.some(
+            (event) =>
+              event.type === "content.delta" &&
+              (event.payload as { delta?: string }).delta === "skipped",
+          ),
+        ).toBe(true);
+        expect(afterReply.next.at(-1)).toMatchObject({
+          type: "turn.completed",
+          payload: { state: "completed" },
+        });
+      } else {
+        expect(runtime.permissionReplyCalls).toEqual([
+          { requestID: "permission-1", reply: "reject" },
+        ]);
+        expect(afterReply.aborts).toEqual([{ sessionID: "opencode-session-1" }]);
+        expect(afterReply.next.map((event) => event.type)).toEqual(["turn.aborted"]);
+      }
     },
   );
 
