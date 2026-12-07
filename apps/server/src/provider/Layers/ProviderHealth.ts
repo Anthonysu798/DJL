@@ -110,6 +110,7 @@ import { collectUint8StreamText } from "../../stream/collectUint8StreamText";
 import { buildCodexProcessEnv } from "../../codexProcessEnv.ts";
 import { buildOpenCodeProcessInvocation, resolveDjlOpenCodeBinaryPath } from "../opencodeRuntime";
 import { legacyRuntimeOwnsPort, type LegacyRuntimeSystem } from "../../localModels/legacyRuntime";
+import { lmStudioBaseUrl, ollamaBaseUrl } from "../../localModels/localRuntimeEndpoints";
 
 const getProviderBinaryPath = (provider: ProviderKind, settings: ServerSettings) => {
   switch (provider) {
@@ -243,8 +244,8 @@ export const checkLocalChatProviderStatus = (
       ));
     };
     const [ollama, lmStudio] = await Promise.all([
-      answers(deps.ollamaBaseUrl ?? "http://127.0.0.1:11434", "/api/version"),
-      answers(deps.lmStudioBaseUrl ?? "http://127.0.0.1:1234", "/v1/models"),
+      answers(deps.ollamaBaseUrl ?? ollamaBaseUrl(), "/api/version"),
+      answers(deps.lmStudioBaseUrl ?? lmStudioBaseUrl(), "/v1/models"),
     ]);
     const running = [ollama ? "Ollama" : null, lmStudio ? "LM Studio" : null].filter(Boolean);
     return {

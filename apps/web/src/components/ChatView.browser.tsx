@@ -58,6 +58,7 @@ import {
   MODEL_GUIDE_VERSION,
 } from "../onboarding/firstRunTour";
 import { resetHomeChatProjectPrewarmStateForTests } from "../lib/chatProjects";
+import { resetFirstProviderCheckForTests } from "../lib/firstProviderCheck";
 import { resetProviderCatalogBrowserCacheForTests } from "../lib/providerCatalogBrowserCache";
 import { resetStudioProjectPrewarmStateForTests } from "../lib/studioProjects";
 import { getRouter } from "../router";
@@ -96,6 +97,8 @@ const BASE_TIME_MS = Date.parse(NOW_ISO);
 const ATTACHMENT_SVG = "<svg xmlns='http://www.w3.org/2000/svg' width='120' height='300'></svg>";
 let attachmentResponseDelayMs = 0;
 let nextMessageSuggestionResponse = "";
+// When set, provider refreshes wait here until the test answers them (a first launch's check).
+let heldProviderRefreshes: Array<() => void> | null = null;
 
 interface WsRequestEnvelope {
   id: string;
@@ -1111,6 +1114,9 @@ function resolveWsRpc(body: WsRequestEnvelope["body"]): unknown {
   if (tag === WS_METHODS.serverGetConfig) {
     return fixture.serverConfig;
   }
+  if (tag === WS_METHODS.serverRefreshProviders) {
+    return { providers: fixture.serverConfig.providers };
+  }
   if (tag === WS_METHODS.serverGenerateNextMessageSuggestion) {
     return { suggestion: nextMessageSuggestionResponse };
   }
@@ -1380,6 +1386,13 @@ const worker = setupWorker(
         return;
       }
       if (isEffectRpcSubscriptionMethod(method)) {
+        return;
+      }
+      if (method === WS_METHODS.serverRefreshProviders && heldProviderRefreshes) {
+        const requestId = parsed.request.id;
+        heldProviderRefreshes.push(() =>
+          sendEffectRpcExit(client, requestId, resolveWsRpc(requestBody)),
+        );
         return;
       }
       sendEffectRpcExit(client, parsed.request.id, resolveWsRpc(requestBody));
@@ -1939,6 +1952,8 @@ describe("ChatView timeline estimator parity (full app)", () => {
     await resetStudioProjectPrewarmStateForTests();
     resetRetainedThreadDetailSubscriptionsForTests();
     await resetWsNativeApiForTest();
+    heldProviderRefreshes = null;
+    resetFirstProviderCheckForTests();
     document.body.innerHTML = "";
   });
 
@@ -5163,6 +5178,129 @@ describe("ChatView timeline estimator parity (full app)", () => {
         { timeout: 8_000, interval: 16 },
       );
       await expect.element(page.getByTestId("workspace-picker-trigger")).toBeInTheDocument();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  function turnStarts() {
+    return wsRequests
+      .map(readDispatchedCommand)
+      .filter((command) => command?.type === "thread.turn.start");
+  }
+
+  // A first launch: the server has not finished checking which AI apps are installed.
+  async function mountDuringFirstProviderCheck() {
+    heldProviderRefreshes = [];
+    const mounted = await mountChatView({
+      viewport: DEFAULT_VIEWPORT,
+      snapshot: createDraftOnlySnapshot(),
+      configureFixture: (nextFixture) => {
+        nextFixture.serverConfig = { ...nextFixture.serverConfig, providers: [] };
+      },
+    });
+    await vi.waitFor(() => expect(heldProviderRefreshes!.length).toBeGreaterThan(0), {
+      timeout: 8_000,
+      interval: 16,
+    });
+    return mounted;
+  }
+
+  function landFirstProviderCheck(provider: ProviderKind) {
+    fixture.serverConfig = {
+      ...fixture.serverConfig,
+      providers: [
+        {
+          provider,
+          status: "ready",
+          available: true,
+          authStatus: "authenticated",
+          checkedAt: NOW_ISO,
+        },
+      ],
+    };
+    for (const answer of heldProviderRefreshes!.splice(0)) answer();
+  }
+
+  it("sends a message typed while the first provider check runs, with the model picked at Enter", async () => {
+    seedLocalDraft(PROJECT_ID);
+    useComposerDraftStore.getState().setModelSelection(THREAD_ID, {
+      provider: "codex",
+      model: "gpt-5.5",
+      options: { reasoningEffort: "low" },
+    });
+    const mounted = await mountDuringFirstProviderCheck();
+
+    try {
+      useComposerDraftStore.getState().setPrompt(THREAD_ID, "hello while checking");
+      const sendButton = await waitForSendButton();
+      await vi.waitFor(() => expect(sendButton.disabled).toBe(false));
+      wsRequests.length = 0;
+      sendButton.click();
+
+      // Accepted and waiting, not dropped: Send shows as busy, the text stays, and the model
+      // can't change under it.
+      await vi.waitFor(() => expect(sendButton.disabled).toBe(true));
+      const editor = await waitForComposerEditor();
+      expect(editor.textContent).toContain("hello while checking");
+      await expect.element(page.getByLabelText("Loading models")).toBeVisible();
+      // A second Enter while it waits must not send twice.
+      editor.focus();
+      await userEvent.keyboard("{Enter}");
+      expect(turnStarts()).toEqual([]);
+      expect(mounted.router.state.location.pathname).toBe(`/${THREAD_ID}`);
+
+      landFirstProviderCheck("codex");
+
+      await vi.waitFor(
+        () => {
+          expect(turnStarts()).toHaveLength(1);
+          expect(turnStarts()[0]).toMatchObject({
+            modelSelection: {
+              provider: "codex",
+              model: "gpt-5.5",
+              options: { reasoningEffort: "low" },
+            },
+          });
+          expect((turnStarts()[0]!.message as { text: string }).text).toContain(
+            "hello while checking",
+          );
+        },
+        { timeout: 8_000, interval: 16 },
+      );
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      expect(turnStarts()).toHaveLength(1);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it("with no model picked, waits for the automatic choice instead of a placeholder", async () => {
+    seedLocalDraft(PROJECT_ID);
+    const mounted = await mountDuringFirstProviderCheck();
+
+    try {
+      // The composer has no chosen model yet: no placeholder in the picker.
+      await expect.element(page.getByLabelText("Loading models")).toBeVisible();
+      useComposerDraftStore.getState().setPrompt(THREAD_ID, "hello automatic");
+      const sendButton = await waitForSendButton();
+      await vi.waitFor(() => expect(sendButton.disabled).toBe(false));
+      wsRequests.length = 0;
+      sendButton.click();
+      await vi.waitFor(() => expect(sendButton.disabled).toBe(true));
+      expect(turnStarts()).toEqual([]);
+
+      landFirstProviderCheck("codex");
+
+      await vi.waitFor(
+        () => {
+          expect(turnStarts()).toHaveLength(1);
+          expect(turnStarts()[0]).toMatchObject({ modelSelection: { provider: "codex" } });
+        },
+        { timeout: 8_000, interval: 16 },
+      );
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      expect(turnStarts()).toHaveLength(1);
     } finally {
       await mounted.cleanup();
     }

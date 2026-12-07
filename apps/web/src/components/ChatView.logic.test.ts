@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   resolveNoUsableModelSendAction,
+  shouldWaitForZeroConfigModel,
   shouldHideZeroConfigSendButton,
   appendVoiceTranscriptToPrompt,
   buildComposerMenuSelectionKey,
@@ -1856,6 +1857,51 @@ describe("resolveQueuedSteerGateTransition", () => {
         now,
       }),
     ).toEqual({ kind: "clear" });
+  });
+});
+
+describe("waiting for a new chat's model", () => {
+  const base = {
+    isZeroConfigEntry: true,
+    hasUsableModel: false,
+    discoveryPending: false,
+    automaticChoicePending: false,
+  };
+
+  it("waits while providers, model lists or local models are still unknown", () => {
+    // A first launch: the server is still checking which AI apps are installed, or the local
+    // models snapshot has not loaded. Concluding "no model" here would start local AI setup.
+    expect(shouldWaitForZeroConfigModel({ ...base, discoveryPending: true })).toBe(true);
+  });
+
+  it("waits for the automatic choice to reach the composer instead of sending a placeholder", () => {
+    expect(
+      shouldWaitForZeroConfigModel({ ...base, hasUsableModel: true, automaticChoicePending: true }),
+    ).toBe(true);
+  });
+
+  it("sends with a usable model even while discovery refreshes", () => {
+    expect(
+      shouldWaitForZeroConfigModel({ ...base, hasUsableModel: true, discoveryPending: true }),
+    ).toBe(false);
+  });
+
+  it("falls back to the no-model path once discovery has settled", () => {
+    expect(shouldWaitForZeroConfigModel(base)).toBe(false);
+    expect(
+      resolveNoUsableModelSendAction({
+        isElectron: true,
+        isZeroConfigEntry: true,
+        isWork: false,
+        hasSendableContent: true,
+      }),
+    ).toBe("prepare-local-ai");
+  });
+
+  it("never waits outside a new chat", () => {
+    expect(
+      shouldWaitForZeroConfigModel({ ...base, isZeroConfigEntry: false, discoveryPending: true }),
+    ).toBe(false);
   });
 });
 

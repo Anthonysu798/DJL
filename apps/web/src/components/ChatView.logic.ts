@@ -694,6 +694,21 @@ export function resolveNoUsableModelSendAction(input: {
   return input.hasSendableContent ? "prepare-local-ai" : "none";
 }
 
+/**
+ * A new chat's model is still being worked out: the first provider check, the model lists or the
+ * local models are not known yet, or the automatic choice has not reached the composer. A send
+ * then waits rather than concluding there is no model or using a placeholder.
+ */
+export function shouldWaitForZeroConfigModel(input: {
+  isZeroConfigEntry: boolean;
+  hasUsableModel: boolean;
+  discoveryPending: boolean;
+  automaticChoicePending: boolean;
+}): boolean {
+  if (!input.isZeroConfigEntry) return false;
+  return input.automaticChoicePending || (!input.hasUsableModel && input.discoveryPending);
+}
+
 /** The start screen hides send while the local-AI card leads; Work has no card, so it keeps send. */
 export function shouldHideZeroConfigSendButton(input: {
   isElectron: boolean;

@@ -45,15 +45,19 @@ import {
   type LegacyRuntimeSystem,
 } from "./legacyRuntime";
 import { resolveLmStudioContext } from "./lmStudioContext";
+import { lmStudioBaseUrl, ollamaBaseUrl } from "./localRuntimeEndpoints";
 
 export type LocalModelFetch = (
   input: string | URL | Request,
   init?: RequestInit,
 ) => Promise<Response>;
 
-const OLLAMA_ENDPOINT = "http://127.0.0.1:11434";
-const LM_STUDIO_ENDPOINT = "http://127.0.0.1:1234";
-const RUNTIME_PORTS = { ollama: 11434, lmstudio: 1234 } as const;
+const OLLAMA_ENDPOINT = ollamaBaseUrl();
+const LM_STUDIO_ENDPOINT = lmStudioBaseUrl();
+const RUNTIME_PORTS = {
+  ollama: Number(new URL(OLLAMA_ENDPOINT).port),
+  lmstudio: Number(new URL(LM_STUDIO_ENDPOINT).port),
+} as const;
 // Looking for DJL's old runtime shells out, and snapshots are taken several times a second during
 // a download, so the answer is reused for a few seconds.
 const LEGACY_CHECK_TTL_MS = 5_000;

@@ -16,6 +16,8 @@ interface StartupBridgeInput {
   surface: StartupSurface;
   prompt: string;
   model: ModelSelection;
+  /** False while a new chat shows a placeholder model that nobody chose; it is never saved. */
+  modelKnown?: boolean;
   active: boolean;
   canSend: boolean;
   editor: RefObject<ComposerPromptEditorHandle | null>;
@@ -167,7 +169,12 @@ export function useStartupDraftBridge(input: StartupBridgeInput): void {
       } catch {
         session.setStatus("storage-error");
       }
-      session.adoptThread(input.surface, input.threadId, input.prompt, input.model);
+      session.adoptThread(
+        input.surface,
+        input.threadId,
+        input.prompt,
+        input.modelKnown === false ? null : input.model,
+      );
     }
     if (session.surface !== input.surface || session.draft.threadId !== input.threadId) return;
     const draft = session.draft;
@@ -197,7 +204,8 @@ export function useStartupDraftBridge(input: StartupBridgeInput): void {
       session.cancelSend();
     if (!session.previewActive && draft.sendState !== "claimed" && draft.sendState !== "uncertain")
       session.edit(input.prompt);
-    if (session.draft.sendState === "editing") session.setModel(input.model);
+    if (input.modelKnown !== false && session.draft.sendState === "editing")
+      session.setModel(input.model);
   }, [
     session,
     input.active,
@@ -205,6 +213,7 @@ export function useStartupDraftBridge(input: StartupBridgeInput): void {
     input.surface,
     input.prompt,
     input.model,
+    input.modelKnown,
     acknowledged,
     revision,
   ]);
