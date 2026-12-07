@@ -212,4 +212,19 @@ describe("computer-use overlay and preview windows", () => {
     await vi.advanceTimersByTimeAsync(10_000);
     expect(overlays().some((window) => window.visible)).toBe(false);
   });
+
+  it("keeps the preview off the window being used, also when the window turns up later", () => {
+    const { surfaces, preview } = setup();
+    // The window sits where the preview would go first: the bottom-right of the main display.
+    const corner = { x: 1150, y: 500, width: 460, height: 552 };
+    const covers = (a: Rect, b: Rect) =>
+      a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+    surfaces.handle({ ...start, window: { id: "w-1", frame: corner } });
+    expect(covers(preview()!.bounds, corner)).toBe(false);
+    // Known only from a later window event.
+    const late = setup();
+    late.surfaces.handle({ ...start, window: { id: "w-1" } });
+    late.surfaces.handle({ type: "window", batchId: "b1", visible: true, frame: corner });
+    expect(covers(late.preview()!.bounds, corner)).toBe(false);
+  });
 });
