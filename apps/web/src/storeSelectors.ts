@@ -3,6 +3,7 @@
 // Exports: Selector factories used by routes and sidebar-heavy components.
 
 import type { ProjectId, ThreadEnvironmentMode, ThreadId } from "@djl/contracts";
+import { shallow } from "zustand/shallow";
 
 import type { AppState } from "./store";
 import { collectByIds, getThreadFromState, getThreadsFromState } from "./threadDerivation";
@@ -57,6 +58,34 @@ export function createThreadSelector(
       ? (getThreadFromState(state, threadId) ??
         state.threads.find((thread) => thread.id === threadId))
       : undefined;
+}
+
+/** A thread's shell without `updatedAt`. Every streamed chunk of a reply moves `updatedAt`, so
+ *  this keeps the previous object until another field changes and subscribers that never read
+ *  it skip a render per chunk. */
+export type ThreadShellWithoutUpdatedAt = Omit<ThreadShell, "updatedAt">;
+
+export function createThreadShellSelector(
+  threadId: ThreadId | null | undefined,
+): (state: AppState) => ThreadShellWithoutUpdatedAt | undefined {
+  let previous: ThreadShellWithoutUpdatedAt | undefined;
+
+  return (state) => {
+    const shell = threadId
+      ? (state.threadShellById?.[threadId] ??
+        state.threads.find((thread) => thread.id === threadId))
+      : undefined;
+    if (!shell) {
+      previous = undefined;
+      return undefined;
+    }
+    const { updatedAt: _updatedAt, ...rest } = shell;
+    if (previous && shallow(rest, previous)) {
+      return previous;
+    }
+    previous = rest;
+    return rest;
+  };
 }
 
 export function createAllThreadsSelector(): (state: AppState) => readonly Thread[] {

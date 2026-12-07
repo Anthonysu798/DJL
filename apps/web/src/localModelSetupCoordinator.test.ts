@@ -112,8 +112,12 @@ describe("local model setup coordinator", () => {
         createdAt: 1,
       },
       focusedThreadId: ThreadId.makeUnsafe("thread-other"),
-      activeThread: { messages: [{}], latestTurn: {}, session: { activeTurnId: "turn-1" } },
-      draft: { ...emptyDraft(), prompt: "Preserve and send this task" },
+      readActiveThread: () => ({
+        messages: [{}],
+        latestTurn: {},
+        session: { activeTurnId: "turn-1" },
+      }),
+      readDraft: () => ({ ...emptyDraft(), prompt: "Preserve and send this task" }),
       refreshProviderDiscovery,
       setModelSelectionAndSticky,
       markContinuationReady,
@@ -148,8 +152,8 @@ describe("local model setup coordinator", () => {
         createdAt: 1,
       },
       focusedThreadId: ThreadId.makeUnsafe("thread-target"),
-      activeThread: { messages: [], latestTurn: null, session: null },
-      draft: emptyDraft(),
+      readActiveThread: () => ({ messages: [], latestTurn: null, session: null }),
+      readDraft: () => emptyDraft(),
       refreshProviderDiscovery,
       setModelSelectionAndSticky,
       markContinuationReady,
@@ -174,8 +178,8 @@ describe("local model setup coordinator", () => {
       state,
       continuation: null,
       focusedThreadId: ThreadId.makeUnsafe("thread-focused"),
-      activeThread: { messages: [], latestTurn: null, session: null },
-      draft: { ...emptyDraft(), prompt: "Do not replace my selected model" },
+      readActiveThread: () => ({ messages: [], latestTurn: null, session: null }),
+      readDraft: () => ({ ...emptyDraft(), prompt: "Do not replace my selected model" }),
       refreshProviderDiscovery,
       setModelSelectionAndSticky,
       markContinuationReady: vi.fn(() => true),
@@ -196,8 +200,8 @@ describe("local model setup coordinator", () => {
       state,
       continuation: null,
       focusedThreadId: ThreadId.makeUnsafe("thread-focused"),
-      activeThread: { messages: [], latestTurn: null, session: null },
-      draft: emptyDraft(),
+      readActiveThread: () => ({ messages: [], latestTurn: null, session: null }),
+      readDraft: () => emptyDraft(),
       refreshProviderDiscovery: vi.fn(async () => undefined),
       setModelSelectionAndSticky,
       markContinuationReady: vi.fn(() => true),
@@ -222,8 +226,8 @@ describe("local model setup coordinator", () => {
       continuation: null,
       focusedThreadId: ThreadId.makeUnsafe("thread-focused"),
       isWorkThread: (threadId) => threadId === "thread-focused",
-      activeThread: { messages: [], latestTurn: null, session: null },
-      draft: emptyDraft(),
+      readActiveThread: () => ({ messages: [], latestTurn: null, session: null }),
+      readDraft: () => emptyDraft(),
       refreshProviderDiscovery,
       setModelSelectionAndSticky,
       markContinuationReady: vi.fn(() => true),
@@ -252,8 +256,8 @@ describe("local model setup coordinator", () => {
       },
       focusedThreadId: ThreadId.makeUnsafe("thread-other"),
       isWorkThread: (threadId) => threadId === "thread-work",
-      activeThread: { messages: [], latestTurn: null, session: null },
-      draft: emptyDraft(),
+      readActiveThread: () => ({ messages: [], latestTurn: null, session: null }),
+      readDraft: () => emptyDraft(),
       refreshProviderDiscovery: vi.fn(async () => undefined),
       setModelSelectionAndSticky,
       markContinuationReady,
@@ -286,8 +290,8 @@ describe("local model setup coordinator", () => {
       state,
       continuation,
       focusedThreadId: ThreadId.makeUnsafe("thread-target"),
-      activeThread: { messages: [], latestTurn: null, session: null },
-      draft: { ...emptyDraft(), prompt: "Keep this task" },
+      readActiveThread: () => ({ messages: [], latestTurn: null, session: null }),
+      readDraft: () => ({ ...emptyDraft(), prompt: "Keep this task" }),
       refreshProviderDiscovery,
       setModelSelectionAndSticky,
       markContinuationReady,
@@ -298,5 +302,31 @@ describe("local model setup coordinator", () => {
     expect(refreshProviderDiscovery).not.toHaveBeenCalled();
     expect(setModelSelectionAndSticky).not.toHaveBeenCalled();
     expect(markContinuationReady).not.toHaveBeenCalled();
+  });
+
+  it("reads the thread and draft after refreshing, so a message sent meanwhile keeps its model", async () => {
+    const state = createLocalModelSetupCoordinatorState();
+    state.initialized = true;
+    const setModelSelectionAndSticky = vi.fn();
+    let thread = { messages: [] as unknown[], latestTurn: null, session: null };
+    let draft = emptyDraft();
+
+    const tasks = coordinateReadyLocalModelSetupJobs({
+      jobs: [readyJob],
+      state,
+      continuation: null,
+      focusedThreadId: ThreadId.makeUnsafe("thread-focused"),
+      readActiveThread: () => thread,
+      readDraft: () => draft,
+      refreshProviderDiscovery: async () => {
+        thread = { ...thread, messages: [{}] };
+        draft = { ...emptyDraft(), prompt: "sent while refreshing" };
+      },
+      setModelSelectionAndSticky,
+      markContinuationReady: vi.fn(() => true),
+    });
+    await Promise.all(tasks);
+
+    expect(setModelSelectionAndSticky).not.toHaveBeenCalled();
   });
 });

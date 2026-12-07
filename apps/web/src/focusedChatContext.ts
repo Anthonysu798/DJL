@@ -15,14 +15,19 @@ import {
   useSplitViewStore,
 } from "./splitViewStore";
 import { useStore } from "./store";
-import { createProjectSelector, createThreadSelector } from "./storeSelectors";
+import {
+  createProjectSelector,
+  createThreadShellSelector,
+  type ThreadShellWithoutUpdatedAt,
+} from "./storeSelectors";
 import type { Project, Thread } from "./types";
 
 export interface FocusedChatContext {
   routeThreadId: ThreadIdType | null;
   splitView: SplitView | null;
   focusedThreadId: ThreadIdType | null;
-  activeThread: Thread | null;
+  // The shell, not the full thread: a streamed reply must not re-render every caller per chunk.
+  activeThread: ThreadShellWithoutUpdatedAt | null;
   activeDraftThread: DraftThreadState | null;
   activeProject: Project | null;
   activeProjectId: Project["id"] | null;
@@ -78,7 +83,7 @@ export function useFocusedChatContext(): FocusedChatContext {
     [activeSplitView, routeThreadId],
   );
   const activeThread = useStore(
-    useMemo(() => createThreadSelector(focusedThreadId), [focusedThreadId]),
+    useMemo(() => createThreadShellSelector(focusedThreadId), [focusedThreadId]),
   );
   const activeDraftThread =
     focusedThreadId !== null ? (draftThreadsByThreadId[focusedThreadId] ?? null) : null;

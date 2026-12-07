@@ -16,6 +16,7 @@ import {
 } from "./localModelSetupContinuationStore";
 import { ensureNativeApi } from "./nativeApi";
 import { useStore } from "./store";
+import { createThreadSelector } from "./storeSelectors";
 import { useWorkspaceStore } from "./workspaceStore";
 
 type AutoSelectThread = {
@@ -93,8 +94,9 @@ type CoordinateReadyJobsInput = {
   readonly focusedThreadId: ThreadId | null;
   /** Work needs tools, so a Work thread is never switched to Local. */
   readonly isWorkThread?: (threadId: string) => boolean;
-  readonly activeThread: AutoSelectThread | null;
-  readonly draft: ComposerThreadDraftState | undefined;
+  /** Read after provider discovery refreshes, so a message sent meanwhile is seen. */
+  readonly readActiveThread: () => AutoSelectThread | null;
+  readonly readDraft: () => ComposerThreadDraftState | undefined;
   readonly refreshProviderDiscovery: () => Promise<void>;
   readonly setModelSelectionAndSticky: ComposerDraftStoreState["setModelSelectionAndSticky"];
   readonly markContinuationReady: (jobId: string, expectedModelSlug: string) => boolean;
@@ -149,7 +151,10 @@ export function coordinateReadyLocalModelSetupJobs(
         if (
           input.focusedThreadId &&
           !input.isWorkThread?.(input.focusedThreadId) &&
-          isLocalModelAutoSelectEligible({ thread: input.activeThread, draft: input.draft })
+          isLocalModelAutoSelectEligible({
+            thread: input.readActiveThread(),
+            draft: input.readDraft(),
+          })
         ) {
           input.setModelSelectionAndSticky(input.focusedThreadId, {
             provider: "localChat",
@@ -176,10 +181,7 @@ function isWorkThreadNow(threadId: string): boolean {
 
 export function LocalModelSetupCoordinator() {
   const queryClient = useQueryClient();
-  const { focusedThreadId, activeThread } = useFocusedChatContext();
-  const draft = useComposerDraftStore((state) =>
-    focusedThreadId ? state.draftsByThreadId[focusedThreadId] : undefined,
-  );
+  const { focusedThreadId } = useFocusedChatContext();
   const setModelSelectionAndSticky = useComposerDraftStore(
     (state) => state.setModelSelectionAndSticky,
   );
@@ -204,8 +206,12 @@ export function LocalModelSetupCoordinator() {
         continuation: localModelSetupContinuationStore.getSnapshot(),
         focusedThreadId,
         isWorkThread: isWorkThreadNow,
-        activeThread,
-        draft,
+        // Read from the stores when needed; subscribing would re-render this on every chunk.
+        readActiveThread: () => createThreadSelector(focusedThreadId)(useStore.getState()) ?? null,
+        readDraft: () =>
+          focusedThreadId
+            ? useComposerDraftStore.getState().draftsByThreadId[focusedThreadId]
+            : undefined,
         refreshProviderDiscovery: async () => {
           await queryClient.invalidateQueries({ queryKey: providerDiscoveryQueryKeys.all });
           await queryClient.refetchQueries({ queryKey: providerDiscoveryQueryKeys.all });
@@ -218,7 +224,7 @@ export function LocalModelSetupCoordinator() {
         void task.catch(() => undefined);
       }
     });
-  }, [activeThread, draft, focusedThreadId, queryClient, setModelSelectionAndSticky]);
+  }, [focusedThreadId, queryClient, setModelSelectionAndSticky]);
 
   return null;
 }
