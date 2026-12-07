@@ -1,6 +1,8 @@
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
+import type { AgentComputerEvent } from "@djl/contracts";
+
 import type { AgentDesktopEnvelope } from "./agentDesktopClient.ts";
 import {
   COMPUTER_USE_INSTRUCTIONS,
@@ -9,6 +11,7 @@ import {
   computerUseEngine,
   detectChromium,
   isBlockedApp,
+  keystrokesFor,
 } from "./computerUse.ts";
 
 const APPS = [
@@ -60,9 +63,12 @@ const ok = (data: unknown): AgentDesktopEnvelope => ({ ok: true, data });
 const delivered = (delivery = "delivered_unverified") =>
   ok({ disposition: { delivery, retry: "unsafe" } });
 
+type Step = (index: number, event: "start" | "dispatch" | "end", ok?: boolean) => void;
+
 function fakeEngine(
   overrides: Record<string, Handler> = {},
   apps: Array<Record<string, unknown>> = [...APPS],
+  onStep?: () => Step | undefined,
 ) {
   const calls: Array<{ tool: string; args: Record<string, unknown> }> = [];
   let snapshots = 0;
@@ -117,7 +123,11 @@ function fakeEngine(
         }>;
         for (const [index, entry] of entries.entries()) {
           if (options?.signal?.aborted) break;
+          const step = onStep?.();
+          step?.(index, "start");
+          step?.(index, "dispatch");
           const envelope = await run(`desktop_${entry.command.replace("-", "_")}`, entry.args);
+          step?.(index, "end", envelope.ok);
           results.push({ index, command: entry.command, ...envelope });
           if (!envelope.ok) break;
         }
@@ -132,9 +142,15 @@ function setup(
     overrides?: Record<string, Handler>;
     chromiumPids?: number[];
     now?: () => number;
+    /** Watch the activity feed; `cursor` draws it on screen. */
+    activity?: { cursor: boolean };
+    /** The engine reports each batch command as it runs. */
+    trace?: boolean;
   } = {},
 ) {
-  const fake = fakeEngine(options.overrides);
+  const followers: Step[] = [];
+  const fake = fakeEngine(options.overrides, undefined, () => followers[0]);
+  const events: AgentComputerEvent[] = [];
   const audit: Array<Record<string, unknown>> = [];
   const asked: Array<{ threadId: string; app: string }> = [];
   const requests: Array<{ name: string; bundleId: string; readOnly?: boolean }> = [];
@@ -145,6 +161,27 @@ function setup(
     selfPids: [14],
     isChromium: async (pid) => (options.chromiumPids ?? [12]).includes(pid),
     ...(options.now ? { now: options.now } : {}),
+    ...(options.activity
+      ? {
+          activity: {
+            publish: (event: AgentComputerEvent) => events.push(event),
+            watching: () => true,
+            cursorShown: () => options.activity!.cursor,
+          },
+        }
+      : {}),
+    ...(options.trace
+      ? {
+          trace: {
+            follow: (onStep: Step) => {
+              followers.push(onStep);
+              return () => {
+                followers.splice(followers.indexOf(onStep), 1);
+              };
+            },
+          },
+        }
+      : {}),
   });
   const scope = (threadId: string) => ({
     threadId,
@@ -161,6 +198,7 @@ function setup(
   };
   return {
     ...fake,
+    events,
     audit,
     asked,
     requests,
@@ -290,7 +328,7 @@ describe("computer_observe", () => {
     const result = await run("t1", "computer_observe", { app: "Notes" });
     expect(calls.at(-1)).toEqual({
       tool: "desktop_snapshot",
-      args: { app: "com.apple.Notes", compact: true, timeout_ms: 3000 },
+      args: { app: "com.apple.Notes", compact: true, include_bounds: true, timeout_ms: 3000 },
     });
     expect(result.text).toContain("snapshot s1");
     expect(result.text).toContain('statictext "Count: 1"');
@@ -1104,5 +1142,310 @@ describe("security re-review", () => {
       actions: [{ do: "press", key: "tab" }],
     });
     expect(later.isError).toBe(false);
+  });
+});
+
+// A window on a display left of the main one, with the button and field the tree names.
+const BOUNDS = {
+  window: { x: -1200, y: 100, width: 400, height: 300 },
+  e1: { x: -1180, y: 140, width: 60, height: 24 },
+  e2: { x: -1180, y: 180, width: 200, height: 22 },
+};
+const BOUNDED_TREE = {
+  ...TREE,
+  bounds: BOUNDS.window,
+  children: [
+    TREE.children[0],
+    { ...TREE.children[1], bounds: BOUNDS.e1 },
+    { role: "group", children: [{ ...TREE.children[2]!.children![0], bounds: BOUNDS.e2 }] },
+  ],
+};
+const boundedSnapshot = (id = "s1", tree: unknown = BOUNDED_TREE): AgentDesktopEnvelope =>
+  ok({
+    app: "Notes",
+    complete: true,
+    snapshot_id: id,
+    tree,
+    window: { id: "w-1", title: "Shopping" },
+  });
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+describe("live activity for the cursor overlay and preview", () => {
+  it("publishes the batch, each action as it runs and the end, typed text only as a length", async () => {
+    let snapshots = 0;
+    const { run, events } = setup({
+      activity: { cursor: false },
+      trace: true,
+      overrides: { desktop_snapshot: () => boundedSnapshot(`s${++snapshots}`) },
+    });
+    await run("t1", "computer_observe", { app: "Notes" });
+    events.length = 0;
+    await run("t1", "computer_act", {
+      snapshot: "s1",
+      actions: [
+        { do: "click", ref: "e1" },
+        { do: "type", ref: "e2", text: "secret words" },
+      ],
+    });
+    const start = events.find((event) => event.type === "batch-start");
+    expect(start).toMatchObject({
+      threadId: "t1",
+      app: { name: "Notes", bundleId: "com.apple.Notes", pid: 10 },
+      window: { id: "w-1", title: "Shopping", frame: BOUNDS.window },
+      actions: [
+        { kind: "click", target: BOUNDS.e1, label: "Add" },
+        { kind: "type", target: BOUNDS.e2, label: "Title", chars: 12 },
+      ],
+    });
+    const phases = events
+      .filter((event) => event.type === "action")
+      .map((event) => `${event.index}:${event.phase}`);
+    expect(phases).toEqual(["0:start", "0:dispatch", "0:done", "1:start", "1:dispatch", "1:done"]);
+    expect(events.at(-1)).toMatchObject({ type: "batch-end", ok: true });
+    expect(JSON.stringify(events)).not.toContain("secret");
+  });
+
+  it("reports every action's outcome at the end when the engine gives no progress", async () => {
+    const { run, events } = setup({
+      activity: { cursor: false },
+      overrides: {
+        desktop_snapshot: () => boundedSnapshot(),
+        desktop_set_value: () => ({
+          ok: false,
+          error: { code: "STALE_REF", message: "gone", disposition: { delivery: "not_delivered" } },
+        }),
+      },
+    });
+    await run("t1", "computer_observe", { app: "Notes" });
+    events.length = 0;
+    await run("t1", "computer_act", {
+      snapshot: "s1",
+      observe: false,
+      actions: [
+        { do: "click", ref: "e1" },
+        { do: "set_value", ref: "e2", text: "x" },
+        { do: "click", ref: "e1" },
+      ],
+    });
+    const phases = events
+      .filter((event) => event.type === "action")
+      .map((event) => `${event.index}:${event.phase}`);
+    expect(phases).toEqual(["0:start", "0:done", "1:start", "1:failed"]);
+    expect(events.at(-1)).toMatchObject({ type: "batch-end", ok: false });
+  });
+
+  it("shows reading a window as one step", async () => {
+    const { run, events } = setup({
+      activity: { cursor: false },
+      overrides: { desktop_snapshot: () => boundedSnapshot() },
+    });
+    await run("t1", "computer_observe", { app: "Notes" });
+    expect(events[0]).toMatchObject({ type: "batch-start", actions: [{ kind: "observe" }] });
+    expect(events.at(-1)).toMatchObject({ type: "batch-end", ok: true });
+  });
+
+  it("says where the target window is and whether it is on screen", async () => {
+    const { run, events } = setup({
+      activity: { cursor: true },
+      overrides: {
+        desktop_snapshot: () => boundedSnapshot(),
+        desktop_list_windows: () =>
+          ok([{ id: "w-1", pid: 10, bounds: BOUNDS.window, visible: true, minimized: false }]),
+      },
+    });
+    await run("t1", "computer_observe", { app: "Notes" });
+    await settle();
+    events.length = 0;
+    await run("t1", "computer_act", { snapshot: "s1", actions: [{ do: "click", ref: "e1" }] });
+    await settle();
+    expect(events).toContainEqual(
+      expect.objectContaining({ type: "window", visible: true, frame: BOUNDS.window }),
+    );
+  });
+
+  it("waits a moment before each pointer action only while the cursor is drawn on screen", async () => {
+    const batchOf = (calls: Array<{ tool: string; args: Record<string, unknown> }>) =>
+      JSON.parse(
+        String(calls.findLast((call) => call.tool === "desktop_batch")!.args.commands_json),
+      ) as Array<{ command: string; args: Record<string, unknown> }>;
+    for (const [cursor, visible] of [
+      [true, true],
+      [true, false],
+      [false, true],
+    ] as const) {
+      const { run, calls } = setup({
+        activity: { cursor },
+        overrides: {
+          desktop_snapshot: () => boundedSnapshot(),
+          desktop_list_windows: () =>
+            ok([{ id: "w-1", pid: 10, bounds: BOUNDS.window, visible, minimized: false }]),
+        },
+      });
+      await run("t1", "computer_observe", { app: "Notes" });
+      await settle();
+      await run("t1", "computer_act", {
+        snapshot: "s1",
+        actions: [
+          { do: "click", ref: "e1" },
+          { do: "press", key: "tab" },
+        ],
+      });
+      const commands = batchOf(calls).map((entry) => entry.command);
+      if (cursor && visible) {
+        expect(commands).toEqual(["wait", "click", "press", "snapshot"]);
+        const lead = Number(batchOf(calls)[0]!.args.ms);
+        expect(lead).toBeGreaterThan(0);
+        expect(lead).toBeLessThanOrEqual(150);
+      } else expect(commands).toEqual(["click", "press", "snapshot"]);
+    }
+  });
+
+  it("knows which chats are using the computer, for Stop all", async () => {
+    let release: () => void = () => undefined;
+    const { run, computer } = setup({
+      overrides: {
+        desktop_press: () =>
+          new Promise((resolve) => {
+            release = () => resolve(delivered());
+          }),
+      },
+    });
+    const pending = run("t1", "computer_act", {
+      app: "Notes",
+      actions: [{ do: "press", key: "a" }],
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(computer.activeThreads()).toEqual(["t1"]);
+    release();
+    await pending;
+  });
+});
+
+describe("typing into document views", () => {
+  const KEYS_ONLY_TREE = {
+    role: "window",
+    bounds: BOUNDS.window,
+    children: [
+      {
+        role: "textfield",
+        name: "Page",
+        ref_id: "@s1:e1",
+        available_actions: ["SetFocus"],
+        states: ["readonly"],
+        bounds: BOUNDS.e2,
+      },
+    ],
+  };
+
+  it("maps plain text to keys, and refuses what plain keys can't type", () => {
+    expect(keystrokesFor("Hi, 4.\n")).toEqual([
+      "H",
+      "i",
+      "comma",
+      "space",
+      "4",
+      "period",
+      "return",
+    ]);
+    expect(keystrokesFor("a-b=c/d;e'f[g]h\\i`")).toHaveLength(18);
+    expect(keystrokesFor("héllo")).toBeUndefined();
+    expect(keystrokesFor("why?")).toBeUndefined();
+    expect(keystrokesFor("tab\there")).toBeUndefined();
+  });
+
+  it("types into a view that takes keys only: focus it in its app, then send its keys", async () => {
+    const { run, calls } = setup({
+      overrides: { desktop_snapshot: () => boundedSnapshot("s1", KEYS_ONLY_TREE) },
+    });
+    await run("t1", "computer_observe", { app: "Notes" });
+    calls.length = 0;
+    const result = await run("t1", "computer_act", {
+      snapshot: "s1",
+      observe: false,
+      actions: [{ do: "type", ref: "e1", text: "Hi you" }],
+    });
+    expect(result.isError).toBe(false);
+    const batch = JSON.parse(
+      String(calls.find((call) => call.tool === "desktop_batch")!.args.commands_json),
+    ) as Array<{ command: string; args: Record<string, unknown> }>;
+    expect(batch[0]).toEqual({ command: "focus", args: { ref_id: "@s1:e1" } });
+    expect(batch.slice(1).map((entry) => entry.args.combo)).toEqual([
+      "H",
+      "i",
+      "space",
+      "y",
+      "o",
+      "u",
+    ]);
+    for (const entry of batch.slice(1))
+      expect(entry).toMatchObject({ command: "press", args: { app: "com.apple.Notes" } });
+    expect(result.text).toMatch(/1 type e1: delivered/);
+  });
+
+  it("explains text a keys-only view can't take, without sending anything", async () => {
+    const { run, calls } = setup({
+      overrides: { desktop_snapshot: () => boundedSnapshot("s1", KEYS_ONLY_TREE) },
+    });
+    await run("t1", "computer_observe", { app: "Notes" });
+    calls.length = 0;
+    const result = await run("t1", "computer_act", {
+      snapshot: "s1",
+      actions: [{ do: "type", ref: "e1", text: "Ça va?" }],
+    });
+    expect(result.isError).toBe(true);
+    expect(result.text).toMatch(/not_delivered, retry safe/);
+    expect(result.text).toMatch(/only typed keys/i);
+    expect(calls.filter((call) => call.tool === "desktop_batch")).toEqual([]);
+  });
+
+  it("tells the agent what to do when the app has no focused window for background keys", async () => {
+    const { run } = setup({
+      overrides: {
+        desktop_snapshot: () => boundedSnapshot("s1", KEYS_ONLY_TREE),
+        desktop_press: () => ({
+          ok: false,
+          error: {
+            code: "ACTION_FAILED",
+            message: "Application has no verified focused element for keyboard delivery",
+            suggestion: "This operation needs headed mode",
+            details: { check: "process_focus" },
+            disposition: { delivery: "not_delivered", retry: "safe" },
+          },
+        }),
+      },
+    });
+    await run("t1", "computer_observe", { app: "Notes" });
+    const result = await run("t1", "computer_act", {
+      snapshot: "s1",
+      observe: false,
+      actions: [{ do: "type", ref: "e1", text: "hello" }],
+    });
+    expect(result.isError).toBe(true);
+    expect(result.text).toMatch(/click into/i);
+    expect(result.text).not.toMatch(/headed/);
+  });
+
+  it("explains a view that refuses background text instead of a bare refusal", async () => {
+    const { run } = setup({
+      overrides: {
+        desktop_type: () => ({
+          ok: false,
+          error: {
+            code: "POLICY_DENIED",
+            message:
+              "Target is not actionable: supported_action (semantic action is unavailable and focus fallback is denied)",
+            disposition: { delivery: "not_delivered", retry: "safe" },
+          },
+        }),
+      },
+    });
+    await run("t1", "computer_observe", { app: "Notes" });
+    const result = await run("t1", "computer_act", {
+      snapshot: "s1",
+      observe: false,
+      actions: [{ do: "type", ref: "e2", text: "hello" }],
+    });
+    expect(result.text).toMatch(/doesn't take text in the background/i);
+    expect(result.text).toMatch(/set_value/);
   });
 });

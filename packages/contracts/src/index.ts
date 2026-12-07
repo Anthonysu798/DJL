@@ -54,6 +54,7 @@ export * from "./computer";
 export * from "./computerBrowser";
 export * from "./computerSpaces";
 export * from "./computerAudit";
+export * from "./agentComputer";
 export * from "./desktopComputerSetup";
 export * from "./asyncUserInput";
 export * from "./browserAutomationToolCatalogue";

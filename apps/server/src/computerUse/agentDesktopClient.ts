@@ -45,6 +45,7 @@ export class AgentDesktopClient {
   private ready: Promise<void> | undefined;
   private nextId = 0;
   private readonly pending = new Map<number, Pending>();
+  private engineVersion: string | null = null;
 
   constructor(
     private readonly options: {
@@ -54,6 +55,8 @@ export class AgentDesktopClient {
       readonly env?: NodeJS.ProcessEnv;
       /** How long the engine may take to start before DJL gives up on it. */
       readonly startTimeoutMs?: number;
+      /** Where the engine writes each command's progress (redacted), for the cursor overlay. */
+      readonly traceFile?: string;
     },
   ) {}
 
@@ -95,6 +98,16 @@ export class AgentDesktopClient {
     }
   }
 
+  /** The engine process is up. */
+  running(): boolean {
+    return this.child !== undefined && this.child.exitCode === null;
+  }
+
+  /** The version the running engine reported when it started. */
+  version(): string | null {
+    return this.running() ? this.engineVersion : null;
+  }
+
   stop(): void {
     const child = this.child;
     this.child = undefined;
@@ -119,7 +132,8 @@ export class AgentDesktopClient {
       new ComputerEngineError("not_installed", `DJL's computer engine could not start: ${why}`);
     let child: ChildProcess;
     try {
-      child = spawn(binaryPath, ["mcp"], { stdio: ["pipe", "pipe", "ignore"], env });
+      const args = this.options.traceFile ? [`--trace=${this.options.traceFile}`, "mcp"] : ["mcp"];
+      child = spawn(binaryPath, args, { stdio: ["pipe", "pipe", "ignore"], env });
     } catch (error) {
       return Promise.reject(notStarted(error instanceof Error ? error.message : String(error)));
     }
@@ -163,8 +177,11 @@ export class AgentDesktopClient {
         },
       });
     }).then(
-      () => {
+      (answer) => {
         clearTimeout(timer);
+        const info = (answer.result as { serverInfo?: { version?: unknown } } | undefined)
+          ?.serverInfo;
+        this.engineVersion = typeof info?.version === "string" ? info.version.slice(0, 64) : null;
         this.write(child, { method: "notifications/initialized" });
       },
       (error: unknown) => {

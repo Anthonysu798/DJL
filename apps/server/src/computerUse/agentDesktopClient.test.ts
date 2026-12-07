@@ -27,7 +27,7 @@ const send = (message) => process.stdout.write(JSON.stringify({ jsonrpc: "2.0", 
 for await (const line of createInterface({ input: process.stdin })) {
   const message = JSON.parse(line);
   if (message.method === "initialize" && process.env.FAKE_HANG_INIT) continue;
-  if (message.method === "initialize") send({ id: message.id, result: { capabilities: { tools: {} } } });
+  if (message.method === "initialize") send({ id: message.id, result: { capabilities: { tools: {} }, serverInfo: { name: "agent-desktop", version: "1.4.0" } } });
   if (message.method === "notifications/cancelled") appendFileSync(log, JSON.stringify({ cancelled: message.params.requestId }) + "\n");
   if (message.method !== "tools/call") continue;
   const { name, arguments: args } = message.params;
@@ -43,7 +43,11 @@ for await (const line of createInterface({ input: process.stdin })) {
 }
 `;
 
-function fakeEngine(extraEnv: Record<string, string> = {}, startTimeoutMs?: number) {
+function fakeEngine(
+  extraEnv: Record<string, string> = {},
+  startTimeoutMs?: number,
+  traceFile?: string,
+) {
   const dir = mkdtempSync(path.join(tmpdir(), "djl-agent-desktop-"));
   dirs.push(dir);
   const script = path.join(dir, "fake.mjs");
@@ -63,12 +67,26 @@ function fakeEngine(extraEnv: Record<string, string> = {}, startTimeoutMs?: numb
     home: path.join(dir, "home"),
     env: { PATH: process.env.PATH, FAKE_LOG: log, DJL_AUTH_TOKEN: "secret", ...extraEnv },
     ...(startTimeoutMs ? { startTimeoutMs } : {}),
+    ...(traceFile ? { traceFile } : {}),
   });
   clients.push(client);
   return { client, read, home: path.join(dir, "home") };
 }
 
 describe("AgentDesktopClient", () => {
+  it("asks the engine to trace its progress, and reports whether it runs and which version", async () => {
+    const trace = path.join(tmpdir(), "djl-progress.jsonl");
+    const { client, read } = fakeEngine({}, undefined, trace);
+    expect(client.running()).toBe(false);
+    expect(client.version()).toBeNull();
+    await client.call("desktop_list_apps", {});
+    expect(read().find((entry) => "start" in entry)?.start).toEqual([`--trace=${trace}`, "mcp"]);
+    expect(client.running()).toBe(true);
+    expect(client.version()).toBe("1.4.0");
+    client.stop();
+    expect(client.running()).toBe(false);
+  });
+
   it("starts lazily, headless only, with its own state folder and no DJL secrets", async () => {
     const { client, read, home } = fakeEngine();
     expect(read()).toEqual([]);

@@ -8,6 +8,12 @@ import { createHash } from "node:crypto";
 import { readdir } from "node:fs/promises";
 import path from "node:path";
 
+import type {
+  AgentComputerAction,
+  AgentComputerEvent,
+  AgentComputerRect,
+  ThreadId,
+} from "@djl/contracts";
 import sharp from "sharp";
 
 import type { ComputerAuditEntry } from "../computer/computerAuditLog.ts";
@@ -351,6 +357,22 @@ export interface ComputerEngine {
   ): Promise<AgentDesktopEnvelope>;
 }
 
+/** Where DJL's cursor overlay and floating preview learn what the agent is doing. */
+export interface ComputerActivitySink {
+  publish(event: AgentComputerEvent): void;
+  /** Someone shows the activity, so it is worth finding out where the target window is. */
+  watching(): boolean;
+  /** The cursor is drawn on screen, so pointer actions wait a moment for it to arrive. */
+  cursorShown(): boolean;
+}
+
+/** One batch command as the engine runs it: started, delivered (dispatch) or ended. */
+export type BatchStep = (index: number, event: "start" | "dispatch" | "end", ok?: boolean) => void;
+export interface EngineTrace {
+  /** Reports the next batch's commands as they run; the returned function stops following. */
+  follow(onStep: BatchStep): () => void;
+}
+
 export interface ComputerUseScope {
   readonly threadId: string;
   /** Ask the user once whether this chat may use the app; "cancelled" when no one answered. */
@@ -387,6 +409,8 @@ interface SnapshotOwner {
   readonly threadId: string;
   readonly app: Admitted;
   readonly windowId?: string;
+  readonly windowTitle?: string;
+  readonly windowFrame?: AgentComputerRect;
   /** The observation named its window, so the app has several. */
   readonly byWindow?: boolean;
 }
@@ -398,6 +422,17 @@ interface Action {
   readonly direction?: string;
   readonly amount?: number;
   readonly ms?: number;
+}
+/** What an observation said about one element: where it is and what it can take. */
+interface ElementInfo {
+  readonly frame?: AgentComputerRect;
+  readonly label?: string;
+  readonly actions?: readonly string[];
+}
+interface Placement {
+  readonly at: number;
+  readonly visible: boolean;
+  readonly frame?: AgentComputerRect;
 }
 interface Outcome {
   readonly delivery: string;
@@ -419,7 +454,19 @@ const PERMISSION_MESSAGE =
   "macOS has not given DJL the permission this needs: Accessibility to read and act on apps, Screen Recording for screenshots. Ask the user to turn DJL on in System Settings > Privacy & Security; DJL cannot change this itself.";
 const WEB_APP_MESSAGE =
   "is a Chromium or Electron app. Accessibility actions don't reach its web content, so nothing was sent. Use DJL's browser tools for web pages, or another route the user agrees to.";
+const KEYS_ONLY_TEXT_MESSAGE =
+  "This view takes only typed keys in the background, and the text has characters DJL can't send as plain keys (only letters, digits, spaces, new lines and , . / ; ' [ ] \\ - = ` work). Nothing was sent. Send the text without those characters, or tell the user which ones to add.";
+const NO_TEXT_MESSAGE =
+  "This element doesn't take text in the background. Use set_value if it shows a value, or observe again and type into the text area that holds the document's text.";
 const LEASE_IDLE_MS = 20_000;
+/** How long a pointer action waits for the on-screen cursor to arrive. */
+const CURSOR_LEAD_MS = 120;
+/** A window's on-screen state stays good this long. */
+const PLACEMENT_FRESH_MS = 15_000;
+/** Background keys go one by one, so a keys-only view takes shorter texts per action. */
+const MAX_KEYSTROKES = 300;
+/** Observations whose element frames DJL keeps, newest first. */
+const MAX_ELEMENT_MAPS = 20;
 const STOP_GRACE_MS = 3_000;
 const MAX_SNAPSHOTS = 500;
 
@@ -440,6 +487,9 @@ export class ComputerUse {
   private lease: { threadId: string; until: number; active: number } | undefined;
   private readonly running = new Map<string, Set<AbortController>>();
   private readonly isChromium: (pid: number, instance?: string) => Promise<boolean>;
+  private readonly elements = new Map<string, Map<string, ElementInfo>>();
+  private readonly placements = new Map<string, Placement>();
+  private batches = 0;
 
   constructor(
     private readonly options: {
@@ -449,6 +499,8 @@ export class ComputerUse {
       readonly selfPids?: readonly number[];
       readonly isChromium?: (pid: number, instance?: string) => Promise<boolean>;
       readonly now?: () => number;
+      readonly activity?: ComputerActivitySink;
+      readonly trace?: EngineTrace;
     },
   ) {
     this.isChromium = options.isChromium ?? detectChromium;
@@ -529,6 +581,87 @@ export class ComputerUse {
     // agent-desktop gives a cancelled command up to 3 s to end (TERMINATE_GRACE).
     if (this.lease?.threadId === threadId)
       this.lease = { threadId, until: this.now() + STOP_GRACE_MS, active: 0 };
+  }
+
+  /** The chats using the computer now: Settings' Stop all stops each of them. */
+  activeThreads(): string[] {
+    const threads = new Set(this.running.keys());
+    if (this.lease && this.lease.active > 0) threads.add(this.lease.threadId);
+    return [...threads];
+  }
+
+  /** Opens a batch on the activity feed; undefined when nobody listens. */
+  private begin(
+    scope: ComputerUseScope,
+    app: Admitted,
+    window: { readonly id?: string; readonly title?: string; readonly frame?: AgentComputerRect },
+    actions: AgentComputerAction[],
+  ): string | undefined {
+    const activity = this.options.activity;
+    if (!activity) return undefined;
+    const batchId = `${Date.now().toString(36)}-${++this.batches}`;
+    activity.publish({
+      type: "batch-start",
+      batchId,
+      threadId: scope.threadId as ThreadId,
+      app: {
+        name: app.name.slice(0, 120),
+        bundleId: app.bundleId,
+        ...(app.pid !== undefined ? { pid: app.pid } : {}),
+      },
+      window: {
+        ...(window.id ? { id: window.id.slice(0, 64) } : {}),
+        ...(window.title ? { title: window.title.slice(0, 120) } : {}),
+        ...(window.frame ? { frame: window.frame } : {}),
+      },
+      actions: actions.slice(0, 25),
+    });
+    const placed = this.placements.get(placementKey(app, window.id));
+    if (placed)
+      activity.publish({
+        type: "window",
+        batchId,
+        visible: placed.visible,
+        ...(placed.frame ? { frame: placed.frame } : {}),
+      });
+    if (activity.watching()) this.refreshPlacement(app, window.id, batchId);
+    return batchId;
+  }
+
+  private end(batchId: string | undefined, ok: boolean): void {
+    if (batchId) this.options.activity?.publish({ type: "batch-end", batchId, ok });
+  }
+
+  /**
+   * Finds out, off the action path, where the app's window is and whether it is on screen on the
+   * active Space; the overlay draws only there. Reports it to the batch when one is given.
+   */
+  private refreshPlacement(app: Admitted, windowId: string | undefined, batchId?: string): void {
+    this.options.engine
+      .call("desktop_list_windows", { app: app.bundleId })
+      .then((envelope) => {
+        if (!envelope.ok || !Array.isArray(envelope.data)) return;
+        const windows = envelope.data.map((raw) => raw as Record<string, unknown>);
+        const found =
+          windows.find((window) => windowId !== undefined && window.id === windowId) ??
+          windows.find((window) => app.pid === undefined || window.pid === app.pid);
+        if (!found) return;
+        const frame = rectOf(found.bounds);
+        const placed: Placement = {
+          at: this.now(),
+          visible: found.visible === true && found.minimized !== true,
+          ...(frame ? { frame } : {}),
+        };
+        this.placements.set(placementKey(app, windowId), placed);
+        if (batchId)
+          this.options.activity?.publish({
+            type: "window",
+            batchId,
+            visible: placed.visible,
+            ...(frame ? { frame } : {}),
+          });
+      })
+      .catch(() => undefined);
   }
 
   private now(): number {
@@ -752,20 +885,60 @@ export class ComputerUse {
     if (args.root !== undefined) {
       const owner = this.owner(scope, args.snapshot);
       read.app = owner.app;
-      return this.snapshot(scope, owner.app, { root: qualify(owner, args.root) }, signal);
+      return this.reading(
+        scope,
+        owner.app,
+        { id: owner.windowId, title: owner.windowTitle, frame: owner.windowFrame },
+        "observe",
+        () => this.snapshot(scope, owner.app, { root: qualify(owner, args.root) }, signal),
+      );
     }
     const window = str(args.window);
     const app = await this.target(scope, args, signal, args.ask_again === true);
     read.app = app;
-    return this.snapshot(
+    return this.reading(scope, app, window ? { id: window } : {}, "observe", () =>
+      this.snapshot(
+        scope,
+        app,
+        {
+          ...(window ? { window_id: window } : { app: app.bundleId }),
+          ...(args.skeleton === true ? { skeleton: true } : {}),
+        },
+        signal,
+      ),
+    );
+  }
+
+  /** A read shown as one step: "Reading the window". */
+  private async reading(
+    scope: ComputerUseScope,
+    app: Admitted,
+    window: {
+      readonly id?: string | undefined;
+      readonly title?: string | undefined;
+      readonly frame?: AgentComputerRect | undefined;
+    },
+    kind: "observe" | "screenshot",
+    read: () => Promise<ComputerUseResult>,
+  ): Promise<ComputerUseResult> {
+    const batchId = this.begin(
       scope,
       app,
       {
-        ...(window ? { window_id: window } : { app: app.bundleId }),
-        ...(args.skeleton === true ? { skeleton: true } : {}),
+        ...(window.id ? { id: window.id } : {}),
+        ...(window.title ? { title: window.title } : {}),
+        ...(window.frame ? { frame: window.frame } : {}),
       },
-      signal,
+      [{ kind }],
     );
+    let ok = false;
+    try {
+      const result = await read();
+      ok = !result.isError;
+      return result;
+    } finally {
+      this.end(batchId, ok);
+    }
   }
 
   /** The admitted app an observe or screenshot names: by app, or by the window's own process. */
@@ -819,13 +992,23 @@ export class ComputerUse {
     const window = (data.window ?? {}) as Record<string, unknown>;
     if (this.snapshots.size >= MAX_SNAPSHOTS)
       this.snapshots.delete(this.snapshots.keys().next().value!);
+    const windowFrame = rectOf((data.tree as { bounds?: unknown } | undefined)?.bounds);
     this.snapshots.set(id, {
       id,
       threadId: scope.threadId,
       app,
       ...(str(window.id) ? { windowId: str(window.id)! } : {}),
+      ...(str(window.title) ? { windowTitle: str(window.title)! } : {}),
+      ...(windowFrame ? { windowFrame } : {}),
       ...(byWindow ? { byWindow: true } : {}),
     });
+    const elements = new Map<string, ElementInfo>();
+    collectElements(data.tree, elements);
+    this.elements.delete(id);
+    if (this.elements.size >= MAX_ELEMENT_MAPS)
+      this.elements.delete(this.elements.keys().next().value!);
+    this.elements.set(id, elements);
+    if (this.options.activity?.watching()) this.refreshPlacement(app, str(window.id));
     const web = app.pid !== undefined && (await this.isChromium(app.pid, app.instance));
     const header = [
       `${app.name}${window.title ? ` window ${quote(String(window.title))}` : ""}${window.id ? ` (${String(window.id)})` : ""}`,
@@ -904,23 +1087,80 @@ export class ComputerUse {
     this.lease = held;
     held.active += 1;
 
+    // A view that takes typed keys only gets its text as keys, after DJL focuses it in its app.
+    const elements = owner ? this.elements.get(owner.id) : undefined;
+    const elementOf = (action: Action) =>
+      action.ref !== undefined ? elements?.get(action.ref) : undefined;
+    const keysFor = actions.map((action) => {
+      const element = elementOf(action);
+      if (action.do !== "type" || !element?.actions) return undefined;
+      if (element.actions.includes("TypeText") || !element.actions.includes("SetFocus"))
+        return undefined;
+      return keystrokesFor(action.text ?? "") ?? null;
+    });
+    if (keysFor.includes(null)) {
+      held.active -= 1;
+      return refuse("keys_only_text", KEYS_ONLY_TEXT_MESSAGE);
+    }
+    if (keysFor.some((keys) => keys && keys.length > MAX_KEYSTROKES)) {
+      held.active -= 1;
+      return refuse(
+        "keys_only_text",
+        `This view takes typed keys one by one in the background: at most ${MAX_KEYSTROKES} characters per type action. Nothing was sent; split the text into several type actions.`,
+      );
+    }
+    const placed = this.placements.get(placementKey(app, owner?.windowId));
+    const lead =
+      this.options.activity?.cursorShown() &&
+      placed?.visible &&
+      this.now() - placed.at < PLACEMENT_FRESH_MS
+        ? CURSOR_LEAD_MS
+        : 0;
+
     // One agent-desktop batch: one process for every action and the fresh observation after them.
     const commands: Array<{ command: string; args: Record<string, unknown> }> = [];
+    // The action each command reports to; a cursor lead reports progress only.
     const actionOf: number[] = [];
+    const stepOf: number[] = [];
     let budgetMs = 5_000;
     for (const [index, action] of actions.entries()) {
-      for (const command of commandsFor(action, owner, app)) {
+      if (lead > 0 && action.ref !== undefined && elementOf(action)?.frame) {
+        commands.push({ command: "wait", args: { ms: lead } });
+        actionOf.push(-1);
+        stepOf.push(index);
+      }
+      for (const command of commandsFor(action, owner, app, keysFor[index] ?? undefined)) {
         commands.push(command);
         actionOf.push(index);
+        stepOf.push(index);
       }
       budgetMs +=
-        action.do === "wait" ? waitMs(action) + 2_000 : action.do === "launch" ? 30_000 : 10_000;
+        action.do === "wait"
+          ? waitMs(action) + 2_000
+          : action.do === "launch"
+            ? 30_000
+            : 10_000 + (keysFor[index]?.length ?? 0) * 250;
     }
     const observeTarget =
       owner?.byWindow && owner.windowId ? { window_id: owner.windowId } : { app: app.bundleId };
     const observe = args.observe !== false && !launch;
     if (observe) commands.push({ command: "snapshot", args: snapshotArgs(observeTarget) });
     budgetMs = Math.min(budgetMs, 120_000);
+
+    const batchId = this.begin(
+      scope,
+      app,
+      {
+        ...(owner?.windowId ? { id: owner.windowId } : {}),
+        ...(owner?.windowTitle ? { title: owner.windowTitle } : {}),
+        ...(owner?.windowFrame ? { frame: owner.windowFrame } : {}),
+      },
+      actions.map((action) => activityAction(action, elementOf(action))),
+    );
+    const progress = batchProgress(actions.length, stepOf, actionOf, (index, phase) => {
+      if (batchId) this.options.activity?.publish({ type: "action", batchId, index, phase });
+    });
+    const unfollow = batchId ? this.options.trace?.follow(progress.step) : undefined;
 
     const started = performance.now();
     let envelope: AgentDesktopEnvelope;
@@ -932,6 +1172,9 @@ export class ComputerUse {
         budgetMs + 5_000,
       );
     } catch (error) {
+      unfollow?.();
+      progress.fail();
+      this.end(batchId, false);
       held.active -= 1;
       held.until = this.now() + LEASE_IDLE_MS;
       if (!(error instanceof ComputerEngineError)) throw error;
@@ -956,6 +1199,7 @@ export class ComputerUse {
       );
     }
     const durationMs = Math.round(performance.now() - started);
+    unfollow?.();
     held.active -= 1;
     held.until = this.now() + LEASE_IDLE_MS;
     // A batch refused before its first entry ran delivered nothing.
@@ -972,6 +1216,7 @@ export class ComputerUse {
       }
       const outcome = outcomeOf(own);
       failed = outcome.error !== undefined;
+      progress.settle(index, !failed);
       this.options.audit?.record({
         tool: `computer_act.${action.do}`,
         threadId: scope.threadId,
@@ -988,14 +1233,19 @@ export class ComputerUse {
         ...(outcome.engineMs !== undefined ? { engineMs: outcome.engineMs } : {}),
         durationMs,
       });
+      const message = outcome.error
+        ? (typingMessage(action, outcome.error.code, own, app, !!keysFor[index]) ??
+          outcome.error.message)
+        : undefined;
       lines.push(
         action.do === "wait" && !outcome.error
           ? `${actionLabel(action, index)}: done`
           : `${actionLabel(action, index)}: ${outcome.delivery}, retry ${outcome.retry}${
-              outcome.error ? ` (${outcome.error.code}: ${outcome.error.message})` : ""
+              outcome.error ? ` (${outcome.error.code}: ${message})` : ""
             }`,
       );
     }
+    this.end(batchId, !failed && envelope.ok);
     if (launch && !failed) {
       // Check the app that really started: its own name and bundle id, before anything else.
       this.apps = undefined;
@@ -1043,6 +1293,16 @@ export class ComputerUse {
     const window = str(args.window);
     const app = await this.target(scope, args, signal);
     read.app = app;
+    return this.reading(scope, app, window ? { id: window } : {}, "screenshot", () =>
+      this.capture(app, window, signal),
+    );
+  }
+
+  private async capture(
+    app: Admitted,
+    window: string | undefined,
+    signal: AbortSignal,
+  ): Promise<ComputerUseResult> {
     const envelope = await this.call(
       "desktop_screenshot",
       window ? { window_id: window } : { app: app.bundleId },
@@ -1095,7 +1355,8 @@ function actionLabel(action: Action, index: number): string {
 }
 
 function snapshotArgs(target: Record<string, unknown>): Record<string, unknown> {
-  return { ...target, compact: true, timeout_ms: 3000 };
+  // Element frames place DJL's cursor overlay; the agent's text never shows them.
+  return { ...target, compact: true, include_bounds: true, timeout_ms: 3000 };
 }
 
 function waitMs(action: Action): number {
@@ -1107,14 +1368,24 @@ function commandsFor(
   action: Action,
   owner: SnapshotOwner | undefined,
   app: Admitted,
+  keys?: readonly string[],
 ): Array<{ command: string; args: Record<string, unknown> }> {
   const ref_id = action.ref && owner ? qualify(owner, action.ref) : undefined;
+  const target =
+    owner?.byWindow && owner.windowId ? { window_id: owner.windowId } : { app: app.bundleId };
   switch (action.do) {
     case "click":
       return [{ command: "click", args: { ref_id } }];
     case "set_value":
       return [{ command: "set-value", args: { ref_id, value: action.text } }];
     case "type":
+      // A view whose text can't be written through accessibility takes its keys, sent to its app
+      // in the background once DJL has focused it there.
+      if (keys)
+        return [
+          { command: "focus", args: { ref_id } },
+          ...keys.map((combo) => ({ command: "press", args: { combo, ...target } })),
+        ];
       // Keys reach only the element that holds its app's focus; focusing it stays inside that app.
       return [
         { command: "focus", args: { ref_id } },
@@ -1123,15 +1394,7 @@ function commandsFor(
     case "press":
       return [
         ...(ref_id ? [{ command: "focus", args: { ref_id } }] : []),
-        {
-          command: "press",
-          args: {
-            combo: action.key,
-            ...(owner?.byWindow && owner.windowId
-              ? { window_id: owner.windowId }
-              : { app: app.bundleId }),
-          },
-        },
+        { command: "press", args: { combo: action.key, ...target } },
       ];
     case "scroll":
       return [
@@ -1157,6 +1420,149 @@ function commandsFor(
           : { command: "wait", args: { ms: waitMs(action) } },
       ];
   }
+}
+
+const KEY_NAMES: Readonly<Record<string, string>> = {
+  " ": "space",
+  "\n": "return",
+  ",": "comma",
+  ".": "period",
+  "/": "slash",
+  ";": "semicolon",
+  "'": "quote",
+  "[": "leftbracket",
+  "]": "rightbracket",
+  "\\": "backslash",
+  "-": "minus",
+  "=": "equal",
+  "`": "grave",
+};
+
+/**
+ * Text as plain keys for a view that takes typed keys only, or undefined when a character has
+ * no plain key in every layout (accents, shifted symbols) or would move focus (tab).
+ */
+export function keystrokesFor(text: string): string[] | undefined {
+  const keys: string[] = [];
+  for (const character of text.replace(/\r\n?/g, "\n")) {
+    if (/^[A-Za-z0-9]$/.test(character)) keys.push(character);
+    else if (KEY_NAMES[character]) keys.push(KEY_NAMES[character]);
+    else return undefined;
+  }
+  return keys;
+}
+
+/** An action as the overlay and preview show it: typed text only as a length. */
+function activityAction(action: Action, element: ElementInfo | undefined): AgentComputerAction {
+  return {
+    kind: action.do,
+    ...(element?.frame ? { target: element.frame } : {}),
+    ...(element?.label ? { label: element.label.slice(0, 120) } : {}),
+    ...(action.text !== undefined ? { chars: action.text.length } : {}),
+    ...(action.key ? { key: action.key } : {}),
+  };
+}
+
+/**
+ * Turns engine steps into each action's start, dispatch and done or failed, once each and in
+ * order. Without engine steps, `settle` reports the outcomes when the batch answers.
+ */
+function batchProgress(
+  count: number,
+  stepOf: readonly number[],
+  actionOf: readonly number[],
+  publish: (index: number, phase: "start" | "dispatch" | "done" | "failed") => void,
+) {
+  const state = Array.from({ length: count }, () => ({
+    started: false,
+    dispatched: false,
+    ended: false,
+  }));
+  const last = new Map<number, number>();
+  for (const [command, index] of stepOf.entries()) last.set(index, command);
+  const start = (index: number) => {
+    const entry = state[index]!;
+    if (entry.started) return;
+    entry.started = true;
+    publish(index, "start");
+  };
+  const finish = (index: number, ok: boolean) => {
+    const entry = state[index]!;
+    if (entry.ended) return;
+    start(index);
+    entry.ended = true;
+    publish(index, ok ? "done" : "failed");
+  };
+  return {
+    step: ((command, event, ok) => {
+      const index = stepOf[command];
+      if (index === undefined) return;
+      if (event === "start") start(index);
+      else if (event === "dispatch" && actionOf[command] === index && !state[index]!.dispatched) {
+        start(index);
+        state[index]!.dispatched = true;
+        publish(index, "dispatch");
+      } else if (event === "end" && ok === false) finish(index, false);
+      else if (event === "end" && last.get(index) === command) finish(index, true);
+    }) satisfies BatchStep,
+    settle: finish,
+    fail: () => {
+      for (const [index, entry] of state.entries())
+        if (entry.started && !entry.ended) finish(index, false);
+    },
+  };
+}
+
+/** A typing failure in words the agent can act on, never the engine's own flags. */
+function typingMessage(
+  action: Action,
+  code: string,
+  entries: Array<Record<string, unknown>>,
+  app: Admitted,
+  keysOnly: boolean,
+): string | undefined {
+  if (action.do !== "type") return undefined;
+  const failed = entries.find((entry) => entry.ok !== true)?.error as
+    | { message?: unknown; details?: { check?: unknown } }
+    | undefined;
+  if (
+    keysOnly &&
+    (failed?.details?.check === "process_focus" || /focused element/i.test(String(failed?.message)))
+  )
+    return `${app.name} has no focused window to type into in the background, and DJL never brings apps forward. Ask the user to click into the document once, then try again.`;
+  if (code === "POLICY_DENIED" || code === "ACTION_NOT_SUPPORTED") return NO_TEXT_MESSAGE;
+  return undefined;
+}
+
+function rectOf(raw: unknown): AgentComputerRect | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const { x, y, width, height } = raw as Record<string, unknown>;
+  return [x, y, width, height].every((value) => typeof value === "number" && Number.isFinite(value))
+    ? { x: x as number, y: y as number, width: width as number, height: height as number }
+    : undefined;
+}
+
+function placementKey(app: Admitted, windowId: string | undefined): string {
+  return `${foldAppId(app.bundleId)}\n${windowId ?? ""}`;
+}
+
+/** Each ref's frame, label and the actions it takes, from an observation's tree. */
+function collectElements(raw: unknown, into: Map<string, ElementInfo>): void {
+  if (!raw || typeof raw !== "object") return;
+  const node = raw as Record<string, unknown>;
+  if (typeof node.ref_id === "string") {
+    const frame = rectOf(node.bounds);
+    const label = str(node.name) ?? str(node.description);
+    const actions = Array.isArray(node.available_actions)
+      ? node.available_actions.filter((entry): entry is string => typeof entry === "string")
+      : undefined;
+    into.set(node.ref_id.replace(/^@[^:]+:/, ""), {
+      ...(frame ? { frame } : {}),
+      ...(label ? { label } : {}),
+      ...(actions ? { actions } : {}),
+    });
+  }
+  if (Array.isArray(node.children)) for (const child of node.children) collectElements(child, into);
 }
 
 /** One action's batch entries as a delivery report; `engineMs` is the engine's own time on it. */
