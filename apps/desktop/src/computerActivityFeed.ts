@@ -57,16 +57,18 @@ export function startAgentComputerFeed(options: {
       retry = setTimeout(connect, 1_000);
       return;
     }
+    let own: typeof thumbnail;
     const subscribe = Effect.scoped(
       Effect.gen(function* () {
         const client = yield* RpcClient.make(WsRpcGroup);
-        thumbnail = (windowId) =>
+        own = (windowId) =>
           Effect.runPromise(
             client[AGENT_COMPUTER_WS_METHODS.thumbnail]({ windowId }).pipe(
               Effect.timeout("10 seconds"),
               Effect.orElseSucceed(() => null),
             ),
           );
+        thumbnail = own;
         options.onConnect?.();
         yield* client[AGENT_COMPUTER_WS_METHODS.subscribe]({ cursor: options.cursor() }).pipe(
           Stream.runForEach((event) =>
@@ -80,7 +82,8 @@ export function startAgentComputerFeed(options: {
     ).pipe(
       Effect.ensuring(
         Effect.sync(() => {
-          thumbnail = undefined;
+          // A restart's new subscription may already be in place: clear only this one's.
+          if (thumbnail === own) thumbnail = undefined;
         }),
       ),
       Effect.provide(protocolFor(url)),

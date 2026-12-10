@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import type { AgentComputerEvent } from "@djl/contracts";
 
-import type { AgentDesktopEnvelope } from "./agentDesktopClient.ts";
+import { ComputerEngineError, type AgentDesktopEnvelope } from "./agentDesktopClient.ts";
 import {
   COMPUTER_USE_INSTRUCTIONS,
   COMPUTER_USE_TOOLS,
@@ -1234,6 +1234,34 @@ describe("live activity for the cursor overlay and preview", () => {
     expect(JSON.stringify(events)).not.toContain("secret");
   });
 
+  it("keeps the window's frame for a snapshot drilled into one element", async () => {
+    let snapshots = 0;
+    const pane = {
+      role: "group",
+      bounds: BOUNDS.e2,
+      children: [{ role: "textfield", name: "Title", ref_id: "@s2:e1", bounds: BOUNDS.e2 }],
+    };
+    const { run, events } = setup({
+      activity: { cursor: false },
+      overrides: {
+        desktop_snapshot: (args) =>
+          boundedSnapshot(`s${++snapshots}`, args.root ? pane : BOUNDED_TREE),
+      },
+    });
+    await run("t1", "computer_observe", { app: "Notes" });
+    await run("t1", "computer_observe", { snapshot: "s1", root: "e3" });
+    events.length = 0;
+    await run("t1", "computer_act", {
+      snapshot: "s2",
+      observe: false,
+      actions: [{ do: "click", ref: "e1" }],
+    });
+    expect(events.find((event) => event.type === "batch-start")).toMatchObject({
+      window: { id: "w-1", frame: BOUNDS.window },
+      actions: [{ kind: "click", target: BOUNDS.e2 }],
+    });
+  });
+
   it("reports every action's outcome at the end when the engine gives no progress", async () => {
     const { run, events } = setup({
       activity: { cursor: false },
@@ -1867,6 +1895,64 @@ describe("keys-only typing that stops partway", () => {
       effect: "error",
       args: { text: { chars: 100, sent: 64 } },
     });
+  });
+
+  it("keeps what earlier batches delivered when the engine fails on a later one", async () => {
+    for (const [failing, lines] of [
+      [
+        4,
+        [
+          /1 click e1: delivered_unverified, retry unsafe/,
+          /2 type e1: delivered_unverified, retry unsafe.*64 of 100 characters/,
+          /3 press: not_delivered, retry safe/,
+        ],
+      ],
+      [
+        3,
+        [
+          /1 click e1: delivered_unverified, retry unsafe/,
+          /2 type e1: not_delivered, retry safe/,
+          /3 press: not run/,
+        ],
+      ],
+    ] as const) {
+      let batches = 0;
+      const { run } = setup({
+        overrides: {
+          desktop_snapshot: () => boundedSnapshot("s1", keysTree),
+          desktop_batch: (args) => {
+            const entries = JSON.parse(String(args.commands_json)) as Array<{ command: string }>;
+            if (++batches === failing)
+              throw new ComputerEngineError("not_installed", "The computer engine stopped.");
+            return ok({
+              results: entries.map((entry, index) => ({
+                index,
+                ok: true,
+                data: {
+                  disposition: {
+                    delivery:
+                      entry.command === "focus" ? "delivered_verified" : "delivered_unverified",
+                    retry: "unsafe",
+                  },
+                },
+              })),
+            });
+          },
+        },
+      });
+      await run("t1", "computer_observe", { app: "Notes" });
+      const result = await run("t1", "computer_act", {
+        snapshot: "s1",
+        observe: false,
+        actions: [
+          { do: "click", ref: "e1" },
+          { do: "type", ref: "e1", text: "x".repeat(100) },
+          { do: "press", key: "tab" },
+        ],
+      });
+      expect(result.isError).toBe(true);
+      for (const line of lines) expect(result.text).toMatch(line);
+    }
   });
 
   it("sends no keys unless the engine confirms the field took the focus", async () => {

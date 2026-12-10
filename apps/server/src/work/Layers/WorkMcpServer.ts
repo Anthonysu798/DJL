@@ -1060,8 +1060,12 @@ const make = (
     const readInstalledVersion = () =>
       (installedVersion ??= new Promise((resolve) => {
         if (!engineInstalled || !enginePath) return resolve(null);
-        execFile(enginePath, ["--version"], { timeout: 5_000 }, (error, stdout) =>
-          resolve(error ? null : (/\d+\.\d+\.\d+\S*/.exec(stdout)?.[0] ?? null)),
+        // Like the engine itself, the probe gets none of DJL's own variables.
+        execFile(
+          enginePath,
+          ["--version"],
+          { timeout: 5_000, env: { AGENT_DESKTOP_HOME: engineHome } },
+          (error, stdout) => resolve(error ? null : (/\d+\.\d+\.\d+\S*/.exec(stdout)?.[0] ?? null)),
         );
       }));
     agentComputerHub.register({

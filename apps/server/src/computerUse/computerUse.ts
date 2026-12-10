@@ -1039,7 +1039,7 @@ export class ComputerUse {
         owner.app,
         { id: owner.windowId, title: owner.windowTitle, frame: owner.windowFrame },
         "observe",
-        () => this.snapshot(scope, owner.app, { root: qualify(owner, args.root) }, signal),
+        () => this.snapshot(scope, owner.app, { root: qualify(owner, args.root) }, signal, owner),
       );
     }
     const window = str(args.window);
@@ -1125,10 +1125,17 @@ export class ComputerUse {
     app: Admitted,
     target: Record<string, unknown>,
     signal: AbortSignal,
+    drilledFrom?: SnapshotOwner,
   ): Promise<ComputerUseResult> {
     const data = await this.data("desktop_snapshot", snapshotArgs(target), signal);
     return text(
-      await this.render(scope, app, data as Record<string, unknown>, "window_id" in target),
+      await this.render(
+        scope,
+        app,
+        data as Record<string, unknown>,
+        "window_id" in target,
+        drilledFrom,
+      ),
     );
   }
 
@@ -1137,12 +1144,16 @@ export class ComputerUse {
     app: Admitted,
     data: Record<string, unknown>,
     byWindow: boolean,
+    drilledFrom?: SnapshotOwner,
   ): Promise<string> {
     const id = String(data.snapshot_id ?? "");
     const window = (data.window ?? {}) as Record<string, unknown>;
     if (this.snapshots.size >= MAX_SNAPSHOTS)
       this.snapshots.delete(this.snapshots.keys().next().value!);
-    const windowFrame = rectOf((data.tree as { bounds?: unknown } | undefined)?.bounds);
+    // A drill-in's tree is one element, not the window: keep the frame of the window it came from.
+    const windowFrame = drilledFrom
+      ? drilledFrom.windowFrame
+      : rectOf((data.tree as { bounds?: unknown } | undefined)?.bounds);
     this.snapshots.set(id, {
       id,
       threadId: scope.threadId,
@@ -1368,8 +1379,10 @@ export class ComputerUse {
     const started = performance.now();
     // Results by their index in `commands`.
     const results: Array<Record<string, unknown>> = [];
+    // The first command of the batch in flight.
+    let offset = 0;
     try {
-      for (let offset = 0; offset < commands.length; ) {
+      while (offset < commands.length) {
         const end = batchEnd(offset, commands.length, stepOf, focusChecks);
         const chunk = commands.slice(offset, end);
         const budgetMs = Math.min(
@@ -1443,13 +1456,30 @@ export class ComputerUse {
         durationMs: Math.round(performance.now() - started),
       });
       const outcome = unknown ? "delivered_unverified, retry unsafe" : "not_delivered, retry safe";
-      return text(
-        [
-          stopped ? "Stopped by the user." : error.message,
-          ...actions.map((action, index) => `${actionLabel(action, index)}: ${outcome}`),
-        ].join("\n"),
-        true,
-      );
+      // Batches before the failed one finished: their actions keep their own outcomes, and
+      // actions in later batches were never sent.
+      const failedEnd = batchEnd(offset, commands.length, stepOf, focusChecks);
+      const lines = actions.map((action, index) => {
+        const label = actionLabel(action, index);
+        const at = actionOf.flatMap((owner, command) => (owner === index ? [command] : []));
+        if (at.every((command) => command >= failedEnd)) return `${label}: not run`;
+        const own = results.filter((entry) => actionOf[Number(entry.index)] === index);
+        if (at.every((command) => command < offset)) {
+          if (action.do === "wait") return `${label}: done`;
+          const done = outcomeOf(own);
+          return `${label}: ${done.delivery}, retry ${done.retry}`;
+        }
+        // Keys already typed stay typed: say how many, so the agent continues instead of retyping.
+        const sent = keysFor[index]
+          ? own.filter(
+              (entry) => entry.ok === true && commands[Number(entry.index)]?.command === "press",
+            ).length
+          : 0;
+        return sent > 0
+          ? `${label}: delivered_unverified, retry unsafe. The first ${sent} of ${(action.text ?? "").length} characters were typed; type only the rest, from character ${sent + 1}.`
+          : `${label}: ${outcome}`;
+      });
+      return text([stopped ? "Stopped by the user." : error.message, ...lines].join("\n"), true);
     }
     const durationMs = Math.round(performance.now() - started);
     held.active -= 1;

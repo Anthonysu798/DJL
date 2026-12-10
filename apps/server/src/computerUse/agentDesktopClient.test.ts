@@ -1,4 +1,4 @@
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -85,6 +85,15 @@ describe("AgentDesktopClient", () => {
     expect(client.version()).toBe("1.4.0");
     client.stop();
     expect(client.running()).toBe(false);
+  });
+
+  it("creates the trace file's folder first: the engine opens the file once and never creates it", async () => {
+    const root = mkdtempSync(path.join(tmpdir(), "djl-agent-desktop-trace-"));
+    dirs.push(root);
+    const trace = path.join(root, "agent-desktop", "progress.jsonl");
+    const { client } = fakeEngine({}, undefined, trace);
+    await client.call("desktop_list_apps", {});
+    expect(existsSync(path.dirname(trace))).toBe(true);
   });
 
   it("starts lazily, headless only, with its own state folder and no DJL secrets", async () => {

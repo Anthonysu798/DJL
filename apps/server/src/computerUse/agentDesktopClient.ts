@@ -4,6 +4,8 @@
 //          keyboard or raise a window, and agent-desktop's front guard stays on.
 
 import { spawn, type ChildProcess } from "node:child_process";
+import { mkdirSync } from "node:fs";
+import path from "node:path";
 import { createInterface } from "node:readline";
 
 export interface AgentDesktopError {
@@ -130,9 +132,17 @@ export class AgentDesktopClient {
     // An engine that can't start sent nothing anywhere: report it as not installed.
     const notStarted = (why: string) =>
       new ComputerEngineError("not_installed", `DJL's computer engine could not start: ${why}`);
+    const traceFile = this.options.traceFile;
+    // The engine opens its trace file once, at start, and never creates the file's folder.
+    if (traceFile)
+      try {
+        mkdirSync(path.dirname(traceFile), { recursive: true });
+      } catch {
+        // The engine still works, only without live progress.
+      }
     let child: ChildProcess;
     try {
-      const args = this.options.traceFile ? [`--trace=${this.options.traceFile}`, "mcp"] : ["mcp"];
+      const args = traceFile ? [`--trace=${traceFile}`, "mcp"] : ["mcp"];
       child = spawn(binaryPath, args, { stdio: ["pipe", "pipe", "ignore"], env });
     } catch (error) {
       return Promise.reject(notStarted(error instanceof Error ? error.message : String(error)));
