@@ -181,6 +181,29 @@ describe("AgentComputerPreview", () => {
     await screen.unmount();
   });
 
+  it("keeps the current step in the list when a batch has more than six", async () => {
+    const keys = ["AC", "1", "2", "3", "4", "×", "5", "6", "="];
+    const long: AgentComputerEvent = {
+      ...start,
+      actions: keys.map((label) => ({ kind: "click" as const, label, target: FIVE })),
+    };
+    const screen = await render(
+      <AgentComputerPreview {...props} view={view(long, shown, step(8, "start"))} />,
+    );
+    await expect.element(page.getByText("Step 9 of 9")).toBeVisible();
+    const items = [...document.querySelectorAll('[data-testid="agent-preview-schematic"] li')];
+    expect(items.map((item) => item.textContent)).toEqual([
+      "4. 3",
+      "5. 4",
+      "6. ×",
+      "7. 5",
+      "8. 6",
+      "9. =",
+    ]);
+    expect(items.at(-1)!.className).toContain("font-medium");
+    await screen.unmount();
+  });
+
   it("stops this chat's computer work", async () => {
     const onStop = vi.fn();
     const screen = await render(

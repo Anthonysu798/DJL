@@ -75,6 +75,8 @@ export function AgentComputerPreview({
   const cursor = cursorPercent(view);
   const frame = windowFrame(view);
   const live = screenAccess && thumbnail !== null;
+  // Six steps fit: slide them so the current one stays in view.
+  const first = Math.max(0, Math.min(view.current - 2, total - 6));
 
   return (
     <section
@@ -145,19 +147,24 @@ export function AgentComputerPreview({
             <span className="truncate">{view.window.title ?? view.app.name}</span>
           </div>
           <ol className="flex min-h-0 flex-col gap-1 overflow-hidden text-[12px]">
-            {view.actions.slice(0, 6).map((action, index) => (
-              <li
-                // Steps are fixed for the batch, so their order is their identity.
-                // oxlint-disable-next-line react/no-array-index-key
-                key={index}
-                className={cn(
-                  "truncate",
-                  index === view.current ? "font-medium text-foreground" : "text-muted-foreground",
-                )}
-              >
-                {index + 1}. {action.label ?? action.key ?? action.kind}
-              </li>
-            ))}
+            {view.actions.slice(first, first + 6).map((action, offset) => {
+              const index = first + offset;
+              return (
+                <li
+                  // Steps are fixed for the batch, so their order is their identity.
+                  // oxlint-disable-next-line react/no-array-index-key
+                  key={index}
+                  className={cn(
+                    "truncate",
+                    index === view.current
+                      ? "font-medium text-foreground"
+                      : "text-muted-foreground",
+                  )}
+                >
+                  {index + 1}. {action.label ?? action.key ?? action.kind}
+                </li>
+              );
+            })}
           </ol>
           {frame === null || !screenAccess ? (
             <div className="mt-auto flex flex-col gap-0.5">
