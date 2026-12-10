@@ -11,6 +11,7 @@ import { type ApprovalRequestId, type ProviderApprovalDecision } from "@djl/cont
 import { type KeyboardEvent, memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { type PendingApproval } from "../../session-logic";
+import { ComputerUseIcon } from "~/lib/icons";
 import { cn } from "~/lib/utils";
 import { ComposerChoiceRow, type ComposerChoiceTone } from "./ComposerChoiceRow";
 import { COMPOSER_INPUT_SURFACE_CLASS_NAME } from "./composerPickerStyles";
@@ -129,7 +130,11 @@ export const ComposerPendingApprovalPanel = memo(function ComposerPendingApprova
         // DJL's own computer-use approval (the server marks it; agent text can't): say which app,
         // and keep the full request behind Details.
         <>
-          <p className="mt-2 text-[12.5px] leading-snug text-foreground/85">
+          <p className="mt-2 flex items-start gap-1.5 text-[12.5px] leading-snug text-foreground/85">
+            <ComputerUseIcon
+              aria-hidden="true"
+              className="mt-px size-3.5 shrink-0 text-foreground/70"
+            />
             {t("approval.computerApp", {
               app: approval.computerApp,
               bundleId: approval.computerAppBundleId ?? "?",

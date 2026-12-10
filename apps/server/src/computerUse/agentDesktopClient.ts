@@ -4,6 +4,8 @@
 //          keyboard or raise a window, and agent-desktop's front guard stays on.
 
 import { spawn, type ChildProcess } from "node:child_process";
+import { mkdirSync } from "node:fs";
+import path from "node:path";
 import { createInterface } from "node:readline";
 
 export interface AgentDesktopError {
@@ -45,6 +47,7 @@ export class AgentDesktopClient {
   private ready: Promise<void> | undefined;
   private nextId = 0;
   private readonly pending = new Map<number, Pending>();
+  private engineVersion: string | null = null;
 
   constructor(
     private readonly options: {
@@ -54,6 +57,8 @@ export class AgentDesktopClient {
       readonly env?: NodeJS.ProcessEnv;
       /** How long the engine may take to start before DJL gives up on it. */
       readonly startTimeoutMs?: number;
+      /** Where the engine writes each command's progress (redacted), for the cursor overlay. */
+      readonly traceFile?: string;
     },
   ) {}
 
@@ -95,6 +100,16 @@ export class AgentDesktopClient {
     }
   }
 
+  /** The engine process is up. */
+  running(): boolean {
+    return this.child !== undefined && this.child.exitCode === null;
+  }
+
+  /** The version the running engine reported when it started. */
+  version(): string | null {
+    return this.running() ? this.engineVersion : null;
+  }
+
   stop(): void {
     const child = this.child;
     this.child = undefined;
@@ -117,9 +132,18 @@ export class AgentDesktopClient {
     // An engine that can't start sent nothing anywhere: report it as not installed.
     const notStarted = (why: string) =>
       new ComputerEngineError("not_installed", `DJL's computer engine could not start: ${why}`);
+    const traceFile = this.options.traceFile;
+    // The engine opens its trace file once, at start, and never creates the file's folder.
+    if (traceFile)
+      try {
+        mkdirSync(path.dirname(traceFile), { recursive: true });
+      } catch {
+        // The engine still works, only without live progress.
+      }
     let child: ChildProcess;
     try {
-      child = spawn(binaryPath, ["mcp"], { stdio: ["pipe", "pipe", "ignore"], env });
+      const args = traceFile ? [`--trace=${traceFile}`, "mcp"] : ["mcp"];
+      child = spawn(binaryPath, args, { stdio: ["pipe", "pipe", "ignore"], env });
     } catch (error) {
       return Promise.reject(notStarted(error instanceof Error ? error.message : String(error)));
     }
@@ -163,8 +187,11 @@ export class AgentDesktopClient {
         },
       });
     }).then(
-      () => {
+      (answer) => {
         clearTimeout(timer);
+        const info = (answer.result as { serverInfo?: { version?: unknown } } | undefined)
+          ?.serverInfo;
+        this.engineVersion = typeof info?.version === "string" ? info.version.slice(0, 64) : null;
         this.write(child, { method: "notifications/initialized" });
       },
       (error: unknown) => {

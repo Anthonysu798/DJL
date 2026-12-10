@@ -885,6 +885,32 @@ describe("findSidebarProposedPlan", () => {
 });
 
 describe("deriveWorkLogEntries", () => {
+  it("keeps the server's words for a computer tool call through the tool's lifecycle", () => {
+    const label = {
+      tool: "act",
+      app: "Calculator",
+      count: 1,
+      first: { kind: "click", label: "5" },
+    };
+    const entries = deriveWorkLogEntries(
+      [
+        makeActivity({
+          id: "computer-started",
+          kind: "tool.started",
+          summary: "mcp__djl_work_0a1b2c3d4e5f__computer_act started",
+          tone: "tool",
+          payload: {
+            itemType: "dynamic_tool_call",
+            title: "mcp__djl_work_0a1b2c3d4e5f__computer_act",
+            computerTool: label,
+          },
+        }),
+      ],
+      undefined,
+    );
+    expect(entries[0]?.computerTool).toEqual(label);
+  });
+
   it("keeps the note that a chat started a new session, whatever turn is showing", () => {
     const entries = deriveWorkLogEntries(
       [

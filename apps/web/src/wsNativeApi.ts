@@ -1,4 +1,9 @@
-import { COMPUTER_WS_METHODS, COMPUTER_WS_CHANNELS, type ComputerEvent } from "@djl/contracts";
+import {
+  AGENT_COMPUTER_WS_METHODS,
+  COMPUTER_WS_METHODS,
+  COMPUTER_WS_CHANNELS,
+  type ComputerEvent,
+} from "@djl/contracts";
 // FILE: wsNativeApi.ts
 // Purpose: NativeApi implementation backed by the browser WebSocket RPC transport.
 // Layer: Web transport adapter
@@ -559,6 +564,8 @@ export function createWsNativeApi(): NativeApi {
         : {}),
       getStatus: (input) => transport.request(COMPUTER_WS_METHODS.getStatus, input),
       getAuditHistory: (input) => transport.request(COMPUTER_WS_METHODS.getAuditHistory, input),
+      agentStatus: () => transport.request(AGENT_COMPUTER_WS_METHODS.getStatus, {}),
+      agentStop: (input) => transport.request(AGENT_COMPUTER_WS_METHODS.stop, input),
       getState: (input) => transport.request(COMPUTER_WS_METHODS.getState, input),
       provision: (input) =>
         transport.request(COMPUTER_WS_METHODS.provision, input, { timeoutMs: null }),

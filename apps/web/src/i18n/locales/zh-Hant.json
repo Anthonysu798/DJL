@@ -1981,6 +1981,33 @@
       "unnamedHook": "未命名的鉤子",
       "preparing": "{{provider}} 準備 {{duration}}",
       "preparingMcp": "{{provider}} 等待 MCP 伺服器 {{duration}}（{{names}} 未就緒）"
+    },
+    "computerTool": {
+      "apps": "列出開啟的 App",
+      "observe": "查看 {{app}}",
+      "observeUnknown": "查看 App",
+      "screenshot": "看看 {{app}}",
+      "screenshotUnknown": "看看 App 視窗",
+      "inApp": "在 {{app}} 中{{step}}",
+      "more_one": "{{step}}，接著還有 {{count}} 步",
+      "more_other": "{{step}}，接著還有 {{count}} 步",
+      "steps": {
+        "click": "點按「{{label}}」",
+        "clickUnnamed": "點按",
+        "setValue": "填寫「{{label}}」",
+        "setValueUnnamed": "填寫欄位",
+        "select": "在「{{label}}」中選擇",
+        "selectUnnamed": "選擇選項",
+        "focus": "選取「{{label}}」",
+        "focusUnnamed": "選取欄位",
+        "type_one": "輸入 {{count}} 個字元",
+        "type_other": "輸入 {{count}} 個字元",
+        "press": "按 {{key}}",
+        "scroll": "捲動",
+        "launch": "開啟 {{app}}",
+        "wait": "等待",
+        "act": "操作"
+      }
     }
   },
   "common": {
@@ -4301,6 +4328,57 @@
       "took": "啟動用時 {{duration}}",
       "mcpNotReady": "MCP 未就緒：{{names}}",
       "background": "在背景執行"
+    },
+    "agentComputer": {
+      "intro": "代理程式在背景使用 App。你的游標、鍵盤和前景 App 始終由你使用。",
+      "refresh": "重新整理狀態",
+      "statusError": "無法讀取電腦引擎的狀態。",
+      "engine": {
+        "title": "電腦引擎",
+        "installed": "已安裝，版本 {{version}}",
+        "installedNoVersion": "已安裝",
+        "missing": "此版本未安裝，代理程式無法使用 App。",
+        "running": "執行中",
+        "idle": "代理程式首次使用 App 時啟動"
+      },
+      "permissions": {
+        "title": "權限",
+        "note": "DJL 絕不會替你更改這些設定。請在「系統設定」中開啟 DJL，然後回到這裡。",
+        "on": "已開啟",
+        "off": "已關閉"
+      },
+      "accessibility": {
+        "title": "輔助使用",
+        "granted": "代理程式可以讀取和使用你核准的 App。",
+        "missing": "在這裡開啟 DJL 之前，代理程式無法讀取或使用 App。",
+        "open": "打開輔助使用設定"
+      },
+      "screenRecording": {
+        "title": "螢幕錄製",
+        "granted": "浮動預覽會顯示即時畫面，代理程式也可以擷取視窗畫面。",
+        "missing": "預覽只顯示簡單示意圖，也無法擷取視窗畫面。",
+        "open": "打開螢幕錄製設定"
+      },
+      "display": {
+        "title": "代理程式工作時"
+      },
+      "showCursor": {
+        "label": "顯示游標和醒目提示",
+        "description": "第二個游標會滑向每個控制項，控制項周圍顯示圓環，App 視窗顯示彩色邊框。你自己的游標不會移動。"
+      },
+      "showPreview": {
+        "label": "顯示浮動預覽",
+        "description": "一個小面板會顯示 App、目前步驟和「停止」按鈕。"
+      },
+      "stop": {
+        "title": "停止電腦操控",
+        "description": "像聊天中的「停止」一樣，立即結束所有聊天的電腦操作。",
+        "button": "停止所有電腦操控",
+        "done_one": "已停止 {{count}} 個聊天。",
+        "done_other": "已停止 {{count}} 個聊天。",
+        "none": "沒有正在使用電腦的聊天。",
+        "failed": "無法停止電腦操控，請再試一次。"
+      }
     }
   },
   "shell": {
@@ -7875,6 +7953,37 @@
     "yes": "是",
     "zoomIntoAWindow": "放大視窗視圖",
     "zoomIntoAWindow_computerTool": "放大視窗視圖",
-    "inChatPreview": "電腦預覽"
+    "inChatPreview": "電腦預覽",
+    "agentSurface": {
+      "badge": "DJL · 電腦操控 · {{app}}",
+      "previewLabel": "電腦操控預覽",
+      "progress": "第 {{current}} 步，共 {{total}} 步",
+      "starting": "正在開始",
+      "done": "已完成",
+      "failed": "有一步沒有成功",
+      "typingIndicator": "正在輸入",
+      "turnOnPreview": "開啟螢幕預覽",
+      "previewNeedsAccess": "即時畫面需要「螢幕錄製」權限。",
+      "stop": "停止",
+      "stopping": "正在停止…",
+      "steps": {
+        "clicking": "正在點按「{{label}}」",
+        "clickingUnnamed": "正在點按",
+        "settingValue": "正在填寫「{{label}}」",
+        "settingValueUnnamed": "正在填寫欄位",
+        "typing_one": "正在輸入 {{count}} 個字元",
+        "typing_other": "正在輸入 {{count}} 個字元",
+        "pressing": "正在按 {{key}}",
+        "scrolling": "正在捲動",
+        "selecting": "正在「{{label}}」中選擇",
+        "selectingUnnamed": "正在選擇選項",
+        "focusing": "正在選取「{{label}}」",
+        "focusingUnnamed": "正在選取欄位",
+        "launching": "正在開啟 {{app}}",
+        "waiting": "正在等待 App",
+        "observing": "正在讀取視窗",
+        "screenshot": "正在查看視窗"
+      }
+    }
   }
 }

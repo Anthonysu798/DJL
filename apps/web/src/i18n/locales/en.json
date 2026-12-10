@@ -1981,6 +1981,33 @@
       "unnamedHook": "an unnamed hook",
       "preparing": "{{provider}} getting ready {{duration}}",
       "preparingMcp": "{{provider}} waiting for MCP servers {{duration}} ({{names}} not ready)"
+    },
+    "computerTool": {
+      "apps": "List open apps",
+      "observe": "Observe {{app}}",
+      "observeUnknown": "Observe an app",
+      "screenshot": "Look at {{app}}",
+      "screenshotUnknown": "Look at an app window",
+      "inApp": "{{step}} in {{app}}",
+      "more_one": "{{step}}, then {{count}} more step",
+      "more_other": "{{step}}, then {{count}} more steps",
+      "steps": {
+        "click": "Click “{{label}}”",
+        "clickUnnamed": "Click",
+        "setValue": "Fill in “{{label}}”",
+        "setValueUnnamed": "Fill in a field",
+        "select": "Choose in “{{label}}”",
+        "selectUnnamed": "Choose an option",
+        "focus": "Select “{{label}}”",
+        "focusUnnamed": "Select a field",
+        "type_one": "Type {{count}} character",
+        "type_other": "Type {{count}} characters",
+        "press": "Press {{key}}",
+        "scroll": "Scroll",
+        "launch": "Open {{app}}",
+        "wait": "Wait",
+        "act": "Act"
+      }
     }
   },
   "common": {
@@ -4301,6 +4328,57 @@
       "took": "{{duration}} to start",
       "mcpNotReady": "MCP not ready: {{names}}",
       "background": "runs in the background"
+    },
+    "agentComputer": {
+      "intro": "Agents use apps in the background. Your cursor, keyboard and front app stay yours.",
+      "refresh": "Refresh status",
+      "statusError": "Couldn't read the computer engine's status.",
+      "engine": {
+        "title": "Computer engine",
+        "installed": "Installed, version {{version}}",
+        "installedNoVersion": "Installed",
+        "missing": "Not installed in this build, so agents can't use apps.",
+        "running": "Running",
+        "idle": "Starts when an agent first uses an app"
+      },
+      "permissions": {
+        "title": "Permissions",
+        "note": "DJL never changes these for you. Turn DJL on in System Settings, then come back here.",
+        "on": "On",
+        "off": "Off"
+      },
+      "accessibility": {
+        "title": "Accessibility",
+        "granted": "Agents can read and use the apps you approve.",
+        "missing": "Agents can't read or use apps until DJL is turned on here.",
+        "open": "Open Accessibility settings"
+      },
+      "screenRecording": {
+        "title": "Screen Recording",
+        "granted": "The floating preview shows a live picture, and agents can take window screenshots.",
+        "missing": "The preview shows a simple outline instead, and window screenshots don't work.",
+        "open": "Open Screen Recording settings"
+      },
+      "display": {
+        "title": "While an agent works"
+      },
+      "showCursor": {
+        "label": "Show cursor and highlights",
+        "description": "A second cursor glides to each control, with a ring around it and a tinted border on the app's window. Your own cursor never moves."
+      },
+      "showPreview": {
+        "label": "Show floating preview",
+        "description": "A small panel shows the app, the current step and a Stop button."
+      },
+      "stop": {
+        "title": "Stop computer work",
+        "description": "Ends every chat's computer actions now, the way a chat's Stop does.",
+        "button": "Stop all computer work",
+        "done_one": "Stopped {{count}} chat.",
+        "done_other": "Stopped {{count}} chats.",
+        "none": "Nothing was using the computer.",
+        "failed": "Couldn't stop computer work. Try again."
+      }
     }
   },
   "shell": {
@@ -7875,6 +7953,37 @@
     "steps": "Steps",
     "stopTask": "Stop",
     "stoppingTask": "Stopping…",
-    "inChatPreview": "Computer preview"
+    "inChatPreview": "Computer preview",
+    "agentSurface": {
+      "badge": "DJL · Computer use · {{app}}",
+      "previewLabel": "Computer use preview",
+      "progress": "Step {{current}} of {{total}}",
+      "starting": "Getting started",
+      "done": "Done",
+      "failed": "A step didn't work",
+      "typingIndicator": "Typing",
+      "turnOnPreview": "Turn on screen preview",
+      "previewNeedsAccess": "A live picture needs Screen Recording.",
+      "stop": "Stop",
+      "stopping": "Stopping…",
+      "steps": {
+        "clicking": "Clicking “{{label}}”",
+        "clickingUnnamed": "Clicking",
+        "settingValue": "Filling in “{{label}}”",
+        "settingValueUnnamed": "Filling in a field",
+        "typing_one": "Typing {{count}} character",
+        "typing_other": "Typing {{count}} characters",
+        "pressing": "Pressing {{key}}",
+        "scrolling": "Scrolling",
+        "selecting": "Choosing in “{{label}}”",
+        "selectingUnnamed": "Choosing an option",
+        "focusing": "Selecting “{{label}}”",
+        "focusingUnnamed": "Selecting a field",
+        "launching": "Opening {{app}}",
+        "waiting": "Waiting for the app",
+        "observing": "Reading the window",
+        "screenshot": "Looking at the window"
+      }
+    }
   }
 }

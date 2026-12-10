@@ -59,6 +59,7 @@ import {
   CircleCheckIcon,
   CircleQuestionIcon,
   ClockIcon,
+  ComputerUseIcon,
   EyeIcon,
   GitHubIcon,
   HammerIcon,
@@ -123,6 +124,8 @@ import {
   resolveAssistantMessageCopyState,
   resolveAssistantMessageDisplayText,
   type StableMessagesTimelineRowsState,
+  isAgentComputerWorkEntry,
+  agentComputerToolHeading,
 } from "./MessagesTimeline.logic";
 import {
   deriveReadableCommandDisplay,
@@ -3258,17 +3261,29 @@ const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: {
   // Standard tool rows keep one discoverable left glyph. Codex status rows
   // deliberately skip it and reuse only the shared tool-label typography.
   const isGitHubToolRow = isGitHubMcpToolCall(workEntry);
-  const isMcpToolRow = workEntry.itemType === "mcp_tool_call" && !isGitHubToolRow;
-  const LeftIcon = isGitHubToolRow ? GitHubIcon : isMcpToolRow ? McpIcon : EntryIcon;
+  const isComputerToolRow = isAgentComputerWorkEntry(workEntry);
+  const isMcpToolRow =
+    workEntry.itemType === "mcp_tool_call" && !isGitHubToolRow && !isComputerToolRow;
+  const LeftIcon = isComputerToolRow
+    ? ComputerUseIcon
+    : isGitHubToolRow
+      ? GitHubIcon
+      : isMcpToolRow
+        ? McpIcon
+        : EntryIcon;
   const leftIconKind = webFetchUrl
     ? "web-fetch"
     : isGitHubToolRow || EntryIcon === GitHubIcon
       ? "github"
       : isMcpToolRow
         ? "mcp"
-        : undefined;
-  const heading = toolWorkEntryHeading(workEntry);
-  const preview = workEntryPreview(workEntry);
+        : isComputerToolRow
+          ? "computer"
+          : undefined;
+  const heading = workEntry.computerTool
+    ? agentComputerToolHeading(workEntry.computerTool)
+    : toolWorkEntryHeading(workEntry);
+  const preview = workEntry.computerTool ? null : workEntryPreview(workEntry);
   const displayText = webFetchUrl
     ? describeLinkChip(webFetchUrl).label
     : isReasoningUpdateWorkEntry(workEntry) && preview

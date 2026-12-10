@@ -332,7 +332,14 @@ contextBridge.exposeInMainWorld("desktopBridge", {
     },
   },
   computer: {
-    engine: ipcRenderer.sendSync("desktop:computer-engine") === "cua" ? "cua" : "legacy",
+    engine: (() => {
+      const engine = ipcRenderer.sendSync("desktop:computer-engine");
+      return engine === "cua" || engine === "agent-desktop" ? engine : "legacy";
+    })(),
+    getPermissions: () => ipcRenderer.invoke("desktop:computer-permissions"),
+    openPrivacyPane: (pane) => ipcRenderer.invoke("desktop:computer-open-privacy-pane", pane),
+    setOverlayPreferences: (preferences) =>
+      ipcRenderer.invoke("desktop:computer-overlay-preferences", preferences),
     setCursorStyle: (style) => ipcRenderer.invoke(IPC.computerSetCursorStyle, style),
     onThreadStopped: (listener) => {
       const receive = (_event: Electron.IpcRendererEvent, payload: unknown) => {

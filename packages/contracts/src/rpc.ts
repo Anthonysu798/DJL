@@ -172,6 +172,16 @@ import {
   BotWriteMemoryInput,
 } from "./bots";
 import { CommandId } from "./baseSchemas";
+import {
+  AGENT_COMPUTER_WS_METHODS,
+  AgentComputerEvent,
+  AgentComputerStatus,
+  AgentComputerStopInput,
+  AgentComputerStopResult,
+  AgentComputerSubscribeInput,
+  AgentComputerThumbnail,
+  AgentComputerThumbnailInput,
+} from "./agentComputer";
 
 import {
   AutomationCancelRunInput,
@@ -2398,6 +2408,34 @@ const WsGroupsRpcGroup = RpcGroup.make(
   WsSubscribeLentAgentAskRpc,
   WsSubscribeGroupEventsRpc,
 );
+export const WsAgentComputerSubscribeRpc = Rpc.make(AGENT_COMPUTER_WS_METHODS.subscribe, {
+  payload: AgentComputerSubscribeInput,
+  success: AgentComputerEvent,
+  error: WsRpcError,
+  stream: true,
+});
+export const WsAgentComputerGetStatusRpc = Rpc.make(AGENT_COMPUTER_WS_METHODS.getStatus, {
+  payload: Schema.Struct({}),
+  success: AgentComputerStatus,
+  error: WsRpcError,
+});
+export const WsAgentComputerStopRpc = Rpc.make(AGENT_COMPUTER_WS_METHODS.stop, {
+  payload: AgentComputerStopInput,
+  success: AgentComputerStopResult,
+  error: WsRpcError,
+});
+export const WsAgentComputerThumbnailRpc = Rpc.make(AGENT_COMPUTER_WS_METHODS.thumbnail, {
+  payload: AgentComputerThumbnailInput,
+  success: AgentComputerThumbnail,
+  error: WsRpcError,
+});
+// The agent-desktop engine's activity feed, status, Stop and preview thumbnail.
+const WsAgentComputerRpcGroup = RpcGroup.make(
+  WsAgentComputerSubscribeRpc,
+  WsAgentComputerGetStatusRpc,
+  WsAgentComputerStopRpc,
+  WsAgentComputerThumbnailRpc,
+);
 // Website publishing calls have their own group for the same reason.
 const WsSitesRpcGroup = RpcGroup.make(
   WsSitesListRpc,
@@ -2480,6 +2518,7 @@ export const WsRpcGroup: RpcGroup.RpcGroup<
   | RpcGroup.Rpcs<typeof WsCliAccountsRpcGroup>
   | RpcGroup.Rpcs<typeof WsSkillsStoreRpcGroup>
   | RpcGroup.Rpcs<typeof WsWorkspaceRpcGroup>
+  | RpcGroup.Rpcs<typeof WsAgentComputerRpcGroup>
 > = WsCoreRpcGroup.merge(
   WsPluginSourcesRpcGroup,
   WsModelAccessRpcGroup,
@@ -2490,4 +2529,5 @@ export const WsRpcGroup: RpcGroup.RpcGroup<
   WsCliAccountsRpcGroup,
   WsSkillsStoreRpcGroup,
   WsWorkspaceRpcGroup,
+  WsAgentComputerRpcGroup,
 );

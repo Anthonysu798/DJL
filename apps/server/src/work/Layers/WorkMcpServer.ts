@@ -12,6 +12,8 @@ import { COMPUTER_TOOLS, executeComputerTool, computerToolMcpResult } from "../c
 import { computerApprovalGate } from "../../computer/ComputerApprovalGate";
 import { ComputerAuditLog } from "../../computer/computerAuditLog";
 import { AgentDesktopClient } from "../../computerUse/agentDesktopClient";
+import { AgentDesktopTrace } from "../../computerUse/agentDesktopTrace";
+import { agentComputerHub } from "../../computerUse/agentComputerHub";
 import {
   COMPUTER_USE_TOOL_NAMES,
   COMPUTER_USE_TOOLS,
@@ -26,6 +28,7 @@ import { MARKETING_TOOLS, type MarketingToolHandler } from "../../marketing/chat
 // Purpose: Localhost-only, bearer-scoped Streamable HTTP MCP implementation for Work tools.
 
 import { createHash, randomBytes } from "node:crypto";
+import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { lstat, mkdir, readdir, realpath, statfs } from "node:fs/promises";
 import http from "node:http";
@@ -1029,11 +1032,16 @@ const make = (
       yield* Effect.logWarning(
         "computer use is off: the agent-desktop engine is not installed (run node apps/desktop/scripts/provision-agent-desktop.mjs)",
       );
+    const engineHome = path.join(stateDir ?? tmpdir(), "agent-desktop");
+    // The engine reports each batch command as it runs (names and values redacted), so DJL's
+    // cursor overlay follows every action as it lands. The file is emptied after each batch.
+    const engineTrace = new AgentDesktopTrace(path.join(engineHome, "progress.jsonl"));
     const agentDesktop =
       computerEngine === "agent-desktop" && engineInstalled
         ? new AgentDesktopClient({
             binaryPath: enginePath,
-            home: path.join(stateDir ?? tmpdir(), "agent-desktop"),
+            home: engineHome,
+            traceFile: engineTrace.file,
           })
         : undefined;
     const computerUse = agentDesktop
@@ -1043,8 +1051,41 @@ const make = (
             stateDir ? path.join(stateDir, "computer-audit.jsonl") : undefined,
           ),
           selfPids: [process.pid, process.ppid],
+          activity: agentComputerHub,
+          trace: engineTrace,
         })
       : undefined;
+    // The pinned version, read once from the binary when Settings first asks.
+    let installedVersion: Promise<string | null> | undefined;
+    const readInstalledVersion = () =>
+      (installedVersion ??= new Promise((resolve) => {
+        if (!engineInstalled || !enginePath) return resolve(null);
+        // Like the engine itself, the probe gets none of DJL's own variables.
+        execFile(
+          enginePath,
+          ["--version"],
+          { timeout: 5_000, env: { AGENT_DESKTOP_HOME: engineHome } },
+          (error, stdout) => resolve(error ? null : (/\d+\.\d+\.\d+\S*/.exec(stdout)?.[0] ?? null)),
+        );
+      }));
+    agentComputerHub.register({
+      status: async () => ({
+        engine: computerEngine,
+        installed: computerEngine === "agent-desktop" && engineInstalled,
+        running: agentDesktop?.running() ?? false,
+        version:
+          computerEngine === "agent-desktop"
+            ? (agentDesktop?.version() ?? (await readInstalledVersion()))
+            : null,
+      }),
+      stop: (threadId) => {
+        const threads = threadId ? [threadId] : (computerUse?.activeThreads() ?? []);
+        for (const thread of threads) computerUse?.stop(thread);
+        return threads;
+      },
+      describe: (threadId, tool, input) => computerUse?.describe(threadId, tool, input),
+      thumbnail: (windowId) => computerUse?.thumbnail(windowId) ?? Promise.resolve(null),
+    });
     const addressRef = yield* Ref.make<string | null>(null);
     const scopes = new Map<string, SessionScope>();
 
@@ -1164,6 +1205,8 @@ const make = (
         const ownedScopes = [...scopes.values()];
         scopes.clear();
         await Promise.all(ownedScopes.map((scope) => scope.computer?.end()));
+        agentComputerHub.register(undefined);
+        engineTrace.close();
         agentDesktop?.stop();
         await new Promise<void>((resolve) => server.close(() => resolve()));
       }),

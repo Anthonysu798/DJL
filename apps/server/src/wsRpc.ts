@@ -1,7 +1,13 @@
 import { resolveDjlComputerIntent } from "./computer/djlComputerIntent";
 import { resolveChatTextGenerationInput } from "./git/textGenerationSelection";
 import * as RpcMiddleware from "effect/unstable/rpc/RpcMiddleware";
-import { COMPUTER_WS_METHODS, type ComputerEvent } from "@djl/contracts";
+import {
+  AGENT_COMPUTER_WS_METHODS,
+  COMPUTER_WS_METHODS,
+  type AgentComputerEvent,
+  type ComputerEvent,
+} from "@djl/contracts";
+import { agentComputerHub } from "./computerUse/agentComputerHub";
 import { ComputerService } from "./computer/Services/ComputerService";
 import { makeWsComputerHandlers } from "./computer/wsComputerHandlers";
 import { ComputerEventInterests } from "./computer/computerEventInterests";
@@ -1022,6 +1028,56 @@ export const makeWsRpcLayer = () =>
                       }),
                     ),
               ),
+            ),
+          ),
+
+        // The agent-desktop engine's live activity, for the desktop's cursor overlay and preview.
+        [AGENT_COMPUTER_WS_METHODS.subscribe]: (input) =>
+          Stream.unwrap(
+            requireComputerOwner.pipe(
+              Effect.as(
+                Stream.callback<AgentComputerEvent>((queue) =>
+                  Effect.gen(function* () {
+                    const unsubscribe = agentComputerHub.subscribe(
+                      (event) => {
+                        Effect.runFork(Queue.offer(queue, event).pipe(Effect.asVoid));
+                      },
+                      { cursor: input.cursor },
+                    );
+                    yield* Effect.addFinalizer(() => Effect.sync(unsubscribe));
+                  }),
+                ),
+              ),
+            ),
+          ),
+        [AGENT_COMPUTER_WS_METHODS.thumbnail]: (input) =>
+          requireComputerOwner.pipe(
+            Effect.andThen(Effect.promise(() => agentComputerHub.thumbnail(input.windowId))),
+          ),
+        [AGENT_COMPUTER_WS_METHODS.getStatus]: () =>
+          requireComputerOwner.pipe(
+            Effect.andThen(Effect.promise(() => agentComputerHub.status())),
+          ),
+        // The floating preview's Stop and Settings' Stop all: the same path as a chat's Stop, which
+        // ends the computer action at once and interrupts the turn.
+        [AGENT_COMPUTER_WS_METHODS.stop]: (input) =>
+          requireComputerOwner.pipe(
+            Effect.andThen(
+              Effect.gen(function* () {
+                const stopped = agentComputerHub.stop(input.threadId);
+                for (const threadId of stopped)
+                  yield* orchestrationEngine
+                    .dispatch({
+                      type: "thread.turn.interrupt",
+                      commandId: CommandId.makeUnsafe(
+                        `server:computer-stop:${crypto.randomUUID()}`,
+                      ),
+                      threadId: ThreadId.makeUnsafe(threadId),
+                      createdAt: new Date().toISOString(),
+                    })
+                    .pipe(Effect.ignore);
+                return { stopped: stopped.map((threadId) => ThreadId.makeUnsafe(threadId)) };
+              }),
             ),
           ),
 

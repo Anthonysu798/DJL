@@ -1,5 +1,5 @@
 import { CheckpointRef, MessageId, OrchestrationProposedPlanId, TurnId } from "@djl/contracts";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import {
   buildStudioOutputPathsByAssistantMessageId,
   buildTurnDiffSummaryByAssistantMessageId,
@@ -14,7 +14,11 @@ import {
   resolveAssistantMessageDisplayText,
   type MessagesTimelineRow,
   type StableMessagesTimelineRowsState,
+  isAgentComputerToolName,
+  isAgentComputerWorkEntry,
+  agentComputerToolHeading,
 } from "./MessagesTimeline.logic";
+import { changeRendererLocale, t } from "~/i18n";
 import type { TimelineEntry, WorkLogEntry } from "../../session-logic";
 import type { TurnDiffSummary, WorktreeSetupSnapshot } from "../../types";
 
@@ -1672,4 +1676,61 @@ const makeRow = (
 const emptyStableRows = (): StableMessagesTimelineRowsState => ({
   byId: new Map(),
   result: [],
+});
+
+describe("isAgentComputerToolName", () => {
+  it("recognizes DJL's computer tools under every provider's naming", () => {
+    for (const name of [
+      "mcp__djl_work_0a1b2c3d4e5f__computer_act",
+      "djl_work_0a1b2c3d4e5f_computer_observe",
+      "computer_screenshot",
+      "computer_apps",
+    ])
+      expect(isAgentComputerToolName(name)).toBe(true);
+    for (const name of ["mcp__github__computer_act", "computer_click", "Bash", undefined])
+      expect(isAgentComputerToolName(name)).toBe(false);
+  });
+
+  it("finds the tool in a Claude row, which names it only in the title", () => {
+    expect(
+      isAgentComputerWorkEntry({
+        toolTitle: "Mcp__djl_work_f2ef6bc42df0__computer_observe",
+        label: "Tool",
+      }),
+    ).toBe(true);
+    expect(isAgentComputerWorkEntry({ toolTitle: "Bash", label: "Ran a command" })).toBe(false);
+  });
+});
+
+describe("agentComputerToolHeading", () => {
+  beforeAll(async () => {
+    await changeRendererLocale("en");
+  });
+
+  it("says what a computer tool call does, in plain words, never with the typed text", () => {
+    expect(agentComputerToolHeading({ tool: "observe", app: "Calculator" }, t)).toBe(
+      "Observe Calculator",
+    );
+    expect(
+      agentComputerToolHeading(
+        { tool: "act", app: "Calculator", count: 1, first: { kind: "click", label: "5" } },
+        t,
+      ),
+    ).toBe("Click “5” in Calculator");
+    expect(
+      agentComputerToolHeading(
+        { tool: "act", app: "Word", count: 1, first: { kind: "type", label: "Page", chars: 42 } },
+        t,
+      ),
+    ).toBe("Type 42 characters in Word");
+    expect(
+      agentComputerToolHeading(
+        { tool: "act", app: "Calculator", count: 7, first: { kind: "click", label: "C" } },
+        t,
+      ),
+    ).toBe("Click “C”, then 6 more steps in Calculator");
+    expect(agentComputerToolHeading({ tool: "apps" }, t)).toBe("List open apps");
+    expect(agentComputerToolHeading({ tool: "screenshot", app: "Notes" }, t)).toBe("Look at Notes");
+    expect(agentComputerToolHeading({ tool: "observe" }, t)).toBe("Observe an app");
+  });
 });

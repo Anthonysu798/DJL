@@ -16,6 +16,11 @@ import type {
   ComputerEvent,
 } from "./computer";
 import type { ComputerGetAuditHistoryInput, ComputerGetAuditHistoryResult } from "./computerAudit";
+import type {
+  AgentComputerStatus,
+  AgentComputerStopInput,
+  AgentComputerStopResult,
+} from "./agentComputer";
 export interface ComputerApi {
   /** Thread-independent backend status for surfaces outside any conversation. */
   getStatus: (input: ComputerGetStatusInput) => Promise<ComputerStatusResult>;
@@ -31,4 +36,8 @@ export interface ComputerApi {
   inputScroll: (input: ComputerInputScrollInput) => Promise<ComputerActionResult>;
   inputKey: (input: ComputerInputKeyInput) => Promise<ComputerActionResult>;
   onEvent: (callback: (event: ComputerEvent) => void) => () => void;
+  /** The agent-desktop engine: installed, running, version. */
+  agentStatus: () => Promise<AgentComputerStatus>;
+  /** Stops one chat's computer work, or every chat's, the way the chat's Stop does. */
+  agentStop: (input: AgentComputerStopInput) => Promise<AgentComputerStopResult>;
 }

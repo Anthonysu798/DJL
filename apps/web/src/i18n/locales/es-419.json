@@ -1981,6 +1981,33 @@
       "unnamedHook": "un hook sin nombre",
       "preparing": "preparación de {{provider}} {{duration}}",
       "preparingMcp": "{{provider}} esperando servidores MCP {{duration}} ({{names}} sin responder)"
+    },
+    "computerTool": {
+      "apps": "Ver las apps abiertas",
+      "observe": "Observar {{app}}",
+      "observeUnknown": "Observar una app",
+      "screenshot": "Mirar {{app}}",
+      "screenshotUnknown": "Mirar una ventana de app",
+      "inApp": "{{step}} en {{app}}",
+      "more_one": "{{step}} y {{count}} paso más",
+      "more_other": "{{step}} y {{count}} pasos más",
+      "steps": {
+        "click": "Hacer clic en “{{label}}”",
+        "clickUnnamed": "Hacer clic",
+        "setValue": "Completar “{{label}}”",
+        "setValueUnnamed": "Completar un campo",
+        "select": "Elegir en “{{label}}”",
+        "selectUnnamed": "Elegir una opción",
+        "focus": "Seleccionar “{{label}}”",
+        "focusUnnamed": "Seleccionar un campo",
+        "type_one": "Escribir {{count}} carácter",
+        "type_other": "Escribir {{count}} caracteres",
+        "press": "Pulsar {{key}}",
+        "scroll": "Desplazar",
+        "launch": "Abrir {{app}}",
+        "wait": "Esperar",
+        "act": "Actuar"
+      }
     }
   },
   "common": {
@@ -4301,6 +4328,57 @@
       "took": "{{duration}} en iniciar",
       "mcpNotReady": "MCP sin responder: {{names}}",
       "background": "se ejecuta en segundo plano"
+    },
+    "agentComputer": {
+      "intro": "Los agentes usan apps en segundo plano. Tu cursor, tu teclado y la app al frente siguen siendo tuyos.",
+      "refresh": "Actualizar estado",
+      "statusError": "No se pudo leer el estado del motor del computador.",
+      "engine": {
+        "title": "Motor del computador",
+        "installed": "Instalado, versión {{version}}",
+        "installedNoVersion": "Instalado",
+        "missing": "No está instalado en esta versión, así que los agentes no pueden usar apps.",
+        "running": "En ejecución",
+        "idle": "Se inicia cuando un agente usa una app por primera vez"
+      },
+      "permissions": {
+        "title": "Permisos",
+        "note": "DJL nunca los cambia por ti. Activa DJL en Configuración del Sistema y vuelve aquí.",
+        "on": "Activado",
+        "off": "Desactivado"
+      },
+      "accessibility": {
+        "title": "Accesibilidad",
+        "granted": "Los agentes pueden leer y usar las apps que apruebes.",
+        "missing": "Los agentes no pueden leer ni usar apps hasta que actives DJL aquí.",
+        "open": "Abrir la configuración de Accesibilidad"
+      },
+      "screenRecording": {
+        "title": "Grabación de pantalla",
+        "granted": "La vista previa flotante muestra una imagen en vivo y los agentes pueden tomar capturas de ventanas.",
+        "missing": "La vista previa muestra un esquema simple y las capturas de ventanas no funcionan.",
+        "open": "Abrir la configuración de Grabación de pantalla"
+      },
+      "display": {
+        "title": "Mientras trabaja un agente"
+      },
+      "showCursor": {
+        "label": "Mostrar cursor y resaltados",
+        "description": "Un segundo cursor se desliza a cada control, con un anillo alrededor y un borde de color en la ventana de la app. Tu propio cursor nunca se mueve."
+      },
+      "showPreview": {
+        "label": "Mostrar vista previa flotante",
+        "description": "Un panel pequeño muestra la app, el paso actual y un botón Detener."
+      },
+      "stop": {
+        "title": "Detener el trabajo en el computador",
+        "description": "Termina ahora las acciones en el computador de todos los chats, como lo hace Detener en un chat.",
+        "button": "Detener todo el trabajo en el computador",
+        "done_one": "Se detuvo {{count}} chat.",
+        "done_other": "Se detuvieron {{count}} chats.",
+        "none": "Nada estaba usando el computador.",
+        "failed": "No se pudo detener el trabajo en el computador. Inténtalo de nuevo."
+      }
     }
   },
   "shell": {
@@ -7875,6 +7953,37 @@
     "steps": "Pasos",
     "stopTask": "Detener",
     "stoppingTask": "Deteniendo…",
-    "inChatPreview": "Vista previa de la computadora"
+    "inChatPreview": "Vista previa de la computadora",
+    "agentSurface": {
+      "badge": "DJL · Uso del computador · {{app}}",
+      "previewLabel": "Vista previa del uso del computador",
+      "progress": "Paso {{current}} de {{total}}",
+      "starting": "Empezando",
+      "done": "Listo",
+      "failed": "Un paso no funcionó",
+      "typingIndicator": "Escribiendo",
+      "turnOnPreview": "Activar la vista de pantalla",
+      "previewNeedsAccess": "La imagen en vivo necesita Grabación de pantalla.",
+      "stop": "Detener",
+      "stopping": "Deteniendo…",
+      "steps": {
+        "clicking": "Haciendo clic en “{{label}}”",
+        "clickingUnnamed": "Haciendo clic",
+        "settingValue": "Completando “{{label}}”",
+        "settingValueUnnamed": "Completando un campo",
+        "typing_one": "Escribiendo {{count}} carácter",
+        "typing_other": "Escribiendo {{count}} caracteres",
+        "pressing": "Pulsando {{key}}",
+        "scrolling": "Desplazando",
+        "selecting": "Eligiendo en “{{label}}”",
+        "selectingUnnamed": "Eligiendo una opción",
+        "focusing": "Seleccionando “{{label}}”",
+        "focusingUnnamed": "Seleccionando un campo",
+        "launching": "Abriendo {{app}}",
+        "waiting": "Esperando a la app",
+        "observing": "Leyendo la ventana",
+        "screenshot": "Mirando la ventana"
+      }
+    }
   }
 }

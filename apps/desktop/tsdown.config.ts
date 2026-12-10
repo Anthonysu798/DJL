@@ -32,4 +32,8 @@ export default defineConfig([
     ...shared,
     entry: ["src/computerStopPreload.ts"],
   },
+  {
+    ...shared,
+    entry: ["src/computerSurfacePreload.ts"],
+  },
 ]);

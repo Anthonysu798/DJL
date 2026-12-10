@@ -1981,6 +1981,33 @@
       "unnamedHook": "un hook sans nom",
       "preparing": "préparation de {{provider}} {{duration}}",
       "preparingMcp": "{{provider}} attend les serveurs MCP {{duration}} ({{names}} pas prêt)"
+    },
+    "computerTool": {
+      "apps": "Lister les apps ouvertes",
+      "observe": "Observer {{app}}",
+      "observeUnknown": "Observer une app",
+      "screenshot": "Regarder {{app}}",
+      "screenshotUnknown": "Regarder une fenêtre d’app",
+      "inApp": "{{step}} dans {{app}}",
+      "more_one": "{{step}}, puis {{count}} autre étape",
+      "more_other": "{{step}}, puis {{count}} autres étapes",
+      "steps": {
+        "click": "Cliquer sur « {{label}} »",
+        "clickUnnamed": "Cliquer",
+        "setValue": "Remplir « {{label}} »",
+        "setValueUnnamed": "Remplir un champ",
+        "select": "Choisir dans « {{label}} »",
+        "selectUnnamed": "Choisir une option",
+        "focus": "Sélectionner « {{label}} »",
+        "focusUnnamed": "Sélectionner un champ",
+        "type_one": "Saisir {{count}} caractère",
+        "type_other": "Saisir {{count}} caractères",
+        "press": "Appuyer sur {{key}}",
+        "scroll": "Faire défiler",
+        "launch": "Ouvrir {{app}}",
+        "wait": "Attendre",
+        "act": "Agir"
+      }
     }
   },
   "common": {
@@ -4301,6 +4328,57 @@
       "took": "{{duration}} pour démarrer",
       "mcpNotReady": "MCP pas prêt : {{names}}",
       "background": "s'exécute en arrière-plan"
+    },
+    "agentComputer": {
+      "intro": "Les agents utilisent les apps en arrière-plan. Votre pointeur, votre clavier et l’app au premier plan restent à vous.",
+      "refresh": "Actualiser l’état",
+      "statusError": "Impossible de lire l’état du moteur de l’ordinateur.",
+      "engine": {
+        "title": "Moteur de l’ordinateur",
+        "installed": "Installé, version {{version}}",
+        "installedNoVersion": "Installé",
+        "missing": "Non installé dans cette version : les agents ne peuvent pas utiliser d’apps.",
+        "running": "En cours d’exécution",
+        "idle": "Démarre quand un agent utilise une app pour la première fois"
+      },
+      "permissions": {
+        "title": "Autorisations",
+        "note": "DJL ne les modifie jamais à votre place. Activez DJL dans Réglages Système, puis revenez ici.",
+        "on": "Activé",
+        "off": "Désactivé"
+      },
+      "accessibility": {
+        "title": "Accessibilité",
+        "granted": "Les agents peuvent lire et utiliser les apps que vous approuvez.",
+        "missing": "Les agents ne peuvent ni lire ni utiliser d’apps tant que DJL n’est pas activé ici.",
+        "open": "Ouvrir les réglages d’Accessibilité"
+      },
+      "screenRecording": {
+        "title": "Enregistrement de l’écran",
+        "granted": "L’aperçu flottant affiche une image en direct et les agents peuvent faire des captures de fenêtres.",
+        "missing": "L’aperçu affiche un simple schéma et les captures de fenêtres ne fonctionnent pas.",
+        "open": "Ouvrir les réglages d’Enregistrement de l’écran"
+      },
+      "display": {
+        "title": "Pendant qu’un agent travaille"
+      },
+      "showCursor": {
+        "label": "Afficher le pointeur et les surlignages",
+        "description": "Un second pointeur glisse vers chaque commande, entourée d’un anneau, avec une bordure colorée sur la fenêtre de l’app. Votre propre pointeur ne bouge jamais."
+      },
+      "showPreview": {
+        "label": "Afficher l’aperçu flottant",
+        "description": "Un petit panneau montre l’app, l’étape en cours et un bouton Arrêter."
+      },
+      "stop": {
+        "title": "Arrêter le travail sur l’ordinateur",
+        "description": "Met fin tout de suite aux actions sur l’ordinateur de toutes les discussions, comme le bouton Arrêter d’une discussion.",
+        "button": "Arrêter tout le travail sur l’ordinateur",
+        "done_one": "{{count}} discussion arrêtée.",
+        "done_other": "{{count}} discussions arrêtées.",
+        "none": "Rien n’utilisait l’ordinateur.",
+        "failed": "Impossible d’arrêter le travail sur l’ordinateur. Réessayez."
+      }
     }
   },
   "shell": {
@@ -7875,6 +7953,37 @@
     "steps": "Steps",
     "stopTask": "Stop",
     "stoppingTask": "Stopping…",
-    "inChatPreview": "Aperçu de l’ordinateur"
+    "inChatPreview": "Aperçu de l’ordinateur",
+    "agentSurface": {
+      "badge": "DJL · Utilisation de l’ordinateur · {{app}}",
+      "previewLabel": "Aperçu de l’utilisation de l’ordinateur",
+      "progress": "Étape {{current}} sur {{total}}",
+      "starting": "Démarrage",
+      "done": "Terminé",
+      "failed": "Une étape n’a pas fonctionné",
+      "typingIndicator": "Saisie",
+      "turnOnPreview": "Activer l’aperçu de l’écran",
+      "previewNeedsAccess": "Une image en direct nécessite l’Enregistrement de l’écran.",
+      "stop": "Arrêter",
+      "stopping": "Arrêt…",
+      "steps": {
+        "clicking": "Clic sur « {{label}} »",
+        "clickingUnnamed": "Clic",
+        "settingValue": "Remplissage de « {{label}} »",
+        "settingValueUnnamed": "Remplissage d’un champ",
+        "typing_one": "Saisie de {{count}} caractère",
+        "typing_other": "Saisie de {{count}} caractères",
+        "pressing": "Appui sur {{key}}",
+        "scrolling": "Défilement",
+        "selecting": "Choix dans « {{label}} »",
+        "selectingUnnamed": "Choix d’une option",
+        "focusing": "Sélection de « {{label}} »",
+        "focusingUnnamed": "Sélection d’un champ",
+        "launching": "Ouverture de {{app}}",
+        "waiting": "Attente de l’app",
+        "observing": "Lecture de la fenêtre",
+        "screenshot": "Examen de la fenêtre"
+      }
+    }
   }
 }

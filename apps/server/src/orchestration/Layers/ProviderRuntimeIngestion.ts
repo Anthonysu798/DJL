@@ -18,6 +18,8 @@ import {
   type ProviderRuntimeEvent,
   type RuntimeMode,
 } from "@djl/contracts";
+import type { AgentComputerToolLabel } from "@djl/contracts";
+import { agentComputerHub } from "../../computerUse/agentComputerHub.ts";
 import { Cache, Cause, Duration, Effect, Layer, Option, Ref, Stream } from "effect";
 import { makeDrainableWorker } from "@djl/shared/DrainableWorker";
 import {
@@ -597,6 +599,25 @@ function boundActivityData(value: unknown): unknown {
 // Tool payloads power the timeline, but they must stay small enough for snapshots.
 function activityDataField(data: unknown): { readonly data?: unknown } {
   return data === undefined ? {} : { data: boundActivityData(data) };
+}
+
+/** DJL's own computer tool calls, named in the chat's words ("Click “5” in Calculator"). */
+function computerToolField(
+  threadId: string,
+  data: unknown,
+): { readonly computerTool?: AgentComputerToolLabel } {
+  if (!data || typeof data !== "object") return {};
+  const record = data as Record<string, unknown>;
+  const name = [record.name, record.toolName, record.tool].find(
+    (value): value is string => typeof value === "string",
+  );
+  if (!name) return {};
+  const label = agentComputerHub.describe(
+    threadId,
+    name,
+    record.input ?? record.arguments ?? record.args,
+  );
+  return label ? { computerTool: label } : {};
 }
 
 // Keep MCP progress payloads available to the web timeline so it can render the specific tool call.
@@ -1419,6 +1440,7 @@ function runtimeEventToActivities(
             ...(event.payload.title ? { title: event.payload.title } : {}),
             ...(event.payload.detail ? { detail: truncateDetail(event.payload.detail) } : {}),
             ...activityDataField(event.payload.data),
+            ...computerToolField(event.threadId, event.payload.data),
           }),
           turnId: toTurnId(event.turnId) ?? null,
           ...maybeSequence,
@@ -1466,6 +1488,7 @@ function runtimeEventToActivities(
             ...(event.payload.title ? { title: event.payload.title } : {}),
             ...(event.payload.detail ? { detail: truncateDetail(event.payload.detail) } : {}),
             ...activityDataField(event.payload.data),
+            ...computerToolField(event.threadId, event.payload.data),
           }),
           turnId: toTurnId(event.turnId) ?? null,
           ...maybeSequence,
@@ -1490,6 +1513,7 @@ function runtimeEventToActivities(
             ...(event.payload.title ? { title: event.payload.title } : {}),
             ...(event.payload.detail ? { detail: truncateDetail(event.payload.detail) } : {}),
             ...activityDataField(event.payload.data),
+            ...computerToolField(event.threadId, event.payload.data),
           }),
           turnId: toTurnId(event.turnId) ?? null,
           ...maybeSequence,

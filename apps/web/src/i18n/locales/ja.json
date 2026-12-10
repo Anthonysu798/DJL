@@ -1981,6 +1981,33 @@
       "unnamedHook": "名前のないフック",
       "preparing": "{{provider}} の準備 {{duration}}",
       "preparingMcp": "{{provider}} が MCP サーバーを待機 {{duration}}（{{names}} が未準備）"
+    },
+    "computerTool": {
+      "apps": "開いているアプリを一覧",
+      "observe": "{{app}} を確認",
+      "observeUnknown": "アプリを確認",
+      "screenshot": "{{app}} を見る",
+      "screenshotUnknown": "アプリのウインドウを見る",
+      "inApp": "{{app}} で{{step}}",
+      "more_one": "{{step}}、ほか {{count}} ステップ",
+      "more_other": "{{step}}、ほか {{count}} ステップ",
+      "steps": {
+        "click": "「{{label}}」をクリック",
+        "clickUnnamed": "クリック",
+        "setValue": "「{{label}}」に入力",
+        "setValueUnnamed": "フィールドに入力",
+        "select": "「{{label}}」で選択",
+        "selectUnnamed": "項目を選択",
+        "focus": "「{{label}}」を選択",
+        "focusUnnamed": "フィールドを選択",
+        "type_one": "{{count}} 文字を入力",
+        "type_other": "{{count}} 文字を入力",
+        "press": "{{key}} を押す",
+        "scroll": "スクロール",
+        "launch": "{{app}} を開く",
+        "wait": "待機",
+        "act": "操作"
+      }
     }
   },
   "common": {
@@ -4301,6 +4328,57 @@
       "took": "起動に {{duration}}",
       "mcpNotReady": "未準備の MCP：{{names}}",
       "background": "バックグラウンドで実行"
+    },
+    "agentComputer": {
+      "intro": "エージェントはアプリをバックグラウンドで使います。カーソル、キーボード、最前面のアプリはあなたのものです。",
+      "refresh": "状態を更新",
+      "statusError": "コンピュータエンジンの状態を読み取れませんでした。",
+      "engine": {
+        "title": "コンピュータエンジン",
+        "installed": "インストール済み、バージョン {{version}}",
+        "installedNoVersion": "インストール済み",
+        "missing": "このビルドには含まれていないため、エージェントはアプリを使えません。",
+        "running": "実行中",
+        "idle": "エージェントが初めてアプリを使うときに起動します"
+      },
+      "permissions": {
+        "title": "権限",
+        "note": "DJL がこれらを変更することはありません。システム設定で DJL をオンにしてから、ここに戻ってください。",
+        "on": "オン",
+        "off": "オフ"
+      },
+      "accessibility": {
+        "title": "アクセシビリティ",
+        "granted": "エージェントは、あなたが許可したアプリを読み取って操作できます。",
+        "missing": "ここで DJL をオンにするまで、エージェントはアプリを読み取ることも操作することもできません。",
+        "open": "アクセシビリティ設定を開く"
+      },
+      "screenRecording": {
+        "title": "画面収録",
+        "granted": "フローティングプレビューにライブ映像が表示され、エージェントはウインドウのスクリーンショットを撮れます。",
+        "missing": "プレビューには簡単な図が表示され、ウインドウのスクリーンショットは使えません。",
+        "open": "画面収録の設定を開く"
+      },
+      "display": {
+        "title": "エージェントの作業中"
+      },
+      "showCursor": {
+        "label": "カーソルとハイライトを表示",
+        "description": "2 つ目のカーソルが各コントロールへ滑らかに移動し、周りにリング、アプリのウインドウに色付きの枠を表示します。あなたのカーソルは動きません。"
+      },
+      "showPreview": {
+        "label": "フローティングプレビューを表示",
+        "description": "小さなパネルに、アプリ、現在のステップ、停止ボタンを表示します。"
+      },
+      "stop": {
+        "title": "コンピュータ操作を停止",
+        "description": "チャットの停止と同じように、すべてのチャットのコンピュータ操作をすぐに終了します。",
+        "button": "すべてのコンピュータ操作を停止",
+        "done_one": "{{count}} 件のチャットを停止しました。",
+        "done_other": "{{count}} 件のチャットを停止しました。",
+        "none": "コンピュータを使っているものはありませんでした。",
+        "failed": "コンピュータ操作を停止できませんでした。もう一度お試しください。"
+      }
     }
   },
   "shell": {
@@ -7875,6 +7953,37 @@
     "steps": "Steps",
     "stopTask": "Stop",
     "stoppingTask": "Stopping…",
-    "inChatPreview": "コンピューターのプレビュー"
+    "inChatPreview": "コンピューターのプレビュー",
+    "agentSurface": {
+      "badge": "DJL · コンピュータ操作 · {{app}}",
+      "previewLabel": "コンピュータ操作のプレビュー",
+      "progress": "ステップ {{current}}/{{total}}",
+      "starting": "開始しています",
+      "done": "完了",
+      "failed": "うまくいかないステップがありました",
+      "typingIndicator": "入力中",
+      "turnOnPreview": "画面プレビューをオンにする",
+      "previewNeedsAccess": "ライブ映像には画面収録の許可が必要です。",
+      "stop": "停止",
+      "stopping": "停止しています…",
+      "steps": {
+        "clicking": "「{{label}}」をクリック中",
+        "clickingUnnamed": "クリック中",
+        "settingValue": "「{{label}}」に入力中",
+        "settingValueUnnamed": "フィールドに入力中",
+        "typing_one": "{{count}} 文字を入力中",
+        "typing_other": "{{count}} 文字を入力中",
+        "pressing": "{{key}} を押しています",
+        "scrolling": "スクロール中",
+        "selecting": "「{{label}}」で選択中",
+        "selectingUnnamed": "項目を選択中",
+        "focusing": "「{{label}}」を選択中",
+        "focusingUnnamed": "フィールドを選択中",
+        "launching": "{{app}} を開いています",
+        "waiting": "アプリを待っています",
+        "observing": "ウインドウを読み取り中",
+        "screenshot": "ウインドウを確認中"
+      }
+    }
   }
 }
