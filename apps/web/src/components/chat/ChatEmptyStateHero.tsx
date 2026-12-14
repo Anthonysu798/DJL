@@ -24,12 +24,27 @@ export interface ChatEmptyStateBotPersona {
 export const ChatEmptyStateHero = memo(function ChatEmptyStateHero({
   projectName,
   persona,
+  sidechat = false,
 }: {
   projectName: string | undefined;
   persona?: ChatEmptyStateBotPersona | undefined;
+  /** A side chat (opened beside a chat): says what it is for instead of "Let's build". */
+  sidechat?: boolean;
 }) {
   const { t } = useTranslation("chat");
   const { t: tShell } = useTranslation("shell");
+
+  if (sidechat) {
+    return (
+      <div className="flex flex-col items-center gap-3 text-center select-none">
+        <SideChatIcon aria-hidden className="size-7 text-muted-foreground" />
+        <div className="flex flex-col items-center gap-1">
+          <h1 className="text-[17px] font-medium text-foreground">{t("panels.names.side")}</h1>
+          <p className="text-[14px] text-muted-foreground">{t("empty.sidechatHint")}</p>
+        </div>
+      </div>
+    );
+  }
 
   if (persona) {
     return (

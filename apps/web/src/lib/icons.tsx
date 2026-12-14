@@ -157,6 +157,11 @@ export const CloudUploadIcon = centralIconWrapper("cloud-upload");
 export const CloudSyncIcon = centralIconWrapper("cloud-sync");
 export const Columns2Icon = adaptIcon(IconColumns2);
 export const ChangesIcon = centralIconWrapper("changes");
+// Right dock (Codex-style tabs): side chat, files, and full view.
+export const SideChatIcon: LucideIcon = centralIconWrapper("bubble-plus");
+export const FilesIcon: LucideIcon = centralIconWrapper("files");
+export const FullViewIcon: LucideIcon = centralIconWrapper("expand-45");
+export const ExitFullViewIcon: LucideIcon = centralIconWrapper("minimize-45");
 export const CopyIcon = centralIconWrapper("square-behind-square-6");
 export const LinkIcon = centralIconWrapper("chain-link-3");
 export const DiffIcon = centralIconWrapper("difference-modified");

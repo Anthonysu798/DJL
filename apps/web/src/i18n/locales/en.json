@@ -294,7 +294,8 @@
       "thisFolder": "this folder",
       "title": "Let's build",
       "whatShouldWeDoIn": "What should we do in",
-      "whatShouldWeWorkOn": "What should we work on?"
+      "whatShouldWeWorkOn": "What should we work on?",
+      "sidechatHint": "Ask a follow-up here without interrupting the main chat"
     },
     "environment": {
       "automations": "Automations",
@@ -1078,16 +1079,39 @@
       "menu": "Panels",
       "names": {
         "browser": "Browser",
-        "diff": "Diff",
-        "explorer": "Explorer",
+        "diff": "Changes",
+        "explorer": "Files",
         "file": "File",
         "git": "Git",
         "panel": "Panel",
-        "side": "Side",
+        "side": "Side chat",
         "terminal": "Terminal",
-        "bot": "Details"
+        "bot": "Details",
+        "newTab": "New tab"
       },
-      "sleepingTerminal": "Terminal is sleeping. Restoring shortly."
+      "sleepingTerminal": "Terminal is sleeping. Restoring shortly.",
+      "newTab": "New tab",
+      "fullView": "Full view",
+      "exitFullView": "Exit full view",
+      "showTabs": "Show tabs",
+      "hideTabs": "Hide tabs",
+      "backToChat": "Back to {{title}}",
+      "launcher": {
+        "search": "Search files or enter a URL",
+        "open": "Open",
+        "more": "More panels",
+        "noFiles": "No files match",
+        "openUrl": "Open {{url}}"
+      },
+      "sidechatMenu": {
+        "label": "Side chat actions",
+        "rename": "Rename",
+        "pin": "Pin to sidebar",
+        "unpin": "Unpin from sidebar",
+        "archive": "Archive chat",
+        "delete": "Permanently delete",
+        "failed": "Couldn’t update this side chat"
+      }
     },
     "plan": {
       "collapse": "Collapse plan",

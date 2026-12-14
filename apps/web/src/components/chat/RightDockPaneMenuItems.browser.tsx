@@ -56,7 +56,7 @@ describe("RightDockPaneMenuItems", () => {
 
     await expect.element(page.getByRole("menuitem", { name: /Browser/u })).toBeVisible();
     await expect
-      .element(page.getByRole("menuitem", { name: /Diff Git repository required/u }))
+      .element(page.getByRole("menuitem", { name: /Changes Git repository required/u }))
       .toBeDisabled();
   });
 

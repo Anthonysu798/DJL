@@ -405,6 +405,19 @@
 
 .image-lightbox-enter {
   animation: image-lightbox-backdrop-enter 140ms ease-out both;
+}
+
+.image-lightbox-image-enter {
+  animation: image-lightbox-image-enter 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .image-lightbox-enter,
+  .image-lightbox-image-enter {
+    animation: none;
+  }
+}
+
 /* Composer command menu ($ skills, / commands, @ mentions). The menu settles in from the
    composer, its first rows rise in a short stagger, a single highlight glides between rows,
    and a row's logo lifts to full colour while it is highlighted. Product timing: every
@@ -1052,6 +1065,9 @@
   --sidebar-ring: var(--ring);
   --color-background-button-secondary-hover: var(--secondary);
   --color-background-elevated-secondary: var(--secondary);
+  /* Right dock fills (tabs, New tab tiles, round buttons), as in Codex's side panel. */
+  --dock-fill: var(--secondary);
+  --dock-fill-hover: color-mix(in srgb, var(--secondary) 60%, transparent);
   --warning: var(--color-amber-500);
   --warning-foreground: var(--color-amber-700);
   --claude: #d97757;
@@ -1100,6 +1116,9 @@
     --app-sidebar-surface: color-mix(in srgb, var(--card) 72%, transparent);
     --color-background-button-secondary-hover: var(--secondary);
     --color-background-elevated-secondary: var(--secondary);
+    /* Dark --secondary sits too close to the page for a filled tile; lift it. */
+    --dock-fill: rgb(255 255 255 / 0.07);
+    --dock-fill-hover: rgb(255 255 255 / 0.045);
     --warning: var(--color-amber-500);
     --warning-foreground: var(--color-amber-400);
   }

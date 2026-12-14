@@ -27,6 +27,7 @@ import {
   HistoryIcon,
   MessageCircleIcon,
   PanelRightCloseIcon,
+  PanelRightIcon,
   PlusIcon,
   TerminalIcon,
   XIcon,
@@ -115,6 +116,9 @@ interface ChatHeaderProps {
   diffTotals: RepoDiffTotals;
   showGitActions?: boolean;
   showPanelLauncher?: boolean;
+  /** The single chat's side panel: the launcher toggles it (Codex "Show tabs") instead of
+   *  opening the Browser/Diff menu that split panes use. */
+  panelTabs?: { open: boolean; onToggle: () => void } | null;
   browserOpen: boolean;
   diffOpen: boolean;
   diffDisabledReason?: string | null;
@@ -527,6 +531,7 @@ export function resolveHeaderPanelMenuItems(input: {
 }
 
 export function ChatHeaderPanelLauncher(props: {
+  panelTabs?: { open: boolean; onToggle: () => void } | null;
   browserOpen: boolean;
   desktopAvailable: boolean;
   diffDisabledReason: string | null;
@@ -538,6 +543,29 @@ export function ChatHeaderPanelLauncher(props: {
   onToggleDiff: () => void;
 }) {
   const { t } = useTranslation("chat");
+
+  if (props.panelTabs) {
+    const { open, onToggle } = props.panelTabs;
+    const label = open ? t("panels.hideTabs") : t("panels.showTabs");
+    return (
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <ChatHeaderIconButton
+              type="button"
+              label={label}
+              aria-pressed={open}
+              className={cn(open && "bg-[var(--dock-fill)]")}
+              onClick={onToggle}
+            >
+              <PanelRightIcon className="size-4" />
+            </ChatHeaderIconButton>
+          }
+        />
+        <TooltipPopup side="bottom">{label}</TooltipPopup>
+      </Tooltip>
+    );
+  }
 
   return (
     <Menu modal={false}>
@@ -606,6 +634,7 @@ export const ChatHeader = memo(function ChatHeader({
   diffTotals,
   showGitActions = true,
   showPanelLauncher = true,
+  panelTabs = null,
   browserOpen,
   diffOpen,
   diffDisabledReason = null,
@@ -662,6 +691,7 @@ export const ChatHeader = memo(function ChatHeader({
   // availability live on their menu rows so one unavailable pane cannot block the other.
   const panelLauncherControl = showPanelLauncher ? (
     <ChatHeaderPanelLauncher
+      panelTabs={panelTabs}
       browserOpen={browserOpen}
       desktopAvailable={isElectron}
       diffDisabledReason={diffDisabledReason}

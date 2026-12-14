@@ -6,6 +6,7 @@ import {
   createDefaultRightDockState,
   isRightDockPaneKind,
   openPaneInState,
+  replacePaneInState,
   sanitizeRightDockStateByThreadId,
   sanitizeRightDockThreadState,
   updatePaneInState,
@@ -22,6 +23,7 @@ describe("RIGHT_DOCK_PANE_KINDS (single source of truth)", () => {
       "sidechat",
       "git",
       "bot",
+      "launcher",
     ]);
   });
 
@@ -34,7 +36,9 @@ describe("RIGHT_DOCK_PANE_KINDS (single source of truth)", () => {
 
   it("derives singletons as every kind except the multi-instance ones", () => {
     for (const kind of RIGHT_DOCK_PANE_KINDS) {
-      expect(SINGLETON_PANE_KINDS.has(kind)).toBe(kind !== "sidechat" && kind !== "file");
+      expect(SINGLETON_PANE_KINDS.has(kind)).toBe(
+        kind !== "sidechat" && kind !== "file" && kind !== "launcher",
+      );
     }
   });
 });
@@ -231,5 +235,36 @@ describe("sanitizeRightDockStateByThreadId", () => {
   it("returns an empty map for non-object input", () => {
     expect(sanitizeRightDockStateByThreadId(null)).toEqual({});
     expect(sanitizeRightDockStateByThreadId("oops")).toEqual({});
+  });
+});
+
+describe("New tab (launcher) panes", () => {
+  it("reuses an open New tab instead of stacking empty ones", () => {
+    const once = openPaneInState(createDefaultRightDockState(), { paneId: "a", kind: "launcher" });
+    const twice = openPaneInState(once, { paneId: "b", kind: "launcher" });
+    expect(twice.panes.map((pane) => pane.id)).toEqual(["a"]);
+    expect(twice.open).toBe(true);
+  });
+
+  it("turns the New tab into the picked pane in the same slot", () => {
+    let state = openPaneInState(createDefaultRightDockState(), { paneId: "t", kind: "terminal" });
+    state = openPaneInState(state, { paneId: "n", kind: "launcher" });
+    state = openPaneInState(state, { paneId: "g", kind: "git" });
+    const next = replacePaneInState(state, "n", { paneId: "b", kind: "browser" });
+    expect(next.panes.map((pane) => `${pane.id}:${pane.kind}`)).toEqual([
+      "t:terminal",
+      "b:browser",
+      "g:git",
+    ]);
+    expect(next.activePaneId).toBe("b");
+  });
+
+  it("closes the New tab and focuses a pane that is already open", () => {
+    let state = openPaneInState(createDefaultRightDockState(), { paneId: "t", kind: "terminal" });
+    state = openPaneInState(state, { paneId: "n", kind: "launcher" });
+    const next = replacePaneInState(state, "n", { paneId: "x", kind: "terminal" });
+    expect(next.panes.map((pane) => pane.id)).toEqual(["t"]);
+    expect(next.activePaneId).toBe("t");
+    expect(next.open).toBe(true);
   });
 });

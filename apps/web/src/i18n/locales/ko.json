@@ -294,7 +294,8 @@
       "thisFolder": "이 폴더",
       "title": "함께 만들어 봅시다",
       "whatShouldWeDoIn": "우리는 무엇을 해야 할까요?",
-      "whatShouldWeWorkOn": "우리는 무엇을 해야 할까요?"
+      "whatShouldWeWorkOn": "우리는 무엇을 해야 할까요?",
+      "sidechatHint": "메인 채팅을 방해하지 않고 여기서 후속 질문을 하세요"
     },
     "environment": {
       "automations": "자동화",
@@ -1078,16 +1079,39 @@
       "menu": "패널",
       "names": {
         "browser": "브라우저",
-        "diff": "차이점",
-        "explorer": "탐험가",
+        "diff": "변경 사항",
+        "explorer": "파일",
         "file": "파일",
         "git": "Git",
         "panel": "패널",
-        "side": "Side",
+        "side": "사이드 채팅",
         "terminal": "터미널",
-        "bot": "세부 정보"
+        "bot": "세부 정보",
+        "newTab": "새 탭"
       },
-      "sleepingTerminal": "터미널이 절전 상태입니다. 곧 복원합니다."
+      "sleepingTerminal": "터미널이 절전 상태입니다. 곧 복원합니다.",
+      "newTab": "새 탭",
+      "fullView": "전체 화면",
+      "exitFullView": "전체 화면 종료",
+      "showTabs": "탭 표시",
+      "hideTabs": "탭 숨기기",
+      "backToChat": "{{title}}(으)로 돌아가기",
+      "launcher": {
+        "search": "파일 검색 또는 URL 입력",
+        "open": "열기",
+        "more": "패널 더 보기",
+        "noFiles": "일치하는 파일이 없습니다",
+        "openUrl": "{{url}} 열기"
+      },
+      "sidechatMenu": {
+        "label": "사이드 채팅 작업",
+        "rename": "이름 바꾸기",
+        "pin": "사이드바에 고정",
+        "unpin": "사이드바 고정 해제",
+        "archive": "채팅 보관",
+        "delete": "영구 삭제",
+        "failed": "이 사이드 채팅을 업데이트할 수 없습니다"
+      }
     },
     "plan": {
       "collapse": "붕괴 계획",

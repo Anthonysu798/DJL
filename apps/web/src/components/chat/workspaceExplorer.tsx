@@ -452,7 +452,7 @@ function WorkspaceSearchResultRow(props: {
   );
 }
 
-interface WorkspaceFileSearchState {
+export interface WorkspaceFileSearchState {
   // Trimmed live input — drives the "is the box empty?" decision (tree vs results).
   inputQuery: string;
   fileMatches: ReadonlyArray<ProjectEntry>;
@@ -466,7 +466,7 @@ interface WorkspaceFileSearchState {
 // Fuzzy file-name search shared by the standalone search sidebar and the
 // combined explorer sidebar: debounce keystrokes, then expose the matches plus
 // the freshness flags both surfaces need to gate selection on stale results.
-function useWorkspaceFileSearch(
+export function useWorkspaceFileSearch(
   workspaceRoot: string | null,
   query: string,
 ): WorkspaceFileSearchState {

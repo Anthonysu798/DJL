@@ -8,13 +8,14 @@ import type { ReactNode } from "react";
 import type { LucideIcon } from "~/lib/icons";
 import {
   BotIcon,
-  DiffIcon,
+  ChangesIcon,
   FileIcon,
-  FoldersIcon,
+  FilesIcon,
   GitCommitIcon,
   GlobeIcon,
   InfoIcon,
-  MessageCircleIcon,
+  PlusIcon,
+  SideChatIcon,
   TerminalIcon,
 } from "~/lib/icons";
 import {
@@ -32,13 +33,14 @@ export interface RightDockPaneMeta {
 
 export const RIGHT_DOCK_PANE_META: Record<RightDockPaneKind, RightDockPaneMeta> = {
   browser: { labelKey: "panels.names.browser", Icon: GlobeIcon },
-  diff: { labelKey: "panels.names.diff", Icon: DiffIcon },
-  explorer: { labelKey: "panels.names.explorer", Icon: FoldersIcon },
+  diff: { labelKey: "panels.names.diff", Icon: ChangesIcon },
+  explorer: { labelKey: "panels.names.explorer", Icon: FilesIcon },
   file: { labelKey: "panels.names.file", Icon: FileIcon },
   terminal: { labelKey: "panels.names.terminal", Icon: TerminalIcon },
-  sidechat: { labelKey: "panels.names.side", Icon: MessageCircleIcon },
+  sidechat: { labelKey: "panels.names.side", Icon: SideChatIcon },
   git: { labelKey: "panels.names.git", Icon: GitCommitIcon },
   bot: { labelKey: "panels.names.bot", Icon: BotIcon },
+  launcher: { labelKey: "panels.names.newTab", Icon: PlusIcon },
 };
 
 // Neutral fallback for any pane kind we no longer recognize (e.g. stale
@@ -60,10 +62,22 @@ export function getRightDockPaneMeta(kind: RightDockPaneKind): RightDockPaneMeta
 // "file" kind is intentionally excluded: single-file preview tabs are opened by
 // clicking a file reference in chat, while the add menu offers the richer
 // "explorer" pane (file tree + search + viewer) in its place. The "bot" kind opens
-// from a bot chat's header, since it only means something in a bot's chats.
+// from a bot chat's header, since it only means something in a bot's chats, and
+// "launcher" is the New tab itself.
 export const RIGHT_DOCK_ADD_MENU_KINDS: readonly RightDockPaneKind[] = RIGHT_DOCK_PANE_KINDS.filter(
-  (kind) => kind !== "file" && kind !== "bot",
+  (kind) => kind !== "file" && kind !== "bot" && kind !== "launcher",
 );
+
+// A New tab's four big shortcuts, in Codex's order; its "…" menu offers the rest
+// of the add-menu kinds.
+export const DOCK_LAUNCHER_TILE_KINDS = ["sidechat", "terminal", "browser", "explorer"] as const;
+const DOCK_LAUNCHER_TILE_KIND_SET: ReadonlySet<RightDockPaneKind> = new Set(
+  DOCK_LAUNCHER_TILE_KINDS,
+);
+export const DOCK_LAUNCHER_MORE_KINDS: readonly { kind: RightDockPaneKind }[] =
+  RIGHT_DOCK_ADD_MENU_KINDS.filter((kind) => !DOCK_LAUNCHER_TILE_KIND_SET.has(kind)).map(
+    (kind) => ({ kind }),
+  );
 
 // Resolves a tab label, preferring caller-provided per-pane overrides (e.g. the
 // embedded sidechat thread title) before falling back to the kind label.
