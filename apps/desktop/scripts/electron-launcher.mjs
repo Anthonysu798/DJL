@@ -20,7 +20,13 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const isDevelopment = Boolean(process.env.VITE_DEV_SERVER_URL);
-const APP_DISPLAY_NAME = resolveAppDisplayName(isDevelopment);
+// Same rule as the main process: a dev run can carry its own name (e.g. "DJL Work"), so a
+// second dev app is told apart in the Dock and the menu bar.
+const configuredDisplayName = process.env.DJL_DESKTOP_DISPLAY_NAME?.trim();
+const APP_DISPLAY_NAME =
+  isDevelopment && configuredDisplayName && configuredDisplayName.length <= 64
+    ? configuredDisplayName
+    : resolveAppDisplayName(isDevelopment);
 const APP_BUNDLE_ID = djlBundleId(isDevelopment);
 const LAUNCHER_VERSION = 5;
 const MICROPHONE_USAGE_DESCRIPTION =
