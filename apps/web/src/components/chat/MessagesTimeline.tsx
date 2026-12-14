@@ -451,6 +451,8 @@ interface MessagesTimelineProps {
   turnDiffSummaryByAssistantMessageId: Map<MessageId, TurnDiffSummary>;
   /** Work chats: a status line, the final answer and file cards instead of tool rows. */
   simpleView?: boolean;
+  /** A buddy's chat: the live and folded steps draw as a timeline of thoughts, searches and reads. */
+  buddyView?: boolean;
   /** Files each Work turn produced, keyed by that reply's final answer. */
   workFilesByAssistantMessageId?: ReadonlyMap<MessageId, ReadonlyArray<string>>;
   /** How long each reply took to start, shown on its footer. */
@@ -2116,73 +2118,75 @@ export const MessagesTimeline = memo(function MessagesTimeline({
   }
 
   return (
-    <div ref={timelineRootRef} className="contents" data-messages-timeline-root="true">
-      <LegendList<MessagesTimelineRow>
-        ref={resolvedListRef}
-        data={rows}
-        keyExtractor={timelineRowKey}
-        alwaysRender={{ keys: readingWindow.keys }}
-        dataVersion={readingWindow.revision}
-        renderItem={({ item }) => renderRowContent(item)}
-        estimatedItemSize={90}
-        getEstimatedItemSize={rowSizes.estimate}
-        onItemSizeChanged={rowSizes.measure}
-        // LegendList caches rendered rows, so every local expansion map that changes row content
-        // has to be surfaced through extraData.
-        extraData={timelineExtraData}
-        initialScrollAtEnd
-        maintainScrollAtEnd={followLiveOutput}
-        maintainScrollAtEndThreshold={0.1}
-        {...(!followLiveOutput || loadEarlier ? { maintainVisibleContentPosition: true } : {})}
-        onClickCapture={onMessagesClickCapture}
-        onMouseUp={onMessagesMouseUp}
-        onPointerCancel={onMessagesPointerCancel}
-        onPointerDown={onMessagesPointerDown}
-        onPointerUp={onMessagesPointerUp}
-        ListHeaderComponent={
-          loadEarlier ? (
-            <div className="flex h-10 items-center justify-center">
-              <button
-                type="button"
-                className="text-xs text-muted-foreground hover:underline"
-                disabled={loadingEarlier}
-                onClick={loadEarlier}
-              >
-                {t(historyLoadFailed ? "transcript.retryEarlier" : "transcript.loadEarlier")}
-              </button>
-            </div>
-          ) : null
-        }
-        onScroll={handleListScroll}
-        {...(onTrailHighlightsChange
-          ? {
-              onViewableItemsChanged: handleViewableItemsChanged,
-              viewabilityConfig: TRAIL_VIEWABILITY_CONFIG,
-            }
-          : {})}
-        onTouchEnd={onMessagesTouchEnd}
-        onTouchMove={onMessagesTouchMove}
-        onTouchStart={onMessagesTouchStart}
-        onWheel={onMessagesWheel}
-        data-chat-scroll-container="true"
-        ListFooterComponent={listFooter}
-        // `scroll-fade-b` (vendored shadcn 4.12.0 util in index.css) masks the bottom
-        // edge so streamed content dissolves toward the composer. It is scroll-aware
-        // via `animation-timeline: scroll()`, so the fade clears at the live edge and a
-        // pinned or non-scrollable transcript stays crisp (no permanent shadow).
-        className={cn(
-          "scroll-fade-b h-full overflow-x-hidden overscroll-y-contain py-3 [scrollbar-gutter:stable] sm:py-4",
-          ENVIRONMENT_CONTENT_INSET_MOTION_CLASS,
-          CHAT_COLUMN_GUTTER_CLASS_NAME,
-        )}
-        {...(listScrollStyle ? { style: listScrollStyle } : {})}
-      />
-      <ToolCallDetailsDialog
-        entry={selectedToolDetailsEntry}
-        open={selectedToolDetailsEntry !== null}
-        onOpenChange={handleToolDetailsOpenChange}
-      />
-    </div>
+    <BuddyTimelineContext.Provider value={buddyTimelineContext}>
+      <div ref={timelineRootRef} className="contents" data-messages-timeline-root="true">
+        <LegendList<MessagesTimelineRow>
+          ref={resolvedListRef}
+          data={rows}
+          keyExtractor={timelineRowKey}
+          alwaysRender={{ keys: readingWindow.keys }}
+          dataVersion={readingWindow.revision}
+          renderItem={({ item }) => renderRowContent(item)}
+          estimatedItemSize={90}
+          getEstimatedItemSize={rowSizes.estimate}
+          onItemSizeChanged={rowSizes.measure}
+          // LegendList caches rendered rows, so every local expansion map that changes row content
+          // has to be surfaced through extraData.
+          extraData={timelineExtraData}
+          initialScrollAtEnd
+          maintainScrollAtEnd={followLiveOutput}
+          maintainScrollAtEndThreshold={0.1}
+          {...(!followLiveOutput || loadEarlier ? { maintainVisibleContentPosition: true } : {})}
+          onClickCapture={onMessagesClickCapture}
+          onMouseUp={onMessagesMouseUp}
+          onPointerCancel={onMessagesPointerCancel}
+          onPointerDown={onMessagesPointerDown}
+          onPointerUp={onMessagesPointerUp}
+          ListHeaderComponent={
+            loadEarlier ? (
+              <div className="flex h-10 items-center justify-center">
+                <button
+                  type="button"
+                  className="text-xs text-muted-foreground hover:underline"
+                  disabled={loadingEarlier}
+                  onClick={loadEarlier}
+                >
+                  {t(historyLoadFailed ? "transcript.retryEarlier" : "transcript.loadEarlier")}
+                </button>
+              </div>
+            ) : null
+          }
+          onScroll={handleListScroll}
+          {...(onTrailHighlightsChange
+            ? {
+                onViewableItemsChanged: handleViewableItemsChanged,
+                viewabilityConfig: TRAIL_VIEWABILITY_CONFIG,
+              }
+            : {})}
+          onTouchEnd={onMessagesTouchEnd}
+          onTouchMove={onMessagesTouchMove}
+          onTouchStart={onMessagesTouchStart}
+          onWheel={onMessagesWheel}
+          data-chat-scroll-container="true"
+          ListFooterComponent={listFooter}
+          // `scroll-fade-b` (vendored shadcn 4.12.0 util in index.css) masks the bottom
+          // edge so streamed content dissolves toward the composer. It is scroll-aware
+          // via `animation-timeline: scroll()`, so the fade clears at the live edge and a
+          // pinned or non-scrollable transcript stays crisp (no permanent shadow).
+          className={cn(
+            "scroll-fade-b h-full overflow-x-hidden overscroll-y-contain py-3 [scrollbar-gutter:stable] sm:py-4",
+            ENVIRONMENT_CONTENT_INSET_MOTION_CLASS,
+            CHAT_COLUMN_GUTTER_CLASS_NAME,
+          )}
+          {...(listScrollStyle ? { style: listScrollStyle } : {})}
+        />
+        <ToolCallDetailsDialog
+          entry={selectedToolDetailsEntry}
+          open={selectedToolDetailsEntry !== null}
+          onOpenChange={handleToolDetailsOpenChange}
+        />
+      </div>
+    </BuddyTimelineContext.Provider>
   );
 });
 

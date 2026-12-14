@@ -30,16 +30,18 @@ function ResetForm() {
       footer={
         <Link
           href={`${invalid ? "/forgot-password" : "/sign-in"}${recoveryQuery}`}
-          className="text-neutral-900 underline"
+          className="auth-link"
         >
           {invalid ? d.auth.forgot : d.signIn}
         </Link>
       }
     >
-      <h1 className="text-[30px] font-medium tracking-tight">{d.auth.resetTitle}</h1>
-      <p className="mt-3 mb-8 text-sm leading-6 text-neutral-500">{d.auth.resetBody}</p>
+      <h1 className="text-[32px] leading-[1.15] font-semibold tracking-[-0.03em]">
+        {d.auth.resetTitle}
+      </h1>
+      <p className="mt-2.5 mb-8 text-[15px] leading-6 text-muted-foreground">{d.auth.resetBody}</p>
       {invalid ? (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-danger-fg">
           {d.auth.resetInvalid}
         </p>
       ) : done ? (
@@ -49,7 +51,7 @@ function ResetForm() {
       ) : (
         <form
           noValidate
-          className="space-y-6"
+          className="space-y-5"
           onSubmit={async (event) => {
             event.preventDefault();
             const found = validateAuthForm(event.currentTarget, d);
@@ -91,7 +93,7 @@ function ResetForm() {
             />
           </AuthField>
           {error && (
-            <p role="alert" className="text-sm text-red-700">
+            <p role="alert" className="text-sm text-danger-fg">
               {error}
             </p>
           )}

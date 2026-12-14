@@ -86,6 +86,11 @@ export function isSupportedLocalVideoPath(filePath: string): boolean {
   return extension !== null && SUPPORTED_LOCAL_VIDEO_EXTENSIONS_SET.has(extension);
 }
 
+export function isSupportedLocalAudioPath(filePath: string): boolean {
+  const extension = lowerCaseExtensionOf(filePath);
+  return extension !== null && SUPPORTED_LOCAL_AUDIO_EXTENSIONS_SET.has(extension);
+}
+
 // Full allowlist for the /api/local-image serving route. Markdown image source
 // detection (below) intentionally stays image-only: a `.pdf` link in chat
 // markdown must never be inlined as an <img>.

@@ -11766,7 +11766,7 @@ export default function ChatView({
       className="flex min-h-9 w-full min-w-0 flex-nowrap items-center gap-x-1 overflow-hidden px-1 pb-1 pt-0.5"
     >
       {isEmptyChatLanding ? (
-        <span data-onboarding-target="project-mode" className="contents">
+        <span className="contents">
           <ProjectPicker
             align="start"
             side="top"
@@ -11965,6 +11965,7 @@ export default function ChatView({
           className="relative z-10 w-full overflow-visible"
           data-chat-composer-form="true"
           data-chat-pane-scope={paneScopeId}
+          data-onboarding-target="composer"
         >
           <ComposerColumnFrame>
             {/* Single measured wrapper around every panel stacked above the composer input.

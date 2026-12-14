@@ -1,53 +1,42 @@
 "use client";
-import { useGSAP } from "@gsap/react";
-import gsap from "gsap";
 import { Eye, EyeOff, AlertCircle } from "lucide-react";
 import Link from "next/link";
-import Image from "next/image";
 import { AiNotice } from "./AiNotice";
-import { useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useState, type InputHTMLAttributes, type ReactNode } from "react";
 import type { CommerceDesktopBridge } from "@djl/contracts/cloud";
 
+import { AgentField } from "@/components/AgentField";
 import { DjlLogo } from "@/components/DjlLogo";
+import { ThemeToggle } from "@/components/theme";
 import type { Dict } from "@/lib/i18n";
 import { useLocale } from "@/lib/locale-context";
 
 export function AuthFrame({ children, footer }: { children: ReactNode; footer: ReactNode }) {
   const { d } = useLocale();
-  const scope = useRef<HTMLDivElement>(null);
   const [embedded, setEmbedded] = useState<boolean | null>(null);
   useEffect(() => {
     setEmbedded(
       (window as Window & { djlCommerce?: CommerceDesktopBridge }).djlCommerce?.kind === "desktop",
     );
   }, []);
-  useGSAP(
-    () => {
-      const media = gsap.matchMedia();
-      media.add("(prefers-reduced-motion: no-preference)", () => {
-        gsap.from(".auth-form-content", { y: 16, opacity: 0, duration: 0.55, ease: "power2.out" });
-        gsap.from(".auth-portrait", {
-          y: 32,
-          opacity: 0,
-          duration: 0.8,
-          delay: 0.12,
-          ease: "power2.out",
-        });
-      });
-      return () => media.revert();
-    },
-    { scope },
-  );
-  const brandClass = "flex items-center gap-2 text-xl font-medium tracking-tight";
+  const brandClass =
+    "flex items-center gap-2.5 rounded-lg text-[17px] font-semibold tracking-[-0.02em]";
   const brand = (
     <>
-      <DjlLogo className="size-10" /> DJL Cloud
+      <DjlLogo className="size-9 dark:brightness-0 dark:invert" /> DJL Cloud
     </>
   );
   return (
-    <main ref={scope} className="auth-frame grid min-h-dvh w-full overflow-x-hidden lg:grid-cols-2">
-      <section className="flex min-h-dvh flex-col px-6 sm:px-12">
-        <header className="flex h-24 shrink-0 items-center">
+    <main className="auth-frame relative min-h-dvh w-full lg:grid lg:grid-cols-[minmax(0,1fr)_clamp(440px,38vw,560px)]">
+      {/* The agent field runs edge to edge; the form panel overlaps its right edge. */}
+      <aside
+        className="auth-visual relative h-[240px] overflow-hidden sm:h-[300px] lg:fixed lg:inset-y-0 lg:left-0 lg:right-[calc(clamp(440px,38vw,560px)-24px)] lg:h-dvh"
+        aria-label={d.auth.previewLabel}
+      >
+        <AgentField className="absolute inset-0 size-full" />
+        <div className="auth-grain" aria-hidden="true" />
+        <div className="auth-scrim" aria-hidden="true" />
+        <div className="absolute top-5 left-5 sm:top-7 sm:left-8 lg:top-9 lg:left-10">
           {embedded === null ? (
             <span className={brandClass}>{brand}</span>
           ) : (
@@ -55,10 +44,23 @@ export function AuthFrame({ children, footer }: { children: ReactNode; footer: R
               {brand}
             </Link>
           )}
-        </header>
-        <div className="auth-form-content mx-auto flex w-full max-w-[336px] flex-1 flex-col justify-center py-10">
+        </div>
+        <div className="absolute right-16 bottom-12 left-10 hidden lg:block">
+          <h2 className="max-w-[22ch] text-[clamp(1.75rem,2.6vw,2.6rem)] leading-[1.1] font-medium tracking-[-0.035em] text-balance">
+            {d.auth.previewTitle}
+          </h2>
+          <p className="auth-visual-body mt-4 max-w-[44ch] text-[15px] leading-6 text-pretty">
+            {d.auth.previewBody}
+          </p>
+        </div>
+      </aside>
+      <section className="auth-panel relative z-[1] -mt-6 flex min-h-[calc(100dvh-216px)] flex-col rounded-t-[24px] px-6 sm:-mt-8 sm:px-12 lg:col-start-2 lg:mt-0 lg:min-h-dvh lg:rounded-none">
+        <div className="absolute top-5 right-5 z-10 sm:top-7 sm:right-8 lg:top-8 lg:right-10">
+          <ThemeToggle />
+        </div>
+        <div className="auth-form-content auth-rise mx-auto flex w-full max-w-[380px] flex-1 flex-col pt-14 pb-10 lg:justify-center lg:py-20">
           {children}
-          <p className="mt-8 text-center text-[13px] text-[#667085]">{footer}</p>
+          <p className="mt-8 text-center text-[13px] text-muted-foreground">{footer}</p>
         </div>
         {embedded === false ? (
           <footer className="mx-auto max-w-md pb-6">
@@ -66,28 +68,6 @@ export function AuthFrame({ children, footer }: { children: ReactNode; footer: R
           </footer>
         ) : null}
       </section>
-      <aside
-        className="auth-portrait relative hidden min-h-dvh overflow-hidden bg-[#b2bdcb] lg:block"
-        aria-label={d.auth.previewLabel}
-      >
-        <Image
-          src="/auth-portrait-glass.png"
-          alt=""
-          fill
-          priority
-          sizes="50vw"
-          className="object-cover object-top"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#101828]/75 via-transparent to-transparent" />
-        <div className="absolute right-10 bottom-14 left-10 text-white xl:right-12 xl:left-12">
-          <h2 className="max-w-xl text-[clamp(1.75rem,2.7vw,2.65rem)] leading-[1.3] font-medium tracking-tight">
-            {d.auth.previewTitle}
-          </h2>
-          <p className="mt-5 max-w-lg text-base leading-7 text-white/85">{d.auth.previewBody}</p>
-          <p className="mt-8 text-lg font-medium">DJL Cloud</p>
-          <p className="mt-1 text-sm text-white/75">{d.auth.previewNote}</p>
-        </div>
-      </aside>
     </main>
   );
 }
@@ -102,7 +82,7 @@ export function PasswordInput(props: InputHTMLAttributes<HTMLInputElement>) {
         type="button"
         onClick={() => setVisible((v) => !v)}
         aria-label={visible ? d.auth.hidePassword : d.auth.showPassword}
-        className="absolute top-0 right-0 flex h-full w-12 items-center justify-center rounded-r-xl text-neutral-500 focus-visible:outline-2 focus-visible:outline-offset-2"
+        className="auth-eye absolute top-0 right-0 flex h-full w-12 items-center justify-center"
       >
         {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
       </button>
@@ -179,7 +159,7 @@ export function AuthField({
         <p
           id={`${id}-error`}
           role="alert"
-          className="mt-2 flex items-start gap-1.5 text-[13px] leading-5 text-red-700"
+          className="mt-2 flex items-start gap-1.5 text-[13px] leading-5 text-danger-fg"
         >
           <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
           {error}
