@@ -4474,6 +4474,23 @@
         "none": "컴퓨터를 사용하는 작업이 없었습니다.",
         "failed": "컴퓨터 작업을 중지할 수 없습니다. 다시 시도하세요."
       }
+    },
+    "pastChats": {
+      "section": "이전 채팅",
+      "title": "이전 채팅 가져오기",
+      "description": "Codex, Claude Code, Cursor, OpenCode, DeepSeek, Gemini CLI, Kimi Code, CodeBuddy에서 나눈 채팅이 여기의 해당 프로젝트에 표시되어 DJL에서 이어서 할 수 있습니다. 최근 채팅이 있는 폴더는 프로젝트가 됩니다. 이 컴퓨터에만 저장됩니다.",
+      "syncTitle": "지금 동기화",
+      "syncDescription": "바로 다시 확인합니다. DJL은 10분마다 확인하기도 합니다.",
+      "syncNow": "지금 동기화",
+      "syncing": "동기화 중…",
+      "upToDate": "모두 최신 상태입니다.",
+      "imported_one": "채팅 {{count}}개를 가져왔습니다({{sources}}).",
+      "imported_other": "채팅 {{count}}개를 가져왔습니다({{sources}}).",
+      "updated_one": "채팅 {{count}}개에 새 메시지를 추가했습니다.",
+      "updated_other": "채팅 {{count}}개에 새 메시지를 추가했습니다.",
+      "failed": "이전 채팅을 확인하지 못했습니다. 다시 시도하세요.",
+      "projects_one": "프로젝트 {{count}}개를 추가했습니다.",
+      "projects_other": "프로젝트 {{count}}개를 추가했습니다."
     }
   },
   "shell": {

@@ -85,6 +85,7 @@ import Migration0066 from "./Migrations/066_GroupMemberGuest.ts";
 import Migration0067 from "./Migrations/067_Bots.ts";
 import Migration0068 from "./Migrations/068_BotsV2.ts";
 import Migration0069 from "./Migrations/069_BotApprovals.ts";
+import Migration0070 from "./Migrations/070_ExternalChatImports.ts";
 
 /**
  * Migration loader with all migrations defined inline.
@@ -166,6 +167,7 @@ export const migrationEntries = [
   [67, "Bots", Migration0067],
   [68, "BotsV2", Migration0068],
   [69, "BotApprovals", Migration0069],
+  [70, "ExternalChatImports", Migration0070],
 ] as const;
 
 export const makeMigrationLoader = (throughId?: number) =>

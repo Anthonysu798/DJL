@@ -1,3 +1,4 @@
+import type { PastChatsSyncResult } from "./historyImport";
 import type {
   DesktopAppSnapCapture,
   DesktopAppSnapPermissionKind,

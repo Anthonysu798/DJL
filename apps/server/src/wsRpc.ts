@@ -71,6 +71,7 @@ import { ServerCommandService } from "./servers/Services/ServerCommandService";
 import { ServerService } from "./servers/Services/ServerService";
 import { GroupService } from "./groups/Services/GroupService";
 import { BotService } from "./bots/Services/BotService";
+import { HistoryImportService } from "./historyImport/HistoryImportService";
 import { authErrorResponse, makeEffectAuthRequest } from "./auth/http";
 import { isLegacyTokenAuthorized } from "./http";
 import { ServerAuth } from "./auth/Services/ServerAuth";
@@ -422,6 +423,7 @@ export const makeWsRpcLayer = () =>
       const serverCommandService = yield* ServerCommandService;
       const groupService = yield* GroupService;
       const botService = yield* BotService;
+      const historyImport = yield* HistoryImportService;
       // Desktop-started git actions fan out here so remote observers (the
       // phone bridge) can follow progress that used to reach only the caller.
       const gitActionProgressPubSub = yield* PubSub.unbounded<GitActionProgressEvent>();
@@ -2496,6 +2498,8 @@ export const makeWsRpcLayer = () =>
           rpcEffect(botService.previewImport(source), "Failed to read bot file"),
         [WS_METHODS.botsFetchCatalog]: () =>
           rpcEffect(botService.fetchCatalog(), "The gallery isn't reachable right now"),
+        [WS_METHODS.historySyncPastChats]: () =>
+          rpcEffect(historyImport.sync({ force: true }), "Failed to bring in past chats"),
         [WS_METHODS.botsApprovalsList]: () =>
           rpcEffect(botService.listApprovals(), "Failed to list drafts to approve"),
         [WS_METHODS.botsApprovalsResolve]: (input) =>

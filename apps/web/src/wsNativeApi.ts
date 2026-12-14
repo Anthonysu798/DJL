@@ -1035,6 +1035,9 @@ export function createWsNativeApi(): NativeApi {
         };
       },
     },
+    history: {
+      syncPastChats: () => transport.request(WS_METHODS.historySyncPastChats, {}),
+    },
     bots: {
       list: () => transport.request(WS_METHODS.botsList, {}),
       create: (input) => transport.request(WS_METHODS.botsCreate, input),

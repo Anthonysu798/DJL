@@ -16,6 +16,7 @@ import {
   type TurnId,
 } from "@djl/contracts";
 import { AgentStateOrb, type AgentActivity } from "./AgentStateOrb";
+import { UserMessageEnvelopes } from "./UserMessageEnvelopes";
 import { resolveLatestTailUserMessageEditTarget } from "@djl/shared/conversationEdit";
 import { estimateTimelineMessageHeight } from "../timelineHeight";
 import { useTranscriptReadingWindow } from "./useTranscriptReadingWindow";

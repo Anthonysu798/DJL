@@ -7,6 +7,7 @@ import { SocialOAuthResumeReactorLive } from "./marketing/SocialOAuthResumeReact
 import { SocialReportDeliveryReactorLive } from "./marketing/SocialReportDeliveryReactor";
 import { AutomationRunReactorLive } from "./automation/Layers/AutomationRunReactor";
 import { AutomationSchedulerLive } from "./automation/Layers/AutomationScheduler";
+import { HistoryImportServiceLive } from "./historyImport/HistoryImportService";
 import { AutomationServiceLive } from "./automation/Layers/AutomationService";
 import { CheckpointDiffQueryLive } from "./checkpointing/Layers/CheckpointDiffQuery";
 import { CheckpointStoreLive } from "./checkpointing/Layers/CheckpointStore";
@@ -196,8 +197,16 @@ export function makeServerRuntimeServicesLayer() {
     Layer.provideMerge(OrchestrationLayerLive),
   );
 
+  // Chats made in Codex, Claude Code and Cursor, brought into their DJL projects.
+  const historyImportLayer = HistoryImportServiceLive.pipe(
+    Layer.provideMerge(OrchestrationLayerLive),
+    Layer.provideMerge(ServerSettingsLive),
+    Layer.provideMerge(runtimeServicesLayer),
+  );
+
   return Layer.mergeAll(
     ComputerServiceLive,
+    historyImportLayer,
     WsConnectionSessionsLive,
     SocialOAuthResumeReactorLive.pipe(Layer.provideMerge(runtimeServicesLayer)),
     SocialReportDeliveryReactorLive.pipe(Layer.provideMerge(runtimeServicesLayer)),

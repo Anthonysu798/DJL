@@ -4474,6 +4474,23 @@
         "none": "沒有正在使用電腦的聊天。",
         "failed": "無法停止電腦操控，請再試一次。"
       }
+    },
+    "pastChats": {
+      "section": "以往的聊天",
+      "title": "匯入以往的聊天",
+      "description": "你在 Codex、Claude Code、Cursor、OpenCode、DeepSeek、Gemini CLI、Kimi Code 和 CodeBuddy 的聊天會出現在對應的專案中，可以在 DJL 接著聊。有近期聊天的資料夾會自動成為專案。它們只保存在這台電腦上。",
+      "syncTitle": "立即同步",
+      "syncDescription": "馬上再檢查一次。DJL 也會每 10 分鐘檢查一次。",
+      "syncNow": "立即同步",
+      "syncing": "正在同步…",
+      "upToDate": "已經是最新的。",
+      "imported_one": "匯入了 {{count}} 個聊天（{{sources}}）。",
+      "imported_other": "匯入了 {{count}} 個聊天（{{sources}}）。",
+      "updated_one": "為 {{count}} 個聊天新增了訊息。",
+      "updated_other": "為 {{count}} 個聊天新增了訊息。",
+      "failed": "無法檢查以往的聊天，請重試。",
+      "projects_one": "新增 {{count}} 個專案。",
+      "projects_other": "新增 {{count}} 個專案。"
     }
   },
   "shell": {

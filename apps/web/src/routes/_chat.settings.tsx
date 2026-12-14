@@ -1,3 +1,4 @@
+import { PastChatsSyncButton } from "~/components/settings/PastChatsSyncButton";
 import { ComputerSettingsPanel } from "../components/settings/ComputerSettingsPanel";
 import { useHistorySuggestionDraft } from "../hooks/useHistorySuggestionDraft";
 import { rendererI18n } from "../i18n";

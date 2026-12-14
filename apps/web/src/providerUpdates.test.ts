@@ -49,6 +49,7 @@ function serverSettings(overrides: Partial<ServerSettings["providers"]> = {}): S
     enableAssistantStreaming: false,
     enableProviderUpdateChecks: true,
     enableAutomaticProviderUpdates: false,
+    importPastChats: true,
     defaultThreadEnvMode: "local",
     addProjectBaseDirectory: "",
     textGenerationModelSelection: { provider: "codex", model: "gpt-5.4-mini" },

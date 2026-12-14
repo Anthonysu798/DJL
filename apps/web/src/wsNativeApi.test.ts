@@ -292,6 +292,7 @@ describe("wsNativeApi", () => {
         enableAssistantStreaming: true,
         enableProviderUpdateChecks: true,
         enableAutomaticProviderUpdates: false,
+        importPastChats: true,
         defaultThreadEnvMode: "local",
         addProjectBaseDirectory: "",
         textGenerationModelSelection: { provider: "codex", model: "gpt-5.4-mini" },
