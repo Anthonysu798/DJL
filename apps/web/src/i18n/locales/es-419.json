@@ -4474,6 +4474,23 @@
         "none": "Nada estaba usando el computador.",
         "failed": "No se pudo detener el trabajo en el computador. Inténtalo de nuevo."
       }
+    },
+    "pastChats": {
+      "section": "Chats anteriores",
+      "title": "Traer chats anteriores",
+      "description": "Tus chats de Codex, Claude Code, Cursor, OpenCode, DeepSeek, Gemini CLI, Kimi Code y CodeBuddy aparecen aquí en su proyecto, para que sigas en DJL. Una carpeta con chats recientes se convierte en proyecto. Se quedan en esta computadora.",
+      "syncTitle": "Sincronizar ahora",
+      "syncDescription": "Vuelve a revisar al instante. DJL también revisa cada 10 minutos.",
+      "syncNow": "Sincronizar ahora",
+      "syncing": "Sincronizando…",
+      "upToDate": "Todo está al día.",
+      "imported_one": "Se trajo {{count}} chat ({{sources}}).",
+      "imported_other": "Se trajeron {{count}} chats ({{sources}}).",
+      "updated_one": "Se agregaron mensajes nuevos a {{count}} chat.",
+      "updated_other": "Se agregaron mensajes nuevos a {{count}} chats.",
+      "failed": "No se pudieron revisar los chats anteriores. Inténtalo de nuevo.",
+      "projects_one": "Se agregó {{count}} proyecto.",
+      "projects_other": "Se agregaron {{count}} proyectos."
     }
   },
   "shell": {

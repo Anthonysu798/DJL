@@ -9,6 +9,7 @@ const OPENCODE_PROVIDER_COPY = new Set([
   "settings.accounts.openCodeSharedLogin",
   "settings.accounts.codingPlansDescription",
   "workspace.agents.emptyDescription",
+  "settings.pastChats.description",
 ]);
 
 function brandingViolations(value: unknown, path = ""): string[] {

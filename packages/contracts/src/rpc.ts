@@ -35,6 +35,7 @@ import {
   ComputerEvent,
 } from "./computer";
 import { ComputerGetAuditHistoryInput, ComputerGetAuditHistoryResult } from "./computerAudit";
+import { PastChatsSyncResult } from "./historyImport";
 import { Schema } from "effect";
 import {
   HarnessTool,
@@ -1753,6 +1754,11 @@ export const WsBotsFetchCatalogRpc = Rpc.make(WS_METHODS.botsFetchCatalog, {
   success: BotCatalog,
   error: WsRpcError,
 });
+export const WsHistorySyncPastChatsRpc = Rpc.make(WS_METHODS.historySyncPastChats, {
+  payload: Schema.Struct({}),
+  success: PastChatsSyncResult,
+  error: WsRpcError,
+});
 export const WsBotsApprovalsListRpc = Rpc.make(WS_METHODS.botsApprovalsList, {
   payload: Schema.Struct({}),
   success: BotApprovalsListResult,
@@ -2390,6 +2396,7 @@ const WsBotsRpcGroup = RpcGroup.make(
   WsBotsPreviewImportRpc,
   WsBotsFetchCatalogRpc,
   WsBotsApprovalsListRpc,
+  WsHistorySyncPastChatsRpc,
   WsBotsApprovalsResolveRpc,
   WsBotsProfileGetRpc,
   WsBotsProfileSetRpc,

@@ -10,6 +10,7 @@ import { SocialOAuthResumeReactor } from "./marketing/SocialOAuthResumeReactor";
 import { SocialReportDeliveryReactor } from "./marketing/SocialReportDeliveryReactor";
 import { AutomationRunReactor } from "./automation/Services/AutomationRunReactor";
 import { AutomationScheduler } from "./automation/Services/AutomationScheduler";
+import { HistoryImportService } from "./historyImport/HistoryImportService";
 import { AutomationService } from "./automation/Services/AutomationService";
 import {
   clearPersistedServerRuntimeState,
@@ -50,6 +51,7 @@ export interface ServerShape {
     | SocialReportDeliveryReactor
     | AutomationRunReactor
     | AutomationScheduler
+    | HistoryImportService
     | AutomationService
     | ServerLifecycleEvents
     | OrchestrationEngineService
@@ -80,6 +82,7 @@ export const createEffectServer = Effect.fn(function* () {
   const socialReportDeliveryReactor = yield* SocialReportDeliveryReactor;
   const automationRunReactor = yield* AutomationRunReactor;
   const automationScheduler = yield* AutomationScheduler;
+  const historyImport = yield* HistoryImportService;
   const keybindings = yield* Keybindings;
   const lifecycleEvents = yield* ServerLifecycleEvents;
   const orchestrationReactor = yield* OrchestrationReactor;
@@ -153,6 +156,7 @@ export const createEffectServer = Effect.fn(function* () {
   yield* Effect.addFinalizer(() => Scope.close(subscriptionsScope, Exit.void));
   yield* Scope.provide(orchestrationReactor.start, subscriptionsScope);
   yield* Scope.provide(automationScheduler.start(), subscriptionsScope);
+  yield* Scope.provide(historyImport.start(), subscriptionsScope);
   yield* Scope.provide(automationRunReactor.start(), subscriptionsScope);
   yield* Scope.provide(socialOAuthResumeReactor.start(), subscriptionsScope);
   yield* Scope.provide(socialReportDeliveryReactor.start(), subscriptionsScope);

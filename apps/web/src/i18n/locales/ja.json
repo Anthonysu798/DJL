@@ -4474,6 +4474,23 @@
         "none": "コンピュータを使っているものはありませんでした。",
         "failed": "コンピュータ操作を停止できませんでした。もう一度お試しください。"
       }
+    },
+    "pastChats": {
+      "section": "過去のチャット",
+      "title": "過去のチャットを取り込む",
+      "description": "Codex、Claude Code、Cursor、OpenCode、DeepSeek、Gemini CLI、Kimi Code、CodeBuddy でのチャットが、ここの各プロジェクトに表示され、DJL で続けられます。最近のチャットがあるフォルダーはプロジェクトになります。データはこのコンピューターから出ません。",
+      "syncTitle": "今すぐ同期",
+      "syncDescription": "すぐにもう一度確認します。DJL は 10 分ごとにも確認します。",
+      "syncNow": "今すぐ同期",
+      "syncing": "同期中…",
+      "upToDate": "すべて最新です。",
+      "imported_one": "{{count}} 件のチャットを取り込みました（{{sources}}）。",
+      "imported_other": "{{count}} 件のチャットを取り込みました（{{sources}}）。",
+      "updated_one": "{{count}} 件のチャットに新しいメッセージを追加しました。",
+      "updated_other": "{{count}} 件のチャットに新しいメッセージを追加しました。",
+      "failed": "過去のチャットを確認できませんでした。もう一度お試しください。",
+      "projects_one": "{{count}} 件のプロジェクトを追加しました。",
+      "projects_other": "{{count}} 件のプロジェクトを追加しました。"
     }
   },
   "shell": {

@@ -4474,6 +4474,23 @@
         "none": "Rien n’utilisait l’ordinateur.",
         "failed": "Impossible d’arrêter le travail sur l’ordinateur. Réessayez."
       }
+    },
+    "pastChats": {
+      "section": "Anciennes discussions",
+      "title": "Importer les anciennes discussions",
+      "description": "Vos discussions dans Codex, Claude Code, Cursor, OpenCode, DeepSeek, Gemini CLI, Kimi Code et CodeBuddy apparaissent ici dans leur projet, pour continuer dans DJL. Un dossier avec des discussions récentes devient un projet. Elles restent sur cet ordinateur.",
+      "syncTitle": "Synchroniser",
+      "syncDescription": "Vérifie de nouveau tout de suite. DJL vérifie aussi toutes les 10 minutes.",
+      "syncNow": "Synchroniser",
+      "syncing": "Synchronisation…",
+      "upToDate": "Tout est à jour.",
+      "imported_one": "{{count}} discussion importée ({{sources}}).",
+      "imported_other": "{{count}} discussions importées ({{sources}}).",
+      "updated_one": "Nouveaux messages ajoutés à {{count}} discussion.",
+      "updated_other": "Nouveaux messages ajoutés à {{count}} discussions.",
+      "failed": "Impossible de vérifier les anciennes discussions. Réessayez.",
+      "projects_one": "{{count}} projet ajouté.",
+      "projects_other": "{{count}} projets ajoutés."
     }
   },
   "shell": {

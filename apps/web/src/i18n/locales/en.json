@@ -4474,6 +4474,23 @@
         "none": "Nothing was using the computer.",
         "failed": "Couldn't stop computer work. Try again."
       }
+    },
+    "pastChats": {
+      "section": "Past chats",
+      "title": "Bring in past chats",
+      "description": "Chats you had in Codex, Claude Code, Cursor, OpenCode, DeepSeek, Gemini CLI, Kimi Code and CodeBuddy show up in their project here, so you can keep going in DJL. A folder with recent chats becomes a project. They stay on this computer.",
+      "syncTitle": "Sync now",
+      "syncDescription": "Checks again right away. DJL also checks every 10 minutes.",
+      "syncNow": "Sync now",
+      "syncing": "Syncing…",
+      "upToDate": "Everything is up to date.",
+      "imported_one": "Brought in {{count}} chat ({{sources}}).",
+      "imported_other": "Brought in {{count}} chats ({{sources}}).",
+      "updated_one": "Added new messages to {{count}} chat.",
+      "updated_other": "Added new messages to {{count}} chats.",
+      "failed": "Couldn't check past chats. Try again.",
+      "projects_one": "Added {{count}} project.",
+      "projects_other": "Added {{count}} projects."
     }
   },
   "shell": {
