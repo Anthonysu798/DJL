@@ -25,7 +25,8 @@ export function presetDraft(input: {
     return {
       name: translate("bots.blank.defaultName"),
       description: "",
-      avatar: { emoji: "🤖", color: "#6366F1", image: null },
+      // A blank buddy starts as Nimbus in its own blue; the emoji is for apps without buddies.
+      avatar: { emoji: "🤖", color: "#2082FA", image: null, mascot: "nimbus" },
       soul: presetSoul(BLANK_BOT_SOUL, language),
       modelSelection,
       computerUse: false,

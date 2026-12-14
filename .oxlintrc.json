@@ -10,7 +10,8 @@
     ".djl-*",
     ".next",
     "cloud/packages/db/drizzle",
-    "packages/starter-skills/skills"
+    "packages/starter-skills/skills",
+    "apps/web/src/vendor"
   ],
   "plugins": ["eslint", "oxc", "react", "unicorn", "typescript"],
   "categories": {

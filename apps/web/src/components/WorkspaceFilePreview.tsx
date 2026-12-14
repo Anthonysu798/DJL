@@ -560,6 +560,7 @@ export function WorkspaceFilePreview(props: WorkspaceFilePreviewProps) {
         </PanelStateMessage>
       );
     }
+    // A PDF keeps one loading look from click to first page (no code-line skeleton).
     return fileIsPdf ? (
       <PdfLoadingPlaceholder fileName={basenameOfPath(filePath)} />
     ) : (

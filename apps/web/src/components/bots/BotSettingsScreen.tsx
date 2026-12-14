@@ -1,11 +1,19 @@
 // FILE: BotSettingsScreen.tsx
-// Purpose: A DJL Bot's settings page: profile, AI, thinking, computer use and skills (one form),
-//          its soul (changes apply to new chats) and its memory, plus Chat, Share and the bot
-//          menu. Changes save together from a sticky bar; memory saves on its own.
+// Purpose: A DJL Buddy's settings page: the buddy itself in a sticky studio panel (live, its look
+//          picked inline, with Chat, Share and the menu) beside its profile, soul (changes apply
+//          to new chats) and memory. Changes save together from a floating bar that appears only
+//          when something changed; memory saves on its own.
 // Layer: UI component
 
-import type { Bot, BotCreateInput, BotId, BotUpdateInput } from "@djl/contracts";
+import {
+  BOT_SOUL_MAX_CHARS,
+  type Bot,
+  type BotCreateInput,
+  type BotId,
+  type BotUpdateInput,
+} from "@djl/contracts";
 import { useQuery } from "@tanstack/react-query";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -14,11 +22,14 @@ import { normalizeBotDraft, validateBotDraft } from "~/bots/botLogic";
 import { Button } from "~/components/ui/button";
 import { Textarea } from "~/components/ui/textarea";
 import { useOpenBotChat } from "~/hooks/useOpenBotChat";
+import { CheckIcon, MessageCircleIcon } from "~/lib/icons";
+import { cn } from "~/lib/utils";
 import { botHomeQueryOptions, botsListQueryOptions, useBotMutations } from "~/lib/botsReactQuery";
 
-import { BotAvatarTile } from "./BotAvatarTile";
+import { APP_TRANSLUCENT_POPUP_SURFACE_CLASS_NAME } from "../chat/composerPickerStyles";
 import { BotMenu } from "./BotMenu";
-import { BotProfileForm } from "./BotProfileForm";
+import { BUDDY_FIELD_CLASS_NAME, BotProfileForm } from "./BotProfileForm";
+import { BUDDY_EASE, BuddyLookPicker, BuddyStage } from "./BuddyStudio";
 import { ShareBotDialog } from "./ShareBotDialog";
 
 const draftFromBot = (bot: Bot, soul: string): BotCreateInput => ({
@@ -72,6 +83,7 @@ export function BotSettingsScreen(props: { readonly botId: BotId }) {
   const [saveFailed, setSaveFailed] = useState(false);
   const [memoryFailed, setMemoryFailed] = useState(false);
   const [sharing, setSharing] = useState(false);
+  const reduceMotion = useReducedMotion() ?? false;
 
   useEffect(() => {
     if (original && draftFor !== props.botId) {
@@ -128,112 +140,168 @@ export function BotSettingsScreen(props: { readonly botId: BotId }) {
     }
   };
 
+  const showBar = dirty || saved || saveFailed;
+  const setDraftAndUnsave = (next: BotCreateInput) => {
+    setSaved(false);
+    setDraft(next);
+  };
+
   return (
-    <div className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-y-auto">
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-6 py-8">
-        <header className="flex items-center gap-4">
-          <BotAvatarTile avatar={draft.avatar} size="lg" />
-          <h1 className="min-w-0 flex-1 truncate text-[22px] font-semibold tracking-[-0.02em]">
-            {bot.name}
-          </h1>
-          <Button variant="secondary" onClick={() => void openBotChat(bot)}>
-            {t("bots.chat")}
-          </Button>
-          <Button variant="outline" onClick={() => setSharing(true)}>
-            {t("bots.share")}
-          </Button>
-          <BotMenu bot={bot} onDeleted={() => void navigate({ to: "/bots" })} />
-        </header>
+    <div className="buddy-scroll flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-y-auto">
+      <div className="mx-auto grid w-full max-w-5xl grid-cols-1 gap-8 px-6 pt-8 pb-28 lg:grid-cols-[288px_minmax(0,1fr)] lg:gap-12">
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-8 lg:self-start">
+          <div className="flex flex-col gap-4 rounded-[18px] border border-[color:var(--color-border-light)] p-4">
+            <BuddyStage
+              avatar={draft.avatar}
+              name={draft.name.trim() || bot.name}
+              description={draft.description}
+              className="px-0 pt-3 pb-0"
+            />
+            <h1 className="sr-only">{bot.name}</h1>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void openBotChat(bot)}
+                className="group/chat flex h-9 flex-1 items-center justify-center gap-2 rounded-[10px] bg-foreground text-[13px] font-medium text-background outline-none transition-[opacity,transform] duration-150 ease-out hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.98]"
+              >
+                <MessageCircleIcon aria-hidden="true" className="size-4" />
+                {t("bots.chat")}
+              </button>
+              <Button
+                variant="outline"
+                className="h-9 rounded-[10px]"
+                onClick={() => setSharing(true)}
+              >
+                {t("bots.share")}
+              </Button>
+              <BotMenu bot={bot} onDeleted={() => void navigate({ to: "/bots" })} />
+            </div>
+          </div>
+          <div className="rounded-[18px] border border-[color:var(--color-border-light)] p-4">
+            <BuddyLookPicker
+              value={draft.avatar}
+              onChange={(avatar) => setDraftAndUnsave({ ...draft, avatar })}
+            />
+          </div>
+        </aside>
 
-        <section className="flex flex-col gap-3">
-          <h2 className="text-sm font-medium text-muted-foreground">
-            {t("bots.settingsPage.profile")}
-          </h2>
-          <BotProfileForm
-            value={draft}
-            showSoul={false}
-            onChange={(next) => {
-              setSaved(false);
-              setDraft(next);
-            }}
-          />
-        </section>
+        <div className="flex min-w-0 flex-col gap-10">
+          <section className="flex flex-col gap-5">
+            <h2 className="text-[15px] font-medium tracking-[-0.01em]">
+              {t("bots.settingsPage.profile")}
+            </h2>
+            <BotProfileForm
+              value={draft}
+              showSoul={false}
+              hideAvatar
+              onChange={setDraftAndUnsave}
+            />
+          </section>
 
-        <section className="flex flex-col gap-2">
-          <label htmlFor={soulId} className="text-sm font-medium">
-            {t("bots.form.soul")}
-          </label>
-          <Textarea
-            id={soulId}
-            rows={12}
-            value={draft.soul}
-            className="font-mono text-[13px]"
-            onChange={(event) => {
-              setSaved(false);
-              setDraft({ ...draft, soul: event.target.value });
-            }}
-          />
-          <p className="text-xs text-muted-foreground">
-            {t("bots.form.soulHint", { name: bot.name })} {t("bots.settingsPage.appliesToNewChats")}
-          </p>
-        </section>
+          <section className="flex flex-col gap-3">
+            <div className="flex items-baseline justify-between gap-3">
+              <label htmlFor={soulId} className="text-[15px] font-medium tracking-[-0.01em]">
+                {t("bots.form.soul")}
+              </label>
+              <span className="text-[11.5px] tabular-nums text-muted-foreground/80">
+                {draft.soul.length.toLocaleString()}/{BOT_SOUL_MAX_CHARS.toLocaleString()}
+              </span>
+            </div>
+            <Textarea
+              id={soulId}
+              rows={12}
+              value={draft.soul}
+              className={cn(
+                BUDDY_FIELD_CLASS_NAME,
+                "bg-[var(--dock-fill)]/40 dark:bg-[var(--dock-fill)]/40 [&_textarea]:px-3.5 [&_textarea]:py-3 [&_textarea]:leading-[22px]",
+              )}
+              onChange={(event) => setDraftAndUnsave({ ...draft, soul: event.target.value })}
+            />
+            <p className="text-[12px] leading-[17px] text-muted-foreground">
+              {t("bots.form.soulHint", { name: bot.name })}{" "}
+              {t("bots.settingsPage.appliesToNewChats")}
+            </p>
+          </section>
 
-        <section className="flex flex-col gap-2">
-          <label htmlFor={memoryId} className="text-sm font-medium">
-            {t("bots.settingsPage.memory")}
-          </label>
-          <Textarea
-            id={memoryId}
-            rows={8}
-            value={memory ?? ""}
-            className="font-mono text-[13px]"
-            onChange={(event) => setMemory(event.target.value)}
-          />
-          <div className="flex items-center justify-between gap-3">
+          <section className="flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-3">
+              <label htmlFor={memoryId} className="text-[15px] font-medium tracking-[-0.01em]">
+                {t("bots.settingsPage.memory")}
+              </label>
+              <Button
+                size="sm"
+                variant="outline"
+                className="rounded-[9px]"
+                disabled={!memoryDirty}
+                onClick={() => void saveMemory()}
+              >
+                {t("bots.settingsPage.saveMemory")}
+              </Button>
+            </div>
+            <Textarea
+              id={memoryId}
+              rows={8}
+              value={memory ?? ""}
+              className={cn(
+                BUDDY_FIELD_CLASS_NAME,
+                "[&_textarea]:px-3.5 [&_textarea]:py-3 [&_textarea]:leading-[22px]",
+              )}
+              onChange={(event) => setMemory(event.target.value)}
+            />
             <p
-              className={
-                memoryFailed ? "text-xs text-destructive" : "text-xs text-muted-foreground"
-              }
+              className={cn(
+                "text-[12px] leading-[17px]",
+                memoryFailed ? "text-destructive" : "text-muted-foreground",
+              )}
             >
               {memoryFailed
                 ? t("bots.saveFailed")
                 : t("bots.settingsPage.memoryHint", { name: bot.name })}
             </p>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={!memoryDirty}
-              onClick={() => void saveMemory()}
-            >
-              {t("bots.settingsPage.saveMemory")}
-            </Button>
-          </div>
-        </section>
+          </section>
+        </div>
       </div>
 
-      {dirty || saved || saveFailed ? (
-        <div className="sticky bottom-0 border-t bg-background/90 px-6 py-3 backdrop-blur">
-          <div className="mx-auto flex max-w-2xl items-center justify-end gap-2">
-            {saveFailed ? (
-              <span role="alert" className="mr-auto text-sm text-destructive">
-                {t("bots.saveFailed")}
-              </span>
-            ) : null}
-            {saved && !dirty && !saveFailed ? (
-              <span className="text-sm text-muted-foreground">{t("bots.settingsPage.saved")}</span>
-            ) : (
-              <>
-                <Button variant="ghost" onClick={() => setDraft(original)}>
-                  {t("bots.settingsPage.discard")}
-                </Button>
-                <Button disabled={!valid || saving} onClick={() => void save()}>
-                  {t("bots.settingsPage.save")}
-                </Button>
-              </>
-            )}
-          </div>
-        </div>
-      ) : null}
+      <AnimatePresence>
+        {showBar ? (
+          <motion.div
+            key="save-bar"
+            initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
+            transition={{ duration: 0.28, ease: BUDDY_EASE }}
+            className="pointer-events-none sticky bottom-5 z-10 flex justify-center px-6"
+          >
+            <div
+              className={cn(
+                APP_TRANSLUCENT_POPUP_SURFACE_CLASS_NAME,
+                "pointer-events-auto flex items-center gap-2 py-1.5 pr-1.5 pl-4",
+              )}
+            >
+              {saveFailed ? (
+                <span role="alert" className="mr-2 text-[13px] text-destructive">
+                  {t("bots.saveFailed")}
+                </span>
+              ) : null}
+              {saved && !dirty && !saveFailed ? (
+                <span className="flex items-center gap-2 pr-2.5 text-[13px] text-muted-foreground">
+                  <CheckIcon aria-hidden className="size-4 text-foreground" />
+                  {t("bots.settingsPage.saved")}
+                </span>
+              ) : (
+                <>
+                  <Button variant="ghost" size="sm" onClick={() => setDraft(original)}>
+                    {t("bots.settingsPage.discard")}
+                  </Button>
+                  <Button size="sm" disabled={!valid || saving} onClick={() => void save()}>
+                    {t("bots.settingsPage.save")}
+                  </Button>
+                </>
+              )}
+            </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
       {sharing ? <ShareBotDialog bot={bot} open onOpenChange={setSharing} /> : null}
     </div>
   );

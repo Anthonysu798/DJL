@@ -168,7 +168,7 @@ describe("BotRoutinesSection", () => {
     await expect.element(page.getByText("Routine 19", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "New routine" }).click();
     await expect
-      .element(page.getByText("This bot has 20 routines. Delete one to add another."))
+      .element(page.getByText("This buddy has 20 routines. Delete one to add another."))
       .toBeVisible();
     await expect.element(page.getByRole("button", { name: "Add routine" })).toBeDisabled();
   });

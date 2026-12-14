@@ -4,6 +4,7 @@ import { RiApps2Line } from "react-icons/ri";
 import { SiGithub } from "react-icons/si";
 import { VscMcp } from "react-icons/vsc";
 import { cn } from "./utils";
+import nimbusAnimatedUrl from "../bots/buddies-animated/nimbus.svg?url";
 import { CentralIcon, type CentralIconVariant } from "./central-icons";
 import {
   IconAdjustments,
@@ -34,6 +35,9 @@ import {
   IconDownload,
   IconExternalLink,
   IconEye,
+  IconEyeOff,
+  IconPhotoPlus,
+  IconPinnedOff,
   IconFile,
   IconFlag,
   IconFlame,
@@ -134,6 +138,23 @@ export const ArrowUpDownIcon = adaptIcon(IconArrowsUpDown);
 // createCentralIconElement.
 export const AGENT_ROBOT_ICON_NAME = "robot";
 export const BotIcon: LucideIcon = centralIconWrapper(AGENT_ROBOT_ICON_NAME);
+/**
+ * The Buddies nav mark: Nimbus from the DJL Buddy Lab, its animated SVG loaded as an image, so
+ * only its CSS idle motion plays (the file's script never runs in an <img>, and the motion stops
+ * when the person reduces motion).
+ */
+export const BuddiesIcon: LucideIcon = function BuddiesIcon({ className, style }) {
+  return (
+    <img
+      src={nimbusAnimatedUrl}
+      alt=""
+      aria-hidden="true"
+      draggable={false}
+      className={cn("shrink-0 scale-[1.15]", typeof className === "string" ? className : undefined)}
+      style={style as CSSProperties | undefined}
+    />
+  );
+};
 export const BugIcon = adaptIcon(IconBug);
 export const CameraIcon = adaptIcon(IconCamera);
 export const CheckIcon = adaptIcon(IconCheck);
@@ -181,6 +202,9 @@ export const HashIcon = adaptIcon(IconHash);
 export const EllipsisIcon = adaptIcon(IconDots);
 export const ExternalLinkIcon = adaptIcon(IconExternalLink);
 export const EyeIcon = adaptIcon(IconEye);
+export const EyeOffIcon = adaptIcon(IconEyeOff);
+export const PinOffIcon = adaptIcon(IconPinnedOff);
+export const PhotoPlusIcon = adaptIcon(IconPhotoPlus);
 export const PaletteIcon = adaptIcon(IconPalette);
 export const PaperclipIcon = adaptIcon(IconPaperclip);
 export const AdjustmentsIcon = adaptIcon(IconAdjustments);
@@ -255,6 +279,8 @@ export const Plus = adaptIcon(IconPlus);
 export const PlusIcon = adaptIcon(IconPlus);
 export const PrinterIcon = adaptIcon(IconPrinter);
 export const RefreshCwIcon = adaptIcon(IconRefresh);
+export const RepeatIcon = adaptIcon(IconRepeat);
+export const SendIcon = adaptIcon(IconSend);
 export const RocketIcon = adaptIcon(IconRocket);
 export const RotateCcwIcon = adaptIcon(IconRotate2);
 export const Rows3Icon = adaptIcon(IconLayoutDistributeHorizontal);

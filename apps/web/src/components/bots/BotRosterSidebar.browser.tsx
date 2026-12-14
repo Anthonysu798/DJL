@@ -187,12 +187,12 @@ describe("BotRosterSidebar", () => {
       .toContain("Quill");
   });
 
-  it("hidden bots collapse under Hidden bots", async () => {
+  it("hidden bots collapse under Hidden buddies", async () => {
     state.bots = [makeBot("scout", "Scout"), makeBot("ghost", "Ghost", { hidden: true })];
     await renderRoster();
 
     await expect.element(row("Scout")).toBeVisible();
-    const toggle = page.getByRole("button", { name: /Hidden bots/ });
+    const toggle = page.getByRole("button", { name: /Hidden buddies/ });
     await expect.element(toggle).toHaveAttribute("aria-expanded", "false");
     expect(row("Ghost").elements()).toHaveLength(0);
 
@@ -227,7 +227,7 @@ describe("BotRosterSidebar", () => {
     expect(targets?.map((bot) => bot.id)).toEqual(["scout", "quill"]);
   });
 
-  it("opens Hidden bots when the active bot is hidden, also after mount", async () => {
+  it("opens Hidden buddies when the active bot is hidden, also after mount", async () => {
     state.bots = [makeBot("scout", "Scout"), makeBot("ghost", "Ghost", { hidden: true })];
     const client = new QueryClient();
     const screen = await render(
@@ -235,7 +235,7 @@ describe("BotRosterSidebar", () => {
         <BotRosterSidebar activeProjectId="p-scout" />
       </QueryClientProvider>,
     );
-    const toggle = page.getByRole("button", { name: /Hidden bots/ });
+    const toggle = page.getByRole("button", { name: /Hidden buddies/ });
     await expect.element(toggle).toHaveAttribute("aria-expanded", "false");
 
     await screen.rerender(
@@ -261,9 +261,11 @@ describe("BotRosterSidebar", () => {
   it("the + menu starts a new group with bots", async () => {
     state.bots = [makeBot("scout", "Scout"), makeBot("quill", "Quill")];
     await renderRoster();
-    await page.getByRole("button", { name: "Add a bot", exact: true }).click();
-    await page.getByRole("menuitem", { name: "New group with bots", exact: true }).click();
-    await expect.element(page.getByRole("dialog", { name: "New group with bots" })).toBeVisible();
+    await page.getByRole("button", { name: "Add a buddy", exact: true }).click();
+    await page.getByRole("menuitem", { name: "New group with buddies", exact: true }).click();
+    await expect
+      .element(page.getByRole("dialog", { name: "New group with buddies" }))
+      .toBeVisible();
     await expect.element(page.getByRole("checkbox", { name: "Quill" })).toBeVisible();
   });
 });

@@ -72,7 +72,7 @@ describe("NewBotGroupDialog", () => {
     await renderDialog();
     await expect.element(page.getByRole("checkbox", { name: "Scout" })).toBeVisible();
     await expect.element(createButton()).toBeDisabled();
-    await expect.element(page.getByText("Pick at least 2 bots.")).toBeVisible();
+    await expect.element(page.getByText("Pick at least 2 buddies.")).toBeVisible();
 
     await page.getByRole("checkbox", { name: "Scout" }).click();
     await expect.element(createButton()).toBeDisabled();
@@ -84,7 +84,7 @@ describe("NewBotGroupDialog", () => {
     await expect.element(page.getByRole("checkbox", { name: "Orbit" })).toBeDisabled();
     await page.getByRole("checkbox", { name: "Orbit" }).click({ force: true });
     await expect.element(page.getByRole("checkbox", { name: "Orbit" })).not.toBeChecked();
-    await expect.element(page.getByText("A group can have up to 6 bots.")).toBeVisible();
+    await expect.element(page.getByText("A group can have up to 6 buddies.")).toBeVisible();
     await expect.element(createButton()).toBeEnabled();
   });
 
@@ -173,7 +173,7 @@ describe("NewBotGroupDialog", () => {
     ];
     await renderDialog();
     await expect.element(page.getByRole("checkbox", { name: "Cloudy" })).toBeDisabled();
-    await expect.element(page.getByText("This bot's AI can't join groups yet.")).toBeVisible();
+    await expect.element(page.getByText("This buddy's AI can't join groups yet.")).toBeVisible();
   });
 
   it("a failed create shows the reason and keeps the dialog", async () => {

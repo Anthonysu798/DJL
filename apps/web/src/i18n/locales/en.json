@@ -5663,12 +5663,12 @@
       }
     },
     "bots": {
-      "title": "Bots",
-      "newBot": "New bot",
+      "title": "Buddies",
+      "newBot": "New buddy",
       "import": "Import",
-      "allBots": "All bots",
-      "emptyTitle": "No bots yet",
-      "emptyBody": "A bot is an AI helper with its own name, soul and skills. Make one in a minute.",
+      "allBots": "All buddies",
+      "emptyTitle": "No buddies yet",
+      "emptyBody": "A buddy is an AI helper with its own name, soul and skills. Make one in a minute.",
       "chat": "Chat",
       "newChat": "New chat",
       "settings": "Settings",
@@ -5689,18 +5689,18 @@
       "duplicate": "Duplicate",
       "delete": "Delete",
       "copyName": "{{name}} copy",
-      "notFound": "This bot was deleted.",
-      "backToBots": "Back to bots",
+      "notFound": "This buddy was deleted.",
+      "backToBots": "Back to buddies",
       "blank": {
-        "name": "Blank bot",
-        "description": "Start from scratch.",
-        "defaultName": "My bot"
+        "name": "Blank buddy",
+        "description": "Start from scratch",
+        "defaultName": "My buddy"
       },
       "form": {
         "picture": "Picture",
         "uploadPhoto": "Upload photo",
         "removePhoto": "Remove photo",
-        "mascots": "Mascots",
+        "mascots": "Character",
         "emoji": "Emoji",
         "mascotLabels": {
           "fox": "Fox mascot",
@@ -5738,31 +5738,34 @@
         "skillsHint": "{{name}} reads these when a task needs them. You can still use any skill with $ in chat.",
         "skillsEmpty": "No skills found on this computer.",
         "starters": "Try asking",
-        "starterPlaceholder": "Something people can ask {{name}}"
+        "starterPlaceholder": "Something people can ask {{name}}",
+        "color": "Color",
+        "skillsSearch": "Search skills",
+        "skillsNoMatch": "No skills match"
       },
       "dialog": {
-        "newTitle": "New bot",
+        "newTitle": "New buddy",
         "pickTemplate": "Pick a starting point",
         "review": "Make it yours",
-        "create": "Create bot",
+        "create": "Create buddy",
         "back": "Back",
-        "importLink": "Import a bot…",
+        "importLink": "Import a buddy…",
         "worksBestWith": "Works best with",
         "connect": "Connect",
         "connected": "Connected",
         "suggestedRoutines": "Set up these routines",
-        "routinesHint": "They run on a schedule and post in the bot's chat. You can change or pause them later.",
+        "routinesHint": "They run on a schedule and post in the buddy's chat. You can change or pause them later.",
         "signIn": "Sign in",
         "connecting": "Connecting…",
         "reconnect": "Reconnect",
         "builtIn": "Built in",
         "added": "Added",
-        "createWithRoutines_one": "Create bot and {{count}} routine",
-        "createWithRoutines_other": "Create bot and {{count}} routines",
-        "routinesFailed_one": "Couldn't set up {{count}} routine. Add it in the bot's Routines.",
-        "routinesFailed_other": "Couldn't set up {{count}} routines. Add them in the bot's Routines.",
+        "createWithRoutines_one": "Create buddy and {{count}} routine",
+        "createWithRoutines_other": "Create buddy and {{count}} routines",
+        "routinesFailed_one": "Couldn't set up {{count}} routine. Add it in the buddy's Routines.",
+        "routinesFailed_other": "Couldn't set up {{count}} routines. Add them in the buddy's Routines.",
         "connectFailed": "Couldn't connect {{name}}. Try again, or open it in Plugins.",
-        "onlyThesePlugins": "This bot can use only these plugins. You can change that in its details."
+        "onlyThesePlugins": "This buddy can use only these plugins. You can change that in its details."
       },
       "chatPersona": {
         "fallback": "Ask {{name}} anything.",
@@ -5778,11 +5781,11 @@
         "saved": "Saved",
         "deleteTitle": "Delete {{name}}?",
         "deleteBody": "Its chats and routines are deleted. Its folder stays at {{path}}, with its soul and memory.",
-        "deleteConfirm": "Delete bot",
+        "deleteConfirm": "Delete buddy",
         "saveMemory": "Save memory"
       },
       "importDialog": {
-        "title": "Import a bot",
+        "title": "Import a buddy",
         "fromFile": "File",
         "fromLink": "Link",
         "fromText": "Paste",
@@ -5790,17 +5793,17 @@
         "linkPlaceholder": "https://…",
         "textPlaceholder": "Paste the text of a .djlbot.md file",
         "continue": "Continue",
-        "untrusted": "Someone else made this bot. Read its soul before you add it. Computer use starts off.",
+        "untrusted": "Someone else made this buddy. Read its soul before you add it. Computer use starts off.",
         "missingSkills": "Not on this computer, skipped: {{names}}",
         "ignored": "Left out: {{keys}}",
-        "add": "Add bot",
+        "add": "Add buddy",
         "errors": {
-          "notABot": "This isn't a DJL bot file.",
-          "newerVersion": "This bot was made with a newer DJL. Update DJL, then try again.",
-          "invalid": "This bot file is damaged: {{detail}}",
+          "notABot": "This isn't a DJL buddy file.",
+          "newerVersion": "This buddy was made with a newer DJL. Update DJL, then try again.",
+          "invalid": "This buddy file is damaged: {{detail}}",
           "fetchFailed": "Couldn't open that link. Check that it starts with https:// and is public.",
-          "tooLarge": "That file is too big to be a bot.",
-          "readFailed": "Couldn't read that bot file. Try again."
+          "tooLarge": "That file is too big to be a buddy.",
+          "readFailed": "Couldn't read that buddy file. Try again."
         },
         "suggestedAuto": "Suggested: acts without asking. Starts as Ask before acting; change it in Details.",
         "startsAsking": "Starts as Ask before acting; change it in Details."
@@ -5808,35 +5811,35 @@
       "presets": {
         "assistant": {
           "name": "Assistant",
-          "description": "Everyday help with plans, emails and questions.",
+          "description": "Everyday help with plans, emails and questions",
           "starter1": "Plan my week",
           "starter2": "Draft a polite reply to this email",
           "starter3": "Explain this in simple words"
         },
         "researcher": {
           "name": "Researcher",
-          "description": "Finds and checks facts, with sources.",
+          "description": "Finds and checks facts, with sources",
           "starter1": "What changed in AI this week?",
           "starter2": "Compare these three products",
           "starter3": "Find sources for this claim"
         },
         "writer": {
           "name": "Writer",
-          "description": "Drafts and polishes posts, articles and documents.",
+          "description": "Drafts and polishes posts, articles and documents",
           "starter1": "Write a blog post about my product",
           "starter2": "Make this shorter and clearer",
           "starter3": "Turn my notes into a Word document"
         },
         "developer": {
           "name": "Developer",
-          "description": "Builds and fixes code, and explains what it changed.",
+          "description": "Builds and fixes code, and explains what it changed",
           "starter1": "Fix this error",
           "starter2": "Review my last change",
           "starter3": "Build a small landing page"
         },
         "analyst": {
           "name": "Data analyst",
-          "description": "Turns spreadsheets into answers and dashboards.",
+          "description": "Turns spreadsheets into answers and dashboards",
           "starter1": "Summarize this spreadsheet",
           "starter2": "Chart sales by month",
           "starter3": "Build a dashboard from this CSV",
@@ -5849,35 +5852,35 @@
         },
         "presenter": {
           "name": "Presenter",
-          "description": "Makes slide decks from your notes.",
+          "description": "Makes slide decks from your notes",
           "starter1": "Make 8 slides from these notes",
           "starter2": "Turn this report into a pitch deck",
           "starter3": "Add speaker notes to my slides"
         },
         "social": {
           "name": "Social media",
-          "description": "Plans and drafts posts for your accounts.",
+          "description": "Plans and drafts posts for your accounts",
           "starter1": "Plan a week of posts",
           "starter2": "Write a launch post",
           "starter3": "Rewrite this for Xiaohongshu"
         },
         "computer": {
           "name": "Computer helper",
-          "description": "Does tasks in apps and websites on this computer.",
+          "description": "Does tasks in apps and websites on this computer",
           "starter1": "Fill in this form for me",
           "starter2": "Find the cheapest flight to Tokyo next month",
           "starter3": "Tidy my Downloads folder"
         },
         "translator": {
           "name": "Translator",
-          "description": "Translates between Chinese, English and more, naturally.",
+          "description": "Translates between Chinese, English and more, naturally",
           "starter1": "Translate this into English",
           "starter2": "Make this sound natural in Chinese",
           "starter3": "Translate and keep the formatting"
         },
         "seo": {
           "name": "SEO coach",
-          "description": "Grows your search traffic with audits, keywords and briefs.",
+          "description": "Grows your search traffic with audits, keywords and briefs",
           "starter1": "Audit my homepage for SEO",
           "starter2": "Find 5 keywords I can win",
           "starter3": "Write a brief for my next blog post",
@@ -5892,7 +5895,7 @@
         },
         "growth": {
           "name": "Growth marketer",
-          "description": "Plans posts, emails and experiments that bring in customers.",
+          "description": "Plans posts, emails and experiments that bring in customers",
           "starter1": "Plan this week's posts",
           "starter2": "Write a launch email",
           "starter3": "Give me three cheap growth experiments",
@@ -5907,7 +5910,7 @@
         },
         "sales": {
           "name": "Sales assistant",
-          "description": "Researches leads, drafts outreach and keeps follow-ups on time.",
+          "description": "Researches leads, drafts outreach and keeps follow-ups on time",
           "starter1": "Research this company before my call",
           "starter2": "Draft a cold email for my product",
           "starter3": "Who should I follow up with today?",
@@ -5920,7 +5923,7 @@
         },
         "money": {
           "name": "Money manager",
-          "description": "Watches sales, payments and invoices, and flags what needs you.",
+          "description": "Watches sales, payments and invoices, and flags what needs you",
           "starter1": "How were sales last week?",
           "starter2": "List my unpaid invoices",
           "starter3": "Which customers stopped buying?",
@@ -5935,8 +5938,8 @@
         }
       },
       "moreFor": "More for {{name}}",
-      "saveFailed": "Couldn't save the bot. Try again.",
-      "limitReached": "You can have up to {{count}} bots. Delete one to make another.",
+      "saveFailed": "Couldn't save the buddy. Try again.",
+      "limitReached": "You can have up to {{count}} buddies. Delete one to make another.",
       "presence": {
         "idle": "Ready",
         "thinking": "Thinking…",
@@ -5946,12 +5949,12 @@
         "done": "Done"
       },
       "roster": {
-        "search": "Search bots",
-        "add": "Add a bot",
+        "search": "Search buddies",
+        "add": "Add a buddy",
         "pinned": "Pinned",
-        "hidden": "Hidden bots",
+        "hidden": "Hidden buddies",
         "noChats": "No chats yet",
-        "noMatches": "No bots match",
+        "noMatches": "No buddies match",
         "unread": "Unread",
         "waitingApproval": "Waiting for approval"
       },
@@ -5985,7 +5988,7 @@
         "title": "Your team",
         "mine": "Mine",
         "templates": "Templates",
-        "createFirst": "Create your first bot",
+        "createFirst": "Create your first buddy",
         "week": {
           "title": "This week",
           "runs_one": "{{count}} run",
@@ -6076,7 +6079,7 @@
         "pastTime": "Pick a time in the future.",
         "create": "Add routine",
         "createFailed": "Couldn't add the routine. Check that DJL is running and try again.",
-        "limit": "This bot has {{count}} routines. Delete one to add another.",
+        "limit": "This buddy has {{count}} routines. Delete one to add another.",
         "nextRun": "Next {{when}}",
         "paused": "Paused",
         "notScheduled": "Not scheduled",
@@ -6109,7 +6112,7 @@
           "done": "Done",
           "failed": "Couldn't change the link. Check that DJL is running and try again.",
           "hasLink": "Has a link",
-          "stripeHint": "For failed-payment alerts: in Stripe → Developers → Webhooks, add this link for payment_intent.payment_failed. The bot then checks the failed payment and tells you."
+          "stripeHint": "For failed-payment alerts: in Stripe → Developers → Webhooks, add this link for payment_intent.payment_failed. The buddy then checks the failed payment and tells you."
         },
         "result": {
           "label": "Latest result of {{name}}",
@@ -6124,14 +6127,14 @@
         }
       },
       "groups": {
-        "newGroup": "New group with bots",
-        "body": "Pick 2 to 6 bots. Each one brings its soul and memory to the chat.",
-        "pickTwo": "Pick at least 2 bots.",
-        "limit": "A group can have up to 6 bots.",
-        "cantJoin": "This bot's AI can't join groups yet.",
+        "newGroup": "New group with buddies",
+        "body": "Pick 2 to 6 buddies. Each one brings its soul and memory to the chat.",
+        "pickTwo": "Pick at least 2 buddies.",
+        "limit": "A group can have up to 6 buddies.",
+        "cantJoin": "This buddy's AI can't join groups yet.",
         "name": "Group name",
         "brief": "What's the group for?",
-        "briefPlaceholder": "Optional. Every bot in the group reads this."
+        "briefPlaceholder": "Optional. Every buddy in the group reads this."
       },
       "speech": {
         "readAloud": "Read aloud",
@@ -6142,7 +6145,7 @@
         "tab": "Gallery",
         "loading": "Loading the gallery…",
         "unreachable": "The gallery isn't reachable right now.",
-        "empty": "The gallery has no bots yet.",
+        "empty": "The gallery has no buddies yet.",
         "templatesInstead": "Here are the bundled templates instead.",
         "all": "All",
         "categories": "Categories",
@@ -6152,15 +6155,15 @@
       },
       "publish": {
         "button": "Publish to the gallery",
-        "explain": "Your bot file is copied. GitHub opens so you can paste it and propose it to the gallery. Nothing is posted until you submit it there.",
-        "explainSaved": "Your bot file is saved. GitHub opens so you can add it and propose it to the gallery. Nothing is posted until you submit it there.",
+        "explain": "Your buddy file is copied. GitHub opens so you can paste it and propose it to the gallery. Nothing is posted until you submit it there.",
+        "explainSaved": "Your buddy file is saved. GitHub opens so you can add it and propose it to the gallery. Nothing is posted until you submit it there.",
         "open": "Open GitHub"
       },
       "approvals": {
         "tab": "Needs you",
-        "hint": "Approve tells the bot to send exactly this text. You can edit it first.",
+        "hint": "Approve tells the buddy to send exactly this text. You can edit it first.",
         "empty": "Nothing is waiting for you",
-        "emptyBody": "When a bot wants to send, post or pay something, it asks here first.",
+        "emptyBody": "When a buddy wants to send, post or pay something, it asks here first.",
         "kind": {
           "email": "Email",
           "post": "Post",
@@ -6176,11 +6179,11 @@
         "approved": "Approved",
         "skipped": "Skipped",
         "failed": "Couldn't answer this draft",
-        "aBot": "A bot"
+        "aBot": "A buddy"
       },
       "business": {
         "title": "Business profile",
-        "intro": "Every bot reads this before it works, so none of them has to ask for your site or customers again.",
+        "intro": "Every buddy reads this before it works, so none of them has to ask for your site or customers again.",
         "site": "Website",
         "business": "What the business does",
         "products": "Products and prices",
@@ -6190,10 +6193,10 @@
         "notes": "Anything else",
         "save": "Save",
         "cancel": "Cancel",
-        "saved": "Saved. Every bot uses it from its next message.",
+        "saved": "Saved. Every buddy uses it from its next message.",
         "failed": "Couldn't save the business profile",
         "loadFailed": "Couldn't load the business profile",
-        "emptyHint": "Fill in your business profile so every bot knows your site and customers.",
+        "emptyHint": "Fill in your business profile so every buddy knows your site and customers.",
         "fillIn": "Fill it in"
       }
     }

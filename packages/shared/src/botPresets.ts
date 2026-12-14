@@ -56,7 +56,7 @@ export interface BotPreset {
    * that touch money or customers.
    */
   readonly onlyRecommendedApps?: true;
-  /** Its picture on the colour tile; the emoji stays for apps without mascots. */
+  /** The buddy it wears, drawn in `color`; the emoji stays for apps without buddies. */
   readonly mascot: BotMascotId;
   readonly color: string;
   readonly skills: readonly string[];
@@ -79,8 +79,8 @@ export const BOT_PRESETS: readonly BotPreset[] = [
   {
     id: "assistant",
     emoji: "🤖",
-    mascot: "robot",
-    color: "#6366F1",
+    mascot: "pip",
+    color: "#E52D88",
     skills: ["djl-planning", "djl-email"],
     computerUse: false,
     plugins: [],
@@ -96,8 +96,8 @@ export const BOT_PRESETS: readonly BotPreset[] = [
   {
     id: "researcher",
     emoji: "🔭",
-    mascot: "owl",
-    color: "#2563EB",
+    mascot: "sunny",
+    color: "#2082FA",
     skills: ["djl-research"],
     computerUse: false,
     plugins: [],
@@ -113,8 +113,8 @@ export const BOT_PRESETS: readonly BotPreset[] = [
   {
     id: "writer",
     emoji: "✍️",
-    mascot: "fox",
-    color: "#D97706",
+    mascot: "bloom",
+    color: "#AD89FF",
     skills: ["copy-editing", "docx"],
     computerUse: false,
     plugins: [],
@@ -130,8 +130,8 @@ export const BOT_PRESETS: readonly BotPreset[] = [
   {
     id: "developer",
     emoji: "💻",
-    mascot: "octopus",
-    color: "#059669",
+    mascot: "pico",
+    color: "#8B61F5",
     skills: ["code-review-and-quality", "systematic-debugging", "frontend-design"],
     computerUse: false,
     plugins: [],
@@ -147,8 +147,8 @@ export const BOT_PRESETS: readonly BotPreset[] = [
   {
     id: "analyst",
     emoji: "📊",
-    mascot: "penguin",
-    color: "#0891B2",
+    mascot: "tide",
+    color: "#00B6A2",
     skills: ["xlsx", "build-dashboard"],
     computerUse: false,
     plugins: ["posthog", "amplitude", "mixpanel"],
@@ -176,8 +176,8 @@ export const BOT_PRESETS: readonly BotPreset[] = [
   {
     id: "presenter",
     emoji: "🎞️",
-    mascot: "bunny",
-    color: "#DB2777",
+    mascot: "nimbus",
+    color: "#2082FA",
     skills: ["pptx"],
     computerUse: false,
     plugins: [],
@@ -193,8 +193,8 @@ export const BOT_PRESETS: readonly BotPreset[] = [
   {
     id: "social",
     emoji: "📣",
-    mascot: "bee",
-    color: "#E11D48",
+    mascot: "mango",
+    color: "#FFB517",
     skills: ["copy-editing"],
     computerUse: false,
     plugins: ["djl-multipost"],
@@ -210,8 +210,8 @@ export const BOT_PRESETS: readonly BotPreset[] = [
   {
     id: "computer",
     emoji: "🖱️",
-    mascot: "otter",
-    color: "#7C3AED",
+    mascot: "ash",
+    color: "#939398",
     skills: [],
     computerUse: true,
     plugins: [],
@@ -227,8 +227,8 @@ export const BOT_PRESETS: readonly BotPreset[] = [
   {
     id: "translator",
     emoji: "🌐",
-    mascot: "panda",
-    color: "#0D9488",
+    mascot: "clover",
+    color: "#5AD9B6",
     skills: ["copy-editing"],
     computerUse: false,
     plugins: [],
@@ -244,8 +244,8 @@ export const BOT_PRESETS: readonly BotPreset[] = [
   {
     id: "seo",
     emoji: "🔎",
-    mascot: "hedgehog",
-    color: "#16A34A",
+    mascot: "scout",
+    color: "#00AB70",
     skills: ["djl-research", "copy-editing"],
     computerUse: false,
     plugins: ["semrush", "wordpress", "webflow", "zapier"],
@@ -284,8 +284,8 @@ export const BOT_PRESETS: readonly BotPreset[] = [
   {
     id: "growth",
     emoji: "🚀",
-    mascot: "dragon",
-    color: "#EA580C",
+    mascot: "sol",
+    color: "#FF7116",
     skills: ["copy-editing", "djl-planning"],
     computerUse: false,
     plugins: ["djl-multipost", "mailchimp", "klaviyo", "bitly", "djl-website"],
@@ -325,8 +325,8 @@ export const BOT_PRESETS: readonly BotPreset[] = [
     id: "sales",
     onlyRecommendedApps: true,
     emoji: "🤝",
-    mascot: "koala",
-    color: "#0284C7",
+    mascot: "ruby",
+    color: "#F23742",
     skills: ["djl-email", "djl-research"],
     computerUse: false,
     plugins: ["apollo", "close", "calcom", "zapier"],
@@ -355,8 +355,8 @@ export const BOT_PRESETS: readonly BotPreset[] = [
     id: "money",
     onlyRecommendedApps: true,
     emoji: "💰",
-    mascot: "cat",
-    color: "#CA8A04",
+    mascot: "stella",
+    color: "#FFD02E",
     skills: ["xlsx", "djl-email"],
     computerUse: false,
     plugins: ["stripe", "square", "paypal", "zapier"],

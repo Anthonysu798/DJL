@@ -5663,12 +5663,12 @@
       }
     },
     "bots": {
-      "title": "機器人",
-      "newBot": "新增機器人",
+      "title": "夥伴",
+      "newBot": "新增夥伴",
       "import": "匯入",
-      "allBots": "所有機器人",
-      "emptyTitle": "還沒有機器人",
-      "emptyBody": "機器人是擁有自己名字、靈魂和技能的 AI 助手。一分鐘就能做一個。",
+      "allBots": "所有夥伴",
+      "emptyTitle": "還沒有夥伴",
+      "emptyBody": "夥伴是擁有自己名字、靈魂和技能的 AI 助手。一分鐘就能做一個。",
       "chat": "聊天",
       "newChat": "新聊天",
       "settings": "設定",
@@ -5689,18 +5689,18 @@
       "duplicate": "製作副本",
       "delete": "刪除",
       "copyName": "{{name}} 副本",
-      "notFound": "這個機器人已被刪除。",
-      "backToBots": "返回機器人",
+      "notFound": "這個夥伴已被刪除。",
+      "backToBots": "返回夥伴",
       "blank": {
-        "name": "空白機器人",
-        "description": "從零開始。",
-        "defaultName": "我的機器人"
+        "name": "空白夥伴",
+        "description": "從零開始",
+        "defaultName": "我的夥伴"
       },
       "form": {
         "picture": "頭像",
         "uploadPhoto": "上傳照片",
         "removePhoto": "移除照片",
-        "mascots": "吉祥物",
+        "mascots": "角色",
         "emoji": "表情符號",
         "mascotLabels": {
           "fox": "狐狸吉祥物",
@@ -5738,31 +5738,34 @@
         "skillsHint": "需要時 {{name}} 會讀取這些技能。在聊天中仍可用 $ 使用任何技能。",
         "skillsEmpty": "這台電腦上沒有找到技能。",
         "starters": "試著問",
-        "starterPlaceholder": "別人可以問 {{name}} 的問題"
+        "starterPlaceholder": "別人可以問 {{name}} 的問題",
+        "color": "顏色",
+        "skillsSearch": "搜尋技能",
+        "skillsNoMatch": "沒有相符的技能"
       },
       "dialog": {
-        "newTitle": "新增機器人",
+        "newTitle": "新增夥伴",
         "pickTemplate": "選一個起點",
         "review": "調整成你想要的樣子",
-        "create": "建立機器人",
+        "create": "建立夥伴",
         "back": "返回",
-        "importLink": "匯入機器人…",
+        "importLink": "匯入夥伴…",
         "worksBestWith": "搭配使用效果最好",
         "connect": "連接",
         "connected": "已連接",
         "suggestedRoutines": "設定這些例行任務",
-        "routinesHint": "它們按排程執行，並在機器人的對話裡發布結果。之後可以修改或暫停。",
+        "routinesHint": "它們按排程執行，並在夥伴的對話裡發布結果。之後可以修改或暫停。",
         "signIn": "登入",
         "connecting": "正在連接…",
         "reconnect": "重新連接",
         "builtIn": "內建",
         "added": "已新增",
-        "createWithRoutines_one": "建立機器人和 {{count}} 個例行任務",
-        "createWithRoutines_other": "建立機器人和 {{count}} 個例行任務",
-        "routinesFailed_one": "有 {{count}} 個例行任務沒有設定成功，請在機器人的例行任務裡新增。",
-        "routinesFailed_other": "有 {{count}} 個例行任務沒有設定成功，請在機器人的例行任務裡新增。",
+        "createWithRoutines_one": "建立夥伴和 {{count}} 個例行任務",
+        "createWithRoutines_other": "建立夥伴和 {{count}} 個例行任務",
+        "routinesFailed_one": "有 {{count}} 個例行任務沒有設定成功，請在夥伴的例行任務裡新增。",
+        "routinesFailed_other": "有 {{count}} 個例行任務沒有設定成功，請在夥伴的例行任務裡新增。",
         "connectFailed": "無法連接 {{name}}。請再試一次，或在外掛程式裡開啟它。",
-        "onlyThesePlugins": "這個機器人只能使用這些外掛程式。可以在它的詳細資料裡修改。"
+        "onlyThesePlugins": "這個夥伴只能使用這些外掛程式。可以在它的詳細資料裡修改。"
       },
       "chatPersona": {
         "fallback": "有什麼都可以問 {{name}}。",
@@ -5778,11 +5781,11 @@
         "saved": "已儲存",
         "deleteTitle": "刪除 {{name}}？",
         "deleteBody": "它的聊天和例行任務會被刪除。它的資料夾會保留在 {{path}}，包括靈魂和記憶。",
-        "deleteConfirm": "刪除機器人",
+        "deleteConfirm": "刪除夥伴",
         "saveMemory": "儲存記憶"
       },
       "importDialog": {
-        "title": "匯入機器人",
+        "title": "匯入夥伴",
         "fromFile": "檔案",
         "fromLink": "連結",
         "fromText": "貼上",
@@ -5790,17 +5793,17 @@
         "linkPlaceholder": "https://…",
         "textPlaceholder": "貼上 .djlbot.md 檔案的內容",
         "continue": "繼續",
-        "untrusted": "這個機器人是別人做的。加入前請先讀一下它的靈魂。電腦操作預設關閉。",
+        "untrusted": "這個夥伴是別人做的。加入前請先讀一下它的靈魂。電腦操作預設關閉。",
         "missingSkills": "這台電腦上沒有，已略過：{{names}}",
         "ignored": "未匯入：{{keys}}",
-        "add": "加入機器人",
+        "add": "加入夥伴",
         "errors": {
-          "notABot": "這不是 DJL 機器人檔案。",
-          "newerVersion": "這個機器人是用較新版本的 DJL 製作的。請更新 DJL 後再試。",
-          "invalid": "這個機器人檔案已損壞：{{detail}}",
+          "notABot": "這不是 DJL 夥伴檔案。",
+          "newerVersion": "這個夥伴是用較新版本的 DJL 製作的。請更新 DJL 後再試。",
+          "invalid": "這個夥伴檔案已損壞：{{detail}}",
           "fetchFailed": "無法開啟這個連結。請確認它以 https:// 開頭並且是公開的。",
-          "tooLarge": "這個檔案太大，不像是機器人檔案。",
-          "readFailed": "無法讀取這個機器人檔案，請再試一次。"
+          "tooLarge": "這個檔案太大，不像是夥伴檔案。",
+          "readFailed": "無法讀取這個夥伴檔案，請再試一次。"
         },
         "suggestedAuto": "建議：不詢問直接執行。匯入後預設為「執行前先詢問」，可在詳情中變更。",
         "startsAsking": "匯入後預設為「執行前先詢問」，可在詳情中變更。"
@@ -5808,35 +5811,35 @@
       "presets": {
         "assistant": {
           "name": "助理",
-          "description": "日常幫忙：安排計畫、寫郵件、回答問題。",
+          "description": "日常幫忙：安排計畫、寫郵件、回答問題",
           "starter1": "幫我安排這一週",
           "starter2": "幫這封郵件寫一個禮貌的回覆",
           "starter3": "用簡單的話解釋一下"
         },
         "researcher": {
           "name": "研究員",
-          "description": "查找並核實事實，並附上來源。",
+          "description": "查找並核實事實，並附上來源",
           "starter1": "這週 AI 有什麼新變化？",
           "starter2": "比較這三款產品",
           "starter3": "幫這個說法找來源"
         },
         "writer": {
           "name": "寫手",
-          "description": "起草並潤飾貼文、文章和文件。",
+          "description": "起草並潤飾貼文、文章和文件",
           "starter1": "為我的產品寫一篇部落格",
           "starter2": "把這段改得更短更清楚",
           "starter3": "把我的筆記整理成 Word 文件"
         },
         "developer": {
           "name": "開發者",
-          "description": "寫程式、修程式，並說明改了什麼。",
+          "description": "寫程式、修程式，並說明改了什麼",
           "starter1": "修正這個錯誤",
           "starter2": "審查我最近的修改",
           "starter3": "做一個簡單的到達頁"
         },
         "analyst": {
           "name": "資料分析師",
-          "description": "把試算表變成答案和儀表板。",
+          "description": "把試算表變成答案和儀表板",
           "starter1": "總結這份試算表",
           "starter2": "按月畫出銷售圖表",
           "starter3": "用這個 CSV 做一個儀表板",
@@ -5849,35 +5852,35 @@
         },
         "presenter": {
           "name": "簡報助手",
-          "description": "根據你的筆記製作投影片。",
+          "description": "根據你的筆記製作投影片",
           "starter1": "根據這些筆記做 8 頁投影片",
           "starter2": "把這份報告變成提案簡報",
           "starter3": "幫我的投影片加講者備忘稿"
         },
         "social": {
           "name": "社群媒體",
-          "description": "為你的帳號規劃和起草貼文。",
+          "description": "為你的帳號規劃和起草貼文",
           "starter1": "規劃一週的貼文",
           "starter2": "寫一則發表貼文",
           "starter3": "把這段改寫成小紅書風格"
         },
         "computer": {
           "name": "電腦助手",
-          "description": "在這台電腦的應用程式和網站上幫你辦事。",
+          "description": "在這台電腦的應用程式和網站上幫你辦事",
           "starter1": "幫我填好這個表單",
           "starter2": "找下個月去東京最便宜的機票",
           "starter3": "整理我的下載資料夾"
         },
         "translator": {
           "name": "翻譯",
-          "description": "在中文、英文等語言之間自然地翻譯。",
+          "description": "在中文、英文等語言之間自然地翻譯",
           "starter1": "把這段翻譯成英文",
           "starter2": "讓這段中文讀起來更自然",
           "starter3": "翻譯並保留格式"
         },
         "seo": {
           "name": "SEO 教練",
-          "description": "透過網站檢查、關鍵字和內容簡報提升搜尋流量。",
+          "description": "透過網站檢查、關鍵字和內容簡報提升搜尋流量",
           "starter1": "檢查我首頁的 SEO",
           "starter2": "找 5 個我能排上去的關鍵字",
           "starter3": "為我的下一篇部落格寫簡報",
@@ -5892,7 +5895,7 @@
         },
         "growth": {
           "name": "成長行銷",
-          "description": "規劃能帶來客戶的貼文、郵件和實驗。",
+          "description": "規劃能帶來客戶的貼文、郵件和實驗",
           "starter1": "規劃本週的貼文",
           "starter2": "寫一封新品發表郵件",
           "starter3": "給我三個低成本的成長實驗",
@@ -5907,7 +5910,7 @@
         },
         "sales": {
           "name": "業務助理",
-          "description": "研究潛在客戶、起草開發信，並準時跟進。",
+          "description": "研究潛在客戶、起草開發信，並準時跟進",
           "starter1": "通話前幫我研究這家公司",
           "starter2": "為我的產品寫一封開發信",
           "starter3": "今天該跟進誰？",
@@ -5920,7 +5923,7 @@
         },
         "money": {
           "name": "收支管家",
-          "description": "盯著銷售、付款和發票，提醒你需要處理的事。",
+          "description": "盯著銷售、付款和發票，提醒你需要處理的事",
           "starter1": "上週銷售如何？",
           "starter2": "列出未付的發票",
           "starter3": "哪些客戶不再購買了？",
@@ -5935,8 +5938,8 @@
         }
       },
       "moreFor": "{{name}} 的更多操作",
-      "saveFailed": "無法儲存機器人，請再試一次。",
-      "limitReached": "你最多可以有 {{count}} 個機器人。刪除一個後才能再建立。",
+      "saveFailed": "無法儲存夥伴，請再試一次。",
+      "limitReached": "你最多可以有 {{count}} 個夥伴。刪除一個後才能再建立。",
       "presence": {
         "idle": "就緒",
         "thinking": "正在思考…",
@@ -5946,12 +5949,12 @@
         "done": "已完成"
       },
       "roster": {
-        "search": "搜尋機器人",
-        "add": "新增機器人",
+        "search": "搜尋夥伴",
+        "add": "新增夥伴",
         "pinned": "已釘選",
-        "hidden": "已隱藏的機器人",
+        "hidden": "已隱藏的夥伴",
         "noChats": "還沒有聊天",
-        "noMatches": "沒有符合的機器人",
+        "noMatches": "沒有符合的夥伴",
         "unread": "未讀",
         "waitingApproval": "等待核准"
       },
@@ -5985,7 +5988,7 @@
         "title": "你的團隊",
         "mine": "我的",
         "templates": "範本",
-        "createFirst": "建立你的第一個機器人",
+        "createFirst": "建立你的第一個夥伴",
         "week": {
           "title": "本週",
           "runs_one": "執行 {{count}} 次",
@@ -6076,7 +6079,7 @@
         "pastTime": "請選擇一個未來的時間。",
         "create": "新增例行任務",
         "createFailed": "無法新增例行任務。請確認 DJL 正在執行後重試。",
-        "limit": "這個機器人已有 {{count}} 個例行任務。刪除一個後才能再新增。",
+        "limit": "這個夥伴已有 {{count}} 個例行任務。刪除一個後才能再新增。",
         "nextRun": "下次 {{when}}",
         "paused": "已暫停",
         "notScheduled": "未排定",
@@ -6109,7 +6112,7 @@
           "done": "完成",
           "failed": "無法變更連結。請確認 DJL 正在執行後重試。",
           "hasLink": "已有連結",
-          "stripeHint": "想在付款失敗時收到警報：在 Stripe → Developers → Webhooks 中為 payment_intent.payment_failed 新增這個連結。機器人會查看這筆失敗的付款並告訴你。"
+          "stripeHint": "想在付款失敗時收到警報：在 Stripe → Developers → Webhooks 中為 payment_intent.payment_failed 新增這個連結。夥伴會查看這筆失敗的付款並告訴你。"
         },
         "result": {
           "label": "{{name}} 的最新結果",
@@ -6124,14 +6127,14 @@
         }
       },
       "groups": {
-        "newGroup": "用機器人新增群組",
-        "body": "選 2 到 6 個機器人。每個機器人都會帶上自己的靈魂和記憶。",
-        "pickTwo": "至少選 2 個機器人。",
-        "limit": "一個群組最多可以有 6 個機器人。",
-        "cantJoin": "這個機器人的 AI 暫時還不能加入群組。",
+        "newGroup": "用夥伴新增群組",
+        "body": "選 2 到 6 個夥伴。每個夥伴都會帶上自己的靈魂和記憶。",
+        "pickTwo": "至少選 2 個夥伴。",
+        "limit": "一個群組最多可以有 6 個夥伴。",
+        "cantJoin": "這個夥伴的 AI 暫時還不能加入群組。",
         "name": "群組名稱",
         "brief": "這個群組是做什麼的？",
-        "briefPlaceholder": "選填。群組裡的每個機器人都會讀到。"
+        "briefPlaceholder": "選填。群組裡的每個夥伴都會讀到。"
       },
       "speech": {
         "readAloud": "朗讀",
@@ -6142,7 +6145,7 @@
         "tab": "廣場",
         "loading": "正在載入廣場…",
         "unreachable": "暫時無法連線到廣場。",
-        "empty": "廣場裡還沒有機器人。",
+        "empty": "廣場裡還沒有夥伴。",
         "templatesInstead": "先看看內建範本吧。",
         "all": "全部",
         "categories": "分類",
@@ -6152,15 +6155,15 @@
       },
       "publish": {
         "button": "發布到廣場",
-        "explain": "機器人檔案已複製。GitHub 會開啟，你可以貼上檔案並提交到廣場。在你提交之前，不會發布任何內容。",
-        "explainSaved": "機器人檔案已儲存。GitHub 會開啟，你可以新增檔案並提交到廣場。在你提交之前，不會發布任何內容。",
+        "explain": "夥伴檔案已複製。GitHub 會開啟，你可以貼上檔案並提交到廣場。在你提交之前，不會發布任何內容。",
+        "explainSaved": "夥伴檔案已儲存。GitHub 會開啟，你可以新增檔案並提交到廣場。在你提交之前，不會發布任何內容。",
         "open": "開啟 GitHub"
       },
       "approvals": {
         "tab": "待你處理",
-        "hint": "核准後，機器人會原樣傳送這段文字。你可以先修改。",
+        "hint": "核准後，夥伴會原樣傳送這段文字。你可以先修改。",
         "empty": "沒有等你處理的內容",
-        "emptyBody": "機器人要傳送、發布或付款時，會先在這裡徵求你的同意。",
+        "emptyBody": "夥伴要傳送、發布或付款時，會先在這裡徵求你的同意。",
         "kind": {
           "email": "電子郵件",
           "post": "貼文",
@@ -6176,11 +6179,11 @@
         "approved": "已核准",
         "skipped": "已略過",
         "failed": "無法處理這份草稿",
-        "aBot": "機器人"
+        "aBot": "夥伴"
       },
       "business": {
         "title": "業務資料",
-        "intro": "每個機器人工作前都會先讀這份資料，不用再問你網站和客戶。",
+        "intro": "每個夥伴工作前都會先讀這份資料，不用再問你網站和客戶。",
         "site": "網站",
         "business": "業務內容",
         "products": "產品和價格",
@@ -6190,10 +6193,10 @@
         "notes": "其他",
         "save": "儲存",
         "cancel": "取消",
-        "saved": "已儲存。每個機器人從下一則訊息開始使用。",
+        "saved": "已儲存。每個夥伴從下一則訊息開始使用。",
         "failed": "無法儲存業務資料",
         "loadFailed": "無法讀取業務資料",
-        "emptyHint": "填寫業務資料，讓每個機器人都了解你的網站和客戶。",
+        "emptyHint": "填寫業務資料，讓每個夥伴都了解你的網站和客戶。",
         "fillIn": "去填寫"
       }
     }

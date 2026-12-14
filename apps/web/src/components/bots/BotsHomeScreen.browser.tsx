@@ -199,7 +199,7 @@ describe("BotsHomeScreen", () => {
     await vi.waitFor(() =>
       expect(toasted).toHaveBeenCalledWith({
         type: "success",
-        title: "Saved. Every bot uses it from its next message.",
+        title: "Saved. Every buddy uses it from its next message.",
       }),
     );
     await expect
@@ -299,8 +299,8 @@ describe("BotsHomeScreen", () => {
   it("empty state invites creating the first bot", async () => {
     await renderScreen();
     await expect.element(page.getByRole("heading", { name: "Your team" })).toBeVisible();
-    await expect.element(page.getByText("No bots yet")).toBeVisible();
-    await page.getByRole("button", { name: "Create your first bot" }).click();
+    await expect.element(page.getByText("No buddies yet")).toBeVisible();
+    await page.getByRole("button", { name: "Create your first buddy" }).click();
     await expect.element(page.getByRole("dialog")).toBeVisible();
   });
 
@@ -417,15 +417,15 @@ describe("BotsHomeScreen", () => {
       .toHaveValue("Translator");
   });
 
-  it("New group with bots shows from two bots and opens the picker", async () => {
+  it("New group with buddies shows from two bots and opens the picker", async () => {
     state.bots = [makeBot("a", "Scout")];
     await renderScreen();
     await expect.element(page.getByText("Scout", { exact: true })).toBeVisible();
-    expect(page.getByRole("button", { name: "New group with bots" }).elements()).toHaveLength(0);
+    expect(page.getByRole("button", { name: "New group with buddies" }).elements()).toHaveLength(0);
     await cleanup();
     state.bots = [makeBot("a", "Scout"), makeBot("b", "Quill")];
     await renderScreen();
-    await page.getByRole("button", { name: "New group with bots" }).click();
+    await page.getByRole("button", { name: "New group with buddies" }).click();
     await expect.element(page.getByRole("checkbox", { name: "Quill" })).toBeVisible();
   });
 
@@ -444,7 +444,7 @@ describe("BotsHomeScreen", () => {
     await expect.element(page.getByText("By ana", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Add Gallery scout" }).click();
     await expect
-      .element(page.getByText("Someone else made this bot.", { exact: false }))
+      .element(page.getByText("Someone else made this buddy.", { exact: false }))
       .toBeVisible();
     expect(api.bots.previewImport).toHaveBeenCalledWith({
       kind: "url",

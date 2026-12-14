@@ -35,6 +35,7 @@ import type { SidebarThreadSummary } from "~/types";
 
 import { BotMenu } from "./BotMenu";
 import { BotPresenceAvatar } from "./BotPresenceAvatar";
+import { BuddyStatusTip } from "./BuddyStatusTip";
 import { ImportBotDialog } from "./ImportBotDialog";
 import { NewBotDialog } from "./NewBotDialog";
 import { NewBotGroupDialog } from "./NewBotGroupDialog";
@@ -129,66 +130,68 @@ export function BotRosterSidebar(
     const active = props.activeProjectId === bot.projectId;
     return (
       <li key={bot.id} data-testid="bot-roster-item" className="group/bot-row relative">
-        <button
-          type="button"
-          data-testid="bot-roster-row"
-          aria-current={active ? "page" : undefined}
-          onClick={() => void openBotChat(bot)}
-          onContextMenu={(event) => {
-            event.preventDefault();
-            setMenuBotId(bot.id);
-          }}
-          className={cn(
-            "flex h-11 w-full items-center gap-2.5 rounded-lg pr-2 pl-1.5 text-left motion-reduce:transition-none",
-            SIDEBAR_ROW_FOCUS_CLASS_NAME,
-            active ? SIDEBAR_ROW_ACTIVE_CLASS_NAME : SIDEBAR_ROW_HOVER_CLASS_NAME,
-          )}
-        >
-          {/* The row's own text says who this is and what it is doing; the avatar's status
-              label would only repeat it to a screen reader. */}
-          <span aria-hidden="true" className="flex shrink-0">
-            <BotPresenceAvatar avatar={bot.avatar} presence={model.presence} size="md" />
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col gap-px">
-            <span className="flex min-w-0 items-baseline gap-2">
-              <span className="min-w-0 flex-1 truncate text-[13px] leading-[18px] font-semibold text-foreground">
-                {bot.name}
-              </span>
-              {model.time ? (
-                <span className="shrink-0 text-[11px] leading-[18px] text-muted-foreground/70 tabular-nums transition-opacity group-focus-within/bot-row:opacity-0 group-hover/bot-row:opacity-0 motion-reduce:transition-none">
-                  {model.time}
-                </span>
-              ) : null}
+        <BuddyStatusTip bot={bot} presence={model.presence}>
+          <button
+            type="button"
+            data-testid="bot-roster-row"
+            aria-current={active ? "page" : undefined}
+            onClick={() => void openBotChat(bot)}
+            onContextMenu={(event) => {
+              event.preventDefault();
+              setMenuBotId(bot.id);
+            }}
+            className={cn(
+              "flex h-11 w-full items-center gap-2.5 rounded-lg pr-2 pl-1.5 text-left motion-reduce:transition-none",
+              SIDEBAR_ROW_FOCUS_CLASS_NAME,
+              active ? SIDEBAR_ROW_ACTIVE_CLASS_NAME : SIDEBAR_ROW_HOVER_CLASS_NAME,
+            )}
+          >
+            {/* The row's own text says who this is and what it is doing; the avatar's status
+                label would only repeat it to a screen reader. */}
+            <span aria-hidden="true" className="flex shrink-0">
+              <BotPresenceAvatar avatar={bot.avatar} presence={model.presence} size="md" />
             </span>
-            <span className="flex min-w-0 items-center gap-2">
-              <span
-                className={cn(
-                  "min-w-0 flex-1 truncate text-[12px] leading-4",
-                  model.live ? "text-foreground/80" : "text-muted-foreground/79",
-                )}
-              >
-                {model.status}
+            <span className="flex min-w-0 flex-1 flex-col gap-px">
+              <span className="flex min-w-0 items-baseline gap-2">
+                <span className="min-w-0 flex-1 truncate text-[13px] leading-[18px] font-semibold text-foreground">
+                  {bot.name}
+                </span>
+                {model.time ? (
+                  <span className="shrink-0 text-[11px] leading-[18px] text-muted-foreground/70 tabular-nums transition-opacity group-focus-within/bot-row:opacity-0 group-hover/bot-row:opacity-0 motion-reduce:transition-none">
+                    {model.time}
+                  </span>
+                ) : null}
               </span>
-              {model.attention ? (
+              <span className="flex min-w-0 items-center gap-2">
                 <span
-                  data-testid="bot-roster-attention"
-                  aria-hidden="true"
-                  className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-warning text-[10px] leading-none font-bold text-white"
+                  className={cn(
+                    "min-w-0 flex-1 truncate text-[12px] leading-4",
+                    model.live ? "text-foreground/80" : "text-muted-foreground/79",
+                  )}
                 >
-                  !
+                  {model.status}
                 </span>
-              ) : model.unread ? (
-                <span
-                  data-testid="bot-roster-unread"
-                  className="size-2 shrink-0 rounded-full"
-                  style={{ backgroundColor: bot.avatar.color }}
-                >
-                  <span className="sr-only">{t("bots.roster.unread")}</span>
-                </span>
-              ) : null}
+                {model.attention ? (
+                  <span
+                    data-testid="bot-roster-attention"
+                    aria-hidden="true"
+                    className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-warning text-[10px] leading-none font-bold text-white"
+                  >
+                    !
+                  </span>
+                ) : model.unread ? (
+                  <span
+                    data-testid="bot-roster-unread"
+                    className="size-2 shrink-0 rounded-full"
+                    style={{ backgroundColor: bot.avatar.color }}
+                  >
+                    <span className="sr-only">{t("bots.roster.unread")}</span>
+                  </span>
+                ) : null}
+              </span>
             </span>
-          </span>
-        </button>
+          </button>
+        </BuddyStatusTip>
         <div className="absolute top-1 right-1 opacity-0 transition-opacity group-focus-within/bot-row:opacity-100 group-hover/bot-row:opacity-100 motion-reduce:transition-none has-[[aria-expanded=true]]:opacity-100">
           <BotMenu
             bot={bot}

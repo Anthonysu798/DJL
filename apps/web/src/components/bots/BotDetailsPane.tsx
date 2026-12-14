@@ -59,7 +59,7 @@ import { BotMemorySheet } from "./BotMemorySheet";
 import { BotPresenceAvatar } from "./BotPresenceAvatar";
 import { BotRoutinesSection } from "./BotRoutinesSection";
 import { DeleteBotDialog, useDuplicateBot } from "./BotMenu";
-import { BotThinkingField, botHasThinkingControl } from "./BotThinkingField";
+import { BotThinkingField, botHasThinkingControl, useBotRuntimeModel } from "./BotThinkingField";
 import { ShareBotDialog } from "./ShareBotDialog";
 
 // "Runs on" choices that are not a server. Server ids never take this shape.
@@ -133,22 +133,18 @@ function SwitchRow(props: {
   );
 }
 
-/** A quiet tinted card for the soul (warm) or the memory (cool), mixed from the bot's color. */
+/** A quiet card for the soul or the memory, tinted flat with the bot's own color. */
 function TintCard(props: {
   readonly title: string;
   readonly preview: string;
-  readonly tint: "warm" | "cool";
   readonly onOpen: () => void;
 }) {
-  const second = props.tint === "warm" ? "#f59e0b" : "#38bdf8";
   return (
     <button
       type="button"
       onClick={props.onOpen}
       className="group flex min-h-[112px] min-w-0 flex-col gap-1.5 rounded-[14px] border border-[color:var(--color-border-light)] p-3.5 text-left transition-[border-color] duration-150 ease-out hover:border-[color:var(--color-border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-border-focus)]/60 motion-reduce:transition-none"
-      style={{
-        backgroundImage: `linear-gradient(150deg, color-mix(in srgb, var(--bot-color) 11%, transparent), color-mix(in srgb, ${second} 7%, transparent))`,
-      }}
+      style={{ backgroundColor: "color-mix(in srgb, var(--bot-color) 7%, transparent)" }}
     >
       <span className="text-[13px] leading-5 font-semibold text-foreground">{props.title}</span>
       <span className="line-clamp-3 text-[12px] leading-[17px] text-muted-foreground">
@@ -231,6 +227,7 @@ function BotDetails(props: { readonly bot: Bot; readonly threadId: ThreadId }) {
   const queryClient = useQueryClient();
   const { t } = useTranslation("shell");
   const { bot } = props;
+  const runtimeModel = useBotRuntimeModel(bot.modelSelection);
   const navigate = useNavigate();
   const openBotChat = useOpenBotChat();
   const duplicate = useDuplicateBot();
@@ -388,13 +385,11 @@ function BotDetails(props: { readonly bot: Bot; readonly threadId: ThreadId }) {
           <TintCard
             title={t("bots.form.soul")}
             preview={soul || t("bots.details.soulEmpty")}
-            tint="warm"
             onOpen={openSettings}
           />
           <TintCard
             title={t("bots.settingsPage.memory")}
             preview={memory || t("bots.details.memoryEmpty")}
-            tint="cool"
             onOpen={() => setMemoryOpen(true)}
           />
         </div>
@@ -407,11 +402,12 @@ function BotDetails(props: { readonly bot: Bot; readonly threadId: ThreadId }) {
               save("ai", () => ({ modelSelection: modelSelection as Bot["modelSelection"] }))
             }
           />
-          {botHasThinkingControl(bot.modelSelection) ? (
+          {botHasThinkingControl(bot.modelSelection, runtimeModel) ? (
             <div className="flex flex-col gap-2">
               <span className={ROW_TITLE_CLASS_NAME}>{t("bots.form.thinking")}</span>
               <BotThinkingField
                 value={bot.modelSelection}
+                runtimeModel={runtimeModel}
                 onChange={(modelSelection) => save("ai", () => ({ modelSelection }))}
               />
             </div>
