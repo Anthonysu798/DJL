@@ -17,6 +17,7 @@ import {
 } from "@djl/contracts";
 import { AgentStateOrb, type AgentActivity } from "./AgentStateOrb";
 import { UserMessageEnvelopes } from "./UserMessageEnvelopes";
+import { parseUserMessageEnvelopes } from "./userMessageEnvelopeParser";
 import { resolveLatestTailUserMessageEditTarget } from "@djl/shared/conversationEdit";
 import { estimateTimelineMessageHeight } from "../timelineHeight";
 import { useTranscriptReadingWindow } from "./useTranscriptReadingWindow";

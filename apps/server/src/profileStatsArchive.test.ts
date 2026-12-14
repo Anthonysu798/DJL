@@ -16,6 +16,7 @@ import {
 } from "./checkpointing/Services/CheckpointStore";
 import {
   checkpointRefForThreadMessageStart,
+  checkpointRefForThreadTurn,
   checkpointRefForThreadTurnStart,
 } from "./checkpointing/Utils";
 import { ServerConfig } from "./config";
@@ -367,7 +368,10 @@ describe("ProfileStatsArchive", () => {
           {
             cwd: "/work/archive",
             checkpointRefs: [
+              String(checkpointRefForThreadTurn(ThreadId.makeUnsafe("thread-purge"), 0)),
               "refs/historical/checkpoints/dGhyZWFkLXB1cmdl/turn/1",
+              // The baseline (turn 0) in the family the turns used.
+              "refs/historical/checkpoints/dGhyZWFkLXB1cmdl/turn/0",
               String(
                 checkpointRefForThreadTurnStart(
                   ThreadId.makeUnsafe("thread-purge"),
@@ -604,6 +608,9 @@ describe("ProfileStatsArchive", () => {
           {
             cwd: "/work/message-checkpoint",
             checkpointRefs: [
+              String(
+                checkpointRefForThreadTurn(ThreadId.makeUnsafe("thread-message-checkpoint"), 0),
+              ),
               String(
                 checkpointRefForThreadMessageStart(
                   ThreadId.makeUnsafe("thread-message-checkpoint"),

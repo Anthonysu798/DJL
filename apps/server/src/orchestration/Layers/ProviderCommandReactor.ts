@@ -63,7 +63,11 @@ import {
   sanitizeGeneratedThreadTitle,
 } from "@djl/shared/chatThreads";
 import { collectTailTurnIds, resolveTailUserMessageEditTarget } from "@djl/shared/conversationEdit";
-import { isTemporaryWorktreeBranch, WORKTREE_BRANCH_PREFIX } from "@djl/shared/git";
+import {
+  buildTemporaryWorktreeBranchName,
+  isTemporaryWorktreeBranch,
+  WORKTREE_BRANCH_PREFIX,
+} from "@djl/shared/git";
 import { providerSteersLiveTurn } from "@djl/shared/groupChat";
 import { claudeSelectionRequiresRestart } from "@djl/shared/model";
 import { parseGoalCommand } from "@djl/shared/composerSlashCommands";
@@ -431,6 +435,75 @@ const make = Effect.gen(function* () {
     return resolveThreadWorkspaceCwd({
       thread,
       projects: [project],
+    });
+  });
+
+  // A chat brought in from another app whose worktree was deleted since is continued in that
+  // worktree made again, at the same path (so its CLI session still matches) on its branch, never
+  // in the project's main folder. When no worktree can be made the start fails on the missing
+  // folder, as before.
+  const restoreImportedWorktree = Effect.fnUntraced(function* (
+    thread: Pick<OrchestrationThread, "id" | "projectId" | "envMode" | "worktreePath" | "branch">,
+  ) {
+    const worktreePath = thread.worktreePath;
+    if (!thread.id.startsWith("history-") || thread.envMode !== "worktree" || !worktreePath) return;
+    const exists = yield* Effect.promise(() =>
+      stat(worktreePath).then(
+        (entry) => entry.isDirectory(),
+        () => false,
+      ),
+    );
+    if (exists) return;
+    const project = yield* resolveThreadWorkspaceProject(thread);
+    if (!project) return;
+    const cwd = project.workspaceRoot;
+    // A deleted worktree folder leaves its registration behind, which blocks a new one there.
+    yield* git
+      .execute({
+        operation: "ProviderCommandReactor.restoreImportedWorktree",
+        cwd,
+        args: ["worktree", "prune"],
+        allowNonZeroExit: true,
+      })
+      .pipe(Effect.ignore);
+    const localBranches = yield* git
+      .listLocalBranchNames(cwd)
+      .pipe(Effect.catch(() => Effect.succeed([] as string[])));
+    const attempts: Array<{ readonly branch: string; readonly newBranch?: string }> = [];
+    if (thread.branch && localBranches.includes(thread.branch)) {
+      attempts.push({ branch: thread.branch });
+    } else if (thread.branch) {
+      attempts.push({ branch: "HEAD", newBranch: thread.branch });
+    }
+    // The branch is gone or checked out elsewhere: a new one from the current HEAD.
+    attempts.push({ branch: "HEAD", newBranch: buildTemporaryWorktreeBranchName() });
+    for (const attempt of attempts) {
+      const created = yield* git
+        .createWorktree({ cwd, ...attempt, path: worktreePath })
+        .pipe(Effect.catch(() => Effect.succeed(null)));
+      if (!created) continue;
+      yield* Effect.logInfo("provider command reactor restored an imported chat's worktree", {
+        threadId: thread.id,
+        worktreePath,
+        branch: created.worktree.branch,
+      });
+      if (created.worktree.branch !== thread.branch) {
+        yield* orchestrationEngine.dispatch({
+          type: "thread.meta.update",
+          commandId: serverCommandId("imported-worktree-restored"),
+          threadId: thread.id,
+          branch: created.worktree.branch,
+          worktreePath,
+          associatedWorktreePath: worktreePath,
+          associatedWorktreeBranch: created.worktree.branch,
+          associatedWorktreeRef: created.worktree.branch,
+        });
+      }
+      return;
+    }
+    yield* Effect.logWarning("provider command reactor could not restore an imported worktree", {
+      threadId: thread.id,
+      worktreePath,
     });
   });
 
@@ -882,6 +955,7 @@ const make = Effect.gen(function* () {
         new Error(`Thread '${threadId}' was not found in projection state.`),
       );
     }
+    yield* restoreImportedWorktree(thread);
     const shouldRegisterContextBootstrap =
       thread.session?.status !== "stopped" &&
       !suppressContextBootstrapOnNextStartThreadIds.has(threadId);

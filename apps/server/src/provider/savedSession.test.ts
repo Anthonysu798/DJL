@@ -19,6 +19,7 @@ describe("isUnusableSavedSessionError", () => {
       failure("opencode", "Session not found: ses_removed_by_restart"),
       failure("gemini", "Session not found: 3f2c9a"),
       failure("qwen", "Resource not found: session 3f2c9a"),
+      failure("cursor", 'Invalid params: Session "3f6a043f-b311-4889-8c45-70c4fbb78121" not found'),
     ])
       expect(isUnusableSavedSessionError(error)).toBe(true);
   });
@@ -39,6 +40,7 @@ describe("isUnusableSavedSessionError", () => {
       // An ACP agent's sign-in error that happens to mention a session.
       failure("gemini", "Authentication required: login session not found"),
       failure("copilot", "login session not found"),
+      failure("cursor", "Invalid params: model not found"),
       // Another provider's phrase is not this provider's saved state.
       failure("claudeAgent", "Session not found: 3f2c9a"),
       failure("gemini", "No conversation found with session ID: 3f2c9a"),

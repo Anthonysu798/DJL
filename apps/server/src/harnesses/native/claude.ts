@@ -4,6 +4,8 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { modelImages } from "./attachments";
+import { UnusableSavedSessionError } from "../../provider/Errors";
+import { claudeSessionSearchDirs, ensureClaudeSessionAvailable } from "./claudeSessionFile";
 import { claudeSessionStartHookSources, type ClaudeHookSource } from "./claudeStartupHooks";
 import { withDjlThreadId } from "./driverEnv";
 import type {
@@ -256,6 +258,26 @@ const startClaudeDriver = async (
       };
     },
   };
+  // A resumed chat must be in the folder Claude runs with: Claude quietly starts an empty
+  // session for one it cannot find, so it is copied in, or reported gone for a fresh start that
+  // is handed the chat's transcript.
+  if (input.resumeCursor !== undefined) {
+    const defaultDir = process.env.CLAUDE_CONFIG_DIR?.trim() || join(homedir(), ".claude");
+    const configDir =
+      profile?.env.CLAUDE_CONFIG_DIR ?? ((!profile && configured?.configDir) || defaultDir);
+    // A failed check (a folder it cannot read) leaves the resume to Claude, as before.
+    const availability = await ensureClaudeSessionAvailable({
+      configDir,
+      cwd: input.cwd!,
+      sessionId: id,
+      searchDirs: await claudeSessionSearchDirs({ configDir, defaultDir }),
+    }).catch(() => "present" as const);
+    if (availability === "missing")
+      throw new UnusableSavedSessionError({
+        provider: capsProvider,
+        detail: `No conversation found with session id ${id}`,
+      });
+  }
   const abort = new AbortController();
   const flagSettings = {
     ultracode: effort === "ultracode",

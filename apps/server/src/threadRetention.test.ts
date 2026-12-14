@@ -4,9 +4,15 @@
 // Exports: Vitest coverage for threadRetention helpers.
 
 import { ProjectId, ThreadId, type OrchestrationReadModel } from "@djl/contracts";
+import { Effect } from "effect";
 import { describe, expect, it } from "vitest";
 
-import { getInactiveThreadIdsForRetention, THREAD_RETENTION_UNUSED_MS } from "./threadRetention";
+import { ServerLifecycleEvents } from "./serverLifecycleEvents";
+import {
+  getInactiveThreadIdsForRetention,
+  runThreadRetentionSweep,
+  THREAD_RETENTION_UNUSED_MS,
+} from "./threadRetention";
 
 function makeReadModelThread(
   overrides: Partial<OrchestrationReadModel["threads"][number]> = {},
@@ -126,5 +132,39 @@ describe("thread retention", () => {
         new Set([heartbeatTarget.id]),
       ),
     ).toEqual([ordinaryThread.id]);
+  });
+
+  it("keeps a chat brought in from another app this week even though its own dates are old", async () => {
+    const oldActivityAt = new Date(Date.now() - THREAD_RETENTION_UNUSED_MS - 60_000).toISOString();
+    const imported = makeReadModelThread({
+      id: ThreadId.makeUnsafe("history-imported"),
+      latestUserMessageAt: oldActivityAt,
+      updatedAt: oldActivityAt,
+    });
+    const unused = makeReadModelThread({
+      id: ThreadId.makeUnsafe("thread-unused"),
+      latestUserMessageAt: oldActivityAt,
+      updatedAt: oldActivityAt,
+    });
+    const deleted: string[] = [];
+    await Effect.runPromise(
+      runThreadRetentionSweep(
+        {
+          dispatch: (command: { readonly threadId: string }) =>
+            Effect.sync(() => {
+              deleted.push(command.threadId);
+              return { sequence: 0 };
+            }),
+        } as never,
+        { getShellSnapshot: () => Effect.succeed(makeReadModel([imported, unused])) } as never,
+        { list: () => Effect.succeed({ definitions: [] }) } as never,
+        Effect.succeed(new Set([imported.id])),
+      ).pipe(
+        Effect.provideService(ServerLifecycleEvents, {
+          publish: () => Effect.succeed({} as never),
+        } as never),
+      ) as Effect.Effect<void, unknown, never>,
+    );
+    expect(deleted).toEqual([unused.id]);
   });
 });
