@@ -1503,7 +1503,19 @@
         "working": "正在處理…",
         "writing": "正在寫入檔案…"
       },
-      "workedFor": "為{{duration}}工作"
+      "workedFor": "為{{duration}}工作",
+      "envelope": {
+        "pasted": "貼上的文字",
+        "lines_one": "{{count}} 行",
+        "lines_other": "{{count}} 行",
+        "shell": "在終端機中執行",
+        "teammate": "來自 {{name}}",
+        "teammateUnnamed": "來自隊友",
+        "ci": "CI 更新",
+        "voice": "語音請求",
+        "answer": "回答",
+        "element": "選取的元素"
+      }
     },
     "tool": {
       "commandDescription": "已擷取此工具呼叫的指令內容。",
