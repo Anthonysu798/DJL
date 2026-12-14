@@ -292,8 +292,7 @@ try {
   // Measure a returning reader. These are the preferences written by Skip and
   // Keep working locally, which can otherwise open asynchronously over the chat.
   await prep.page.evaluate(() => {
-    localStorage.setItem("djl:first-run-tour:v1", '{"seenVersion":1}');
-    localStorage.setItem("djl:model-guide:v1", '{"seenVersion":1}');
+    localStorage.setItem("djl:guide:v2", '{"seenVersion":2}');
     localStorage.setItem("djl.account.welcome.dismissed", "true");
   });
   await nextCold(prep.page, "large");

@@ -592,8 +592,7 @@ async function firstLaunch() {
   metrics.coldLaunchToComposerMs = await composerUsableMs(running, { typed: false });
   // A returning user has dismissed the welcome and tour; these are what Skip writes.
   await page.evaluate(() => {
-    localStorage.setItem("djl:first-run-tour:v1", '{"seenVersion":1}');
-    localStorage.setItem("djl:model-guide:v1", '{"seenVersion":1}');
+    localStorage.setItem("djl:guide:v2", '{"seenVersion":2}');
     localStorage.setItem("djl.account.welcome.dismissed", "true");
   });
   // A minimal React DevTools hook, so the picker check can see the composer re-render.
