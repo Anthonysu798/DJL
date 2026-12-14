@@ -32,7 +32,7 @@ import { ensureNativeApi } from "~/nativeApi";
 
 import { joinErrorText, joinGroupAsAgent, leaveAgentLink } from "./agentLinks";
 import { GroupAgentAvatar } from "./GroupAgentAvatar";
-import { GROUP_MENU_CLASS, GroupChoiceMenu, GroupMenuHeader } from "./GroupMenu";
+import { GroupChoiceMenu, GroupMenuHeader } from "./GroupMenu";
 import { memberChoices } from "./GroupSetupDialog.logic";
 
 const DEFAULT_MODEL = "__default__";
@@ -266,12 +266,7 @@ export function LentAgentsList(props: { links: readonly DesktopAgentLink[] }) {
                 >
                   <EllipsisIcon className="size-4" />
                 </MenuTrigger>
-                <MenuPopup
-                  surface="liquid"
-                  align="start"
-                  sideOffset={6}
-                  className={cn(GROUP_MENU_CLASS, "w-64")}
-                >
+                <MenuPopup align="start" sideOffset={6} className="w-64">
                   <GroupMenuHeader
                     icon={
                       <GroupAgentAvatar provider={link.provider as GroupMemberProvider} size="md" />

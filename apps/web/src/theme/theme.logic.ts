@@ -307,12 +307,13 @@ const RAISED_GLASS_OPACITY_BY_VARIANT: Record<ThemeVariant, { floor: number; rat
 /** Thinnest glass fill: below this the window reads as see-through rather than as glass. */
 export const WINDOW_TRANSLUCENCY_OPACITY_MIN = 15;
 
-// The default theme keeps the Codex seed's colors but starts at contrast 0, in Light: a DJL with
-// no saved choice is white even on a Mac set to Dark. Anyone who picked a mode keeps it.
+// The default theme keeps the Codex seed's colors but starts at contrast 0, in Light, with a solid
+// window: a DJL with no saved choice is clean white even on a Mac set to Dark, and window glass is
+// opt-in (Appearance → Window). Anyone who picked a mode or a window keeps it.
 export const DEFAULT_THEME_STATE: ThemeState = {
   chromeThemes: {
-    dark: { ...getCodeThemeSeed("codex", "dark"), contrast: 0 },
-    light: { ...getCodeThemeSeed("codex", "light"), contrast: 0 },
+    dark: { ...getCodeThemeSeed("codex", "dark"), contrast: 0, opaqueWindows: true },
+    light: { ...getCodeThemeSeed("codex", "light"), contrast: 0, opaqueWindows: true },
   },
   codeThemeIds: {
     dark: "codex",
@@ -803,8 +804,12 @@ export function buildThemeCssVariables(
   // the adjustable blur). Elsewhere (Windows, Linux, the browser) the window is opaque, and
   // a translucent shell would leave the transparent body and backdrop-filter surfaces
   // bleeding through and (on fractional DPI) rendering blurry.
+  // Glass is a dark-theme look only: the light theme is always a solid, clean white window (a
+  // white coat over the blurred desktop reads as grey), whatever its Window setting.
   const material: WindowMaterial =
-    options?.windowTranslucency != null && !pack.theme.opaqueWindows ? "translucent" : "opaque";
+    options?.windowTranslucency != null && !pack.theme.opaqueWindows && variant === "dark"
+      ? "translucent"
+      : "opaque";
   const warningColor = WARNING_COLOR_BY_VARIANT[variant];
   const translucency = options?.translucency ?? DEFAULT_WINDOW_TRANSLUCENCY_BY_VARIANT[variant];
   const translucencyScope: WindowTranslucencyScope =
@@ -825,14 +830,9 @@ export function buildThemeCssVariables(
     variant === "dark"
       ? `color-mix(in srgb, color-mix(in srgb, ${sidebarSurface} 80%, black) ${translucency.opacity}%, transparent)`
       : `color-mix(in srgb, ${sidebarSurface} ${translucency.opacity}%, transparent)`;
+  // Light: the composer is the clean white content surface itself, never a grey tint.
   const composerSurface =
-    variant === "dark"
-      ? readCodexVariable("--color-background-control-opaque")
-      : "color-mix(in oklab, var(--color-background-control) 90%, transparent)";
-  // Mirrors Codex Electron's [cmdk-root] dropdown shell: thin the dropdown-background
-  // token by 5% in oklab over the existing backdrop blur. Light vs dark is already
-  // handled by --color-background-control-opaque (white in light, dark control in dark).
-  const composerPickerMenuSurface = "color-mix(in oklab, var(--popover) 70%, transparent)";
+    variant === "dark" ? readCodexVariable("--color-background-control-opaque") : contentSurface;
   const raisedGlass = RAISED_GLASS_OPACITY_BY_VARIANT[variant];
   const raisedGlassSurface = `color-mix(in srgb, var(--popover) ${Math.round(raisedGlass.floor + translucency.opacity * raisedGlass.ratio)}%, transparent)`;
   const composerFocusBorder = buildComposerFocusBorder(
@@ -870,8 +870,6 @@ export function buildThemeCssVariables(
     // the wrong scale on fractional DPI (Windows), so text reads blurry until a
     // repaint. Keep them "none" off macOS.
     "--app-composer-backdrop-filter": material === "translucent" ? "blur(16px)" : "none",
-    "--app-composer-picker-backdrop-filter": material === "translucent" ? "blur(32px)" : "none",
-    "--app-composer-picker-surface": composerPickerMenuSurface,
     "--app-chat-code-surface": chatCodeSurface,
     "--app-user-message-background": chatCodeSurface,
     // Not on whole-window glass: the sidebar is clear there, and a backdrop blur would
@@ -923,8 +921,11 @@ export function buildThemeCssVariables(
     "--secondary": readCodexVariable("--color-background-button-secondary"),
     "--secondary-foreground": readCodexVariable("--color-text-button-secondary"),
     "--sidebar": readCodexVariable("--color-background-surface"),
-    "--sidebar-accent": readCodexVariable("--color-background-button-secondary-hover"),
-    "--sidebar-accent-active": readCodexVariable("--color-background-button-secondary-hover"),
+    // Hover and selection are a quiet graphite step mixed from the text color, not a wash of
+    // the accent: the accent stays for links, focus and the guide, and rows read like paper
+    // under a hand. Dark needs a little more because a few percent of white barely shows.
+    "--sidebar-accent": `color-mix(in oklab, ${readCodexVariable("--color-text-foreground")} ${variant === "dark" ? 7 : 5}%, transparent)`,
+    "--sidebar-accent-active": `color-mix(in oklab, ${readCodexVariable("--color-text-foreground")} ${variant === "dark" ? 11 : 8.5}%, transparent)`,
     "--sidebar-accent-foreground": readCodexVariable("--color-text-foreground"),
     "--sidebar-border": readCodexVariable("--color-border"),
     "--sidebar-foreground": readCodexVariable("--color-text-foreground"),
@@ -1253,11 +1254,18 @@ function buildLightDerivedTokens(theme: ReturnType<typeof buildComputedTheme>) {
   };
 }
 
+/** Dark fills are always built as at Contrast 0: near-black whatever the slider says. */
+const DARK_FILL_CONTRAST = normalizeContrastStrength(0, "dark");
+
 function buildDarkDerivedTokens(theme: ReturnType<typeof buildComputedTheme>) {
-  // Mirrors Codex Electron's dark chrome derivation from chrome-theme-C3NmvE0H.js.
-  const controlBase = mixRgb(theme.surface, theme.ink, 0.06 + theme.contrast * 0.05);
+  // Mirrors Codex Electron's dark chrome derivation from chrome-theme-C3NmvE0H.js, except that
+  // Contrast never lifts the fills: cards, menus, inputs and the composer stay a hair above the
+  // black background (DJL's dark theme is black, not grey). Contrast still sharpens borders,
+  // text and icons below.
+  const fillContrast = DARK_FILL_CONTRAST;
+  const controlBase = mixRgb(theme.surface, theme.ink, 0.06 + fillContrast * 0.05);
   const focusBase = mixRgb(theme.accent, WHITE, 0.3 + theme.contrast * 0.15);
-  const elevatedPrimaryBase = mixRgb(theme.surface, theme.ink, 0.08 + theme.contrast * 0.08);
+  const elevatedPrimaryBase = mixRgb(theme.surface, theme.ink, 0.08 + fillContrast * 0.08);
 
   return {
     accentBackground: mixHex("#000000", theme.theme.accent, 0.2 + theme.contrast * 0.08),
@@ -1289,7 +1297,7 @@ function buildDarkDerivedTokens(theme: ReturnType<typeof buildComputedTheme>) {
     elevatedSecondaryOpaque: mixHex(
       theme.theme.surface,
       theme.theme.ink,
-      0.04 + theme.contrast * 0.05,
+      0.04 + fillContrast * 0.05,
     ),
     iconAccent: formatOpaqueRgb(focusBase),
     iconPrimary: formatRgba(theme.ink, 0.82 + theme.contrast * 0.14),
@@ -1314,21 +1322,26 @@ function buildSurfaceUnder(
   ink: RgbColor,
   variant: ThemeVariant,
 ): string {
+  // DJL's light theme is one white surface, like Claude: nothing behind the content turns grey,
+  // whatever the Contrast setting (it still darkens borders and secondary text).
+  if (variant === "light") return formatHex(surface);
   const baseline = CONTRAST_CURVE_BASELINE[variant];
   const mixAmount =
     SURFACE_UNDER_BASE_ALPHA[variant] +
     (theme.contrast - baseline) * SURFACE_UNDER_CONTRAST_STEP[variant];
-  return variant === "light"
-    ? mixHex(formatHex(surface), formatHex(ink), mixAmount)
-    : mixHex(formatHex(surface), "#000000", mixAmount);
+  return mixHex(formatHex(surface), "#000000", mixAmount);
 }
 
 function buildPanelBackground(theme: ReturnType<typeof buildComputedTheme>): string {
   const anchor = theme.variant === "light" ? WHITE : theme.ink;
+  // Dark panels (cards) stay black whatever the Contrast setting; see buildDarkDerivedTokens.
+  const contrastLift =
+    (theme.variant === "light" ? theme.contrast : DARK_FILL_CONTRAST) *
+    PANEL_CONTRAST_STEP[theme.variant];
   return mixHex(
     theme.theme.surface,
     formatHex(anchor),
-    PANEL_BASE_ALPHA[theme.variant] + theme.contrast * PANEL_CONTRAST_STEP[theme.variant],
+    PANEL_BASE_ALPHA[theme.variant] + contrastLift,
   );
 }
 

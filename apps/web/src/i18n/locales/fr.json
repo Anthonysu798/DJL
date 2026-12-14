@@ -557,7 +557,7 @@
       "searchError": "Impossible de rechercher des fichiers.",
       "searchHint": "Recherchez des fichiers par nom ou par chemin.",
       "searchingNested": "Recherche de fichiers imbriqués...",
-      "searchPlaceholder": "Rechercher des fichiers...",
+      "searchPlaceholder": "Rechercher des fichiers",
       "shownPartially": "montré partiellement",
       "source": "Code source",
       "sourceDescription": "Vue source — sélectionner le texte pour référencer les lignes exactes dans le chat",
@@ -1040,7 +1040,7 @@
       "faster": "Plus rapide",
       "noFavourites": "Ajoutez une étoile à un modèle pour le garder ici.",
       "recommended": "Recommandé",
-      "searchPlaceholder": "Rechercher des modèles...",
+      "searchPlaceholder": "Rechercher des modèles",
       "signInTo": "Connectez-vous à {{provider}} pour utiliser ses modèles.",
       "smarter": "Plus intelligent",
       "unavailable": "{{provider}} n'est pas disponible pour le moment.",
@@ -3784,7 +3784,7 @@
           }
         }
       },
-      "placeholder": "Rechercher dans les paramètres…",
+      "placeholder": "Rechercher dans les paramètres",
       "resultsAriaLabel": "Résultats de recherche des paramètres"
     },
     "servers": {
@@ -3968,7 +3968,7 @@
       "empty": "Aucun raccourci ne correspond à « {{query}} ».”",
       "keybindingColumn": "Raccourci",
       "searchAriaLabel": "Rechercher des raccourcis",
-      "searchPlaceholder": "Rechercher des raccourcis…"
+      "searchPlaceholder": "Rechercher des raccourcis"
     },
     "skills": {
       "emptyDescription": "Ajoutez un dossier contenant SKILL.md ou installez des compétences pour un fournisseur compatible.",
@@ -5071,7 +5071,7 @@
       "description": "Reflète les touches actives dans le contexte actuel.",
       "noMatches": "Aucun raccourci ne correspond à « {{query}} ».",
       "searchAriaLabel": "Rechercher des raccourcis",
-      "searchPlaceholder": "Rechercher des raccourcis...",
+      "searchPlaceholder": "Rechercher des raccourcis",
       "title": "Raccourcis clavier"
     },
     "shortcutSheet": {
@@ -5522,7 +5522,7 @@
         "hint": "Accédez aux discussions, projets, actions ou réglages d’apparence.",
         "noMatches": "Aucun résultat.",
         "openHint": "Entrée pour ouvrir",
-        "placeholder": "Rechercher des discussions et des projets...",
+        "placeholder": "Rechercher des discussions et des projets",
         "projectMatch": "Correspondance du projet",
         "projects": "Projets",
         "suggested": "Suggestions"

@@ -557,7 +557,7 @@
       "searchError": "Could not search files.",
       "searchHint": "Search files by name or path.",
       "searchingNested": "Searching nested files…",
-      "searchPlaceholder": "Search files...",
+      "searchPlaceholder": "Search files",
       "shownPartially": "Shown partially",
       "source": "Source",
       "sourceDescription": "Source view — select text to reference exact lines in chat",
@@ -1040,7 +1040,7 @@
       "faster": "Faster",
       "noFavourites": "Star a model to keep it here.",
       "recommended": "Recommended",
-      "searchPlaceholder": "Search models...",
+      "searchPlaceholder": "Search models",
       "signInTo": "Sign in to {{provider}} to use its models.",
       "smarter": "Smarter",
       "unavailable": "{{provider}} isn't available right now.",
@@ -3784,7 +3784,7 @@
           }
         }
       },
-      "placeholder": "Search settings...",
+      "placeholder": "Search settings",
       "resultsAriaLabel": "Settings search results"
     },
     "servers": {
@@ -3968,7 +3968,7 @@
       "empty": "No shortcuts match “{{query}}”.",
       "keybindingColumn": "Keybinding",
       "searchAriaLabel": "Search shortcuts",
-      "searchPlaceholder": "Search shortcuts..."
+      "searchPlaceholder": "Search shortcuts"
     },
     "skills": {
       "emptyDescription": "Add a folder containing SKILL.md to the DJL skills folder, or install skills for a supported provider.",
@@ -5071,7 +5071,7 @@
       "description": "Reflects the bindings active in your current context.",
       "noMatches": "No shortcuts match “{{query}}”.",
       "searchAriaLabel": "Search shortcuts",
-      "searchPlaceholder": "Search shortcuts...",
+      "searchPlaceholder": "Search shortcuts",
       "title": "Keyboard shortcuts"
     },
     "shortcutSheet": {
@@ -5522,7 +5522,7 @@
         "hint": "Jump to threads, projects, actions, or appearance.",
         "noMatches": "No matches.",
         "openHint": "Enter to open",
-        "placeholder": "Search chats and projects...",
+        "placeholder": "Search chats and projects",
         "projectMatch": "Project match",
         "projects": "Projects",
         "suggested": "Suggested"

@@ -33,7 +33,7 @@ export function PluginActionsMenu(props: {
       >
         <EllipsisIcon className="size-4" />
       </MenuTrigger>
-      <MenuPopup surface="liquid" align="end" className="djl-plugin-actions-menu">
+      <MenuPopup align="end" className="min-w-52">
         <div className="flex items-center gap-2.5 px-2 py-2" data-slot="plugin-actions-header">
           <PluginGlyph plugin={plugin} size="sm" />
           <div className="min-w-0 flex-1">

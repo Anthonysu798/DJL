@@ -36,7 +36,6 @@ import { cn } from "~/lib/utils";
 import { ensureNativeApi } from "~/nativeApi";
 
 import { GroupAgentAvatar } from "./GroupAgentAvatar";
-import { GROUP_MENU_CLASS } from "./GroupMenu";
 import { GroupMemberReactions, GroupReactionBar, USER_REACTION_EMOJI } from "./GroupReactions";
 import type { GroupChatRow, GroupMemberRow } from "./groupChat.logic";
 import { reactionSummary, workChipCounts } from "./groupChat.logic";
@@ -322,12 +321,7 @@ export function GroupReplyActions(props: {
           >
             <EllipsisIcon />
           </MenuTrigger>
-          <MenuPopup
-            surface="liquid"
-            align="start"
-            sideOffset={6}
-            className={cn(GROUP_MENU_CLASS, "w-56")}
-          >
+          <MenuPopup align="start" sideOffset={6} className="w-56">
             <MenuItem
               onClick={() =>
                 void props.send({ text: askAgainText(row, answeredUserText(props.rows, row.id)) })

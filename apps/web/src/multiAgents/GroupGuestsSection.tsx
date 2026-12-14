@@ -22,7 +22,7 @@ import { ensureNativeApi } from "~/nativeApi";
 
 import { renewGroupGuestInvite, useGroupGuestLinks } from "./groupGuestSync";
 import { useGroupStore } from "./groupStore";
-import { GROUP_MENU_CLASS, GroupChoiceMenu, GroupMenuHeader } from "./GroupMenu";
+import { GroupChoiceMenu, GroupMenuHeader } from "./GroupMenu";
 
 /** What a person in the chat may do; changing between these needs no new invite. */
 const PEOPLE_ROLES: readonly GroupGuestRole[] = ["chat", "viewer"];
@@ -130,12 +130,7 @@ function GuestRow(props: {
           >
             <EllipsisIcon className="size-4" />
           </MenuTrigger>
-          <MenuPopup
-            surface="liquid"
-            align="end"
-            sideOffset={6}
-            className={cn(GROUP_MENU_CLASS, "w-60")}
-          >
+          <MenuPopup align="end" sideOffset={6} className="w-60">
             <GroupMenuHeader
               icon={<Initial name={guest.name} size="md" />}
               title={guest.name}

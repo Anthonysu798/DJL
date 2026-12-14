@@ -298,11 +298,19 @@ describe("buildThemeCssVariables", () => {
     expect(cssVariables.material).toBe("opaque");
     expect(cssVariables.variables["--codex-base-accent"]).toBe("#606acc");
     expect(cssVariables.variables["--background"]).toBe("#0d0d0f");
-    expect(cssVariables.variables["--card"]).toBe("#151517");
-    expect(cssVariables.variables["--composer-surface"]).toBe("rgb(27, 27, 29)");
+    // Dark fills stay near-black whatever the Contrast (they are built as at Contrast 0).
+    expect(cssVariables.variables["--card"]).toBe("#111113");
+    expect(cssVariables.variables["--composer-surface"]).toBe("rgb(20, 20, 22)");
     expect(cssVariables.variables["--composer-surface"]).not.toBe(cssVariables.variables["--card"]);
-    expect(cssVariables.variables["--sidebar-accent"]).toBe("rgba(227, 228, 230, 0.058)");
-    expect(cssVariables.variables["--sidebar-accent-active"]).toBe("rgba(227, 228, 230, 0.058)");
+    // Hover and selection are a neutral graphite step of the text color, never the accent hue.
+    const foreground = cssVariables.variables["--foreground"];
+    expect(cssVariables.variables["--sidebar-accent"]).toBe(
+      `color-mix(in oklab, ${foreground} 7%, transparent)`,
+    );
+    expect(cssVariables.variables["--sidebar-accent-active"]).toBe(
+      `color-mix(in oklab, ${foreground} 11%, transparent)`,
+    );
+    expect(cssVariables.variables["--sidebar-accent"]).not.toContain("--codex-base-accent");
     expect(cssVariables.variables["--theme-font-ui-family"]).toBe("Inter");
     expect(cssVariables.variables["--theme-font-code-family"]).toBe(
       `"Jetbrains Mono", ${DEFAULT_MONOSPACE_FONT_FAMILY_STACK}`,
@@ -329,7 +337,7 @@ describe("buildThemeCssVariables", () => {
     );
 
     expect(tokens.computed.surfaceUnder).toBe("#0d0d0f");
-    expect(tokens.computed.panel).toBe("#151517");
+    expect(tokens.computed.panel).toBe("#111113");
     expect(tokens.derived.textForegroundSecondary).toBe("rgba(227, 228, 230, 0.645)");
     expect(tokens.derived.buttonSecondaryBackground).toBe("rgba(227, 228, 230, 0.039)");
     expect(tokens.derived.iconAccent).toBe("rgb(143, 150, 219)");
@@ -346,7 +354,7 @@ describe("buildThemeCssVariables", () => {
       tokens.derived.controlBackgroundOpaque,
     );
     expect(tokens.aliases["--color-token-main-surface-primary"]).toBe("#0f0f11");
-    expect(tokens.aliases["--color-token-input-background"]).toBe("rgba(27, 27, 29, 0.96)");
+    expect(tokens.aliases["--color-token-input-background"]).toBe("rgba(20, 20, 22, 0.96)");
     expect(tokens.aliases["--color-token-terminal-background"]).toBe("#0f0f11");
     expect(tokens.aliases["--color-token-terminal-foreground"]).toBe("#e3e4e6");
     expect(tokens.aliases["--color-token-terminal-ansi-black"]).toBe(
@@ -358,7 +366,7 @@ describe("buildThemeCssVariables", () => {
     expect(tokens.aliases["--color-token-terminal-ansi-yellow"]).toBe("#f5b44a");
   });
 
-  it("matches Codex's default dark chrome composer/dropdown control color", () => {
+  it("keeps the dark composer/dropdown control near-black even at Codex's default contrast", () => {
     const tokens = buildResolvedThemeTokens(
       {
         codeThemeId: "codex",
@@ -368,11 +376,11 @@ describe("buildThemeCssVariables", () => {
       "dark",
     );
 
-    expect(tokens.derived.controlBackgroundOpaque).toBe("rgb(45, 45, 45)");
-    expect(tokens.aliases["--color-token-dropdown-background"]).toBe("rgb(45, 45, 45)");
+    expect(tokens.derived.controlBackgroundOpaque).toBe("rgb(30, 30, 30)");
+    expect(tokens.aliases["--color-token-dropdown-background"]).toBe("rgb(30, 30, 30)");
   });
 
-  it("matches Codex's light composer surface token path", () => {
+  it("paints the light composer with the clean content surface, not a grey control tint", () => {
     const cssVariables = buildThemeCssVariables(
       {
         codeThemeId: "absolutely",
@@ -383,7 +391,7 @@ describe("buildThemeCssVariables", () => {
     );
 
     expect(cssVariables.variables["--composer-surface"]).toBe(
-      "color-mix(in oklab, var(--color-background-control) 90%, transparent)",
+      cssVariables.variables["--color-background-surface"],
     );
     expect(cssVariables.variables["--color-background-control"]).toBe("rgba(250, 250, 248, 0.96)");
   });
@@ -489,7 +497,12 @@ describe("default theme mode", () => {
 });
 
 describe("window translucency", () => {
-  const darkPack = () => resolveThemePack(DEFAULT_THEME_STATE, "dark");
+  // Window glass is opt-in (the default window is Solid) and dark-only.
+  const glassPack = (variant: "light" | "dark") => ({
+    ...resolveThemePack(DEFAULT_THEME_STATE, variant),
+    theme: { ...resolveThemePack(DEFAULT_THEME_STATE, variant).theme, opaqueWindows: false },
+  });
+  const darkPack = () => glassPack("dark");
 
   it("defaults both variants to 90% opacity, 64 blur, whole-window glass", () => {
     const state = normalizeThemeState({});
@@ -568,18 +581,19 @@ describe("window translucency", () => {
   it("does not blur the sidebar again on whole-window glass, so it matches the window", () => {
     // The body's coat is the glass. A backdrop blur on the clear sidebar composites that
     // coat a second time (90% becomes 99%), so the panel reads whiter than the window.
-    for (const variant of ["light", "dark"] as const) {
-      const build = buildThemeCssVariables(
-        resolveThemePack(DEFAULT_THEME_STATE, variant),
-        variant,
-        {
-          windowTranslucency: "native",
-          translucency: { opacity: 90, blur: 64, sidebarOnly: false },
-        },
-      );
-      expect(build.translucencyScope).toBe("window");
-      expect(build.variables["--app-sidebar-backdrop-filter"]).toBe("none");
-    }
+    const build = buildThemeCssVariables(darkPack(), "dark", {
+      windowTranslucency: "native",
+      translucency: { opacity: 90, blur: 64, sidebarOnly: false },
+    });
+    expect(build.translucencyScope).toBe("window");
+    expect(build.variables["--app-sidebar-backdrop-filter"]).toBe("none");
+    // The light theme is always a solid white window, even with glass chosen.
+    const light = buildThemeCssVariables(glassPack("light"), "light", {
+      windowTranslucency: "native",
+      translucency: { opacity: 90, blur: 64, sidebarOnly: false },
+    });
+    expect(light.material).toBe("opaque");
+    expect(light.translucencyScope).toBe("none");
 
     const sidebarOnly = buildThemeCssVariables(darkPack(), "dark", {
       windowTranslucency: "native",
@@ -592,16 +606,15 @@ describe("window translucency", () => {
     // Composer, settings cards, menus and dialogs all read this tint, so moving the Opacity
     // slider changes them with the window instead of leaving fixed slabs on the glass.
     const raised = (variant: "light" | "dark", opacity: number, sidebarOnly = false) =>
-      buildThemeCssVariables(resolveThemePack(DEFAULT_THEME_STATE, variant), variant, {
+      buildThemeCssVariables(glassPack(variant), variant, {
         windowTranslucency: "native",
         translucency: { opacity, blur: 64, sidebarOnly },
       }).variables["--app-glass-raised-surface"];
 
     expect(raised("dark", 90)).toBe("color-mix(in srgb, var(--popover) 55%, transparent)");
     expect(raised("dark", 15)).toBe("color-mix(in srgb, var(--popover) 18%, transparent)");
-    // Light stays white at the default opacity, as the composer was asked to be.
-    expect(raised("light", 90)).toBe("color-mix(in srgb, var(--popover) 85%, transparent)");
-    expect(raised("light", 15)).toBe("color-mix(in srgb, var(--popover) 18%, transparent)");
+    // Light never has glass, so its surfaces keep their own white fills.
+    expect(raised("light", 90)).toBe("");
 
     // Elsewhere each surface keeps its own fill.
     expect(raised("dark", 90, true)).toBe("");

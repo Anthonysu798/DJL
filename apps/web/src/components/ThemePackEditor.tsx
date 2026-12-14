@@ -173,8 +173,9 @@ export function ThemePackEditor({
   const pack = variant === "dark" ? darkTheme : lightTheme;
   const theme = pack.theme;
   const translucency = translucencyByVariant[variant];
-  // Only a see-through desktop window (macOS) has glass to tune.
-  const hasWindowGlass = readDesktopWindowTranslucency() !== null;
+  // Only a see-through desktop window (macOS) has glass to tune, and only the dark theme uses it:
+  // the light theme is always solid white (see buildThemeCssVariables).
+  const hasWindowGlass = readDesktopWindowTranslucency() !== null && variant === "dark";
   const defaultTheme = resolveThemePack(DEFAULT_THEME_STATE, variant).theme;
   const codeThemes = useMemo(() => {
     const options = getAvailableCodeThemes(variant);

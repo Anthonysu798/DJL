@@ -1431,9 +1431,7 @@ function SidebarSegmentedPicker({
             <button
               key={view}
               type="button"
-              data-onboarding-target={
-                view === "studio" ? "work-mode" : view === "threads" ? "project-mode" : undefined
-              }
+              data-onboarding-target={view === "studio" ? "work-mode" : undefined}
               className={cn(
                 "relative z-10 flex-1 rounded-md px-2.5 py-0.5 text-[11.5px] font-medium transition-colors duration-200",
                 active
@@ -6989,7 +6987,7 @@ export default function Sidebar() {
                         }}
                       />
                       <SidebarPrimaryAction
-                        icon={BotIcon}
+                        icon={BuddiesIcon}
                         label={t("bots.title", { ns: "shell" })}
                         active={isOnBots}
                         onClick={() => {

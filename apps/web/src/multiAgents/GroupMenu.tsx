@@ -19,8 +19,6 @@ import {
 import { CheckIcon, ChevronDownIcon, SearchIcon } from "~/lib/icons";
 import { cn } from "~/lib/utils";
 
-/** Roomy liquid-glass rows; see `.djl-group-menu` in index.css. */
-export const GROUP_MENU_CLASS = "djl-group-menu";
 const SEARCH_FROM = 9;
 // Keys the menu itself needs while the search box has focus.
 const MENU_KEYS = new Set(["ArrowDown", "ArrowUp", "Enter", "Escape", "Tab", "Home", "End"]);
@@ -107,12 +105,7 @@ export function GroupChoiceMenu(props: {
           <ChevronDownIcon className="size-3 shrink-0 opacity-60" />
         )}
       </MenuTrigger>
-      <MenuPopup
-        surface="liquid"
-        align="end"
-        sideOffset={6}
-        className={cn(GROUP_MENU_CLASS, "w-64")}
-      >
+      <MenuPopup align="end" sideOffset={6} className="w-64">
         {props.header}
         {props.header ? <MenuSeparator /> : null}
         {searchable ? (

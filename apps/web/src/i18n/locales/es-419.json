@@ -557,7 +557,7 @@
       "searchError": "No se pudieron buscar archivos.",
       "searchHint": "Busca archivos por nombre o ruta.",
       "searchingNested": "Buscando archivos anidados…",
-      "searchPlaceholder": "Buscar archivos...",
+      "searchPlaceholder": "Buscar archivos",
       "shownPartially": "Mostrado parcialmente",
       "source": "Fuente",
       "sourceDescription": "Vista de fuente: seleccione texto para hacer referencia a líneas exactas en el chat",
@@ -1040,7 +1040,7 @@
       "faster": "Más rápido",
       "noFavourites": "Marca un modelo con una estrella para tenerlo aquí.",
       "recommended": "Recomendado",
-      "searchPlaceholder": "Buscar modelos...",
+      "searchPlaceholder": "Buscar modelos",
       "signInTo": "Inicia sesión en {{provider}} para usar sus modelos.",
       "smarter": "Más inteligente",
       "unavailable": "{{provider}} no está disponible en este momento.",
@@ -3784,7 +3784,7 @@
           }
         }
       },
-      "placeholder": "Buscar en la configuración…",
+      "placeholder": "Buscar en la configuración",
       "resultsAriaLabel": "Resultados de búsqueda de configuración"
     },
     "servers": {
@@ -3968,7 +3968,7 @@
       "empty": "Ningún atajo coincide con “{{query}}”.",
       "keybindingColumn": "Teclas",
       "searchAriaLabel": "Buscar atajos",
-      "searchPlaceholder": "Buscar atajos…"
+      "searchPlaceholder": "Buscar atajos"
     },
     "skills": {
       "emptyDescription": "Agrega una carpeta con SKILL.md o instala habilidades para un proveedor compatible.",
@@ -5071,7 +5071,7 @@
       "description": "Muestra las teclas activas en el contexto actual.",
       "noMatches": "Ningún atajo coincide con “{{query}}”.",
       "searchAriaLabel": "Buscar atajos",
-      "searchPlaceholder": "Buscar atajos...",
+      "searchPlaceholder": "Buscar atajos",
       "title": "Atajos de teclado"
     },
     "shortcutSheet": {
@@ -5522,7 +5522,7 @@
         "hint": "Ve a hilos, proyectos, acciones o apariencia.",
         "noMatches": "No hay coincidencias.",
         "openHint": "Enter para abrir",
-        "placeholder": "Buscar chats y proyectos...",
+        "placeholder": "Buscar chats y proyectos",
         "projectMatch": "Coincidencia de proyecto",
         "projects": "Proyectos",
         "suggested": "Sugerencias"

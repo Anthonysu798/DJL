@@ -250,7 +250,7 @@ describe("SettingsSidebarNav", () => {
     );
 
     expect(markup).toContain("Retour à l’application");
-    expect(markup).toContain("Rechercher dans les paramètres…");
+    expect(markup).toContain("Rechercher dans les paramètres");
     expect(markup).toContain("Apparence");
   });
 });

@@ -557,7 +557,7 @@
       "searchError": "ファイルを検索できませんでした。",
       "searchHint": "名前またはパスでファイルを検索します。",
       "searchingNested": "ネストされたファイルを検索しています…",
-      "searchPlaceholder": "ファイルを検索...",
+      "searchPlaceholder": "ファイルを検索",
       "shownPartially": "部分的に表示",
       "source": "ソース",
       "sourceDescription": "ソースビュー — チャット内の正確な行を参照するテキストを選択します",
@@ -1040,7 +1040,7 @@
       "faster": "速い",
       "noFavourites": "モデルに星を付けると、ここに表示されます。",
       "recommended": "おすすめ",
-      "searchPlaceholder": "モデルを検索...",
+      "searchPlaceholder": "モデルを検索",
       "signInTo": "{{provider}} のモデルを使うにはサインインしてください。",
       "smarter": "賢い",
       "unavailable": "{{provider}} は現在利用できません。",
@@ -3784,7 +3784,7 @@
           }
         }
       },
-      "placeholder": "設定を検索…",
+      "placeholder": "設定を検索",
       "resultsAriaLabel": "設定の検索結果"
     },
     "servers": {
@@ -3968,7 +3968,7 @@
       "empty": "「{{query}}」に一致するショートカットはありません。",
       "keybindingColumn": "キー割り当て",
       "searchAriaLabel": "ショートカットを検索",
-      "searchPlaceholder": "ショートカットを検索…"
+      "searchPlaceholder": "ショートカットを検索"
     },
     "skills": {
       "emptyDescription": "SKILL.md を含むフォルダーを追加するか、対応プロバイダー用のスキルをインストールしてください。",
@@ -5071,7 +5071,7 @@
       "description": "現在のコンテキストで有効なキー設定を表示します。",
       "noMatches": "「{{query}}」に一致するショートカットはありません。",
       "searchAriaLabel": "ショートカットを検索",
-      "searchPlaceholder": "ショートカットを検索...",
+      "searchPlaceholder": "ショートカットを検索",
       "title": "キーボードショートカット"
     },
     "shortcutSheet": {
@@ -5522,7 +5522,7 @@
         "hint": "スレッド、プロジェクト、操作、外観設定へ移動します。",
         "noMatches": "一致する項目はありません。",
         "openHint": "Enter で開く",
-        "placeholder": "チャットとプロジェクトを検索...",
+        "placeholder": "チャットとプロジェクトを検索",
         "projectMatch": "プロジェクトマッチ",
         "projects": "プロジェクト",
         "suggested": "候補"

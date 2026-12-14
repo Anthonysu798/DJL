@@ -50,14 +50,14 @@ function DialogViewport({ className, ...props }: DialogPrimitive.Viewport.Props)
 const dialogPopupClassName =
   "-translate-y-[calc(1.25rem*var(--nested-dialogs))] relative row-start-2 flex max-h-full min-h-0 w-full min-w-0 max-w-lg scale-[calc(1-0.1*var(--nested-dialogs))] flex-col text-[var(--color-text-foreground)] opacity-[calc(1-0.1*var(--nested-dialogs))] transition-[scale,opacity,translate] duration-200 ease-in-out will-change-transform data-nested:data-ending-style:translate-y-8 data-nested:data-starting-style:translate-y-8 data-nested-dialog-open:origin-top data-ending-style:scale-98 data-starting-style:scale-98 data-ending-style:opacity-0 data-starting-style:opacity-0";
 
-/** Default surface: the strong liquid-glass panel (see `.glass-surface-strong` in index.css). */
+/** Default surface: the solid shadcn panel (`.glass-surface-strong`, index.css: popover fill,
+ *  border hairline and shadow). */
 const dialogPopupGlassSurfaceClassName = "glass-surface-strong rounded-2xl";
 
 /**
  * Opt-in clean surface for content-heavy form dialogs (e.g. the kanban task
- * composer): a fully opaque popover fill in a generously rounded shell, so dense
- * fields never sit on a translucent panel. It only borrows the glass border,
- * highlight and shadow. */
+ * composer): the popover fill in a generously rounded shell, with the shared border and
+ * shadow. */
 const dialogPopupSolidSurfaceClassName = "glass-surface-solid rounded-3xl";
 
 const dialogFooterButtonSlotSelector =
@@ -82,7 +82,7 @@ function DialogPopup({
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean;
   bottomStickOnMobile?: boolean;
-  /** "composer" (default) is the translucent glass panel; "solid" is a clean opaque sheet. */
+  /** "composer" (default) is the standard panel; "solid" is the more rounded form sheet. */
   surface?: "composer" | "solid";
 }) {
   const { t } = useTranslation("common");

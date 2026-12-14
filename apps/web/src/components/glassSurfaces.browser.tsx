@@ -21,8 +21,10 @@ afterEach(() => {
 /** Applies the real theme variables for whole-window glass at the given opacity. */
 function applyWindowGlass(variant: ThemeVariant, opacity: number) {
   const root = document.documentElement;
+  // Glass is opt-in (the default window is Solid), so the pack opts in here.
+  const pack = resolveThemePack(DEFAULT_THEME_STATE, variant);
   const { variables } = buildThemeCssVariables(
-    resolveThemePack(DEFAULT_THEME_STATE, variant),
+    { ...pack, theme: { ...pack.theme, opaqueWindows: false } },
     variant,
     { windowTranslucency: "native", translucency: { opacity, blur: 64, sidebarOnly: false } },
   );
@@ -69,7 +71,6 @@ function renderSurfaces() {
     `<div class="djl-desktop-shell" style="height:auto;padding:0">
        <div data-surface="settings-card" class="${SETTINGS_CARD_CLASS_NAME}">Card</div>
        <div data-surface="opt-in-card" class="app-glass-raised bg-card/40">Plugin</div>
-       <div data-surface="account-card" class="liquid-glass">Account</div>
        <button data-surface="remote-option" class="remote-mode-option">Relay</button>
        <div data-surface="remote-symbol" class="remote-access-symbol"></div>
        <div class="chat-composer-shell" data-composer-tray="">
@@ -82,8 +83,7 @@ function renderSurfaces() {
   const overlays = mount(
     `<div data-surface="popover" class="glass-surface">Usage</div>
      <div data-surface="dialog" class="glass-surface-strong">Dialog</div>
-     <div data-surface="picker" class="composer-picker-menu-surface">Model</div>
-     <div data-surface="avatar-menu" class="liquid-glass">Menu</div>`,
+     <div data-surface="picker" class="composer-picker-menu-surface">Model</div>`,
   );
   const get = (name: string) =>
     (page.querySelector(`[data-surface="${name}"]`) ??
@@ -92,7 +92,7 @@ function renderSurfaces() {
 }
 
 describe("raised surfaces on whole-window glass", () => {
-  it.each(["dark", "light"] as const)(
+  it.each(["dark"] as const)(
     "follow the Opacity setting in %s instead of keeping a fixed fill",
     async (variant) => {
       const fills: Record<string, string[]> = {};
@@ -114,7 +114,7 @@ describe("raised surfaces on whole-window glass", () => {
           expect(style.backdropFilter, name).toBe("none");
           (fills[name] ??= []).push(style.backgroundColor);
         }
-        for (const name of ["account-card", "popover", "dialog", "picker", "avatar-menu"]) {
+        for (const name of ["popover", "dialog", "picker"]) {
           const element = get(name);
           expect(getComputedStyle(element).backgroundImage, name).toContain(tint);
           expect(getComputedStyle(element).backdropFilter, name).toBe("none");
@@ -129,7 +129,7 @@ describe("raised surfaces on whole-window glass", () => {
     },
   );
 
-  it.each(["dark", "light"] as const)(
+  it.each(["dark"] as const)(
     "keeps the new-chat tray in %s a lighter continuation of the raised tint",
     async (variant) => {
       for (const opacity of [90, 30]) {

@@ -23,8 +23,17 @@ function installDesktopBridge(windowTranslucency: "native" | null) {
   } as unknown as NonNullable<typeof window.desktopBridge>;
 }
 
+// Window glass is opt-in (the default window is Solid), so the dark theme opts in here.
 function seedDarkTheme() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...DEFAULT_THEME_STATE, mode: "dark" }));
+  const dark = { ...DEFAULT_THEME_STATE.chromeThemes.dark, opaqueWindows: false };
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify({
+      ...DEFAULT_THEME_STATE,
+      mode: "dark",
+      chromeThemes: { ...DEFAULT_THEME_STATE.chromeThemes, dark },
+    }),
+  );
   window.dispatchEvent(new StorageEvent("storage", { key: STORAGE_KEY }));
 }
 

@@ -158,14 +158,13 @@ export const COMPOSER_INPUT_SURFACE_CLASS_NAME = `chat-composer-surface border $
 export const SIDEBAR_SEGMENTED_PICKER_ACTIVE_CLASS_NAME =
   "relative z-[1] text-[var(--color-text-foreground)]";
 
-/** Liquid-glass shell for floating menus, pickers, and popovers. The fill, hairline
- *  border, highlight, shadow and backdrop blur all come from `.glass-surface`
- *  (index.css), which also drops the blur under `data-glass="tint"`. */
+/** Shell for floating menus, pickers, and popovers: the solid shadcn popover surface. The
+ *  fill, hairline border and shadow come from `.glass-surface` (index.css). */
 export const APP_TRANSLUCENT_POPUP_SURFACE_BASE_CLASS_NAME =
   "glass-surface overflow-hidden text-popover-foreground";
 
 /** Default floating popup shell (dropdown menus, selects, popovers). */
-export const APP_TRANSLUCENT_POPUP_SURFACE_CLASS_NAME = `${APP_TRANSLUCENT_POPUP_SURFACE_BASE_CLASS_NAME} rounded-2xl`;
+export const APP_TRANSLUCENT_POPUP_SURFACE_CLASS_NAME = `${APP_TRANSLUCENT_POPUP_SURFACE_BASE_CLASS_NAME} rounded-xl`;
 
 /**
  * Frosted surface chrome shared by every plain tooltip (default TooltipPopup) and

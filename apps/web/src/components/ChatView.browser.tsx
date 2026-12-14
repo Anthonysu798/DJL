@@ -5465,7 +5465,7 @@ describe("ChatView timeline estimator parity (full app)", () => {
     }
   });
 
-  it("on light whole-window glass the new-chat tray is whiter than the window, not grey", async () => {
+  it("in light the new-chat tray and the composer card are clean white, not grey", async () => {
     seedLocalDraft(PROJECT_ID);
     const mounted = await mountChatView({
       viewport: DEFAULT_VIEWPORT,
@@ -5475,46 +5475,24 @@ describe("ChatView timeline estimator parity (full app)", () => {
     try {
       const tray = (await waitForComposerHeader()).closest<HTMLElement>("[data-composer-tray]")!;
       document.documentElement.classList.remove("dark");
-      document.documentElement.dataset.windowTranslucency = "window";
-      // The theme sets the raised tint together with the attribute (default opacity 90).
-      const raised = buildThemeCssVariables(
-        resolveThemePack(DEFAULT_THEME_STATE, "light"),
-        "light",
-        {
-          windowTranslucency: "native",
-          translucency: { opacity: 90, blur: 64, sidebarOnly: false },
-        },
-      ).variables["--app-glass-raised-surface"]!;
-      document.documentElement.style.setProperty("--app-glass-raised-surface", raised);
-      // The tray eases its color change; measure where it lands.
-      await Promise.all(
+      // The tray eases its color change; measure where it lands (a superseded transition
+      // rejects its `finished` promise, which is fine here).
+      await Promise.allSettled(
         tray.getAnimations({ subtree: true }).map((animation) => animation.finished),
       );
-      // The window's 90% white coat over a desktop reads about 249.
-      const windowGray = 249;
-
-      expect(paintedOver(windowGray, getComputedStyle(tray).backgroundColor)).toBeGreaterThan(
-        windowGray,
-      );
+      const white = 255;
+      expect(paintedOver(white, getComputedStyle(tray).backgroundColor)).toBe(white);
       const card = tray.querySelector<HTMLElement>("[data-chat-composer-surface]")!;
-      const cardGray = paintedOver(windowGray, getComputedStyle(card).backgroundColor);
+      expect(paintedOver(white, getComputedStyle(card).backgroundColor)).toBe(white);
       const plus = tray.querySelector<HTMLElement>('[aria-label="Composer extras"]')!;
-      // A faint tint like the reference (about 245 on white), not a grey disc.
-      expect(paintedOver(cardGray, getComputedStyle(plus).backgroundColor)).toBeGreaterThanOrEqual(
-        244,
-      );
+      // The round controls are clear on the white card; hover adds the accent wash.
+      expect(paintedOver(white, getComputedStyle(plus).backgroundColor)).toBe(white);
     } finally {
-      delete document.documentElement.dataset.windowTranslucency;
-      document.documentElement.style.removeProperty("--app-glass-raised-surface");
       await mounted.cleanup();
     }
   });
 
   it("a profile with no saved theme starts in Light, and resetting the theme returns to Light", async () => {
-    localStorage.setItem(
-      SETTINGS_TOUR_STORAGE_KEY,
-      JSON.stringify({ seenVersion: SETTINGS_TOUR_VERSION }),
-    );
     const mounted = await mountChatView({
       viewport: { ...DEFAULT_VIEWPORT, width: 1280, height: 1000 },
       snapshot: withHomeChatProject(
