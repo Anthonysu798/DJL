@@ -1503,7 +1503,19 @@
         "working": "Working…",
         "writing": "Writing your files…"
       },
-      "workedFor": "Worked for {{duration}}"
+      "workedFor": "Worked for {{duration}}",
+      "envelope": {
+        "pasted": "Pasted text",
+        "lines_one": "{{count}} line",
+        "lines_other": "{{count}} lines",
+        "shell": "Ran in terminal",
+        "teammate": "From {{name}}",
+        "teammateUnnamed": "From a teammate",
+        "ci": "CI update",
+        "voice": "Voice request",
+        "answer": "Answer",
+        "element": "Selected element"
+      }
     },
     "tool": {
       "commandDescription": "Command payload captured for this tool call.",

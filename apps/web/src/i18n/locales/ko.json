@@ -1503,7 +1503,19 @@
         "working": "작업하는 중…",
         "writing": "파일을 작성하는 중…"
       },
-      "workedFor": "{{duration}}를 위해 일하는"
+      "workedFor": "{{duration}}를 위해 일하는",
+      "envelope": {
+        "pasted": "붙여 넣은 텍스트",
+        "lines_one": "{{count}}줄",
+        "lines_other": "{{count}}줄",
+        "shell": "터미널에서 실행",
+        "teammate": "{{name}}에게서",
+        "teammateUnnamed": "팀원에게서",
+        "ci": "CI 업데이트",
+        "voice": "음성 요청",
+        "answer": "답변",
+        "element": "선택한 요소"
+      }
     },
     "tool": {
       "commandDescription": "이 도구 호출의 명령 페이로드를 캡처했습니다.",

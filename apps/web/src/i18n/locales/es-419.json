@@ -1503,7 +1503,19 @@
         "working": "Trabajando…",
         "writing": "Escribiendo tus archivos…"
       },
-      "workedFor": "Trabajado para {{duration}}"
+      "workedFor": "Trabajado para {{duration}}",
+      "envelope": {
+        "pasted": "Texto pegado",
+        "lines_one": "{{count}} línea",
+        "lines_other": "{{count}} líneas",
+        "shell": "Ejecutado en la terminal",
+        "teammate": "De {{name}}",
+        "teammateUnnamed": "De un compañero",
+        "ci": "Actualización de CI",
+        "voice": "Solicitud por voz",
+        "answer": "Respuesta",
+        "element": "Elemento seleccionado"
+      }
     },
     "tool": {
       "commandDescription": "Se capturó la carga de comando de esta llamada.",

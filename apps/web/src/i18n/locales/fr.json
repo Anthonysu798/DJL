@@ -1503,7 +1503,19 @@
         "working": "Travail en cours…",
         "writing": "Écriture de vos fichiers…"
       },
-      "workedFor": "Travaillé pour {{duration}}"
+      "workedFor": "Travaillé pour {{duration}}",
+      "envelope": {
+        "pasted": "Texte collé",
+        "lines_one": "{{count}} ligne",
+        "lines_other": "{{count}} lignes",
+        "shell": "Exécuté dans le terminal",
+        "teammate": "De {{name}}",
+        "teammateUnnamed": "D’un coéquipier",
+        "ci": "Mise à jour CI",
+        "voice": "Demande vocale",
+        "answer": "Réponse",
+        "element": "Élément sélectionné"
+      }
     },
     "tool": {
       "commandDescription": "La charge utile de commande de cet appel a été enregistrée.",

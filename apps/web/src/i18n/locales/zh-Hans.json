@@ -1503,7 +1503,19 @@
         "working": "正在处理…",
         "writing": "正在写入文件…"
       },
-      "workedFor": "为{{duration}}工作"
+      "workedFor": "为{{duration}}工作",
+      "envelope": {
+        "pasted": "粘贴的文本",
+        "lines_one": "{{count}} 行",
+        "lines_other": "{{count}} 行",
+        "shell": "在终端中运行",
+        "teammate": "来自 {{name}}",
+        "teammateUnnamed": "来自队友",
+        "ci": "CI 更新",
+        "voice": "语音请求",
+        "answer": "回答",
+        "element": "选中的元素"
+      }
     },
     "tool": {
       "commandDescription": "已捕获此工具调用的命令负载。",

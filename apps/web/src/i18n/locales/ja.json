@@ -1503,7 +1503,19 @@
         "working": "作業しています…",
         "writing": "ファイルを作成しています…"
       },
-      "workedFor": "{{duration}} の作業"
+      "workedFor": "{{duration}} の作業",
+      "envelope": {
+        "pasted": "貼り付けたテキスト",
+        "lines_one": "{{count}} 行",
+        "lines_other": "{{count}} 行",
+        "shell": "ターミナルで実行",
+        "teammate": "{{name}} から",
+        "teammateUnnamed": "チームメイトから",
+        "ci": "CI の更新",
+        "voice": "音声リクエスト",
+        "answer": "回答",
+        "element": "選択した要素"
+      }
     },
     "tool": {
       "commandDescription": "このツール呼び出しのコマンドペイロードを記録しました。",
