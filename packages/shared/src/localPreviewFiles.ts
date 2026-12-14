@@ -62,6 +62,18 @@ export function isSupportedLocalSpreadsheetPath(filePath: string): boolean {
   return extension !== null && SUPPORTED_LOCAL_SPREADSHEET_EXTENSIONS_SET.has(extension);
 }
 
+// Video and audio the in-app viewer and chat play with the browser's own player.
+export const SUPPORTED_LOCAL_VIDEO_EXTENSIONS = [".mp4", ".m4v", ".mov", ".webm"] as const;
+export const SUPPORTED_LOCAL_AUDIO_EXTENSIONS = [
+  ".mp3",
+  ".wav",
+  ".m4a",
+  ".aac",
+  ".ogg",
+  ".oga",
+  ".flac",
+] as const;
+
 // Full allowlist for the /api/local-image serving route. Markdown image source
 // detection (below) intentionally stays image-only: a `.pdf` link in chat
 // markdown must never be inlined as an <img>.
@@ -70,6 +82,8 @@ export function isSupportedLocalPreviewFilePath(filePath: string): boolean {
     isSupportedLocalImagePath(filePath) ||
     isSupportedLocalPdfPath(filePath) ||
     isSupportedLocalSpreadsheetPath(filePath) ||
+    isSupportedLocalVideoPath(filePath) ||
+    isSupportedLocalAudioPath(filePath)
   );
 }
 

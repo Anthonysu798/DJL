@@ -366,6 +366,19 @@
   }
 }
 
+/* Loading placeholders that only appear when loading is slow: a fast load (most local
+   files) shows the plain surface and then the content, with no placeholder flash. */
+.slow-load-reveal {
+  opacity: 0;
+  animation: chat-pane-enter 180ms ease-out 260ms forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slow-load-reveal {
+    animation-duration: 1ms;
+  }
+}
+
 /* Composer command menu ($ skills, / commands, @ mentions). The menu settles in from the
    composer, its first rows rise in a short stagger, a single highlight glides between rows,
    and a row's logo lifts to full colour while it is highlighted. Product timing: every
@@ -1973,6 +1986,9 @@ label:has(> select#reasoning-effort) select {
   gap: 12px;
   padding: 12px;
   background: var(--app-user-message-background);
+  /* Reserve the scrollbar from the first frame: otherwise fit-width measures the
+     box before pages overflow, and every page resizes again once the bar appears. */
+  scrollbar-gutter: stable;
 }
 
 .pdf-viewer-page {

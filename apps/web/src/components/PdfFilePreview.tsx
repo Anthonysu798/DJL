@@ -24,6 +24,7 @@ import { usePdfSearch } from "~/lib/pdf/usePdfSearch";
 import { resolvePdfUiErrorSummary, usePdfViewerActions } from "~/lib/pdf/usePdfViewerActions";
 import { usePdfZoomController } from "~/lib/pdf/usePdfZoomController";
 import { cn } from "~/lib/utils";
+import { CHAT_SURFACE_HEADER_DIVIDER_CLASS_NAME } from "./chat/chatHeaderControls";
 import { PdfPageView } from "./pdf/PdfPageView";
 import { PdfViewerToolbar } from "./pdf/PdfViewerToolbar";
 
@@ -181,22 +182,48 @@ export const PdfFilePreview = memo(function PdfFilePreview(props: {
     );
   }
 
+  return <PdfLoadingPlaceholder fileName={fileName} className={outerClassName} />;
+});
+
+/**
+ * Stand-in while a PDF opens, shaped like the viewer it turns into: the toolbar row
+ * (with the file name), the page backdrop, and a blank sheet at the fit-width size.
+ * The sheet fades in only when loading is slow, so a quick open never flashes a
+ * placeholder, and the real viewer replaces it without anything moving.
+ * Shared with the file preview so the grant lookup before it looks the same.
+ */
+export function PdfLoadingPlaceholder(props: { fileName?: string; className?: string }) {
+  const { t } = useTranslation("workspace");
   return (
-    <div className={outerClassName}>
+    <div
+      className={cn(
+        "flex h-full min-h-0 min-w-0 flex-1 flex-col bg-[var(--color-background-surface)]",
+        props.className,
+      )}
+    >
+      {/* Same height and hairline as PdfViewerToolbar. */}
       <div
-        className="flex min-h-0 flex-1 flex-col items-center gap-5 overflow-hidden bg-muted/20 px-6 py-8"
+        className={cn(
+          "flex h-10 shrink-0 items-center px-3",
+          CHAT_SURFACE_HEADER_DIVIDER_CLASS_NAME,
+        )}
+      >
+        {props.fileName ? (
+          <span className="truncate text-[12px] font-medium text-foreground">{props.fileName}</span>
+        ) : null}
+      </div>
+      <div
+        className="pdf-viewer-scroll min-h-0 flex-1 overflow-hidden"
         role="status"
         aria-label={t("preview.preparingDocument")}
       >
-        {[0, 1, 2].map((page) => (
-          <div
-            key={page}
-            className="aspect-[8.5/11] w-full max-w-[34rem] shrink-0 animate-pulse bg-background shadow-[0_1px_4px_rgba(0,0,0,0.18)] motion-reduce:animate-none"
-            aria-hidden="true"
-          />
-        ))}
+        {/* Fit-width sheet: the scroll padding plus PDF_PAGE_MARGIN_PX on each side. */}
+        <div
+          className="pdf-viewer-page slow-load-reveal aspect-[8.5/11] w-[calc(100%-48px)] shrink-0"
+          aria-hidden="true"
+        />
         <span className="sr-only">{t("preview.preparingDocument")}</span>
       </div>
     </div>
   );
-});
+}

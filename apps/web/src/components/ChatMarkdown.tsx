@@ -41,6 +41,7 @@ import { resolveMarkdownFileLinkTarget, rewriteMarkdownFileUriHref } from "../ma
 import type { ExpandedImagePreview } from "./chat/ExpandedImagePreview";
 import { MarkdownExternalLink } from "./chat/MarkdownExternalLink";
 import { GeneratedMarkdownImage } from "./chat/GeneratedMarkdownImage";
+import { LocalMediaPlayer } from "./LocalMediaPlayer";
 import {
   COMPOSER_INLINE_CHIP_ICON_LABEL_GAP_CLASS_NAME,
   COMPOSER_INLINE_CHIP_TOKEN_ICON_CLASS_NAME,

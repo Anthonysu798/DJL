@@ -134,7 +134,6 @@ export const ZeroConfigLocalAiCard = memo(function ZeroConfigLocalAiCard({
           {t("composer.zeroConfig.useCaseLabel")}
         </p>
         <div
-          data-onboarding-target="local-ai-purpose"
           className="mt-2 grid grid-cols-2 gap-2"
           role="radiogroup"
           aria-labelledby={useCaseLabelId}
