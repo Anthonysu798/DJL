@@ -23,6 +23,8 @@ export interface FakeGhScenario {
   prListByHeadSelector?: Record<string, string>;
   createdPrUrl?: string;
   defaultBranch?: string;
+  /** What `gh repo view --json nameWithOwner` reports for the folder ("owner/repo"). */
+  folderRepository?: string;
   pullRequest?: {
     number: number;
     title: string;
@@ -189,6 +191,20 @@ export function createGitHubCliWithFakeGh(scenario: FakeGhScenario = {}): {
                     ? `Failed to simulate gh checkout: ${error.message}`
                     : "Failed to simulate gh checkout.",
               }),
+      });
+    }
+
+    if (args[0] === "pr" && args[1] === "merge") {
+      return Effect.succeed({ stdout: "", stderr: "", code: 0, signal: null, timedOut: false });
+    }
+
+    if (args[0] === "repo" && args[1] === "view" && args.includes(".nameWithOwner")) {
+      return Effect.succeed({
+        stdout: `${scenario.folderRepository ?? "example-org/sample-repo"}\n`,
+        stderr: "",
+        code: 0,
+        signal: null,
+        timedOut: false,
       });
     }
 
