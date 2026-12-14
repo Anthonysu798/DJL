@@ -19,6 +19,8 @@ export const RIGHT_DOCK_PANE_KINDS = [
   "git",
   // A DJL Bot's details, in that bot's chats.
   "bot",
+  // A "New tab": search plus shortcuts that turn this tab into another pane.
+  "launcher",
 ] as const;
 
 export type RightDockPaneKind = (typeof RIGHT_DOCK_PANE_KINDS)[number];
@@ -44,8 +46,13 @@ export interface RightDockThreadState {
 }
 
 // Kinds that allow multiple concurrent panes per host thread: sidechat opens
-// one pane per embedded thread, file opens one tab per previewed file.
-const MULTI_INSTANCE_PANE_KINDS: ReadonlySet<RightDockPaneKind> = new Set(["sidechat", "file"]);
+// one pane per embedded thread, file opens one tab per previewed file, and a
+// New tab (launcher) can sit beside any of them.
+const MULTI_INSTANCE_PANE_KINDS: ReadonlySet<RightDockPaneKind> = new Set([
+  "sidechat",
+  "file",
+  "launcher",
+]);
 
 // Kinds that can only ever have one instance per host thread, derived as
 // "every kind that is not multi-instance" so the two sets can never drift.
@@ -172,6 +179,10 @@ function findMatchingMultiInstancePane(
     const filePath = input.filePath ?? null;
     return state.panes.find((pane) => pane.kind === "file" && pane.filePath === filePath);
   }
+  if (input.kind === "launcher") {
+    // One empty New tab is enough: "+" focuses it instead of stacking blanks.
+    return state.panes.find((pane) => pane.kind === "launcher");
+  }
   return undefined;
 }
 
@@ -211,6 +222,36 @@ export function openPaneInState(
     panes: [...state.panes, pane],
     activePaneId: pane.id,
   };
+}
+
+// Turns a pane (a New tab) into the pane picked from it, in the same tab slot.
+// When the pick already has a pane (a singleton, or the same file / side chat),
+// the New tab closes and that pane is focused instead.
+export function replacePaneInState(
+  state: RightDockThreadState,
+  paneId: string,
+  input: OpenPaneInput,
+): RightDockThreadState {
+  const index = state.panes.findIndex((pane) => pane.id === paneId);
+  if (index === -1) {
+    return openPaneInState(state, input);
+  }
+  const existing = isSingletonPaneKind(input.kind)
+    ? findSingletonPane(state, input.kind)
+    : findMatchingMultiInstancePane(state, input);
+  if (existing && existing.id !== paneId) {
+    const focused = openPaneInState(state, input);
+    return {
+      ...focused,
+      panes: focused.panes.filter((pane) => pane.id !== paneId),
+    };
+  }
+  // The new pane takes a fresh id: per-pane runtime state keyed by id (keep-mount,
+  // hydration) must not carry over from the New tab.
+  const pane = createPane(input);
+  const nextPanes = state.panes.slice();
+  nextPanes[index] = pane;
+  return { open: true, panes: nextPanes, activePaneId: pane.id };
 }
 
 function resolveActiveAfterRemoval(

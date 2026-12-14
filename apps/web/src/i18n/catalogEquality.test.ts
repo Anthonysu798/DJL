@@ -29,7 +29,6 @@ const ENGLISH_EQUAL_INVARIANTS = new Map<string, string>([
   ["computer.actionPayload", "{{action}} {{payload}}"],
   ["settings.rrggbb", "#rrggbb"],
   ["chat.panels.names.git", "Git"],
-  ["chat.panels.names.side", "Side"],
   ["chat.commandMenu.groups.claudeSkills", "Claude Code"],
   ["chat.commandMenu.groups.codexSkills", "Codex"],
   ["settings.navigation.groups.djl", "DJL"],

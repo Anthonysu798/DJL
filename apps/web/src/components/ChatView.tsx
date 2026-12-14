@@ -12618,6 +12618,13 @@ export default function ChatView({
                       canOpenBotDetails
                         ? openBotDetails(threadId, "ai")
                         : void navigate({ to: "/bots/$botId", params: { botId: activeBot.id } }),
+                    // Only once there is a conversation to turn into a routine.
+                    ...(activeThread.messages.length > 0
+                      ? {
+                          onSaveRoutine: () =>
+                            setComposerPromptValue(t("bots.saveRoutine.prompt", { ns: "shell" })),
+                        }
+                      : {}),
                   }
                 : null
             }

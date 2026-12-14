@@ -294,7 +294,8 @@
       "thisFolder": "esta carpeta",
       "title": "Construyamos juntos",
       "whatShouldWeDoIn": "¿Qué debemos hacer en",
-      "whatShouldWeWorkOn": "¿En qué deberíamos trabajar?"
+      "whatShouldWeWorkOn": "¿En qué deberíamos trabajar?",
+      "sidechatHint": "Haz una pregunta de seguimiento aquí sin interrumpir el chat principal"
     },
     "environment": {
       "automations": "Automatizaciones",
@@ -1078,16 +1079,39 @@
       "menu": "Paneles",
       "names": {
         "browser": "Navegador",
-        "diff": "diferencia",
-        "explorer": "Explorador",
+        "diff": "Cambios",
+        "explorer": "Archivos",
         "file": "Archivo",
         "git": "Git",
         "panel": "panel",
-        "side": "Side",
+        "side": "Chat lateral",
         "terminal": "terminales",
-        "bot": "Detalles"
+        "bot": "Detalles",
+        "newTab": "Nueva pestaña"
       },
-      "sleepingTerminal": "La terminal está inactiva. Se restaurará en breve."
+      "sleepingTerminal": "La terminal está inactiva. Se restaurará en breve.",
+      "newTab": "Nueva pestaña",
+      "fullView": "Pantalla completa",
+      "exitFullView": "Salir de pantalla completa",
+      "showTabs": "Mostrar pestañas",
+      "hideTabs": "Ocultar pestañas",
+      "backToChat": "Volver a {{title}}",
+      "launcher": {
+        "search": "Busca archivos o escribe una URL",
+        "open": "Abrir",
+        "more": "Más paneles",
+        "noFiles": "Ningún archivo coincide",
+        "openUrl": "Abrir {{url}}"
+      },
+      "sidechatMenu": {
+        "label": "Acciones del chat lateral",
+        "rename": "Cambiar nombre",
+        "pin": "Fijar en la barra lateral",
+        "unpin": "Quitar de la barra lateral",
+        "archive": "Archivar chat",
+        "delete": "Eliminar definitivamente",
+        "failed": "No se pudo actualizar este chat lateral"
+      }
     },
     "plan": {
       "collapse": "Plan de colapso",

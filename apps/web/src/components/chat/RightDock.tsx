@@ -1,5 +1,7 @@
 // FILE: RightDock.tsx
-// Purpose: Tabbed multi-pane right sidebar shell (browser, diff, terminal, sidechat, git).
+// Purpose: Tabbed multi-pane right sidebar shell (browser, diff, terminal, sidechat, git),
+//          laid out like Codex's side panel: pill tabs with "+" (a New tab), then a full
+//          view button; full view gives the panel the whole chat area.
 // Layer: Chat right-dock UI
 // Depends on: ui/sidebar primitive, right-dock pane metadata, and a caller-provided pane renderer.
 
@@ -12,16 +14,17 @@ import {
   EMPTY_PANE_ID_SET,
   reconcileKeepMountedPaneIds,
 } from "~/lib/dockPaneActivation";
-import { PanelRightCloseIcon, PlusIcon } from "~/lib/icons";
-import type {
-  RightDockPane,
-  RightDockPaneKind,
-  RightDockThreadState,
-} from "~/rightDockStore.logic";
+import {
+  ChevronRightIcon,
+  ExitFullViewIcon,
+  FullViewIcon,
+  MessageCircleIcon,
+  PlusIcon,
+  XIcon,
+} from "~/lib/icons";
+import type { RightDockPane, RightDockThreadState } from "~/rightDockStore.logic";
 import { resolveActivePane } from "~/rightDockStore.logic";
-import { Button } from "../ui/button";
 import { IconButton } from "../ui/icon-button";
-import { Menu, MenuTrigger } from "../ui/menu";
 import {
   Sidebar,
   SIDEBAR_OFFCANVAS_MOTION_CLASS,
@@ -30,15 +33,8 @@ import {
   SidebarRail,
 } from "../ui/sidebar";
 import { CHAT_BACKGROUND_CLASS_NAME } from "./composerPickerStyles";
-import { ComposerPickerMenuPopup } from "./ComposerPickerMenuPopup";
-import {
-  CHAT_SURFACE_HEADER_ROW_CLASS_NAME,
-  DOCK_HEADER_ICON_BUTTON_CLASS,
-  SurfaceTabChip,
-} from "./chatHeaderControls";
+import { CHAT_SURFACE_HEADER_ROW_CLASS_NAME } from "./chatHeaderControls";
 import { resolveRightDockPaneIcon, resolveRightDockPaneLabel } from "./rightDockPaneMeta";
-import { RightDockPaneMenuItems } from "./RightDockPaneMenuItems";
-import { useDesktopTopBarWindowControlsGutterClassName } from "~/hooks/useDesktopTopBarGutter";
 
 interface RightDockProps {
   state: RightDockThreadState;
@@ -46,12 +42,16 @@ interface RightDockProps {
   defaultWidth: string;
   shouldAcceptWidth: (context: { nextWidth: number; wrapper: HTMLElement }) => boolean;
   paneLabelOverrides?: Record<string, string | undefined>;
-  addMenuKinds: readonly RightDockPaneKind[];
   onSelectPane: (paneId: string) => void;
   onClosePane: (paneId: string) => void;
-  onCollapse: () => void;
   onOpenChange: (open: boolean) => void;
-  onAddPane: (kind: RightDockPaneKind) => void;
+  /** "+": opens (or focuses) a New tab. */
+  onNewTab: () => void;
+  /** Full view: the panel takes the whole chat area until it is exited. */
+  fullView?: boolean;
+  onFullViewChange?: (fullView: boolean) => void;
+  /** The chat this panel belongs to; shown as the way back in full view. */
+  hostTitle?: string;
   motionKey?: string;
   activePaneRuntimeMode?: DockPaneRuntimeMode;
   renderPane: (
@@ -59,6 +59,11 @@ interface RightDockProps {
     context: { runtimeMode: DockPaneRuntimeMode; isActive: boolean },
   ) => ReactNode;
 }
+
+// Codex-style round header button: 28px, quiet until hovered. Showing and hiding the
+// panel lives on the top bar's single toggle, so the panel has no hide button of its own.
+const DOCK_ROUND_BUTTON_CLASS =
+  "size-7 shrink-0 rounded-full text-muted-foreground hover:bg-[var(--dock-fill)] hover:text-foreground [&_svg]:size-4";
 
 function RightDockTab(props: {
   pane: RightDockPane;
@@ -69,16 +74,43 @@ function RightDockTab(props: {
 }) {
   const { t } = useTranslation("chat");
   return (
-    <SurfaceTabChip
-      active={props.active}
-      title={props.label}
-      label={props.label}
-      labelClassName="max-w-[10rem]"
-      icon={resolveRightDockPaneIcon(props.pane)}
-      closeLabel={t("panels.closeNamed", { name: props.label })}
-      onSelect={props.onSelect}
-      onClose={props.onClose}
-    />
+    <div
+      role="tab"
+      aria-selected={props.active}
+      data-dock-tab={props.pane.kind}
+      className={cn(
+        "group/dock-tab flex h-7 min-w-[6.5rem] max-w-[14.5rem] flex-1 basis-[14.5rem] items-center rounded-[9px] text-[13px] transition-colors duration-150",
+        props.active
+          ? "bg-[var(--dock-fill)] text-foreground"
+          : "text-muted-foreground hover:bg-[var(--dock-fill-hover)] hover:text-foreground",
+      )}
+      onAuxClick={(event) => {
+        // Middle-click closes a tab, as in a browser.
+        if (event.button === 1) {
+          event.preventDefault();
+          props.onClose();
+        }
+      }}
+    >
+      <button
+        type="button"
+        title={props.label}
+        className="flex h-full min-w-0 flex-1 items-center gap-2 rounded-[9px] pl-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+        onClick={props.onSelect}
+      >
+        {resolveRightDockPaneIcon(props.pane)}
+        <span className="min-w-0 truncate">{props.label}</span>
+      </button>
+      <button
+        type="button"
+        aria-label={t("panels.closeNamed", { name: props.label })}
+        title={t("panels.closeNamed", { name: props.label })}
+        className="mr-1 grid size-5 shrink-0 place-items-center rounded-md text-muted-foreground/80 outline-none transition-colors hover:bg-foreground/[0.07] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
+        onClick={props.onClose}
+      >
+        <XIcon className="size-3.5" />
+      </button>
+    </div>
   );
 }
 
@@ -106,19 +138,17 @@ export function RightDock(props: RightDockProps) {
   const { t } = useTranslation("chat");
   const activePane = resolveActivePane(props.state);
   const activePaneRuntimeMode = props.activePaneRuntimeMode ?? "live";
-  // The dock is the right-most surface when open, so its header sits under the
-  // fixed Windows caption cluster — reserve the same gutter the chat header uses.
-  const desktopTopBarWindowControlsGutterClassName =
-    useDesktopTopBarWindowControlsGutterClassName();
 
   const keepMountedPaneIds = useKeepMountedPaneIds(props.state.panes, activePane);
   // The dock must open as an exact 50/50 split of the chat shell. The CSS
   // default can only approximate half (it cannot observe the resizable left
   // sidebar), so on every open we measure the shell row hosting chat + dock and
   // pin the dock width to exactly half of it. Mid-session drags still resize
-  // freely; the next open re-centers the split.
+  // freely; the next open re-centers the split. Full view pins it to the whole
+  // row instead (the host hides the chat), and leaving full view re-centers.
   const contentRef = useRef<HTMLDivElement | null>(null);
   const minWidth = props.minWidth;
+  const fullView = props.fullView === true && props.state.open;
   useEffect(() => {
     if (!props.state.open) {
       return;
@@ -128,11 +158,12 @@ export function RightDock(props: RightDockProps) {
     if (!wrapper || !shell) {
       return;
     }
-    const halfWidth = Math.round(shell.getBoundingClientRect().width / 2);
-    if (halfWidth > 0) {
-      wrapper.style.setProperty("--sidebar-width", `${Math.max(minWidth, halfWidth)}px`);
+    const shellWidth = Math.round(shell.getBoundingClientRect().width);
+    const width = fullView ? shellWidth : Math.round(shellWidth / 2);
+    if (width > 0) {
+      wrapper.style.setProperty("--sidebar-width", `${Math.max(minWidth, width)}px`);
     }
-  }, [props.state.open, minWidth]);
+  }, [props.state.open, minWidth, fullView]);
   const renderedPanes = props.state.panes.filter(
     (pane) => pane.id === activePane?.id || keepMountedPaneIds.has(pane.id),
   );
@@ -191,13 +222,23 @@ export function RightDock(props: RightDockProps) {
       >
         <div ref={contentRef} className="flex h-full min-h-0 w-full flex-col">
           <div
-            className={cn(
-              CHAT_SURFACE_HEADER_ROW_CLASS_NAME,
-              "gap-1 px-1.5",
-              desktopTopBarWindowControlsGutterClassName,
-            )}
+            role="tablist"
+            aria-label={t("panels.menu")}
+            className={cn(CHAT_SURFACE_HEADER_ROW_CLASS_NAME, "gap-1.5 pr-2 pl-2")}
           >
-            <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+            {fullView ? (
+              <button
+                type="button"
+                title={t("panels.backToChat", { title: props.hostTitle ?? "" })}
+                className="flex h-7 max-w-[15rem] min-w-0 shrink items-center gap-2 rounded-[9px] pl-2 pr-1 text-[13px] text-muted-foreground transition-colors hover:text-foreground"
+                onClick={() => props.onFullViewChange?.(false)}
+              >
+                <MessageCircleIcon className="size-3.5 shrink-0" />
+                <span className="min-w-0 truncate">{props.hostTitle}</span>
+                <ChevronRightIcon className="ml-1 size-3.5 shrink-0 opacity-70" />
+              </button>
+            ) : null}
+            <div className="flex min-w-0 flex-1 items-center gap-1">
               {props.state.panes.map((pane) => (
                 <RightDockTab
                   key={pane.id}
@@ -208,39 +249,38 @@ export function RightDock(props: RightDockProps) {
                   onClose={() => props.onClosePane(pane.id)}
                 />
               ))}
-            </div>
-            <Menu modal={false}>
-              <MenuTrigger
-                render={
-                  <Button
-                    variant="chrome"
-                    size="icon-xs"
-                    aria-label={t("panels.add")}
-                    title={t("panels.add")}
-                    className={DOCK_HEADER_ICON_BUTTON_CLASS}
-                  />
-                }
+              <IconButton
+                variant="ghost"
+                label={t("panels.newTab")}
+                tooltip={t("panels.newTab")}
+                tooltipSide="bottom"
+                className={cn(DOCK_ROUND_BUTTON_CLASS, "ml-0.5")}
+                onClick={props.onNewTab}
               >
-                <PlusIcon className="size-3.5" />
-              </MenuTrigger>
-              <ComposerPickerMenuPopup align="end" side="bottom" className="w-44 min-w-44">
-                <RightDockPaneMenuItems
-                  items={props.addMenuKinds.map((kind) => ({ kind }))}
-                  onSelect={props.onAddPane}
-                />
-              </ComposerPickerMenuPopup>
-            </Menu>
-            <IconButton
-              variant="chrome"
-              size="icon-xs"
-              label={t("panels.collapse")}
-              tooltip={t("panels.collapse")}
-              tooltipSide="bottom"
-              className={DOCK_HEADER_ICON_BUTTON_CLASS}
-              onClick={props.onCollapse}
-            >
-              <PanelRightCloseIcon />
-            </IconButton>
+                <PlusIcon />
+              </IconButton>
+            </div>
+            {fullView ? (
+              <button
+                type="button"
+                className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-[var(--dock-fill)] px-3 text-[13px] text-foreground transition-colors hover:bg-[var(--dock-fill-hover)]"
+                onClick={() => props.onFullViewChange?.(false)}
+              >
+                <ExitFullViewIcon className="size-3.5" />
+                {t("panels.exitFullView")}
+              </button>
+            ) : props.onFullViewChange ? (
+              <IconButton
+                variant="ghost"
+                label={t("panels.fullView")}
+                tooltip={t("panels.fullView")}
+                tooltipSide="bottom"
+                className={cn(DOCK_ROUND_BUTTON_CLASS, "[&_svg]:size-3.5")}
+                onClick={() => props.onFullViewChange?.(true)}
+              >
+                <FullViewIcon />
+              </IconButton>
+            ) : null}
           </div>
           <div className="relative min-h-0 flex-1">
             {renderedPanes.map((pane) => {
@@ -269,7 +309,7 @@ export function RightDock(props: RightDockProps) {
             })}
           </div>
         </div>
-        <SidebarRail />
+        {fullView ? null : <SidebarRail />}
       </Sidebar>
     </SidebarProvider>
   );

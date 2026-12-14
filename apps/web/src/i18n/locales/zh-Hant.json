@@ -294,7 +294,8 @@
       "thisFolder": "這個資料夾",
       "title": "一起開始建置",
       "whatShouldWeDoIn": "我們應該做什麼",
-      "whatShouldWeWorkOn": "我們該做什麼工作？"
+      "whatShouldWeWorkOn": "我們該做什麼工作？",
+      "sidechatHint": "在這裡追問，不會打斷主對話"
     },
     "environment": {
       "automations": "自動化",
@@ -1078,16 +1079,39 @@
       "menu": "面板",
       "names": {
         "browser": "瀏覽器",
-        "diff": "差異",
-        "explorer": "探險家",
+        "diff": "變更",
+        "explorer": "檔案",
         "file": "文件",
         "git": "Git",
         "panel": "面板",
-        "side": "Side",
+        "side": "側邊對話",
         "terminal": "終端",
-        "bot": "詳情"
+        "bot": "詳情",
+        "newTab": "新分頁"
       },
-      "sleepingTerminal": "終端機正在休眠，即將恢復。"
+      "sleepingTerminal": "終端機正在休眠，即將恢復。",
+      "newTab": "新分頁",
+      "fullView": "全螢幕檢視",
+      "exitFullView": "結束全螢幕",
+      "showTabs": "顯示分頁",
+      "hideTabs": "隱藏分頁",
+      "backToChat": "返回 {{title}}",
+      "launcher": {
+        "search": "搜尋檔案或輸入網址",
+        "open": "開啟",
+        "more": "更多面板",
+        "noFiles": "沒有相符的檔案",
+        "openUrl": "開啟 {{url}}"
+      },
+      "sidechatMenu": {
+        "label": "側邊對話操作",
+        "rename": "重新命名",
+        "pin": "釘選到側邊欄",
+        "unpin": "從側邊欄取消釘選",
+        "archive": "封存對話",
+        "delete": "永久刪除",
+        "failed": "無法更新此側邊對話"
+      }
     },
     "plan": {
       "collapse": "摺疊計劃",

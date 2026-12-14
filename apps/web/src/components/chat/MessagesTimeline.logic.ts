@@ -697,7 +697,12 @@ export function deriveMessagesTimelineRows(input: {
   if (input.simpleView) {
     const { status, liveEntries } = hideWorkDetail(nextRows, input.isWorking);
     const working = nextRows.at(-1);
-    if (working?.kind === "working") working.status = status;
+    if (working?.kind === "working") {
+      working.status = status;
+      if (input.liveSteps && liveEntries.length > 0) {
+        working.liveSteps = liveEntries.slice(-LIVE_STEPS_SHOWN);
+      }
+    }
     return nextRows;
   }
 

@@ -508,6 +508,7 @@ export const MessagesTimeline = memo(function MessagesTimeline({
   hasMessages,
   isWorking,
   workingProvider = null,
+  agentColor = null,
   activeTurnInProgress,
   activeTurnStartedAt,
   worktreeSetup = null,
@@ -3107,6 +3108,27 @@ function prefersCompactWorkEntryRow(workEntry: TimelineWorkEntry): boolean {
     EntryIcon === SearchIcon
   );
 }
+
+/** A folded turn's item as a timeline step: the agent's words between steps are thoughts. */
+function timelineStepsOfItems(items: readonly CollapsedTurnItem[]): TimelineStep[] {
+  return items.flatMap((item): TimelineStep[] =>
+    item.kind === "work"
+      ? isTimelineNote(item.entry)
+        ? []
+        : [describeWorkStep(item.entry)]
+      : [{ kind: "thought", id: item.id, text: item.message.text, markdown: true }],
+  );
+}
+
+/** The orb for each everyday status a Work chat shows. Reading files looks like searching. */
+const WORK_STATUS_ACTIVITY: Record<WorkStatusKind, AgentActivity> = {
+  reading: "searching",
+  searching: "searching",
+  writing: "working",
+  running: "working",
+  working: "working",
+  thinking: "thinking",
+};
 
 function capitalizePhrase(value: string): string {
   const trimmed = value.trim();

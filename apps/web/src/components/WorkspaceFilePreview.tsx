@@ -351,6 +351,7 @@ export function WorkspaceFilePreview(props: WorkspaceFilePreviewProps) {
   const fileIsLocalAbsolute = filePath !== null && isLocalAbsolutePath(filePath);
   const fileIsWorkspaceRelative = filePath !== null && isWorkspaceRelativePathSafe(filePath);
   const fileIsScratchBinaryPreview =
+    filePath !== null &&
     (fileIsImage || fileIsPdf || fileIsMedia) &&
     isScratchWorkspacePath(filePath);
   const fileNeedsLocalPreviewGrant =
@@ -560,7 +561,9 @@ export function WorkspaceFilePreview(props: WorkspaceFilePreviewProps) {
       );
     }
     return fileIsPdf ? (
+      <PdfLoadingPlaceholder fileName={basenameOfPath(filePath)} />
     ) : (
+    );
   }
 
   if (fileIsOfficePreview) {

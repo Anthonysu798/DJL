@@ -294,7 +294,8 @@
       "thisFolder": "このフォルダ",
       "title": "一緒に作りましょう",
       "whatShouldWeDoIn": "で何をすべきか",
-      "whatShouldWeWorkOn": "何に取り組めばいいのでしょうか？"
+      "whatShouldWeWorkOn": "何に取り組めばいいのでしょうか？",
+      "sidechatHint": "メインのチャットを止めずに、ここで追加の質問ができます"
     },
     "environment": {
       "automations": "オートメーション",
@@ -1078,16 +1079,39 @@
       "menu": "パネル",
       "names": {
         "browser": "ブラウザ",
-        "diff": "差分",
-        "explorer": "エクスプローラー",
+        "diff": "変更",
+        "explorer": "ファイル",
         "file": "ファイル",
         "git": "Git",
         "panel": "パネル",
-        "side": "Side",
+        "side": "サイドチャット",
         "terminal": "ターミナル",
-        "bot": "詳細"
+        "bot": "詳細",
+        "newTab": "新しいタブ"
       },
-      "sleepingTerminal": "ターミナルはスリープ中です。まもなく復元します。"
+      "sleepingTerminal": "ターミナルはスリープ中です。まもなく復元します。",
+      "newTab": "新しいタブ",
+      "fullView": "全画面表示",
+      "exitFullView": "全画面表示を終了",
+      "showTabs": "タブを表示",
+      "hideTabs": "タブを隠す",
+      "backToChat": "{{title}} に戻る",
+      "launcher": {
+        "search": "ファイルを検索、またはURLを入力",
+        "open": "開く",
+        "more": "その他のパネル",
+        "noFiles": "一致するファイルはありません",
+        "openUrl": "{{url}} を開く"
+      },
+      "sidechatMenu": {
+        "label": "サイドチャットの操作",
+        "rename": "名前を変更",
+        "pin": "サイドバーに固定",
+        "unpin": "サイドバーの固定を解除",
+        "archive": "チャットをアーカイブ",
+        "delete": "完全に削除",
+        "failed": "このサイドチャットを更新できませんでした"
+      }
     },
     "plan": {
       "collapse": "崩壊計画",

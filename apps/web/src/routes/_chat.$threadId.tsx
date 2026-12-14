@@ -87,7 +87,7 @@ import { RightDock } from "../components/chat/RightDock";
 import { CHAT_SURFACE_HEADER_ROW_CLASS_NAME } from "../components/chat/chatHeaderControls";
 import { PanelStateMessage } from "../components/chat/PanelStateMessage";
 import {
-  RIGHT_DOCK_ADD_MENU_KINDS,
+  DOCK_LAUNCHER_MORE_KINDS,
   getRightDockPaneMeta,
 } from "../components/chat/rightDockPaneMeta";
 import { readEditorViewState, storeEditorViewState } from "../editorViewState";
@@ -2028,6 +2028,9 @@ function SingleChatSurface(props: {
     },
     [openEditorProject, t],
   );
+  const hostThreadTitle =
+    threadSummaries.find((summary) => summary.id === props.threadId)?.title ||
+    t("panels.names.panel");
   const paneLabelOverrides = useMemo(() => {
     const hasSidechatPane = dockState.panes.some((pane) => pane.kind === "sidechat");
     const hasNamedFilePane = dockState.panes.some(
@@ -2051,7 +2054,8 @@ function SingleChatSurface(props: {
       title.endsWith(autoTitleSuffix);
     for (const pane of dockState.panes) {
       if (pane.kind === "sidechat" && pane.threadId) {
-        overrides[pane.id] = titleByThreadId?.get(pane.threadId) || t("panels.names.side");
+        const title = titleByThreadId?.get(pane.threadId);
+        overrides[pane.id] = title && !isAutoSidechatTitle(title) ? title : t("panels.names.side");
       } else if (pane.kind === "file" && pane.filePath) {
         overrides[pane.id] = basenameOfPath(pane.filePath);
       }
@@ -2226,7 +2230,8 @@ function SingleChatSurface(props: {
           );
         case "file":
           return (
-            <Suspense fallback={<PanelStateMessage>{t("panels.loadingFile")}</PanelStateMessage>}>
+            // The viewer code loads in a blink; a blank surface beats a text flash.
+            <Suspense fallback={null}>
               <DockFilePane
                 threadId={props.threadId}
                 workspaceRoot={workspaceRoot}
@@ -2305,14 +2310,18 @@ function SingleChatSurface(props: {
     },
     [
       closePane,
+      dockFileOpener,
       dockState.open,
       handleAskWhyInChat,
+      handleLaunchFromDockTab,
+      threadSummaries,
       handleCommentInChat,
       handleReferenceInChat,
       props.projectId,
       props.threadId,
       replacePane,
       requestActiveDockPaneLive,
+      requestImmediateDockHydration,
       t,
       updatePane,
       workspaceRoot,
@@ -2465,7 +2474,11 @@ function SingleChatSurface(props: {
           canDropInDirection={allowAnySplitDirection}
           excludedThreadIds={excludedThreadIds}
           onDrop={handleDropThread}
-          className="flex h-full min-h-0 min-w-0 flex-1"
+          // Full view hides the chat (kept mounted) so the dock fills the row.
+          className={cn(
+            "flex h-full min-h-0 min-w-0 flex-1",
+            dockFullView && dockState.open && "hidden",
+          )}
         >
           <RouteInsetSurface surfaceClassName={CHAT_BACKGROUND_CLASS_NAME}>
             <DeferredChatView
@@ -2509,9 +2522,8 @@ function SingleChatSurface(props: {
             }
             closePane(props.threadId, paneId);
           }}
-          onCollapse={() => setDockOpen(props.threadId, false)}
           onOpenChange={(open) => setDockOpen(props.threadId, open)}
-          onAddPane={handleAddDockPane}
+          onNewTab={handleNewDockTab}
           renderPane={renderDockPane}
         />
       </div>

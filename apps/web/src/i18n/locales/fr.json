@@ -294,7 +294,8 @@
       "thisFolder": "ce dossier",
       "title": "Construisons ensemble",
       "whatShouldWeDoIn": "Que devons-nous faire en",
-      "whatShouldWeWorkOn": "Sur quoi devrions-nous travailler ?"
+      "whatShouldWeWorkOn": "Sur quoi devrions-nous travailler ?",
+      "sidechatHint": "Posez une question de suivi ici sans interrompre la discussion principale"
     },
     "environment": {
       "automations": "Automatisations",
@@ -1078,16 +1079,39 @@
       "menu": "Panneaux",
       "names": {
         "browser": "Navigateur",
-        "diff": "Coupe",
-        "explorer": "Explorateur",
+        "diff": "Modifications",
+        "explorer": "Fichiers",
         "file": "Fichier",
         "git": "Git",
         "panel": "Groupe",
-        "side": "Side",
+        "side": "Discussion latérale",
         "terminal": "Console",
-        "bot": "Détails"
+        "bot": "Détails",
+        "newTab": "Nouvel onglet"
       },
-      "sleepingTerminal": "Le terminal est en veille. Restauration imminente."
+      "sleepingTerminal": "Le terminal est en veille. Restauration imminente.",
+      "newTab": "Nouvel onglet",
+      "fullView": "Plein écran",
+      "exitFullView": "Quitter le plein écran",
+      "showTabs": "Afficher les onglets",
+      "hideTabs": "Masquer les onglets",
+      "backToChat": "Retour à {{title}}",
+      "launcher": {
+        "search": "Rechercher des fichiers ou saisir une URL",
+        "open": "Ouvrir",
+        "more": "Autres panneaux",
+        "noFiles": "Aucun fichier ne correspond",
+        "openUrl": "Ouvrir {{url}}"
+      },
+      "sidechatMenu": {
+        "label": "Actions de la discussion latérale",
+        "rename": "Renommer",
+        "pin": "Épingler dans la barre latérale",
+        "unpin": "Désépingler de la barre latérale",
+        "archive": "Archiver la discussion",
+        "delete": "Supprimer définitivement",
+        "failed": "Impossible de mettre à jour cette discussion latérale"
+      }
     },
     "plan": {
       "collapse": "Plan d'effondrement",

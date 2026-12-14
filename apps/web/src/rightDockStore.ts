@@ -15,6 +15,7 @@ import {
   closePaneInState,
   createDefaultRightDockState,
   openPaneInState,
+  replacePaneInState,
   sanitizeRightDockStateByThreadId,
   setActivePaneInState,
   setDockOpenInState,
@@ -35,6 +36,7 @@ interface RightDockStore {
     input: Omit<OpenPaneInput, "paneId"> & { paneId?: string },
   ) => void;
   closePane: (threadId: ThreadId, paneId: string) => void;
+  replacePane: (threadId: ThreadId, paneId: string, input: Omit<OpenPaneInput, "paneId">) => void;
   setActivePane: (threadId: ThreadId, paneId: string) => void;
   setDockOpen: (threadId: ThreadId, open: boolean) => void;
   updatePane: (
@@ -86,6 +88,10 @@ export const useRightDockStore = create<RightDockStore>()(
         ),
       closePane: (threadId, paneId) =>
         commit(set, threadId, (state) => closePaneInState(state, paneId)),
+      replacePane: (threadId, paneId, input) =>
+        commit(set, threadId, (state) =>
+          replacePaneInState(state, paneId, { ...input, paneId: randomUUID() }),
+        ),
       setActivePane: (threadId, paneId) =>
         commit(set, threadId, (state) => setActivePaneInState(state, paneId)),
       setDockOpen: (threadId, open) =>
