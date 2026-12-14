@@ -1945,7 +1945,8 @@
       "statusEmpty": "아직 게시하지 않음",
       "unpublish": "게시 중단",
       "unpublishTitle": "{{address}} 게시를 중단할까요?",
-      "unpublishDescription": "사이트가 바로 오프라인이 되고, 주소는 누구나 가져갈 수 있게 됩니다. 프로젝트 파일은 이 컴퓨터에 그대로 남아요."
+      "unpublishDescription": "사이트가 바로 오프라인이 되고, 주소는 누구나 가져갈 수 있게 됩니다. 프로젝트 파일은 이 컴퓨터에 그대로 남아요.",
+      "cardReady": "확인됨"
     },
     "freshSession": {
       "note": "이전 세션을 이어갈 수 없어 이 답변은 새 세션에서 시작했습니다."
@@ -1982,7 +1983,8 @@
     "botHandoff": {
       "from": "{{name}}에게서",
       "handedTo": "{{name}}에게 넘김",
-      "openChat": "채팅 열기"
+      "openChat": "채팅 열기",
+      "asked": "요청함"
     },
     "replyTiming": {
       "startedIn": "{{duration}} 만에 응답 시작",
@@ -2046,6 +2048,61 @@
       "turnOn": "켜기",
       "runNow": "지금 실행",
       "turnOff": "끄기"
+    },
+    "buddyCards": {
+      "plan": {
+        "title": "계획",
+        "progress": "{{total}}단계 중 {{done}}단계 완료",
+        "finished": "완료",
+        "working": "진행 중",
+        "stopped": "멈춤",
+        "showAll": "{{count}}개 모두 보기",
+        "showLess": "접기"
+      },
+      "pr": {
+        "title": "풀 리퀘스트",
+        "mergeIt": "병합할까요?",
+        "loading": "확인 중",
+        "merged": "병합됨",
+        "closed": "닫힘",
+        "draft": "초안",
+        "conflicts": "충돌 있음",
+        "checksFailing": "검사 실패",
+        "checksRunning": "검사 진행 중",
+        "ready": "병합 가능",
+        "noChecks": "이 풀 리퀘스트에는 검사가 없습니다",
+        "checksFailed_one": "검사 {{count}}개 실패",
+        "checksFailed_other": "검사 {{count}}개 실패",
+        "checksPending_one": "검사 {{count}}개 진행 중",
+        "checksPending_other": "검사 {{count}}개 진행 중",
+        "checksGreen": "최신 커밋의 검사가 모두 통과함",
+        "conflictsWith": "{{branch}}와 충돌함",
+        "noConflicts": "{{branch}}와 충돌 없음",
+        "size_one": "파일 {{count}}개 · +{{additions}} −{{deletions}}",
+        "size_other": "파일 {{count}}개 · +{{additions}} −{{deletions}}",
+        "merge": "병합",
+        "merging": "병합 중…",
+        "open": "PR 열기",
+        "deleteBranch": "브랜치 삭제",
+        "branchDeleted": "{{branch}} 삭제됨",
+        "mergeFailed": "풀 리퀘스트를 병합하지 못했습니다",
+        "deleteFailed": "브랜치를 삭제하지 못했습니다",
+        "unavailable": "GitHub에서 이 풀 리퀘스트를 읽지 못했습니다. gh에 로그인되어 있는지 확인하세요."
+      },
+      "steps": {
+        "searched": "검색함",
+        "searching": "검색 중",
+        "read": "읽음",
+        "reading": "읽는 중",
+        "lookups_one": "조회 {{count}}회",
+        "lookups_other": "조회 {{count}}회",
+        "theWeb": "웹"
+      }
+    },
+    "routineRun": {
+      "ran": "루틴 실행됨",
+      "fromLink": "루틴 링크",
+      "ranNamed": "'{{name}}' 실행됨"
     }
   },
   "common": {
@@ -6238,6 +6295,16 @@
         "button": "루틴으로 저장",
         "hint": "방금 한 일을 루틴으로 저장",
         "prompt": "방금 우리가 한 일을 루틴으로 저장해 주세요. 혼자서 다시 할 수 있도록 단계를 적은 다음, 언제 실행할지 물어봐 주세요."
+      },
+      "approvalCard": {
+        "waiting": "확인 대기 중",
+        "approved": "승인됨",
+        "skipped": "건너뜀",
+        "showAll": "모두 보기",
+        "showLess": "접기",
+        "approve": "승인하고 보내기",
+        "edit": "편집",
+        "doneEditing": "편집 완료"
       }
     }
   },

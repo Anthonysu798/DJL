@@ -9,8 +9,7 @@ import { memo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { BotAvatarTile } from "~/components/bots/BotAvatarTile";
-import { Button } from "~/components/ui/button";
-import { BotIcon } from "~/lib/icons";
+import { ArrowRightIcon, BotIcon } from "~/lib/icons";
 import { useBots } from "~/lib/botsReactQuery";
 
 /** The bot's current picture and name; a deleted bot keeps the name it had and a plain glyph. */
@@ -56,28 +55,28 @@ export const BotHandoffSentCard = memo(function BotHandoffSentCard(props: {
   const { name, picture } = useHandoffBot(props.botId, props.botName);
   const { onOpenThread } = props;
   return (
+    // A quiet line in the middle of the chat, like a note that someone joined: who got the task,
+    // and a way to follow it there.
     <div
       data-testid="bot-handoff-sent"
-      className="flex items-center gap-2.5 rounded-xl border border-[color:var(--color-border-light)] bg-[var(--color-background-elevated-primary)] px-3 py-2"
+      className="flex items-center justify-center gap-2 py-1 text-[13px] text-muted-foreground"
+      style={props.textFontSizePx ? { fontSize: `${props.textFontSizePx}px` } : undefined}
     >
-      {picture}
-      <p
-        className="min-w-0 flex-1 truncate text-[var(--color-text-foreground)]"
-        style={props.textFontSizePx ? { fontSize: `${props.textFontSizePx}px` } : undefined}
-      >
-        {t("botHandoff.handedTo", { name })}
-      </p>
+      <ArrowRightIcon aria-hidden className="size-3.5 shrink-0" />
+      <span>{t("botHandoff.asked")}</span>
+      <span className="flex shrink-0">{picture}</span>
       {onOpenThread ? (
-        <Button
+        <button
           type="button"
-          variant="outline"
-          size="sm"
-          className="shrink-0"
           onClick={() => onOpenThread(props.threadId as ThreadId)}
+          title={t("botHandoff.openChat")}
+          className="truncate rounded-md font-medium text-foreground underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-[color:var(--color-border-focus)]/60 focus-visible:outline-none"
         >
-          {t("botHandoff.openChat")}
-        </Button>
-      ) : null}
+          {name}
+        </button>
+      ) : (
+        <span className="truncate font-medium text-foreground">{name}</span>
+      )}
     </div>
   );
 });

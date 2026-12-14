@@ -1945,7 +1945,8 @@
       "statusEmpty": "Pas encore publié",
       "unpublish": "Dépublier",
       "unpublishTitle": "Dépublier {{address}} ?",
-      "unpublishDescription": "Le site est mis hors ligne immédiatement et son adresse redevient libre pour tout le monde. Les fichiers de votre projet restent sur cet ordinateur."
+      "unpublishDescription": "Le site est mis hors ligne immédiatement et son adresse redevient libre pour tout le monde. Les fichiers de votre projet restent sur cet ordinateur.",
+      "cardReady": "Vérifié"
     },
     "freshSession": {
       "note": "Impossible de reprendre la session précédente : cette réponse en a commencé une nouvelle."
@@ -1982,7 +1983,8 @@
     "botHandoff": {
       "from": "De {{name}}",
       "handedTo": "Confié à {{name}}",
-      "openChat": "Ouvrir la discussion"
+      "openChat": "Ouvrir la discussion",
+      "asked": "Demandé à"
     },
     "replyTiming": {
       "startedIn": "Réponse commencée en {{duration}}",
@@ -2046,6 +2048,61 @@
       "turnOn": "Activer",
       "runNow": "Exécuter",
       "turnOff": "Désactiver"
+    },
+    "buddyCards": {
+      "plan": {
+        "title": "Plan",
+        "progress": "{{done}} étapes sur {{total}}",
+        "finished": "Terminé",
+        "working": "En cours",
+        "stopped": "Arrêté",
+        "showAll": "Tout afficher ({{count}})",
+        "showLess": "Réduire"
+      },
+      "pr": {
+        "title": "Pull request",
+        "mergeIt": "La fusionner ?",
+        "loading": "Vérification",
+        "merged": "Fusionnée",
+        "closed": "Fermée",
+        "draft": "Brouillon",
+        "conflicts": "Conflits",
+        "checksFailing": "Vérifications en échec",
+        "checksRunning": "Vérifications en cours",
+        "ready": "Prête à fusionner",
+        "noChecks": "Aucune vérification sur cette pull request",
+        "checksFailed_one": "{{count}} vérification a échoué",
+        "checksFailed_other": "{{count}} vérifications ont échoué",
+        "checksPending_one": "{{count}} vérification encore en cours",
+        "checksPending_other": "{{count}} vérifications encore en cours",
+        "checksGreen": "Vérifications au vert sur le dernier commit",
+        "conflictsWith": "En conflit avec {{branch}}",
+        "noConflicts": "Aucun conflit avec {{branch}}",
+        "size_one": "{{count}} fichier · +{{additions}} −{{deletions}}",
+        "size_other": "{{count}} fichiers · +{{additions}} −{{deletions}}",
+        "merge": "Fusionner",
+        "merging": "Fusion…",
+        "open": "Ouvrir la PR",
+        "deleteBranch": "Supprimer la branche",
+        "branchDeleted": "{{branch}} supprimée",
+        "mergeFailed": "Impossible de fusionner la pull request",
+        "deleteFailed": "Impossible de supprimer la branche",
+        "unavailable": "Impossible de lire cette pull request sur GitHub. Vérifiez que gh est connecté."
+      },
+      "steps": {
+        "searched": "Recherche",
+        "searching": "Recherche en cours",
+        "read": "Lu",
+        "reading": "Lecture",
+        "lookups_one": "{{count}} recherche",
+        "lookups_other": "{{count}} recherches",
+        "theWeb": "sur le web"
+      }
+    },
+    "routineRun": {
+      "ran": "Routine exécutée",
+      "fromLink": "Lien de routine",
+      "ranNamed": "« {{name}} » exécutée"
     }
   },
   "common": {
@@ -6238,6 +6295,16 @@
         "button": "Enregistrer comme routine",
         "hint": "Enregistrer ce que nous venons de faire comme routine",
         "prompt": "Enregistre ce que nous venons de faire comme routine. Écris les étapes pour pouvoir le refaire seul, puis demande-moi quand elle doit s'exécuter."
+      },
+      "approvalCard": {
+        "waiting": "En attente de votre accord",
+        "approved": "Approuvé",
+        "skipped": "Ignoré",
+        "showAll": "Tout afficher",
+        "showLess": "Réduire",
+        "approve": "Approuver et envoyer",
+        "edit": "Modifier",
+        "doneEditing": "Terminer"
       }
     }
   },

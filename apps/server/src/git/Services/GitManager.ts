@@ -15,6 +15,10 @@ import {
   GitPullRequestRefInput,
   GitPullRequestSnapshotInput,
   GitPullRequestSnapshotResult,
+  GitMergePullRequestInput,
+  GitMergePullRequestResult,
+  GitDeletePullRequestBranchInput,
+  GitDeletePullRequestBranchResult,
   GitReadWorkingTreeDiffInput,
   GitReadWorkingTreeDiffResult,
   GitResolvePullRequestResult,
@@ -76,6 +80,14 @@ export interface GitManagerShape {
   readonly pullRequestSnapshot: (
     input: GitPullRequestSnapshotInput,
   ) => Effect.Effect<GitPullRequestSnapshotResult, GitManagerServiceError>;
+  /** Merges a pull request with `gh pr merge`; returns it as GitHub now reports it. */
+  readonly mergePullRequest: (
+    input: GitMergePullRequestInput,
+  ) => Effect.Effect<GitMergePullRequestResult, GitManagerServiceError>;
+  /** Deletes a merged pull request's branch on GitHub; the local checkout stays as it is. */
+  readonly deletePullRequestBranch: (
+    input: GitDeletePullRequestBranchInput,
+  ) => Effect.Effect<GitDeletePullRequestBranchResult, GitManagerServiceError>;
 
   /**
    * Prepare a new thread workspace from a pull request in local or worktree mode.

@@ -161,7 +161,14 @@ export type MessagesTimelineRow =
       handoff: ProviderHandoffMarker;
     }
   // `status` is set only in the simple view, where this row is the whole live turn.
-  | { kind: "working"; id: string; createdAt: string | null; status?: WorkStatusKind }
+  | {
+      kind: "working";
+      id: string;
+      createdAt: string | null;
+      status?: WorkStatusKind;
+      /** A buddy's chat: the live turn's steps so far, oldest first, shown as a timeline. */
+      liveSteps?: WorkLogEntry[];
+    }
   | {
       // Live-turn header that mirrors the settled "Worked for Xs" disclosure
       // (label + full-width divider), but is non-collapsible and counts up while
@@ -896,13 +903,23 @@ function collapseSettledTurns(
 // Simple view, after settled turns are folded: whatever tool rows and running narration are left
 // belong to the live turn (or to one that failed before answering). They are removed, leaving
 // results and real errors, and the live turn's latest step is returned for the status row.
-function hideWorkDetail(rows: MessagesTimelineRow[], isWorking: boolean): WorkStatusKind {
+function hideWorkDetail(
+  rows: MessagesTimelineRow[],
+  isWorking: boolean,
+): { status: WorkStatusKind; liveEntries: WorkLogEntry[] } {
   const liveStart = findLiveTurnHeaderInsertIndex(rows);
   let latestLiveEntry: WorkLogEntry | undefined;
+  // Collected newest first while walking back, then put in order.
+  const liveEntries: WorkLogEntry[] = [];
   for (let index = rows.length - 1; index >= 0; index -= 1) {
     const row = rows[index]!;
     if (row.kind === "work") {
       if (index >= liveStart) latestLiveEntry ??= row.groupedEntries.at(-1);
+      if (index >= liveStart && isWorking) {
+        liveEntries.push(
+          ...row.groupedEntries.filter((entry) => !isSimpleViewResultEntry(entry)).toReversed(),
+        );
+      }
       const results = row.groupedEntries.filter(isSimpleViewResultEntry);
       if (results.length > 0) row.groupedEntries = results;
       else rows.splice(index, 1);
@@ -912,7 +929,7 @@ function hideWorkDetail(rows: MessagesTimelineRow[], isWorking: boolean): WorkSt
       isWorking &&
       (index >= liveStart || row.assistantTurnInProgress || row.message.streaming)
     ) {
-      if (index >= liveStart)
+      if (index >= liveStart) {
         latestLiveEntry ??= (row.inlineWorkEntries ?? row.leadingWorkEntries)?.at(-1);
         liveEntries.push(
           ...[...(row.leadingWorkEntries ?? []), ...(row.inlineWorkEntries ?? [])]
@@ -928,6 +945,9 @@ function hideWorkDetail(rows: MessagesTimelineRow[], isWorking: boolean): WorkSt
     liveEntries: liveEntries.toReversed(),
   };
 }
+
+/** How many of the live turn's latest steps a buddy's chat shows while it works. */
+const LIVE_STEPS_SHOWN = 6;
 
 // Reuses stable row references so streaming updates only invalidate rows whose
 // visible content actually changed.
@@ -1081,6 +1101,11 @@ function workLogEntryContentEqual(a: WorkLogEntry, b: WorkLogEntry): boolean {
     workLogAutomationsEqual(a.automation, b.automation) &&
     JSON.stringify(a.siteReady) === JSON.stringify(b.siteReady) &&
     JSON.stringify(a.botHandoff) === JSON.stringify(b.botHandoff) &&
+    JSON.stringify(a.botRoutine) === JSON.stringify(b.botRoutine) &&
+    a.botApprovalId === b.botApprovalId &&
+    JSON.stringify(a.taskList) === JSON.stringify(b.taskList) &&
+    JSON.stringify(a.pullRequest) === JSON.stringify(b.pullRequest) &&
+    a.searchQuery === b.searchQuery &&
     JSON.stringify(a.providerGoal) === JSON.stringify(b.providerGoal) &&
     workLogToolDetailsEqual(a.toolDetails, b.toolDetails)
   );
@@ -1121,7 +1146,11 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
 
   switch (a.kind) {
     case "working":
-      return a.createdAt === (b as typeof a).createdAt && a.status === (b as typeof a).status;
+      return (
+        a.createdAt === (b as typeof a).createdAt &&
+        a.status === (b as typeof a).status &&
+        workLogEntryArraysEqual(a.liveSteps, (b as typeof a).liveSteps)
+      );
 
     case "working-header":
       return a.createdAt === (b as typeof a).createdAt;

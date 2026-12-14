@@ -1945,7 +1945,8 @@
       "statusEmpty": "まだ公開していません",
       "unpublish": "公開を停止",
       "unpublishTitle": "{{address}} の公開を停止しますか？",
-      "unpublishDescription": "サイトはすぐにオフラインになり、アドレスは誰でも取得できるようになります。プロジェクトのファイルはこのコンピュータに残ります。"
+      "unpublishDescription": "サイトはすぐにオフラインになり、アドレスは誰でも取得できるようになります。プロジェクトのファイルはこのコンピュータに残ります。",
+      "cardReady": "確認済み"
     },
     "freshSession": {
       "note": "前のセッションを再開できなかったため、この返信は新しいセッションで始まりました。"
@@ -1982,7 +1983,8 @@
     "botHandoff": {
       "from": "{{name}} から",
       "handedTo": "{{name}} に引き継ぎました",
-      "openChat": "チャットを開く"
+      "openChat": "チャットを開く",
+      "asked": "依頼先"
     },
     "replyTiming": {
       "startedIn": "{{duration}} で返信開始",
@@ -2046,6 +2048,61 @@
       "turnOn": "オンにする",
       "runNow": "今すぐ実行",
       "turnOff": "オフにする"
+    },
+    "buddyCards": {
+      "plan": {
+        "title": "プラン",
+        "progress": "{{total}} 件中 {{done}} 件完了",
+        "finished": "完了",
+        "working": "作業中",
+        "stopped": "停止",
+        "showAll": "{{count}} 件すべて表示",
+        "showLess": "閉じる"
+      },
+      "pr": {
+        "title": "プルリクエスト",
+        "mergeIt": "マージしますか？",
+        "loading": "確認中",
+        "merged": "マージ済み",
+        "closed": "クローズ",
+        "draft": "ドラフト",
+        "conflicts": "競合あり",
+        "checksFailing": "チェック失敗",
+        "checksRunning": "チェック実行中",
+        "ready": "マージできます",
+        "noChecks": "このプルリクエストにはチェックがありません",
+        "checksFailed_one": "{{count}} 件のチェックが失敗",
+        "checksFailed_other": "{{count}} 件のチェックが失敗",
+        "checksPending_one": "{{count}} 件のチェックが実行中",
+        "checksPending_other": "{{count}} 件のチェックが実行中",
+        "checksGreen": "最新コミットのチェックはすべて成功",
+        "conflictsWith": "{{branch}} と競合しています",
+        "noConflicts": "{{branch}} との競合なし",
+        "size_one": "{{count}} ファイル · +{{additions}} −{{deletions}}",
+        "size_other": "{{count}} ファイル · +{{additions}} −{{deletions}}",
+        "merge": "マージ",
+        "merging": "マージ中…",
+        "open": "PR を開く",
+        "deleteBranch": "ブランチを削除",
+        "branchDeleted": "{{branch}} を削除しました",
+        "mergeFailed": "プルリクエストをマージできませんでした",
+        "deleteFailed": "ブランチを削除できませんでした",
+        "unavailable": "GitHub からこのプルリクエストを読み込めませんでした。gh にサインインしているか確認してください。"
+      },
+      "steps": {
+        "searched": "検索",
+        "searching": "検索中",
+        "read": "閲覧",
+        "reading": "閲覧中",
+        "lookups_one": "{{count}} 件の調べもの",
+        "lookups_other": "{{count}} 件の調べもの",
+        "theWeb": "ウェブ"
+      }
+    },
+    "routineRun": {
+      "ran": "ルーティンを実行",
+      "fromLink": "ルーティンのリンク",
+      "ranNamed": "「{{name}}」を実行"
     }
   },
   "common": {
@@ -6238,6 +6295,16 @@
         "button": "ルーティンとして保存",
         "hint": "今やったことをルーティンとして保存",
         "prompt": "今やったことをルーティンとして保存してください。自分だけでもう一度できるように手順を書いてから、いつ実行するか聞いてください。"
+      },
+      "approvalCard": {
+        "waiting": "確認待ち",
+        "approved": "承認済み",
+        "skipped": "スキップ",
+        "showAll": "すべて表示",
+        "showLess": "閉じる",
+        "approve": "承認して送信",
+        "edit": "編集",
+        "doneEditing": "編集を終了"
       }
     }
   },

@@ -1197,7 +1197,7 @@ describe("deriveWorkLogEntries", () => {
     expect(entries.map((entry) => entry.id)).toEqual(["tool-complete"]);
   });
 
-  it("keeps the phone's attention mark out of the chat work log", () => {
+  it("shows a draft waiting for approval as a card and keeps other attention marks out", () => {
     const activities: OrchestrationThreadActivity[] = [
       makeActivity({
         id: "bot-attention",
@@ -1206,6 +1206,14 @@ describe("deriveWorkLogEntries", () => {
         summary: "Draft waiting for approval",
         tone: "info",
         payload: { reason: "approval", approvalId: "approval-1" },
+      }),
+      makeActivity({
+        id: "bot-attention-result",
+        createdAt: "2026-02-23T00:00:01.500Z",
+        kind: BOT_ATTENTION_ACTIVITY_KIND,
+        summary: "Result needs a look",
+        tone: "info",
+        payload: { reason: "result", runId: "run-1" },
       }),
       makeActivity({
         id: "tool-complete",
@@ -1217,7 +1225,32 @@ describe("deriveWorkLogEntries", () => {
     ];
 
     const entries = deriveWorkLogEntries(activities, undefined);
-    expect(entries.map((entry) => entry.id)).toEqual(["tool-complete"]);
+    expect(entries.map((entry) => entry.id)).toEqual(["bot-attention", "tool-complete"]);
+    expect(entries[0]?.botApprovalId).toBe("approval-1");
+  });
+
+  it("keeps only a turn's latest plan, as a task list", () => {
+    const plan = (id: string, at: string, status: string) =>
+      makeActivity({
+        id,
+        createdAt: at,
+        kind: "turn.tasks.updated",
+        summary: "Tasks updated",
+        tone: "info",
+        turnId: "turn-1",
+        payload: { tasks: [{ task: "Read the pricing page", status }] },
+      });
+    const entries = deriveWorkLogEntries(
+      [
+        plan("plan-1", "2026-02-23T00:00:01.000Z", "inProgress"),
+        plan("plan-2", "2026-02-23T00:00:02.000Z", "completed"),
+      ],
+      TurnId.makeUnsafe("turn-1"),
+    );
+    expect(entries.map((entry) => entry.id)).toEqual(["plan-2"]);
+    expect(entries[0]?.taskList?.tasks).toEqual([
+      { task: "Read the pricing page", status: "completed" },
+    ]);
   });
 
   it("keeps a handoff mark, with the bot and chat that got the task, even with turn-stamped work", () => {

@@ -7,8 +7,15 @@ import type { ThreadId } from "@djl/contracts";
 import { createContext, memo, useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Button } from "~/components/ui/button";
-import { GlobeIcon } from "~/lib/icons";
+import {
+  BuddyCardActions,
+  BuddyCardFrame,
+  BuddyCardHeader,
+  BuddyPillButton,
+  BuddyStatusPill,
+} from "~/components/chat/buddyCards/primitives";
+import { ExternalLinkIcon, RocketIcon } from "~/lib/icons";
+import { openExternalLink } from "~/lib/linkChips";
 import type { WorkLogSiteReady } from "~/session-logic";
 
 import { PublishSiteDialog } from "./PublishSiteDialog";
@@ -35,32 +42,46 @@ export const SiteReadyCard = memo(function SiteReadyCard({
   const [open, setOpen] = useState(false);
   const address = site.linkedSiteUrl?.replace(/^https:\/\//, "") ?? null;
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-[color:var(--color-border-light)] bg-[var(--color-background-elevated-primary)] px-3 py-2.5">
-      <span className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-[color:var(--color-border-light)] bg-[var(--color-background-elevated-secondary)] text-[var(--color-text-foreground)]">
-        <GlobeIcon className="size-5" aria-hidden />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p
-          className="truncate font-medium text-[var(--color-text-foreground)]"
-          style={textFontSizePx ? { fontSize: `${textFontSizePx}px` } : undefined}
-        >
-          {address ? t("sites.cardUpdateTitle", { address }) : t("sites.cardTitle")}
-        </p>
-        <p
-          className="truncate text-[var(--color-text-foreground-secondary)] tabular-nums"
-          style={metaFontSizePx ? { fontSize: `${metaFontSizePx}px` } : undefined}
-        >
-          {t("sites.cardMeta", { count: site.fileCount, size: formatBytes(site.bytes) })}
-        </p>
-      </div>
+    <BuddyCardFrame testId="site-ready-card">
+      <BuddyCardHeader
+        picture={
+          <span className="flex size-8 items-center justify-center rounded-[10px] bg-[var(--color-background-elevated-secondary)] text-muted-foreground">
+            <RocketIcon className="size-4" aria-hidden />
+          </span>
+        }
+        title={
+          <span style={textFontSizePx ? { fontSize: `${textFontSizePx}px` } : undefined}>
+            {address ? t("sites.cardUpdateTitle", { address }) : t("sites.cardTitle")}
+          </span>
+        }
+        meta={
+          <span
+            className="tabular-nums"
+            style={metaFontSizePx ? { fontSize: `${metaFontSizePx}px` } : undefined}
+          >
+            {t("sites.cardMeta", { count: site.fileCount, size: formatBytes(site.bytes) })}
+          </span>
+        }
+        status={<BuddyStatusPill tone="success">{t("sites.cardReady")}</BuddyStatusPill>}
+      />
       {threadId ? (
-        <>
-          <Button type="button" size="sm" className="shrink-0" onClick={() => setOpen(true)}>
+        <BuddyCardActions>
+          <BuddyPillButton variant="primary" onClick={() => setOpen(true)}>
+            <RocketIcon />
             {address ? t("sites.republish") : t("sites.publish")}
-          </Button>
+          </BuddyPillButton>
+          {site.linkedSiteUrl ? (
+            <BuddyPillButton
+              variant="secondary"
+              onClick={() => openExternalLink(site.linkedSiteUrl!)}
+            >
+              <ExternalLinkIcon />
+              {t("sites.openSite")}
+            </BuddyPillButton>
+          ) : null}
           <PublishSiteDialog threadId={threadId} open={open} onOpenChange={setOpen} />
-        </>
+        </BuddyCardActions>
       ) : null}
-    </div>
+    </BuddyCardFrame>
   );
 });

@@ -787,6 +787,9 @@ export function createWsNativeApi(): NativeApi {
       handoffThread: (input) => transport.request(WS_METHODS.gitHandoffThread, input),
       resolvePullRequest: (input) => transport.request(WS_METHODS.gitResolvePullRequest, input),
       pullRequestSnapshot: (input) => transport.request(WS_METHODS.gitPullRequestSnapshot, input),
+      mergePullRequest: (input) => transport.request(WS_METHODS.gitMergePullRequest, input),
+      deletePullRequestBranch: (input) =>
+        transport.request(WS_METHODS.gitDeletePullRequestBranch, input),
       preparePullRequestThread: (input) =>
         transport.request(WS_METHODS.gitPreparePullRequestThread, input),
       onActionProgress: (callback) => {

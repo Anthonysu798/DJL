@@ -56,6 +56,9 @@ function makeTestLayer(state: {
     summarizeDiff: () => Effect.die("summarizeDiff should not be called in this test"),
     resolvePullRequest: () => Effect.die("resolvePullRequest should not be called in this test"),
     pullRequestSnapshot: () => Effect.die("pullRequestSnapshot should not be called in this test"),
+    mergePullRequest: () => Effect.die("mergePullRequest should not be called in this test"),
+    deletePullRequestBranch: () =>
+      Effect.die("deletePullRequestBranch should not be called in this test"),
     preparePullRequestThread: () =>
       Effect.die("preparePullRequestThread should not be called in this test"),
     handoffThread: () => Effect.die("handoffThread should not be called in this test"),

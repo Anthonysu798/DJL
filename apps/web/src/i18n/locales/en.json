@@ -1945,7 +1945,8 @@
       "statusEmpty": "Not published yet",
       "unpublish": "Unpublish",
       "unpublishTitle": "Unpublish {{address}}?",
-      "unpublishDescription": "The site goes offline right away and its address becomes free for anyone to claim. Your project files stay on this computer."
+      "unpublishDescription": "The site goes offline right away and its address becomes free for anyone to claim. Your project files stay on this computer.",
+      "cardReady": "Checked"
     },
     "freshSession": {
       "note": "Couldn't resume the previous session, so this reply started a new one."
@@ -1982,7 +1983,8 @@
     "botHandoff": {
       "from": "From {{name}}",
       "handedTo": "Handed to {{name}}",
-      "openChat": "Open chat"
+      "openChat": "Open chat",
+      "asked": "Asked"
     },
     "replyTiming": {
       "startedIn": "Started in {{duration}}",
@@ -2046,6 +2048,61 @@
       "turnOn": "Turn on",
       "runNow": "Run now",
       "turnOff": "Turn off"
+    },
+    "buddyCards": {
+      "plan": {
+        "title": "Plan",
+        "progress": "{{done}} of {{total}} steps",
+        "finished": "Finished",
+        "working": "Working",
+        "stopped": "Stopped",
+        "showAll": "Show all {{count}}",
+        "showLess": "Show less"
+      },
+      "pr": {
+        "title": "Pull request",
+        "mergeIt": "Merge it?",
+        "loading": "Checking",
+        "merged": "Merged",
+        "closed": "Closed",
+        "draft": "Draft",
+        "conflicts": "Has conflicts",
+        "checksFailing": "Checks failing",
+        "checksRunning": "Checks running",
+        "ready": "Ready to merge",
+        "noChecks": "No checks on this pull request",
+        "checksFailed_one": "{{count}} check failed",
+        "checksFailed_other": "{{count}} checks failed",
+        "checksPending_one": "{{count}} check still running",
+        "checksPending_other": "{{count}} checks still running",
+        "checksGreen": "Checks green on the latest commit",
+        "conflictsWith": "Conflicts with {{branch}}",
+        "noConflicts": "No conflicts with {{branch}}",
+        "size_one": "{{count}} file · +{{additions}} −{{deletions}}",
+        "size_other": "{{count}} files · +{{additions}} −{{deletions}}",
+        "merge": "Merge",
+        "merging": "Merging…",
+        "open": "Open PR",
+        "deleteBranch": "Delete branch",
+        "branchDeleted": "Deleted {{branch}}",
+        "mergeFailed": "Couldn't merge the pull request",
+        "deleteFailed": "Couldn't delete the branch",
+        "unavailable": "Couldn't read this pull request from GitHub. Check that gh is signed in."
+      },
+      "steps": {
+        "searched": "Searched",
+        "searching": "Searching",
+        "read": "Read",
+        "reading": "Reading",
+        "lookups_one": "{{count}} lookup",
+        "lookups_other": "{{count}} lookups",
+        "theWeb": "the web"
+      }
+    },
+    "routineRun": {
+      "ran": "Routine ran",
+      "fromLink": "Routine link",
+      "ranNamed": "{{name}} ran"
     }
   },
   "common": {
@@ -6238,6 +6295,16 @@
         "button": "Save as routine",
         "hint": "Save what we just did as a routine",
         "prompt": "Save what we just did as a routine. Write the steps so you can do it again on your own, then ask me when it should run."
+      },
+      "approvalCard": {
+        "waiting": "Waiting for your OK",
+        "approved": "Approved",
+        "skipped": "Skipped",
+        "showAll": "Show all",
+        "showLess": "Show less",
+        "approve": "Approve and send",
+        "edit": "Edit",
+        "doneEditing": "Done editing"
       }
     }
   },

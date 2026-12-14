@@ -1,6 +1,6 @@
 // FILE: MessagesTimeline.botHandoff.browser.tsx
 // Purpose: Browser checks for tasks bots hand each other: "From <bot>" in the receiving chat,
-//          "Handed to <bot>" with a link in the sending one.
+//          "→ Asked <bot>" with a link to its chat in the sending one.
 // Layer: Vitest browser tests
 
 import "../../index.css";
@@ -166,8 +166,9 @@ describe("MessagesTimeline bot handoffs", () => {
     try {
       const card = document.querySelector('[data-testid="bot-handoff-sent"]');
       // The bot's current name, not the one it had when the task went.
-      await expect.poll(() => card?.textContent).toContain("Handed to SEO coach");
-      await screen.getByRole("button", { name: "Open chat" }).click();
+      await expect.poll(() => card?.textContent).toContain("Asked");
+      expect(card?.textContent).toContain("SEO coach");
+      await screen.getByRole("button", { name: "SEO coach" }).click();
       expect(opened).toEqual(["thread-seo"]);
     } finally {
       await screen.unmount();
