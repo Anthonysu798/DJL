@@ -47,6 +47,8 @@ const ENGLISH_EQUAL_INVARIANTS = new Map<string, string>([
   ["shell.bots.importDialog.linkPlaceholder", "https://…"],
   ["shell.bots.header.aiPill", "AI"],
   ["shell.bots.memory.diff", "+{{added}} −{{removed}}"],
+  // A folder path example; the folder's real name is the same in every language.
+  ["shell.bots.routines.folderPlaceholder", "~/Downloads"],
   ["chat.replyTiming.djl", "DJL {{duration}}"],
 ]);
 
@@ -155,7 +157,10 @@ describe("secondary locale catalog translations", () => {
               "computer.actionTarget",
               // "Bots" and "Apps" are the everyday Spanish words too.
               "shell.bots.details.apps",
-              "shell.bots.title",
+              // "Plan" is Spanish too, and "pull request" is what GitHub calls it in Spanish.
+              "chat.buddyCards.plan.title",
+              "chat.buddyCards.pr.title",
+              "shell.bots.form.color",
               "workspace.agents.error",
               "workspace.agents.shell",
               "workspace.agents.terminalCount_one",

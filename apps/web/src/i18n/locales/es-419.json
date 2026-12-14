@@ -5663,12 +5663,12 @@
       }
     },
     "bots": {
-      "title": "Bots",
-      "newBot": "Nuevo bot",
+      "title": "Compañeros",
+      "newBot": "Nuevo compañero",
       "import": "Importar",
-      "allBots": "Todos los bots",
-      "emptyTitle": "Aún no tienes bots",
-      "emptyBody": "Un bot es un ayudante de IA con su propio nombre, alma y habilidades. Crea uno en un minuto.",
+      "allBots": "Todos los compañeros",
+      "emptyTitle": "Aún no tienes compañeros",
+      "emptyBody": "Un compañero es un ayudante de IA con su propio nombre, alma y habilidades. Crea uno en un minuto.",
       "chat": "Chatear",
       "newChat": "Nuevo chat",
       "settings": "Configuración",
@@ -5689,18 +5689,18 @@
       "duplicate": "Duplicar",
       "delete": "Eliminar",
       "copyName": "Copia de {{name}}",
-      "notFound": "Este bot se eliminó.",
-      "backToBots": "Volver a los bots",
+      "notFound": "Este compañero se eliminó.",
+      "backToBots": "Volver a los compañeros",
       "blank": {
-        "name": "Bot en blanco",
-        "description": "Empieza desde cero.",
-        "defaultName": "Mi bot"
+        "name": "Compañero en blanco",
+        "description": "Empieza desde cero",
+        "defaultName": "Mi compañero"
       },
       "form": {
         "picture": "Imagen",
         "uploadPhoto": "Subir foto",
         "removePhoto": "Quitar foto",
-        "mascots": "Mascotas",
+        "mascots": "Personaje",
         "emoji": "Emojis",
         "mascotLabels": {
           "fox": "Mascota zorro",
@@ -5738,31 +5738,34 @@
         "skillsHint": "{{name}} las lee cuando una tarea las necesita. En el chat puedes usar cualquier habilidad con $.",
         "skillsEmpty": "No se encontraron habilidades en esta computadora.",
         "starters": "Prueba a preguntar",
-        "starterPlaceholder": "Algo que se le puede preguntar a {{name}}"
+        "starterPlaceholder": "Algo que se le puede preguntar a {{name}}",
+        "color": "Color",
+        "skillsSearch": "Buscar habilidades",
+        "skillsNoMatch": "Ninguna habilidad coincide"
       },
       "dialog": {
-        "newTitle": "Nuevo bot",
+        "newTitle": "Nuevo compañero",
         "pickTemplate": "Elige un punto de partida",
         "review": "Hazlo tuyo",
-        "create": "Crear bot",
+        "create": "Crear compañero",
         "back": "Atrás",
-        "importLink": "Importar un bot…",
+        "importLink": "Importar un compañero…",
         "worksBestWith": "Funciona mejor con",
         "connect": "Conectar",
         "connected": "Conectado",
         "suggestedRoutines": "Configurar estas rutinas",
-        "routinesHint": "Se ejecutan según su horario y publican en el chat del bot. Puedes cambiarlas o pausarlas después.",
+        "routinesHint": "Se ejecutan según su horario y publican en el chat del compañero. Puedes cambiarlas o pausarlas después.",
         "signIn": "Iniciar sesión",
         "connecting": "Conectando…",
         "reconnect": "Volver a conectar",
         "builtIn": "Integrado",
         "added": "Agregado",
-        "createWithRoutines_one": "Crear bot y {{count}} rutina",
-        "createWithRoutines_other": "Crear bot y {{count}} rutinas",
-        "routinesFailed_one": "No se pudo configurar {{count}} rutina. Agrégala en las rutinas del bot.",
-        "routinesFailed_other": "No se pudieron configurar {{count}} rutinas. Agrégalas en las rutinas del bot.",
+        "createWithRoutines_one": "Crear compañero y {{count}} rutina",
+        "createWithRoutines_other": "Crear compañero y {{count}} rutinas",
+        "routinesFailed_one": "No se pudo configurar {{count}} rutina. Agrégala en las rutinas del compañero.",
+        "routinesFailed_other": "No se pudieron configurar {{count}} rutinas. Agrégalas en las rutinas del compañero.",
         "connectFailed": "No se pudo conectar {{name}}. Vuelve a intentarlo o ábrelo en Plugins.",
-        "onlyThesePlugins": "Este bot solo puede usar estos plugins. Puedes cambiarlo en sus detalles."
+        "onlyThesePlugins": "Este compañero solo puede usar estos plugins. Puedes cambiarlo en sus detalles."
       },
       "chatPersona": {
         "fallback": "Pregúntale lo que quieras a {{name}}.",
@@ -5778,11 +5781,11 @@
         "saved": "Guardado",
         "deleteTitle": "¿Eliminar a {{name}}?",
         "deleteBody": "Sus chats y rutinas se eliminan. Su carpeta queda en {{path}}, con su alma y su memoria.",
-        "deleteConfirm": "Eliminar bot",
+        "deleteConfirm": "Eliminar compañero",
         "saveMemory": "Guardar memoria"
       },
       "importDialog": {
-        "title": "Importar un bot",
+        "title": "Importar un compañero",
         "fromFile": "Archivo",
         "fromLink": "Enlace",
         "fromText": "Pegar",
@@ -5790,17 +5793,17 @@
         "linkPlaceholder": "https://…",
         "textPlaceholder": "Pega el texto de un archivo .djlbot.md",
         "continue": "Continuar",
-        "untrusted": "Otra persona creó este bot. Lee su alma antes de agregarlo. El uso de la computadora empieza desactivado.",
+        "untrusted": "Otra persona creó este compañero. Lee su alma antes de agregarlo. El uso de la computadora empieza desactivado.",
         "missingSkills": "No están en esta computadora, se omitieron: {{names}}",
         "ignored": "Se omitió: {{keys}}",
-        "add": "Agregar bot",
+        "add": "Agregar compañero",
         "errors": {
-          "notABot": "Este no es un archivo de bot de DJL.",
-          "newerVersion": "Este bot se creó con una versión más nueva de DJL. Actualiza DJL e inténtalo de nuevo.",
-          "invalid": "Este archivo de bot está dañado: {{detail}}",
+          "notABot": "Este no es un archivo de compañero de DJL.",
+          "newerVersion": "Este compañero se creó con una versión más nueva de DJL. Actualiza DJL e inténtalo de nuevo.",
+          "invalid": "Este archivo de compañero está dañado: {{detail}}",
           "fetchFailed": "No se pudo abrir el enlace. Revisa que empiece con https:// y sea público.",
-          "tooLarge": "Ese archivo es demasiado grande para ser un bot.",
-          "readFailed": "No se pudo leer ese archivo de bot. Inténtalo de nuevo."
+          "tooLarge": "Ese archivo es demasiado grande para ser un compañero.",
+          "readFailed": "No se pudo leer ese archivo de compañero. Inténtalo de nuevo."
         },
         "suggestedAuto": "Sugerido: actúa sin preguntar. Empieza con «Preguntar antes de actuar»; puedes cambiarlo en Detalles.",
         "startsAsking": "Empieza con «Preguntar antes de actuar»; puedes cambiarlo en Detalles."
@@ -5808,35 +5811,35 @@
       "presets": {
         "assistant": {
           "name": "Asistente",
-          "description": "Ayuda diaria con planes, correos y preguntas.",
+          "description": "Ayuda diaria con planes, correos y preguntas",
           "starter1": "Planifica mi semana",
           "starter2": "Redacta una respuesta amable a este correo",
           "starter3": "Explícalo con palabras sencillas"
         },
         "researcher": {
           "name": "Investigador",
-          "description": "Busca y verifica datos, con fuentes.",
+          "description": "Busca y verifica datos, con fuentes",
           "starter1": "¿Qué cambió en la IA esta semana?",
           "starter2": "Compara estos tres productos",
           "starter3": "Busca fuentes para esta afirmación"
         },
         "writer": {
           "name": "Redactor",
-          "description": "Redacta y pule publicaciones, artículos y documentos.",
+          "description": "Redacta y pule publicaciones, artículos y documentos",
           "starter1": "Escribe una entrada de blog sobre mi producto",
           "starter2": "Haz esto más corto y claro",
           "starter3": "Convierte mis notas en un documento de Word"
         },
         "developer": {
           "name": "Desarrollador",
-          "description": "Crea y corrige código, y explica qué cambió.",
+          "description": "Crea y corrige código, y explica qué cambió",
           "starter1": "Corrige este error",
           "starter2": "Revisa mi último cambio",
           "starter3": "Crea una página de inicio sencilla"
         },
         "analyst": {
           "name": "Analista de datos",
-          "description": "Convierte hojas de cálculo en respuestas y paneles.",
+          "description": "Convierte hojas de cálculo en respuestas y paneles",
           "starter1": "Resume esta hoja de cálculo",
           "starter2": "Grafica las ventas por mes",
           "starter3": "Crea un panel con este CSV",
@@ -5849,35 +5852,35 @@
         },
         "presenter": {
           "name": "Presentador",
-          "description": "Crea presentaciones a partir de tus notas.",
+          "description": "Crea presentaciones a partir de tus notas",
           "starter1": "Haz 8 diapositivas con estas notas",
           "starter2": "Convierte este informe en un pitch",
           "starter3": "Agrega notas del orador a mis diapositivas"
         },
         "social": {
           "name": "Redes sociales",
-          "description": "Planifica y redacta publicaciones para tus cuentas.",
+          "description": "Planifica y redacta publicaciones para tus cuentas",
           "starter1": "Planifica una semana de publicaciones",
           "starter2": "Escribe una publicación de lanzamiento",
           "starter3": "Reescribe esto para Xiaohongshu"
         },
         "computer": {
           "name": "Ayudante de computadora",
-          "description": "Hace tareas en apps y sitios web de esta computadora.",
+          "description": "Hace tareas en apps y sitios web de esta computadora",
           "starter1": "Llena este formulario por mí",
           "starter2": "Busca el vuelo más barato a Tokio el próximo mes",
           "starter3": "Ordena mi carpeta de Descargas"
         },
         "translator": {
           "name": "Traductor",
-          "description": "Traduce entre chino, inglés y más, con naturalidad.",
+          "description": "Traduce entre chino, inglés y más, con naturalidad",
           "starter1": "Traduce esto al inglés",
           "starter2": "Haz que esto suene natural en chino",
           "starter3": "Traduce y conserva el formato"
         },
         "seo": {
           "name": "Coach de SEO",
-          "description": "Hace crecer tu tráfico de búsqueda con auditorías, palabras clave y briefs.",
+          "description": "Hace crecer tu tráfico de búsqueda con auditorías, palabras clave y briefs",
           "starter1": "Audita el SEO de mi página de inicio",
           "starter2": "Encuentra 5 palabras clave que pueda ganar",
           "starter3": "Escribe un brief para mi próximo artículo",
@@ -5892,7 +5895,7 @@
         },
         "growth": {
           "name": "Marketing de crecimiento",
-          "description": "Planea publicaciones, correos y experimentos que atraen clientes.",
+          "description": "Planea publicaciones, correos y experimentos que atraen clientes",
           "starter1": "Planea las publicaciones de esta semana",
           "starter2": "Escribe un correo de lanzamiento",
           "starter3": "Dame tres experimentos de crecimiento baratos",
@@ -5907,7 +5910,7 @@
         },
         "sales": {
           "name": "Asistente de ventas",
-          "description": "Investiga prospectos, redacta mensajes y mantiene los seguimientos a tiempo.",
+          "description": "Investiga prospectos, redacta mensajes y mantiene los seguimientos a tiempo",
           "starter1": "Investiga esta empresa antes de mi llamada",
           "starter2": "Escribe un correo en frío para mi producto",
           "starter3": "¿A quién debo dar seguimiento hoy?",
@@ -5920,7 +5923,7 @@
         },
         "money": {
           "name": "Finanzas del negocio",
-          "description": "Vigila ventas, pagos y facturas, y te avisa lo que necesita tu atención.",
+          "description": "Vigila ventas, pagos y facturas, y te avisa lo que necesita tu atención",
           "starter1": "¿Cómo fueron las ventas la semana pasada?",
           "starter2": "Lista mis facturas sin pagar",
           "starter3": "¿Qué clientes dejaron de comprar?",
@@ -5935,8 +5938,8 @@
         }
       },
       "moreFor": "Más opciones para {{name}}",
-      "saveFailed": "No se pudo guardar el bot. Inténtalo de nuevo.",
-      "limitReached": "Puedes tener hasta {{count}} bots. Elimina uno para crear otro.",
+      "saveFailed": "No se pudo guardar el compañero. Inténtalo de nuevo.",
+      "limitReached": "Puedes tener hasta {{count}} compañeros. Elimina uno para crear otro.",
       "presence": {
         "idle": "Disponible",
         "thinking": "Pensando…",
@@ -5946,12 +5949,12 @@
         "done": "Listo"
       },
       "roster": {
-        "search": "Buscar bots",
-        "add": "Agregar un bot",
+        "search": "Buscar compañeros",
+        "add": "Agregar un compañero",
         "pinned": "Fijados",
-        "hidden": "Bots ocultos",
+        "hidden": "Compañeros ocultos",
         "noChats": "Aún no hay chats",
-        "noMatches": "Ningún bot coincide",
+        "noMatches": "Ningún compañero coincide",
         "unread": "No leído",
         "waitingApproval": "Esperando aprobación"
       },
@@ -5985,7 +5988,7 @@
         "title": "Tu equipo",
         "mine": "Míos",
         "templates": "Plantillas",
-        "createFirst": "Crea tu primer bot",
+        "createFirst": "Crea tu primer compañero",
         "week": {
           "title": "Esta semana",
           "runs_one": "{{count}} ejecución",
@@ -6076,7 +6079,7 @@
         "pastTime": "Elige un momento en el futuro.",
         "create": "Agregar rutina",
         "createFailed": "No se pudo agregar la rutina. Comprueba que DJL esté abierto e inténtalo de nuevo.",
-        "limit": "Este bot tiene {{count}} rutinas. Elimina una para agregar otra.",
+        "limit": "Este compañero tiene {{count}} rutinas. Elimina una para agregar otra.",
         "nextRun": "Próxima: {{when}}",
         "paused": "En pausa",
         "notScheduled": "Sin programar",
@@ -6109,7 +6112,7 @@
           "done": "Listo",
           "failed": "No se pudo cambiar el enlace. Comprueba que DJL esté abierto e inténtalo de nuevo.",
           "hasLink": "Tiene un enlace",
-          "stripeHint": "Para alertas de pagos fallidos: en Stripe → Developers → Webhooks, agrega este enlace para payment_intent.payment_failed. El bot revisará el pago fallido y te avisará."
+          "stripeHint": "Para alertas de pagos fallidos: en Stripe → Developers → Webhooks, agrega este enlace para payment_intent.payment_failed. El compañero revisará el pago fallido y te avisará."
         },
         "result": {
           "label": "Último resultado de {{name}}",
@@ -6124,14 +6127,14 @@
         }
       },
       "groups": {
-        "newGroup": "Nuevo grupo con bots",
-        "body": "Elige de 2 a 6 bots. Cada uno trae su alma y su memoria al chat.",
-        "pickTwo": "Elige al menos 2 bots.",
-        "limit": "Un grupo puede tener hasta 6 bots.",
-        "cantJoin": "La IA de este bot todavía no puede unirse a grupos.",
+        "newGroup": "Nuevo grupo con compañeros",
+        "body": "Elige de 2 a 6 compañeros. Cada uno trae su alma y su memoria al chat.",
+        "pickTwo": "Elige al menos 2 compañeros.",
+        "limit": "Un grupo puede tener hasta 6 compañeros.",
+        "cantJoin": "La IA de este compañero todavía no puede unirse a grupos.",
         "name": "Nombre del grupo",
         "brief": "¿Para qué es el grupo?",
-        "briefPlaceholder": "Opcional. Todos los bots del grupo lo leen."
+        "briefPlaceholder": "Opcional. Todos los compañeros del grupo lo leen."
       },
       "speech": {
         "readAloud": "Leer en voz alta",
@@ -6142,7 +6145,7 @@
         "tab": "Galería",
         "loading": "Cargando la galería…",
         "unreachable": "La galería no está disponible en este momento.",
-        "empty": "La galería todavía no tiene bots.",
+        "empty": "La galería todavía no tiene compañeros.",
         "templatesInstead": "Mientras tanto, aquí están las plantillas incluidas.",
         "all": "Todos",
         "categories": "Categorías",
@@ -6152,15 +6155,15 @@
       },
       "publish": {
         "button": "Publicar en la galería",
-        "explain": "Se copió el archivo de tu bot. GitHub se abre para que lo pegues y lo propongas a la galería. No se publica nada hasta que lo envíes allí.",
-        "explainSaved": "Se guardó el archivo de tu bot. GitHub se abre para que lo agregues y lo propongas a la galería. No se publica nada hasta que lo envíes allí.",
+        "explain": "Se copió el archivo de tu compañero. GitHub se abre para que lo pegues y lo propongas a la galería. No se publica nada hasta que lo envíes allí.",
+        "explainSaved": "Se guardó el archivo de tu compañero. GitHub se abre para que lo agregues y lo propongas a la galería. No se publica nada hasta que lo envíes allí.",
         "open": "Abrir GitHub"
       },
       "approvals": {
         "tab": "Te necesita",
-        "hint": "Aprobar le indica al bot que envíe exactamente este texto. Puedes editarlo antes.",
+        "hint": "Aprobar le indica al compañero que envíe exactamente este texto. Puedes editarlo antes.",
         "empty": "Nada espera tu respuesta",
-        "emptyBody": "Cuando un bot quiera enviar, publicar o pagar algo, primero te lo pedirá aquí.",
+        "emptyBody": "Cuando un compañero quiera enviar, publicar o pagar algo, primero te lo pedirá aquí.",
         "kind": {
           "email": "Correo",
           "post": "Publicación",
@@ -6176,11 +6179,11 @@
         "approved": "Aprobado",
         "skipped": "Omitido",
         "failed": "No se pudo responder este borrador",
-        "aBot": "Un bot"
+        "aBot": "Un compañero"
       },
       "business": {
         "title": "Perfil del negocio",
-        "intro": "Todos los bots lo leen antes de trabajar, así ninguno vuelve a preguntarte por tu sitio o tus clientes.",
+        "intro": "Todos los compañeros lo leen antes de trabajar, así ninguno vuelve a preguntarte por tu sitio o tus clientes.",
         "site": "Sitio web",
         "business": "A qué se dedica el negocio",
         "products": "Productos y precios",
@@ -6190,10 +6193,10 @@
         "notes": "Algo más",
         "save": "Guardar",
         "cancel": "Cancelar",
-        "saved": "Guardado. Cada bot lo usa desde su próximo mensaje.",
+        "saved": "Guardado. Cada compañero lo usa desde su próximo mensaje.",
         "failed": "No se pudo guardar el perfil del negocio",
         "loadFailed": "No se pudo cargar el perfil del negocio",
-        "emptyHint": "Completa el perfil de tu negocio para que cada bot conozca tu sitio y tus clientes.",
+        "emptyHint": "Completa el perfil de tu negocio para que cada compañero conozca tu sitio y tus clientes.",
         "fillIn": "Completarlo"
       }
     }

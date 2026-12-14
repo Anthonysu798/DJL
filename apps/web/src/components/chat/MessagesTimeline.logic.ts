@@ -849,7 +849,8 @@ function collapseSettledTurns(
     if (row.inlineWorkEntries) collectWorkItems(row.inlineWorkEntries, collapsedItems);
 
     // Rows the user should still see stay above the answer: a site ready to publish, a task
-    // handed to another bot, and a note that the chat moved to another subscription account.
+    // handed to another bot, a routine the bot saved, and a note that the chat moved to another
+    // subscription account.
     const isPinned = (item: (typeof collapsedItems)[number]) =>
       item.kind === "work" &&
       Boolean(

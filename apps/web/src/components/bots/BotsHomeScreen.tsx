@@ -24,7 +24,7 @@ import { useOpenBotChat } from "~/hooks/useOpenBotChat";
 import { useProviderStatusesForLocalConfig } from "~/hooks/useProviderStatusesForLocalConfig";
 import { useBotApprovals, useBots } from "~/lib/botsReactQuery";
 import { useAutomations } from "~/routes/-automations.shared";
-import { PhoneIcon } from "~/lib/icons";
+import { MessageCircleIcon, PhoneIcon } from "~/lib/icons";
 import { cn } from "~/lib/utils";
 import { ensureNativeApi } from "~/nativeApi";
 import { useStore } from "~/store";
@@ -35,13 +35,14 @@ import { BotApprovalsPanel } from "./BotApprovalsPanel";
 import { BotAvatarTile } from "./BotAvatarTile";
 import { BotMenu } from "./BotMenu";
 import { BotPresenceAvatar } from "./BotPresenceAvatar";
+import { BuddyStatusTip } from "./BuddyStatusTip";
 import { BusinessProfileDialog } from "./BusinessProfileDialog";
 import { ImportBotDialog } from "./ImportBotDialog";
 import { NewBotDialog } from "./NewBotDialog";
 import { NewBotGroupDialog } from "./NewBotGroupDialog";
 
 const CARD_CLASS_NAME =
-  "rounded-[14px] border border-[color:var(--color-border-light)] transition-[border-color,background-color] duration-150 ease-out hover:border-[color:var(--color-border)] motion-reduce:transition-none";
+  "rounded-[16px] border border-[color:var(--color-border-light)] transition-[border-color,background-color] duration-200 ease-out hover:border-[color:var(--color-border)] hover:bg-foreground/[0.015] motion-reduce:transition-none";
 
 function BotCard(props: {
   readonly bot: Bot;
@@ -54,50 +55,67 @@ function BotCard(props: {
   const { bot } = props;
   const status = describeBotStatus(props.thread);
   return (
-    <li data-testid="bot-card" className={cn(CARD_CLASS_NAME, "flex flex-col gap-5 p-5")}>
-      <div className="flex items-start justify-between gap-3">
-        {/* The status line below says what the bot is doing; the avatar's label would repeat it. */}
-        <span aria-hidden="true" className="flex">
-          <BotPresenceAvatar avatar={bot.avatar} presence={status.presence} size="lg" />
-        </span>
-        <BotMenu bot={bot} className="-mt-1 -mr-1.5" />
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="truncate text-[15px] leading-5 font-semibold tracking-[-0.01em]">
-          {bot.name}
-        </span>
-        {bot.description ? (
-          <span className="line-clamp-2 text-[13px] leading-[18px] text-muted-foreground">
-            {bot.description}
+    <li
+      data-testid="bot-card"
+      className={cn(CARD_CLASS_NAME, "group/card flex flex-col gap-4 p-4")}
+    >
+      <div className="flex items-start gap-3">
+        {/* The status line below says what the buddy is doing; the avatar's label would repeat it. */}
+        <BuddyStatusTip bot={bot} presence={status.presence} side="top">
+          <span aria-hidden="true" className="flex pt-0.5">
+            <BotPresenceAvatar avatar={bot.avatar} presence={status.presence} size="lg" animated />
           </span>
-        ) : null}
-        <span
-          className={cn(
-            "flex min-w-0 items-center gap-1.5 pt-1.5 text-[12px] leading-4",
-            status.live ? "text-foreground/80" : "text-muted-foreground/80",
-          )}
-        >
-          {status.live ? (
-            <span
-              aria-hidden="true"
-              className="size-1.5 shrink-0 rounded-full"
-              style={{
-                backgroundColor: botStatusDotColor(status.presence, bot.avatar.color),
-              }}
-            />
-          ) : null}
-          <span className="truncate">{t(status.statusKey as never)}</span>
-        </span>
+        </BuddyStatusTip>
+        <div className="flex min-w-0 flex-1 flex-col gap-1 pt-1">
+          <span className="truncate text-[15px] leading-5 font-medium tracking-[-0.01em]">
+            {bot.name}
+          </span>
+          <span
+            className={cn(
+              "flex min-w-0 items-center gap-1.5 text-[12px] leading-4",
+              status.live ? "text-foreground/80" : "text-muted-foreground",
+            )}
+          >
+            {status.live ? (
+              <span
+                aria-hidden="true"
+                className="size-1.5 shrink-0 rounded-full"
+                style={{
+                  backgroundColor: botStatusDotColor(status.presence, bot.avatar.color),
+                }}
+              />
+            ) : null}
+            <span className="truncate">{t(status.statusKey as never)}</span>
+          </span>
+        </div>
+        <BotMenu bot={bot} className="-mt-1 -mr-1.5 text-muted-foreground" />
       </div>
-      <div className="flex items-center gap-2">
-        <Button size="sm" variant="secondary" className="flex-1" onClick={props.onChat}>
+      {bot.description ? (
+        <p className="line-clamp-2 min-h-9 text-[13px] leading-[18px] text-muted-foreground">
+          {bot.description}
+        </p>
+      ) : null}
+      <div className="mt-auto flex items-center gap-2">
+        <button
+          type="button"
+          onClick={props.onChat}
+          className="group/chat flex h-9 flex-1 items-center justify-center gap-2 rounded-[10px] bg-foreground/[0.07] text-[13px] font-medium text-foreground outline-none transition-[background-color,transform] duration-150 ease-out hover:bg-foreground/[0.11] focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.98]"
+        >
+          <MessageCircleIcon
+            aria-hidden="true"
+            className="size-4 text-muted-foreground transition-colors group-hover/chat:text-foreground"
+          />
           {t("bots.chat")}
-        </Button>
+        </button>
         {props.canCall ? (
-          <Button size="sm" variant="outline" className="flex-1 gap-1.5" onClick={props.onCall}>
-            <PhoneIcon aria-hidden="true" className="size-3.5" />
+          <button
+            type="button"
+            onClick={props.onCall}
+            className="flex h-9 flex-1 items-center justify-center gap-2 rounded-[10px] border border-[color:var(--color-border-light)] text-[13px] text-foreground outline-none transition-[border-color,transform] duration-150 ease-out hover:border-[color:var(--color-border)] focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.98]"
+          >
+            <PhoneIcon aria-hidden="true" className="size-3.5 text-muted-foreground" />
             {t("bots.call.start")}
-          </Button>
+          </button>
         ) : null}
       </div>
     </li>
@@ -157,7 +175,7 @@ function TemplateGrid(props: { readonly onPick: (preset: BotPreset) => void }) {
           data-testid="bot-template"
           className={cn(
             CARD_CLASS_NAME,
-            "flex items-start gap-3 p-4 text-left hover:bg-[var(--color-background-button-secondary-hover)]",
+            "group/template flex items-start gap-3.5 p-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.985]",
           )}
           onClick={() => props.onPick(preset)}
         >
@@ -169,10 +187,12 @@ function TemplateGrid(props: { readonly onPick: (preset: BotPreset) => void }) {
               mascot: preset.mascot,
             }}
             size="md"
+            className="size-11 transition-transform duration-300 ease-out group-hover/template:-translate-y-0.5 group-hover/template:rotate-[-4deg]"
+            animated
           />
-          <span className="flex min-w-0 flex-col gap-0.5">
-            <span className="text-[13px] font-medium">{t(`bots.presets.${preset.id}.name`)}</span>
-            <span className="text-[12px] leading-snug text-muted-foreground">
+          <span className="flex min-w-0 flex-col gap-1 pt-0.5">
+            <span className="text-[13.5px] font-medium">{t(`bots.presets.${preset.id}.name`)}</span>
+            <span className="text-[12.5px] leading-[18px] text-muted-foreground">
               {t(`bots.presets.${preset.id}.description`)}
             </span>
           </span>

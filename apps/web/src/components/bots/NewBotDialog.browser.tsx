@@ -119,7 +119,7 @@ describe("NewBotDialog", () => {
   it("asks for the business profile while it is empty, and opens it", async () => {
     await renderDialog();
     const hint = page.getByText(
-      "Fill in your business profile so every bot knows your site and customers.",
+      "Fill in your business profile so every buddy knows your site and customers.",
     );
     await expect.element(hint).toBeVisible();
     await page.getByRole("button", { name: "Fill it in" }).click();
@@ -177,7 +177,9 @@ describe("NewBotDialog", () => {
     await page.getByRole("button", { name: /^Money manager/ }).click();
     await expect
       .element(
-        page.getByText("This bot can use only these plugins. You can change that in its details."),
+        page.getByText(
+          "This buddy can use only these plugins. You can change that in its details.",
+        ),
       )
       .toBeVisible();
   });
@@ -190,7 +192,7 @@ describe("NewBotDialog", () => {
     await page.getByRole("checkbox", { name: "Two content briefs, Fridays at 10:00" }).click();
     // The full-access warning sits beside the button that agrees to it.
     await expect.element(page.getByText("Full access", { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Create bot and 1 routine" }).click();
+    await page.getByRole("button", { name: "Create buddy and 1 routine" }).click();
     await vi.waitFor(() => expect(onCreated).toHaveBeenCalled());
     expect(routines.create).toHaveBeenCalledTimes(1);
     expect(routines.create).toHaveBeenCalledWith(
@@ -212,12 +214,12 @@ describe("NewBotDialog", () => {
     const toasted = vi.spyOn(toastManager, "add").mockImplementation(() => "toast");
     await renderDialog({ onCreated });
     await page.getByRole("button", { name: /^Money manager/ }).click();
-    await page.getByRole("button", { name: "Create bot and 2 routines" }).click();
+    await page.getByRole("button", { name: "Create buddy and 2 routines" }).click();
     await vi.waitFor(() => expect(onCreated).toHaveBeenCalled());
     expect(routines.create).toHaveBeenCalledTimes(2);
     expect(toasted).toHaveBeenCalledWith({
       type: "error",
-      title: "Couldn't set up 1 routine. Add it in the bot's Routines.",
+      title: "Couldn't set up 1 routine. Add it in the buddy's Routines.",
     });
     toasted.mockRestore();
     // A bot that handles money may use only its own plugins.
@@ -232,7 +234,7 @@ describe("NewBotDialog", () => {
     await renderDialog({ onCreated });
     await page.getByRole("button", { name: /^Researcher/ }).click();
     expect(page.getByText("Set up these routines").elements()).toHaveLength(0);
-    await page.getByRole("button", { name: "Create bot" }).click();
+    await page.getByRole("button", { name: "Create buddy" }).click();
     await vi.waitFor(() => expect(onCreated).toHaveBeenCalled());
     expect(routines.create).not.toHaveBeenCalled();
   });
@@ -252,7 +254,7 @@ describe("NewBotDialog", () => {
     const onCreated = vi.fn();
     await renderDialog({ onCreated });
     await page.getByRole("button", { name: /^Researcher/ }).click();
-    await page.getByRole("button", { name: "Create bot" }).click();
+    await page.getByRole("button", { name: "Create buddy" }).click();
     await vi.waitFor(() => expect(onCreated).toHaveBeenCalled());
     expect(api.bots.create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -268,7 +270,7 @@ describe("NewBotDialog", () => {
   it("the computer helper turns computer use on", async () => {
     await renderDialog();
     await page.getByRole("button", { name: /^Computer helper/ }).click();
-    await page.getByRole("button", { name: "Create bot" }).click();
+    await page.getByRole("button", { name: "Create buddy" }).click();
     await vi.waitFor(() =>
       expect(api.bots.create).toHaveBeenCalledWith(expect.objectContaining({ computerUse: true })),
     );
@@ -276,56 +278,57 @@ describe("NewBotDialog", () => {
 
   it('clearing the name disables Create and shows "Add a name"', async () => {
     await renderDialog();
-    await page.getByRole("button", { name: /^Blank bot/ }).click();
+    await page.getByRole("button", { name: /^Blank buddy/ }).click();
     await page.getByRole("textbox", { name: "Name", exact: true }).fill("");
     await expect.element(page.getByText("Add a name", { exact: true })).toBeVisible();
-    await expect.element(page.getByRole("button", { name: "Create bot" })).toBeDisabled();
+    await expect.element(page.getByRole("button", { name: "Create buddy" })).toBeDisabled();
   });
 
-  it("Import a bot… calls onImport", async () => {
+  it("Import a buddy… calls onImport", async () => {
     const onImport = vi.fn();
     await renderDialog({ onImport });
-    await page.getByRole("button", { name: "Import a bot…" }).click();
+    await page.getByRole("button", { name: "Import a buddy…" }).click();
     expect(onImport).toHaveBeenCalled();
   });
   it("a failed create says so and keeps the form", async () => {
     api.bots.create.mockRejectedValueOnce(new Error("boom"));
     await renderDialog();
     await page.getByRole("button", { name: /^Researcher/ }).click();
-    await page.getByRole("button", { name: "Create bot" }).click();
+    await page.getByRole("button", { name: "Create buddy" }).click();
     await expect
-      .element(page.getByText("Couldn't save the bot. Try again.", { exact: true }))
+      .element(page.getByText("Couldn't save the buddy. Try again.", { exact: true }))
       .toBeVisible();
     await expect.element(page.getByRole("textbox", { name: "Name", exact: true })).toBeVisible();
   });
   it("the 50-bot limit says so in plain words; other failures are logged", async () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    // The server's own wording; the dialog shows its translated limit message.
     api.bots.create.mockRejectedValueOnce(
       new Error("You can have up to 50 bots. Delete one to make another."),
     );
     await renderDialog();
     await page.getByRole("button", { name: /^Researcher/ }).click();
-    await page.getByRole("button", { name: "Create bot" }).click();
+    await page.getByRole("button", { name: "Create buddy" }).click();
     await expect
       .element(page.getByRole("alert"))
-      .toHaveTextContent("You can have up to 50 bots. Delete one to make another.");
+      .toHaveTextContent("You can have up to 50 buddies. Delete one to make another.");
     expect(logged).not.toHaveBeenCalled();
 
     const boom = new Error("boom");
     api.bots.create.mockRejectedValueOnce(boom);
-    await page.getByRole("button", { name: "Create bot" }).click();
+    await page.getByRole("button", { name: "Create buddy" }).click();
     await expect
       .element(page.getByRole("alert"))
-      .toHaveTextContent("Couldn't save the bot. Try again.");
+      .toHaveTextContent("Couldn't save the buddy. Try again.");
     expect(logged).toHaveBeenCalledWith(expect.any(String), boom);
     logged.mockRestore();
   });
 
   it("a name typed with a trailing space is saved trimmed", async () => {
     await renderDialog();
-    await page.getByRole("button", { name: /^Blank bot/ }).click();
+    await page.getByRole("button", { name: /^Blank buddy/ }).click();
     await page.getByRole("textbox", { name: "Name", exact: true }).fill("Scout ");
-    await page.getByRole("button", { name: "Create bot" }).click();
+    await page.getByRole("button", { name: "Create buddy" }).click();
     await vi.waitFor(() =>
       expect(api.bots.create).toHaveBeenCalledWith(expect.objectContaining({ name: "Scout" })),
     );

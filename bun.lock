@@ -211,6 +211,7 @@
         "i18next": "^26.3.6",
         "katex": "^0.16.45",
         "lexical": "^0.41.0",
+        "motion": "^15.0.2",
         "ogl": "^1.0.11",
         "pdfjs-dist": "^5.4.296",
         "perfect-freehand": "^1.2.3",

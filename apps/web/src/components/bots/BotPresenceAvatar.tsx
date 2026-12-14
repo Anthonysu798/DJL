@@ -1,6 +1,8 @@
 // FILE: BotPresenceAvatar.tsx
-// Purpose: A DJL Bot's living avatar: its tile plus a quiet mark that says what it is doing.
-//          Motion is the status (breathing ring, orbiting arc, amber pulse, red dot, done check);
+// Purpose: A DJL Buddy's living avatar: its tile plus a quiet mark that says what it is doing.
+//          At the largest size the buddy itself is live (it follows the pointer, reacts to taps).
+//          Motion is the status (breathing ring, orbiting arc, amber pulse, red dot, done check),
+//          and the buddy acts it out too (ponders, works, looks up for attention, slumps, hops);
 //          the CSS in index.css only animates when the person allows motion.
 // Layer: UI component
 
@@ -9,6 +11,7 @@ import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 
 import { type BotPresence, botPresenceLabelKey } from "~/bots/botPresence";
+import { resolveBuddyId } from "~/bots/buddies";
 import { cn } from "~/lib/utils";
 
 import { BotAvatarTile } from "./BotAvatarTile";
@@ -28,14 +31,18 @@ export function BotPresenceAvatar(props: {
   readonly presence: BotPresence;
   readonly size: keyof typeof SIZES;
   readonly className?: string;
+  /** A buddy that idles (bobs, looks around) when it is not the one large live buddy. */
+  readonly animated?: boolean;
 }) {
   const { t } = useTranslation("shell");
   const { avatar, presence } = props;
   const geometry = SIZES[props.size];
   const label = t(botPresenceLabelKey(presence));
+  const isBuddy = !avatar.image && resolveBuddyId(avatar.mascot) !== null;
   const style = {
     "--bot-color": avatar.color,
-    "--bot-radius": `${geometry.radius}px`,
+    // A buddy stands on its own, so its status ring is a circle around it, not a box.
+    "--bot-radius": isBuddy ? "9999px" : `${geometry.radius}px`,
     "--bot-ring-gap": `${geometry.gap}px`,
     "--bot-ring-width": `${geometry.stroke}px`,
   } as CSSProperties;
@@ -51,7 +58,14 @@ export function BotPresenceAvatar(props: {
       className={cn("relative inline-flex shrink-0", props.className)}
       style={style}
     >
-      <BotAvatarTile avatar={avatar} size="md" className={geometry.tile} />
+      <BotAvatarTile
+        avatar={avatar}
+        size="md"
+        className={geometry.tile}
+        live={props.size === "xl"}
+        animated={props.animated ?? false}
+        state={presence}
+      />
       {RINGS[presence] ? (
         <span aria-hidden data-presence-mark="ring" data-ring={presence} className="bot-ring" />
       ) : null}

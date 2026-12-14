@@ -127,7 +127,7 @@ describe("Publish to the gallery", () => {
     await expect
       .element(
         page.getByText(
-          "Your bot file is copied. GitHub opens so you can paste it and propose it to the gallery. Nothing is posted until you submit it there.",
+          "Your buddy file is copied. GitHub opens so you can paste it and propose it to the gallery. Nothing is posted until you submit it there.",
         ),
       )
       .toBeVisible();
@@ -181,7 +181,7 @@ describe("ImportBotDialog", () => {
     await render(withQuery(<ImportBotDialog open onOpenChange={() => {}} onImported={() => {}} />));
     await pasteAndContinue();
     await expect
-      .element(page.getByText("This bot was made with a newer DJL. Update DJL, then try again."))
+      .element(page.getByText("This buddy was made with a newer DJL. Update DJL, then try again."))
       .toBeVisible();
   });
 
@@ -190,7 +190,7 @@ describe("ImportBotDialog", () => {
     await render(withQuery(<ImportBotDialog open onOpenChange={() => {}} onImported={() => {}} />));
     await pasteAndContinue();
     await expect
-      .element(page.getByText("Someone else made this bot.", { exact: false }))
+      .element(page.getByText("Someone else made this buddy.", { exact: false }))
       .toBeVisible();
     await expect
       .element(page.getByText("Not on this computer, skipped: mystery-skill"))
@@ -233,7 +233,7 @@ describe("ImportBotDialog", () => {
       withQuery(<ImportBotDialog open onOpenChange={() => {}} onImported={onImported} />),
     );
     await pasteAndContinue();
-    await page.getByRole("button", { name: "Add bot" }).click();
+    await page.getByRole("button", { name: "Add buddy" }).click();
     await vi.waitFor(() => expect(onImported).toHaveBeenCalled());
     expect(api.bots.create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -252,9 +252,9 @@ describe("ImportBotDialog", () => {
     api.bots.create.mockRejectedValueOnce(new Error("boom"));
     await render(withQuery(<ImportBotDialog open onOpenChange={() => {}} onImported={() => {}} />));
     await pasteAndContinue();
-    await page.getByRole("button", { name: "Add bot" }).click();
+    await page.getByRole("button", { name: "Add buddy" }).click();
     await expect
-      .element(page.getByText("Couldn't save the bot. Try again.", { exact: true }))
+      .element(page.getByText("Couldn't save the buddy. Try again.", { exact: true }))
       .toBeVisible();
   });
 
@@ -286,7 +286,7 @@ describe("ImportBotDialog", () => {
     (box.element() as HTMLTextAreaElement).value = "";
     await box.fill("a".repeat(262_145));
     await page.getByRole("button", { name: "Continue" }).click();
-    await expect.element(page.getByText("That file is too big to be a bot.")).toBeVisible();
+    await expect.element(page.getByText("That file is too big to be a buddy.")).toBeVisible();
   });
 
   it("a preview that fails to reach DJL says so", async () => {
@@ -294,7 +294,7 @@ describe("ImportBotDialog", () => {
     await render(withQuery(<ImportBotDialog open onOpenChange={() => {}} onImported={() => {}} />));
     await pasteAndContinue();
     await expect
-      .element(page.getByText("Couldn't read that bot file. Try again.", { exact: true }))
+      .element(page.getByText("Couldn't read that buddy file. Try again.", { exact: true }))
       .toBeVisible();
   });
 });

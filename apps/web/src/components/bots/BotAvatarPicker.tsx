@@ -1,19 +1,20 @@
 // FILE: BotAvatarPicker.tsx
-// Purpose: Pick a DJL Bot's picture: a mascot or an emoji, a tile color, or an uploaded photo
-//          that is compressed on this device (photos are never shared).
+// Purpose: Pick a DJL Buddy's picture: one of the DJL Buddies and its color, or an uploaded
+//          photo that is compressed on this device (photos are never shared).
 // Layer: UI component
 
-import { BOT_MASCOTS, type BotAvatar } from "@djl/contracts";
+import { BOT_BUDDIES, type BotAvatar } from "@djl/contracts";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { BOT_AVATAR_COLORS, BOT_AVATAR_EMOJIS, botMascotSrc } from "~/bots/botAvatar";
+import { BUDDY_PALETTE, buddyDefaultColor, buddyName, resolveBuddyId } from "~/bots/buddies";
 import { compressAvatarImage } from "~/components/profile/avatarImage";
 import { Button } from "~/components/ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
 import { cn } from "~/lib/utils";
 
 import { BotAvatarTile } from "./BotAvatarTile";
+import { BuddyFigure } from "./BuddyFigure";
 
 export function BotAvatarPicker(props: {
   readonly value: BotAvatar;
@@ -23,6 +24,7 @@ export function BotAvatarPicker(props: {
   const { value, onChange } = props;
   const fileInput = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
+  const selectedBuddy = value.image ? null : resolveBuddyId(value.mascot);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -31,81 +33,78 @@ export function BotAvatarPicker(props: {
           <button
             type="button"
             aria-label={t("bots.form.picture")}
-            className="rounded-[18px] transition-transform hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="rounded-[18px] transition-[transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           />
         }
       >
         <BotAvatarTile avatar={value} size="lg" />
       </PopoverTrigger>
       <PopoverPopup side="bottom" align="start" sideOffset={8}>
-        <div className="flex w-64 flex-col gap-3">
-          <div className="flex flex-col gap-1.5">
+        <div className="flex w-[19rem] flex-col gap-4">
+          <div className="flex flex-col gap-2">
             <p className="text-xs font-medium text-muted-foreground">{t("bots.form.mascots")}</p>
-            <div className="grid grid-cols-8 gap-1">
-              {BOT_MASCOTS.map((mascot) => {
-                const selected = !value.image && value.mascot === mascot;
+            <div className="grid max-h-[13.5rem] grid-cols-8 gap-1 overflow-y-auto pr-0.5">
+              {BOT_BUDDIES.map((buddy) => {
+                const selected = selectedBuddy === buddy;
                 return (
                   <button
-                    key={mascot}
+                    key={buddy}
                     type="button"
-                    aria-label={t(`bots.form.mascotLabels.${mascot}`)}
+                    title={buddyName(buddy)}
+                    aria-label={buddyName(buddy)}
                     aria-pressed={selected}
-                    onClick={() => onChange({ ...value, mascot, image: null })}
+                    // Each buddy comes in its own color, as in the Buddy Lab; the swatches
+                    // below recolor the chosen one.
+                    onClick={() =>
+                      onChange({
+                        ...value,
+                        mascot: buddy,
+                        color: selected ? value.color : buddyDefaultColor(buddy),
+                        image: null,
+                      })
+                    }
                     className={cn(
-                      "flex size-7 items-center justify-center overflow-hidden rounded-md ring-offset-1 ring-offset-popover transition-transform hover:scale-105",
-                      selected && "ring-2 ring-foreground/60",
+                      "flex size-8 items-center justify-center rounded-lg transition-colors duration-150 hover:bg-[var(--dock-fill)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                      selected && "bg-[var(--dock-fill)] ring-1 ring-foreground/25",
                     )}
-                    style={{ backgroundColor: value.color }}
                   >
-                    <img
-                      src={botMascotSrc(mascot)}
-                      alt=""
-                      className="size-full object-contain p-[8%]"
-                      draggable={false}
+                    <BuddyFigure
+                      buddy={buddy}
+                      color={selected ? value.color : buddyDefaultColor(buddy)}
+                      className="w-[78%]"
                     />
                   </button>
                 );
               })}
             </div>
           </div>
-          <div className="flex flex-col gap-1.5">
-            <p className="text-xs font-medium text-muted-foreground">{t("bots.form.emoji")}</p>
-            <div className="grid grid-cols-8 gap-1">
-              {BOT_AVATAR_EMOJIS.map((emoji) => {
-                const selected = !value.image && !value.mascot && value.emoji === emoji;
-                return (
-                  <button
-                    key={emoji}
-                    type="button"
-                    aria-label={emoji}
-                    aria-pressed={selected}
-                    onClick={() => onChange({ ...value, emoji, image: null, mascot: null })}
-                    className={cn(
-                      "flex size-7 items-center justify-center rounded-md text-[16px] hover:bg-accent",
-                      selected && "bg-accent",
-                    )}
-                  >
-                    {emoji}
-                  </button>
-                );
-              })}
+          <div className="flex flex-col gap-2">
+            <p className="text-xs font-medium text-muted-foreground">{t("bots.form.color")}</p>
+            <div className="flex flex-wrap gap-1.5">
+              {BUDDY_PALETTE.map((color) => (
+                <button
+                  key={color}
+                  type="button"
+                  aria-label={color}
+                  aria-pressed={value.color.toUpperCase() === color}
+                  onClick={() =>
+                    onChange({
+                      ...value,
+                      color,
+                      image: null,
+                      // A color is for a buddy: picking one with an emoji picture shows a buddy.
+                      mascot: value.mascot ?? BOT_BUDDIES[0],
+                    })
+                  }
+                  className={cn(
+                    "size-6 rounded-full ring-offset-2 ring-offset-popover transition-transform duration-150 active:scale-95",
+                    color === "#101014" && "ring-1 ring-foreground/15",
+                    value.color.toUpperCase() === color && "ring-2 ring-foreground/60",
+                  )}
+                  style={{ backgroundColor: color }}
+                />
+              ))}
             </div>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {BOT_AVATAR_COLORS.map((color) => (
-              <button
-                key={color}
-                type="button"
-                aria-label={color}
-                aria-pressed={value.color === color}
-                onClick={() => onChange({ ...value, color, image: null })}
-                className={cn(
-                  "size-6 rounded-full ring-offset-2 ring-offset-popover",
-                  value.color === color && "ring-2 ring-foreground/60",
-                )}
-                style={{ backgroundColor: color }}
-              />
-            ))}
           </div>
           <div className="flex gap-2">
             <Button size="sm" variant="outline" onClick={() => fileInput.current?.click()}>

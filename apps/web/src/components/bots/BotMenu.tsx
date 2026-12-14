@@ -24,7 +24,18 @@ import { toastManager } from "~/components/ui/toast";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "~/components/ui/menu";
 import { useOpenBotChat } from "~/hooks/useOpenBotChat";
 import { useBotMutations } from "~/lib/botsReactQuery";
-import { EllipsisIcon } from "~/lib/icons";
+import {
+  CopyIcon,
+  EllipsisIcon,
+  EyeIcon,
+  EyeOffIcon,
+  NewThreadIcon,
+  PinIcon,
+  PinOffIcon,
+  SettingsIcon,
+  ShareIcon,
+  Trash2,
+} from "~/lib/icons";
 import { ensureNativeApi } from "~/nativeApi";
 
 import { ShareBotDialog } from "./ShareBotDialog";
@@ -93,6 +104,10 @@ export function DeleteBotDialog(props: {
   );
 }
 
+// One icon column for the menu: muted line icons, the row's text color on highlight.
+const MENU_ICON =
+  "size-4 shrink-0 text-muted-foreground transition-colors in-data-highlighted:text-foreground";
+
 export function BotMenu(props: {
   readonly bot: Bot;
   /** Called after the bot is deleted, e.g. to leave its page. */
@@ -139,26 +154,45 @@ export function BotMenu(props: {
         >
           <EllipsisIcon />
         </MenuTrigger>
-        <MenuPopup align="end">
+        <MenuPopup align="end" className="min-w-48">
           <MenuItem onClick={() => void openBotChat(bot, { fresh: true })}>
+            <NewThreadIcon className={MENU_ICON} aria-hidden />
             {t("bots.newChat")}
           </MenuItem>
           <MenuItem onClick={() => void toggle({ pinned: !bot.pinned })}>
+            {bot.pinned ? (
+              <PinOffIcon className={MENU_ICON} aria-hidden />
+            ) : (
+              <PinIcon className={MENU_ICON} aria-hidden />
+            )}
             {bot.pinned ? t("bots.menu.unpin") : t("bots.menu.pin")}
           </MenuItem>
           <MenuItem onClick={() => void toggle({ hidden: !bot.hidden })}>
+            {bot.hidden ? (
+              <EyeIcon className={MENU_ICON} aria-hidden />
+            ) : (
+              <EyeOffIcon className={MENU_ICON} aria-hidden />
+            )}
             {bot.hidden ? t("bots.menu.show") : t("bots.menu.hide")}
           </MenuItem>
           <MenuSeparator />
           <MenuItem
             onClick={() => void navigate({ to: "/bots/$botId", params: { botId: bot.id } })}
           >
+            <SettingsIcon className={MENU_ICON} aria-hidden />
             {t("bots.settings")}
           </MenuItem>
-          <MenuItem onClick={() => setSharing(true)}>{t("bots.share")}</MenuItem>
-          <MenuItem onClick={() => void duplicate(bot)}>{t("bots.duplicate")}</MenuItem>
+          <MenuItem onClick={() => setSharing(true)}>
+            <ShareIcon className={MENU_ICON} aria-hidden />
+            {t("bots.share")}
+          </MenuItem>
+          <MenuItem onClick={() => void duplicate(bot)}>
+            <CopyIcon className={MENU_ICON} aria-hidden />
+            {t("bots.duplicate")}
+          </MenuItem>
           <MenuSeparator />
           <MenuItem variant="destructive" onClick={() => setConfirmingDelete(true)}>
+            <Trash2 className="size-4 shrink-0" aria-hidden />
             {t("bots.delete")}
           </MenuItem>
         </MenuPopup>

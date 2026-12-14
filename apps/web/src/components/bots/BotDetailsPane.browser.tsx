@@ -240,7 +240,7 @@ describe("BotDetailsPane", () => {
     await page.getByRole("switch", { name: "Read replies aloud" }).click();
     await expect
       .element(page.getByRole("alert"))
-      .toHaveTextContent("Couldn't save the bot. Try again.");
+      .toHaveTextContent("Couldn't save the buddy. Try again.");
     // The switch goes back to what was saved.
     await expect
       .element(page.getByRole("switch", { name: "Read replies aloud" }))
@@ -286,10 +286,10 @@ describe("BotDetailsPane", () => {
       .toBeVisible();
   });
 
-  it("deleted bot shows This bot was deleted", async () => {
+  it("deleted bot shows This buddy was deleted", async () => {
     state.bots = [];
     await renderPane();
-    await expect.element(page.getByText("This bot was deleted.")).toBeVisible();
+    await expect.element(page.getByText("This buddy was deleted.")).toBeVisible();
   });
 
   it("two quick app toggles keep both", async () => {

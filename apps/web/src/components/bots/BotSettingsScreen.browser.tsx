@@ -124,7 +124,7 @@ describe("BotSettingsScreen", () => {
     await expect
       .element(page.getByText("/Users/me/.djl/userdata/bots/scout", { exact: false }))
       .toBeVisible();
-    await page.getByRole("button", { name: "Delete bot" }).click();
+    await page.getByRole("button", { name: "Delete buddy" }).click();
     await vi.waitFor(() => expect(api.bots.delete).toHaveBeenCalledWith({ botId: "scout" }));
     await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/bots" }));
   });
@@ -144,7 +144,7 @@ describe("BotSettingsScreen", () => {
   it("unknown bot shows that it was deleted", async () => {
     scout.value = null;
     await renderScreen("missing");
-    await expect.element(page.getByText("This bot was deleted.")).toBeVisible();
+    await expect.element(page.getByText("This buddy was deleted.")).toBeVisible();
   });
   it("header buttons read Chat and Share", async () => {
     scout.value = bot;
@@ -188,7 +188,7 @@ describe("BotSettingsScreen", () => {
     await page.getByRole("textbox", { name: "Soul", exact: true }).fill("New soul");
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect
-      .element(page.getByText("Couldn't save the bot. Try again.", { exact: true }))
+      .element(page.getByText("Couldn't save the buddy. Try again.", { exact: true }))
       .toBeVisible();
   });
 });

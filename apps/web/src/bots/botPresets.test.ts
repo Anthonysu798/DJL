@@ -1,4 +1,4 @@
-import { BOT_MASCOTS, BOT_SOUL_MAX_CHARS, BotCreateInput } from "@djl/contracts";
+import { BOT_BUDDIES, BOT_SOUL_MAX_CHARS, BotCreateInput } from "@djl/contracts";
 import { Schema } from "effect";
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -69,7 +69,12 @@ describe("bot templates", () => {
     expect(draft.starters).toHaveLength(3);
     expect(draft.presetId).toBe("researcher");
     const blank = presetDraft({ preset: null, language: "en", translate, modelSelection });
-    expect(blank).toMatchObject({ name: "My bot", description: "", starters: [], presetId: null });
+    expect(blank).toMatchObject({
+      name: "My buddy",
+      description: "",
+      starters: [],
+      presetId: null,
+    });
   });
 
   it("Zapier stands in for Google Analytics, Gmail, Calendar, Shopify and WooCommerce", () => {
@@ -164,11 +169,11 @@ describe("bot templates", () => {
     expect(presetSoul(writer.soul, "en")).not.toContain("Reply in");
   });
 
-  it("every preset has its own mascot, which its draft uses", () => {
+  it("every preset wears its own buddy, which its draft uses", () => {
     const mascots = BOT_PRESETS.map((preset) => preset.mascot);
     expect(new Set(mascots).size).toBe(BOT_PRESETS.length);
     for (const preset of BOT_PRESETS) {
-      expect(BOT_MASCOTS).toContain(preset.mascot);
+      expect(BOT_BUDDIES).toContain(preset.mascot);
       const draft = presetDraft({ preset, language: "en", translate, modelSelection });
       expect(draft.avatar.mascot, preset.id).toBe(preset.mascot);
     }

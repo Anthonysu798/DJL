@@ -11,6 +11,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { orderRoster } from "~/bots/botLogic";
+import { useBotPresence } from "~/bots/useBotPresence";
 import { SidebarIconButton } from "~/components/SidebarIconButton";
 import { SidebarSectionToolbar } from "~/components/SidebarSectionToolbar";
 import { useOpenBotChat } from "~/hooks/useOpenBotChat";
@@ -27,9 +28,56 @@ import { createSidebarThreadSummariesSelector } from "~/storeSelectors";
 
 import { BotAvatarTile } from "./BotAvatarTile";
 import { BotMenu } from "./BotMenu";
+import { BuddyStatusTip } from "./BuddyStatusTip";
 import { NewBotDialog } from "./NewBotDialog";
 
 const SIDEBAR_BOTS_LIMIT = 8;
+
+/**
+ * One buddy in the sidebar. The buddy acts out what it is doing, and hovering a busy one says
+ * which step it is on.
+ */
+function SidebarBuddyRow(props: {
+  readonly bot: Bot;
+  readonly active: boolean;
+  readonly onOpen: () => void;
+  readonly onDeleted: () => void;
+}) {
+  const { bot } = props;
+  const presence = useBotPresence(bot);
+  return (
+    <li className="group/bot-row relative">
+      <BuddyStatusTip bot={bot} presence={presence}>
+        <button
+          type="button"
+          data-testid="sidebar-bot-row"
+          data-presence={presence}
+          aria-label={bot.name}
+          aria-current={props.active ? "page" : undefined}
+          onClick={props.onOpen}
+          className={cn(
+            "flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left",
+            SIDEBAR_ROW_HOVER_CLASS_NAME,
+            props.active && "bg-[var(--color-background-button-secondary-hover)]",
+          )}
+        >
+          <BotAvatarTile avatar={bot.avatar} size="sm" state={presence} />
+          <span
+            className={cn(
+              "min-w-0 flex-1 truncate text-[length:var(--app-font-size-ui,13px)]",
+              SIDEBAR_ROW_LABEL_TEXT_CLASS_NAME,
+            )}
+          >
+            {bot.name}
+          </span>
+        </button>
+      </BuddyStatusTip>
+      <div className="absolute top-1/2 right-1 -translate-y-1/2 opacity-0 transition-opacity group-focus-within/bot-row:opacity-100 group-hover/bot-row:opacity-100">
+        <BotMenu bot={bot} className="size-6" onDeleted={props.onDeleted} />
+      </div>
+    </li>
+  );
+}
 
 export function SidebarBotsSection(props: { readonly activeProjectId?: string | null } = {}) {
   const { t } = useTranslation("shell");
@@ -66,40 +114,15 @@ export function SidebarBotsSection(props: { readonly activeProjectId?: string | 
       </div>
       <ul className="flex flex-col gap-0.5">
         {ordered.map((bot) => (
-          <li key={bot.id} className="group/bot-row relative">
-            <button
-              type="button"
-              data-testid="sidebar-bot-row"
-              aria-label={bot.name}
-              aria-current={props.activeProjectId === bot.projectId ? "page" : undefined}
-              onClick={() => void openBotChat(bot)}
-              className={cn(
-                "flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left",
-                SIDEBAR_ROW_HOVER_CLASS_NAME,
-                props.activeProjectId === bot.projectId &&
-                  "bg-[var(--color-background-button-secondary-hover)]",
-              )}
-            >
-              <BotAvatarTile avatar={bot.avatar} size="sm" />
-              <span
-                className={cn(
-                  "min-w-0 flex-1 truncate text-[length:var(--app-font-size-ui,13px)]",
-                  SIDEBAR_ROW_LABEL_TEXT_CLASS_NAME,
-                )}
-              >
-                {bot.name}
-              </span>
-            </button>
-            <div className="absolute top-1/2 right-1 -translate-y-1/2 opacity-0 transition-opacity group-focus-within/bot-row:opacity-100 group-hover/bot-row:opacity-100">
-              <BotMenu
-                bot={bot}
-                className="size-6"
-                onDeleted={() => {
-                  if (props.activeProjectId === bot.projectId) void navigate({ to: "/bots" });
-                }}
-              />
-            </div>
-          </li>
+          <SidebarBuddyRow
+            key={bot.id}
+            bot={bot}
+            active={props.activeProjectId === bot.projectId}
+            onOpen={() => void openBotChat(bot)}
+            onDeleted={() => {
+              if (props.activeProjectId === bot.projectId) void navigate({ to: "/bots" });
+            }}
+          />
         ))}
         <li>
           <button

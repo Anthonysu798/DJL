@@ -5663,12 +5663,12 @@
       }
     },
     "bots": {
-      "title": "机器人",
-      "newBot": "新建机器人",
+      "title": "伙伴",
+      "newBot": "新建伙伴",
       "import": "导入",
-      "allBots": "全部机器人",
-      "emptyTitle": "还没有机器人",
-      "emptyBody": "机器人是有自己名字、灵魂和技能的 AI 助手。一分钟就能做一个。",
+      "allBots": "全部伙伴",
+      "emptyTitle": "还没有伙伴",
+      "emptyBody": "伙伴是有自己名字、灵魂和技能的 AI 助手。一分钟就能做一个。",
       "chat": "聊天",
       "newChat": "新聊天",
       "settings": "设置",
@@ -5689,18 +5689,18 @@
       "duplicate": "复制一份",
       "delete": "删除",
       "copyName": "{{name}} 副本",
-      "notFound": "这个机器人已被删除。",
-      "backToBots": "返回机器人",
+      "notFound": "这个伙伴已被删除。",
+      "backToBots": "返回伙伴",
       "blank": {
-        "name": "空白机器人",
-        "description": "从零开始。",
-        "defaultName": "我的机器人"
+        "name": "空白伙伴",
+        "description": "从零开始",
+        "defaultName": "我的伙伴"
       },
       "form": {
         "picture": "头像",
         "uploadPhoto": "上传照片",
         "removePhoto": "移除照片",
-        "mascots": "吉祥物",
+        "mascots": "角色",
         "emoji": "表情符号",
         "mascotLabels": {
           "fox": "狐狸吉祥物",
@@ -5738,31 +5738,34 @@
         "skillsHint": "需要时 {{name}} 会读取这些技能。在聊天里仍可用 $ 使用任何技能。",
         "skillsEmpty": "这台电脑上没有找到技能。",
         "starters": "试着问",
-        "starterPlaceholder": "别人可以问 {{name}} 的问题"
+        "starterPlaceholder": "别人可以问 {{name}} 的问题",
+        "color": "颜色",
+        "skillsSearch": "搜索技能",
+        "skillsNoMatch": "没有匹配的技能"
       },
       "dialog": {
-        "newTitle": "新建机器人",
+        "newTitle": "新建伙伴",
         "pickTemplate": "选一个起点",
         "review": "调整成你想要的样子",
-        "create": "创建机器人",
+        "create": "创建伙伴",
         "back": "返回",
-        "importLink": "导入机器人…",
+        "importLink": "导入伙伴…",
         "worksBestWith": "搭配使用效果最好",
         "connect": "连接",
         "connected": "已连接",
         "suggestedRoutines": "设置这些例行任务",
-        "routinesHint": "它们按计划运行，并在机器人的对话里发布结果。之后可以修改或暂停。",
+        "routinesHint": "它们按计划运行，并在伙伴的对话里发布结果。之后可以修改或暂停。",
         "signIn": "登录",
         "connecting": "正在连接…",
         "reconnect": "重新连接",
         "builtIn": "内置",
         "added": "已添加",
-        "createWithRoutines_one": "创建机器人和 {{count}} 个例行任务",
-        "createWithRoutines_other": "创建机器人和 {{count}} 个例行任务",
-        "routinesFailed_one": "有 {{count}} 个例行任务没有设置成功，请在机器人的例行任务里添加。",
-        "routinesFailed_other": "有 {{count}} 个例行任务没有设置成功，请在机器人的例行任务里添加。",
+        "createWithRoutines_one": "创建伙伴和 {{count}} 个例行任务",
+        "createWithRoutines_other": "创建伙伴和 {{count}} 个例行任务",
+        "routinesFailed_one": "有 {{count}} 个例行任务没有设置成功，请在伙伴的例行任务里添加。",
+        "routinesFailed_other": "有 {{count}} 个例行任务没有设置成功，请在伙伴的例行任务里添加。",
         "connectFailed": "无法连接 {{name}}。请重试，或在插件里打开它。",
-        "onlyThesePlugins": "这个机器人只能使用这些插件。可以在它的详情里修改。"
+        "onlyThesePlugins": "这个伙伴只能使用这些插件。可以在它的详情里修改。"
       },
       "chatPersona": {
         "fallback": "有什么都可以问 {{name}}。",
@@ -5778,11 +5781,11 @@
         "saved": "已保存",
         "deleteTitle": "删除 {{name}}？",
         "deleteBody": "它的聊天和例行任务会被删除。它的文件夹会保留在 {{path}}，包括灵魂和记忆。",
-        "deleteConfirm": "删除机器人",
+        "deleteConfirm": "删除伙伴",
         "saveMemory": "保存记忆"
       },
       "importDialog": {
-        "title": "导入机器人",
+        "title": "导入伙伴",
         "fromFile": "文件",
         "fromLink": "链接",
         "fromText": "粘贴",
@@ -5790,17 +5793,17 @@
         "linkPlaceholder": "https://…",
         "textPlaceholder": "粘贴 .djlbot.md 文件的内容",
         "continue": "继续",
-        "untrusted": "这个机器人是别人做的。添加前请先读一下它的灵魂。电脑操作默认关闭。",
+        "untrusted": "这个伙伴是别人做的。添加前请先读一下它的灵魂。电脑操作默认关闭。",
         "missingSkills": "这台电脑上没有，已跳过：{{names}}",
         "ignored": "未导入：{{keys}}",
-        "add": "添加机器人",
+        "add": "添加伙伴",
         "errors": {
-          "notABot": "这不是 DJL 机器人文件。",
-          "newerVersion": "这个机器人是用更新版本的 DJL 制作的。请更新 DJL 后再试。",
-          "invalid": "这个机器人文件已损坏：{{detail}}",
+          "notABot": "这不是 DJL 伙伴文件。",
+          "newerVersion": "这个伙伴是用更新版本的 DJL 制作的。请更新 DJL 后再试。",
+          "invalid": "这个伙伴文件已损坏：{{detail}}",
           "fetchFailed": "无法打开这个链接。请确认它以 https:// 开头并且是公开的。",
-          "tooLarge": "这个文件太大，不像是机器人文件。",
-          "readFailed": "无法读取这个机器人文件，请重试。"
+          "tooLarge": "这个文件太大，不像是伙伴文件。",
+          "readFailed": "无法读取这个伙伴文件，请重试。"
         },
         "suggestedAuto": "建议：不询问直接执行。导入后默认为“执行前先询问”，可在详情中更改。",
         "startsAsking": "导入后默认为“执行前先询问”，可在详情中更改。"
@@ -5808,35 +5811,35 @@
       "presets": {
         "assistant": {
           "name": "助理",
-          "description": "日常帮忙：安排计划、写邮件、回答问题。",
+          "description": "日常帮忙：安排计划、写邮件、回答问题",
           "starter1": "帮我安排这一周",
           "starter2": "给这封邮件写一个礼貌的回复",
           "starter3": "用简单的话解释一下"
         },
         "researcher": {
           "name": "研究员",
-          "description": "查找并核实事实，并给出来源。",
+          "description": "查找并核实事实，并给出来源",
           "starter1": "这周 AI 有什么新变化？",
           "starter2": "比较这三款产品",
           "starter3": "为这个说法找来源"
         },
         "writer": {
           "name": "写手",
-          "description": "起草并润色帖子、文章和文档。",
+          "description": "起草并润色帖子、文章和文档",
           "starter1": "为我的产品写一篇博客",
           "starter2": "把这段改得更短更清楚",
           "starter3": "把我的笔记整理成 Word 文档"
         },
         "developer": {
           "name": "开发者",
-          "description": "写代码、修代码，并讲清楚改了什么。",
+          "description": "写代码、修代码，并讲清楚改了什么",
           "starter1": "修复这个错误",
           "starter2": "审查我最近的改动",
           "starter3": "做一个简单的落地页"
         },
         "analyst": {
           "name": "数据分析师",
-          "description": "把表格变成答案和看板。",
+          "description": "把表格变成答案和看板",
           "starter1": "总结这个表格",
           "starter2": "按月画出销售图表",
           "starter3": "用这个 CSV 做一个看板",
@@ -5849,35 +5852,35 @@
         },
         "presenter": {
           "name": "演示文稿助手",
-          "description": "根据你的笔记制作幻灯片。",
+          "description": "根据你的笔记制作幻灯片",
           "starter1": "根据这些笔记做 8 页幻灯片",
           "starter2": "把这份报告变成路演稿",
           "starter3": "给我的幻灯片加演讲备注"
         },
         "social": {
           "name": "社交媒体",
-          "description": "为你的账号规划和起草帖子。",
+          "description": "为你的账号规划和起草帖子",
           "starter1": "规划一周的帖子",
           "starter2": "写一条发布帖",
           "starter3": "把这段改写成小红书风格"
         },
         "computer": {
           "name": "电脑助手",
-          "description": "在这台电脑的应用和网站上帮你办事。",
+          "description": "在这台电脑的应用和网站上帮你办事",
           "starter1": "帮我填好这个表单",
           "starter2": "找下个月去东京最便宜的机票",
           "starter3": "整理我的下载文件夹"
         },
         "translator": {
           "name": "翻译",
-          "description": "在中文、英文等语言之间自然地翻译。",
+          "description": "在中文、英文等语言之间自然地翻译",
           "starter1": "把这段翻译成英文",
           "starter2": "让这段中文读起来更自然",
           "starter3": "翻译并保留格式"
         },
         "seo": {
           "name": "SEO 教练",
-          "description": "通过网站检查、关键词和内容简报提升搜索流量。",
+          "description": "通过网站检查、关键词和内容简报提升搜索流量",
           "starter1": "检查我首页的 SEO",
           "starter2": "找 5 个我能排上去的关键词",
           "starter3": "为我的下一篇博客写简报",
@@ -5892,7 +5895,7 @@
         },
         "growth": {
           "name": "增长营销",
-          "description": "规划能带来客户的帖子、邮件和实验。",
+          "description": "规划能带来客户的帖子、邮件和实验",
           "starter1": "规划本周的帖子",
           "starter2": "写一封新品发布邮件",
           "starter3": "给我三个低成本的增长实验",
@@ -5907,7 +5910,7 @@
         },
         "sales": {
           "name": "销售助理",
-          "description": "研究潜在客户、起草开发信，并按时跟进。",
+          "description": "研究潜在客户、起草开发信，并按时跟进",
           "starter1": "通话前帮我研究这家公司",
           "starter2": "为我的产品写一封开发信",
           "starter3": "今天该跟进谁？",
@@ -5920,7 +5923,7 @@
         },
         "money": {
           "name": "收支管家",
-          "description": "盯着销售、付款和发票，提醒你需要处理的事。",
+          "description": "盯着销售、付款和发票，提醒你需要处理的事",
           "starter1": "上周销售怎么样？",
           "starter2": "列出未付的发票",
           "starter3": "哪些客户不再购买了？",
@@ -5935,8 +5938,8 @@
         }
       },
       "moreFor": "{{name}} 的更多操作",
-      "saveFailed": "无法保存机器人，请重试。",
-      "limitReached": "你最多可以有 {{count}} 个机器人。删除一个后才能再创建。",
+      "saveFailed": "无法保存伙伴，请重试。",
+      "limitReached": "你最多可以有 {{count}} 个伙伴。删除一个后才能再创建。",
       "presence": {
         "idle": "就绪",
         "thinking": "正在思考…",
@@ -5946,12 +5949,12 @@
         "done": "已完成"
       },
       "roster": {
-        "search": "搜索机器人",
-        "add": "添加机器人",
+        "search": "搜索伙伴",
+        "add": "添加伙伴",
         "pinned": "已置顶",
-        "hidden": "已隐藏的机器人",
+        "hidden": "已隐藏的伙伴",
         "noChats": "还没有聊天",
-        "noMatches": "没有匹配的机器人",
+        "noMatches": "没有匹配的伙伴",
         "unread": "未读",
         "waitingApproval": "等待批准"
       },
@@ -5985,7 +5988,7 @@
         "title": "你的团队",
         "mine": "我的",
         "templates": "模板",
-        "createFirst": "创建你的第一个机器人",
+        "createFirst": "创建你的第一个伙伴",
         "week": {
           "title": "本周",
           "runs_one": "运行 {{count}} 次",
@@ -6076,7 +6079,7 @@
         "pastTime": "请选择一个将来的时间。",
         "create": "添加例行任务",
         "createFailed": "无法添加例行任务。请确认 DJL 正在运行后重试。",
-        "limit": "这个机器人已有 {{count}} 个例行任务。删除一个后才能再添加。",
+        "limit": "这个伙伴已有 {{count}} 个例行任务。删除一个后才能再添加。",
         "nextRun": "下次 {{when}}",
         "paused": "已暂停",
         "notScheduled": "未安排",
@@ -6109,7 +6112,7 @@
           "done": "完成",
           "failed": "无法更改链接。请确认 DJL 正在运行后重试。",
           "hasLink": "已有链接",
-          "stripeHint": "想在付款失败时收到警报：在 Stripe → Developers → Webhooks 中为 payment_intent.payment_failed 添加这个链接。机器人会查看这笔失败的付款并告诉你。"
+          "stripeHint": "想在付款失败时收到警报：在 Stripe → Developers → Webhooks 中为 payment_intent.payment_failed 添加这个链接。伙伴会查看这笔失败的付款并告诉你。"
         },
         "result": {
           "label": "{{name}} 的最新结果",
@@ -6124,14 +6127,14 @@
         }
       },
       "groups": {
-        "newGroup": "用机器人新建群聊",
-        "body": "选 2 到 6 个机器人。每个机器人都会带上自己的灵魂和记忆。",
-        "pickTwo": "至少选 2 个机器人。",
-        "limit": "一个群聊最多可以有 6 个机器人。",
-        "cantJoin": "这个机器人的 AI 暂时还不能加入群聊。",
+        "newGroup": "用伙伴新建群聊",
+        "body": "选 2 到 6 个伙伴。每个伙伴都会带上自己的灵魂和记忆。",
+        "pickTwo": "至少选 2 个伙伴。",
+        "limit": "一个群聊最多可以有 6 个伙伴。",
+        "cantJoin": "这个伙伴的 AI 暂时还不能加入群聊。",
         "name": "群聊名称",
         "brief": "这个群聊是做什么的？",
-        "briefPlaceholder": "可选。群里的每个机器人都会读到。"
+        "briefPlaceholder": "可选。群里的每个伙伴都会读到。"
       },
       "speech": {
         "readAloud": "朗读",
@@ -6142,7 +6145,7 @@
         "tab": "广场",
         "loading": "正在加载广场…",
         "unreachable": "暂时无法连接广场。",
-        "empty": "广场里还没有机器人。",
+        "empty": "广场里还没有伙伴。",
         "templatesInstead": "先看看内置模板吧。",
         "all": "全部",
         "categories": "分类",
@@ -6152,15 +6155,15 @@
       },
       "publish": {
         "button": "发布到广场",
-        "explain": "机器人文件已复制。GitHub 会打开，你可以粘贴文件并提交到广场。在你提交之前，不会发布任何内容。",
-        "explainSaved": "机器人文件已保存。GitHub 会打开，你可以添加文件并提交到广场。在你提交之前，不会发布任何内容。",
+        "explain": "伙伴文件已复制。GitHub 会打开，你可以粘贴文件并提交到广场。在你提交之前，不会发布任何内容。",
+        "explainSaved": "伙伴文件已保存。GitHub 会打开，你可以添加文件并提交到广场。在你提交之前，不会发布任何内容。",
         "open": "打开 GitHub"
       },
       "approvals": {
         "tab": "待你处理",
-        "hint": "批准后，机器人会原样发送这段文字。你可以先修改。",
+        "hint": "批准后，伙伴会原样发送这段文字。你可以先修改。",
         "empty": "没有等你处理的内容",
-        "emptyBody": "机器人要发送、发布或付款时，会先在这里征求你的同意。",
+        "emptyBody": "伙伴要发送、发布或付款时，会先在这里征求你的同意。",
         "kind": {
           "email": "邮件",
           "post": "帖子",
@@ -6176,11 +6179,11 @@
         "approved": "已批准",
         "skipped": "已跳过",
         "failed": "无法处理这份草稿",
-        "aBot": "机器人"
+        "aBot": "伙伴"
       },
       "business": {
         "title": "业务资料",
-        "intro": "每个机器人工作前都会先读这份资料，不用再问你网站和客户。",
+        "intro": "每个伙伴工作前都会先读这份资料，不用再问你网站和客户。",
         "site": "网站",
         "business": "业务内容",
         "products": "产品和价格",
@@ -6190,10 +6193,10 @@
         "notes": "其他",
         "save": "保存",
         "cancel": "取消",
-        "saved": "已保存。每个机器人从下一条消息开始使用。",
+        "saved": "已保存。每个伙伴从下一条消息开始使用。",
         "failed": "无法保存业务资料",
         "loadFailed": "无法读取业务资料",
-        "emptyHint": "填写业务资料，让每个机器人都了解你的网站和客户。",
+        "emptyHint": "填写业务资料，让每个伙伴都了解你的网站和客户。",
         "fillIn": "去填写"
       }
     }

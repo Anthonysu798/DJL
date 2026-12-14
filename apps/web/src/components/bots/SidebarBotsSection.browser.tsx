@@ -76,7 +76,7 @@ describe("SidebarBotsSection", () => {
     await renderSection();
     await expect.element(page.getByRole("button", { name: "Bot 0", exact: true })).toBeVisible();
     expect(page.getByTestId("sidebar-bot-row").elements()).toHaveLength(8);
-    await page.getByRole("button", { name: "All bots" }).click();
+    await page.getByRole("button", { name: "All buddies" }).click();
     expect(navigate).toHaveBeenCalledWith({ to: "/bots" });
   });
 
@@ -84,7 +84,7 @@ describe("SidebarBotsSection", () => {
     await renderSection();
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(page.getByTestId("sidebar-bot-row").elements()).toHaveLength(0);
-    expect(document.body.textContent).not.toContain("All bots");
+    expect(document.body.textContent).not.toContain("All buddies");
   });
 
   it("leaves hidden bots out and lists pinned bots first", async () => {

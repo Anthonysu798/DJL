@@ -21,21 +21,26 @@ describe("BotAvatarTile", () => {
     await expect.element(tile).toHaveStyle({ backgroundColor: "rgb(37, 99, 235)" });
   });
 
-  it("shows the mascot on its color, and the photo over the mascot", async () => {
-    await render(<BotAvatarTile avatar={{ ...scout, mascot: "fox" }} size="md" />);
+  it("draws a buddy in its color with no box behind it, and the photo over the buddy", async () => {
+    await render(<BotAvatarTile avatar={{ ...scout, mascot: "pip" }} size="md" />);
     const tile = page.getByTestId("bot-avatar-tile");
-    await expect.element(tile).toHaveStyle({ backgroundColor: "rgb(37, 99, 235)" });
     await expect.element(tile).not.toHaveTextContent("🔭");
-    const mascot = tile.element().querySelector("img");
-    expect(mascot?.getAttribute("src")).toBe("/bots/mascots/fox.webp");
-    expect(mascot?.getAttribute("alt")).toBe("");
-    expect(mascot?.getAttribute("draggable")).toBe("false");
-    await expect.poll(() => mascot?.naturalWidth).toBeGreaterThan(0);
+    // No tile color: the color goes on the buddy's body.
+    expect(tile.element().getAttribute("style")).toBeNull();
+    const body = tile.element().querySelector("svg g[stroke]");
+    expect(body?.getAttribute("fill")).toBe("#2563EB");
     await cleanup();
 
-    await render(<BotAvatarTile avatar={{ ...scout, image: PHOTO, mascot: "fox" }} size="md" />);
+    await render(<BotAvatarTile avatar={{ ...scout, image: PHOTO, mascot: "pip" }} size="md" />);
     const photo = page.getByTestId("bot-avatar-tile").element().querySelector("img");
     expect(photo?.getAttribute("src")).toBe(PHOTO);
+  });
+
+  it("shows an earlier animal mascot as a buddy", async () => {
+    await render(<BotAvatarTile avatar={{ ...scout, mascot: "fox" }} size="md" />);
+    const tile = page.getByTestId("bot-avatar-tile").element();
+    expect(tile.querySelector("img")).toBeNull();
+    expect(tile.querySelector("svg")).not.toBeNull();
   });
 
   it("shows the photo when set", async () => {
@@ -46,52 +51,49 @@ describe("BotAvatarTile", () => {
 });
 
 describe("BotAvatarPicker", () => {
-  it("picking an emoji keeps the color", async () => {
-    const onChange = vi.fn();
-    await render(<BotAvatarPicker value={scout} onChange={onChange} />);
-    await page.getByRole("button", { name: "Picture", exact: true }).click();
-    await page.getByRole("button", { name: "🦊" }).click();
-    expect(onChange).toHaveBeenCalledWith({
-      emoji: "🦊",
-      color: "#2563EB",
-      image: null,
-      mascot: null,
-    });
-  });
-
-  it("shows the 16 mascots first; picking one drops the photo, picking an emoji drops it", async () => {
+  it("shows the 48 buddies; picking one drops the photo and takes its own color", async () => {
     const onChange = vi.fn();
     await render(<BotAvatarPicker value={{ ...scout, image: PHOTO }} onChange={onChange} />);
     await page.getByRole("button", { name: "Picture", exact: true }).click();
-    await expect.element(page.getByText("Mascots", { exact: true })).toBeVisible();
-    const mascots = page.getByRole("button", { name: / mascot$/ });
-    expect(mascots.elements()).toHaveLength(16);
-    expect(mascots.elements()[0]?.getAttribute("aria-label")).toBe("Fox mascot");
-    await page.getByRole("button", { name: "Otter mascot" }).click();
-    expect(onChange).toHaveBeenLastCalledWith({ ...scout, image: null, mascot: "otter" });
-    await cleanup();
-
-    const next = vi.fn();
-    await render(<BotAvatarPicker value={{ ...scout, mascot: "otter" }} onChange={next} />);
-    await page.getByRole("button", { name: "Picture", exact: true }).click();
-    await expect
-      .element(page.getByRole("button", { name: "Otter mascot" }))
-      .toHaveAttribute("aria-pressed", "true");
-    await expect
-      .element(page.getByRole("button", { name: "🔭" }))
-      .toHaveAttribute("aria-pressed", "false");
-    await page.getByRole("button", { name: "#059669" }).click();
-    expect(next).toHaveBeenLastCalledWith({ ...scout, color: "#059669", mascot: "otter" });
-    await page.getByRole("button", { name: "🔭" }).click();
-    expect(next).toHaveBeenLastCalledWith({ ...scout, mascot: null });
+    await expect.element(page.getByText("Character", { exact: true })).toBeVisible();
+    await expect.element(page.getByRole("button", { name: "Pip", exact: true })).toBeVisible();
+    expect(page.getByRole("button", { name: "Juno", exact: true }).elements()).toHaveLength(1);
+    await page.getByRole("button", { name: "Mango", exact: true }).click();
+    expect(onChange).toHaveBeenLastCalledWith({
+      ...scout,
+      color: "#FFB517",
+      image: null,
+      mascot: "mango",
+    });
   });
 
-  it("picking a color keeps the emoji", async () => {
+  it("marks the chosen buddy, and a color keeps it", async () => {
+    const onChange = vi.fn();
+    await render(<BotAvatarPicker value={{ ...scout, mascot: "mango" }} onChange={onChange} />);
+    await page.getByRole("button", { name: "Picture", exact: true }).click();
+    await expect
+      .element(page.getByRole("button", { name: "Mango", exact: true }))
+      .toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "#00AB70" }).click();
+    expect(onChange).toHaveBeenLastCalledWith({
+      ...scout,
+      color: "#00AB70",
+      image: null,
+      mascot: "mango",
+    });
+  });
+
+  it("a color on an emoji picture gives it a buddy", async () => {
     const onChange = vi.fn();
     await render(<BotAvatarPicker value={scout} onChange={onChange} />);
     await page.getByRole("button", { name: "Picture", exact: true }).click();
-    await page.getByRole("button", { name: "#059669" }).click();
-    expect(onChange).toHaveBeenCalledWith({ emoji: "🔭", color: "#059669", image: null });
+    await page.getByRole("button", { name: "#00AB70" }).click();
+    expect(onChange).toHaveBeenCalledWith({
+      ...scout,
+      color: "#00AB70",
+      image: null,
+      mascot: "pip",
+    });
   });
 
   it("remove photo clears the image", async () => {

@@ -91,6 +91,7 @@ interface ChatHeaderProps {
     onToggleDetails: () => void;
     onNewChat: () => void;
     onOpenAi: () => void;
+    onSaveRoutine?: (() => void) | undefined;
   } | null;
   threadBreadcrumbs: ReadonlyArray<{
     threadId: ThreadId;

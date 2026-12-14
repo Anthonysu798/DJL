@@ -524,6 +524,7 @@ export const MessagesTimeline = memo(function MessagesTimeline({
   timelineEntries,
   turnDiffSummaryByAssistantMessageId,
   simpleView = false,
+  buddyView = false,
   workFilesByAssistantMessageId,
   replyTimingByTurnId,
   nowIso,
@@ -3407,6 +3408,47 @@ const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: {
           threadId={botHandoff.threadId}
           textFontSizePx={textFontSizePx}
           {...(onOpenThread ? { onOpenThread } : {})}
+        />
+      </div>
+    );
+  }
+
+  // A draft the bot wants to send renders as a card to approve, edit or skip it.
+  if (workEntry.botApprovalId) {
+    return (
+      <div className={cn(compact ? "py-0.5" : "py-1")}>
+        <BotApprovalCard approvalId={workEntry.botApprovalId} />
+      </div>
+    );
+  }
+
+  // The turn's plan renders as a checklist card.
+  if (workEntry.taskList) {
+    return (
+      <div className={cn(compact ? "py-0.5" : "py-1")}>
+        <TaskListCard taskList={workEntry.taskList} turnId={workEntry.turnId} />
+      </div>
+    );
+  }
+
+  // A pull request the agent opened renders as a card to merge it.
+  if (workEntry.pullRequest) {
+    return (
+      <div className={cn(compact ? "py-0.5" : "py-1")}>
+        <PullRequestCard pullRequest={workEntry.pullRequest} cwd={markdownCwd} />
+      </div>
+    );
+  }
+
+  // A routine the bot saved renders as a card to turn it on or discard it.
+  const botRoutine = workEntry.botRoutine;
+  if (botRoutine) {
+    return (
+      <div className={cn(compact ? "py-0.5" : "py-1")}>
+        <BotRoutineCreatedCard
+          automationId={botRoutine.automationId}
+          name={botRoutine.name}
+          textFontSizePx={textFontSizePx}
         />
       </div>
     );

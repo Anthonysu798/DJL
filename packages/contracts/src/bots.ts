@@ -98,7 +98,7 @@ const BotAppIds = Schema.NullOr(
   ),
 );
 
-/** The built-in mascot pictures, in display order. Apps ship each as `<id>.webp`. */
+/** The earlier animal mascot pictures. Apps that still ship them show each as `<id>.webp`. */
 export const BOT_MASCOTS = [
   "fox",
   "owl",
@@ -117,7 +117,63 @@ export const BOT_MASCOTS = [
   "hedgehog",
   "otter",
 ] as const;
-export const BotMascotId = Schema.Literals(BOT_MASCOTS);
+/**
+ * DJL Buddies, the characters a buddy wears (from the DJL Buddy Lab), in picker order. Apps draw
+ * each from its geometry in the buddy's own color. The animal mascots above stay valid so
+ * buddies saved before them, packages and older apps still decode; apps show them as a buddy.
+ */
+export const BOT_BUDDIES = [
+  "pip",
+  "nimbus",
+  "mango",
+  "inky",
+  "skip",
+  "scout",
+  "ruby",
+  "mimi",
+  "sunny",
+  "pico",
+  "dew",
+  "tango",
+  "flint",
+  "bibi",
+  "ash",
+  "reel",
+  "loop",
+  "blue",
+  "tink",
+  "dawn",
+  "ray",
+  "dash",
+  "pose",
+  "hex",
+  "kiko",
+  "cooper",
+  "guard",
+  "tide",
+  "fern",
+  "sprig",
+  "luma",
+  "moss",
+  "peach",
+  "mint",
+  "rush",
+  "snow",
+  "bloom",
+  "stella",
+  "val",
+  "bo",
+  "clover",
+  "muse",
+  "nova",
+  "bean",
+  "kit",
+  "sol",
+  "dot",
+  "juno",
+] as const;
+export type BotBuddyId = (typeof BOT_BUDDIES)[number];
+export const BotMascotId = Schema.Literals([...BOT_MASCOTS, ...BOT_BUDDIES]);
 export type BotMascotId = typeof BotMascotId.Type;
 
 /**

@@ -83,6 +83,17 @@ export const ChatEmptyStateHero = memo(function ChatEmptyStateHero({
             ))}
           </div>
         ) : null}
+        {persona.onTeach ? (
+          <button
+            type="button"
+            data-testid="bot-teach"
+            onClick={persona.onTeach}
+            className="flex items-center gap-2 rounded-full border border-[color:var(--color-border-light)] px-3.5 py-1.5 text-[13px] text-muted-foreground transition-colors hover:border-[color:var(--color-border)] hover:text-foreground motion-reduce:transition-none"
+          >
+            <RepeatIcon aria-hidden className="size-3.5" />
+            {tShell("bots.teach.button")}
+          </button>
+        ) : null}
       </div>
     );
   }

@@ -68,6 +68,8 @@ export {
   IconDownload,
   IconExternalLink,
   IconEye,
+  IconEyeOff,
+  IconPinnedOff,
   IconFile,
   IconFlag,
   IconFlame,
