@@ -128,6 +128,7 @@ import { getSidechatCreator } from "../lib/sidechatCreatorRegistry";
 import { toastManager } from "../components/ui/toast";
 import { useAppSettings } from "../appSettings";
 import { useStore } from "../store";
+import { BROWSER_BLANK_URL } from "@djl/shared/browserSession";
 import { readNativeApi } from "../nativeApi";
 import {
   createAllThreadsSelector,
@@ -1794,6 +1795,24 @@ function SingleChatSurface(props: {
         return true;
       },
       prefetchFile: prefetchOpenerFile,
+      // Web links open in this thread's in-app browser (desktop only): in its blank
+      // tab when it has one, otherwise in a new tab.
+      openUrl: (url) => {
+        const browser = window.desktopBridge?.browser;
+        if (!browser) return false;
+        requestImmediateDockHydration("browser");
+        openPane(props.threadId, { kind: "browser" });
+        void browser
+          .open({ threadId: props.threadId })
+          .then((state) => {
+            const active = state.tabs.find((tab) => tab.id === state.activeTabId);
+            return active && (active.url === "" || active.url === BROWSER_BLANK_URL)
+              ? browser.navigate({ threadId: props.threadId, tabId: active.id, url })
+              : browser.newTab({ threadId: props.threadId, url, activate: true });
+          })
+          .catch(() => undefined);
+        return true;
+      },
     }),
     [openPane, prefetchOpenerFile, props.threadId, requestImmediateDockHydration, workspaceRoot],
   );

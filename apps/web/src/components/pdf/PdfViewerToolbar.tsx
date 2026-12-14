@@ -90,7 +90,8 @@ export const PdfViewerToolbar = memo(function PdfViewerToolbar(props: PdfViewerT
       className={cn(
         // Match the breadcrumb file-preview header height (h-10) so swapping
         // between a PDF and a text file in the same pane doesn't jump the chrome.
-        "flex h-10 shrink-0 items-center gap-2 px-3",
+        // A container, so a narrow dock drops the optional controls instead of overlapping them.
+        "@container flex h-10 shrink-0 items-center gap-2 px-3",
         CHAT_SURFACE_HEADER_DIVIDER_CLASS_NAME,
       )}
     >
@@ -103,7 +104,7 @@ export const PdfViewerToolbar = memo(function PdfViewerToolbar(props: PdfViewerT
             >
               {props.fileName}
             </span>
-            <Badge variant="outline" size="sm" className="text-muted-foreground/80">
+            <Badge variant="outline" size="sm" className="text-muted-foreground/80 @max-xl:hidden">
               {props.documentType ?? "PDF"}
             </Badge>
             {props.warnings && props.warnings.length > 0 ? (
@@ -125,6 +126,7 @@ export const PdfViewerToolbar = memo(function PdfViewerToolbar(props: PdfViewerT
           tone="plain"
           disabled={props.currentPage <= 1}
           onClick={() => props.onJumpToPage(props.currentPage - 1)}
+          className="@max-xl:hidden"
         >
           <ChevronLeftIcon aria-hidden="true" className="size-4" />
         </ChatHeaderIconButton>
@@ -138,12 +140,13 @@ export const PdfViewerToolbar = memo(function PdfViewerToolbar(props: PdfViewerT
           tone="plain"
           disabled={props.currentPage >= props.numPages}
           onClick={() => props.onJumpToPage(props.currentPage + 1)}
+          className="@max-xl:hidden"
         >
           <ChevronRightIcon aria-hidden="true" className="size-4" />
         </ChatHeaderIconButton>
       </div>
 
-      <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5">
+      <div className="flex flex-1 items-center justify-end gap-1.5">
         {props.onSearchQueryChange ? (
           <div className="relative">
             <ChatHeaderIconButton
@@ -232,6 +235,7 @@ export const PdfViewerToolbar = memo(function PdfViewerToolbar(props: PdfViewerT
             label={t("preview.actions.zoomOut")}
             tone="plain"
             onClick={props.onZoomOut}
+            className="@max-xl:hidden"
           >
             <MinusIcon aria-hidden="true" className="size-4" />
           </ChatHeaderIconButton>
@@ -278,6 +282,7 @@ export const PdfViewerToolbar = memo(function PdfViewerToolbar(props: PdfViewerT
             label={t("preview.actions.zoomIn")}
             tone="plain"
             onClick={props.onZoomIn}
+            className="@max-xl:hidden"
           >
             <PlusIcon aria-hidden="true" className="size-4" />
           </ChatHeaderIconButton>
@@ -288,6 +293,7 @@ export const PdfViewerToolbar = memo(function PdfViewerToolbar(props: PdfViewerT
             label={t("preview.actions.print")}
             tone="plain"
             onClick={props.onPrint}
+            className="@max-xl:hidden"
           >
             <PrinterIcon aria-hidden="true" className="size-3.5" />
           </ChatHeaderIconButton>

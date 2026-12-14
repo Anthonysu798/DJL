@@ -39,6 +39,7 @@ import { useSmoothStreamedText } from "../hooks/useSmoothStreamedText";
 import { openWorkspaceFileReference, useWorkspaceFileOpener } from "../lib/workspaceFileOpener";
 import { resolveMarkdownFileLinkTarget, rewriteMarkdownFileUriHref } from "../markdown-links";
 import type { ExpandedImagePreview } from "./chat/ExpandedImagePreview";
+import { MarkdownExternalLink } from "./chat/MarkdownExternalLink";
 import { GeneratedMarkdownImage } from "./chat/GeneratedMarkdownImage";
 import {
   COMPOSER_INLINE_CHIP_ICON_LABEL_GAP_CLASS_NAME,
@@ -995,6 +996,18 @@ function ChatMarkdown({
         const isExternalHttp = isExternalHttpHref(restoredHref);
         const isMultiPostView = restoredHref?.startsWith("#/social/") === true;
         const targetPath = isExternalHttp ? null : resolveMarkdownFileLinkTarget(restoredHref, cwd);
+        if (!targetPath && isExternalHttp) {
+          return (
+            <MarkdownExternalLink
+              {...props}
+              href={restoredHref}
+              className={MARKDOWN_EXTERNAL_LINK_CLASS_NAME}
+              iconClassName={MARKDOWN_EXTERNAL_LINK_ICON_CLASS_NAME}
+            >
+              {children}
+            </MarkdownExternalLink>
+          );
+        }
         if (!targetPath) {
           return (
             <a

@@ -1151,8 +1151,8 @@
     "references": {
       "browserAttachFailed": "Le contexte actuel du navigateur ne pouvait pas être joint.",
       "browserAttachFailedTitle": "Impossible de joindre le contexte du navigateur dans l'application",
-      "browserFindingCount_one": "Recherche de navigateur {{count}}",
-      "browserFindingCount_other": "Résultats du navigateur {{count}}",
+      "browserFindingCount_one": "{{count}} annotation",
+      "browserFindingCount_other": "{{count}} annotations",
       "browserNoActiveTab": "Le navigateur in-app n'a pas encore d'onglet actif à capturer.",
       "browserOpenFirst": "Ouvrez d'abord le navigateur dans l'application, puis essayez à nouveau.",
       "browserScreenshotSkipped": "La capture d'écran du navigateur actuel a été ignorée parce que ce message est déjà à la limite des pièces jointes.",
@@ -2008,6 +2008,10 @@
         "wait": "Attendre",
         "act": "Agir"
       }
+    },
+    "linkCard": {
+      "open": "Ouvrir",
+      "openExternal": "Ouvrir dans votre navigateur"
     }
   },
   "common": {
@@ -7549,7 +7553,12 @@
       "slidePosition": "Diapositive {{current}} sur {{total}}",
       "slideThumbnails": "Miniatures des diapositives",
       "warningCount_one": "{{count}} avertissement concernant le document",
-      "warningCount_other": "{{count}} avertissements concernant le document"
+      "warningCount_other": "{{count}} avertissements concernant le document",
+      "spreadsheet": {
+        "empty": "Cette feuille est vide.",
+        "readError": "Impossible de lire ce classeur.",
+        "truncated": "Affichage des {{count}} premières lignes"
+      }
     },
     "pullRequest": {
       "branchRange": "#{{number}} · de {{head}} vers {{base}}",
@@ -7714,7 +7723,30 @@
       "history": "Cette action efface définitivement l’historique de cet onglet.",
       "historyAndThread": "Cette action efface définitivement l’historique de cet onglet et supprime le fil de terminal vide."
     },
-    "title": "Espace de travail"
+    "title": "Espace de travail",
+    "annotate": {
+      "start": "Annoter",
+      "toolbar": "Outils d'annotation",
+      "tools": {
+        "comment": "Commentaire",
+        "pen": "Dessiner",
+        "box": "Cadre",
+        "text": "Texte"
+      },
+      "undo": "Annuler",
+      "clear": "Effacer toutes les marques",
+      "send": "Envoyer",
+      "close": "Fermer les annotations",
+      "commentPlaceholder": "Ajouter un commentaire",
+      "textPlaceholder": "Saisir une note",
+      "saveComment": "Enregistrer le commentaire",
+      "commentNumber": "Commentaire {{number}}",
+      "sendFailed": "Impossible de capturer cette vue. Réessayez.",
+      "findingSummary": "Annotations sur {{file}} :",
+      "findingNotes": "Notes sur la page : {{notes}}",
+      "findingDrawings_one": "{{count}} marque dessinée sur la page.",
+      "findingDrawings_other": "{{count}} marques dessinées sur la page."
+    }
   },
   "computer": {
     "up": "up",

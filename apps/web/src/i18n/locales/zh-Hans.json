@@ -1151,8 +1151,8 @@
     "references": {
       "browserAttachFailed": "无法附加当前浏览器上下文。",
       "browserAttachFailedTitle": "无法附加应用内浏览器上下文",
-      "browserFindingCount_one": "{{count}} 浏览器发现",
-      "browserFindingCount_other": "{{count}} 个浏览器发现结果",
+      "browserFindingCount_one": "{{count}} 处标注",
+      "browserFindingCount_other": "{{count}} 处标注",
       "browserNoActiveTab": "应用程序内浏览器还没有可捕获的活动选项卡。",
       "browserOpenFirst": "首先打开应用内浏览器，然后重试。",
       "browserScreenshotSkipped": "当前浏览器屏幕截图已被跳过，因为此邮件已达到附件限制。",
@@ -2008,6 +2008,10 @@
         "wait": "等待",
         "act": "操作"
       }
+    },
+    "linkCard": {
+      "open": "打开",
+      "openExternal": "在浏览器中打开"
     }
   },
   "common": {
@@ -7549,7 +7553,12 @@
       "slidePosition": "第 {{current}} 张，共 {{total}} 张",
       "slideThumbnails": "幻灯片缩略图",
       "warningCount_one": "{{count}} 条文档警告",
-      "warningCount_other": "{{count}} 条文档警告"
+      "warningCount_other": "{{count}} 条文档警告",
+      "spreadsheet": {
+        "empty": "此工作表为空。",
+        "readError": "无法读取此电子表格。",
+        "truncated": "显示前 {{count}} 行"
+      }
     },
     "pullRequest": {
       "branchRange": "#{{number}} · {{head}} 到 {{base}}",
@@ -7714,7 +7723,30 @@
       "history": "这将永久清除此标签页的终端历史记录。",
       "historyAndThread": "这将永久清除此标签页的终端历史记录，并删除空的终端话题。"
     },
-    "title": "工作区"
+    "title": "工作区",
+    "annotate": {
+      "start": "标注",
+      "toolbar": "标注工具",
+      "tools": {
+        "comment": "评论",
+        "pen": "画笔",
+        "box": "方框",
+        "text": "文字"
+      },
+      "undo": "撤销",
+      "clear": "清除所有标注",
+      "send": "发送",
+      "close": "关闭标注",
+      "commentPlaceholder": "添加评论",
+      "textPlaceholder": "输入备注",
+      "saveComment": "保存评论",
+      "commentNumber": "评论 {{number}}",
+      "sendFailed": "无法截取此视图，请重试。",
+      "findingSummary": "对 {{file}} 的标注：",
+      "findingNotes": "页面上的备注：{{notes}}",
+      "findingDrawings_one": "页面上有 {{count}} 处手绘标记。",
+      "findingDrawings_other": "页面上有 {{count}} 处手绘标记。"
+    }
   },
   "computer": {
     "nav_app": "应用",

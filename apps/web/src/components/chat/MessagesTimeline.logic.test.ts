@@ -9,6 +9,7 @@ import {
   deriveTerminalAssistantMessageIds,
   deriveWorkStatusKind,
   hideAgentFileCitations,
+  linkAgentFileCitations,
   normalizeCompactToolLabel,
   resolveAssistantMessageCopyState,
   resolveAssistantMessageDisplayText,
@@ -703,6 +704,28 @@ describe("hideAgentFileCitations", () => {
       hideAgentFileCitations('Done ::codex-file-citation[path="/a/b.pdf"] — see the card.'),
     ).toBe("Done — see the card.");
     expect(hideAgentFileCitations("Use ::before in CSS [like this].")).toBe(
+      "Use ::before in CSS [like this].",
+    );
+  });
+});
+
+describe("linkAgentFileCitations", () => {
+  it("turns Codex's file citation into a markdown link named by the file", () => {
+    expect(
+      linkAgentFileCitations(
+        'Your PDF is ready!\n\n:codex-file-citation{path="/Users/me/DJL/output/pdf/Why Vibe Code.pdf" purpose="output"}',
+      ),
+    ).toBe(
+      "Your PDF is ready!\n\n[Why Vibe Code.pdf](</Users/me/DJL/output/pdf/Why Vibe Code.pdf>)",
+    );
+  });
+
+  it("links the bracketed form, drops citations without a path and leaves other text alone", () => {
+    expect(linkAgentFileCitations('See ::codex-file-citation[path="/a/b.xlsx"] now.')).toBe(
+      "See [b.xlsx](</a/b.xlsx>) now.",
+    );
+    expect(linkAgentFileCitations(':codex-file-citation{purpose="output"} Done.')).toBe(" Done.");
+    expect(linkAgentFileCitations("Use ::before in CSS [like this].")).toBe(
       "Use ::before in CSS [like this].",
     );
   });

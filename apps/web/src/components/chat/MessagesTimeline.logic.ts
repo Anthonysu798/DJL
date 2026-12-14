@@ -404,6 +404,25 @@ export function hideAgentFileCitations(text: string): string {
     .trim();
 }
 
+// The Code view shows the cited file as an openable chip instead: each citation becomes a markdown
+// link to its path (named by the file), which ChatMarkdown renders as a file chip that opens the
+// file in DJL's own viewer. Citations without a path are dropped like in Work.
+const AGENT_FILE_CITATION_PATTERN = /:{1,2}codex-file-citation(?:\{([^}\n]*)\}|\[([^\]\n]*)\])/g;
+const CITATION_PATH_ATTRIBUTE_PATTERN = /(?:^|\s)path="([^"\n]+)"/;
+
+export function linkAgentFileCitations(text: string): string {
+  return text.replace(
+    AGENT_FILE_CITATION_PATTERN,
+    (_match, braced?: string, bracketed?: string) => {
+      const filePath = CITATION_PATH_ATTRIBUTE_PATTERN.exec(braced ?? bracketed ?? "")?.[1]?.trim();
+      if (!filePath) return "";
+      const name = filePath.split(/[\\/]/).findLast(Boolean) ?? filePath;
+      // `[`/`]` in a file name would end the link text early; `<…>` keeps spaces in the target.
+      return `[${name.replaceAll(/[[\]]/g, "")}](<${filePath}>)`;
+    },
+  );
+}
+
 interface StudioOutputActivity {
   readonly kind: string;
   readonly turnId: TurnId | null;

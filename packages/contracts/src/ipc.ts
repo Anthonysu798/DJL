@@ -773,6 +773,16 @@ export interface DesktopBridge {
   setTheme: (theme: DesktopTheme) => Promise<void>;
   /** macOS only; resolves false when the adjustable blur is unavailable. */
   setWindowMaterial?: (input: DesktopWindowMaterial) => Promise<boolean>;
+  /**
+   * PNG of a region of this window, exactly as shown (canvases, iframes and scroll included),
+   * in device-independent pixels. Used to send an annotated file view to the chat.
+   */
+  captureWindowRegion?: (rect: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  }) => Promise<Uint8Array | null>;
   /** Set when the desktop window was created see-through (macOS). Absent elsewhere. */
   windowTranslucency?: DesktopWindowTranslucency;
   showContextMenu: <T extends string>(

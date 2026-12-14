@@ -6938,7 +6938,7 @@ export default function Sidebar() {
             >
               {/* Primary sidebar actions stay limited to features we currently ship. */}
               <SidebarGroup className="px-1.5 pt-1 pb-1.5">
-                <SidebarMenu className="gap-0.5">
+                <SidebarMenu className="gap-0.5" data-onboarding-target="sidebar-nav">
                   {isOnWorkspace ? (
                     <SidebarPrimaryAction
                       icon={TerminalIcon}

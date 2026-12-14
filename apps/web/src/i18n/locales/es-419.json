@@ -1151,8 +1151,8 @@
     "references": {
       "browserAttachFailed": "No se pudo adjuntar el contexto actual del navegador.",
       "browserAttachFailedTitle": "No se pudo adjuntar el contexto del navegador en la aplicación",
-      "browserFindingCount_one": "{{count}} búsqueda del navegador",
-      "browserFindingCount_other": "{{count}} resultados del navegador",
+      "browserFindingCount_one": "{{count}} anotación",
+      "browserFindingCount_other": "{{count}} anotaciones",
       "browserNoActiveTab": "El navegador de la aplicación aún no tiene ninguna pestaña activa para capturar.",
       "browserOpenFirst": "Primero abra el navegador de la aplicación y luego vuelva a intentarlo.",
       "browserScreenshotSkipped": "La captura de pantalla del navegador actual se omitió porque este mensaje ya está en el límite de archivos adjuntos.",
@@ -2008,6 +2008,10 @@
         "wait": "Esperar",
         "act": "Actuar"
       }
+    },
+    "linkCard": {
+      "open": "Abrir",
+      "openExternal": "Abrir en tu navegador"
     }
   },
   "common": {
@@ -7549,7 +7553,12 @@
       "slidePosition": "Diapositiva {{current}} de {{total}}",
       "slideThumbnails": "Miniaturas de diapositivas",
       "warningCount_one": "{{count}} advertencia del documento",
-      "warningCount_other": "{{count}} advertencias del documento"
+      "warningCount_other": "{{count}} advertencias del documento",
+      "spreadsheet": {
+        "empty": "Esta hoja está vacía.",
+        "readError": "No se pudo leer esta hoja de cálculo.",
+        "truncated": "Se muestran las primeras {{count}} filas"
+      }
     },
     "pullRequest": {
       "branchRange": "#{{number}} · de {{head}} a {{base}}",
@@ -7714,7 +7723,30 @@
       "history": "Esto borra permanentemente el historial de esta pestaña.",
       "historyAndThread": "Esto borra permanentemente el historial de esta pestaña y elimina el hilo de terminal vacío."
     },
-    "title": "Espacio de trabajo"
+    "title": "Espacio de trabajo",
+    "annotate": {
+      "start": "Anotar",
+      "toolbar": "Herramientas de anotación",
+      "tools": {
+        "comment": "Comentario",
+        "pen": "Dibujar",
+        "box": "Recuadro",
+        "text": "Texto"
+      },
+      "undo": "Deshacer",
+      "clear": "Borrar todas las marcas",
+      "send": "Enviar",
+      "close": "Cerrar anotaciones",
+      "commentPlaceholder": "Agrega un comentario",
+      "textPlaceholder": "Escribe una nota",
+      "saveComment": "Guardar comentario",
+      "commentNumber": "Comentario {{number}}",
+      "sendFailed": "No se pudo capturar esta vista. Inténtalo de nuevo.",
+      "findingSummary": "Anotaciones en {{file}}:",
+      "findingNotes": "Notas en la página: {{notes}}",
+      "findingDrawings_one": "{{count}} marca dibujada en la página.",
+      "findingDrawings_other": "{{count}} marcas dibujadas en la página."
+    }
   },
   "computer": {
     "up": "arriba",

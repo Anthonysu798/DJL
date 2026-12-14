@@ -74,7 +74,6 @@ export const ZeroConfigLocalAiCard = memo(function ZeroConfigLocalAiCard({
 
   return (
     <section
-      data-onboarding-target="local-ai-card"
       className={cn(
         "w-full overflow-hidden rounded-xl border px-4 py-4",
         isFailed
@@ -187,10 +186,7 @@ export const ZeroConfigLocalAiCard = memo(function ZeroConfigLocalAiCard({
       </div>
 
       {deviceSummary || recommendedModelName || estimatedDownloadLabel ? (
-        <ul
-          data-onboarding-target="local-ai-device"
-          className="mt-3 grid gap-2 text-xs text-muted-foreground sm:grid-cols-2"
-        >
+        <ul className="mt-3 grid gap-2 text-xs text-muted-foreground sm:grid-cols-2">
           {deviceSummary ? (
             <li className="flex min-w-0 items-start gap-2 rounded-lg bg-background/55 px-2.5 py-2">
               <DeviceLaptopIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />

@@ -117,6 +117,7 @@ import {
   computeStableMessagesTimelineRows,
   deriveMessagesTimelineRows,
   hideAgentFileCitations,
+  linkAgentFileCitations,
   MAX_VISIBLE_WORK_LOG_ENTRIES,
   type CollapsedTurnItem,
   type MessagesTimelineRow,
@@ -1429,8 +1430,11 @@ export const MessagesTimeline = memo(function MessagesTimeline({
             emptyResponseLabel: t("timeline.emptyResponse"),
             protocolRecoveryLabel: t("timeline.protocolRecovery"),
           });
-          const messageText =
-            simpleView && rawMessageText ? hideAgentFileCitations(rawMessageText) : rawMessageText;
+          const messageText = !rawMessageText
+            ? rawMessageText
+            : simpleView
+              ? hideAgentFileCitations(rawMessageText)
+              : linkAgentFileCitations(rawMessageText);
           const messageMarkers =
             threadMarkersByMessageId.get(row.message.id) ?? EMPTY_MESSAGE_MARKERS;
           const buildWorkDisplay = (workEntries: WorkLogEntry[], workGroupId: string | null) => {

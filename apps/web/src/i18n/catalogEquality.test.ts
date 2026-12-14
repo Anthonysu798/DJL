@@ -172,6 +172,9 @@ describe("secondary locale catalog translations", () => {
                 "settings.subscriptions.international",
                 // "Message" is the French word too.
                 "shell.bots.approvals.kind.message",
+                // "Annotation" is the French word too.
+                "chat.references.browserFindingCount_one",
+                "chat.references.browserFindingCount_other",
                 "shell.bots.details.apps",
                 "shell.bots.details.routines",
                 "shell.bots.title",
