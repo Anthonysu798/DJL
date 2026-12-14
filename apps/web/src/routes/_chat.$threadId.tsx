@@ -1509,6 +1509,7 @@ function SingleChatSurface(props: {
   const openPane = useRightDockStore((store) => store.openPane);
   const toggleSingletonPane = useRightDockStore((store) => store.toggleSingletonPane);
   const closePane = useRightDockStore((store) => store.closePane);
+  const replacePane = useRightDockStore((store) => store.replacePane);
   const setActivePane = useRightDockStore((store) => store.setActivePane);
   const setDockOpen = useRightDockStore((store) => store.setDockOpen);
   const updatePane = useRightDockStore((store) => store.updatePane);
@@ -2102,6 +2103,25 @@ function SingleChatSurface(props: {
     [openPane, props.threadId, requestImmediateDockHydration, t],
   );
 
+  const handleNewDockTab = useCallback(() => {
+    openPane(props.threadId, { kind: "launcher" });
+  }, [openPane, props.threadId]);
+
+  // A New tab turns into what was picked from it, in the same tab slot. A side
+  // chat starts a thread first (it opens its own tab), so the New tab just closes.
+  const handleLaunchFromDockTab = useCallback(
+    (launcherPaneId: string, kind: RightDockPaneKind) => {
+      if (kind === "sidechat") {
+        handleAddDockPane("sidechat");
+        closePane(props.threadId, launcherPaneId);
+        return;
+      }
+      requestImmediateDockHydration(kind);
+      replacePane(props.threadId, launcherPaneId, { kind });
+    },
+    [closePane, handleAddDockPane, props.threadId, replacePane, requestImmediateDockHydration],
+  );
+
   const renderDockPane = useCallback(
     (
       pane: RightDockPane,
@@ -2270,6 +2290,7 @@ function SingleChatSurface(props: {
       handleReferenceInChat,
       props.projectId,
       props.threadId,
+      replacePane,
       requestActiveDockPaneLive,
       t,
       updatePane,

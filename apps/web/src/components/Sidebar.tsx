@@ -30,7 +30,6 @@ import {
   PlayIcon,
   SearchIcon,
   SettingsIcon,
-  SparklesIcon,
   StopFilledIcon,
   TemporaryThreadIcon,
   TerminalIcon,
@@ -353,9 +352,7 @@ import { isTerminalFocused } from "../lib/terminalFocus";
 import { useDiffRouteSearch } from "../hooks/useDiffRouteSearch";
 import {
   FIRST_RUN_TUTORIAL_REPLAY_TARGET,
-  requestModelGuideReplay,
   requestFirstRunTourReplay,
-  requestSettingsTourReplay,
 } from "../onboarding/firstRunTour";
 import { normalizeSettingsSection } from "../settingsNavigation";
 import {
@@ -1053,71 +1050,22 @@ function TutorialReplayMenu() {
   const { t } = useTranslation("shell");
 
   return (
-    <Menu>
-      <SidebarMenuButton
-        render={<MenuTrigger />}
-        size="sm"
-        data-onboarding-target={FIRST_RUN_TUTORIAL_REPLAY_TARGET}
-        aria-label={t("onboarding.settings.title")}
-        className={cn(
-          SIDEBAR_HEADER_ROW_CLASS_NAME,
-          SIDEBAR_ROW_IDLE_TEXT_CLASS_NAME,
-          SIDEBAR_ROW_HOVER_CLASS_NAME,
-          "w-full",
-        )}
-      >
-        <SidebarLeadingIcon size="sm" tone={SIDEBAR_ROW_LABEL_TEXT_CLASS_NAME}>
-          <SidebarGlyph icon={CircleQuestionIcon} variant="leading" />
-        </SidebarLeadingIcon>
-        <span>{t("onboarding.settings.title")}</span>
-        <SidebarGlyph icon={ChevronDownIcon} variant="chevron" className="ml-auto" />
-      </SidebarMenuButton>
-      <MenuPopup align="start" side="top" sideOffset={6} className="min-w-64">
-        <MenuItem
-          className="min-h-12 items-start gap-2.5 px-2.5 py-2"
-          onClick={requestFirstRunTourReplay}
-        >
-          <PlayIcon className="mt-0.5 size-4 text-muted-foreground" />
-          <span className="min-w-0">
-            <span className="block font-medium">{t("onboarding.settings.basicTitle")}</span>
-            <span className="mt-0.5 block text-[length:var(--app-font-size-ui-xs,10px)] leading-snug text-muted-foreground">
-              {t("onboarding.settings.description")}
-            </span>
-          </span>
-        </MenuItem>
-        <MenuItem
-          className="min-h-12 items-start gap-2.5 px-2.5 py-2"
-          onClick={requestSettingsTourReplay}
-        >
-          <SettingsIcon className="mt-0.5 size-4 text-muted-foreground" />
-          <span className="min-w-0">
-            <span className="block font-medium">{t("settingsTour.title")}</span>
-            <span className="mt-0.5 block text-[length:var(--app-font-size-ui-xs,10px)] leading-snug text-muted-foreground">
-              {t("settingsTour.description")}
-            </span>
-          </span>
-        </MenuItem>
-        {isElectron ? (
-          <MenuItem
-            className="min-h-12 items-start gap-2.5 px-2.5 py-2"
-            onClick={requestModelGuideReplay}
-          >
-            <SparklesIcon className="mt-0.5 size-4 text-muted-foreground" />
-            <span className="min-w-0">
-              <span className="flex flex-wrap items-center gap-1.5 font-medium">
-                <span>{t("onboarding.modelGuide.sidebar.title")}</span>
-                <span className="rounded-md bg-foreground px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-background">
-                  {t("onboarding.modelGuide.sidebar.recommended")}
-                </span>
-              </span>
-              <span className="mt-0.5 block text-[length:var(--app-font-size-ui-xs,10px)] leading-snug text-muted-foreground">
-                {t("onboarding.modelGuide.sidebar.description")}
-              </span>
-            </span>
-          </MenuItem>
-        ) : null}
-      </MenuPopup>
-    </Menu>
+    <SidebarMenuButton
+      size="sm"
+      data-onboarding-target={FIRST_RUN_TUTORIAL_REPLAY_TARGET}
+      onClick={requestFirstRunTourReplay}
+      className={cn(
+        SIDEBAR_HEADER_ROW_CLASS_NAME,
+        SIDEBAR_ROW_IDLE_TEXT_CLASS_NAME,
+        SIDEBAR_ROW_HOVER_CLASS_NAME,
+        "w-full",
+      )}
+    >
+      <SidebarLeadingIcon size="sm" tone={SIDEBAR_ROW_LABEL_TEXT_CLASS_NAME}>
+        <SidebarGlyph icon={CircleQuestionIcon} variant="leading" />
+      </SidebarLeadingIcon>
+      <span>{t("onboarding.settings.title")}</span>
+    </SidebarMenuButton>
   );
 }
 

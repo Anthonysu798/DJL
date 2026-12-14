@@ -523,6 +523,8 @@ export function deriveMessagesTimelineRows(input: {
   revertTurnCountByUserMessageId: ReadonlyMap<MessageId, number>;
   /** Work chats: no tool rows or narration, one status row while a turn runs. */
   simpleView?: boolean;
+  /** Buddy chats (simple view too): the live turn's steps stay, as a timeline on the status row. */
+  liveSteps?: boolean;
 }): MessagesTimelineRow[] {
   const nextRows: MessagesTimelineRow[] = [];
   const timelineMessages = input.timelineEntries.flatMap((entry) =>

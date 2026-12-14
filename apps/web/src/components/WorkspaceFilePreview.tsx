@@ -10,6 +10,7 @@ import {
   isSupportedLocalAudioPath,
   isSupportedLocalPdfPath,
   isSupportedLocalSpreadsheetPath,
+  isSupportedLocalVideoPath,
   lowerCaseExtensionOf,
 } from "@djl/shared/localPreviewFiles";
 import {
@@ -339,6 +340,7 @@ export function WorkspaceFilePreview(props: WorkspaceFilePreviewProps) {
   const markdownPreviewDefault = props.markdownPreviewDefault ?? false;
   const fileIsImage = filePath !== null && isSupportedLocalImagePath(filePath);
   const fileIsPdf = filePath !== null && isSupportedLocalPdfPath(filePath);
+  const fileIsVideo = filePath !== null && isSupportedLocalVideoPath(filePath);
   const fileIsAudio = filePath !== null && isSupportedLocalAudioPath(filePath);
   const fileIsMedia = fileIsVideo || fileIsAudio;
   const fileIsSpreadsheet = filePath !== null && isSupportedLocalSpreadsheetPath(filePath);
@@ -348,7 +350,8 @@ export function WorkspaceFilePreview(props: WorkspaceFilePreviewProps) {
   const fileIsLocalAbsolute = filePath !== null && isLocalAbsolutePath(filePath);
   const fileIsWorkspaceRelative = filePath !== null && isWorkspaceRelativePathSafe(filePath);
   const fileIsScratchBinaryPreview =
-    filePath !== null && (fileIsImage || fileIsPdf) && isScratchWorkspacePath(filePath);
+    (fileIsImage || fileIsPdf || fileIsMedia) &&
+    isScratchWorkspacePath(filePath);
   const fileNeedsLocalPreviewGrant =
     filePath !== null && fileIsLocalAbsolute && !fileIsScratchBinaryPreview && !fileIsOfficePreview;
   const fileIsMarkdown = filePath !== null && isMarkdownPreviewablePath(filePath);
@@ -556,6 +559,7 @@ export function WorkspaceFilePreview(props: WorkspaceFilePreviewProps) {
     }
     return <FilePreviewLoadingState />;
     return fileIsPdf ? (
+    ) : (
   }
 
   if (fileIsOfficePreview) {

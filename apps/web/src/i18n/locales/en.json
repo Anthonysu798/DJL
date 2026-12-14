@@ -4797,98 +4797,65 @@
       "toggleSidebar": "Toggle thread sidebar"
     },
     "onboarding": {
-      "ariaLabel": "DJL new user tutorial",
+      "ariaLabel": "DJL guide",
       "back": "Back",
-      "finish": "Finish",
-      "modelGuide": {
-        "actions": {
-          "choose": "Choose API model",
-          "connect": "Connect API model",
-          "continue": "Keep using local",
-          "how": "How API setup works"
-        },
-        "api": {
-          "bullets": {
-            "long": "Stays on track for longer work",
-            "planning": "Plans and writes code better",
-            "powerful": "Uses a stronger model online",
-            "tools": "Uses tools more reliably"
-          },
-          "recommended": "Recommended",
-          "title": "API model"
-        },
-        "ariaLabel": "Choose the right model for DJL",
-        "description": "DJL is the helper. The model is its brain. A stronger model can remember more steps and handle harder jobs.",
-        "goodToKnow": {
-          "cost": "Your provider may charge for usage",
-          "internet": "Needs an internet connection",
-          "security": "DJL stores your key securely and never returns it to the UI",
-          "title": "Good to know"
-        },
-        "largeLocal": "A 30B+ local model can also work well, but it needs a powerful computer with lots of memory.",
-        "local": {
-          "bullets": {
-            "computer": "Runs on your computer",
-            "long": "Can lose track on big jobs",
-            "private": "Private and works offline",
-            "simple": "Good for short, simple tasks"
-          },
-          "current": "Current · {{model}}",
-          "title": "Small local model"
-        },
-        "recommendation": "Use an API model when you want DJL to build a project, write code, research, or automate work.",
-        "setup": {
-          "choose": "Choose an online model provider.",
-          "key": "Get an API key from that provider.",
-          "paste": "Paste the key into DJL and test the connection.",
-          "title": "Three simple steps"
-        },
-        "sidebar": {
-          "description": "Connect an online model to unlock DJL’s strongest agent capabilities.",
-          "recommended": "Recommended",
-          "title": "API model setup"
-        },
-        "title": "Choose the right brain for DJL"
-      },
       "next": "Next",
+      "finish": "Start working",
+      "close": "Close guide",
       "progress": "{{current}} of {{total}}",
-      "settings": {
-        "action": "Start tutorial",
-        "basicTitle": "Basic tutorial",
-        "description": "Replay the guided tour for Work and Code, Projects, local AI recommendations, and Settings.",
-        "section": "Getting started",
-        "title": "New user tutorial"
+      "keysHint": "← → to move, Esc to close",
+      "welcome": {
+        "title": "Welcome to DJL",
+        "subtitle": "Your AI agents, working together on your computer.",
+        "caption": "Each light is an agent. Lines show work passing between them.",
+        "start": "Show me around",
+        "skip": "Skip for now",
+        "features": {
+          "models": {
+            "title": "Every AI in one place",
+            "body": "Use Claude, Codex and the other AI accounts you already have."
+          },
+          "agents": {
+            "title": "Agents that team up",
+            "body": "Put several agents on one job, or give a buddy a task to keep doing."
+          },
+          "files": {
+            "title": "Open what they make",
+            "body": "Files, sheets and links open right in DJL. Mark them up and send them back."
+          }
+        }
       },
-      "skip": "Skip",
       "steps": {
-        "local-ai-device": {
-          "description": "DJL checks available memory, GPU memory, CPU, and disk, then shows the strongest model this computer can run reliably.",
-          "title": "A recommendation for this computer"
+        "composer": {
+          "title": "Ask for anything",
+          "description": "Say what you need in plain words. Type @ to point at a file or agent, and $ to add a skill."
         },
-        "local-ai-prepare": {
-          "description": "DJL downloads, starts, verifies, and selects the model automatically. If it cannot run reliably, DJL falls back within the same category.",
-          "title": "Prepare local AI in one click"
-        },
-        "local-ai-purpose": {
-          "description": "Pick General, Documents, Reasoning, or Coding. DJL has already selected one champion for each safe device tier.",
-          "title": "Choose what local AI does best"
-        },
-        "project-mode": {
-          "description": "Choose a folder under the message box to keep a task in that project. Without one, it goes to Recents.",
-          "title": "Projects"
-        },
-        "settings": {
-          "description": "Open Settings here to change language, models, appearance, and app behavior.",
-          "title": "Settings"
-        },
-        "tutorial-replay": {
-          "description": "If you forget where something is, open New user tutorial here to replay the basic tour or the full Settings tour at any time.",
-          "title": "Replay tutorials anytime"
+        "model-picker": {
+          "title": "Choose the AI",
+          "description": "Switch between your AI accounts and models, and set how hard they think."
         },
         "work-mode": {
-          "description": "Pick Work for documents, research and everyday tasks, or Code to build and fix software. Choose a topic for a ready-made prompt.",
-          "title": "Work or Code"
+          "title": "Work or Code",
+          "description": "Work is for documents, research and everyday tasks. Code is for building and fixing software."
+        },
+        "sidebar-nav": {
+          "title": "Everything else lives here",
+          "description": "Multi agents puts several agents in one chat. Buddies keep working on their own. Social posts to your accounts. Plugins add new skills."
+        },
+        "usage": {
+          "title": "Your plan limits",
+          "description": "See how much of each AI plan is left and when it resets. Click a bar for details."
+        },
+        "tutorial-replay": {
+          "title": "Account, settings and this guide",
+          "description": "Sign in, open Settings, or replay this guide from here whenever you need it."
         }
+      },
+      "settings": {
+        "section": "Getting started",
+        "title": "DJL guide",
+        "description": "Replay the welcome and the short tour of DJL.",
+        "action": "Start guide"
       }
     },
     "pluginLibrary": {
@@ -5064,12 +5031,6 @@
     },
     "recovery": {
       "retry": "Retry"
-    },
-    "settingsTour": {
-      "action": "Explore settings",
-      "ariaLabel": "DJL settings tutorial",
-      "description": "Tour every Settings category and learn what each one controls.",
-      "title": "Settings tutorial"
     },
     "shortcuts": {
       "description": "Reflects the bindings active in your current context.",

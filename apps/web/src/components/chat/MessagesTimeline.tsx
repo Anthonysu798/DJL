@@ -424,6 +424,8 @@ interface MessagesTimelineProps {
   isWorking: boolean;
   /** The provider running the live turn; its logo leads the Thinking status. */
   workingProvider?: ProviderKind | null;
+  /** A buddy's chat: the buddy's color, which inks the live orb. */
+  agentColor?: string | null;
   activeTurnInProgress: boolean;
   activeTurnStartedAt: string | null;
   /** Transient "New worktree" setup progress; rendered as an ephemeral step card at the tail. */
@@ -2051,6 +2053,11 @@ export const MessagesTimeline = memo(function MessagesTimeline({
           className="flex items-center gap-2 pt-0.5 font-system-ui text-muted-foreground/70"
           style={{ fontSize: `${appTypographyScale.chatPx}px` }}
         >
+          <AgentStateOrb
+            activity={WORK_STATUS_ACTIVITY[row.status]}
+            color={agentColor ?? undefined}
+            className={agentColor ? undefined : "text-foreground/80"}
+          />
           <span className="shimmer">{t(`timeline.workStatus.${row.status}`)}</span>
           {row.createdAt ? (
             <span className="tabular-nums text-muted-foreground/50">

@@ -4797,98 +4797,65 @@
       "toggleSidebar": "Alternar la barra lateral de hilos"
     },
     "onboarding": {
-      "ariaLabel": "Tutorial para nuevos usuarios de DJL",
+      "ariaLabel": "Guía de DJL",
       "back": "Atrás",
-      "finish": "Finalizar",
-      "modelGuide": {
-        "actions": {
-          "choose": "Elegir modelo de API",
-          "connect": "Conectar modelo de API",
-          "continue": "Seguir usando el modelo local",
-          "how": "Cómo funciona la configuración"
-        },
-        "api": {
-          "bullets": {
-            "long": "Mantiene el rumbo en trabajos más largos",
-            "planning": "Planifica y escribe código mejor",
-            "powerful": "Usa un modelo más potente en línea",
-            "tools": "Usa las herramientas con mayor confiabilidad"
-          },
-          "recommended": "Recomendado",
-          "title": "Modelo de API"
-        },
-        "ariaLabel": "Elige el modelo adecuado para DJL",
-        "description": "DJL es quien ayuda. El modelo es su cerebro. Un modelo más potente recuerda más pasos y puede hacer trabajos más difíciles.",
-        "goodToKnow": {
-          "cost": "El proveedor puede cobrar por el uso",
-          "internet": "Necesita conexión a internet",
-          "security": "DJL guarda tu clave de forma segura y nunca la devuelve a la interfaz",
-          "title": "Información importante"
-        },
-        "largeLocal": "Un modelo local de 30B o más también puede funcionar bien, pero necesita una computadora potente con mucha memoria.",
-        "local": {
-          "bullets": {
-            "computer": "Se ejecuta en tu computadora",
-            "long": "Puede perder el hilo en trabajos grandes",
-            "private": "Es privado y funciona sin conexión",
-            "simple": "Ideal para tareas cortas y sencillas"
-          },
-          "current": "Actual · {{model}}",
-          "title": "Modelo local pequeño"
-        },
-        "recommendation": "Usa un modelo de API cuando quieras que DJL cree un proyecto, escriba código, investigue o automatice trabajo.",
-        "setup": {
-          "choose": "Elige un proveedor de modelos en línea.",
-          "key": "Obtén una clave de API de ese proveedor.",
-          "paste": "Pega la clave en DJL y prueba la conexión.",
-          "title": "Tres pasos sencillos"
-        },
-        "sidebar": {
-          "description": "Conecta un modelo en línea para usar las funciones de agente más potentes de DJL.",
-          "recommended": "Recomendado",
-          "title": "Configuración de modelo de API"
-        },
-        "title": "Elige el cerebro adecuado para DJL"
-      },
       "next": "Siguiente",
+      "finish": "Empezar",
+      "close": "Cerrar guía",
       "progress": "{{current}} de {{total}}",
-      "settings": {
-        "action": "Iniciar tutorial",
-        "basicTitle": "Tutorial básico",
-        "description": "Vuelve a ver el recorrido guiado de Trabajo y Código, Proyectos, las recomendaciones de IA local y Configuración.",
-        "section": "Primeros pasos",
-        "title": "Tutorial para nuevos usuarios"
+      "keysHint": "← → para moverte, Esc para cerrar",
+      "welcome": {
+        "title": "Te damos la bienvenida a DJL",
+        "subtitle": "Tus agentes de IA, trabajando juntos en tu computadora.",
+        "caption": "Cada luz es un agente. Las líneas muestran el trabajo que pasa entre ellos.",
+        "start": "Muéstrame",
+        "skip": "Ahora no",
+        "features": {
+          "models": {
+            "title": "Toda la IA en un solo lugar",
+            "body": "Usa Claude, Codex y las demás cuentas de IA que ya tienes."
+          },
+          "agents": {
+            "title": "Agentes que trabajan en equipo",
+            "body": "Pon varios agentes en una tarea o dale a un compañero un trabajo continuo."
+          },
+          "files": {
+            "title": "Abre lo que crean",
+            "body": "Archivos, hojas y enlaces se abren dentro de DJL. Márcalos y envíalos de vuelta."
+          }
+        }
       },
-      "skip": "Omitir",
       "steps": {
-        "local-ai-device": {
-          "description": "DJL comprueba la memoria disponible, la memoria de la GPU, la CPU y el disco, y recomienda el modelo más potente que este equipo puede ejecutar de forma estable.",
-          "title": "Una recomendación para este equipo"
+        "composer": {
+          "title": "Pide lo que necesites",
+          "description": "Dilo con tus palabras. Escribe @ para señalar un archivo o agente, y $ para añadir una habilidad."
         },
-        "local-ai-prepare": {
-          "description": "DJL descarga, inicia, verifica y selecciona el modelo automáticamente. Si no funciona de forma estable, cambia a uno menor de la misma categoría.",
-          "title": "Prepara la IA local con un clic"
-        },
-        "local-ai-purpose": {
-          "description": "Elige General, Documentos, Razonamiento o Programación. DJL ya seleccionó un campeón para cada nivel seguro de equipo.",
-          "title": "Elige en qué destaca la IA local"
-        },
-        "project-mode": {
-          "description": "Elige una carpeta debajo del cuadro de mensaje para guardar la tarea en ese proyecto. Si no eliges ninguna, irá a Recientes.",
-          "title": "Proyectos"
-        },
-        "settings": {
-          "description": "Abre Configuración aquí para cambiar el idioma, los modelos, la apariencia y el comportamiento de la aplicación.",
-          "title": "Configuración"
-        },
-        "tutorial-replay": {
-          "description": "Si olvidas dónde está alguna función, abre aquí el tutorial para repetir el recorrido básico o el de Configuración cuando quieras.",
-          "title": "Vuelve a ver los tutoriales cuando quieras"
+        "model-picker": {
+          "title": "Elige la IA",
+          "description": "Cambia entre tus cuentas y modelos de IA, y ajusta cuánto piensan."
         },
         "work-mode": {
-          "description": "Elige Trabajo para documentos, investigación y tareas del día a día, o Código para crear y corregir software. Elige un tema para usar una instrucción lista.",
-          "title": "Trabajo o Código"
+          "title": "Trabajo o Código",
+          "description": "Trabajo es para documentos, investigación y tareas diarias. Código es para crear y arreglar software."
+        },
+        "sidebar-nav": {
+          "title": "Todo lo demás está aquí",
+          "description": "Multiagentes reúne varios agentes en un chat. Los compañeros trabajan por su cuenta. Redes sociales publica en tus cuentas. Los complementos añaden habilidades."
+        },
+        "usage": {
+          "title": "Límites de tus planes",
+          "description": "Mira cuánto queda de cada plan de IA y cuándo se renueva. Haz clic en una barra para ver detalles."
+        },
+        "tutorial-replay": {
+          "title": "Cuenta, ajustes y esta guía",
+          "description": "Inicia sesión, abre Ajustes o repite esta guía desde aquí cuando quieras."
         }
+      },
+      "settings": {
+        "section": "Primeros pasos",
+        "title": "Guía de DJL",
+        "description": "Repite la bienvenida y el recorrido corto por DJL.",
+        "action": "Iniciar guía"
       }
     },
     "pluginLibrary": {
@@ -5064,12 +5031,6 @@
     },
     "recovery": {
       "retry": "Reintentar"
-    },
-    "settingsTour": {
-      "action": "Explorar la configuración",
-      "ariaLabel": "Tutorial de configuración de DJL",
-      "description": "Recorre cada categoría de Configuración y conoce qué controla cada una.",
-      "title": "Tutorial de configuración"
     },
     "shortcuts": {
       "description": "Muestra las teclas activas en el contexto actual.",

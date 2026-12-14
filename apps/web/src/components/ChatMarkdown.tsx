@@ -1084,6 +1084,14 @@ function ChatMarkdown({
       },
       img({ node: _node, src, alt = "", ...props }) {
         const restoredSrc = src ? restoreLiteralDollarPlaceholders(src) : "";
+        const mediaKind = localMediaMarkdownKind(restoredSrc);
+        if (mediaKind) {
+          return (
+            <span className="my-2 block">
+              <LocalMediaPlayer src={restoredSrc} kind={mediaKind} cwd={cwd} label={alt} />
+            </span>
+          );
+        }
         if (isLocalImageMarkdownSrc(restoredSrc)) {
           return (
             <GeneratedMarkdownImage

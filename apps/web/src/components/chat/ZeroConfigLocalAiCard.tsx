@@ -232,10 +232,7 @@ export const ZeroConfigLocalAiCard = memo(function ZeroConfigLocalAiCard({
         </div>
       ) : null}
 
-      <div
-        data-onboarding-target="local-ai-prepare"
-        className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
-      >
+      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="flex min-w-0 items-start gap-1.5 text-[11px] leading-relaxed text-muted-foreground">
           <LockIcon className="mt-0.5 size-3 shrink-0" aria-hidden />
           <span>{t("composer.zeroConfig.privacy")}</span>

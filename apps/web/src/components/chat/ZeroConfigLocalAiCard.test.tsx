@@ -30,9 +30,6 @@ describe("ZeroConfigLocalAiCard", () => {
     const radios = radioInputs(markup);
 
     expect(markup).toContain('role="radiogroup"');
-    expect(markup).toContain('data-onboarding-target="local-ai-card"');
-    expect(markup).toContain('data-onboarding-target="local-ai-purpose"');
-    expect(markup).toContain('data-onboarding-target="local-ai-prepare"');
     expect(markup).toContain("composer.zeroConfig.useCaseLabel");
     expect(radios).toHaveLength(4);
     expect(radios.filter((radio) => radio.includes(" checked"))).toHaveLength(1);
@@ -54,8 +51,6 @@ describe("ZeroConfigLocalAiCard", () => {
         onRetry={vi.fn()}
       />,
     );
-
-    expect(markup).toContain('data-onboarding-target="local-ai-device"');
   });
 
   it("locks every use-case choice while local AI is being prepared", () => {

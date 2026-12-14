@@ -49,14 +49,7 @@ import {
 } from "../lib/terminalContext";
 import { isMacPlatform } from "../lib/utils";
 import { readNativeApi } from "../nativeApi";
-import {
-  FIRST_RUN_TOUR_STORAGE_KEY,
-  FIRST_RUN_TOUR_VERSION,
-  SETTINGS_TOUR_STORAGE_KEY,
-  SETTINGS_TOUR_VERSION,
-  MODEL_GUIDE_STORAGE_KEY,
-  MODEL_GUIDE_VERSION,
-} from "../onboarding/firstRunTour";
+import { FIRST_RUN_TOUR_STORAGE_KEY, FIRST_RUN_TOUR_VERSION } from "../onboarding/firstRunTour";
 import { resetHomeChatProjectPrewarmStateForTests } from "../lib/chatProjects";
 import { resetFirstProviderCheckForTests } from "../lib/firstProviderCheck";
 import { resetProviderCatalogBrowserCacheForTests } from "../lib/providerCatalogBrowserCache";
@@ -74,11 +67,6 @@ import {
 } from "../test/effectRpcWebSocketMock";
 import { useTemporaryThreadStore } from "../temporaryThreadStore";
 import { useTerminalStateStore } from "../terminalStateStore";
-import {
-  buildThemeCssVariables,
-  DEFAULT_THEME_STATE,
-  resolveThemePack,
-} from "../theme/theme.logic";
 import { resetRetainedThreadDetailSubscriptionsForTests } from "../threadDetailSubscriptionRetention";
 import { resetWsNativeApiForTest } from "../wsNativeApi";
 import { estimateTimelineMessageHeight } from "./timelineHeight";
@@ -4567,12 +4555,8 @@ describe("ChatView timeline estimator parity (full app)", () => {
     "reviews a history suggestion in an unsent real composer and resumes the existing Work draft after hydration (provider available: %s)",
     async (providerAvailable) => {
       localStorage.setItem(
-        SETTINGS_TOUR_STORAGE_KEY,
-        JSON.stringify({ seenVersion: SETTINGS_TOUR_VERSION }),
-      );
-      localStorage.setItem(
-        MODEL_GUIDE_STORAGE_KEY,
-        JSON.stringify({ seenVersion: MODEL_GUIDE_VERSION }),
+        FIRST_RUN_TOUR_STORAGE_KEY,
+        JSON.stringify({ seenVersion: FIRST_RUN_TOUR_VERSION }),
       );
       const errors = vi.spyOn(console, "error");
       const warnings = vi.spyOn(console, "warn");

@@ -5,19 +5,13 @@
 // Layer: UI component
 // Exports: SettingsSidebarNav
 
-import {
-  type KeyboardEvent as ReactKeyboardEvent,
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { type KeyboardEvent as ReactKeyboardEvent, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CentralIcon } from "~/lib/central-icons";
 import { isElectron } from "~/env";
 import { cn } from "~/lib/utils";
-import { SETTINGS_TOUR_REPLAY_EVENT } from "~/onboarding/firstRunTour";
+import { Button } from "./ui/button";
 import { SearchInput } from "./ui/search-input";
 import { SidebarLeadingIcon } from "./SidebarLeadingIcon";
 import {
@@ -104,12 +98,6 @@ export function SettingsSidebarNav(props: {
   const trimmedQuery = query.trim();
   const isSearching = trimmedQuery.length > 0;
 
-  useEffect(() => {
-    const clearSearchForTour = () => setQuery("");
-    window.addEventListener(SETTINGS_TOUR_REPLAY_EVENT, clearSearchForTour);
-    return () => window.removeEventListener(SETTINGS_TOUR_REPLAY_EVENT, clearSearchForTour);
-  }, []);
-
   const results = useMemo(
     () =>
       rankSettingsSearchEntries(
@@ -153,23 +141,28 @@ export function SettingsSidebarNav(props: {
 
   return (
     <div className="djl-settings-navigation px-2 py-2">
-      <div className="mb-4">
-        <button
-          type="button"
-          className={cn("djl-settings-heading flex items-center gap-2")}
+      <div className="mb-4 flex flex-col items-start gap-1">
+        {/* Back to the chats, as in Codex and Claude settings. */}
+        <Button
+          variant="ghost"
+          size="sm"
+          className="gap-1.5 px-2 text-muted-foreground"
           onClick={props.onBack}
-          aria-label={t("search.back")}
         >
-          <SidebarLeadingIcon size="sm" tone="text-inherit">
-            <CentralIcon name="arrow-left" className={SETTINGS_SIDEBAR_ICON_CLASS_NAME} />
-          </SidebarLeadingIcon>
-          <span className={SETTINGS_SIDEBAR_ITEM_LABEL_CLASS_NAME}>
-            {t("sidebar.settings", { ns: "shell" })}
-          </span>
-        </button>
+          <CentralIcon name="arrow-left" className="size-4" />
+          {t("search.back")}
+        </Button>
+        <h2
+          className={cn(
+            "djl-settings-heading flex items-center",
+            SETTINGS_SIDEBAR_ITEM_LABEL_CLASS_NAME,
+          )}
+        >
+          {t("sidebar.settings", { ns: "shell" })}
+        </h2>
       </div>
 
-      <div className="mb-3 px-1" data-onboarding-target="settings-search">
+      <div className="mb-3 px-1">
         <SearchInput
           value={query}
           spellCheck={false}
@@ -230,7 +223,6 @@ export function SettingsSidebarNav(props: {
                         <button
                           type="button"
                           aria-current={isActive ? "page" : undefined}
-                          data-onboarding-target={`settings-section-${item.id}`}
                           className={cn(
                             SETTINGS_SIDEBAR_ITEM_CLASS_NAME,
                             isActive
