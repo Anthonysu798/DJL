@@ -472,6 +472,14 @@ function isSimpleViewResultEntry(entry: WorkLogEntry): boolean {
   return (
     isVisibleGeneratedImageEntry(entry) ||
     entry.automation !== undefined ||
+    // Cards the person acts on: a site to publish, a hand-off, a routine to turn on, a draft to
+    // approve, a plan, a pull request.
+    entry.siteReady !== undefined ||
+    entry.botHandoff !== undefined ||
+    entry.botRoutine !== undefined ||
+    entry.botApprovalId !== undefined ||
+    entry.taskList !== undefined ||
+    entry.pullRequest !== undefined ||
     (entry.tone === "error" && !entry.itemType)
   );
 }

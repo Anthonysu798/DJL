@@ -50,6 +50,7 @@ vi.mock("./PdfFilePreview", () => ({
       Rendered {props.documentType} pages
     </div>
   ),
+  PdfLoadingPlaceholder: () => <div data-testid="pdf-loading-placeholder" />,
 }));
 
 vi.mock("./PresentationFilePreview", () => ({

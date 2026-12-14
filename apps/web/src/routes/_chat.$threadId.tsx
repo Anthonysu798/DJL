@@ -181,6 +181,8 @@ const DockExplorerPane = lazy(() =>
     default: module.DockExplorerPane,
   })),
 );
+import { DockSidechatActions } from "../components/chat/DockSidechatActions";
+const DockLauncherPane = lazy(() => import("../components/chat/DockLauncherPane"));
 const DockFilePane = lazy(() =>
   import("../components/chat/DockFilePane").then((module) => ({
     default: module.DockFilePane,
@@ -2028,6 +2030,15 @@ function SingleChatSurface(props: {
       ? new Map(threadSummaries.map((summary) => [summary.id, summary.title]))
       : null;
     const overrides: Record<string, string | undefined> = {};
+    // A side chat still named "Sidechat: <this chat>" is just "Side chat" here: the
+    // panel already sits beside that chat. A renamed side chat keeps its name.
+    const [autoTitlePrefix = "", autoTitleSuffix = ""] = t("slash.side.title", {
+      title: "\u0000",
+    }).split("\u0000");
+    const isAutoSidechatTitle = (title: string) =>
+      autoTitlePrefix.length > 0 &&
+      title.startsWith(autoTitlePrefix) &&
+      title.endsWith(autoTitleSuffix);
     for (const pane of dockState.panes) {
       if (pane.kind === "sidechat" && pane.threadId) {
         overrides[pane.id] = titleByThreadId?.get(pane.threadId) || t("panels.names.side");
@@ -2224,6 +2235,27 @@ function SingleChatSurface(props: {
           return (
             <Suspense fallback={null}>
               <BotDockPane projectId={props.projectId} threadId={props.threadId} />
+            </Suspense>
+          );
+        case "launcher":
+          return (
+            <Suspense fallback={null}>
+              <DockLauncherPane
+                workspaceRoot={workspaceRoot}
+                moreKinds={DOCK_LAUNCHER_MORE_KINDS}
+                {...(window.desktopBridge?.browser
+                  ? {}
+                  : { unavailable: { browser: t("header.desktopAppRequired") } })}
+                onOpenKind={(kind) => handleLaunchFromDockTab(pane.id, kind)}
+                onOpenFile={(filePath) => {
+                  requestImmediateDockHydration("file");
+                  replacePane(props.threadId, pane.id, { kind: "file", filePath });
+                }}
+                onOpenUrl={(url) => {
+                  replacePane(props.threadId, pane.id, { kind: "browser" });
+                  dockFileOpener.openUrl?.(url);
+                }}
+              />
             </Suspense>
           );
         default:

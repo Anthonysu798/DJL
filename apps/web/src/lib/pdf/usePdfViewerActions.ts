@@ -65,7 +65,10 @@ export function usePdfViewerActions(previewUrl: string) {
   }, [previewUrl]);
 
   useEffect(() => {
-    const update = () => setNativeFullscreen(document.fullscreenElement === root);
+    // Before the viewer root mounts (loading / error states) `root` is null, and so is
+    // `document.fullscreenElement` when nothing is fullscreen; comparing them directly
+    // reported "fullscreen" and pinned the loading placeholder over the whole window.
+    const update = () => setNativeFullscreen(root !== null && document.fullscreenElement === root);
     document.addEventListener("fullscreenchange", update);
     update();
     return () => document.removeEventListener("fullscreenchange", update);

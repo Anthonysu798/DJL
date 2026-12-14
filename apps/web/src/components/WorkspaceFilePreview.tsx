@@ -7,6 +7,7 @@
 
 import {
   isSupportedLocalImagePath,
+  isSupportedLocalAudioPath,
   isSupportedLocalPdfPath,
   isSupportedLocalSpreadsheetPath,
   lowerCaseExtensionOf,
@@ -67,6 +68,7 @@ import { NativeDocumentPreview } from "./work/NativeDocumentPreview";
 import { TranscriptSelectionAction } from "./chat/TranscriptSelectionAction";
 import { useCodeSelectionAction } from "./chat/useCodeSelectionAction";
 import { LocalImagePreview } from "./LocalImagePreview";
+import { LocalMediaPlayer } from "./LocalMediaPlayer";
 import { SpreadsheetFilePreview } from "./SpreadsheetFilePreview";
 import { Skeleton } from "./ui/skeleton";
 
@@ -337,6 +339,9 @@ export function WorkspaceFilePreview(props: WorkspaceFilePreviewProps) {
   const markdownPreviewDefault = props.markdownPreviewDefault ?? false;
   const fileIsImage = filePath !== null && isSupportedLocalImagePath(filePath);
   const fileIsPdf = filePath !== null && isSupportedLocalPdfPath(filePath);
+  const fileIsAudio = filePath !== null && isSupportedLocalAudioPath(filePath);
+  const fileIsMedia = fileIsVideo || fileIsAudio;
+  const fileIsSpreadsheet = filePath !== null && isSupportedLocalSpreadsheetPath(filePath);
   const fileIsDocx = filePath !== null && lowerCaseExtensionOf(filePath) === ".docx";
   const fileIsPptx = filePath !== null && lowerCaseExtensionOf(filePath) === ".pptx";
   const fileIsOfficePreview = fileIsDocx || fileIsPptx;
@@ -550,6 +555,7 @@ export function WorkspaceFilePreview(props: WorkspaceFilePreviewProps) {
       );
     }
     return <FilePreviewLoadingState />;
+    return fileIsPdf ? (
   }
 
   if (fileIsOfficePreview) {
@@ -602,7 +608,16 @@ export function WorkspaceFilePreview(props: WorkspaceFilePreviewProps) {
         onAskWhyInChat={onAskWhyInChat}
         truncated={fileQuery.data?.truncated ?? false}
       />
-      {fileIsImage ? (
+      {fileIsMedia ? (
+        <div className="editor-file-viewer flex min-h-0 flex-1 items-center justify-center overflow-auto p-4">
+          <LocalMediaPlayer
+            src={filePath}
+            kind={fileIsVideo ? "video" : "audio"}
+            cwd={props.workspaceRoot}
+            previewGrant={localPreviewGrant}
+          />
+        </div>
+      ) : fileIsImage ? (
         <div
           className="editor-file-viewer min-h-0 flex-1 overflow-auto"
           onContextMenu={handleContentsContextMenu}

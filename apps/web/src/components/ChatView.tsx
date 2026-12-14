@@ -811,6 +811,13 @@ function automationScheduleActivityPayload(schedule: AutomationSchedule) {
         expression: schedule.expression,
         timezone: schedule.timezone,
       } as const;
+    case "event":
+      return schedule.event.source === "folder"
+        ? ({ type: "event", event: { source: "folder", path: schedule.event.path } } as const)
+        : ({
+            type: "event",
+            event: { source: "github", repo: schedule.event.repo, on: schedule.event.on },
+          } as const);
   }
 }
 

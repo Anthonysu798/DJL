@@ -1083,6 +1083,10 @@ export interface NativeApi {
     pullRequestSnapshot: (
       input: GitPullRequestSnapshotInput,
     ) => Promise<GitPullRequestSnapshotResult>;
+    mergePullRequest: (input: GitMergePullRequestInput) => Promise<GitMergePullRequestResult>;
+    deletePullRequestBranch: (
+      input: GitDeletePullRequestBranchInput,
+    ) => Promise<GitDeletePullRequestBranchResult>;
     preparePullRequestThread: (
       input: GitPreparePullRequestThreadInput,
     ) => Promise<GitPreparePullRequestThreadResult>;

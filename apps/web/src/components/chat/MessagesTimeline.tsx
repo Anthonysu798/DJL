@@ -127,6 +127,7 @@ import {
   type StableMessagesTimelineRowsState,
   isAgentComputerWorkEntry,
   agentComputerToolHeading,
+  type WorkStatusKind,
 } from "./MessagesTimeline.logic";
 import {
   deriveReadableCommandDisplay,
@@ -1700,8 +1701,26 @@ export const MessagesTimeline = memo(function MessagesTimeline({
                           "mb-2.5 space-y-1.5",
                         )}
                       >
-                        {collapsedTurnItems!.map((item) =>
-                          renderCollapsedTurnItem(item, "collapsed-panel"),
+                        {buddyView ? (
+                          <StepsTimeline
+                            steps={timelineStepsOfItems(collapsedTurnItems!)}
+                            fontSizePx={appTypographyScale.chatPx}
+                            onOpenStep={openToolDetails}
+                            renderRich={(entry) => renderTimelineRichStep(entry)}
+                            renderMarkdown={(text) => (
+                              <ChatMarkdown
+                                text={text}
+                                cwd={markdownCwd}
+                                isStreaming={false}
+                                style={chatTypographyStyle}
+                                onImageExpand={onImageExpand}
+                              />
+                            )}
+                          />
+                        ) : (
+                          collapsedTurnItems!.map((item) =>
+                            renderCollapsedTurnItem(item, "collapsed-panel"),
+                          )
                         )}
                       </div>
                     </CollapsiblePanel>
