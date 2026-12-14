@@ -2036,6 +2036,16 @@
     "linkCard": {
       "open": "Ouvrir",
       "openExternal": "Ouvrir dans votre navigateur"
+    },
+    "botRoutine": {
+      "created": "Routine créée",
+      "on": "Activée",
+      "off": "Pas encore activée",
+      "gone": "Supprimée",
+      "discard": "Supprimer",
+      "turnOn": "Activer",
+      "runNow": "Exécuter",
+      "turnOff": "Désactiver"
     }
   },
   "common": {
@@ -6065,7 +6075,9 @@
           "weekdays": "En semaine à",
           "weekly": "Chaque semaine le",
           "every": "Toutes les",
-          "once": "Une fois le"
+          "once": "Une fois le",
+          "new-file": "Quand un fichier arrive dans",
+          "github": "Sur GitHub, quand"
         },
         "at": "à",
         "hours": "heures",
@@ -6124,7 +6136,26 @@
           "upNoPercent": "En hausse depuis la dernière exécution",
           "downNoPercent": "En baisse depuis la dernière exécution",
           "fromWebhook": "Depuis un webhook"
-        }
+        },
+        "folderLabel": "Dossier",
+        "folderPlaceholder": "~/Downloads",
+        "chooseFolder": "Choisir…",
+        "repoLabel": "Dépôt",
+        "inRepo": "dans",
+        "githubOnLabel": "Événement GitHub",
+        "githubOn": {
+          "issue-opened": "une issue s'ouvre",
+          "pr-opened": "une pull request s'ouvre",
+          "pr-merged": "une pull request est fusionnée",
+          "check-failed": "une vérification échoue"
+        },
+        "badFolder": "Indiquez le chemin complet du dossier, par exemple ~/Downloads.",
+        "badRepo": "Indiquez owner/repo, par exemple acme/website.",
+        "eventHint": {
+          "folder": "S'exécute à chaque nouveau fichier, tant que DJL est ouvert. Les résultats arrivent dans la discussion de {{name}}.",
+          "github": "Consulte GitHub toutes les 2 minutes avec votre connexion gh, tant que DJL est ouvert. Les résultats arrivent dans la discussion de {{name}}."
+        },
+        "watching": "En veille"
       },
       "groups": {
         "newGroup": "Nouveau groupe de compagnons",
@@ -6198,6 +6229,15 @@
         "loadFailed": "Impossible de charger le profil de l'entreprise",
         "emptyHint": "Remplissez le profil de votre entreprise pour que chaque compagnon connaisse votre site et vos clients.",
         "fillIn": "Le remplir"
+      },
+      "teach": {
+        "button": "Lui apprendre une tâche",
+        "prompt": "Je vais t'apprendre une tâche. Je vais te guider étape par étape et nous la ferons ensemble. Pose-moi toutes les questions utiles. Quand ce sera au point, enregistre-la comme routine et demande-moi quand elle doit s'exécuter."
+      },
+      "saveRoutine": {
+        "button": "Enregistrer comme routine",
+        "hint": "Enregistrer ce que nous venons de faire comme routine",
+        "prompt": "Enregistre ce que nous venons de faire comme routine. Écris les étapes pour pouvoir le refaire seul, puis demande-moi quand elle doit s'exécuter."
       }
     }
   },
@@ -6689,6 +6729,15 @@
         "auto": "Sélection automatique",
         "local": "Copie locale",
         "worktree": "Arbre de travail"
+      },
+      "eventDisplay": {
+        "folder": "Quand un fichier arrive dans {{path}}",
+        "github": {
+          "issue-opened": "Quand une issue s'ouvre dans {{repo}}",
+          "pr-opened": "Quand une pull request s'ouvre dans {{repo}}",
+          "pr-merged": "Quand une pull request est fusionnée dans {{repo}}",
+          "check-failed": "Quand une vérification échoue dans {{repo}}"
+        }
       }
     },
     "documentReader": {

@@ -12,6 +12,7 @@ import {
   BOT_CATALOG_URL,
   BOT_HANDOFF_ACTIVITY_KIND,
   BOT_HANDOFF_MAX_HOPS,
+  BOT_ROUTINE_CREATED_ACTIVITY_KIND,
   BOT_HANDOFFS_PER_HOUR,
   BOT_LIMITS,
   BOT_PACKAGE_MAX_BYTES,
@@ -40,6 +41,7 @@ import { BOT_PRESETS, presetBotInput, presetRoutines } from "@djl/shared/botPres
 import {
   botPermissionToRuntimeMode,
   buildBotRoutineInput,
+  isAtRoutineLimit,
   localTimezone,
 } from "@djl/shared/botRoutines";
 import { GENERIC_CHAT_THREAD_TITLE } from "@djl/shared/chatThreads";
@@ -47,6 +49,7 @@ import { Effect, Layer, Option, Schema, Semaphore } from "effect";
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { lookup as dnsLookup } from "node:dns/promises";
+import { stat } from "node:fs/promises";
 import { isIP } from "node:net";
 
 import { AutomationService } from "../../automation/Services/AutomationService";
@@ -75,6 +78,8 @@ import { guardedFetch, isNonPublicAddress } from "../botNetwork";
 import { registerBotApprovalRequester } from "../botApprovalRequester";
 import { botAttentionCommand } from "../botAttention";
 import { registerBotHandoff } from "../botHandoff";
+import { type BotRoutineRequest, registerBotRoutineCreator } from "../botRoutineCreator";
+import { resolveWatchedFolder } from "../../automation/automationEventWatcher";
 import { BotService, BotServiceError, type BotServiceShape } from "../Services/BotService";
 
 type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
@@ -941,6 +946,74 @@ export const makeBotServiceLive = (
           return { botId: target.id, botName: target.name, threadId: targetThreadId };
         }).pipe(handoffLock.withPermits(1));
 
+      // A routine the bot made itself (`djl_create_routine`). It is saved switched off and asks
+      // before acting whatever the bot's setting, so only the owner's tap on the card in the
+      // chat sets it running (and grants full access, when the bot acts on its own).
+      const createRoutineFromChat = (threadId: ThreadId, request: BotRoutineRequest) =>
+        Effect.gen(function* () {
+          const thread = yield* liveThread(threadId);
+          const bot = thread
+            ? Option.getOrNull(
+                yield* repository
+                  .getByProjectId(thread.projectId)
+                  .pipe(Effect.mapError(io("Failed to read the bot"))),
+              )
+            : null;
+          if (!bot) return yield* invalid("Routines are only for a bot's chat.");
+          const routines = yield* routinesOf(bot);
+          if (isAtRoutineLimit(routines.filter((routine) => routine.archivedAt === null).length)) {
+            return yield* invalid(
+              `You already have ${BOT_LIMITS.routines} routines, the most allowed. Ask your owner to remove one first.`,
+            );
+          }
+          if (request.when.kind === "event" && request.when.event.source === "folder") {
+            const folder = resolveWatchedFolder(request.when.event.path);
+            const isFolder = folder
+              ? yield* Effect.promise(() =>
+                  stat(folder).then(
+                    (info) => info.isDirectory(),
+                    () => false,
+                  ),
+                )
+              : false;
+            if (!isFolder) {
+              return yield* invalid(`There's no folder at ${request.when.event.path}.`);
+            }
+          }
+          const input = buildBotRoutineInput(
+            bot,
+            threadId,
+            request.instruction,
+            request.when,
+            localTimezone(),
+            { fullAccessConfirmed: false },
+            request.name ?? undefined,
+          );
+          const definition = yield* automations
+            .create({ ...input, enabled: false, runtimeMode: "approval-required" })
+            .pipe(Effect.mapError((cause) => invalid(cause.message)));
+          const createdAt = new Date().toISOString();
+          // The card in the chat. The routine is saved either way, so a failure only logs.
+          yield* engine
+            .dispatch({
+              type: "thread.activity.append",
+              commandId: CommandId.makeUnsafe(`bot-routine:${definition.id}:card`),
+              threadId,
+              activity: {
+                id: EventId.makeUnsafe(`bot-routine-${definition.id}`),
+                tone: "info",
+                kind: BOT_ROUTINE_CREATED_ACTIVITY_KIND,
+                summary: `Routine created: ${definition.name}`,
+                payload: { automationId: definition.id, name: definition.name },
+                turnId: null,
+                createdAt,
+              },
+              createdAt,
+            })
+            .pipe(Effect.catch((cause) => Effect.logWarning("bot routine card failed", { cause })));
+          return { automationId: definition.id, name: definition.name };
+        });
+
       const setProfile: BotServiceShape["setProfile"] = (input) =>
         Effect.gen(function* () {
           const profile: BusinessProfile = Object.fromEntries(
@@ -1096,6 +1169,10 @@ export const makeBotServiceLive = (
         Effect.runPromise(handOff(threadId, request)),
       );
       yield* Effect.addFinalizer(() => Effect.sync(unregisterHandoff));
+      const unregisterRoutineCreator = registerBotRoutineCreator((threadId, request) =>
+        Effect.runPromise(createRoutineFromChat(threadId, request)),
+      );
+      yield* Effect.addFinalizer(() => Effect.sync(unregisterRoutineCreator));
 
       return {
         list,

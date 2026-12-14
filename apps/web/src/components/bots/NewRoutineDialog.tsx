@@ -3,7 +3,12 @@
 //          sentence ("Every week on Friday at 18:00"). Refuses a 21st routine.
 // Layer: UI component
 
-import { type Bot, BOT_LIMITS } from "@djl/contracts";
+import {
+  AUTOMATION_GITHUB_EVENTS,
+  type AutomationGithubEvent,
+  type Bot,
+  BOT_LIMITS,
+} from "@djl/contracts";
 import { type CSSProperties, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -32,6 +37,7 @@ import {
   SelectValue,
 } from "~/components/ui/select";
 import { Textarea } from "~/components/ui/textarea";
+import { readNativeApi } from "~/nativeApi";
 import { formatLocaleDateTime, useSelectedLocale } from "~/i18n/intl";
 import {
   datetimeLocalFromIso,
@@ -39,8 +45,18 @@ import {
   TIME_OF_DAY_PATTERN,
 } from "~/lib/automationForm";
 
-type WhenKind = RoutineWhen["kind"];
-const WHEN_KINDS: readonly WhenKind[] = ["daily", "weekdays", "weekly", "every", "once"];
+// The picker's choices: the clock ones, and the two events a routine can wait for.
+type WhenKind = Exclude<RoutineWhen["kind"], "event"> | "new-file" | "github";
+const WHEN_KINDS: readonly WhenKind[] = [
+  "daily",
+  "weekdays",
+  "weekly",
+  "every",
+  "once",
+  "new-file",
+  "github",
+];
+const GITHUB_REPO_PATTERN = /^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/;
 const MAX_HOURS = 168;
 const LABEL_CLASS_NAME =
   "font-system-ui text-[length:var(--app-font-size-ui-sm,11px)] font-medium text-muted-foreground";
@@ -64,7 +80,10 @@ function readWhen(form: {
   day: number;
   hours: string;
   at: string;
-}): { when: RoutineWhen } | { problem: "time" | "hours" | "past" } {
+  folder: string;
+  repo: string;
+  githubOn: AutomationGithubEvent;
+}): { when: RoutineWhen } | { problem: "time" | "hours" | "past" | "folder" | "repo" } {
   switch (form.kind) {
     case "daily":
     case "weekdays":
@@ -86,6 +105,18 @@ function readWhen(form: {
       return at && new Date(at).getTime() > Date.now()
         ? { when: { kind: "once", at } }
         : { problem: "past" };
+    }
+    case "new-file": {
+      const path = form.folder.trim();
+      return path.startsWith("/") || path.startsWith("~")
+        ? { when: { kind: "event", event: { source: "folder", path } } }
+        : { problem: "folder" };
+    }
+    case "github": {
+      const repo = form.repo.trim();
+      return GITHUB_REPO_PATTERN.test(repo)
+        ? { when: { kind: "event", event: { source: "github", repo, on: form.githubOn } } }
+        : { problem: "repo" };
     }
   }
 }
@@ -134,11 +165,15 @@ function NewRoutineForm(props: {
   const [at, setAt] = useState(() =>
     datetimeLocalFromIso(new Date(Date.now() + 60 * 60_000).toISOString()).slice(0, 16),
   );
+  const [folder, setFolder] = useState("");
+  const [repo, setRepo] = useState("");
+  const [githubOn, setGithubOn] = useState<AutomationGithubEvent>("pr-merged");
   const [creating, setCreating] = useState(false);
   const [failed, setFailed] = useState(false);
+  const nativeApi = readNativeApi();
 
   const atLimit = isAtRoutineLimit(props.routineCount);
-  const read = readWhen({ kind, time, day, hours, at });
+  const read = readWhen({ kind, time, day, hours, at, folder, repo, githubOn });
   const problem = "problem" in read ? read.problem : null;
   const canCreate = !atLimit && !creating && instruction.trim().length > 0 && problem === null;
 
@@ -168,6 +203,7 @@ function NewRoutineForm(props: {
       className="w-[7.5rem] rounded-[10px] tabular-nums"
     />
   );
+  // An empty folder or repository is still being typed, not a mistake to point out.
   const problemText =
     problem === "hours"
       ? t("bots.routines.badHours", { max: MAX_HOURS })
@@ -175,7 +211,17 @@ function NewRoutineForm(props: {
         ? t("bots.routines.pastTime")
         : problem === "time"
           ? t("bots.routines.badTime")
-          : null;
+          : problem === "folder" && folder.trim()
+            ? t("bots.routines.badFolder")
+            : problem === "repo" && repo.trim()
+              ? t("bots.routines.badRepo")
+              : null;
+  const hintText =
+    kind === "new-file"
+      ? t("bots.routines.eventHint.folder", { name: bot.name })
+      : kind === "github"
+        ? t("bots.routines.eventHint.github", { name: bot.name })
+        : t("bots.routines.timezoneHint", { timezone: localTimezone(), name: bot.name });
 
   return (
     <>
@@ -277,6 +323,63 @@ function NewRoutineForm(props: {
                 className="w-[13.5rem] rounded-[10px] tabular-nums"
               />
             ) : null}
+            {kind === "new-file" ? (
+              <>
+                <Input
+                  aria-label={t("bots.routines.folderLabel")}
+                  placeholder={t("bots.routines.folderPlaceholder")}
+                  value={folder}
+                  onChange={(event) => setFolder(event.target.value)}
+                  className="w-[16rem] rounded-[10px]"
+                />
+                {nativeApi ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      void nativeApi.dialogs.pickFolder().then((picked) => {
+                        if (picked) setFolder(picked);
+                      })
+                    }
+                  >
+                    {t("bots.routines.chooseFolder")}
+                  </Button>
+                ) : null}
+              </>
+            ) : null}
+            {kind === "github" ? (
+              <>
+                <Select
+                  value={githubOn}
+                  onValueChange={(next) => {
+                    if (typeof next === "string") setGithubOn(next as AutomationGithubEvent);
+                  }}
+                >
+                  <SelectTrigger
+                    aria-label={t("bots.routines.githubOnLabel")}
+                    className="w-auto min-w-[11rem] rounded-[10px]"
+                  >
+                    <SelectValue>{t(`bots.routines.githubOn.${githubOn}`)}</SelectValue>
+                  </SelectTrigger>
+                  <SelectPopup>
+                    {AUTOMATION_GITHUB_EVENTS.map((entry) => (
+                      <SelectItem key={entry} value={entry}>
+                        {t(`bots.routines.githubOn.${entry}`)}
+                      </SelectItem>
+                    ))}
+                  </SelectPopup>
+                </Select>
+                <span className={WORD_CLASS_NAME}>{t("bots.routines.inRepo")}</span>
+                <Input
+                  aria-label={t("bots.routines.repoLabel")}
+                  placeholder="owner/repo"
+                  value={repo}
+                  onChange={(event) => setRepo(event.target.value)}
+                  className="w-[12rem] rounded-[10px]"
+                />
+              </>
+            ) : null}
           </div>
           <p
             className={
@@ -285,8 +388,7 @@ function NewRoutineForm(props: {
                 : "text-[12px] leading-[17px] text-muted-foreground"
             }
           >
-            {problemText ??
-              t("bots.routines.timezoneHint", { timezone: localTimezone(), name: bot.name })}
+            {problemText ?? hintText}
           </p>
         </fieldset>
         <RoutineFullAccessNotice bot={bot} />

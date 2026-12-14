@@ -100,6 +100,7 @@ export {
   IconPlus,
   IconPrinter,
   IconRefresh,
+  IconRepeat,
   IconRocket,
   IconRotate2,
   IconSelector,

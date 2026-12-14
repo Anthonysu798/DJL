@@ -56,9 +56,11 @@ function RoutineRow(props: {
     }).data?.enabled ?? false;
   const status = !routine.enabled
     ? t("bots.routines.paused")
-    : routine.nextRunAt
-      ? t("bots.routines.nextRun", { when: formatDateTime(routine.nextRunAt, locale) })
-      : t("bots.routines.notScheduled");
+    : routine.schedule.type === "event"
+      ? t("bots.routines.watching")
+      : routine.nextRunAt
+        ? t("bots.routines.nextRun", { when: formatDateTime(routine.nextRunAt, locale) })
+        : t("bots.routines.notScheduled");
   return (
     <li className="group flex flex-col gap-1.5 rounded-[10px] px-2 py-2 transition-colors hover:bg-[var(--color-background-button-secondary-hover)] motion-reduce:transition-none">
       <div className="flex items-center gap-2.5">

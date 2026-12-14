@@ -2036,6 +2036,16 @@
     "linkCard": {
       "open": "Open",
       "openExternal": "Open in your browser"
+    },
+    "botRoutine": {
+      "created": "Routine created",
+      "on": "On",
+      "off": "Not on yet",
+      "gone": "Discarded",
+      "discard": "Discard",
+      "turnOn": "Turn on",
+      "runNow": "Run now",
+      "turnOff": "Turn off"
     }
   },
   "common": {
@@ -6065,7 +6075,9 @@
           "weekdays": "Weekdays at",
           "weekly": "Every week on",
           "every": "Every",
-          "once": "Once at"
+          "once": "Once at",
+          "new-file": "When a file lands in",
+          "github": "On GitHub, when"
         },
         "at": "at",
         "hours": "hours",
@@ -6124,7 +6136,26 @@
           "upNoPercent": "Up since the last run",
           "downNoPercent": "Down since the last run",
           "fromWebhook": "From a webhook"
-        }
+        },
+        "folderLabel": "Folder",
+        "folderPlaceholder": "~/Downloads",
+        "chooseFolder": "Choose…",
+        "repoLabel": "Repository",
+        "inRepo": "in",
+        "githubOnLabel": "GitHub event",
+        "githubOn": {
+          "issue-opened": "an issue opens",
+          "pr-opened": "a pull request opens",
+          "pr-merged": "a pull request merges",
+          "check-failed": "a check fails"
+        },
+        "badFolder": "Use a full folder path, like ~/Downloads.",
+        "badRepo": "Use owner/repo, like acme/website.",
+        "eventHint": {
+          "folder": "Runs each time a new file lands there, while DJL is open. Results post in {{name}}'s chat.",
+          "github": "Checks GitHub every 2 minutes with your gh sign-in, while DJL is open. Results post in {{name}}'s chat."
+        },
+        "watching": "Watching"
       },
       "groups": {
         "newGroup": "New group with buddies",
@@ -6198,6 +6229,15 @@
         "loadFailed": "Couldn't load the business profile",
         "emptyHint": "Fill in your business profile so every buddy knows your site and customers.",
         "fillIn": "Fill it in"
+      },
+      "teach": {
+        "button": "Teach it a job",
+        "prompt": "I'm going to teach you a job. I'll walk you through it step by step and we'll do it together. Ask me anything you need to know. When we've got it right, save it as a routine and ask me when it should run."
+      },
+      "saveRoutine": {
+        "button": "Save as routine",
+        "hint": "Save what we just did as a routine",
+        "prompt": "Save what we just did as a routine. Write the steps so you can do it again on your own, then ask me when it should run."
       }
     }
   },
@@ -6689,6 +6729,15 @@
         "auto": "Auto",
         "local": "Local",
         "worktree": "Worktree"
+      },
+      "eventDisplay": {
+        "folder": "When a file lands in {{path}}",
+        "github": {
+          "issue-opened": "When an issue opens in {{repo}}",
+          "pr-opened": "When a pull request opens in {{repo}}",
+          "pr-merged": "When a pull request merges in {{repo}}",
+          "check-failed": "When a check fails in {{repo}}"
+        }
       }
     },
     "documentReader": {

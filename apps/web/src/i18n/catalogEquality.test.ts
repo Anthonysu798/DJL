@@ -155,7 +155,7 @@ describe("secondary locale catalog translations", () => {
           ? [
               "computer.actionPayloadTarget",
               "computer.actionTarget",
-              // "Bots" and "Apps" are the everyday Spanish words too.
+              // "Apps" and "Color" are the everyday Spanish words too.
               "shell.bots.details.apps",
               // "Plan" is Spanish too, and "pull request" is what GitHub calls it in Spanish.
               "chat.buddyCards.plan.title",
@@ -176,12 +176,14 @@ describe("secondary locale catalog translations", () => {
                 "settings.subscriptions.international",
                 // "Message" is the French word too.
                 "shell.bots.approvals.kind.message",
+                // "Plan" is French too, and "pull request" is what GitHub calls it in French.
+                "chat.buddyCards.plan.title",
+                "chat.buddyCards.pr.title",
                 // "Annotation" is the French word too.
                 "chat.references.browserFindingCount_one",
                 "chat.references.browserFindingCount_other",
                 "shell.bots.details.apps",
                 "shell.bots.details.routines",
-                "shell.bots.title",
                 "shell.pluginLibrary.version",
                 "workspace.agents.shell",
                 "workspace.agents.terminalCount_one",

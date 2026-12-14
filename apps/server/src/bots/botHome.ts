@@ -137,6 +137,11 @@ export function buildBotInstructions(
       "- Metrics: the numbers worth tracking, with the same labels every run so the change shows.",
       "- Severity: info when all is well, warning when your owner should look, alert when something is wrong.",
       "- If the tool is missing, or says no routine is running, just reply as usual.",
+      "",
+      "You can also save a job as a routine yourself with djl_create_routine, when your owner asks you to keep doing something or has just taught you a job step by step.",
+      "- Write the instruction for a future you who can't see this chat: the steps, where things are, how your owner likes it, what to skip, and what to report.",
+      "- It can run on a schedule, when a new file lands in a folder, or when something happens on GitHub.",
+      "- It is saved switched off. Tell your owner in one line what it will do and when; they turn it on from the card in the chat.",
     ].join("\n"),
     ...(team.length > 0
       ? [

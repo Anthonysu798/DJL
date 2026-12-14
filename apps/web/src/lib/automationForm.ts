@@ -11,6 +11,7 @@ import type {
   AutomationCreateInput,
   AutomationDefinition,
   AutomationMode,
+  AutomationEvent,
   AutomationSchedule,
   AutomationUpdateInput,
   AutomationWorktreeMode,
@@ -178,6 +179,10 @@ export function scheduleKindFromSchedule(schedule: AutomationSchedule): Schedule
       return "once";
     case "cron":
       return "cron";
+    // An event routine (made from a buddy) has no clock to edit here; its picker reads "Manual"
+    // like any routine that is not on a clock.
+    case "event":
+      return "manual";
   }
 }
 
@@ -345,6 +350,8 @@ export function formatSchedule(
         expression: schedule.expression,
         timezone: schedule.timezone,
       });
+    case "event":
+      return formatAutomationEvent(schedule.event);
   }
 }
 
@@ -363,6 +370,22 @@ export function formatClockTime(
     ...getTimestampFormatOptions(timestampFormat, false),
     timeZone: "UTC",
   });
+}
+
+/** An event routine's trigger in words ("When a file lands in ~/Downloads"). */
+export function formatAutomationEvent(event: AutomationEvent): string {
+  if (event.source === "folder") {
+    return automationCopy("eventDisplay.folder", "When a file lands in {{path}}", {
+      path: event.path,
+    });
+  }
+  const fallback = {
+    "issue-opened": "When an issue opens in {{repo}}",
+    "pr-opened": "When a pull request opens in {{repo}}",
+    "pr-merged": "When a pull request merges in {{repo}}",
+    "check-failed": "When a check fails in {{repo}}",
+  }[event.on];
+  return automationCopy(`eventDisplay.github.${event.on}`, fallback, { repo: event.repo });
 }
 
 export function formatCadence(
@@ -394,6 +417,8 @@ export function formatCadence(
       return automationCopy("intent.cron", "Cron {{expression}}", {
         expression: schedule.expression,
       });
+    case "event":
+      return formatAutomationEvent(schedule.event);
   }
 }
 

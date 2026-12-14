@@ -63,6 +63,7 @@ import {
   computeAutomationScheduleSpacingSeconds,
   computeNextAutomationRunAt,
   computeNextAutomationRunAtAfter,
+  isClocklessSchedule,
 } from "../schedule.ts";
 
 const findRunCompletionMessages = (input: {
@@ -469,12 +470,11 @@ function mergeDefinitionUpdate(
   now: string,
 ): AutomationDefinition {
   const schedule = input.schedule ?? current.schedule;
-  const nextRunAt =
-    schedule.type === "manual"
-      ? null
-      : input.schedule
-        ? safeComputeNextRunAt(schedule, now, current.nextRunAt)
-        : (current.nextRunAt ?? safeComputeNextRunAt(schedule, now, null));
+  const nextRunAt = isClocklessSchedule(schedule)
+    ? null
+    : input.schedule
+      ? safeComputeNextRunAt(schedule, now, current.nextRunAt)
+      : (current.nextRunAt ?? safeComputeNextRunAt(schedule, now, null));
   const providerOptions = input.providerOptions ?? current.providerOptions;
   const mode = input.mode ?? current.mode;
   const currentCompletionPolicy = completionPolicyForDefinition(current);
@@ -745,7 +745,7 @@ export const AutomationServiceLive = Layer.effect(
             );
           }
           const nextRunAt = computeNextAutomationRunAt(input.schedule, input.now);
-          if (input.enabled && input.schedule.type !== "manual" && nextRunAt === null) {
+          if (input.enabled && !isClocklessSchedule(input.schedule) && nextRunAt === null) {
             throw new Error("Automation schedule must have a future run time.");
           }
         },
@@ -2158,14 +2158,13 @@ export const AutomationServiceLive = Layer.effect(
         ) {
           return definition;
         }
-        const computedNextRunAt =
-          definition.schedule.type === "manual"
-            ? null
-            : computeNextAutomationRunAtAfter(definition.schedule, now, now);
+        const computedNextRunAt = isClocklessSchedule(definition.schedule)
+          ? null
+          : computeNextAutomationRunAtAfter(definition.schedule, now, now);
         // Manual reruns should not revive legacy definitions that cannot pass today's
         // active-schedule policy, such as oversized sub-minute loops.
         let canBecomeEnabled = false;
-        if (definition.schedule.type === "manual" || computedNextRunAt !== null) {
+        if (isClocklessSchedule(definition.schedule) || computedNextRunAt !== null) {
           canBecomeEnabled = yield* validateSchedulePolicy({
             schedule: definition.schedule,
             enabled: true,
@@ -2228,10 +2227,18 @@ export const AutomationServiceLive = Layer.effect(
           }
         }
         const runnableDefinition = yield* restartExhaustedBoundedDefinition(definition, now);
-        // Text sent to the routine's link is the only source of outside input.
+        // Outside input comes from the routine's link, or from its event (a new file, a GitHub
+        // change); both reach the run as data, never as instructions.
         const { run, inserted } = yield* createPendingRun(
           runnableDefinition,
-          { type: input.externalInput === undefined ? "manual" : "webhook" },
+          {
+            type:
+              input.externalInput === undefined
+                ? "manual"
+                : input.externalSource === "event"
+                  ? "event"
+                  : "webhook",
+          },
           now,
           now,
         );
@@ -2251,7 +2258,12 @@ export const AutomationServiceLive = Layer.effect(
             ? runnableDefinition
             : {
                 ...runnableDefinition,
-                prompt: wrapExternalInput(runnableDefinition.prompt, externalInput),
+                prompt: wrapExternalInput(
+                  runnableDefinition.prompt,
+                  externalInput,
+                  undefined,
+                  input.externalSource === "event" ? "event" : "link",
+                ),
               },
           run,
           now,

@@ -3,6 +3,7 @@ import {
   ApprovalRequestId,
   BOT_ATTENTION_ACTIVITY_KIND,
   BOT_HANDOFF_ACTIVITY_KIND,
+  BOT_ROUTINE_CREATED_ACTIVITY_KIND,
   isToolLifecycleItemType,
   FRESH_SESSION_ACTIVITY_KIND,
   PROVIDER_HANDOFF_ACTIVITY_KIND,
@@ -90,6 +91,16 @@ export interface WorkLogEntry {
   automation?: WorkLogAutomation;
   siteReady?: WorkLogSiteReady;
   botHandoff?: WorkLogBotHandoff;
+  /** A routine the bot saved with `djl_create_routine`, shown as a card to turn it on. */
+  botRoutine?: WorkLogBotRoutine;
+  /** A draft the bot asked to send (`djl_request_approval`), shown as a card to approve it. */
+  botApprovalId?: string;
+  /** The turn's plan (Codex plan or Claude todo list), its latest state, as a task card. */
+  taskList?: WorkLogTaskList;
+  /** A pull request a `gh pr create` step opened, as a card to merge it. */
+  pullRequest?: WorkLogPullRequest;
+  /** What a web search looked for, wherever the provider put it in the step. */
+  searchQuery?: string;
   accountSwitch?: WorkLogAccountSwitch;
   /** The chat's saved session could not be resumed, so this reply began a new one. */
   freshSession?: true;
@@ -1076,6 +1087,14 @@ function extractWorkLogBotHandoff(
   const botName = payloadText(payload?.botName);
   const threadId = payloadText(payload?.threadId);
   return botId && botName && threadId ? { botId, botName, threadId } : null;
+}
+
+function extractWorkLogBotRoutine(
+  payload: Record<string, unknown> | null,
+): WorkLogBotRoutine | null {
+  const automationId = payloadText(payload?.automationId);
+  const name = payloadText(payload?.name);
+  return automationId && name ? { automationId, name } : null;
 }
 
 function toDerivedWorkLogEntry(activity: OrchestrationThreadActivity): DerivedWorkLogEntry {

@@ -2036,6 +2036,16 @@
     "linkCard": {
       "open": "開く",
       "openExternal": "ブラウザで開く"
+    },
+    "botRoutine": {
+      "created": "ルーティンを作成しました",
+      "on": "オン",
+      "off": "まだオフ",
+      "gone": "破棄しました",
+      "discard": "破棄",
+      "turnOn": "オンにする",
+      "runNow": "今すぐ実行",
+      "turnOff": "オフにする"
     }
   },
   "common": {
@@ -6065,7 +6075,9 @@
           "weekdays": "平日",
           "weekly": "毎週",
           "every": "間隔",
-          "once": "1回だけ"
+          "once": "1回だけ",
+          "new-file": "ファイルが届いたら",
+          "github": "GitHub で"
         },
         "at": "の",
         "hours": "時間ごと",
@@ -6124,7 +6136,26 @@
           "upNoPercent": "前回から増加",
           "downNoPercent": "前回から減少",
           "fromWebhook": "Webhook から"
-        }
+        },
+        "folderLabel": "フォルダ",
+        "folderPlaceholder": "~/Downloads",
+        "chooseFolder": "選択…",
+        "repoLabel": "リポジトリ",
+        "inRepo": "リポジトリ",
+        "githubOnLabel": "GitHub のイベント",
+        "githubOn": {
+          "issue-opened": "Issue が開かれたら",
+          "pr-opened": "プルリクエストが開かれたら",
+          "pr-merged": "プルリクエストがマージされたら",
+          "check-failed": "チェックが失敗したら"
+        },
+        "badFolder": "~/Downloads のようにフォルダのフルパスを入力してください。",
+        "badRepo": "acme/website のように owner/repo の形で入力してください。",
+        "eventHint": {
+          "folder": "DJL が開いている間、新しいファイルが届くたびに実行します。結果は {{name}} のチャットに投稿されます。",
+          "github": "DJL が開いている間、gh のサインインで 2 分ごとに GitHub を確認します。結果は {{name}} のチャットに投稿されます。"
+        },
+        "watching": "監視中"
       },
       "groups": {
         "newGroup": "バディで新しいグループ",
@@ -6198,6 +6229,15 @@
         "loadFailed": "ビジネスプロフィールを読み込めませんでした",
         "emptyHint": "ビジネスプロフィールを入力すると、すべてのバディがあなたのサイトとお客様を把握できます。",
         "fillIn": "入力する"
+      },
+      "teach": {
+        "button": "仕事を教える",
+        "prompt": "これから仕事を教えます。一歩ずつ説明するので、一緒にやってみましょう。わからないことは何でも聞いてください。うまくできたら、ルーティンとして保存して、いつ実行するか聞いてください。"
+      },
+      "saveRoutine": {
+        "button": "ルーティンとして保存",
+        "hint": "今やったことをルーティンとして保存",
+        "prompt": "今やったことをルーティンとして保存してください。自分だけでもう一度できるように手順を書いてから、いつ実行するか聞いてください。"
       }
     }
   },
@@ -6689,6 +6729,15 @@
         "auto": "自動",
         "local": "ローカル",
         "worktree": "ワークツリー"
+      },
+      "eventDisplay": {
+        "folder": "{{path}} にファイルが届いたとき",
+        "github": {
+          "issue-opened": "{{repo}} で Issue が開かれたとき",
+          "pr-opened": "{{repo}} でプルリクエストが開かれたとき",
+          "pr-merged": "{{repo}} でプルリクエストがマージされたとき",
+          "check-failed": "{{repo}} でチェックが失敗したとき"
+        }
       }
     },
     "documentReader": {

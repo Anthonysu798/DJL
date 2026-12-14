@@ -46,11 +46,15 @@ export interface AutomationServiceShape {
     readonly id: AutomationId;
   }) => Effect.Effect<AutomationDefinition, AutomationServiceError>;
   /**
-   * `externalInput` is text sent to the routine's link. It is appended to the prompt as data for
-   * this run only; the stored automation is unchanged.
+   * `externalInput` is text sent to the routine's link, or the details of its event
+   * (`externalSource: "event"`). It is appended to the prompt as data for this run only; the
+   * stored automation is unchanged.
    */
   readonly runNow: (
-    input: AutomationRunNowInput & { readonly externalInput?: string },
+    input: AutomationRunNowInput & {
+      readonly externalInput?: string;
+      readonly externalSource?: "webhook" | "event";
+    },
   ) => Effect.Effect<AutomationRunNowResult, AutomationServiceError>;
   /** Makes a new secret link (retiring any earlier one) and returns its token, once. */
   readonly enableWebhook: (

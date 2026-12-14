@@ -2036,6 +2036,16 @@
     "linkCard": {
       "open": "Abrir",
       "openExternal": "Abrir en tu navegador"
+    },
+    "botRoutine": {
+      "created": "Rutina creada",
+      "on": "Activada",
+      "off": "Aún no está activa",
+      "gone": "Descartada",
+      "discard": "Descartar",
+      "turnOn": "Activar",
+      "runNow": "Ejecutar ahora",
+      "turnOff": "Desactivar"
     }
   },
   "common": {
@@ -6065,7 +6075,9 @@
           "weekdays": "Entre semana a las",
           "weekly": "Cada semana el",
           "every": "Cada",
-          "once": "Una vez el"
+          "once": "Una vez el",
+          "new-file": "Cuando llegue un archivo a",
+          "github": "En GitHub, cuando"
         },
         "at": "a las",
         "hours": "horas",
@@ -6124,7 +6136,26 @@
           "upNoPercent": "Subió desde la última ejecución",
           "downNoPercent": "Bajó desde la última ejecución",
           "fromWebhook": "Desde un webhook"
-        }
+        },
+        "folderLabel": "Carpeta",
+        "folderPlaceholder": "~/Downloads",
+        "chooseFolder": "Elegir…",
+        "repoLabel": "Repositorio",
+        "inRepo": "en",
+        "githubOnLabel": "Evento de GitHub",
+        "githubOn": {
+          "issue-opened": "se abra un issue",
+          "pr-opened": "se abra un pull request",
+          "pr-merged": "se fusione un pull request",
+          "check-failed": "falle una verificación"
+        },
+        "badFolder": "Usa la ruta completa de la carpeta, como ~/Downloads.",
+        "badRepo": "Usa owner/repo, como acme/website.",
+        "eventHint": {
+          "folder": "Se ejecuta cada vez que llega un archivo nuevo, mientras DJL está abierto. Los resultados se publican en el chat de {{name}}.",
+          "github": "Revisa GitHub cada 2 minutos con tu sesión de gh, mientras DJL está abierto. Los resultados se publican en el chat de {{name}}."
+        },
+        "watching": "Vigilando"
       },
       "groups": {
         "newGroup": "Nuevo grupo con compañeros",
@@ -6198,6 +6229,15 @@
         "loadFailed": "No se pudo cargar el perfil del negocio",
         "emptyHint": "Completa el perfil de tu negocio para que cada compañero conozca tu sitio y tus clientes.",
         "fillIn": "Completarlo"
+      },
+      "teach": {
+        "button": "Enséñale una tarea",
+        "prompt": "Te voy a enseñar una tarea. Te guiaré paso a paso y la haremos juntos. Pregúntame lo que necesites saber. Cuando la tengamos bien, guárdala como rutina y pregúntame cuándo debe ejecutarse."
+      },
+      "saveRoutine": {
+        "button": "Guardar como rutina",
+        "hint": "Guardar lo que acabamos de hacer como rutina",
+        "prompt": "Guarda lo que acabamos de hacer como rutina. Escribe los pasos para que puedas hacerlo de nuevo por tu cuenta y luego pregúntame cuándo debe ejecutarse."
       }
     }
   },
@@ -6689,6 +6729,15 @@
         "auto": "Selección automática",
         "local": "Copia local",
         "worktree": "Árbol de trabajo"
+      },
+      "eventDisplay": {
+        "folder": "Cuando llegue un archivo a {{path}}",
+        "github": {
+          "issue-opened": "Cuando se abra un issue en {{repo}}",
+          "pr-opened": "Cuando se abra un pull request en {{repo}}",
+          "pr-merged": "Cuando se fusione un pull request en {{repo}}",
+          "check-failed": "Cuando falle una verificación en {{repo}}"
+        }
       }
     },
     "documentReader": {

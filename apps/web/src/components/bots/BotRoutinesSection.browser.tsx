@@ -162,6 +162,48 @@ describe("BotRoutinesSection", () => {
     );
   });
 
+  it("a routine can wait for a GitHub event instead of a clock", async () => {
+    await renderSection();
+    await page.getByRole("button", { name: "New routine" }).click();
+    await page.getByRole("textbox", { name: "What should Scout do?" }).fill("Review the merge");
+    await page.getByRole("combobox", { name: "When" }).click();
+    await page.getByRole("option", { name: "On GitHub, when" }).click();
+    const add = page.getByRole("button", { name: "Add routine" });
+    // An empty repository is still being typed: no error yet, but nothing to add.
+    await expect.element(add).toBeDisabled();
+    await page.getByRole("textbox", { name: "Repository" }).fill("site");
+    await expect.element(page.getByText("Use owner/repo, like acme/website.")).toBeVisible();
+    await page.getByRole("textbox", { name: "Repository" }).fill("acme/site");
+    await add.click();
+
+    await vi.waitFor(() => expect(api.automation.create).toHaveBeenCalledTimes(1));
+    const input = (api.automation.create.mock.calls[0] as unknown[])[0] as AutomationCreateInput;
+    expect(input.schedule).toEqual({
+      type: "event",
+      event: { source: "github", repo: "acme/site", on: "pr-merged" },
+    });
+    await expect
+      .element(page.getByText("When a pull request merges in acme/site · Watching"))
+      .toBeVisible();
+  });
+
+  it("a routine can run when a file lands in a folder", async () => {
+    await renderSection();
+    await page.getByRole("button", { name: "New routine" }).click();
+    await page.getByRole("textbox", { name: "What should Scout do?" }).fill("File the invoice");
+    await page.getByRole("combobox", { name: "When" }).click();
+    await page.getByRole("option", { name: "When a file lands in" }).click();
+    await page.getByRole("textbox", { name: "Folder" }).fill("~/Downloads");
+    await page.getByRole("button", { name: "Add routine" }).click();
+
+    await vi.waitFor(() => expect(api.automation.create).toHaveBeenCalledTimes(1));
+    const input = (api.automation.create.mock.calls[0] as unknown[])[0] as AutomationCreateInput;
+    expect(input.schedule).toEqual({
+      type: "event",
+      event: { source: "folder", path: "~/Downloads" },
+    });
+  });
+
   it("refuses a 21st routine with a clear message", async () => {
     state.definitions = Array.from({ length: 20 }, (_, index) => existing(index));
     await renderSection();
