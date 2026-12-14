@@ -37,8 +37,7 @@ import {
   TriangleAlertIcon,
   WorktreeIcon,
   XIcon,
-  AGENT_ROBOT_ICON_NAME,
-  BotIcon,
+  BuddiesIcon,
   EllipsisIcon,
   PluginIcon,
 } from "~/lib/icons";

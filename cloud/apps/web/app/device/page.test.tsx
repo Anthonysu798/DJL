@@ -8,14 +8,13 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/components/AuthGate", () => ({
   AuthGate: ({ children }: { children: ReactNode }) => children,
 }));
-vi.mock("@/components/ConnectionShell", () => ({
-  ConnectionShell: ({ children, title }: { children: ReactNode; title: string }) => (
+vi.mock("@/components/AuthFrame", () => ({
+  AuthFrame: ({ children, footer }: { children: ReactNode; footer: ReactNode }) => (
     <main>
-      <h1>{title}</h1>
       {children}
+      {footer}
     </main>
   ),
-  OpenDjl: () => <a href="djl://open">Open DJL</a>,
 }));
 import Page from "./page";
 

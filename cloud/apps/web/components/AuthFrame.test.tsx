@@ -5,8 +5,6 @@ import { afterEach, expect, it, vi } from "vitest";
 import { LocaleProvider } from "@/lib/locale-context";
 import { AuthFrame } from "./AuthFrame";
 
-vi.mock("@gsap/react", () => ({ useGSAP: vi.fn() }));
-
 const frame = (
   <LocaleProvider locale="en">
     <AuthFrame footer={<button type="button">Return to sign-in</button>}>
@@ -40,4 +38,11 @@ it("keeps the original chat brand and AI notice on ordinary web auth", async () 
   expect(await screen.findByRole("link", { name: "DJL Cloud" })).toHaveAttribute("href", "/chat");
   expect(screen.getByRole("link", { name: "Learn more" })).toHaveAttribute("href", "/about-ai");
   expect(screen.getByRole("link", { name: "Privacy Policy" })).toBeInTheDocument();
+});
+
+it("falls back to the plain paper panel when WebGL is unavailable", async () => {
+  render(frame);
+  expect(await screen.findByRole("link", { name: "DJL Cloud" })).toBeInTheDocument();
+  expect(screen.getByRole("complementary", { name: "DJL Cloud preview" })).toBeInTheDocument();
+  expect(document.querySelector("canvas")).toBeNull();
 });

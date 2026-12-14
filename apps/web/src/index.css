@@ -392,6 +392,19 @@
 }
 
 @keyframes image-lightbox-image-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.image-lightbox-enter {
+  animation: image-lightbox-backdrop-enter 140ms ease-out both;
 /* Composer command menu ($ skills, / commands, @ mentions). The menu settles in from the
    composer, its first rows rise in a short stagger, a single highlight glides between rows,
    and a row's logo lifts to full colour while it is highlighted. Product timing: every

@@ -70,6 +70,7 @@ import { TranscriptSelectionAction } from "./chat/TranscriptSelectionAction";
 import { useCodeSelectionAction } from "./chat/useCodeSelectionAction";
 import { LocalImagePreview } from "./LocalImagePreview";
 import { LocalMediaPlayer } from "./LocalMediaPlayer";
+import { PdfFilePreview, PdfLoadingPlaceholder } from "./PdfFilePreview";
 import { SpreadsheetFilePreview } from "./SpreadsheetFilePreview";
 import { Skeleton } from "./ui/skeleton";
 
@@ -377,6 +378,7 @@ export function WorkspaceFilePreview(props: WorkspaceFilePreviewProps) {
         filePath !== null &&
         !fileIsImage &&
         !fileIsPdf &&
+        !fileIsMedia &&
         !fileIsSpreadsheet &&
         !fileIsOfficePreview &&
         (props.workspaceRoot !== null || localPreviewGrant !== null),
@@ -557,7 +559,6 @@ export function WorkspaceFilePreview(props: WorkspaceFilePreviewProps) {
         </PanelStateMessage>
       );
     }
-    return <FilePreviewLoadingState />;
     return fileIsPdf ? (
     ) : (
   }

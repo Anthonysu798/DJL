@@ -1966,6 +1966,22 @@ function SettingsRouteView() {
         })}
       </SettingsSection>
 
+      <SettingsSection title={t("pastChats.section")}>
+        {renderBooleanSettingRow({
+          settingId: "past-chats",
+          settingKey: "importPastChats",
+          title: t("pastChats.title"),
+          description: t("pastChats.description"),
+          resetLabel: t("pastChats.title"),
+          ariaLabel: t("route.behavior.toggleAriaLabel", { setting: t("pastChats.title") }),
+        })}
+        <SettingsRow
+          title={t("pastChats.syncTitle")}
+          description={t("pastChats.syncDescription")}
+          control={<PastChatsSyncButton />}
+        />
+      </SettingsSection>
+
       <SettingsSection title={t("route.behavior.sections.confirmations")}>
         {renderBooleanSettingRow({
           settingId: "delete-confirmation",

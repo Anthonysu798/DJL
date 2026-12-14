@@ -1513,6 +1513,15 @@ function SingleChatSurface(props: {
   const setActivePane = useRightDockStore((store) => store.setActivePane);
   const setDockOpen = useRightDockStore((store) => store.setDockOpen);
   const updatePane = useRightDockStore((store) => store.updatePane);
+  // Full view: the dock takes the whole chat area. It is a moment, not a setting:
+  // switching chats or hiding the dock leaves it.
+  const [dockFullView, setDockFullView] = useState(false);
+  useEffect(() => {
+    setDockFullView(false);
+  }, [props.threadId]);
+  useEffect(() => {
+    if (!dockState.open) setDockFullView(false);
+  }, [dockState.open]);
   const activeProject = useStore(
     useMemo(() => createProjectSelector(props.projectId), [props.projectId]),
   );
@@ -2235,22 +2244,34 @@ function SingleChatSurface(props: {
           if (context.runtimeMode === "preview") {
             return null;
           }
-          return (
-            <DeferredChatView
-              threadId={pane.threadId}
-              paneScopeId={dockSidechatPaneScopeId(pane.id)}
-              deferMount={false}
-              surfaceMode="split"
-              isFocusedPane={false}
-              panelState={DOCK_EMBEDDED_PANEL_STATE}
-              onToggleDiff={noop}
-              onToggleBrowser={noop}
-              onOpenBrowser={noop}
-              onOpenBrowserUrl={noop}
-              onOpenTurnDiff={noop}
-              onCloseThreadPane={() => closePane(props.threadId, pane.id)}
-            />
-          );
+          {
+            const sidechatSummary = threadSummaries.find((summary) => summary.id === pane.threadId);
+            const sidechatThreadId = pane.threadId;
+            return (
+              <div className="relative flex min-h-0 w-full">
+                <DeferredChatView
+                  threadId={pane.threadId}
+                  paneScopeId={dockSidechatPaneScopeId(pane.id)}
+                  deferMount={false}
+                  surfaceMode="split"
+                  isFocusedPane={false}
+                  panelState={DOCK_EMBEDDED_PANEL_STATE}
+                  onToggleDiff={noop}
+                  onToggleBrowser={noop}
+                  onOpenBrowser={noop}
+                  onOpenBrowserUrl={noop}
+                  onOpenTurnDiff={noop}
+                  onCloseThreadPane={() => closePane(props.threadId, pane.id)}
+                />
+                <DockSidechatActions
+                  threadId={sidechatThreadId}
+                  title={sidechatSummary?.title ?? t("panels.names.side")}
+                  isPinned={sidechatSummary?.isPinned === true}
+                  onClosePane={() => closePane(props.threadId, pane.id)}
+                />
+              </div>
+            );
+          }
         case "bot":
           return (
             <Suspense fallback={null}>
@@ -2473,7 +2494,9 @@ function SingleChatSurface(props: {
           minWidth={SINGLE_PANEL_MIN_WIDTH}
           defaultWidth={DIFF_INLINE_DEFAULT_WIDTH}
           shouldAcceptWidth={shouldAcceptDockWidth}
-          addMenuKinds={RIGHT_DOCK_ADD_MENU_KINDS}
+          fullView={dockFullView}
+          onFullViewChange={setDockFullView}
+          hostTitle={hostThreadTitle}
           motionKey={props.threadId}
           activePaneRuntimeMode={activePaneRuntimeMode}
           {...(paneLabelOverrides ? { paneLabelOverrides } : {})}

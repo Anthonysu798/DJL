@@ -1,4 +1,5 @@
 "use client";
+import { ArrowRight, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
@@ -232,12 +233,7 @@ function SignInForm() {
     return (
       <AuthFrame
         footer={
-          <button
-            type="button"
-            className="font-medium text-neutral-900 underline underline-offset-4"
-            disabled={busy}
-            onClick={restart}
-          >
+          <button type="button" className="auth-link" disabled={busy} onClick={restart}>
             {twoFactor.restart}
           </button>
         }
@@ -245,13 +241,13 @@ function SignInForm() {
         <h1
           ref={challengeHeading}
           tabIndex={-1}
-          className="text-[30px] leading-tight font-medium tracking-tight"
+          className="text-[32px] leading-[1.15] font-semibold tracking-[-0.03em] outline-none"
         >
           {twoFactor.title}
         </h1>
-        <p className="mt-3 mb-8 text-[15px] leading-6 text-neutral-500">{twoFactor.body}</p>
+        <p className="mt-2.5 mb-8 text-[15px] leading-6 text-muted-foreground">{twoFactor.body}</p>
         {challenge.methods.length ? (
-          <form noValidate onSubmit={verifyFactor} className="space-y-4">
+          <form noValidate onSubmit={verifyFactor} className="space-y-5">
             <fieldset disabled={busy} className="space-y-2 text-sm">
               <legend className="label">{twoFactor.methods}</legend>
               {challenge.methods.map((method) => (
@@ -282,7 +278,7 @@ function SignInForm() {
                   {emailCodeRequested ? twoFactor.resend : twoFactor.send}
                 </button>
                 {emailCodeRequested ? (
-                  <p role="status" className="text-sm text-neutral-600">
+                  <p role="status" className="text-sm text-muted-foreground">
                     {twoFactor.sent}
                   </p>
                 ) : null}
@@ -316,11 +312,21 @@ function SignInForm() {
               className="btn w-full"
               disabled={busy || (factor === "otp" && !emailCodeRequested)}
             >
-              {busy ? d.loading : twoFactor.verify}
+              {busy ? (
+                <>
+                  <LoaderCircle className="size-4 animate-spin" aria-hidden />
+                  {d.loading}
+                </>
+              ) : (
+                <>
+                  {twoFactor.verify}
+                  <ArrowRight className="auth-arrow size-4" aria-hidden />
+                </>
+              )}
             </button>
           </form>
         ) : (
-          <p role="alert" className="text-sm text-red-700">
+          <p role="alert" className="text-sm text-danger-fg">
             {twoFactor.unavailable}
           </p>
         )}
@@ -333,54 +339,17 @@ function SignInForm() {
       footer={
         <>
           {d.noAccount}{" "}
-          <Link
-            className="font-medium text-neutral-900 underline underline-offset-4"
-            href={`/sign-up?next=${encodeURIComponent(next)}`}
-          >
+          <Link className="auth-link" href={`/sign-up?next=${encodeURIComponent(next)}`}>
             {d.signUp}
           </Link>
         </>
       }
     >
-      <h1 className="text-[30px] leading-tight font-medium tracking-tight">{d.auth.signInTitle}</h1>
-      <p className="mt-3 mb-8 text-[15px] leading-6 text-neutral-500">{d.auth.signInBody}</p>
-      <div className="flex flex-col gap-3">
-        {embedded === false && GOOGLE_SIGN_IN_ENABLED ? (
-          <button
-            className="btn-secondary w-full gap-2"
-            type="button"
-            disabled={busy}
-            onClick={() => void social("google")}
-          >
-            <ProviderIcon provider="google" />
-            {d.auth.continueGoogle}
-          </button>
-        ) : null}
-        {embedded === false && APPLE_SIGN_IN_ENABLED ? (
-          <button
-            className="btn-secondary w-full gap-2"
-            type="button"
-            disabled={busy}
-            onClick={() => void social("apple")}
-          >
-            <ProviderIcon provider="apple" />
-            {d.auth.continueApple}
-          </button>
-        ) : null}
-      </div>
-      {embedded ? (
-        <p className="my-4 text-sm text-neutral-600">
-          当前独立商城窗口仅支持邮箱和密码登录，暂不支持 Google / Apple；不会打开外部授权页面。
-        </p>
-      ) : null}
-      {embedded === false && (GOOGLE_SIGN_IN_ENABLED || APPLE_SIGN_IN_ENABLED) ? (
-        <div className="my-6 flex items-center gap-4 text-xs text-neutral-500">
-          <span className="h-px flex-1 bg-neutral-200" />
-          {d.auth.or}
-          <span className="h-px flex-1 bg-neutral-200" />
-        </div>
-      ) : null}
-      <form noValidate onSubmit={submit} className="space-y-6">
+      <h1 className="text-[32px] leading-[1.15] font-semibold tracking-[-0.03em]">
+        {d.auth.signInTitle}
+      </h1>
+      <p className="mt-2.5 mb-8 text-[15px] leading-6 text-muted-foreground">{d.auth.signInBody}</p>
+      <form noValidate onSubmit={submit} className="space-y-5">
         <AuthField id="email" label={d.email} error={fieldErrors.email}>
           <input
             id="email"
@@ -417,32 +386,75 @@ function SignInForm() {
             }}
           />
         </AuthField>
-        <div className="flex items-center justify-between gap-3 text-xs">
-          <label className="flex items-center gap-2 text-[#101828]">
+        <div className="flex items-center justify-between gap-3 text-[13px]">
+          <label className="flex items-center gap-2 text-muted-foreground">
             <input
               type="checkbox"
               checked={rememberMe}
               onChange={(event) => setRememberMe(event.target.checked)}
-              className="size-3.5 accent-[#101828]"
+              className="size-4 rounded"
             />
             {d.auth.remember}
           </label>
-          <Link
-            href={`/forgot-password${recoveryQuery}`}
-            className="text-[#101828] underline underline-offset-2"
-          >
+          <Link href={`/forgot-password${recoveryQuery}`} className="auth-link">
             {d.auth.forgot}
           </Link>
         </div>
         {error ? (
-          <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+          <p role="alert" className="rounded-xl bg-danger-bg px-3.5 py-2.5 text-sm text-danger-fg">
             {error}
           </p>
         ) : null}
         <button className="btn w-full" disabled={busy} type="submit">
-          {busy ? d.loading : d.signIn}
+          {busy ? (
+            <>
+              <LoaderCircle className="size-4 animate-spin" aria-hidden />
+              {d.loading}
+            </>
+          ) : (
+            <>
+              {d.signIn}
+              <ArrowRight className="auth-arrow size-4" aria-hidden />
+            </>
+          )}
         </button>
       </form>
+      {embedded ? (
+        <p className="mt-6 text-sm leading-6 text-muted-foreground">
+          当前独立商城窗口仅支持邮箱和密码登录，暂不支持 Google / Apple；不会打开外部授权页面。
+        </p>
+      ) : null}
+      {embedded === false && (GOOGLE_SIGN_IN_ENABLED || APPLE_SIGN_IN_ENABLED) ? (
+        <div>
+          <div className="auth-divider my-6">{d.auth.or}</div>
+          <div className="flex gap-3">
+            {GOOGLE_SIGN_IN_ENABLED ? (
+              <button
+                className="btn-secondary flex-1"
+                type="button"
+                disabled={busy}
+                aria-label={d.auth.continueGoogle}
+                onClick={() => void social("google")}
+              >
+                <ProviderIcon provider="google" />
+                {d.google}
+              </button>
+            ) : null}
+            {APPLE_SIGN_IN_ENABLED ? (
+              <button
+                className="btn-secondary flex-1"
+                type="button"
+                disabled={busy}
+                aria-label={d.auth.continueApple}
+                onClick={() => void social("apple")}
+              >
+                <ProviderIcon provider="apple" />
+                {d.apple}
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
     </AuthFrame>
   );
 }
