@@ -1,6 +1,6 @@
 // FILE: WorkspaceFilePreview.tsx
 // Purpose: Shared single-file preview (code with syntax highlighting, parsed
-//          markdown, images, PDFs) for workspace files plus absolute local
+//          markdown, images, PDFs, spreadsheets) for workspace files plus absolute local
 //          file references reused by editor and right-dock panes.
 // Layer: Web chat presentation component
 // Exports: WorkspaceFilePreview, isMarkdownPreviewablePath
@@ -8,6 +8,7 @@
 import {
   isSupportedLocalImagePath,
   isSupportedLocalPdfPath,
+  isSupportedLocalSpreadsheetPath,
   lowerCaseExtensionOf,
 } from "@djl/shared/localPreviewFiles";
 import {
@@ -66,7 +67,7 @@ import { NativeDocumentPreview } from "./work/NativeDocumentPreview";
 import { TranscriptSelectionAction } from "./chat/TranscriptSelectionAction";
 import { useCodeSelectionAction } from "./chat/useCodeSelectionAction";
 import { LocalImagePreview } from "./LocalImagePreview";
-import { PdfFilePreview } from "./PdfFilePreview";
+import { SpreadsheetFilePreview } from "./SpreadsheetFilePreview";
 import { Skeleton } from "./ui/skeleton";
 
 const MARKDOWN_PREVIEW_EXTENSIONS = new Set([".markdown", ".md", ".mdx"]);
@@ -368,6 +369,7 @@ export function WorkspaceFilePreview(props: WorkspaceFilePreviewProps) {
         filePath !== null &&
         !fileIsImage &&
         !fileIsPdf &&
+        !fileIsSpreadsheet &&
         !fileIsOfficePreview &&
         (props.workspaceRoot !== null || localPreviewGrant !== null),
     }),
@@ -614,6 +616,12 @@ export function WorkspaceFilePreview(props: WorkspaceFilePreviewProps) {
             imageClassName="max-h-[calc(100vh-13rem)]"
           />
         </div>
+      ) : fileIsSpreadsheet ? (
+        <SpreadsheetFilePreview
+          filePath={filePath}
+          cwd={props.workspaceRoot}
+          previewGrant={localPreviewGrant}
+        />
       ) : fileQuery.isLoading ? (
         <FilePreviewLoadingState />
       ) : fileQuery.error ? (

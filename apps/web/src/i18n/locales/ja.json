@@ -1151,8 +1151,8 @@
     "references": {
       "browserAttachFailed": "現在のブラウザコンテキストを接続できませんでした。",
       "browserAttachFailedTitle": "アプリ内ブラウザコンテキストを添付できませんでした",
-      "browserFindingCount_one": "{{count}} 個のブラウザの検出結果",
-      "browserFindingCount_other": "{{count}} 個のブラウザの検出結果",
+      "browserFindingCount_one": "注釈 {{count}} 件",
+      "browserFindingCount_other": "注釈 {{count}} 件",
       "browserNoActiveTab": "アプリ内ブラウザには、キャプチャするアクティブなタブがまだありません。",
       "browserOpenFirst": "まずアプリ内ブラウザを開いてから、もう一度試してください。",
       "browserScreenshotSkipped": "このメッセージはすでに添付ファイルの制限に達しているため、現在のブラウザーのスクリーンショットはスキップされました。",
@@ -2008,6 +2008,10 @@
         "wait": "待機",
         "act": "操作"
       }
+    },
+    "linkCard": {
+      "open": "開く",
+      "openExternal": "ブラウザで開く"
     }
   },
   "common": {
@@ -7549,7 +7553,12 @@
       "slidePosition": "{{current}} / {{total}} スライド",
       "slideThumbnails": "スライドのサムネイル",
       "warningCount_one": "ドキュメントの警告 {{count}} 件",
-      "warningCount_other": "ドキュメントの警告 {{count}} 件"
+      "warningCount_other": "ドキュメントの警告 {{count}} 件",
+      "spreadsheet": {
+        "empty": "このシートは空です。",
+        "readError": "このスプレッドシートを読み込めませんでした。",
+        "truncated": "最初の {{count}} 行を表示しています"
+      }
     },
     "pullRequest": {
       "branchRange": "#{{number}} · {{head}} から {{base}}",
@@ -7714,7 +7723,30 @@
       "history": "このタブのターミナル履歴を完全に消去します。",
       "historyAndThread": "このタブのターミナル履歴を完全に消去し、空のターミナルスレッドを削除します。"
     },
-    "title": "ワークスペース"
+    "title": "ワークスペース",
+    "annotate": {
+      "start": "注釈",
+      "toolbar": "注釈ツール",
+      "tools": {
+        "comment": "コメント",
+        "pen": "描画",
+        "box": "枠",
+        "text": "テキスト"
+      },
+      "undo": "元に戻す",
+      "clear": "すべての注釈を消去",
+      "send": "送信",
+      "close": "注釈を閉じる",
+      "commentPlaceholder": "コメントを追加",
+      "textPlaceholder": "メモを入力",
+      "saveComment": "コメントを保存",
+      "commentNumber": "コメント {{number}}",
+      "sendFailed": "この表示をキャプチャできませんでした。もう一度お試しください。",
+      "findingSummary": "{{file}} への注釈:",
+      "findingNotes": "ページ上のメモ: {{notes}}",
+      "findingDrawings_one": "ページ上の描画 {{count}} 件。",
+      "findingDrawings_other": "ページ上の描画 {{count}} 件。"
+    }
   },
   "computer": {
     "up": "up",

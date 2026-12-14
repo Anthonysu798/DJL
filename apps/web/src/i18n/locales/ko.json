@@ -1151,8 +1151,8 @@
     "references": {
       "browserAttachFailed": "현재 브라우저 컨텍스트를 연결할 수 없습니다.",
       "browserAttachFailedTitle": "인앱 브라우저 컨텍스트를 첨부할 수 없습니다.",
-      "browserFindingCount_one": "{{count}}개의 브라우저 발견",
-      "browserFindingCount_other": "{{count}}개의 브라우저 결과",
+      "browserFindingCount_one": "주석 {{count}}개",
+      "browserFindingCount_other": "주석 {{count}}개",
       "browserNoActiveTab": "인앱 브라우저에는 아직 캡처할 활성 탭이 없습니다.",
       "browserOpenFirst": "먼저 인앱 브라우저를 열고 다시 시도하세요.",
       "browserScreenshotSkipped": "이 메시지는 이미 첨부 파일 한도에 도달했기 때문에 현재 브라우저 스크린샷을 건너뛰었습니다.",
@@ -2008,6 +2008,10 @@
         "wait": "기다리기",
         "act": "작업"
       }
+    },
+    "linkCard": {
+      "open": "열기",
+      "openExternal": "브라우저에서 열기"
     }
   },
   "common": {
@@ -7549,7 +7553,12 @@
       "slidePosition": "슬라이드 {{current}} / {{total}}",
       "slideThumbnails": "슬라이드 미리 보기",
       "warningCount_one": "문서 경고 {{count}}개",
-      "warningCount_other": "문서 경고 {{count}}개"
+      "warningCount_other": "문서 경고 {{count}}개",
+      "spreadsheet": {
+        "empty": "이 시트는 비어 있습니다.",
+        "readError": "이 스프레드시트를 읽을 수 없습니다.",
+        "truncated": "처음 {{count}}개 행을 표시합니다"
+      }
     },
     "pullRequest": {
       "branchRange": "#{{number}} · {{head}}에서 {{base}}로",
@@ -7714,7 +7723,30 @@
       "history": "이 탭의 터미널 기록을 영구적으로 지웁니다.",
       "historyAndThread": "이 탭의 터미널 기록을 영구적으로 지우고 빈 터미널 스레드를 삭제합니다."
     },
-    "title": "작업 공간"
+    "title": "작업 공간",
+    "annotate": {
+      "start": "주석",
+      "toolbar": "주석 도구",
+      "tools": {
+        "comment": "댓글",
+        "pen": "그리기",
+        "box": "상자",
+        "text": "텍스트"
+      },
+      "undo": "실행 취소",
+      "clear": "모든 표시 지우기",
+      "send": "보내기",
+      "close": "주석 닫기",
+      "commentPlaceholder": "댓글 추가",
+      "textPlaceholder": "메모 입력",
+      "saveComment": "댓글 저장",
+      "commentNumber": "댓글 {{number}}",
+      "sendFailed": "이 화면을 캡처할 수 없습니다. 다시 시도하세요.",
+      "findingSummary": "{{file}}에 단 주석:",
+      "findingNotes": "페이지 메모: {{notes}}",
+      "findingDrawings_one": "페이지에 그린 표시 {{count}}개.",
+      "findingDrawings_other": "페이지에 그린 표시 {{count}}개."
+    }
   },
   "computer": {
     "up": "up",

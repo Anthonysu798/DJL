@@ -531,6 +531,7 @@ import {
 import { deriveAgentActivityTimelineState } from "./chat/agentActivity.logic";
 import { ComposerSlashStatusDialog } from "./chat/ComposerSlashStatusDialog";
 import { ExpandedImagePreview } from "./chat/ExpandedImagePreview";
+import { ImageLightbox } from "./chat/ImageLightbox";
 import { AVAILABLE_PROVIDER_OPTIONS, resolveProviderModelLabel } from "./chat/ProviderModelPicker";
 import { ComposerModelEffortPicker } from "./chat/ComposerModelEffortPicker";
 import { resolveTraitsTriggerSummary } from "./chat/TraitsPicker";
@@ -12978,8 +12979,12 @@ export default function ChatView({
                               presence: activeBotPresence,
                               starters: activeBot.starters,
                               onStarter: (starter) => setComposerPromptValue(starter),
+                              onTeach: () =>
+                                setComposerPromptValue(t("bots.teach.prompt", { ns: "shell" })),
                             }}
                           />
+                        ) : activeThread?.sidechatSourceThreadId ? (
+                          <ChatEmptyStateHero projectName={undefined} sidechat />
                         ) : undefined
                       }
                       emptyStateProjectName={activeProjectDisplayName}

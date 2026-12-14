@@ -10,6 +10,7 @@ export const DESKTOP_IPC_CHANNELS = {
   setLanguagePreference: "desktop:set-language-preference",
   getSystemLanguages: "desktop:get-system-languages",
   setWindowMaterial: "desktop:set-window-material",
+  captureWindowRegion: "desktop:capture-window-region",
   windowTranslucency: "desktop:window-translucency",
   getAppIcon: "desktop:get-app-icon",
   setAppIcon: "desktop:set-app-icon",

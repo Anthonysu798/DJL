@@ -4365,6 +4365,27 @@ function registerIpcHandlers(): void {
     return applyWindowMaterial(window, input);
   });
 
+  ipcMain.removeHandler(COMPUTER_IPC.captureWindowRegion);
+  ipcMain.handle(COMPUTER_IPC.captureWindowRegion, async (event, rawRect: unknown) => {
+    const rect = rawRect as Record<string, unknown> | null;
+    const numbers = rect ? [rect.x, rect.y, rect.width, rect.height] : [];
+    if (
+      numbers.length !== 4 ||
+      !numbers.every((n) => typeof n === "number" && Number.isFinite(n))
+    ) {
+      return null;
+    }
+    const [x, y, width, height] = (numbers as number[]).map((n) => Math.round(n));
+    if (width! < 1 || height! < 1 || width! > 10_000 || height! > 10_000) return null;
+    const image = await event.sender.capturePage({
+      x: Math.max(0, x!),
+      y: Math.max(0, y!),
+      width: width!,
+      height: height!,
+    });
+    return image.isEmpty() ? null : new Uint8Array(image.toPNG());
+  });
+
   ipcMain.removeHandler(CONTEXT_MENU_CHANNEL);
   ipcMain.handle(
     CONTEXT_MENU_CHANNEL,

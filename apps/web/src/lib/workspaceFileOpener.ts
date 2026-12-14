@@ -32,6 +32,11 @@ export interface WorkspaceFileOpener {
   openFile: (path: string) => boolean;
   /** Optional hover warm-up for the file contents + syntax highlighter. */
   prefetchFile?: (path: string) => void;
+  /**
+   * Opens a web link from the chat in the in-app browser. Returns false when this
+   * surface has no in-app browser, so the caller opens the link externally.
+   */
+  openUrl?: (url: string) => boolean;
 }
 
 export const WorkspaceFileOpenerContext = createContext<WorkspaceFileOpener | null>(null);

@@ -335,7 +335,7 @@ describe("ChatTranscriptPane", () => {
       />,
     );
     try {
-      await expect.element(page.getByRole("button", { name: "1 browser finding" })).toBeVisible();
+      await expect.element(page.getByRole("button", { name: "1 annotation" })).toBeVisible();
       expect(screen.container.querySelector('img[alt="annotated-transcript.png"]')).toBeNull();
     } finally {
       await screen.unmount();

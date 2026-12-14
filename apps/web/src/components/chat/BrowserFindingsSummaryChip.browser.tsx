@@ -65,7 +65,7 @@ describe("BrowserFindingsSummaryChip", () => {
 
   it("opens, previews the named screenshot, and returns focus on Escape", async () => {
     await using mounted = await mountChip({});
-    const trigger = page.getByRole("button", { name: "1 browser finding" });
+    const trigger = page.getByRole("button", { name: "1 annotation" });
     await trigger.click();
     const preview = page.getByRole("button", { name: "Preview browser finding 1" });
     await expect.element(preview).toBeVisible();
@@ -83,7 +83,7 @@ describe("BrowserFindingsSummaryChip", () => {
     const onEditComment = vi.fn();
     const onRemove = vi.fn();
     await using _ = await mountChip({ onEditComment, onRemove });
-    await page.getByRole("button", { name: "1 browser finding" }).click();
+    await page.getByRole("button", { name: "1 annotation" }).click();
     const input = page.getByLabelText("Edit browser finding 1");
     await input.fill("   ");
     document.querySelector<HTMLInputElement>('[aria-label="Edit browser finding 1"]')?.blur();
@@ -96,7 +96,7 @@ describe("BrowserFindingsSummaryChip", () => {
   it("associates transcript prompt metadata to a screenshot by name", async () => {
     const { imageId: _, ...promptFinding } = finding;
     await using _mounted = await mountChip({ promptFinding });
-    await page.getByRole("button", { name: "1 browser finding" }).click();
+    await page.getByRole("button", { name: "1 annotation" }).click();
     await expect
       .element(page.getByRole("button", { name: "Preview browser finding 1" }))
       .toBeVisible();
@@ -108,7 +108,7 @@ describe("BrowserFindingsSummaryChip", () => {
     await using _mounted = await mountChip({
       nonPersistedImageIds: new Set(["image-1"]),
     });
-    await page.getByRole("button", { name: "1 browser finding" }).click();
+    await page.getByRole("button", { name: "1 annotation" }).click();
     await expect
       .element(page.getByRole("img", { name: "Draft attachment may not persist" }))
       .toBeVisible();

@@ -2877,7 +2877,7 @@ describe("MessagesTimeline simple view (Work chats)", () => {
     expect(markup).toContain("Show in folder");
   });
 
-  it("hides Codex's file-citation markup in a Work reply, but not in Code", () => {
+  it("hides Codex's file-citation markup in a Work reply and links the file in Code", () => {
     const cited = {
       ...answer,
       message: {
@@ -2888,7 +2888,9 @@ describe("MessagesTimeline simple view (Work chats)", () => {
     expect(render({ simpleView: true, timelineEntries: [user, step, cited] })).not.toContain(
       "codex-file-citation",
     );
-    expect(render({ timelineEntries: [user, step, cited] })).toContain("codex-file-citation");
+    const code = render({ timelineEntries: [user, step, cited] });
+    expect(code).not.toContain("codex-file-citation");
+    expect(code).toContain("summary.docx");
   });
 
   it("offers only Show in folder for a produced file the system would run", () => {
