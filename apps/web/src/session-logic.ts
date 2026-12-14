@@ -179,15 +179,19 @@ export interface WorkLogPullRequest {
   number: number;
 }
 
-const GITHUB_PULL_URL = /https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/(\d+)/;
+const GITHUB_PULL_URL = /https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/(\d+)/g;
 
-/** The pull request a `gh pr create` command printed, read from anywhere in its step. */
+/**
+ * The pull request a `gh pr create` command printed. gh prints the new PR's URL last, so the last
+ * URL in the step wins over any quoted earlier in its output. The server still checks that the PR
+ * belongs to the folder's repository before the card can merge it or delete its branch.
+ */
 function extractCreatedPullRequest(
   command: string | null | undefined,
   payload: Record<string, unknown> | null,
 ): WorkLogPullRequest | null {
   if (!command || !/\bgh\s+pr\s+create\b/.test(command) || !payload) return null;
-  const match = GITHUB_PULL_URL.exec(JSON.stringify(payload));
+  const match = [...JSON.stringify(payload).matchAll(GITHUB_PULL_URL)].at(-1);
   return match ? { url: match[0], repo: match[1]!, number: Number(match[2]) } : null;
 }
 

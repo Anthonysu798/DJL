@@ -1986,6 +1986,36 @@ it.layer(GitManagerTestLayer)("GitManager", (it) => {
     }),
   );
 
+  it.effect("merges a card's pull request only when it is in the folder's repository", () =>
+    Effect.gen(function* () {
+      const repoDir = yield* makeTempDir("djl-git-manager-");
+      yield* initRepo(repoDir);
+      const pullRequest = {
+        number: 12,
+        title: "Card PR",
+        url: "https://github.com/example-org/sample-repo/pull/12",
+        baseRefName: "main",
+        headRefName: "feature/card",
+        state: "open" as const,
+      };
+
+      const other = yield* makeManager({
+        ghScenario: { pullRequest, folderRepository: "someone-else/other-repo" },
+      });
+      const refused = yield* Effect.flip(
+        other.manager.mergePullRequest({ cwd: repoDir, reference: "#12", method: "squash" }),
+      );
+      expect(refused.message).toContain("not in this folder's repository");
+      expect(other.ghCalls.some((call) => call.startsWith("pr merge"))).toBe(false);
+
+      const same = yield* makeManager({
+        ghScenario: { pullRequest, folderRepository: "Example-Org/Sample-Repo" },
+      });
+      yield* same.manager.mergePullRequest({ cwd: repoDir, reference: "#12", method: "squash" });
+      expect(same.ghCalls).toContain("pr merge 12 --squash");
+    }),
+  );
+
   it.effect("prepares pull request threads in local mode by checking out the PR branch", () =>
     Effect.gen(function* () {
       const repoDir = yield* makeTempDir("djl-git-manager-");

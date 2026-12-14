@@ -1473,11 +1473,41 @@ export const makeGitManager = Effect.gen(function* () {
     },
   );
 
+  // The card's pull request comes from an agent's command output, so it is only acted on when it
+  // belongs to the repository this folder's `gh` targets (the one `gh pr create` opens PRs in).
+  const requirePullRequestInFolderRepository = Effect.fnUntraced(function* (
+    operation: string,
+    cwd: string,
+    pullRequest: ResolvedPullRequest,
+  ) {
+    const repository = parsePullRequestRepositoryFromUrl(pullRequest.url);
+    const folderRepository = (yield* gitHubCli.execute({
+      cwd,
+      args: ["repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner"],
+    })).stdout.trim();
+    const pullRequestRepository = repository ? `${repository.owner}/${repository.repo}` : "";
+    if (
+      !repository ||
+      repository.host.toLowerCase() !== "github.com" ||
+      pullRequestRepository.toLowerCase() !== folderRepository.toLowerCase()
+    ) {
+      return yield* gitManagerError(
+        operation,
+        "This pull request is not in this folder's repository, so it can't be changed from here.",
+      );
+    }
+  });
+
   // A buddy's pull request card. `gh pr merge` without --delete-branch leaves the local checkout
   // alone (that flag would switch it to the base branch); the branch is deleted on its own.
   const mergePullRequest: GitManagerShape["mergePullRequest"] = Effect.fnUntraced(
     function* (input) {
       const reference = normalizePullRequestReference(input.reference);
+      yield* requirePullRequestInFolderRepository(
+        "mergePullRequest",
+        input.cwd,
+        toResolvedPullRequest(yield* gitHubCli.getPullRequest({ cwd: input.cwd, reference })),
+      );
       yield* gitHubCli.execute({
         cwd: input.cwd,
         args: ["pr", "merge", reference, `--${input.method}`],
@@ -1493,6 +1523,11 @@ export const makeGitManager = Effect.gen(function* () {
       const reference = normalizePullRequestReference(input.reference);
       const pullRequest = toResolvedPullRequest(
         yield* gitHubCli.getPullRequest({ cwd: input.cwd, reference }),
+      );
+      yield* requirePullRequestInFolderRepository(
+        "deletePullRequestBranch",
+        input.cwd,
+        pullRequest,
       );
       if (pullRequest.state !== "merged") {
         return yield* gitManagerError(
