@@ -3,7 +3,7 @@
 // stream-json protocol, replies instantly and deterministically, and appends its argv and every
 // request to the JSONL file in DJL_FAKE_CLAUDE_LOG so the tests can assert what DJL asked for.
 import { randomUUID } from "node:crypto";
-import { appendFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -37,6 +37,19 @@ const flag = (name) => {
   return index === -1 ? undefined : argv[index + 1];
 };
 const sessionId = flag("--resume") ?? flag("--session-id") ?? randomUUID();
+// Like the real CLI, a new session is saved as projects/<cwd with non-alphanumerics as "-">/<id>.jsonl
+// in the config folder; DJL checks for that file before it resumes a chat.
+if (!flag("--resume")) {
+  const bucket = join(
+    configDir ?? join(homedir(), ".claude"),
+    "projects",
+    process.cwd().replace(/[^a-zA-Z0-9]/g, "-"),
+  );
+  mkdirSync(bucket, { recursive: true });
+  writeFileSync(join(bucket, `${sessionId}.jsonl`), `${JSON.stringify({ sessionId })}\n`, {
+    flag: "a",
+  });
+}
 let model = flag("--model") ?? "claude-opus-5-5";
 let permissionMode = flag("--permission-mode") ?? "default";
 let initialized = false;
