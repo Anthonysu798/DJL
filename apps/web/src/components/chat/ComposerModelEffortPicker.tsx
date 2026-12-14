@@ -31,7 +31,7 @@ import {
 import { ComposerModelPanel } from "./ComposerModelPanel";
 import { getComposerTraitSelection } from "./composerTraits";
 import { resolveProviderModelLabel } from "./ProviderModelPicker";
-import { MODEL_GUIDE_TARGET } from "~/onboarding/firstRunTour";
+import { MODEL_PICKER_TARGET } from "~/onboarding/firstRunTour";
 
 type ComposerModelEffortPickerProps = {
   // Model picker data.
@@ -148,8 +148,7 @@ export const ComposerModelEffortPicker = memo(function ComposerModelEffortPicker
 
   const triggerButton = (
     <Button
-      data-onboarding-current-model={modelLabel}
-      data-onboarding-target={MODEL_GUIDE_TARGET}
+      data-onboarding-target={MODEL_PICKER_TARGET}
       size="sm"
       variant="chrome"
       disabled={props.disabled ?? false}

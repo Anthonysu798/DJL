@@ -4797,98 +4797,65 @@
       "toggleSidebar": "切换话题侧边栏"
     },
     "onboarding": {
-      "ariaLabel": "DJL 新手教程",
+      "ariaLabel": "DJL 指南",
       "back": "上一步",
-      "finish": "完成",
-      "modelGuide": {
-        "actions": {
-          "choose": "选择 API 模型",
-          "connect": "连接 API 模型",
-          "continue": "继续使用本地模型",
-          "how": "API 设置如何工作"
-        },
-        "api": {
-          "bullets": {
-            "long": "处理长任务时不容易跑偏",
-            "planning": "更擅长规划和编写代码",
-            "powerful": "使用更强大的在线模型",
-            "tools": "使用工具更稳定"
-          },
-          "recommended": "推荐",
-          "title": "API 模型"
-        },
-        "ariaLabel": "为 DJL 选择合适的模型",
-        "description": "DJL 是助手，模型是它的大脑。更强的模型能记住更多步骤，也能完成更难的工作。",
-        "goodToKnow": {
-          "cost": "服务商可能会按使用量收费",
-          "internet": "需要联网",
-          "security": "DJL 会安全保存密钥，不会把密钥返回到界面中",
-          "title": "需要知道"
-        },
-        "largeLocal": "30B 以上的本地模型也能很好地工作，但需要配置很高、内存很大的电脑。",
-        "local": {
-          "bullets": {
-            "computer": "在你的电脑上运行",
-            "long": "处理大型任务时可能忘记步骤",
-            "private": "内容私密，也能离线使用",
-            "simple": "适合简单、短小的任务"
-          },
-          "current": "当前 · {{model}}",
-          "title": "小型本地模型"
-        },
-        "recommendation": "当你想让 DJL 完成项目、写代码、研究资料或自动执行工作时，请使用 API 模型。",
-        "setup": {
-          "choose": "选择一个在线模型服务商。",
-          "key": "从该服务商获取 API 密钥。",
-          "paste": "把密钥粘贴到 DJL 中，然后测试连接。",
-          "title": "只需三个简单步骤"
-        },
-        "sidebar": {
-          "description": "连接在线模型，发挥 DJL 更强的智能体能力。",
-          "recommended": "推荐",
-          "title": "API 模型设置"
-        },
-        "title": "为 DJL 选择合适的大脑"
-      },
       "next": "下一步",
-      "progress": "第 {{current}} / {{total}} 步",
-      "settings": {
-        "action": "开始教程",
-        "basicTitle": "基础功能教程",
-        "description": "重新观看“工作和代码”、项目、本地 AI 推荐和设置的引导。",
-        "section": "开始使用",
-        "title": "新手教程"
+      "finish": "开始使用",
+      "close": "关闭指南",
+      "progress": "第 {{current}} 步，共 {{total}} 步",
+      "keysHint": "← → 切换，Esc 关闭",
+      "welcome": {
+        "title": "欢迎使用 DJL",
+        "subtitle": "你的 AI 智能体，在你的电脑上协同工作。",
+        "caption": "每个光点是一个智能体，连线是它们之间传递的工作。",
+        "start": "带我看看",
+        "skip": "暂时跳过",
+        "features": {
+          "models": {
+            "title": "所有 AI 汇聚一处",
+            "body": "直接使用你已有的 Claude、Codex 等 AI 账号。"
+          },
+          "agents": {
+            "title": "智能体协作完成任务",
+            "body": "让多个智能体一起做一件事，或交给伙伴持续完成。"
+          },
+          "files": {
+            "title": "成果直接打开",
+            "body": "文件、表格和链接都能在 DJL 里打开，标注后发回给智能体。"
+          }
+        }
       },
-      "skip": "跳过",
       "steps": {
-        "local-ai-device": {
-          "description": "DJL 会检查可用内存、显存、CPU 和磁盘，并推荐这台电脑当前能够稳定运行的最强模型。",
-          "title": "适合这台电脑的推荐"
+        "composer": {
+          "title": "想做什么，直接说",
+          "description": "用平常的话描述需求。输入 @ 指定文件或智能体，输入 $ 添加技能。"
         },
-        "local-ai-prepare": {
-          "description": "DJL 会自动下载、启动、验证并切换模型；如果运行不稳定，只会在同一类别内降级。",
-          "title": "一键准备本地 AI"
-        },
-        "local-ai-purpose": {
-          "description": "选择综合、文档、推理或编程。DJL 已为每个安全设备档位提前筛选唯一冠军模型。",
-          "title": "选择本地 AI 擅长方向"
-        },
-        "project-mode": {
-          "description": "在输入框下方选择文件夹，任务就会放进该项目。不选的话，会放到“最近”。",
-          "title": "项目"
-        },
-        "settings": {
-          "description": "点击这里可以更改语言、模型、外观和软件行为。",
-          "title": "设置"
-        },
-        "tutorial-replay": {
-          "description": "以后忘记某个功能在哪里，可以点击这里，随时重新播放基础功能教程或设置功能教程。",
-          "title": "随时重新查看教程"
+        "model-picker": {
+          "title": "选择 AI",
+          "description": "切换 AI 账号和模型，并设置思考深度。"
         },
         "work-mode": {
-          "description": "处理文档、调研和日常事务选“工作”，开发或修复软件选“代码”。选一个主题即可获得现成的提示。",
-          "title": "工作或代码"
+          "title": "工作或代码",
+          "description": "工作适合文档、调研和日常事务；代码适合开发和修复软件。"
+        },
+        "sidebar-nav": {
+          "title": "其他功能都在这里",
+          "description": "多智能体让多个智能体在同一个对话里协作；伙伴会自动持续工作；社交发布帮你发到各个账号；插件为智能体添加新技能。"
+        },
+        "usage": {
+          "title": "套餐用量",
+          "description": "查看每个 AI 套餐还剩多少、何时重置。点击用量条查看详情。"
+        },
+        "tutorial-replay": {
+          "title": "账号、设置和本指南",
+          "description": "在这里登录、打开设置，或随时重新查看本指南。"
         }
+      },
+      "settings": {
+        "section": "入门",
+        "title": "DJL 指南",
+        "description": "重新查看欢迎页和 DJL 简短导览。",
+        "action": "开始指南"
       }
     },
     "pluginLibrary": {
@@ -5064,12 +5031,6 @@
     },
     "recovery": {
       "retry": "重试"
-    },
-    "settingsTour": {
-      "action": "查看设置导览",
-      "ariaLabel": "DJL 设置新手教程",
-      "description": "逐一了解设置中的全部分类，以及每一类可以控制的功能。",
-      "title": "设置功能教程"
     },
     "shortcuts": {
       "description": "显示当前上下文中生效的快捷键。",

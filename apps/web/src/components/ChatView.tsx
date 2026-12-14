@@ -5028,16 +5028,6 @@ export default function ChatView({
       setIsModelPickerOpen(false);
     }
   }, []);
-  useEffect(() => {
-    const openModelPicker = (event: Event) => {
-      const target = (event as CustomEvent<{ target: HTMLElement | null }>).detail?.target;
-      if (target && !composerFormRef.current?.contains(target)) return;
-      handleModelPickerOpenChange(true);
-      scheduleComposerFocus();
-    };
-    window.addEventListener(MODEL_PICKER_OPEN_EVENT, openModelPicker);
-    return () => window.removeEventListener(MODEL_PICKER_OPEN_EVENT, openModelPicker);
-  }, [handleModelPickerOpenChange, scheduleComposerFocus]);
   const appendVoiceTranscriptToComposer = useCallback(
     (transcript: string) => {
       const nextPrompt = appendVoiceTranscriptToPrompt(promptRef.current, transcript);
@@ -5492,6 +5482,25 @@ export default function ChatView({
   const toggleRightDock = useCallback(() => {
     setRightDockOpen(threadId, !rightDockOpen);
   }, [rightDockOpen, setRightDockOpen, threadId]);
+  // Header "Show tabs" (Codex): shows or hides the side panel, and an empty panel
+  // opens on a New tab.
+  const openRightDockPane = useRightDockStore((store) => store.openPane);
+  const headerPanelTabs = useMemo(
+    () =>
+      surfaceMode === "single"
+        ? {
+            open: rightDockOpen,
+            onToggle: () => {
+              if (hasRightDockPanes) {
+                toggleRightDock();
+              } else {
+                openRightDockPane(threadId, { kind: "launcher" });
+              }
+            },
+          }
+        : null,
+    [hasRightDockPanes, openRightDockPane, rightDockOpen, surfaceMode, threadId, toggleRightDock],
+  );
   const terminalDrawerProps = useMemo(
     () => ({
       threadId,
@@ -12031,6 +12040,8 @@ export default function ChatView({
               data-top-effort={isTopEffort ? "" : undefined}
               // A tray holds the new-chat header strip above the input card.
               data-composer-tray={emptyLandingControls ? "" : undefined}
+              // The guide highlights this visible card rather than the full-width form.
+              data-onboarding-frame=""
               className={cn(
                 COMPOSER_INPUT_SHELL_CLASS_NAME,
                 composerProviderState.composerFrameClassName ??
@@ -12955,6 +12966,8 @@ export default function ChatView({
                           : turnDiffSummaryByAssistantMessageId
                       }
                       simpleView={isStudioContainer || isBotContainer}
+                      buddyView={isBotContainer}
+                      agentColor={activeBot?.avatar.color ?? null}
                       {...(workFilesByAssistantMessageId ? { workFilesByAssistantMessageId } : {})}
                       replyTimingByTurnId={replyTimingByTurnId}
                       onOpenTurnDiff={onOpenTurnDiff}
@@ -13208,72 +13221,17 @@ export default function ChatView({
       )}
 
       {expandedImage && expandedImageItem && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 px-4 py-6 [-webkit-app-region:no-drag]"
-          role="dialog"
-          aria-modal="true"
-          aria-label={t("a11y.expandedImage")}
-        >
-          {/* Full-bleed backdrop click target — intentionally a raw <button> because it has no visible chrome. */}
-          <button
-            type="button"
-            className="absolute inset-0 z-0 cursor-zoom-out"
-            aria-label={t("a11y.closeImage")}
-            onClick={closeExpandedImage}
-          />
-          {expandedImage.images.length > 1 && (
-            <Button
-              type="button"
-              size="icon"
-              variant="ghost"
-              className="absolute left-2 top-1/2 z-20 -translate-y-1/2 text-white/90 hover:bg-white/10 hover:text-white sm:left-6"
-              aria-label={t("a11y.previousImage")}
-              onClick={() => {
-                navigateExpandedImage(-1);
-              }}
-            >
-              <ChevronLeftIcon className="size-5" />
-            </Button>
-          )}
-          <div className="relative isolate z-10 max-h-[92vh] max-w-[92vw]">
-            <Button
-              type="button"
-              size="icon-xs"
-              variant="ghost"
-              className="absolute right-2 top-2"
-              onClick={closeExpandedImage}
-              aria-label={t("a11y.closeImage")}
-            >
-              <XIcon />
-            </Button>
-            <img
-              src={expandedImageItem.src}
-              alt={expandedImageItem.name}
-              className="max-h-[86vh] max-w-[92vw] select-none rounded-lg border border-[color:var(--color-border)] bg-[var(--color-background-elevated-primary-opaque)] object-contain shadow-2xl"
-              draggable={false}
-            />
-            <p className="mt-2 max-w-[92vw] truncate text-center text-xs text-muted-foreground/80">
-              {expandedImageItem.name}
-              {expandedImage.images.length > 1
-                ? ` (${expandedImage.index + 1}/${expandedImage.images.length})`
-                : ""}
-            </p>
-          </div>
-          {expandedImage.images.length > 1 && (
-            <Button
-              type="button"
-              size="icon"
-              variant="ghost"
-              className="absolute right-2 top-1/2 z-20 -translate-y-1/2 text-white/90 hover:bg-white/10 hover:text-white sm:right-6"
-              aria-label={t("a11y.nextImage")}
-              onClick={() => {
-                navigateExpandedImage(1);
-              }}
-            >
-              <ChevronRightIcon className="size-5" />
-            </Button>
-          )}
-        </div>
+        <ImageLightbox
+          preview={expandedImage}
+          onClose={closeExpandedImage}
+          onNavigate={navigateExpandedImage}
+          labels={{
+            dialog: t("a11y.expandedImage"),
+            close: t("a11y.closeImage"),
+            previous: t("a11y.previousImage"),
+            next: t("a11y.nextImage"),
+          }}
+        />
       )}
     </div>
   );

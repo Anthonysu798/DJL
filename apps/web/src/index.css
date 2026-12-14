@@ -379,6 +379,19 @@
   }
 }
 
+/* Image viewer: the backdrop fades in and the image settles from slightly smaller, both under
+   200ms so opening an image never feels like waiting. */
+@keyframes image-lightbox-backdrop-enter {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes image-lightbox-image-enter {
 /* Composer command menu ($ skills, / commands, @ mentions). The menu settles in from the
    composer, its first rows rise in a short stagger, a single highlight glides between rows,
    and a row's logo lifts to full colour while it is highlighted. Product timing: every

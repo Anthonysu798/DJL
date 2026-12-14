@@ -4797,98 +4797,65 @@
       "toggleSidebar": "스레드 사이드바 전환"
     },
     "onboarding": {
-      "ariaLabel": "DJL 초보자 안내",
+      "ariaLabel": "DJL 가이드",
       "back": "이전",
-      "finish": "완료",
-      "modelGuide": {
-        "actions": {
-          "choose": "API 모델 선택",
-          "connect": "API 모델 연결",
-          "continue": "로컬 모델 계속 사용",
-          "how": "API 설정 방식"
-        },
-        "api": {
-          "bullets": {
-            "long": "긴 작업에서도 흐름을 잘 유지함",
-            "planning": "계획과 코드 작성 능력이 더 뛰어남",
-            "powerful": "더 강력한 온라인 모델 사용",
-            "tools": "도구를 더 안정적으로 사용"
-          },
-          "recommended": "추천",
-          "title": "API 모델"
-        },
-        "ariaLabel": "DJL에 알맞은 모델 선택",
-        "description": "DJL은 일을 돕고, 모델은 DJL의 두뇌 역할을 합니다. 더 강한 모델은 더 많은 단계를 기억하고 어려운 작업도 처리할 수 있습니다.",
-        "goodToKnow": {
-          "cost": "제공업체에서 사용 요금을 청구할 수 있음",
-          "internet": "인터넷 연결 필요",
-          "security": "DJL은 키를 안전하게 저장하며 UI로 다시 보내지 않음",
-          "title": "알아둘 점"
-        },
-        "largeLocal": "30B 이상의 로컬 모델도 잘 작동하지만 메모리가 많은 고성능 컴퓨터가 필요합니다.",
-        "local": {
-          "bullets": {
-            "computer": "내 컴퓨터에서 실행",
-            "long": "큰 작업에서는 단계를 놓칠 수 있음",
-            "private": "비공개로 오프라인에서도 사용 가능",
-            "simple": "짧고 간단한 작업에 적합"
-          },
-          "current": "현재 · {{model}}",
-          "title": "소형 로컬 모델"
-        },
-        "recommendation": "DJL로 프로젝트를 만들거나 코드를 작성하고 조사 및 자동화 작업을 하려면 API 모델을 사용하세요.",
-        "setup": {
-          "choose": "온라인 모델 제공업체를 선택합니다.",
-          "key": "해당 제공업체에서 API 키를 받습니다.",
-          "paste": "키를 DJL에 붙여 넣고 연결을 테스트합니다.",
-          "title": "간단한 3단계"
-        },
-        "sidebar": {
-          "description": "온라인 모델을 연결해 DJL의 강력한 에이전트 기능을 사용합니다.",
-          "recommended": "추천",
-          "title": "API 모델 설정"
-        },
-        "title": "DJL에 알맞은 두뇌 선택"
-      },
       "next": "다음",
+      "finish": "시작하기",
+      "close": "가이드 닫기",
       "progress": "{{current}} / {{total}}",
-      "settings": {
-        "action": "튜토리얼 시작",
-        "basicTitle": "기본 기능 튜토리얼",
-        "description": "업무와 코드, 프로젝트, 로컬 AI 추천, 설정 안내를 다시 봅니다.",
-        "section": "시작하기",
-        "title": "초보자 튜토리얼"
+      "keysHint": "← → 이동, Esc 닫기",
+      "welcome": {
+        "title": "DJL에 오신 것을 환영합니다",
+        "subtitle": "AI 에이전트들이 내 컴퓨터에서 함께 일합니다.",
+        "caption": "빛 하나하나가 에이전트입니다. 선은 에이전트 사이를 오가는 작업입니다.",
+        "start": "둘러보기",
+        "skip": "나중에",
+        "features": {
+          "models": {
+            "title": "모든 AI를 한곳에서",
+            "body": "Claude, Codex 등 이미 가진 AI 계정을 그대로 씁니다."
+          },
+          "agents": {
+            "title": "함께 일하는 에이전트",
+            "body": "여러 에이전트에게 한 작업을 맡기거나, 버디에게 계속할 일을 맡기세요."
+          },
+          "files": {
+            "title": "만든 결과를 바로 열기",
+            "body": "파일, 시트, 링크가 DJL 안에서 열립니다. 표시를 남겨 다시 보내세요."
+          }
+        }
       },
-      "skip": "건너뛰기",
       "steps": {
-        "local-ai-device": {
-          "description": "DJL이 사용 가능한 메모리, GPU 메모리, CPU 및 디스크를 확인하여 이 컴퓨터에서 안정적으로 실행할 수 있는 가장 강력한 모델을 추천합니다.",
-          "title": "이 컴퓨터에 맞는 추천"
+        "composer": {
+          "title": "무엇이든 요청하세요",
+          "description": "원하는 것을 평소 말투로 적으세요. @로 파일이나 에이전트를, $로 스킬을 추가합니다."
         },
-        "local-ai-prepare": {
-          "description": "DJL이 모델을 자동으로 다운로드하고 시작하고 검증한 뒤 선택합니다. 안정적으로 실행되지 않으면 같은 분류 안에서 더 작은 모델로 전환합니다.",
-          "title": "한 번의 클릭으로 로컬 AI 준비"
-        },
-        "local-ai-purpose": {
-          "description": "종합, 문서, 추론 또는 코딩을 선택하세요. DJL은 안전한 각 기기 등급마다 하나의 챔피언 모델을 미리 선정했습니다.",
-          "title": "로컬 AI의 강점 선택"
-        },
-        "project-mode": {
-          "description": "메시지 입력란 아래에서 폴더를 고르면 작업이 그 프로젝트에 들어갑니다. 고르지 않으면 최근 항목에 들어갑니다.",
-          "title": "프로젝트"
-        },
-        "settings": {
-          "description": "여기에서 언어, 모델, 모양 및 앱 동작을 변경할 수 있습니다.",
-          "title": "설정"
-        },
-        "tutorial-replay": {
-          "description": "기능 위치가 기억나지 않으면 여기에서 기본 기능 튜토리얼이나 설정 튜토리얼을 언제든지 다시 볼 수 있습니다.",
-          "title": "언제든지 튜토리얼 다시 보기"
+        "model-picker": {
+          "title": "AI 선택",
+          "description": "AI 계정과 모델을 바꾸고, 얼마나 깊이 생각할지 정합니다."
         },
         "work-mode": {
-          "description": "문서, 리서치, 일상 업무는 업무를, 소프트웨어를 만들거나 고칠 때는 코드를 고르세요. 주제를 고르면 바로 쓸 수 있는 요청이 나타나요.",
-          "title": "업무 또는 코드"
+          "title": "업무 또는 코드",
+          "description": "업무는 문서, 조사, 일상 작업용입니다. 코드는 소프트웨어를 만들고 고치는 용도입니다."
+        },
+        "sidebar-nav": {
+          "title": "나머지 기능은 여기에",
+          "description": "멀티 에이전트는 여러 에이전트를 한 채팅에 모읍니다. 버디는 스스로 계속 일합니다. 소셜은 계정에 게시합니다. 플러그인은 스킬을 더합니다."
+        },
+        "usage": {
+          "title": "요금제 한도",
+          "description": "AI 요금제별 남은 양과 초기화 시점을 확인하세요. 막대를 누르면 자세히 볼 수 있습니다."
+        },
+        "tutorial-replay": {
+          "title": "계정, 설정, 이 가이드",
+          "description": "로그인, 설정 열기, 가이드 다시 보기를 언제든 여기서 할 수 있습니다."
         }
+      },
+      "settings": {
+        "section": "시작하기",
+        "title": "DJL 가이드",
+        "description": "환영 화면과 짧은 DJL 둘러보기를 다시 봅니다.",
+        "action": "가이드 시작"
       }
     },
     "pluginLibrary": {
@@ -5064,12 +5031,6 @@
     },
     "recovery": {
       "retry": "다시 시도"
-    },
-    "settingsTour": {
-      "action": "설정 둘러보기",
-      "ariaLabel": "DJL 설정 튜토리얼",
-      "description": "모든 설정 카테고리를 둘러보고 각 항목의 기능을 알아봅니다.",
-      "title": "설정 튜토리얼"
     },
     "shortcuts": {
       "description": "현재 상황에서 활성화된 키 설정을 표시합니다.",

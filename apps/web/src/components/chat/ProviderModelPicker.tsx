@@ -51,7 +51,7 @@ import {
   type FavoriteModelProvider,
 } from "../../lib/modelFavorites";
 import { Skeleton } from "../ui/skeleton";
-import { MODEL_GUIDE_TARGET } from "~/onboarding/firstRunTour";
+import { MODEL_PICKER_TARGET } from "~/onboarding/firstRunTour";
 
 function isAvailableProviderOption(option: (typeof PROVIDER_OPTIONS)[number]): option is {
   value: ProviderKind;
@@ -698,8 +698,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(
 
   const triggerButton = (
     <PickerTriggerButton
-      data-onboarding-current-model={selectedModelLabel}
-      data-onboarding-target={MODEL_GUIDE_TARGET}
+      data-onboarding-target={MODEL_PICKER_TARGET}
       disabled={props.disabled ?? false}
       compact={props.compact ?? false}
       hideLabel={props.hideLabel ?? false}

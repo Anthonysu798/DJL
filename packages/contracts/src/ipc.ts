@@ -1268,6 +1268,10 @@ export interface NativeApi {
     listCommands: (input: ServerListCommandsInput) => Promise<ServerListCommandsResult>;
     onEvent: (callback: (event: ServerCommandStreamEvent) => void) => () => void;
   };
+  history: {
+    /** Brings chats made in Codex, Claude Code and Cursor into their DJL projects now. */
+    syncPastChats: () => Promise<PastChatsSyncResult>;
+  };
   bots: {
     list: () => Promise<BotListResult>;
     create: (input: BotCreateInput) => Promise<Bot>;
