@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
+import { SidebarProvider } from "~/components/ui/sidebar";
 
 import { DjlAccountEntry } from "./DjlAccountEntry";
 
@@ -48,14 +49,16 @@ vi.mock("~/onboarding/firstRunTour", async (importOriginal) => ({
   ...tour,
 }));
 
-function renderRailEntry(platform = "MacIntel") {
+function renderMenuEntry(platform = "MacIntel") {
   vi.spyOn(navigator, "platform", "get").mockReturnValue(platform);
   const onSettings = vi.fn();
   render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <DjlAccountEntry rail onSettings={onSettings} />
+      <SidebarProvider>
+        <DjlAccountEntry menu onSettings={onSettings} />
+      </SidebarProvider>
     </QueryClientProvider>,
   );
   return { onSettings, trigger: page.getByTestId("djl-account-entry") };
@@ -81,21 +84,21 @@ afterEach(() => {
 describe("DjlAccountEntry account menu", () => {
   it("lists identity, usage, account, settings, tutorial and sign out when signed in", async () => {
     api.cloud.getStatus.mockResolvedValue(signedIn);
-    const { onSettings, trigger } = renderRailEntry();
+    const { onSettings, trigger } = renderMenuEntry();
 
     await expect.element(trigger).toHaveAttribute("aria-label", "me@test.invalid");
     await expect.element(trigger).toHaveAttribute("data-onboarding-target", "tutorial-replay");
-    // A plain person icon, like the other rail buttons; no gradient avatar.
-    expect(trigger.element().querySelector("[data-slot='central-icon']")).not.toBeNull();
-    expect(trigger.element().textContent).toBe("");
+    // shadcn's NavUser: the account's initial in an Avatar, its name and its plan.
+    expect(trigger.element().querySelector("[data-slot='avatar']")).not.toBeNull();
+    expect(trigger.element().textContent).toBe("Mmestarter");
     await trigger.click();
     await expect.element(page.getByRole("menuitem", { name: "Sign out" })).toBeVisible();
     expect(menuRows()).toEqual([
-      "me@test.invalidstarter",
+      "Mme@test.invalidstarter",
       "Usage2000.00",
       "Your DJL account",
       "Settings⌘,",
-      "New user tutorial",
+      "DJL guide",
       "Sign out",
     ]);
     // Identity, then account rows, then help, then sign out: each group split by a rule.
@@ -104,10 +107,9 @@ describe("DjlAccountEntry account menu", () => {
     expect(separators[2]?.nextElementSibling?.textContent).toBe("Sign out");
     const settings = page.getByRole("menuitem", { name: "Settings", exact: true });
     await expect.element(settings).toHaveAttribute("data-onboarding-target", "settings");
-    // A regular menu panel, not liquid glass.
-    const popup = document.querySelector<HTMLElement>(
-      ".djl-desktop-account-menu [data-slot='menu-popup']",
-    );
+    // A regular shadcn menu panel, not liquid glass.
+    const popup = document.querySelector<HTMLElement>("[data-slot='menu-popup']");
+    expect(popup).not.toBeNull();
     expect(popup?.classList.contains("liquid-glass")).toBe(false);
 
     await page.getByRole("menuitem", { name: "Usage 2000.00" }).click();
@@ -116,7 +118,7 @@ describe("DjlAccountEntry account menu", () => {
     await settings.click();
     expect(onSettings).toHaveBeenLastCalledWith();
     await trigger.click();
-    await page.getByRole("menuitem", { name: "New user tutorial" }).click();
+    await page.getByRole("menuitem", { name: "DJL guide" }).click();
     expect(tour.requestFirstRunTourReplay).toHaveBeenCalledOnce();
     await trigger.click();
     await page.getByRole("menuitem", { name: "Your DJL account" }).click();
@@ -126,7 +128,7 @@ describe("DjlAccountEntry account menu", () => {
 
   it("shows the settings shortcut only where the desktop menu registers it", async () => {
     api.cloud.getStatus.mockResolvedValue(signedIn);
-    const { trigger } = renderRailEntry("Linux x86_64");
+    const { trigger } = renderMenuEntry("Linux x86_64");
 
     await trigger.click();
     await expect.element(page.getByRole("menuitem", { name: "Sign out" })).toBeVisible();
@@ -135,17 +137,17 @@ describe("DjlAccountEntry account menu", () => {
 
   it("stays a sign-in entry with no sign out row when signed out", async () => {
     api.cloud.getStatus.mockResolvedValue(signedOut);
-    const { trigger } = renderRailEntry();
+    const { trigger } = renderMenuEntry();
 
     await expect.element(trigger).toHaveAttribute("aria-label", "Sign in to DJL");
     await trigger.click();
-    await expect.element(page.getByRole("menuitem", { name: "New user tutorial" })).toBeVisible();
+    await expect.element(page.getByRole("menuitem", { name: "DJL guide" })).toBeVisible();
     expect(menuRows()).toEqual([
       "Sign in to DJLDJL Cloud",
       "Usage",
       "Your DJL account",
       "Settings⌘,",
-      "New user tutorial",
+      "DJL guide",
     ]);
     // Identity and account rows and help keep their rules; there is no sign-out group.
     expect(page.getByRole("separator").elements()).toHaveLength(2);

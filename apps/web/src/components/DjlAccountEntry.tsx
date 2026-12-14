@@ -30,12 +30,14 @@ import {
   requestFirstRunTourReplay,
   resolveCloudWelcome,
 } from "~/onboarding/firstRunTour";
-import { SettingsIcon, CircleQuestionIcon } from "~/lib/icons";
+import { ChevronsUpDownIcon, SettingsIcon, CircleQuestionIcon } from "~/lib/icons";
+import { Avatar, AvatarFallback } from "~/components/ui/avatar";
+import { SidebarMenuButton } from "~/components/ui/sidebar";
 import type { SettingsSectionId } from "~/settingsNavigation";
 import { formatShortcutLabel } from "~/keybindings";
 import { providerDiscoveryQueryKeys } from "~/lib/providerDiscoveryReactQuery";
 import { serverConfigQueryOptions } from "~/lib/serverReactQuery";
-import { isLinuxPlatform } from "~/lib/utils";
+import { cn, isLinuxPlatform } from "~/lib/utils";
 import { toastManager } from "./ui/toast";
 import {
   CLOUD_ACCOUNT_QUERY_KEY,
@@ -52,9 +54,25 @@ const SETTINGS_SHORTCUT = {
   modKey: true,
 };
 
+/** The account's initial in a shadcn Avatar, or a person icon while signed out. */
+function AccountAvatar(props: { signedIn: boolean; name: string; className?: string }) {
+  return (
+    <Avatar className={cn("bg-muted text-foreground", props.className)}>
+      <AvatarFallback className="bg-muted text-xs font-medium">
+        {props.signedIn ? (
+          props.name.slice(0, 1).toUpperCase()
+        ) : (
+          <CentralIcon name="user" className="size-3.5 text-muted-foreground" />
+        )}
+      </AvatarFallback>
+    </Avatar>
+  );
+}
+
 export function DjlAccountEntry(
   props: {
-    rail?: boolean;
+    /** Desktop footer: a Codex/Claude-style account row that opens the account menu. */
+    menu?: boolean;
     onSettings?: (section?: SettingsSectionId) => void;
   } = {},
 ) {
@@ -95,6 +113,8 @@ export function DjlAccountEntry(
   const identity = signedIn
     ? (status.data?.email ?? t("cloud.accountTitle"))
     : t("cloud.signInToDjl");
+  const displayName = signedIn ? (status.data?.email?.split("@")[0] ?? identity) : identity;
+  const plan = (signedIn && status.data?.usage?.planId) || t("cloud.name");
 
   useEffect(() => {
     if (signedIn && !previouslySignedIn.current) changeOpen(false);
@@ -112,33 +132,37 @@ export function DjlAccountEntry(
 
   return (
     <>
-      {props.rail ? (
+      {props.menu ? (
         <Menu>
-          <MenuTrigger
+          {/* shadcn's sidebar NavUser: avatar, name and plan, and a chevron. */}
+          <SidebarMenuButton
+            render={<MenuTrigger />}
+            size="lg"
             data-testid="djl-account-entry"
             data-onboarding-target="tutorial-replay"
-            className="djl-desktop-rail-button djl-desktop-account-trigger"
             aria-label={identity}
+            title={identity}
+            className="h-10 gap-2 px-1.5 data-[popup-open]:bg-[var(--sidebar-accent)]"
           >
-            <CentralIcon name="user" className="size-5" />
-          </MenuTrigger>
-          <MenuPopup side="right" align="end" sideOffset={10} className="djl-desktop-account-menu">
+            <AccountAvatar signedIn={signedIn} name={displayName} className="size-7" />
+            <span className="grid min-w-0 flex-1 text-left leading-tight">
+              <span className="truncate text-[13px] font-medium text-foreground">
+                {displayName}
+              </span>
+              <span className="truncate text-[11px] text-muted-foreground capitalize">{plan}</span>
+            </span>
+            <ChevronsUpDownIcon className="ml-auto size-4 text-muted-foreground" />
+          </SidebarMenuButton>
+          <MenuPopup side="top" align="start" sideOffset={6} className="w-60">
             <MenuItem
               onClick={() => setOpen(true)}
-              className="djl-account-menu-header"
+              className="gap-2 py-1.5"
               data-testid="djl-account-menu-header"
             >
-              <span
-                aria-hidden
-                className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground/8 text-foreground/80"
-              >
-                <CentralIcon name="user" className="size-[18px]" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-semibold text-foreground">{identity}</div>
-                <div className="truncate text-[13px] text-foreground/65 capitalize">
-                  {(signedIn && status.data?.usage?.planId) || t("cloud.name")}
-                </div>
+              <AccountAvatar signedIn={signedIn} name={displayName} className="size-8" />
+              <div className="grid min-w-0 flex-1 leading-tight">
+                <div className="truncate text-sm font-medium text-foreground">{identity}</div>
+                <div className="truncate text-xs text-muted-foreground capitalize">{plan}</div>
               </div>
             </MenuItem>
             <MenuSeparator />
@@ -183,15 +207,15 @@ export function DjlAccountEntry(
           </MenuPopup>
         </Menu>
       ) : (
-        <button
-          type="button"
+        <Button
+          variant="ghost"
           data-testid="djl-account-entry"
           onClick={() => setOpen(true)}
-          className="flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left text-sm hover:bg-sidebar-accent"
+          className="w-full justify-start gap-2"
         >
-          <CentralIcon name="user" className="size-4 shrink-0" />
+          <AccountAvatar signedIn={signedIn} name={displayName} className="size-6" />
           <span className="truncate">{signedIn ? status.data?.email : t("cloud.signInToDjl")}</span>
-        </button>
+        </Button>
       )}
       <Dialog open={open} onOpenChange={changeOpen}>
         <DialogPopup surface="solid" className="max-w-xl">

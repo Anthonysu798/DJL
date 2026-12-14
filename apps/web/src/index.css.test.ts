@@ -26,18 +26,24 @@ describe("desktop sidebar outline", () => {
     return css.slice(start, css.indexOf("}", start));
   };
 
-  it("desktop sidebar panel draws a 1px hairline", () => {
+  it("desktop sidebar is one flush column edged by the content's 1px seam", () => {
     expect(css).toMatch(
       /--djl-sidebar-hairline:\s*color-mix\(in srgb, var\(--foreground\) \d+%, transparent\)/,
     );
+    const container = ruleBody(
+      `.djl-desktop-shell > [data-slot="sidebar"] > [data-slot="sidebar-container"]`,
+    );
+    expect(container).toContain("top: 0");
+    expect(container).toContain("height: calc(100svh - var(--djl-statusbar-height))");
     const panel = ruleBody(
       `.djl-desktop-shell
   > [data-slot="sidebar"]
   > [data-slot="sidebar-container"]
   > [data-slot="sidebar-inner"]`,
     );
-    expect(panel).toContain("border: 1px solid var(--djl-sidebar-hairline)");
-    expect(panel).toContain("border-right-width: 0");
+    // No card outline: the window controls sit on the column's first 46px.
+    expect(panel).not.toContain("border");
+    expect(panel).toContain("padding-top: 46px");
     expect(ruleBody(".djl-desktop-shell .chat-content-card")).toContain(
       "--seam-line: var(--djl-sidebar-hairline)",
     );

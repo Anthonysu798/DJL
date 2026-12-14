@@ -101,7 +101,7 @@ function renderRing(onManageUsage = vi.fn()) {
   render(
     <QueryClientProvider client={client}>
       <div style={{ padding: 200 }}>
-        <UsageRingButton rail onManageUsage={onManageUsage} />
+        <UsageRingButton onManageUsage={onManageUsage} />
       </div>
     </QueryClientProvider>,
   );
@@ -195,6 +195,37 @@ describe("UsageRingButton", () => {
     await expect
       .element(page.getByRole("button", { name: "Manage usage" }))
       .not.toBeInTheDocument();
+  });
+
+  it("as the status bar, shows each provider's limits in a row and refreshes them all", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2099-04-08T18:00:00.000Z"));
+    api.cloud.getStatus.mockResolvedValue(signedOut);
+    api.server.getConfig.mockResolvedValue({ providers: [providerStatus("codex")] });
+    api.server.listProviderUsage.mockResolvedValue([
+      snapshot("codex", {
+        limits: [
+          { window: "5h", usedPercent: 40, resetsAt: "2099-04-08T20:48:00.000Z" },
+          { window: "Weekly", usedPercent: 30, resetsAt: "2099-04-12T23:00:00.000Z" },
+        ],
+      }),
+    ]);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <UsageRingButton variant="statusbar" onManageUsage={vi.fn()} />
+      </QueryClientProvider>,
+    );
+
+    const codex = page.getByRole("button", { name: "Codex · 5h · 60% left" });
+    // Logo, a bar for the tightest limit, then every limit with the time until it resets.
+    await expect.element(codex).toHaveTextContent("60% 2h 48m·70% 4d 5h");
+    vi.useRealTimers();
+
+    await page.getByRole("button", { name: "Refresh" }).click();
+    await expect
+      .poll(() => api.server.listProviderUsage.mock.calls.filter(([input]) => input?.forceRefresh))
+      .toHaveLength(EVERY_PROVIDER.length);
   });
 
   it("shows limits an agent reported mid-turn when they are newer than the server's", async () => {
