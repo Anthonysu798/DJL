@@ -21,6 +21,7 @@ import { useTranslation } from "react-i18next";
 import { CentralIcon } from "~/lib/central-icons";
 import { ProviderIcon } from "./ProviderIcon";
 import { StackedProviderIcon } from "./StackedProviderIcon";
+import { Button } from "./ui/button";
 
 type WorkspaceTab = {
   path: string;
@@ -205,14 +206,14 @@ export function DesktopWorkspaceTabs(props: {
           </div>
         </SortableContext>
       </DndContext>
-      <button
-        type="button"
-        className="djl-desktop-tab-add"
+      <Button
+        variant="ghost"
+        size="icon-sm"
         aria-label={props.newChatLabel}
         onClick={props.onNewChat}
       >
         <CentralIcon name="plus-medium" className="size-4" />
-      </button>
+      </Button>
     </div>
   );
 }

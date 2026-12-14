@@ -28,7 +28,7 @@ export function TechnicalDetailsDisclosure({ detail }: { detail: string | null |
         {open ? t("errors.hideTechnicalDetails") : t("errors.showTechnicalDetails")}
       </button>
       <DisclosureRegion open={open}>
-        <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap rounded-md bg-black/5 p-2 font-mono text-[10px] leading-relaxed text-current/75 dark:bg-white/5">
+        <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap rounded-lg border border-border bg-muted/40 px-3 py-2.5 font-mono text-[11px] leading-relaxed text-foreground/75">
           {normalizedDetail}
         </pre>
       </DisclosureRegion>

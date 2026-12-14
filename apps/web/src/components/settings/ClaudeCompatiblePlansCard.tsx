@@ -10,6 +10,7 @@ import { useAppSettings } from "~/appSettings";
 import { ProviderIcon } from "~/components/ProviderIcon";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
+import { Select, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select";
 import { Skeleton } from "~/components/ui/skeleton";
 import { StatusChip } from "~/components/ui/status-chip";
 import { ExternalLinkIcon } from "~/lib/icons";
@@ -22,7 +23,7 @@ import {
   SETTINGS_ACCOUNT_ROW_CLASS_NAME,
 } from "~/settingsPanelStyles";
 import { ensureNativeApi } from "~/nativeApi";
-import { SettingsSection } from "./SettingsPanelPrimitives";
+import { SettingsSection, SettingsSelectPopup } from "./SettingsPanelPrimitives";
 import { settingsLoadErrorDetail } from "./SettingsLoadError";
 
 const CLAUDE_COMPATIBLE_KEYS_QUERY_KEY = ["claude-compatible-keys"] as const;
@@ -82,7 +83,7 @@ export function ClaudeCompatiblePlansCard() {
         return (
           <div key={plan.id} className="space-y-3 px-4 py-3.5">
             <div className={cn(SETTINGS_ACCOUNT_ROW_CLASS_NAME, "p-0")}>
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-[var(--color-background-elevated-secondary)]">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-background">
                 <ProviderIcon provider={plan.id} className="size-[1.125rem]" />
               </span>
               <div className="min-w-0">
@@ -112,20 +113,35 @@ export function ClaudeCompatiblePlansCard() {
                 )}
               >
                 {plan.id === "doubao" ? (
-                  <select
-                    aria-label={t("accounts.claudeCompatible.region")}
-                    className="h-8 max-w-52 rounded-lg border bg-background px-2 text-xs sm:h-7"
+                  <Select
                     value={settings.doubaoRegion ?? "china"}
                     disabled={busy}
-                    onChange={(event) =>
-                      saveRegion.mutate(event.target.value as "china" | "international")
-                    }
+                    onValueChange={(region) => {
+                      if (region) saveRegion.mutate(region as "china" | "international");
+                    }}
                   >
-                    <option value="china">{t("accounts.claudeCompatible.regionChina")}</option>
-                    <option value="international">
-                      {t("accounts.claudeCompatible.regionInternational")}
-                    </option>
-                  </select>
+                    <SelectTrigger
+                      size="sm"
+                      className="w-40"
+                      aria-label={t("accounts.claudeCompatible.region")}
+                    >
+                      <SelectValue>
+                        {t(
+                          (settings.doubaoRegion ?? "china") === "china"
+                            ? "accounts.claudeCompatible.regionChina"
+                            : "accounts.claudeCompatible.regionInternational",
+                        )}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SettingsSelectPopup>
+                      <SelectItem value="china">
+                        {t("accounts.claudeCompatible.regionChina")}
+                      </SelectItem>
+                      <SelectItem value="international">
+                        {t("accounts.claudeCompatible.regionInternational")}
+                      </SelectItem>
+                    </SettingsSelectPopup>
+                  </Select>
                 ) : null}
                 <Button
                   size="sm"

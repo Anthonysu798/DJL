@@ -40,7 +40,6 @@ import {
   type LucideIcon,
   MessageCircleIcon,
   Minimize2,
-  PluginIcon,
   SkillCubeIcon,
   TemporaryThreadIcon,
   TerminalIcon,
@@ -60,6 +59,7 @@ import {
 } from "../ui/command";
 import { FileEntryIcon } from "./FileEntryIcon";
 import { ProviderIcon } from "../ProviderIcon";
+import { PluginFallbackMark } from "../plugins/PluginGlyph";
 import { SiteFavicon } from "../SiteFavicon";
 import {
   COMPOSER_COMMAND_MENU_GLIDING_ITEM_CLASS_NAME,
@@ -652,10 +652,10 @@ function commandMenuItemGlyph(item: ComposerCommandItem, theme: "light" | "dark"
     case "agent":
       return <BotIcon className={cls} />;
     case "plugin": {
-      // A plugin shows its own logo; one without a site keeps the plugin mark in its colour.
+      // A plugin shows its own logo; DJL's own plugins a flat mark of what they do.
       const { websiteUrl, brandColor } = item.plugin.interface ?? {};
       const mark = (
-        <PluginIcon className={cls} style={brandColor ? { color: brandColor } : undefined} />
+        <PluginFallbackMark pluginId={item.plugin.id} brandColor={brandColor} className={cls} />
       );
       return websiteUrl ? <SiteFavicon url={websiteUrl} size={14} fallback={mark} /> : mark;
     }

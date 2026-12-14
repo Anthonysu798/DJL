@@ -448,7 +448,6 @@ function ThreadNoticeToastSurface({
       )}
       data-slot="toast-thread-notice"
     >
-      <span aria-hidden className="liquid-glass-rim" />
       <button
         type="button"
         className="flex w-full items-start gap-2.5 rounded-[inherit] py-2.5 pr-10 pl-3.5 text-left transition-colors duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[var(--liquid-row-hover)] focus-visible:bg-[var(--liquid-row-hover)] focus-visible:outline-none"
@@ -462,9 +461,7 @@ function ThreadNoticeToastSurface({
           aria-hidden
           className={cn(
             "mt-[7px] size-1.5 shrink-0 rounded-full",
-            notice.tone === "done"
-              ? "bg-emerald-400 shadow-[0_0_8px_rgb(52_211_153/0.65)]"
-              : "bg-amber-400 shadow-[0_0_8px_rgb(251_191_36/0.6)]",
+            notice.tone === "done" ? "bg-emerald-400" : "bg-amber-400",
           )}
         />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">

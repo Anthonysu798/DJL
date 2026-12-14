@@ -2834,11 +2834,10 @@ diffs-container {
   border-top: 1px solid var(--border);
 }
 
-/* Composer surface follows Codex's renderer token path: light uses
-   bg-token-input-background/90 + backdrop blur; dark Electron uses the opaque
-   dropdown/control token derived from the active chrome theme. */
+/* Composer surface: clean white in light (the content surface itself, no grey tint); dark
+   Electron uses the opaque dropdown/control token derived from the active chrome theme. */
 :root {
-  --composer-surface: color-mix(in oklab, var(--color-background-control) 90%, transparent);
+  --composer-surface: var(--color-background-surface);
   --runtime-full-access-accent: #e25505;
 }
 
@@ -2912,19 +2911,39 @@ diffs-container {
    share one rounded tray. Its radius is the card's plus the 4px padding and 1px border, so
    the corners stay concentric. */
 .chat-composer-shell[data-composer-tray] {
-  --composer-tray-tone: color-mix(in oklab, var(--foreground) 2%, var(--background));
-  --composer-tray-border: color-mix(in srgb, var(--foreground) 7%, transparent);
+  --composer-tray-tone: var(--color-background-surface);
+  --composer-tray-border: color-mix(in srgb, var(--foreground) 9%, transparent);
   border-radius: calc(var(--composer-radius) + 0.25rem + 1px);
   padding: 0.25rem;
   border: 1px solid var(--composer-tray-border);
   background: var(--composer-tray-tone);
+  /* One white card lifted off the white page by a soft, offset shadow instead of a grey fill. */
+  box-shadow:
+    0 1px 2px rgb(15 23 42 / 0.04),
+    0 16px 40px -20px rgb(15 23 42 / 0.2);
+  transition:
+    border-color 160ms ease-out,
+    box-shadow 160ms ease-out;
+}
+/* Typing: the accent edges the whole card, so the one bit of color marks where you are. */
+:root:not(.dark) .chat-composer-shell[data-composer-tray]:focus-within {
+  --composer-tray-border: color-mix(in srgb, var(--color-text-accent) 30%, transparent);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--color-text-accent) 7%, transparent),
+    0 16px 40px -20px rgb(15 23 42 / 0.2);
+}
+/* Inside the white tray the input is a plain field: a hairline and no second shadow. */
+:root:not(.dark) .chat-composer-shell[data-composer-tray] .chat-composer-surface {
+  border-color: color-mix(in srgb, var(--foreground) 8%, transparent);
+  box-shadow: none;
 }
 .dark .chat-composer-shell[data-composer-tray] {
   --composer-tray-tone: color-mix(in oklab, var(--foreground) 4%, var(--background));
 }
-/* Light: the composer's round controls ("+", mic) are a faint tint on the white card. */
+/* Light: the composer's round controls ("+", mic) are clear on the white card; the shared
+   hover tint shows on hover. */
 :root:not(.dark) .chat-composer-surface {
-  --glass-control-fill: color-mix(in oklab, var(--foreground) 3%, transparent);
+  --glass-control-fill: transparent;
 }
 /* Dark: the card sits a step above the tray, defined by its hairline rather than a lighter
    fill; its round controls take a matching softer tint. */
@@ -2987,48 +3006,28 @@ diffs-container {
     inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
-/* ─── Liquid glass: floating surfaces and buttons ─────────────────────────────
-   Tokens derive from --popover / --foreground so theme packs carry through.
-   `data-glass` on <html> (useTheme → resolveGlassMode) picks the mode:
-     blur: macOS with a translucent theme. Translucent fill over a backdrop blur.
-     tint: Windows, Linux, opaqueWindows packs, Reduce Transparency and
-           Increase Contrast. Solid fill and no filter anywhere: without a blur
-           even a few percent of translucency ghosts the text behind a panel.
-   The rules live in the components layer so call-site utilities (bg-*, border-*,
-   shadow-*, rounded-*) still win. */
+/* ─── Floating surfaces and small controls (shadcn) ─────────────────────────────
+   Menus, pickers, popovers and tooltips are plain shadcn surfaces: a solid popover fill, the
+   `border` hairline and shadcn's shadow-lg, with no blur, sheen or see-through glass. The
+   `--glass-*` names stay so every surface that reads them follows; `data-glass` no longer
+   changes anything. */
 :root {
-  --glass-fill: color-mix(in oklab, var(--popover) 72%, transparent);
-  --glass-fill-strong: color-mix(in oklab, var(--popover) 84%, transparent);
-  --glass-filter: blur(28px) saturate(150%);
-  --glass-border: color-mix(in oklab, var(--foreground) 10%, transparent);
-  --glass-highlight: inset 0 1px 0 0 rgb(255 255 255 / 0.6);
-  --glass-shadow: 0 12px 32px -10px rgb(0 0 0 / 0.2), 0 2px 6px -2px rgb(0 0 0 / 0.06);
-  --glass-scrim: rgb(0 0 0 / 0.28);
-  /* Dim only. A full-window backdrop-filter escapes the macOS window's
-     rounded-corner clip (see the chat card seam notes near the top of this file). */
-  --glass-scrim-filter: none;
-  --glass-control-fill: color-mix(in oklab, var(--foreground) 5%, transparent);
-  --glass-control-fill-hover: color-mix(in oklab, var(--foreground) 9%, transparent);
-  --glass-control-fill-pressed: color-mix(in oklab, var(--foreground) 13%, transparent);
-}
-
-.dark {
-  --glass-fill: color-mix(in oklab, var(--popover) 74%, transparent);
-  --glass-fill-strong: color-mix(in oklab, var(--popover) 86%, transparent);
-  --glass-border: color-mix(in oklab, var(--foreground) 12%, transparent);
-  --glass-highlight: inset 0 1px 0 0 rgb(255 255 255 / 0.07);
-  --glass-shadow: 0 16px 40px -12px rgb(0 0 0 / 0.6), 0 2px 8px -2px rgb(0 0 0 / 0.3);
-  --glass-scrim: rgb(0 0 0 / 0.5);
-  --glass-control-fill: color-mix(in oklab, var(--foreground) 6%, transparent);
-  --glass-control-fill-hover: color-mix(in oklab, var(--foreground) 10%, transparent);
-  --glass-control-fill-pressed: color-mix(in oklab, var(--foreground) 14%, transparent);
-}
-
-:root[data-glass="tint"] {
   --glass-fill: var(--popover);
   --glass-fill-strong: var(--popover);
   --glass-filter: none;
+  --glass-border: var(--border);
+  --glass-highlight: 0 0 #0000;
+  --glass-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.08), 0 4px 6px -4px rgb(0 0 0 / 0.08);
+  --glass-scrim: rgb(0 0 0 / 0.32);
   --glass-scrim-filter: none;
+  --glass-control-fill: transparent;
+  --glass-control-fill-hover: var(--sidebar-accent);
+  --glass-control-fill-pressed: var(--sidebar-accent-active);
+}
+
+.dark {
+  --glass-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.4), 0 4px 6px -4px rgb(0 0 0 / 0.4);
+  --glass-scrim: rgb(0 0 0 / 0.5);
 }
 
 @layer components {
@@ -3092,153 +3091,77 @@ diffs-container {
   }
 }
 
-/* ─── Liquid glass menus (avatar menu, plugin "…" menu) ───────────────────────
-   A premium, mostly see-through panel: smoky fill over a heavy blur, a specular
-   edge that catches light at the top and fades down the sides, fine grain so the
-   blur reads as frosted glass rather than fog, and a deep soft shadow.
-   Layers: element = fill + grain + shadow; ::before = blur (text never sits on
-   the filtered layer); ::after = the 1px gradient edge. Under data-glass="tint"
-   (Windows, Linux, Reduce Transparency) it turns into a solid card. */
+/* ─── Former liquid-glass panels ─────────────────────────────────────────────────
+   `.liquid-glass` (cards and panels that used to be see-through glass) is now a plain shadcn
+   card: the popover fill, the `border` hairline and a small shadow. No blur, grain or rim. */
 :root {
-  --liquid-fill: linear-gradient(
-    165deg,
-    rgb(255 255 255 / 0.36) 0%,
-    rgb(250 250 252 / 0.24) 55%,
-    rgb(244 244 248 / 0.3) 100%
-  );
-  --liquid-edge: linear-gradient(
-    170deg,
-    rgb(255 255 255 / 0.95) 0%,
-    rgb(0 0 0 / 0.08) 45%,
-    rgb(0 0 0 / 0.1) 100%
-  );
-  --liquid-filter: blur(14px) saturate(190%);
-  --liquid-shadow:
-    inset 0 1.5px 1px -0.5px rgb(255 255 255 / 0.9), inset 3px 3px 7px -5px rgb(255 255 255 / 0.9),
-    inset -3px -3px 7px -5px rgb(255 255 255 / 0.7), 0 0 0 0.5px rgb(15 15 30 / 0.12),
-    0 28px 56px -20px rgb(15 15 30 / 0.28), 0 8px 18px -8px rgb(15 15 30 / 0.14);
-  --liquid-row-hover: rgb(0 0 0 / 0.055);
-  --liquid-rule: rgb(0 0 0 / 0.09);
-}
-
-.dark {
-  /* Near-black smoked glass with faint smoke drifting through it. */
-  --liquid-fill:
-    radial-gradient(120% 70% at 85% 25%, rgb(255 255 255 / 0.04), transparent 60%),
-    radial-gradient(90% 60% at 15% 90%, rgb(255 255 255 / 0.03), transparent 65%),
-    linear-gradient(
-      160deg,
-      rgb(30 30 34 / 0.2) 0%,
-      rgb(14 14 16 / 0.26) 50%,
-      rgb(8 8 10 / 0.32) 100%
-    );
-  /* Glossy rim: brightest along the top and at the top-left and bottom-right corners. */
-  --liquid-edge:
-    linear-gradient(
-      135deg,
-      rgb(255 255 255 / 0.95) 0%,
-      rgb(255 255 255 / 0.35) 12%,
-      rgb(255 255 255 / 0) 30%,
-      rgb(255 255 255 / 0) 72%,
-      rgb(255 255 255 / 0.3) 88%,
-      rgb(255 255 255 / 0.85) 100%
-    ),
-    linear-gradient(
-      180deg,
-      rgb(255 255 255 / 0.55) 0%,
-      rgb(255 255 255 / 0.14) 20%,
-      rgb(255 255 255 / 0.1) 78%,
-      rgb(255 255 255 / 0.24) 100%
-    );
-  --liquid-filter: blur(14px) saturate(170%) brightness(0.85);
-  /* Inner bevel (light caught just inside the rim), then a crisp outer line and a deep drop. */
-  --liquid-shadow:
-    inset 0 1.5px 1px -0.5px rgb(255 255 255 / 0.4),
-    inset 1.5px 1.5px 2px -0.5px rgb(255 255 255 / 0.16),
-    inset -1.5px -1.5px 2px -0.5px rgb(255 255 255 / 0.1),
-    inset 5px 5px 10px -7px rgb(255 255 255 / 0.55),
-    inset -5px -5px 10px -7px rgb(255 255 255 / 0.4), inset 0 0 16px rgb(255 255 255 / 0.06),
-    0 0 0 0.5px rgb(0 0 0 / 0.7), 0 32px 64px -18px rgb(0 0 0 / 0.85),
-    0 12px 24px -10px rgb(0 0 0 / 0.55);
-  --liquid-row-hover: rgb(255 255 255 / 0.08);
-  --liquid-rule: rgb(255 255 255 / 0.2);
+  --liquid-row-hover: var(--sidebar-accent);
+  --liquid-rule: var(--border);
 }
 
 @layer components {
   .liquid-glass,
   .liquid-glass-fill {
     position: relative;
-    isolation: isolate;
-    border: 1px solid transparent;
-    background:
-      var(--liquid-grain) padding-box,
-      var(--liquid-fill) padding-box;
-    box-shadow: var(--liquid-shadow);
-    --liquid-grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-  }
-
-  .liquid-glass::before,
-  .liquid-glass::after,
-  .liquid-glass-fill::before {
-    content: "";
-    position: absolute;
-    inset: -1px;
-    border-radius: inherit;
-    pointer-events: none;
-  }
-
-  .liquid-glass::before,
-  .liquid-glass-fill::before {
-    z-index: -1;
-    backdrop-filter: var(--liquid-filter);
-    -webkit-backdrop-filter: var(--liquid-filter);
-  }
-
-  /* `.liquid-glass-fill` is the same glass without the ::after rim, for elements that
-     already use ::after (toasts); they render the rim as a `.liquid-glass-rim` child. */
-  .liquid-glass-rim {
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-  }
-
-  /* The specular edge: a gradient painted only in the 1.5px rim. */
-  .liquid-glass::after,
-  .liquid-glass-rim {
-    padding: 1.5px;
-    background: var(--liquid-edge);
-    -webkit-mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask:
-      linear-gradient(#000 0 0) content-box exclude,
-      linear-gradient(#000 0 0);
-  }
-
-  :root[data-glass="tint"] .liquid-glass,
-  :root[data-glass="tint"] .liquid-glass-fill {
-    background: var(--card);
-  }
-
-  :root[data-glass="tint"] .liquid-glass::before,
-  :root[data-glass="tint"] .liquid-glass-fill::before {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
+    border: 1px solid var(--border);
+    background: var(--popover);
+    box-shadow: var(--glass-shadow);
   }
 }
 
-/* Frosted translucent shell shared by floating menus & pickers (dropdown menus,
-   selects, popovers, comboboxes) and composer pickers. Background + blur are
-   theme-aware via the tokens set in theme.logic (control-opaque @70% + blur). */
+/* Shell shared by floating menus & pickers (dropdown menus, selects, popovers, comboboxes) and
+   composer pickers: the solid shadcn popover fill. */
 .composer-picker-menu-surface {
-  background: var(
-    --app-composer-picker-surface,
-    color-mix(in oklab, var(--popover) 70%, transparent)
-  );
-  backdrop-filter: var(--app-composer-picker-backdrop-filter, blur(32px));
-  -webkit-backdrop-filter: var(--app-composer-picker-backdrop-filter, blur(32px));
+  background: var(--popover);
+}
+
+/* Status alert icons: the circle or triangle is filled solid in the alert's tone and the mark
+   inside is white, so one strong shape carries the meaning on a plain card (Tabler outline
+   icons, matched by their outline path). */
+[data-slot="alert"][data-tone] > svg {
+  color: #fff;
+  overflow: visible;
+}
+[data-slot="alert"][data-tone] > svg > path:is([d^="M3 12a9 9"], [d^="M10.363 3.591"]) {
+  fill: var(--alert-tone);
+  stroke: var(--alert-tone);
+}
+
+/* Menu and picker rows light up with the same graphite step as the sidebar (see --sidebar-accent
+   in theme.logic), so hover reads the same everywhere. */
+[data-slot="menu-popup"]
+  :is(
+    [data-slot="menu-item"],
+    [data-slot="menu-radio-item"],
+    [data-slot="menu-checkbox-item"],
+    [data-slot="menu-sub-trigger"]
+  ):is([data-highlighted], [data-popup-open]),
+[data-slot="select-popup"] [data-slot="select-item"][data-highlighted] {
+  background: var(--sidebar-accent);
+}
+/* Selected sidebar rows on black: the graphite step plus a faint hairline of the text color,
+   so the row holds its edge on a dark surface without any hue. */
+.dark
+  .djl-desktop-shell
+  [data-slot="sidebar-menu-button"]:is([data-active="true"], [aria-current="page"]) {
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 7%, transparent);
+}
+
+/* Stock shadcn rows for every menu that is not a composer picker (account, "More", "…" menus).
+   Kept in the components layer so composer picker density and call-site classes still win. */
+@layer components {
+  :where([data-slot="menu-popup"])
+    :where(
+      [data-slot="menu-item"],
+      [data-slot="menu-radio-item"],
+      [data-slot="menu-checkbox-item"],
+      [data-slot="menu-sub-trigger"]
+    ) {
+    min-height: 2rem;
+    padding: 0.375rem 0.5rem;
+    gap: 0.5rem;
+    font-size: 13px;
+  }
 }
 
 /* Density tokens per size modifier (--normal / --small). Width is opt-in below. */
@@ -3661,13 +3584,6 @@ diffs-container {
 :root[data-window-translucency="window"] .chat-composer-shell[data-composer-tray] {
   --composer-tray-tone: color-mix(in srgb, var(--app-glass-raised-surface) 50%, transparent);
 }
-/* Liquid glass cards (Accounts, workspaces) keep their grain and rim; the fill becomes the
-   raised tint. */
-:root[data-window-translucency="window"] :is(.liquid-glass, .liquid-glass-fill) {
-  background:
-    var(--liquid-grain) padding-box,
-    linear-gradient(var(--app-glass-raised-surface), var(--app-glass-raised-surface)) padding-box;
-}
 /* Floating overlays (menus, pickers, popovers, dialogs, toasts) take the same tint. A blur
    cannot hide the page behind them on a see-through window, so glassOverlayCutout.ts cuts the
    page out from under each one instead, leaving only the coat and the blurred desktop. The
@@ -3862,10 +3778,11 @@ diffs-container {
 .djl-desktop-toolbar .chat-surface-divider {
   background-image: none;
 }
+/* shadcn input: white fill and the border hairline, no grey pill. */
 .djl-desktop-shell .djl-settings-navigation [data-slot="input-control"] {
-  border: 0;
-  border-radius: 24px;
-  background: var(--secondary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--background);
 }
 .djl-desktop-shell .djl-settings-navigation input {
   background: transparent;
@@ -4140,18 +4057,21 @@ diffs-container {
    backdrop-filter: it blurred the composer's edge into the chips and re-rendered (flickered)
    every time the mascot changed frame. */
 .home-mode-toggle {
-  background: color-mix(in srgb, var(--foreground) 6%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground) 5%, transparent);
+  background: var(--color-background-surface);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground) 10%, transparent);
+}
+/* Light: the chosen mode carries the accent, a soft tint and an accent label, on a white track. */
+:root:not(.dark) .home-mode-option[aria-checked="true"] {
+  color: var(--color-text-accent);
 }
 /* The sliding thumb: pure white, lifted with a crisp two-layer shadow. It glides with an
    ease-out curve and gives a little under a press (`scale`, so it stacks with the inline
    translate). */
 .home-mode-thumb {
-  background: #fff;
+  background: color-mix(in srgb, var(--color-text-accent) 9%, var(--color-background-surface));
   box-shadow:
-    0 0 0 0.5px rgb(15 23 42 / 0.06),
-    0 1px 2px rgb(15 23 42 / 0.1),
-    0 6px 16px -6px rgb(15 23 42 / 0.22);
+    inset 0 0 0 1px color-mix(in srgb, var(--color-text-accent) 18%, transparent),
+    0 1px 2px rgb(15 23 42 / 0.06);
   transition:
     transform 380ms cubic-bezier(0.22, 1, 0.36, 1),
     width 380ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -4285,14 +4205,16 @@ diffs-container {
     transform: none;
   }
 }
+/* shadcn outline pills: white with a hairline; hover picks up a whisper of the accent. */
 .home-chip-idle,
 .home-suggestion-button {
-  background: color-mix(in srgb, var(--foreground) 4.5%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground) 7%, transparent);
+  background: var(--color-background-surface);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground) 10%, transparent);
 }
 .home-chip-idle:hover,
 .home-suggestion-button:hover {
-  background: color-mix(in srgb, var(--foreground) 8%, transparent);
+  background: color-mix(in srgb, var(--color-text-accent) 5%, var(--color-background-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-text-accent) 25%, transparent);
 }
 .home-suggestion-button:hover {
   transform: translateX(2px);
@@ -4636,4 +4558,158 @@ diffs-container {
   .plugin-library-tab {
     transition: none;
   }
+}
+
+/* DJL Buddy idle motion for still drawings (the Buddy Lab kit's `passive` motion): the body
+   bobs and tilts, the eyes look around and blink. Each buddy sets its own numbers through the
+   --buddy-* variables (see bots/buddyMotion.ts), so a grid of buddies never moves in step. */
+@media (prefers-reduced-motion: no-preference) {
+  .buddy-idle [data-pose] {
+    animation: buddy-bob var(--buddy-bob, 3.6s) ease-in-out infinite alternate;
+  }
+  .buddy-idle [data-face] {
+    animation: buddy-explore var(--buddy-explore, 15s) ease-in-out var(--buddy-delay, 0s) infinite;
+  }
+}
+
+@keyframes buddy-bob {
+  0% {
+    transform: translateY(2px) rotate(-4deg);
+  }
+  60% {
+    transform: translateY(-3px) rotate(2deg);
+  }
+  100% {
+    transform: translateY(-1px) rotate(5deg);
+  }
+}
+
+@keyframes buddy-explore {
+  0%,
+  28%,
+  52%,
+  84%,
+  100% {
+    transform: translate(0px, var(--buddy-y));
+  }
+  9%,
+  19% {
+    transform: translate(var(--buddy-x), calc(var(--buddy-y) - var(--buddy-dy))) rotate(-13deg);
+  }
+  36%,
+  42% {
+    transform: translate(calc(var(--buddy-x) * -1), var(--buddy-y)) rotate(9deg);
+  }
+  55% {
+    transform: translate(0px, var(--buddy-y)) scaleY(0.12);
+  }
+  57% {
+    transform: translate(0px, var(--buddy-y));
+  }
+  69%,
+  77% {
+    transform: translate(0px, calc(var(--buddy-y) + var(--buddy-dy))) rotate(12deg);
+  }
+  92% {
+    transform: translate(0px, calc(var(--buddy-y) - 2px)) rotate(-9deg);
+  }
+}
+
+/* A buddy acts out what it is doing (BuddyFigure `state`): thinking ponders slowly with its eyes
+   up, working bobs fast with its eyes down on the job, waiting hops to be noticed and looks at
+   you, blocked slumps and stays still, done hops once and goes back to idling. */
+@media (prefers-reduced-motion: no-preference) {
+  .buddy-idle[data-buddy-state="thinking"] [data-pose] {
+    animation: buddy-bob calc(var(--buddy-bob, 3.6s) * 1.6) ease-in-out infinite alternate;
+  }
+  .buddy-idle[data-buddy-state="thinking"] [data-face] {
+    animation: buddy-ponder 4.2s ease-in-out var(--buddy-delay, 0s) infinite;
+  }
+  .buddy-idle[data-buddy-state="working"] [data-pose] {
+    animation: buddy-busy 0.72s ease-in-out infinite alternate;
+  }
+  .buddy-idle[data-buddy-state="working"] [data-face] {
+    animation: buddy-focus 2.8s ease-in-out var(--buddy-delay, 0s) infinite;
+  }
+  .buddy-idle[data-buddy-state="waiting"] [data-pose] {
+    animation: buddy-nudge 2.6s ease-out infinite;
+  }
+  .buddy-idle[data-buddy-state="waiting"] [data-face] {
+    animation: none;
+    transform: translate(0px, calc(var(--buddy-y) - 1px));
+  }
+  .buddy-idle[data-buddy-state="done"] [data-pose] {
+    animation:
+      buddy-nudge 0.9s ease-out 1,
+      buddy-bob var(--buddy-bob, 3.6s) ease-in-out 0.9s infinite alternate;
+  }
+}
+.buddy-idle[data-buddy-state="blocked"] [data-pose] {
+  animation: none;
+  transform: translateY(2px) rotate(-9deg);
+}
+.buddy-idle[data-buddy-state="blocked"] [data-face] {
+  animation: none;
+  transform: translate(0px, calc(var(--buddy-y) + 1.5px)) scaleY(0.55);
+}
+
+@keyframes buddy-ponder {
+  0%,
+  100% {
+    transform: translate(0px, var(--buddy-y));
+  }
+  25%,
+  60% {
+    transform: translate(calc(var(--buddy-x) * 0.7), calc(var(--buddy-y) - var(--buddy-dy)))
+      rotate(-8deg);
+  }
+  78% {
+    transform: translate(calc(var(--buddy-x) * 0.7), calc(var(--buddy-y) - var(--buddy-dy)))
+      scaleY(0.12);
+  }
+  81% {
+    transform: translate(calc(var(--buddy-x) * 0.7), calc(var(--buddy-y) - var(--buddy-dy)));
+  }
+}
+
+@keyframes buddy-busy {
+  0% {
+    transform: translateY(1px) rotate(-2deg);
+  }
+  100% {
+    transform: translateY(-2.5px) rotate(2deg);
+  }
+}
+
+@keyframes buddy-focus {
+  0%,
+  100% {
+    transform: translate(calc(var(--buddy-x) * -0.4), calc(var(--buddy-y) + var(--buddy-dy)));
+  }
+  50% {
+    transform: translate(calc(var(--buddy-x) * 0.4), calc(var(--buddy-y) + var(--buddy-dy)));
+  }
+}
+
+@keyframes buddy-nudge {
+  0%,
+  42%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  12% {
+    transform: translateY(-5px) rotate(-3deg);
+  }
+  24% {
+    transform: translateY(0px) rotate(2deg);
+  }
+  32% {
+    transform: translateY(-2px) rotate(0deg);
+  }
+}
+
+/* Thin, quiet scrollbars for the Buddies pickers and editors. */
+.buddy-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--foreground) 18%, transparent) transparent;
 }

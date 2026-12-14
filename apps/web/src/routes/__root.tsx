@@ -39,6 +39,7 @@ import { useWhatsNew } from "../whatsNew/useWhatsNew";
 import { WhatsNewPopoutCard } from "../whatsNew/WhatsNewPopoutCard";
 import { shouldRenderTerminalWorkspace } from "../components/ChatView.logic";
 import { Button, dialogActionButtonClassName } from "../components/ui/button";
+import { CheckIcon, ChevronDownIcon, CircleAlertIcon, CopyIcon } from "../lib/icons";
 import { AnchoredToastProvider, ToastProvider, toastManager } from "../components/ui/toast";
 import { useGitProgressToastPreview } from "../components/useGitProgressToastPreview";
 import { resolveAndPersistPreferredEditor } from "../editorPreferences";
@@ -666,25 +667,38 @@ function RootRouteErrorView({ error, reset }: ErrorComponentProps) {
   const { t } = useTranslation("shell");
   const details = errorDetails(error, t("error.noDetails"));
 
+  const [copied, setCopied] = useState(false);
+  // The error's own first line, shown up front so the cause is readable without opening details.
+  const message = (error instanceof Error ? error.message : details).split("\n")[0]?.trim() ?? "";
+
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4 py-10 text-foreground sm:px-6">
-      <div className="pointer-events-none absolute inset-0 opacity-80">
-        <div className="absolute inset-x-0 top-0 h-44 bg-[radial-gradient(44rem_16rem_at_top,color-mix(in_srgb,var(--color-red-500)_16%,transparent),transparent)]" />
-        <div className="absolute inset-0 bg-[linear-gradient(145deg,color-mix(in_srgb,var(--background)_90%,var(--color-black))_0%,var(--background)_55%)]" />
-      </div>
+    <main className="flex min-h-[100dvh] items-center bg-background px-6 py-12 text-foreground sm:px-10">
+      <div className="mx-auto w-full max-w-[34rem]">
+        {/* A solid red disc with a white mark: the alert-circle outline filled in the error tone. */}
+        <CircleAlertIcon
+          aria-hidden
+          className="size-11 fill-destructive text-white [&>path:first-child]:stroke-destructive"
+          strokeWidth={2}
+        />
+        <h1 className="mt-8 text-[26px] font-semibold tracking-tight text-balance">
+          {t("error.title")}
+        </h1>
+        <p className="mt-2 max-w-[48ch] text-[15px] leading-relaxed text-muted-foreground">
+          {t("error.summary")}
+        </p>
 
-      <section className="relative w-full max-w-xl rounded-2xl border border-border/80 bg-card/90 p-6 shadow-2xl shadow-black/20 backdrop-blur-md sm:p-8">
-        <p className="text-[11px] font-semibold text-muted-foreground">{APP_DISPLAY_NAME}</p>
-        <h1 className="mt-3 text-2xl font-semibold sm:text-3xl">{t("error.title")}</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t("error.summary")}</p>
+        {message ? (
+          <p className="mt-6 rounded-lg border border-border bg-muted/40 px-3.5 py-2.5 font-mono text-[12px] leading-relaxed break-words text-foreground/85">
+            {message}
+          </p>
+        ) : null}
 
-        <div className="mt-5 flex flex-wrap gap-2">
-          <Button size="sm" className={dialogActionButtonClassName} onClick={() => reset()}>
+        <div className="mt-6 flex flex-wrap items-center gap-2">
+          <Button className={dialogActionButtonClassName} onClick={() => reset()}>
             {t("error.tryAgain")}
           </Button>
           <Button
-            size="sm"
-            variant="outline"
+            variant="ghost"
             className={dialogActionButtonClassName}
             onClick={() => window.location.reload()}
           >
@@ -692,17 +706,31 @@ function RootRouteErrorView({ error, reset }: ErrorComponentProps) {
           </Button>
         </div>
 
-        <details className="group mt-5 overflow-hidden rounded-lg border border-border/70 bg-background/55">
-          <summary className="cursor-pointer list-none px-3 py-2 text-xs font-medium text-muted-foreground">
+        <details className="group mt-8 border-t border-border pt-4">
+          <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-md text-[13px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+            <ChevronDownIcon className="size-3.5 -rotate-90 transition-transform duration-200 group-open:rotate-0 motion-reduce:transition-none" />
             <span className="group-open:hidden">{t("error.showDetails")}</span>
             <span className="hidden group-open:inline">{t("error.hideDetails")}</span>
           </summary>
-          <pre className="max-h-56 overflow-auto border-t border-border/70 bg-background/80 px-3 py-2 text-xs text-foreground/85">
-            {details}
-          </pre>
+          <div className="relative mt-3">
+            <pre className="max-h-64 overflow-auto rounded-lg border border-border bg-muted/40 py-3 pr-20 pl-3.5 font-mono text-[11.5px] leading-relaxed text-foreground/80">
+              {details}
+            </pre>
+            <Button
+              size="xs"
+              variant="outline"
+              className="absolute top-2 right-2"
+              onClick={() => {
+                void navigator.clipboard?.writeText(details).then(() => setCopied(true));
+              }}
+            >
+              {copied ? <CheckIcon className="size-3.5" /> : <CopyIcon className="size-3.5" />}
+              {t("actions.copy", { ns: "common" })}
+            </Button>
+          </div>
         </details>
-      </section>
-    </div>
+      </div>
+    </main>
   );
 }
 

@@ -41,7 +41,7 @@ import {
   FileIcon,
   Loader2Icon,
   LockIcon,
-  SparklesIcon,
+  SearchIcon,
   Trash2,
   XIcon,
 } from "~/lib/icons";
@@ -122,7 +122,7 @@ function ModelCard(props: {
           {state === "ready" ? (
             <CheckIcon className="size-4 text-success" aria-hidden />
           ) : (
-            <SparklesIcon className="size-4 text-muted-foreground" aria-hidden />
+            <SearchIcon className="size-4 text-muted-foreground" aria-hidden />
           )}
         </div>
         <div className="min-w-0 flex-1">
@@ -714,7 +714,7 @@ export function AiWritingCheckView() {
                           onClick={() => void runAnalysis()}
                           disabled={!requiredModelsReady || inputCount === 0}
                         >
-                          <SparklesIcon aria-hidden />
+                          <SearchIcon aria-hidden />
                           {t("aiDetector.actions.analyze")}
                         </Button>
                       )}

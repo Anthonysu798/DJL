@@ -9,7 +9,14 @@ import { memo, useId } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "~/components/ui/button";
-import { DeviceLaptopIcon, Loader2Icon, LockIcon, RefreshCwIcon, SparklesIcon } from "~/lib/icons";
+import {
+  DeviceLaptopIcon,
+  DownloadIcon,
+  Loader2Icon,
+  LockIcon,
+  RefreshCwIcon,
+  StarIcon,
+} from "~/lib/icons";
 import { LOCAL_MODEL_USE_CASES } from "~/lib/localModelUseCaseStore";
 import { cn } from "~/lib/utils";
 
@@ -89,7 +96,7 @@ export const ZeroConfigLocalAiCard = memo(function ZeroConfigLocalAiCard({
           ) : isFailed ? (
             <RefreshCwIcon className="size-4.5" aria-hidden />
           ) : (
-            <SparklesIcon className="size-4.5" aria-hidden />
+            <DownloadIcon className="size-4.5" aria-hidden />
           )}
         </span>
 
@@ -194,7 +201,7 @@ export const ZeroConfigLocalAiCard = memo(function ZeroConfigLocalAiCard({
           ) : null}
           {recommendedModelName ? (
             <li className="flex min-w-0 items-start gap-2 rounded-lg bg-background/55 px-2.5 py-2">
-              <SparklesIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+              <StarIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />
               <span className="min-w-0 break-words text-foreground/80">
                 {t("composer.zeroConfig.recommended", {
                   category: t(`composer.zeroConfig.useCases.${selectedUseCase}.label`),
@@ -255,7 +262,7 @@ export const ZeroConfigLocalAiCard = memo(function ZeroConfigLocalAiCard({
             {isBusy ? (
               <Loader2Icon className="animate-spin" aria-hidden />
             ) : (
-              <SparklesIcon aria-hidden />
+              <DownloadIcon aria-hidden />
             )}
             {statusLabel ?? t("composer.zeroConfig.action")}
           </Button>

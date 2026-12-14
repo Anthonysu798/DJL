@@ -505,7 +505,6 @@ import { useThreadRecap } from "~/hooks/useThreadRecap";
 import { useRepoDiffTotals } from "~/hooks/useRepoDiffTotals";
 import { useSelectedLocale } from "~/i18n/intl";
 import { useIsMobile } from "~/hooks/useMediaQuery";
-import { MODEL_PICKER_OPEN_EVENT } from "~/onboarding/firstRunTour";
 import {
   acknowledgedRiskIdsForFormWarnings,
   AutomationDialog,
@@ -12627,6 +12626,7 @@ export default function ChatView({
             diffTotals={repoDiffTotals}
             showGitActions={showGitActions && !isEditorRail}
             showPanelLauncher={!isEditorRail && !isStudioContainer}
+            panelTabs={headerPanelTabs}
             browserOpen={resolvedBrowserOpen}
             diffOpen={resolvedDiffOpen}
             diffDisabledReason={diffDisabledReason}
@@ -12793,6 +12793,8 @@ export default function ChatView({
                           presence: activeBotPresence,
                           starters: activeBot.starters,
                           onStarter: (starter) => setComposerPromptValue(starter),
+                          onTeach: () =>
+                            setComposerPromptValue(t("bots.teach.prompt", { ns: "shell" })),
                         }}
                       />
                     </div>

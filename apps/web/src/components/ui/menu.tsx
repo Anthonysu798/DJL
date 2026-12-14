@@ -27,8 +27,6 @@ function MenuTrigger({ className, children, ...props }: MenuPrimitive.Trigger.Pr
   );
 }
 
-const LIQUID_POPUP_SURFACE_CLASS_NAME = "liquid-glass rounded-[22px] text-popover-foreground";
-
 function MenuPopup({
   children,
   className,
@@ -46,16 +44,13 @@ function MenuPopup({
   alignOffset?: MenuPrimitive.Positioner.Props["alignOffset"];
   side?: MenuPrimitive.Positioner.Props["side"];
   anchor?: MenuPrimitive.Positioner.Props["anchor"];
-  /** "liquid": the premium see-through glass panel (`.liquid-glass` in index.css). */
-  surface?: "default" | "composer" | "liquid";
+  surface?: "default" | "composer";
   pickerSize?: "small" | "normal" | undefined;
 }) {
   const popupSurfaceClassName =
     surface === "composer"
       ? COMPOSER_PICKER_MENU_SURFACE_CLASS_NAME
-      : surface === "liquid"
-        ? LIQUID_POPUP_SURFACE_CLASS_NAME
-        : APP_TRANSLUCENT_POPUP_SURFACE_CLASS_NAME;
+      : APP_TRANSLUCENT_POPUP_SURFACE_CLASS_NAME;
 
   const isComposerSurface = surface === "composer";
 
@@ -361,7 +356,7 @@ function MenuSubPopup({
   align?: MenuPrimitive.Positioner.Props["align"];
   sideOffset?: MenuPrimitive.Positioner.Props["sideOffset"];
   alignOffset?: MenuPrimitive.Positioner.Props["alignOffset"];
-  surface?: "default" | "composer" | "liquid";
+  surface?: "default" | "composer";
   pickerSize?: "small" | "normal";
 }) {
   const defaultAlignOffset = align !== "center" ? -5 : undefined;

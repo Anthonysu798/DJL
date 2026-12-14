@@ -557,7 +557,7 @@
       "searchError": "无法搜索文件。",
       "searchHint": "按名称或路径搜索文件。",
       "searchingNested": "正在搜索嵌套文件...",
-      "searchPlaceholder": "搜索文件...",
+      "searchPlaceholder": "搜索文件",
       "shownPartially": "部分显示",
       "source": "来源",
       "sourceDescription": "源视图 — 选择文本以引用聊天中的确切行",
@@ -1040,7 +1040,7 @@
       "faster": "更快",
       "noFavourites": "给模型加星标，它就会出现在这里。",
       "recommended": "推荐",
-      "searchPlaceholder": "搜索模型...",
+      "searchPlaceholder": "搜索模型",
       "signInTo": "登录 {{provider}} 才能使用它的模型。",
       "smarter": "更聪明",
       "unavailable": "{{provider}} 暂时不可用。",
@@ -3784,7 +3784,7 @@
           }
         }
       },
-      "placeholder": "搜索设置…",
+      "placeholder": "搜索设置",
       "resultsAriaLabel": "设置搜索结果"
     },
     "servers": {
@@ -3968,7 +3968,7 @@
       "empty": "没有与“{{query}}”匹配的快捷键。",
       "keybindingColumn": "按键绑定",
       "searchAriaLabel": "搜索快捷键",
-      "searchPlaceholder": "搜索快捷键…"
+      "searchPlaceholder": "搜索快捷键"
     },
     "skills": {
       "emptyDescription": "请将含 SKILL.md 的文件夹加入 DJL 技能文件夹，或为支持的提供商安装技能。",
@@ -5071,7 +5071,7 @@
       "description": "显示当前上下文中生效的快捷键。",
       "noMatches": "没有与“{{query}}”匹配的快捷键。",
       "searchAriaLabel": "搜索快捷键",
-      "searchPlaceholder": "搜索快捷键...",
+      "searchPlaceholder": "搜索快捷键",
       "title": "键盘快捷键"
     },
     "shortcutSheet": {
@@ -5522,7 +5522,7 @@
         "hint": "跳转到话题、项目、操作或外观设置。",
         "noMatches": "没有匹配项。",
         "openHint": "按 Enter 打开",
-        "placeholder": "搜索聊天和项目...",
+        "placeholder": "搜索聊天和项目",
         "projectMatch": "项目匹配",
         "projects": "项目",
         "suggested": "建议"

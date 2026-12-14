@@ -79,14 +79,15 @@ const buttonVariants = cva(
         "destructive-outline":
           "glass-control text-destructive [:hover,[data-pressed]]:border-destructive/32 [:hover,[data-pressed]]:text-destructive",
         ghost:
-          "border-transparent bg-transparent text-[var(--color-text-foreground-secondary)] focus-visible:ring-[color:var(--color-border-focus)]/60 focus-visible:ring-offset-0 [:hover,[data-pressed]]:bg-[var(--color-background-button-secondary-hover)] [:hover,[data-pressed]]:text-[var(--color-text-foreground)] data-pressed:bg-[var(--color-background-button-secondary)] data-pressed:text-[var(--color-text-foreground)]",
+          "border-transparent bg-transparent text-[var(--color-text-foreground-secondary)] focus-visible:ring-[color:var(--color-border-focus)]/60 focus-visible:ring-offset-0 [:hover,[data-pressed]]:bg-[var(--sidebar-accent)] [:hover,[data-pressed]]:text-[var(--color-text-foreground)] data-pressed:bg-[var(--sidebar-accent-active)] data-pressed:text-[var(--color-text-foreground)]",
         link: "border-transparent underline-offset-4 [:hover,[data-pressed]]:underline",
         outline:
-          "glass-control text-[var(--color-text-foreground)] focus-visible:ring-[color:var(--color-border-focus)]/60",
+          "border-border bg-background text-foreground shadow-xs focus-visible:ring-[color:var(--color-border-focus)]/60 [:hover,[data-pressed]]:bg-[var(--sidebar-accent)]",
         "primary-outline": "glass-control text-primary [:hover,[data-pressed]]:border-primary/32",
         prominent:
           "rounded-full border-transparent bg-[var(--color-text-foreground)] text-[var(--color-background-surface)] transition-[transform,opacity] duration-150 hover:scale-105 disabled:opacity-20 disabled:hover:scale-100",
-        secondary: "glass-control text-[var(--color-text-foreground)]",
+        secondary:
+          "border-transparent bg-secondary text-secondary-foreground [:hover,[data-pressed]]:bg-secondary/80",
         "secondary-outline": "glass-control text-[var(--color-text-foreground)]",
         subtle:
           "glass-control text-[var(--color-text-foreground)] focus-visible:ring-[color:var(--color-border-focus)]/60 focus-visible:ring-offset-0",

@@ -100,13 +100,12 @@ export function WhatsNewPopoutCard({
           <XIcon className="size-3.5" />
         </button>
 
-        {/* Hero band: screenshot when the entry supplies one, otherwise a
-            branded gradient + icon so every release still gets a polished
-            visual. */}
+        {/* Hero band: screenshot when the entry supplies one, otherwise the DJL
+            mark on a quiet surface. */}
         <div className="relative h-24 w-full overflow-hidden">
           <div
             aria-hidden="true"
-            className="flex h-full w-full items-center justify-center bg-[radial-gradient(120%_140%_at_10%_0%,color-mix(in_srgb,var(--color-primary)_38%,transparent)_0%,transparent_60%),radial-gradient(100%_120%_at_100%_100%,color-mix(in_srgb,var(--color-primary)_22%,transparent)_0%,transparent_70%)]"
+            className="flex h-full w-full items-center justify-center bg-muted/60"
           >
             <DjlLogo aria-hidden className="size-9 text-foreground" />
           </div>

@@ -7,9 +7,10 @@ import { errorMessage, useMultiPostText, type MultiPostView } from "./shared";
 import { movable, MultiPostCalendar } from "./MultiPostCalendar";
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { IconArrowLeft, IconSparkles } from "@tabler/icons-react";
+import { IconArrowLeft } from "@tabler/icons-react";
 import type { MultiPostCommand, MultiPostDraft, MultiPostState } from "@djl/contracts";
 import { Button } from "~/components/ui/button";
+import { BotIcon } from "~/lib/icons";
 
 import { multiPostCommand, multiPostState } from "./client";
 import { MultiPostReview } from "./MultiPostReview";
@@ -265,7 +266,7 @@ export default function MultiPostWorkspace({
                       }}
                     >
                       <h2>
-                        <IconSparkles size={16} aria-hidden="true" />
+                        <BotIcon className="size-4" aria-hidden="true" />
                         {l("letAgent", "Or let the agent do it")}
                       </h2>
                       <p className="mp-muted">

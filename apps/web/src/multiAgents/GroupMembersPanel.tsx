@@ -47,7 +47,7 @@ import { GroupAgentAvatar } from "./GroupAgentAvatar";
 import { contextLevel, contextShare, isLargeGroup } from "./groupChat.logic";
 import { GroupGuestsSection } from "./GroupGuestsSection";
 import { isPresetRole } from "./groupLabels";
-import { GROUP_MENU_CLASS, GroupChoiceMenu, GroupMenuHeader } from "./GroupMenu";
+import { GroupChoiceMenu, GroupMenuHeader } from "./GroupMenu";
 import { useGroupStore } from "./groupStore";
 import { memberChoices } from "./GroupSetupDialog.logic";
 
@@ -195,12 +195,7 @@ function MemberRow(props: {
           >
             <EllipsisIcon className="size-4" />
           </MenuTrigger>
-          <MenuPopup
-            surface="liquid"
-            align="end"
-            sideOffset={6}
-            className={cn(GROUP_MENU_CLASS, "w-64")}
-          >
+          <MenuPopup align="end" sideOffset={6} className="w-64">
             <GroupMenuHeader
               icon={avatar}
               title={member.handle}
@@ -223,7 +218,7 @@ function MemberRow(props: {
                   {roleOptions.find((option) => option.value === roleValue)?.label}
                 </span>
               </MenuSubTrigger>
-              <MenuSubPopup surface="liquid" className={cn(GROUP_MENU_CLASS, "w-44")}>
+              <MenuSubPopup className="w-44">
                 <MenuRadioGroup
                   value={roleValue}
                   onValueChange={(value) => {
@@ -449,12 +444,7 @@ export function GroupMembersPanel(props: {
               <PlusIcon className="size-3.5" />
               {t("multiAgents.members.add")}
             </MenuTrigger>
-            <MenuPopup
-              surface="liquid"
-              align="start"
-              sideOffset={6}
-              className={cn(GROUP_MENU_CLASS, "w-56")}
-            >
+            <MenuPopup align="start" sideOffset={6} className="w-56">
               <MenuGroup>
                 <MenuGroupLabel>{t("multiAgents.members.add")}</MenuGroupLabel>
                 {addable.map((choice) => (

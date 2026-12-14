@@ -73,7 +73,7 @@ function AccountCard({
             <h3 className="truncate text-sm font-medium text-foreground">{name}</h3>
             {account.active ? (
               <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-500/12 px-2 text-[11px] leading-5 font-medium text-emerald-600 dark:text-emerald-300">
-                <span className="size-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgb(52_211_153/0.7)]" />
+                <span className="size-1.5 rounded-full bg-emerald-400" />
                 {t("aiAccounts.inUse")}
               </span>
             ) : null}

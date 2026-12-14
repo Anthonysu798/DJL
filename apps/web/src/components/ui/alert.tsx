@@ -13,10 +13,12 @@ const alertVariants = cva(
     variants: {
       variant: {
         default: "bg-transparent dark:bg-input/32 [&>svg]:text-muted-foreground",
-        error: "border-destructive/32 bg-destructive/4 [&>svg]:text-destructive",
-        info: "border-info/32 bg-info/4 [&>svg]:text-info",
-        success: "border-success/32 bg-success/4 [&>svg]:text-success",
-        warning: "border-warning/32 bg-warning/4 [&>svg]:text-warning",
+        // Status alerts are a plain card on the app surface; the tone lives only in the icon, drawn
+        // solid (see `[data-slot="alert"][data-tone]` in index.css), never as a tinted wash.
+        error: "border-border bg-card shadow-xs [--alert-tone:var(--destructive)]",
+        info: "border-border bg-card shadow-xs [--alert-tone:var(--info)]",
+        success: "border-border bg-card shadow-xs [--alert-tone:var(--success)]",
+        warning: "border-border bg-card shadow-xs [--alert-tone:var(--warning)]",
       },
       size: {
         default: "px-3.5 py-3 text-sm",
@@ -37,6 +39,7 @@ function Alert({
     <div
       className={cn(alertVariants({ variant, size }), className)}
       data-slot="alert"
+      data-tone={variant && variant !== "default" ? variant : undefined}
       role="alert"
       {...props}
     />

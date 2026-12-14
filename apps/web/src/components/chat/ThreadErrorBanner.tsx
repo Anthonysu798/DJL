@@ -43,7 +43,7 @@ export const ThreadErrorBanner = memo(function ThreadErrorBanner({
           <AlertAction>
             <IconButton
               label={t("errors.dismiss")}
-              className="size-6 text-destructive/60 hover:text-destructive sm:size-6"
+              className="size-6 text-muted-foreground hover:text-foreground sm:size-6"
               onClick={onDismiss}
             >
               <XIcon className="size-3.5" />

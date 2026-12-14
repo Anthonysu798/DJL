@@ -1,6 +1,6 @@
 // FILE: glass.browser.tsx
-// Purpose: Locks down the liquid-glass surfaces: blur only under data-glass="blur",
-//          no filter anywhere under "tint", never a filter on buttons or the scrim.
+// Purpose: Locks down the floating surfaces as plain shadcn panels: a solid fill and no backdrop
+//          filter in either data-glass mode, never a filter on buttons or the scrim.
 // Layer: Web UI browser tests
 // Set VITE_GLASS_SCREENSHOT_DIR to an absolute directory to also save one PNG per
 // scene for a visual pass (never commit them).
@@ -98,15 +98,10 @@ function testId(id: string): HTMLElement {
   return element;
 }
 
-/** The filtered layer of a glass surface is its ::before, never the element holding the text. */
-function expectGlassSurface(element: HTMLElement, mode: GlassMode) {
-  expect(getComputedStyle(element).backdropFilter).toBe("none");
-  const layerFilter = getComputedStyle(element, "::before").backdropFilter;
-  if (mode === "blur") {
-    expect(layerFilter).toContain("blur(");
-  } else {
-    expect(layerFilter).toBe("none");
-  }
+/** A solid shadcn panel: nothing behind it shows through and nothing is blurred. */
+function expectSolidSurface(element: HTMLElement) {
+  expectNoFilter(element);
+  expect(alphaOf(getComputedStyle(element).backgroundColor)).toBe(1);
 }
 
 function expectNoFilter(element: HTMLElement) {
@@ -284,7 +279,7 @@ function GlassModeProbe() {
   );
 }
 
-describe("liquid glass surfaces", () => {
+describe("floating surfaces", () => {
   afterEach(async () => {
     await cleanup();
     document.documentElement.removeAttribute("data-glass");
@@ -292,7 +287,7 @@ describe("liquid glass surfaces", () => {
   });
 
   it.each(CASES)(
-    "renders menus, popovers, tooltips and toasts as $mode glass in $variant",
+    "renders menus, popovers, tooltips and toasts as solid panels in $variant ($mode)",
     async ({ mode, variant }) => {
       await page.viewport(1100, 720);
       applyAppearance(variant, mode);
@@ -300,19 +295,11 @@ describe("liquid glass surfaces", () => {
       await expect.element(page.getByRole("menuitem", { name: "New thread" })).toBeVisible();
       await expect.element(page.getByText("Open the usage details")).toBeVisible();
 
-      expectGlassSurface(slot("menu-popup"), mode);
-      expectGlassSurface(slot("popover-popup"), mode);
-      expectGlassSurface(slot("tooltip-popup"), mode);
-      expectGlassSurface(testId("toast-compact"), mode);
-      expectGlassSurface(testId("toast-expanded"), mode);
-
-      // Tint is the solid fallback: content behind a panel must not show through.
-      const menuAlpha = alphaOf(getComputedStyle(slot("menu-popup")).backgroundColor);
-      if (mode === "tint") {
-        expect(menuAlpha).toBe(1);
-      } else {
-        expect(menuAlpha).toBeLessThan(0.9);
-      }
+      expectSolidSurface(slot("menu-popup"));
+      expectSolidSurface(slot("popover-popup"));
+      expectSolidSurface(slot("tooltip-popup"));
+      expectNoFilter(testId("toast-compact"));
+      expectNoFilter(testId("toast-expanded"));
 
       // Buttons are tinted controls, never filtered layers.
       for (const button of testId("buttons").querySelectorAll<HTMLElement>("[data-slot=button]")) {
@@ -323,14 +310,14 @@ describe("liquid glass surfaces", () => {
   );
 
   it.each(CASES)(
-    "renders dialogs as strong $mode glass over a dim-only scrim in $variant",
+    "renders dialogs as solid panels over a dim-only scrim in $variant ($mode)",
     async ({ mode, variant }) => {
       await page.viewport(1100, 720);
       applyAppearance(variant, mode);
       await render(<DialogScene surface="composer" />);
       await expect.element(page.getByRole("dialog")).toBeVisible();
 
-      expectGlassSurface(slot("dialog-popup"), mode);
+      expectSolidSurface(slot("dialog-popup"));
       // The scrim only dims: a full-window backdrop-filter escapes the macOS window corners.
       const scrim = getComputedStyle(slot("dialog-backdrop"));
       expect(scrim.backdropFilter).toBe("none");
@@ -355,14 +342,14 @@ describe("liquid glass surfaces", () => {
   );
 
   it.each(CASES)(
-    "renders the command palette as strong $mode glass in $variant",
+    "renders the command palette as a solid panel in $variant ($mode)",
     async ({ mode, variant }) => {
       await page.viewport(1100, 720);
       applyAppearance(variant, mode);
       await render(<CommandScene />);
       await expect.element(page.getByText("Open settings")).toBeVisible();
 
-      expectGlassSurface(slot("command-dialog-popup"), mode);
+      expectSolidSurface(slot("command-dialog-popup"));
       expect(getComputedStyle(slot("command-dialog-backdrop")).backdropFilter).toBe("none");
       await saveScreenshot(`command-${variant}-${mode}`);
     },
