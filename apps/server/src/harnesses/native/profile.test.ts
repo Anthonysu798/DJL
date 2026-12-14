@@ -132,12 +132,23 @@ describe("per-chat subscription accounts", () => {
           expect(calls[1]?.resumeCursor).toBeDefined();
           yield* adapter.stopSession(threadId);
 
-          // Back to the normal sign-in: a fresh session, never the Work session.
+          // Back to the normal sign-in: never the Work session. Codex cannot carry it over, so the
+          // start reports the saved session unusable and the chat goes on with its transcript.
+          const crossAccount = yield* adapter
+            .startSession({
+              threadId,
+              cwd: "/tmp",
+              runtimeMode: "full-access",
+              resumeCursor: work.resumeCursor,
+              providerOptions: { codex: { cliAccountId: "default" } },
+            })
+            .pipe(Effect.flip);
+          expect(crossAccount._tag).toBe("UnusableSavedSessionError");
+          expect(calls).toHaveLength(2);
           yield* adapter.startSession({
             threadId,
             cwd: "/tmp",
             runtimeMode: "full-access",
-            resumeCursor: work.resumeCursor,
             providerOptions: { codex: { cliAccountId: "default" } },
           });
           expect(calls[2]?.resumeCursor).toBeUndefined();
@@ -150,6 +161,53 @@ describe("per-chat subscription accounts", () => {
             cliAccounts: {
               accounts: [
                 { id: "codex-work", provider: "codex", name: "Work", dir: "/accounts/work" },
+              ],
+            },
+          }),
+        ),
+      ),
+    );
+  });
+
+  it("resumes a Claude Code chat made under another sign-in in the account it runs on now", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const calls: ProviderSessionStartInput[] = [];
+          const factory: NativeDriverFactory = async (input) => {
+            calls.push(input);
+            return {
+              id: `native-${calls.length}`,
+              send: async () => new Promise<void>(() => {}),
+              close: () => {},
+              interrupt: async () => {},
+              models: async () => ({ models: [{ slug: "native", name: "Native" }] }),
+            };
+          };
+          const adapter = yield* makeConfiguredNativeAdapter("claudeAgent", factory);
+          // A chat brought in from the Claude Code CLI: its cursor names no account.
+          yield* adapter.startSession({
+            threadId: ThreadId.makeUnsafe("imported-claude"),
+            cwd: "/tmp",
+            runtimeMode: "full-access",
+            resumeCursor: { nativeSessionId: "cli-session" },
+            providerOptions: { claudeAgent: { cliAccountId: "claude-work" } },
+          });
+          // The Claude driver brings the session into the account's folder (claudeSessionFile).
+          expect(calls[0]?.resumeCursor).toEqual({ nativeSessionId: "cli-session" });
+          expect(calls[0]?.providerOptions?.claudeAgent?.configDir).toBe("/accounts/claude-work");
+        }),
+      ).pipe(
+        Effect.provide(
+          ServerSettingsService.layerTest({
+            cliAccounts: {
+              accounts: [
+                {
+                  id: "claude-work",
+                  provider: "claudeAgent",
+                  name: "Work",
+                  dir: "/accounts/claude-work",
+                },
               ],
             },
           }),

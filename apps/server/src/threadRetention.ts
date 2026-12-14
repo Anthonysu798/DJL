@@ -14,6 +14,7 @@ import { randomUUID } from "node:crypto";
 
 import type { OrchestrationEngineShape } from "./orchestration/Services/OrchestrationEngine";
 import type { ProjectionSnapshotQueryShape } from "./orchestration/Services/ProjectionSnapshotQuery";
+import * as SqlClient from "effect/unstable/sql/SqlClient";
 import {
   AutomationRepository,
   type AutomationRepositoryShape,
@@ -161,9 +162,16 @@ export const runThreadRetentionSweep = Effect.fn("runThreadRetentionSweep")(func
   orchestrationEngine: OrchestrationEngineShape,
   projectionSnapshotQuery: ProjectionSnapshotQueryShape,
   automationRepository: AutomationRepositoryShape,
+  /** Chats brought in from other apps in the last week (see listRecentlyImportedThreadIds). */
+  recentlyImportedThreadIds: Effect.Effect<ReadonlySet<ThreadId>, unknown> = Effect.succeed(
+    new Set(),
+  ),
 ) {
   const shellSnapshot = yield* projectionSnapshotQuery.getShellSnapshot();
-  const protectedThreadIds = yield* listRetentionProtectedThreadIds(automationRepository);
+  const protectedThreadIds = new Set([
+    ...(yield* listRetentionProtectedThreadIds(automationRepository)),
+    ...(yield* recentlyImportedThreadIds),
+  ]);
   const inactiveThreadIds = getInactiveThreadIdsForRetention(
     shellSnapshot,
     Date.now(),
@@ -232,11 +240,26 @@ export const runThreadRetentionSweep = Effect.fn("runThreadRetentionSweep")(func
   }
 });
 
+/**
+ * A chat brought in from another app carries its own dates, so an old one would look unused
+ * the moment it arrives. It counts as used from when it was brought in: the same week of grace
+ * a new chat gets.
+ */
+const listRecentlyImportedThreadIds = (sql: SqlClient.SqlClient) =>
+  Effect.gen(function* () {
+    const cutoff = new Date(Date.now() - THREAD_RETENTION_UNUSED_MS).toISOString();
+    const rows = yield* sql<{ readonly threadId: string }>`
+      SELECT thread_id AS "threadId" FROM external_chat_imports WHERE imported_at > ${cutoff}
+    `;
+    return new Set(rows.map((row) => row.threadId as ThreadId)) as ReadonlySet<ThreadId>;
+  });
+
 export const startThreadRetentionJob = Effect.fn("startThreadRetentionJob")(function* (
   orchestrationEngine: OrchestrationEngineShape,
   projectionSnapshotQuery: ProjectionSnapshotQueryShape,
 ) {
   const automationRepository = yield* AutomationRepository;
+  const recentlyImported = listRecentlyImportedThreadIds(yield* SqlClient.SqlClient);
   // Give startup/projection bootstrap a short settling window, then run one
   // hide pass promptly so desktop installs do not need to stay open for 24 hours.
   yield* Effect.gen(function* () {
@@ -245,6 +268,7 @@ export const startThreadRetentionJob = Effect.fn("startThreadRetentionJob")(func
       orchestrationEngine,
       projectionSnapshotQuery,
       automationRepository,
+      recentlyImported,
     );
     yield* Effect.forever(
       Effect.sleep(THREAD_RETENTION_SWEEP_INTERVAL_MS).pipe(
@@ -253,6 +277,7 @@ export const startThreadRetentionJob = Effect.fn("startThreadRetentionJob")(func
             orchestrationEngine,
             projectionSnapshotQuery,
             automationRepository,
+            recentlyImported,
           ),
         ),
       ),

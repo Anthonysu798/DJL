@@ -12,7 +12,10 @@ import { isOpenCodeSessionNotFoundDetail } from "./openCodeSessionRecovery.ts";
 const CLAUDE_GONE = /no conversation found with session id/i;
 // ACP agents answer `session/load` for an unknown session with a JSON-RPC error, whose message
 // leads the detail. Only a message that starts so counts: "login session not found" is sign-in.
-const ACP_GONE = /^(session not found|resource not found)\b/i;
+// cursor-agent says `Invalid params: Session "<id>" not found` (it cannot load any saved session,
+// verified 2026.11.22), so the chat goes on in a new one with its transcript.
+const ACP_GONE =
+  /^(session not found|resource not found)\b|^invalid params: session "[^"]*" not found/i;
 
 /** How each provider's runtime says the session it was asked to resume is gone. */
 const SAVED_SESSION_GONE: Readonly<Record<string, { test(detail: string): boolean }>> = {

@@ -19,6 +19,8 @@ import * as SqlClient from "effect/unstable/sql/SqlClient";
 import { CheckpointStore } from "./checkpointing/Services/CheckpointStore";
 import {
   checkpointRefForThreadMessageStart,
+  checkpointRefForThreadTurn,
+  checkpointRefForThreadTurnInManagedFamily,
   checkpointRefForThreadTurnStart,
   isManagedCheckpointRefForThread,
   resolveProjectCwdForKind,
@@ -160,9 +162,17 @@ function checkpointRefsForThreadPurge(
     }
   };
 
+  // The baseline taken before the first turn (turn 0) is in no turn row. A thread that ran goes
+  // with its baseline, in each ref family its turns used (deleting a missing ref does nothing).
+  if (turnRows.length > 0 || messageRows.length > 0) {
+    addRef(checkpointRefForThreadTurn(typedThreadId, 0));
+  }
   for (const row of turnRows) {
     const checkpointRef = readString(row.checkpointRef);
     addRef(checkpointRef);
+    if (checkpointRef) {
+      addRef(checkpointRefForThreadTurnInManagedFamily(checkpointRef, typedThreadId, 0));
+    }
 
     const turnId = readString(row.turnId);
     if (turnId) {

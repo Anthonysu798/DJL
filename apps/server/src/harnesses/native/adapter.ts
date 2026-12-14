@@ -386,9 +386,17 @@ export const makeNativeAdapter = (
         saved !== undefined &&
         profileAccountDir(provider, saved.providerOptions) !==
           profileAccountDir(provider, providerOptions);
+      // Claude Code brings a session over from the folder it was made in (see claudeSessionFile),
+      // so it resumes under the new account. Any other runtime cannot: its chat starts again with
+      // its transcript rather than quietly in an empty session.
+      if (accountChanged && provider !== "claudeAgent")
+        throw new UnusableSavedSessionError({
+          provider,
+          detail: "the chat's session belongs to another account",
+        });
       const { resumeCursor: _savedCursor, ...inputWithoutResume } = input;
       const effectiveInput = {
-        ...(accountChanged || saved === undefined ? inputWithoutResume : input),
+        ...(saved === undefined ? inputWithoutResume : input),
         providerOptions,
         ...(approvalPolicy !== undefined ? { approvalPolicy } : {}),
         ...(sandboxMode !== undefined ? { sandboxMode } : {}),

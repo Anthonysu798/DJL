@@ -1,5 +1,5 @@
 import { ThreadId } from "@djl/contracts";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 const state = vi.hoisted(() => ({
   options: undefined as Record<string, unknown> | undefined,
   closed: 0,
@@ -168,6 +168,7 @@ vi.mock("@anthropic-ai/claude-agent-sdk", () => ({
 import { mkdtemp, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { UnusableSavedSessionError } from "../../provider/Errors";
 import { buildClaudeBackendEnv } from "../../codingPlans/backend";
 import {
   claudeWatchdog,
@@ -621,8 +622,36 @@ describe("fresh Claude SDK bridge", () => {
     }
   });
 
+  it("reports a resumed session that exists in no Claude folder instead of starting empty", async () => {
+    const configDir = await mkdtemp(join(tmpdir(), "djl-claude-config-"));
+    const previous = process.env.CLAUDE_CONFIG_DIR;
+    process.env.CLAUDE_CONFIG_DIR = configDir;
+    try {
+      await expect(
+        createClaudeDriver(
+          { ...input, resumeCursor: { nativeSessionId: "gone-session" } },
+          { emit: () => {}, request: async () => "decline", fail: () => {} },
+        ),
+      ).rejects.toBeInstanceOf(UnusableSavedSessionError);
+    } finally {
+      if (previous === undefined) delete process.env.CLAUDE_CONFIG_DIR;
+      else process.env.CLAUDE_CONFIG_DIR = previous;
+      await rm(configDir, { recursive: true, force: true });
+    }
+  });
+
   it("preserves native resume, streams text and tool lifecycle, never bypasses permissions", async () => {
     const events: Record<string, unknown>[] = [];
+    const configDir = await mkdtemp(join(tmpdir(), "djl-claude-config-"));
+    await mkdir(join(configDir, "projects", "-tmp"), { recursive: true });
+    await writeFile(join(configDir, "projects", "-tmp", "native-claude-session.jsonl"), "{}\n");
+    const previousConfigDir = process.env.CLAUDE_CONFIG_DIR;
+    process.env.CLAUDE_CONFIG_DIR = configDir;
+    onTestFinished(async () => {
+      if (previousConfigDir === undefined) delete process.env.CLAUDE_CONFIG_DIR;
+      else process.env.CLAUDE_CONFIG_DIR = previousConfigDir;
+      await rm(configDir, { recursive: true, force: true });
+    });
     const driver = await createClaudeDriver(
       { ...input, resumeCursor: { nativeSessionId: "native-claude-session" } },
       { emit: (event) => events.push(event), request: async () => "decline", fail: () => {} },
