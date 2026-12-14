@@ -2,8 +2,9 @@
 // Purpose: Single source of truth for the /api/local-image route shape consumed by
 //          both the server (HTTP route + filesystem allowlist) and the web client
 //          (URL builder + markdown image source detection). The route serves every
-//          allowlisted preview file: images (rendered via <img>) and PDFs (rendered
-//          by the browser's built-in viewer in an <iframe>).
+//          allowlisted preview file: images (rendered via <img>), PDFs (pdf.js),
+//          spreadsheets (.csv/.xlsx, parsed into a read-only grid), and video and audio
+//          (played by the browser, which asks for byte ranges).
 // Layer: Shared utility (no runtime dependencies)
 // Exports: route path, preview-file extension allowlists, and helper predicates
 //          derived from them.

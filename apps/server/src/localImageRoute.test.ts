@@ -305,6 +305,34 @@ describe("localImageEffectRouteLayer", () => {
     });
   });
 
+  it("plays a workspace video: serves its type and answers byte ranges for seeking", async () => {
+    const workspace = makeTempDir("djl-effect-video-workspace-");
+    writeFileSync(path.join(workspace, ".git"), "gitdir: .git");
+    const videoPath = path.join(workspace, "launch.mp4");
+    writeFileSync(videoPath, Buffer.from("0123456789"));
+    const config = makeServerConfig({ cwd: workspace });
+
+    await withEffectServer(config, localImageEffectRouteLayer, async (origin) => {
+      const params = new URLSearchParams({ path: videoPath, cwd: workspace });
+      const whole = await fetch(`${origin}/api/local-image?${params}`);
+      expect(whole.status).toBe(200);
+      expect(whole.headers.get("content-type")).toContain("video/mp4");
+      expect(whole.headers.get("accept-ranges")).toBe("bytes");
+
+      const part = await fetch(`${origin}/api/local-image?${params}`, {
+        headers: { Range: "bytes=2-5" },
+      });
+      expect(part.status).toBe(206);
+      expect(part.headers.get("content-range")).toBe("bytes 2-5/10");
+      expect(await part.text()).toBe("2345");
+
+      const beyond = await fetch(`${origin}/api/local-image?${params}`, {
+        headers: { Range: "bytes=50-60" },
+      });
+      expect(beyond.status).toBe(416);
+    });
+  });
+
   it("returns 404 when the requested path has an unsupported extension", async () => {
     const workspace = makeTempDir("djl-effect-image-bad-ext-");
     writeFileSync(path.join(workspace, ".git"), "gitdir: .git");

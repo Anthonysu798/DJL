@@ -1109,11 +1109,24 @@ export const localImageEffectRouteLayer = HttpRouter.add(
     const fileSystem = yield* FileSystem.FileSystem;
     const isDownload = url.searchParams.get("download") === "1";
     const safeFileName = previewFile.fileName.replaceAll('"', "");
+    // Video and audio players ask for byte ranges to start playing and to seek.
+    const range = parseByteRange(request.headers.range, previewFile.sizeBytes);
+    if (range === "invalid") {
+      return HttpServerResponse.text("Range Not Satisfiable", {
+        status: 416,
+        headers: { "Content-Range": `bytes */${previewFile.sizeBytes}` },
+      });
+    }
     return streamedFileResponse({
       fileSystem,
       path: previewFile.path,
-      sizeBytes: previewFile.sizeBytes,
+      sizeBytes: range ? range.length : previewFile.sizeBytes,
+      ...(range ? { offset: range.start, bytesToRead: range.length, status: 206 } : {}),
       headers: {
+        "Accept-Ranges": "bytes",
+        ...(range
+          ? { "Content-Range": `bytes ${range.start}-${range.end}/${previewFile.sizeBytes}` }
+          : {}),
         "Cache-Control": "private, max-age=60",
         // The PDF viewer fetches bytes from either the desktop app origin or
         // the configured Vite dev origin. Reflect only those trusted origins:

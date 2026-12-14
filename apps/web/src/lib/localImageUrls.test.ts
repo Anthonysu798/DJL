@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { buildLocalImageUrl, isLocalImageMarkdownSrc, localImageFileName } from "./localImageUrls";
+import {
+  buildLocalImageUrl,
+  isLocalImageMarkdownSrc,
+  localImageFileName,
+  localMediaMarkdownKind,
+} from "./localImageUrls";
 
 describe("local image URL helpers", () => {
   afterEach(() => {
@@ -70,5 +75,23 @@ describe("local image URL helpers", () => {
 
   it("derives display file names", () => {
     expect(localImageFileName("/tmp/generated%20image.png")).toBe("generated image.png");
+  });
+});
+
+describe("localMediaMarkdownKind", () => {
+  it("finds local video and audio an agent embedded as a markdown image", () => {
+    expect(localMediaMarkdownKind("/Users/me/app/out/film-4K.mp4")).toBe("video");
+    expect(localMediaMarkdownKind("./out/demo.webm")).toBe("video");
+    expect(localMediaMarkdownKind("file:///Users/me/score.wav")).toBe("audio");
+    expect(localMediaMarkdownKind("public/theme.MP3")).toBe("audio");
+  });
+
+  it("leaves images, other files and web addresses alone", () => {
+    expect(localMediaMarkdownKind("/Users/me/poster.png")).toBeNull();
+    expect(localMediaMarkdownKind("/Users/me/source.zip")).toBeNull();
+    expect(localMediaMarkdownKind("https://example.com/clip.mp4")).toBeNull();
+    expect(localMediaMarkdownKind(undefined)).toBeNull();
+    // An mp4 is never treated as an image.
+    expect(isLocalImageMarkdownSrc("/Users/me/out/film.mp4")).toBe(false);
   });
 });

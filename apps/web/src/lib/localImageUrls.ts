@@ -6,6 +6,8 @@
 //             and @djl/shared/localPreviewFiles for the canonical route + extension allowlist.
 
 import {
+  isSupportedLocalAudioPath,
+  isSupportedLocalVideoPath,
   LOCAL_IMAGE_ROUTE_PATH,
   SUPPORTED_LOCAL_IMAGE_EXTENSION_REGEX,
 } from "@djl/shared/localPreviewFiles";
@@ -29,15 +31,9 @@ function normalizeMarkdownImagePath(src: string): string {
   }
 }
 
-export function isLocalImageMarkdownSrc(src: string | undefined): src is string {
-  if (!src) {
-    return false;
-  }
-  const normalized = normalizeMarkdownImagePath(src);
-  if (!SUPPORTED_LOCAL_IMAGE_EXTENSION_REGEX.test(normalized)) {
-    return false;
-  }
-  // Treat Windows-style absolute paths (e.g. `C:\foo\bar.png`) as local images even though
+/** A path on this computer rather than a web address (no `scheme:` prefix). */
+function isLocalMarkdownPath(normalized: string): boolean {
+  // Treat Windows-style absolute paths (e.g. `C:\foo\bar.png`) as local even though
   // their drive prefix would otherwise look like a URI scheme.
   if (isWindowsAbsolutePath(normalized)) {
     return true;
@@ -48,6 +44,30 @@ export function isLocalImageMarkdownSrc(src: string | undefined): src is string 
     normalized.startsWith("../") ||
     !/^[a-z][a-z0-9+.-]*:/i.test(normalized)
   );
+}
+
+export function isLocalImageMarkdownSrc(src: string | undefined): src is string {
+  if (!src) {
+    return false;
+  }
+  const normalized = normalizeMarkdownImagePath(src);
+  if (!SUPPORTED_LOCAL_IMAGE_EXTENSION_REGEX.test(normalized)) {
+    return false;
+  }
+  return isLocalMarkdownPath(normalized);
+}
+
+/**
+ * A markdown image whose source is a local video or audio file (agents embed a film they made
+ * as `![Film](./out/film.mp4)`): which player it needs, or null for anything else.
+ */
+export function localMediaMarkdownKind(src: string | undefined): "video" | "audio" | null {
+  if (!src) return null;
+  const normalized = normalizeMarkdownImagePath(src);
+  if (!isLocalMarkdownPath(normalized)) return null;
+  if (isSupportedLocalVideoPath(normalized)) return "video";
+  if (isSupportedLocalAudioPath(normalized)) return "audio";
+  return null;
 }
 
 export function buildLocalImageUrl(input: {
