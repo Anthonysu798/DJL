@@ -7641,7 +7641,8 @@
         "searchDocument": "ドキュメントを検索",
         "searchPlaceholder": "ドキュメント内を検索",
         "zoomIn": "拡大",
-        "zoomOut": "縮小"
+        "zoomOut": "縮小",
+        "downloadMedia": "ダウンロード"
       },
       "comment": "コメント",
       "commentOnLine": "{{number}}行目にコメント",
@@ -7657,7 +7658,11 @@
           "title": "この画像を開けませんでした"
         },
         "pageRender": "ページを表示できませんでした",
-        "print": "このドキュメントを印刷できませんでした。"
+        "print": "このドキュメントを印刷できませんでした。",
+        "media": {
+          "title": "このファイルを再生できません",
+          "summary": "ファイルが移動されたか、利用できない可能性があります。"
+        }
       },
       "goToPage": "{{number}}ページへ移動",
       "grantError": "安全なローカルファイルプレビューを作成できませんでした。",

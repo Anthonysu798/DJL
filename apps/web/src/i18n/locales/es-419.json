@@ -7641,7 +7641,8 @@
         "searchDocument": "Buscar en el documento",
         "searchPlaceholder": "Buscar en el documento",
         "zoomIn": "Acercar",
-        "zoomOut": "Alejar"
+        "zoomOut": "Alejar",
+        "downloadMedia": "Descargar"
       },
       "comment": "Comentar",
       "commentOnLine": "Comentar en la línea {{number}}",
@@ -7657,7 +7658,11 @@
           "title": "No se pudo abrir esta imagen"
         },
         "pageRender": "No se pudo mostrar la página",
-        "print": "No se pudo imprimir este documento."
+        "print": "No se pudo imprimir este documento.",
+        "media": {
+          "title": "No se pudo reproducir este archivo",
+          "summary": "Es posible que el archivo se haya movido o no esté disponible."
+        }
       },
       "goToPage": "Ir a la página {{number}}",
       "grantError": "No se pudo crear una vista previa local segura.",

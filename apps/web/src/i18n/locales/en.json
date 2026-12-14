@@ -7641,7 +7641,8 @@
         "searchDocument": "Search document",
         "searchPlaceholder": "Find in document",
         "zoomIn": "Zoom in",
-        "zoomOut": "Zoom out"
+        "zoomOut": "Zoom out",
+        "downloadMedia": "Download"
       },
       "comment": "Comment",
       "commentOnLine": "Comment on line {{number}}",
@@ -7657,7 +7658,11 @@
           "title": "Couldn’t open this image"
         },
         "pageRender": "Could not render page",
-        "print": "Could not print this document."
+        "print": "Could not print this document.",
+        "media": {
+          "title": "Couldn’t play this file",
+          "summary": "The file may have moved or be unavailable."
+        }
       },
       "goToPage": "Go to page {{number}}",
       "grantError": "Could not create a secure local file preview.",

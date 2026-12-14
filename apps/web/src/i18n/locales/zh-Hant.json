@@ -7641,7 +7641,8 @@
         "searchDocument": "搜尋文件",
         "searchPlaceholder": "在文件中尋找",
         "zoomIn": "放大",
-        "zoomOut": "縮小"
+        "zoomOut": "縮小",
+        "downloadMedia": "下載"
       },
       "comment": "留言",
       "commentOnLine": "在第 {{number}} 行留言",
@@ -7657,7 +7658,11 @@
           "title": "無法開啟此圖片"
         },
         "pageRender": "無法呈現頁面",
-        "print": "無法列印此文件。"
+        "print": "無法列印此文件。",
+        "media": {
+          "title": "無法播放此檔案",
+          "summary": "檔案可能已移動或無法使用。"
+        }
       },
       "goToPage": "前往第 {{number}} 頁",
       "grantError": "無法建立安全的本機檔案預覽。",

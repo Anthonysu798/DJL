@@ -7641,7 +7641,8 @@
         "searchDocument": "搜索文档",
         "searchPlaceholder": "在文档中查找",
         "zoomIn": "放大",
-        "zoomOut": "缩小"
+        "zoomOut": "缩小",
+        "downloadMedia": "下载"
       },
       "comment": "评论",
       "commentOnLine": "评论第 {{number}} 行",
@@ -7657,7 +7658,11 @@
           "title": "无法打开此图片"
         },
         "pageRender": "无法渲染页面",
-        "print": "无法打印此文档。"
+        "print": "无法打印此文档。",
+        "media": {
+          "title": "无法播放此文件",
+          "summary": "文件可能已移动或不可用。"
+        }
       },
       "goToPage": "转到第 {{number}} 页",
       "grantError": "无法创建安全的本地文件预览。",

@@ -7641,7 +7641,8 @@
         "searchDocument": "Rechercher dans le document",
         "searchPlaceholder": "Rechercher dans le document",
         "zoomIn": "Zoom avant",
-        "zoomOut": "Zoom arrière"
+        "zoomOut": "Zoom arrière",
+        "downloadMedia": "Télécharger"
       },
       "comment": "Commenter",
       "commentOnLine": "Commenter la ligne {{number}}",
@@ -7657,7 +7658,11 @@
           "title": "Impossible d’ouvrir cette image"
         },
         "pageRender": "Impossible d’afficher la page",
-        "print": "Impossible d’imprimer ce document."
+        "print": "Impossible d’imprimer ce document.",
+        "media": {
+          "title": "Impossible de lire ce fichier",
+          "summary": "Le fichier a peut-être été déplacé ou n’est pas disponible."
+        }
       },
       "goToPage": "Aller à la page {{number}}",
       "grantError": "Impossible de créer un aperçu local sécurisé.",
