@@ -245,6 +245,10 @@ import {
   GitPullRequestRefInput,
   GitPullRequestSnapshotInput,
   GitPullRequestSnapshotResult,
+  GitMergePullRequestInput,
+  GitMergePullRequestResult,
+  GitDeletePullRequestBranchInput,
+  GitDeletePullRequestBranchResult,
   GitPullResult,
   GitReadWorkingTreeDiffInput,
   GitReadWorkingTreeDiffResult,
@@ -1035,6 +1039,18 @@ export const WsGitResolvePullRequestRpc = Rpc.make(WS_METHODS.gitResolvePullRequ
 export const WsGitPullRequestSnapshotRpc = Rpc.make(WS_METHODS.gitPullRequestSnapshot, {
   payload: GitPullRequestSnapshotInput,
   success: GitPullRequestSnapshotResult,
+  error: WsRpcError,
+});
+
+export const WsGitMergePullRequestRpc = Rpc.make(WS_METHODS.gitMergePullRequest, {
+  payload: GitMergePullRequestInput,
+  success: GitMergePullRequestResult,
+  error: WsRpcError,
+});
+
+export const WsGitDeletePullRequestBranchRpc = Rpc.make(WS_METHODS.gitDeletePullRequestBranch, {
+  payload: GitDeletePullRequestBranchInput,
+  success: GitDeletePullRequestBranchResult,
   error: WsRpcError,
 });
 
@@ -2259,6 +2275,8 @@ const WsCoreRpcGroup = RpcGroup.make(
   WsGitRunStackedActionRpc,
   WsGitResolvePullRequestRpc,
   WsGitPullRequestSnapshotRpc,
+  WsGitMergePullRequestRpc,
+  WsGitDeletePullRequestBranchRpc,
   WsGitPreparePullRequestThreadRpc,
   WsGitListBranchesRpc,
   WsGitCreateWorktreeRpc,

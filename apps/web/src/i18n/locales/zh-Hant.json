@@ -1945,7 +1945,8 @@
       "statusEmpty": "尚未發布",
       "unpublish": "下線",
       "unpublishTitle": "下線 {{address}}？",
-      "unpublishDescription": "網站會立即下線，網址會被釋放，任何人都可以使用。你的專案檔案仍保留在這台電腦上。"
+      "unpublishDescription": "網站會立即下線，網址會被釋放，任何人都可以使用。你的專案檔案仍保留在這台電腦上。",
+      "cardReady": "已檢查"
     },
     "freshSession": {
       "note": "無法恢復先前的工作階段，因此這次回覆開啟了新的工作階段。"
@@ -1982,7 +1983,8 @@
     "botHandoff": {
       "from": "來自 {{name}}",
       "handedTo": "已交給 {{name}}",
-      "openChat": "打開聊天"
+      "openChat": "打開聊天",
+      "asked": "已交給"
     },
     "replyTiming": {
       "startedIn": "{{duration}} 後開始回覆",
@@ -2046,6 +2048,61 @@
       "turnOn": "開啟",
       "runNow": "立即執行",
       "turnOff": "關閉"
+    },
+    "buddyCards": {
+      "plan": {
+        "title": "計畫",
+        "progress": "已完成 {{done}}/{{total}} 步",
+        "finished": "已完成",
+        "working": "進行中",
+        "stopped": "已停止",
+        "showAll": "顯示全部 {{count}} 步",
+        "showLess": "收合"
+      },
+      "pr": {
+        "title": "提取要求",
+        "mergeIt": "要合併嗎？",
+        "loading": "正在檢查",
+        "merged": "已合併",
+        "closed": "已關閉",
+        "draft": "草稿",
+        "conflicts": "有衝突",
+        "checksFailing": "檢查未通過",
+        "checksRunning": "檢查進行中",
+        "ready": "可以合併",
+        "noChecks": "此提取要求沒有檢查",
+        "checksFailed_one": "{{count}} 項檢查未通過",
+        "checksFailed_other": "{{count}} 項檢查未通過",
+        "checksPending_one": "{{count}} 項檢查仍在進行",
+        "checksPending_other": "{{count}} 項檢查仍在進行",
+        "checksGreen": "最新提交的檢查全部通過",
+        "conflictsWith": "與 {{branch}} 有衝突",
+        "noConflicts": "與 {{branch}} 無衝突",
+        "size_one": "{{count}} 個檔案 · +{{additions}} −{{deletions}}",
+        "size_other": "{{count}} 個檔案 · +{{additions}} −{{deletions}}",
+        "merge": "合併",
+        "merging": "正在合併…",
+        "open": "開啟提取要求",
+        "deleteBranch": "刪除分支",
+        "branchDeleted": "已刪除 {{branch}}",
+        "mergeFailed": "無法合併提取要求",
+        "deleteFailed": "無法刪除分支",
+        "unavailable": "無法從 GitHub 讀取此提取要求。請確認 gh 已登入。"
+      },
+      "steps": {
+        "searched": "已搜尋",
+        "searching": "正在搜尋",
+        "read": "已閱讀",
+        "reading": "正在閱讀",
+        "lookups_one": "{{count}} 次查詢",
+        "lookups_other": "{{count}} 次查詢",
+        "theWeb": "網頁"
+      }
+    },
+    "routineRun": {
+      "ran": "例行任務已執行",
+      "fromLink": "例行任務連結",
+      "ranNamed": "「{{name}}」已執行"
     }
   },
   "common": {
@@ -6238,6 +6295,16 @@
         "button": "儲存為例行任務",
         "hint": "把剛才做的事儲存為例行任務",
         "prompt": "把我們剛才做的事儲存為例行任務。把步驟寫清楚，讓你以後能自己完成，然後問我什麼時候執行。"
+      },
+      "approvalCard": {
+        "waiting": "等你確認",
+        "approved": "已核准",
+        "skipped": "已略過",
+        "showAll": "顯示全部",
+        "showLess": "收合",
+        "approve": "核准並傳送",
+        "edit": "編輯",
+        "doneEditing": "完成編輯"
       }
     }
   },

@@ -122,6 +122,8 @@ import {
   GitPullInput,
   GitPullRequestRefInput,
   GitPullRequestSnapshotInput,
+  GitMergePullRequestInput,
+  GitDeletePullRequestBranchInput,
   GitReadWorkingTreeDiffInput,
   GitRemoveWorktreeInput,
   GitRemoveIndexLockInput,
@@ -305,6 +307,8 @@ export const WS_METHODS = {
   gitHandoffThread: "git.handoffThread",
   gitResolvePullRequest: "git.resolvePullRequest",
   gitPullRequestSnapshot: "git.pullRequestSnapshot",
+  gitMergePullRequest: "git.mergePullRequest",
+  gitDeletePullRequestBranch: "git.deletePullRequestBranch",
   gitPreparePullRequestThread: "git.preparePullRequestThread",
 
   // Terminal methods
@@ -635,6 +639,8 @@ const WebSocketRequestBody = Schema.Union([
   tagRequestBody(WS_METHODS.gitHandoffThread, GitHandoffThreadInput),
   tagRequestBody(WS_METHODS.gitResolvePullRequest, GitPullRequestRefInput),
   tagRequestBody(WS_METHODS.gitPullRequestSnapshot, GitPullRequestSnapshotInput),
+  tagRequestBody(WS_METHODS.gitMergePullRequest, GitMergePullRequestInput),
+  tagRequestBody(WS_METHODS.gitDeletePullRequestBranch, GitDeletePullRequestBranchInput),
   tagRequestBody(WS_METHODS.gitPreparePullRequestThread, GitPreparePullRequestThreadInput),
 
   // Terminal methods

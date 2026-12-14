@@ -1707,6 +1707,13 @@ export const makeWsRpcLayer = () =>
             gitManager.pullRequestSnapshot(input),
             "Failed to load pull request checks and comments",
           ),
+        [WS_METHODS.gitMergePullRequest]: (input) =>
+          rpcEffect(gitManager.mergePullRequest(input), "Failed to merge the pull request"),
+        [WS_METHODS.gitDeletePullRequestBranch]: (input) =>
+          rpcEffect(
+            gitManager.deletePullRequestBranch(input),
+            "Failed to delete the pull request's branch",
+          ),
         [WS_METHODS.gitPreparePullRequestThread]: (input) =>
           rpcEffect(
             gitManager

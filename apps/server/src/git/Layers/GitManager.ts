@@ -1473,6 +1473,54 @@ export const makeGitManager = Effect.gen(function* () {
     },
   );
 
+  // A buddy's pull request card. `gh pr merge` without --delete-branch leaves the local checkout
+  // alone (that flag would switch it to the base branch); the branch is deleted on its own.
+  const mergePullRequest: GitManagerShape["mergePullRequest"] = Effect.fnUntraced(
+    function* (input) {
+      const reference = normalizePullRequestReference(input.reference);
+      yield* gitHubCli.execute({
+        cwd: input.cwd,
+        args: ["pr", "merge", reference, `--${input.method}`],
+        timeoutMs: 60_000,
+      });
+      const summary = yield* gitHubCli.getPullRequest({ cwd: input.cwd, reference });
+      return { pullRequest: toResolvedPullRequest(summary) };
+    },
+  );
+
+  const deletePullRequestBranch: GitManagerShape["deletePullRequestBranch"] = Effect.fnUntraced(
+    function* (input) {
+      const reference = normalizePullRequestReference(input.reference);
+      const pullRequest = toResolvedPullRequest(
+        yield* gitHubCli.getPullRequest({ cwd: input.cwd, reference }),
+      );
+      if (pullRequest.state !== "merged") {
+        return yield* gitManagerError(
+          "deletePullRequestBranch",
+          "Only a merged pull request's branch can be deleted here.",
+        );
+      }
+      const repository = parsePullRequestRepositoryFromUrl(pullRequest.url);
+      if (!repository) {
+        return yield* gitManagerError(
+          "deletePullRequestBranch",
+          `Could not determine the repository from the pull request URL: ${pullRequest.url}`,
+        );
+      }
+      const branch = pullRequest.headBranch;
+      yield* gitHubCli.execute({
+        cwd: input.cwd,
+        args: [
+          "api",
+          "-X",
+          "DELETE",
+          `repos/${repository.owner}/${repository.repo}/git/refs/heads/${branch}`,
+        ],
+      });
+      return { branch };
+    },
+  );
+
   const preparePullRequestThread: GitManagerShape["preparePullRequestThread"] = Effect.fnUntraced(
     function* (input) {
       const normalizedReference = normalizePullRequestReference(input.reference);
@@ -2721,6 +2769,8 @@ The local stash entry was kept for recovery.`,
     summarizeDiff,
     resolvePullRequest,
     pullRequestSnapshot,
+    mergePullRequest,
+    deletePullRequestBranch,
     preparePullRequestThread,
     handoffThread,
     runStackedAction,

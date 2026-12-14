@@ -15,7 +15,7 @@ import {
   type ThreadMarker,
   type TurnId,
 } from "@djl/contracts";
-import { ProviderIcon } from "../ProviderIcon";
+import { AgentStateOrb, type AgentActivity } from "./AgentStateOrb";
 import { resolveLatestTailUserMessageEditTarget } from "@djl/shared/conversationEdit";
 import { estimateTimelineMessageHeight } from "../timelineHeight";
 import { useTranscriptReadingWindow } from "./useTranscriptReadingWindow";
@@ -85,6 +85,19 @@ import { Button } from "../ui/button";
 import { AutomationCreatedCard } from "./AutomationCreatedCard";
 import { BotHandoffFrom, BotHandoffSentCard } from "./BotHandoffCards";
 import { BotRoutineCreatedCard } from "./BotRoutineCreatedCard";
+import { BotApprovalCard } from "./buddyCards/BotApprovalCard";
+import { PullRequestCard } from "./buddyCards/PullRequestCard";
+import { RoutineRunNote } from "./buddyCards/RoutineRunNote";
+import { StepsTimeline } from "./buddyCards/StepsTimeline";
+import {
+  countLookups,
+  describeWorkStep,
+  isTimelineNote,
+  timelineStepsOf,
+  type TimelineStep,
+} from "./buddyCards/timelineSteps";
+import { TaskListCard } from "./buddyCards/TaskListCard";
+import { BuddyTimelineContext, useBuddyTimeline } from "./buddyCards/timelineContext";
 import { readBotHandoffMessage } from "~/bots/botHandoff";
 import { SiteReadyCard } from "../sites/SiteReadyCard";
 import { buildExpandedImagePreview, ExpandedImagePreview } from "./ExpandedImagePreview";
@@ -748,9 +761,14 @@ export const MessagesTimeline = memo(function MessagesTimeline({
       turnDiffSummaryByAssistantMessageId,
       revertTurnCountByUserMessageId,
       simpleView,
+      buddyView,
     ],
   );
   const rows = useStableRows(rawRows);
+  const buddyTimelineContext = useMemo(
+    () => ({ buddyView, agentColor, activeTurnId: activeTurnId ?? null, isWorking }),
+    [buddyView, agentColor, activeTurnId, isWorking],
+  );
   const readingWindow = useTranscriptReadingWindow(resolvedListRef, rows[0]?.id, rows.at(-1)?.id);
   const settledTurnCollapseTransitions = useSettledTurnCollapseTransitions(rows);
   const enteringMessageRowIds = useMessageSendEnterAnimations(rows, enteringUserMessageIds);
@@ -1100,6 +1118,32 @@ export const MessagesTimeline = memo(function MessagesTimeline({
     [cancelUserMessageEdit, onEditUserMessage],
   );
 
+  // A buddy's fold: how long the turn took and how often it went to the web.
+  const buddyFoldLabel = (
+    elapsed: string | null | undefined,
+    items: readonly CollapsedTurnItem[],
+  ) => {
+    const base = elapsed ? t("timeline.workedFor", { duration: elapsed }) : t("timeline.showSteps");
+    const lookups = countLookups(timelineStepsOfItems(items));
+    return lookups > 0 ? `${base} · ${t("buddyCards.steps.lookups", { count: lookups })}` : base;
+  };
+
+  // A step a buddy's timeline keeps in the chat's own row: a subagent run or a picture.
+  const renderTimelineRichStep = (entry: TimelineWorkEntry) => (
+    <SimpleWorkEntryRow
+      workEntry={entry}
+      chatMetaFontSizePx={appTypographyScale.chatMetaPx}
+      textFontSizePx={normalizedChatFontSizePx}
+      density="default"
+      markdownCwd={markdownCwd}
+      onImageExpand={onImageExpand}
+      onOpenToolDetails={openToolDetails}
+      {...(onOpenAgentActivity ? { onOpenAgentActivity } : {})}
+      {...(onOpenThread ? { onOpenThread } : {})}
+      {...(onOpenAutomation ? { onOpenAutomation } : {})}
+    />
+  );
+
   const renderRowContent = (row: MessagesTimelineRow) => (
     <div
       className={cn(
@@ -1198,6 +1242,10 @@ export const MessagesTimeline = memo(function MessagesTimeline({
               { type: "file" }
             > => attachment.type === "file",
           );
+          // A buddy's routine run reads as one quiet note, not the instruction in a bubble.
+          if (buddyView && row.message.dispatchOrigin === "automation") {
+            return <RoutineRunNote text={row.message.text} />;
+          }
           // A task another bot handed over reads "From <bot>" above the task, not as the person's.
           const handoff = readBotHandoffMessage(row.message);
           const displayedUserMessage = deriveDisplayedUserMessageState(
@@ -1226,12 +1274,13 @@ export const MessagesTimeline = memo(function MessagesTimeline({
           const visibleUserImages = userImages.filter(
             (image) => !linkedBrowserFindingScreenshotNames.has(image.name),
           );
-          const userMessagePreview = deriveUserMessagePreviewState(
-            displayedUserMessage.visibleText,
-            {
-              expanded: expandedUserMessagesById[row.message.id] ?? false,
-            },
-          );
+          // A turn with wrapped parts (pasted text, a shell run) is never cut short: a cut would
+          // leave a wrapper unclosed, and each part's card folds its own long content.
+          const userMessagePreview = parseUserMessageEnvelopes(displayedUserMessage.visibleText)
+            ? { text: displayedUserMessage.visibleText, collapsible: false }
+            : deriveUserMessagePreviewState(displayedUserMessage.visibleText, {
+                expanded: expandedUserMessagesById[row.message.id] ?? false,
+              });
           const userMessageExpanded = expandedUserMessagesById[row.message.id] ?? false;
           const showUserText =
             userMessagePreview.text.trim().length > 0 || terminalContexts.length > 0;
@@ -1691,11 +1740,13 @@ export const MessagesTimeline = memo(function MessagesTimeline({
                       style={{ fontSize: chatTypographyStyle.fontSize }}
                     >
                       <span>
-                        {simpleView
-                          ? t("timeline.showSteps")
-                          : row.collapsedWorkElapsed
-                            ? t("timeline.workedFor", { duration: row.collapsedWorkElapsed })
-                            : t("timeline.details")}
+                        {buddyView
+                          ? buddyFoldLabel(row.collapsedWorkElapsed, collapsedTurnItems!)
+                          : simpleView
+                            ? t("timeline.showSteps")
+                            : row.collapsedWorkElapsed
+                              ? t("timeline.workedFor", { duration: row.collapsedWorkElapsed })
+                              : t("timeline.details")}
                       </span>
                       <DisclosureChevron
                         open={isCollapsedWorkExpanded}
@@ -2053,8 +2104,32 @@ export const MessagesTimeline = memo(function MessagesTimeline({
         </div>
       )}
 
-      {row.kind === "working" && row.status ? (
-        // Work chats: the whole live turn is this one line, in everyday words.
+      {row.kind === "working" && row.liveSteps && timelineStepsOf(row.liveSteps).length > 0 ? (
+        // A buddy's chat: what it has done so far this turn, the newest step live.
+        <div className="flex flex-col gap-1.5 pt-0.5 font-system-ui">
+          <StepsTimeline
+            live
+            steps={timelineStepsOf(row.liveSteps)}
+            fontSizePx={appTypographyScale.chatPx}
+            onOpenStep={openToolDetails}
+            renderRich={(entry) => renderTimelineRichStep(entry)}
+          />
+          {row.createdAt ? (
+            <span
+              className="pl-8 text-[12px] tabular-nums text-muted-foreground/50"
+              aria-label={t(`timeline.workStatus.${row.status ?? "working"}`)}
+            >
+              {nowIso ? (
+                (formatWorkingTimer(row.createdAt, nowIso) ?? "0s")
+              ) : (
+                <WorkingTimer createdAt={row.createdAt} />
+              )}
+            </span>
+          ) : null}
+        </div>
+      ) : row.kind === "working" && row.status ? (
+        // Work chats: the whole live turn is this one line, in everyday words, led by an orb
+        // whose motion is the kind of work (a lens while searching, a walk while thinking).
         <div
           className="flex items-center gap-2 pt-0.5 font-system-ui text-muted-foreground/70"
           style={{ fontSize: `${appTypographyScale.chatPx}px` }}
@@ -2079,15 +2154,12 @@ export const MessagesTimeline = memo(function MessagesTimeline({
 
       {row.kind === "working" && !row.status && (
         <div className="flex items-center gap-2 pt-0.5">
-          {workingProvider ? (
-            <span
-              className="working-provider-mark"
-              role="img"
-              aria-label={PROVIDER_DISPLAY_NAMES[workingProvider]}
-            >
-              <ProviderIcon provider={workingProvider} className="size-3.5" />
-            </span>
-          ) : null}
+          <AgentStateOrb
+            activity="thinking"
+            color={agentColor ?? undefined}
+            className={agentColor ? undefined : "text-foreground/80"}
+            {...(workingProvider ? { label: PROVIDER_DISPLAY_NAMES[workingProvider] } : {})}
+          />
           <span
             className="shimmer text-muted-foreground/70 font-system-ui"
             style={{ fontSize: `${appTypographyScale.chatPx}px` }}
@@ -2890,6 +2962,20 @@ const UserMessageBody = memo(function UserMessageBody(props: {
     );
   }
 
+  // Parts a coding tool wrapped (pasted text, a shell run, a teammate's message) show as cards.
+  const envelopes = parseUserMessageEnvelopes(props.text);
+  if (envelopes) {
+    return (
+      <UserMessageEnvelopes
+        segments={envelopes}
+        chatTypographyStyle={props.chatTypographyStyle}
+        renderText={(text, key) =>
+          renderUserMessageInlineText(text, key, props.resolvedTheme, props.mentionReferences)
+        }
+      />
+    );
+  }
+
   return (
     <div
       className="block max-w-full min-w-0 whitespace-pre-wrap break-words font-system-ui text-foreground"
@@ -3311,6 +3397,7 @@ const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: {
     onOpenAutomation,
   } = props;
   const compact = density === "compact";
+  const buddyTimeline = useBuddyTimeline();
   const isCodexStatusRow = isCodexActivityStatusWorkEntry(workEntry);
   const EntryIcon = workEntryIcon(workEntry);
   // Web-fetch tool calls surface the target site (favicon + URL) instead of the raw
@@ -3467,7 +3554,8 @@ const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: {
     return <FreshSessionNote compact={compact} />;
   }
 
-  // What the provider's own `/goal` reported renders as one quiet line too.
+  // What the provider's own `/goal` reported renders as one quiet line too. A buddy's chat
+  // skips "Goal cleared": it is the provider tidying up after every turn, not news.
   const providerGoal = workEntry.providerGoal;
   if (providerGoal?.status === "cleared" && buddyTimeline.buddyView) return null;
   if (providerGoal) {

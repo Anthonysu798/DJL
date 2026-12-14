@@ -167,6 +167,59 @@ export interface WorkLogBotHandoff {
   threadId: string;
 }
 
+export interface WorkLogTaskList {
+  explanation: string | null;
+  tasks: ActiveTaskListState["tasks"];
+}
+
+export interface WorkLogPullRequest {
+  url: string;
+  /** "owner/name". */
+  repo: string;
+  number: number;
+}
+
+const GITHUB_PULL_URL = /https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/(\d+)/;
+
+/** The pull request a `gh pr create` command printed, read from anywhere in its step. */
+function extractCreatedPullRequest(
+  command: string | null | undefined,
+  payload: Record<string, unknown> | null,
+): WorkLogPullRequest | null {
+  if (!command || !/\bgh\s+pr\s+create\b/.test(command) || !payload) return null;
+  const match = GITHUB_PULL_URL.exec(JSON.stringify(payload));
+  return match ? { url: match[0], repo: match[1]!, number: Number(match[2]) } : null;
+}
+
+/** The first `query` (or first of `queries`) in a web search step's payload, a few levels deep. */
+function extractSearchQuery(value: unknown, depth = 0): string | null {
+  if (depth > 4 || typeof value !== "object" || value === null) return null;
+  const record = value as Record<string, unknown>;
+  if (typeof record.query === "string" && record.query.trim()) return record.query.trim();
+  if (Array.isArray(record.queries) && typeof record.queries[0] === "string") {
+    return record.queries[0].trim() || null;
+  }
+  for (const child of Object.values(record)) {
+    const found = extractSearchQuery(child, depth + 1);
+    if (found) return found;
+  }
+  return null;
+}
+
+export interface WorkLogBotRoutine {
+  automationId: string;
+  name: string;
+}
+
+function isApprovalAttention(payload: unknown): boolean {
+  return (
+    typeof payload === "object" &&
+    payload !== null &&
+    (payload as { reason?: unknown }).reason === "approval" &&
+    typeof (payload as { approvalId?: unknown }).approvalId === "string"
+  );
+}
+
 export const WORK_LOG_PRESENTATION_VERSION = 7;
 
 export interface WorkLogSubagent {
@@ -931,7 +984,19 @@ export function deriveWorkLogEntries(
 ): WorkLogEntry[] {
   const visibleTurnIds = options.visibleTurnIds;
   const ordered = orderedActivities(activities);
+  // A plan is updated many times in a turn; its card shows only the latest state.
+  const latestTaskListIdByTurn = new Map<string, string>();
+  for (const activity of ordered) {
+    if (activity.kind === "turn.tasks.updated") {
+      latestTaskListIdByTurn.set(activity.turnId ?? "", activity.id);
+    }
+  }
   const entries = ordered
+    .filter(
+      (activity) =>
+        activity.kind !== "turn.tasks.updated" ||
+        latestTaskListIdByTurn.get(activity.turnId ?? "") === activity.id,
+    )
     .filter((activity) => shouldKeepActivityForWorkLog(activity, latestTurnId, visibleTurnIds))
     .filter((activity) => !shouldOmitRoutedCollabAgentToolActivity(activity))
     .filter((activity) => activity.kind !== "task.started" && activity.kind !== "task.completed")
@@ -946,8 +1011,12 @@ export function deriveWorkLogEntries(
     .filter((activity) => activity.kind !== STUDIO_OUTPUTS_ACTIVITY_KIND)
     // Provider switches render as their own timeline divider, not as work.
     .filter((activity) => activity.kind !== PROVIDER_HANDOFF_ACTIVITY_KIND)
-    // Only a signal for the phone's push; the draft or result shows on the Bots page.
-    .filter((activity) => activity.kind !== BOT_ATTENTION_ACTIVITY_KIND)
+    // A draft waiting for approval shows as a card to approve it; other attention marks only
+    // wake the phone.
+    .filter(
+      (activity) =>
+        activity.kind !== BOT_ATTENTION_ACTIVITY_KIND || isApprovalAttention(activity.payload),
+    )
     .filter((activity) => !isPlanBoundaryToolActivity(activity))
     .filter((activity) => !isUninformativeCommandStartActivity(activity))
     .map(toDerivedWorkLogEntry);
@@ -991,7 +1060,12 @@ function shouldKeepActivityForWorkLog(
   }
   // The Website tool's Publish card has no turn id either (it comes from a tool server), nor does
   // a bot's "Handed to" mark.
-  if (activity.kind === SITE_READY_ACTIVITY_KIND || activity.kind === BOT_HANDOFF_ACTIVITY_KIND) {
+  if (
+    activity.kind === SITE_READY_ACTIVITY_KIND ||
+    activity.kind === BOT_HANDOFF_ACTIVITY_KIND ||
+    activity.kind === BOT_ROUTINE_CREATED_ACTIVITY_KIND ||
+    activity.kind === BOT_ATTENTION_ACTIVITY_KIND
+  ) {
     return true;
   }
 
@@ -1218,6 +1292,27 @@ function toDerivedWorkLogEntry(activity: OrchestrationThreadActivity): DerivedWo
     const botHandoff = extractWorkLogBotHandoff(payload);
     if (botHandoff) {
       entry.botHandoff = botHandoff;
+    }
+  }
+  if (activity.kind === "turn.tasks.updated") {
+    const taskList = toActiveTaskListState(activity);
+    if (taskList && taskList.tasks.length > 0) {
+      entry.taskList = { explanation: taskList.explanation ?? null, tasks: taskList.tasks };
+    }
+  }
+  const pullRequest = extractCreatedPullRequest(commandPreview.command, payload);
+  if (pullRequest) entry.pullRequest = pullRequest;
+  if (itemType === "web_search") {
+    const searchQuery = extractSearchQuery(payload);
+    if (searchQuery) entry.searchQuery = searchQuery;
+  }
+  if (activity.kind === BOT_ATTENTION_ACTIVITY_KIND && isApprovalAttention(payload)) {
+    entry.botApprovalId = (payload as { approvalId: string }).approvalId;
+  }
+  if (activity.kind === BOT_ROUTINE_CREATED_ACTIVITY_KIND) {
+    const botRoutine = extractWorkLogBotRoutine(payload);
+    if (botRoutine) {
+      entry.botRoutine = botRoutine;
     }
   }
   const readableTitle =

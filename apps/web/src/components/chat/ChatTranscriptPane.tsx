@@ -105,6 +105,9 @@ interface ChatTranscriptPaneProps {
   timestampFormat: TimestampFormat;
   turnDiffSummaryByAssistantMessageId: Map<MessageId, TurnDiffSummary>;
   simpleView?: boolean;
+  /** A buddy's chat: its steps as a timeline, and its color for the live orbs. */
+  buddyView?: boolean;
+  agentColor?: string | null;
   workFilesByAssistantMessageId?: ComponentProps<
     typeof MessagesTimeline
   >["workFilesByAssistantMessageId"];
@@ -174,6 +177,8 @@ export const ChatTranscriptPane = memo(function ChatTranscriptPane({
   timestampFormat,
   turnDiffSummaryByAssistantMessageId,
   simpleView,
+  buddyView,
+  agentColor,
   workFilesByAssistantMessageId,
   replyTimingByTurnId,
   workspaceRoot,
@@ -268,6 +273,8 @@ export const ChatTranscriptPane = memo(function ChatTranscriptPane({
             timelineEntries={timelineEntries}
             turnDiffSummaryByAssistantMessageId={turnDiffSummaryByAssistantMessageId}
             {...(simpleView ? { simpleView } : {})}
+            {...(buddyView ? { buddyView } : {})}
+            {...(agentColor ? { agentColor } : {})}
             {...(workFilesByAssistantMessageId ? { workFilesByAssistantMessageId } : {})}
             {...(replyTimingByTurnId ? { replyTimingByTurnId } : {})}
             onOpenTurnDiff={onOpenTurnDiff}

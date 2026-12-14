@@ -204,6 +204,21 @@ export const GitPullRequestSnapshotInput = Schema.Struct({
 });
 export type GitPullRequestSnapshotInput = typeof GitPullRequestSnapshotInput.Type;
 
+// Merge a pull request from the chat (a buddy's pull request card), with the person's `gh`.
+export const GitMergePullRequestInput = Schema.Struct({
+  cwd: TrimmedNonEmptyStringSchema,
+  reference: GitPullRequestReference,
+  method: Schema.Literals(["squash", "merge", "rebase"]),
+});
+export type GitMergePullRequestInput = typeof GitMergePullRequestInput.Type;
+
+// Delete a merged pull request's branch on GitHub. The local checkout is never touched.
+export const GitDeletePullRequestBranchInput = Schema.Struct({
+  cwd: TrimmedNonEmptyStringSchema,
+  reference: GitPullRequestReference,
+});
+export type GitDeletePullRequestBranchInput = typeof GitDeletePullRequestBranchInput.Type;
+
 export const GitPreparePullRequestThreadInput = Schema.Struct({
   cwd: TrimmedNonEmptyStringSchema,
   reference: GitPullRequestReference,
@@ -415,6 +430,12 @@ export const GitPullRequestSnapshotResult = Schema.Struct({
   commentsError: Schema.NullOr(Schema.String),
 });
 export type GitPullRequestSnapshotResult = typeof GitPullRequestSnapshotResult.Type;
+
+export const GitMergePullRequestResult = Schema.Struct({ pullRequest: GitResolvedPullRequest });
+export type GitMergePullRequestResult = typeof GitMergePullRequestResult.Type;
+
+export const GitDeletePullRequestBranchResult = Schema.Struct({ branch: Schema.String });
+export type GitDeletePullRequestBranchResult = typeof GitDeletePullRequestBranchResult.Type;
 
 export const GitPreparePullRequestThreadResult = Schema.Struct({
   pullRequest: GitResolvedPullRequest,

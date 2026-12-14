@@ -1945,7 +1945,8 @@
       "statusEmpty": "尚未发布",
       "unpublish": "下线",
       "unpublishTitle": "下线 {{address}}？",
-      "unpublishDescription": "网站会立即下线，地址会被释放，任何人都可以使用。你的项目文件仍保留在这台电脑上。"
+      "unpublishDescription": "网站会立即下线，地址会被释放，任何人都可以使用。你的项目文件仍保留在这台电脑上。",
+      "cardReady": "已检查"
     },
     "freshSession": {
       "note": "无法恢复之前的会话，因此这次回复开启了新会话。"
@@ -1982,7 +1983,8 @@
     "botHandoff": {
       "from": "来自 {{name}}",
       "handedTo": "已交给 {{name}}",
-      "openChat": "打开聊天"
+      "openChat": "打开聊天",
+      "asked": "已交给"
     },
     "replyTiming": {
       "startedIn": "{{duration}} 后开始回复",
@@ -2046,6 +2048,61 @@
       "turnOn": "开启",
       "runNow": "立即运行",
       "turnOff": "关闭"
+    },
+    "buddyCards": {
+      "plan": {
+        "title": "计划",
+        "progress": "已完成 {{done}}/{{total}} 步",
+        "finished": "已完成",
+        "working": "进行中",
+        "stopped": "已停止",
+        "showAll": "显示全部 {{count}} 步",
+        "showLess": "收起"
+      },
+      "pr": {
+        "title": "拉取请求",
+        "mergeIt": "要合并吗？",
+        "loading": "正在检查",
+        "merged": "已合并",
+        "closed": "已关闭",
+        "draft": "草稿",
+        "conflicts": "有冲突",
+        "checksFailing": "检查未通过",
+        "checksRunning": "检查进行中",
+        "ready": "可以合并",
+        "noChecks": "此拉取请求没有检查",
+        "checksFailed_one": "{{count}} 项检查未通过",
+        "checksFailed_other": "{{count}} 项检查未通过",
+        "checksPending_one": "{{count}} 项检查仍在进行",
+        "checksPending_other": "{{count}} 项检查仍在进行",
+        "checksGreen": "最新提交的检查全部通过",
+        "conflictsWith": "与 {{branch}} 有冲突",
+        "noConflicts": "与 {{branch}} 无冲突",
+        "size_one": "{{count}} 个文件 · +{{additions}} −{{deletions}}",
+        "size_other": "{{count}} 个文件 · +{{additions}} −{{deletions}}",
+        "merge": "合并",
+        "merging": "正在合并…",
+        "open": "打开拉取请求",
+        "deleteBranch": "删除分支",
+        "branchDeleted": "已删除 {{branch}}",
+        "mergeFailed": "无法合并拉取请求",
+        "deleteFailed": "无法删除分支",
+        "unavailable": "无法从 GitHub 读取此拉取请求。请确认 gh 已登录。"
+      },
+      "steps": {
+        "searched": "已搜索",
+        "searching": "正在搜索",
+        "read": "已阅读",
+        "reading": "正在阅读",
+        "lookups_one": "{{count}} 次查找",
+        "lookups_other": "{{count}} 次查找",
+        "theWeb": "网页"
+      }
+    },
+    "routineRun": {
+      "ran": "例行任务已运行",
+      "fromLink": "例行任务链接",
+      "ranNamed": "「{{name}}」已运行"
     }
   },
   "common": {
@@ -6238,6 +6295,16 @@
         "button": "保存为例行任务",
         "hint": "把刚才做的事保存为例行任务",
         "prompt": "把我们刚才做的事保存为例行任务。把步骤写清楚，让你以后能自己完成，然后问我什么时候运行。"
+      },
+      "approvalCard": {
+        "waiting": "等你确认",
+        "approved": "已批准",
+        "skipped": "已跳过",
+        "showAll": "显示全部",
+        "showLess": "收起",
+        "approve": "批准并发送",
+        "edit": "编辑",
+        "doneEditing": "完成编辑"
       }
     }
   },
