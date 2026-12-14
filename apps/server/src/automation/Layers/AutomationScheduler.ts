@@ -1,7 +1,8 @@
 import { type AutomationStreamEvent } from "@djl/contracts";
-import { Cause, Duration, Effect, Layer, Queue, Stream } from "effect";
+import { Cause, Duration, Effect, Layer, Queue, Schedule, Stream } from "effect";
 
 import { AutomationRepository } from "../../persistence/Services/AutomationRepository.ts";
+import { AutomationEventWatcher, RETRY_MS } from "../automationEventWatcher.ts";
 import { AutomationService } from "../Services/AutomationService.ts";
 import {
   AutomationScheduler,
@@ -59,9 +60,60 @@ export const makeAutomationSchedulerLive = (options?: AutomationSchedulerLiveOpt
           Effect.catch(() => Effect.succeed(intervalMs)),
         );
 
+      // Event routines (a new file in a folder, news on GitHub) run when their event happens,
+      // not on the clock above. The watcher follows the routines as they change.
+      const startEventWatcher = Effect.gen(function* () {
+        const watcher = new AutomationEventWatcher({
+          listEventRoutines: () =>
+            Effect.runPromise(
+              automationService
+                .list()
+                .pipe(
+                  Effect.map((result) =>
+                    result.definitions.filter(
+                      (definition) =>
+                        definition.enabled &&
+                        definition.archivedAt === null &&
+                        definition.schedule.type === "event",
+                    ),
+                  ),
+                ),
+            ),
+          fire: (automationId, text) =>
+            Effect.runPromise(
+              automationService
+                .runNow({ automationId, externalInput: text, externalSource: "event" })
+                .pipe(Effect.asVoid),
+            ),
+          log: (message, detail) => void Effect.runFork(Effect.logWarning(message, detail ?? {})),
+        });
+        yield* Effect.addFinalizer(() => Effect.sync(() => watcher.stop()));
+        const reconcile = Effect.tryPromise(() => watcher.reconcile()).pipe(
+          Effect.catchCause((cause) =>
+            Effect.logWarning("event routine watch failed", { cause: Cause.pretty(cause) }),
+          ),
+        );
+        yield* reconcile;
+        yield* automationService.streamEvents.pipe(
+          Stream.filter(
+            (event) => event.type === "definition-upserted" || event.type === "definition-deleted",
+          ),
+          Stream.runForEach(() => reconcile),
+          Effect.forkScoped,
+        );
+        yield* Effect.tryPromise(() => watcher.retryWaiting()).pipe(
+          Effect.ignore,
+          Effect.repeat(Schedule.spaced(Duration.millis(RETRY_MS))),
+          Effect.forkScoped,
+        );
+      });
+
       const start: AutomationSchedulerShape["start"] = () =>
         Effect.forkScoped(
           Effect.gen(function* () {
+            // Beside the clock loop, never in front of it: a slow first look at a folder or at
+            // GitHub must not hold up a routine that is due.
+            yield* Effect.forkScoped(startEventWatcher);
             const wakeups = yield* Queue.sliding<void>(1);
             yield* automationService.streamEvents.pipe(
               Stream.filter(shouldWakeScheduler),

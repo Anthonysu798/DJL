@@ -1,7 +1,7 @@
 // FILE: ChatHeaderBotPersona.tsx
 // Purpose: In a DJL Bot's chat header (spec D5): on the left, the bot's living avatar, name and
-//          label (opens its details pane); on the right, New chat, the AI pill, Call and the
-//          Details toggle.
+//          label (opens its details pane); on the right, New chat, the AI pill, Save as routine,
+//          Call and the Details toggle.
 // Layer: Chat presentation
 
 import type { BotAvatar, ThreadId } from "@djl/contracts";
@@ -12,7 +12,7 @@ import { useBotCallStore } from "~/bots/botCallStore";
 import type { BotPresence } from "~/bots/botPresence";
 import { BotPresenceAvatar } from "~/components/bots/BotPresenceAvatar";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
-import { NewThreadIcon, PanelRightIcon, PhoneIcon } from "~/lib/icons";
+import { NewThreadIcon, PanelRightIcon, PhoneIcon, RepeatIcon } from "~/lib/icons";
 
 import { ChatHeaderButton, ChatHeaderIconButton } from "./chatHeaderControls";
 
@@ -63,6 +63,8 @@ export function ChatHeaderBotActions(props: {
   readonly canCall: boolean;
   readonly onNewChat: () => void;
   readonly onOpenAi: () => void;
+  /** Puts "save what we just did as a routine" in the composer, for the person to send. */
+  readonly onSaveRoutine?: (() => void) | undefined;
   /** The details pane is the dock's visible pane. */
   readonly detailsOpen: boolean;
   /** This chat's surface shows the right dock (a split pane or a side chat does not). */
@@ -84,6 +86,17 @@ export function ChatHeaderBotActions(props: {
           <span className="min-w-0 truncate font-normal">{props.modelLabel}</span>
         </ChatHeaderButton>
       </WithTooltip>
+      {props.onSaveRoutine ? (
+        <WithTooltip label={t("bots.saveRoutine.hint")}>
+          <ChatHeaderIconButton
+            type="button"
+            label={t("bots.saveRoutine.button")}
+            onClick={props.onSaveRoutine}
+          >
+            <RepeatIcon className="size-3.5" />
+          </ChatHeaderIconButton>
+        </WithTooltip>
+      ) : null}
       {props.canCall ? (
         <WithTooltip label={t("bots.call.start")}>
           <ChatHeaderIconButton

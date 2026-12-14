@@ -67,6 +67,8 @@ import {
   IconPlus,
   IconPrinter,
   IconRefresh,
+  IconRepeat,
+  IconSend,
   IconRocket,
   IconRotate2,
   IconSelector,
@@ -115,6 +117,13 @@ function centralIconWrapper(name: string, variant?: CentralIconVariant): LucideI
 export const AppsIcon: LucideIcon = (props) => (
   <RiApps2Line className={props.className} style={props.style} />
 );
+// What a coding tool wrapped into a user turn, shown as such in the transcript.
+export const PastedTextIcon: LucideIcon = centralIconWrapper("clipboard");
+export const TeammateIcon: LucideIcon = centralIconWrapper("agent");
+export const NoticeIcon: LucideIcon = centralIconWrapper("bubble-info");
+export const VoiceRequestIcon: LucideIcon = centralIconWrapper("microphone");
+export const AnswerIcon: LucideIcon = centralIconWrapper("bubble-text");
+export const PickedElementIcon: LucideIcon = centralIconWrapper("cursor-click");
 export const QueueArrow: LucideIcon = centralIconWrapper("reading-list");
 export const SteerIcon: LucideIcon = centralIconWrapper("arrow-corner-down-right");
 export const ComposerSendArrowIcon: LucideIcon = centralIconWrapper("arrow-up");

@@ -2036,6 +2036,16 @@
     "linkCard": {
       "open": "열기",
       "openExternal": "브라우저에서 열기"
+    },
+    "botRoutine": {
+      "created": "루틴을 만들었어요",
+      "on": "켜짐",
+      "off": "아직 꺼짐",
+      "gone": "버림",
+      "discard": "버리기",
+      "turnOn": "켜기",
+      "runNow": "지금 실행",
+      "turnOff": "끄기"
     }
   },
   "common": {
@@ -6065,7 +6075,9 @@
           "weekdays": "평일",
           "weekly": "매주",
           "every": "간격",
-          "once": "한 번만"
+          "once": "한 번만",
+          "new-file": "새 파일이 들어오면",
+          "github": "GitHub에서"
         },
         "at": "의",
         "hours": "시간마다",
@@ -6124,7 +6136,26 @@
           "upNoPercent": "지난 실행보다 증가",
           "downNoPercent": "지난 실행보다 감소",
           "fromWebhook": "웹훅에서 실행"
-        }
+        },
+        "folderLabel": "폴더",
+        "folderPlaceholder": "~/Downloads",
+        "chooseFolder": "선택…",
+        "repoLabel": "저장소",
+        "inRepo": "저장소",
+        "githubOnLabel": "GitHub 이벤트",
+        "githubOn": {
+          "issue-opened": "이슈가 열리면",
+          "pr-opened": "풀 리퀘스트가 열리면",
+          "pr-merged": "풀 리퀘스트가 병합되면",
+          "check-failed": "검사가 실패하면"
+        },
+        "badFolder": "~/Downloads처럼 폴더 전체 경로를 입력하세요.",
+        "badRepo": "acme/website처럼 owner/repo 형식으로 입력하세요.",
+        "eventHint": {
+          "folder": "DJL이 열려 있는 동안 새 파일이 들어올 때마다 실행합니다. 결과는 {{name}}의 채팅에 올라옵니다.",
+          "github": "DJL이 열려 있는 동안 gh 로그인으로 2분마다 GitHub를 확인합니다. 결과는 {{name}}의 채팅에 올라옵니다."
+        },
+        "watching": "지켜보는 중"
       },
       "groups": {
         "newGroup": "버디로 새 그룹",
@@ -6198,6 +6229,15 @@
         "loadFailed": "비즈니스 프로필을 불러오지 못했어요",
         "emptyHint": "비즈니스 프로필을 채우면 모든 버디가 사이트와 고객을 알게 돼요.",
         "fillIn": "채우기"
+      },
+      "teach": {
+        "button": "일 가르치기",
+        "prompt": "지금부터 일을 하나 가르쳐 줄게요. 한 단계씩 함께 해 봐요. 알아야 할 게 있으면 뭐든 물어보세요. 제대로 되면 루틴으로 저장하고 언제 실행할지 물어봐 주세요."
+      },
+      "saveRoutine": {
+        "button": "루틴으로 저장",
+        "hint": "방금 한 일을 루틴으로 저장",
+        "prompt": "방금 우리가 한 일을 루틴으로 저장해 주세요. 혼자서 다시 할 수 있도록 단계를 적은 다음, 언제 실행할지 물어봐 주세요."
       }
     }
   },
@@ -6689,6 +6729,15 @@
         "auto": "자동",
         "local": "로컬",
         "worktree": "워크트리"
+      },
+      "eventDisplay": {
+        "folder": "{{path}}에 파일이 들어올 때",
+        "github": {
+          "issue-opened": "{{repo}}에 이슈가 열릴 때",
+          "pr-opened": "{{repo}}에 풀 리퀘스트가 열릴 때",
+          "pr-merged": "{{repo}}에서 풀 리퀘스트가 병합될 때",
+          "check-failed": "{{repo}}에서 검사가 실패할 때"
+        }
       }
     },
     "documentReader": {

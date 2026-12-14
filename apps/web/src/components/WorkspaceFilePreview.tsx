@@ -564,6 +564,7 @@ export function WorkspaceFilePreview(props: WorkspaceFilePreviewProps) {
     return fileIsPdf ? (
       <PdfLoadingPlaceholder fileName={basenameOfPath(filePath)} />
     ) : (
+      <FilePreviewLoadingState />
     );
   }
 

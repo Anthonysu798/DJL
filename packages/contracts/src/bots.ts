@@ -14,6 +14,7 @@ import {
   TrimmedNonEmptyString,
   TrimmedString,
 } from "./baseSchemas";
+import { AutomationEvent } from "./automation";
 import { NewTaskModelSelection } from "./orchestration";
 import { ProviderSkillReference } from "./providerDiscovery";
 import { ServerId } from "./servers";
@@ -446,6 +447,11 @@ export const BOT_ATTENTION_ACTIVITY_KIND = "bot.attention";
 // no client can set), and its message id names the sending bot and how many bots the task has
 // passed through, so a chain between bots stops by itself.
 export const BOT_HANDOFF_TASK_MAX = 4_000;
+
+// Routines a bot makes itself (`djl_create_routine` in the Work tools). They start switched
+// off; the "Routine created" card in the chat lets the owner turn one on or discard it.
+export const BOT_ROUTINE_CREATED_ACTIVITY_KIND = "bot.routine-created";
+export const BOT_ROUTINE_INSTRUCTION_MAX = 4_000;
 /** A task passes from bot to bot at most this many times; then a person has to step in. */
 export const BOT_HANDOFF_MAX_HOPS = 3;
 /** One bot hands off at most this many tasks in an hour. */
@@ -575,13 +581,17 @@ export const BUSINESS_PROFILE_FIELDS = [
   "notes",
 ] as const satisfies ReadonlyArray<keyof BusinessProfile>;
 
-/** When a routine runs: `time` is "HH:MM"; `day` is 0 (Sunday) to 6; `at` is ISO. */
+/**
+ * When a routine runs: `time` is "HH:MM"; `day` is 0 (Sunday) to 6; `at` is ISO. An `event`
+ * routine runs each time its event happens instead of on a clock.
+ */
 export const BotRoutineWhen = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("daily"), time: Schema.String }),
   Schema.Struct({ kind: Schema.Literal("weekdays"), time: Schema.String }),
   Schema.Struct({ kind: Schema.Literal("weekly"), day: Schema.Number, time: Schema.String }),
   Schema.Struct({ kind: Schema.Literal("every"), hours: Schema.Number }),
   Schema.Struct({ kind: Schema.Literal("once"), at: Schema.String }),
+  Schema.Struct({ kind: Schema.Literal("event"), event: AutomationEvent }),
 ]);
 export type BotRoutineWhen = typeof BotRoutineWhen.Type;
 

@@ -361,11 +361,18 @@ function computeNextCronRunAt(
   return null;
 }
 
+/** Schedules that are never due on a clock: run by hand, or by their event. */
+export function isClocklessSchedule(
+  schedule: AutomationSchedule,
+): schedule is Extract<AutomationSchedule, { type: "manual" | "event" }> {
+  return schedule.type === "manual" || schedule.type === "event";
+}
+
 export function computeNextAutomationRunAt(
   schedule: AutomationSchedule,
   fromIso: string,
 ): string | null {
-  if (schedule.type === "manual") {
+  if (isClocklessSchedule(schedule)) {
     return null;
   }
 
@@ -398,7 +405,7 @@ export function computeNextAutomationRunAtAfter(
   fromIso: string,
   notBeforeIso: string,
 ): string | null {
-  if (schedule.type === "manual") {
+  if (isClocklessSchedule(schedule)) {
     return null;
   }
 
@@ -431,7 +438,7 @@ export function computeAutomationScheduleSpacingSeconds(
   schedule: AutomationSchedule,
   fromIso: string,
 ): number | null {
-  if (schedule.type === "manual" || schedule.type === "once") {
+  if (isClocklessSchedule(schedule) || schedule.type === "once") {
     return null;
   }
   const first = computeNextAutomationRunAt(schedule, fromIso);

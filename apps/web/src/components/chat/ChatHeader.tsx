@@ -842,6 +842,7 @@ export const ChatHeader = memo(function ChatHeader({
             canCall={botPersona.canCall}
             onNewChat={botPersona.onNewChat}
             onOpenAi={botPersona.onOpenAi}
+            onSaveRoutine={botPersona.onSaveRoutine}
             detailsOpen={botPersona.detailsOpen}
             canOpenDetails={botPersona.canOpenDetails}
             onToggleDetails={botPersona.onToggleDetails}

@@ -84,6 +84,7 @@ import { pinActionLabel } from "~/lib/pin";
 import { Button } from "../ui/button";
 import { AutomationCreatedCard } from "./AutomationCreatedCard";
 import { BotHandoffFrom, BotHandoffSentCard } from "./BotHandoffCards";
+import { BotRoutineCreatedCard } from "./BotRoutineCreatedCard";
 import { readBotHandoffMessage } from "~/bots/botHandoff";
 import { SiteReadyCard } from "../sites/SiteReadyCard";
 import { buildExpandedImagePreview, ExpandedImagePreview } from "./ExpandedImagePreview";
@@ -735,6 +736,7 @@ export const MessagesTimeline = memo(function MessagesTimeline({
         turnDiffSummaryByAssistantMessageId,
         revertTurnCountByUserMessageId,
         simpleView,
+        liveSteps: buddyView,
       }),
     [
       timelineEntries,
@@ -3467,6 +3469,7 @@ const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: {
 
   // What the provider's own `/goal` reported renders as one quiet line too.
   const providerGoal = workEntry.providerGoal;
+  if (providerGoal?.status === "cleared" && buddyTimeline.buddyView) return null;
   if (providerGoal) {
     return <ProviderGoalNote goal={providerGoal} compact={compact} />;
   }

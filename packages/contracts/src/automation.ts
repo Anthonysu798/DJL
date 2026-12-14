@@ -39,6 +39,38 @@ export type AutomationTimezone = typeof AutomationTimezone.Type;
 export const AutomationCronExpression = TrimmedNonEmptyString.check(Schema.isMaxLength(120));
 export type AutomationCronExpression = typeof AutomationCronExpression.Type;
 
+export const AUTOMATION_GITHUB_EVENTS = [
+  "issue-opened",
+  "pr-opened",
+  "pr-merged",
+  "check-failed",
+] as const;
+export const AutomationGithubEvent = Schema.Literals(AUTOMATION_GITHUB_EVENTS);
+export type AutomationGithubEvent = typeof AutomationGithubEvent.Type;
+
+/** "owner/name" of a GitHub repository. */
+export const AutomationGithubRepo = TrimmedNonEmptyString.check(
+  Schema.isPattern(/^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/),
+);
+
+/**
+ * What starts an event routine: a new file in a folder on this computer, or something new in a
+ * GitHub repository (read with the person's own `gh` sign-in). The event's details reach the
+ * run as outside input, the same way text sent to a routine's link does.
+ */
+export const AutomationEvent = Schema.Union([
+  Schema.Struct({
+    source: Schema.Literal("folder"),
+    path: TrimmedNonEmptyString.check(Schema.isMaxLength(1024)),
+  }),
+  Schema.Struct({
+    source: Schema.Literal("github"),
+    repo: AutomationGithubRepo,
+    on: AutomationGithubEvent,
+  }),
+]);
+export type AutomationEvent = typeof AutomationEvent.Type;
+
 export const AutomationSchedule = Schema.Union([
   Schema.Struct({ type: Schema.Literal("manual") }),
   Schema.Struct({
@@ -71,6 +103,8 @@ export const AutomationSchedule = Schema.Union([
     expression: AutomationCronExpression,
     timezone: AutomationTimezone,
   }),
+  // Never due on a clock: the event watcher starts a run each time the event happens.
+  Schema.Struct({ type: Schema.Literal("event"), event: AutomationEvent }),
 ]);
 export type AutomationSchedule = typeof AutomationSchedule.Type;
 
@@ -90,6 +124,8 @@ export const AutomationTrigger = Schema.Union([
   Schema.Struct({ type: Schema.Literal("scheduled") }),
   // Started by a call to the routine's secret link (spec D14).
   Schema.Struct({ type: Schema.Literal("webhook") }),
+  // Started by its event: a new file in its folder, or something new on GitHub.
+  Schema.Struct({ type: Schema.Literal("event") }),
 ]);
 export type AutomationTrigger = typeof AutomationTrigger.Type;
 

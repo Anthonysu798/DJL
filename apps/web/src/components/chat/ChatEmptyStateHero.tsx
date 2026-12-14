@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import type { BotPresence } from "~/bots/botPresence";
 import { BotPresenceAvatar } from "~/components/bots/BotPresenceAvatar";
 import { DjlLogo } from "~/components/DjlLogo";
+import { RepeatIcon, SideChatIcon } from "~/lib/icons";
 
 export interface ChatEmptyStateBotPersona {
   readonly name: string;
@@ -19,6 +20,8 @@ export interface ChatEmptyStateBotPersona {
   readonly presence: BotPresence;
   readonly starters: readonly string[];
   readonly onStarter: (text: string) => void;
+  /** Starts teaching the bot a job, step by step, that it can save as a routine. */
+  readonly onTeach?: (() => void) | undefined;
 }
 
 export const ChatEmptyStateHero = memo(function ChatEmptyStateHero({

@@ -856,6 +856,10 @@ function collapseSettledTurns(
       Boolean(
         item.entry.siteReady ||
         item.entry.botHandoff ||
+        item.entry.botRoutine ||
+        item.entry.botApprovalId ||
+        item.entry.taskList ||
+        item.entry.pullRequest ||
         item.entry.accountSwitch ||
         item.entry.freshSession ||
         (item.entry.providerGoal && !isProviderGoalProgress(item.entry.providerGoal)) ||
@@ -910,10 +914,19 @@ function hideWorkDetail(rows: MessagesTimelineRow[], isWorking: boolean): WorkSt
     ) {
       if (index >= liveStart)
         latestLiveEntry ??= (row.inlineWorkEntries ?? row.leadingWorkEntries)?.at(-1);
+        liveEntries.push(
+          ...[...(row.leadingWorkEntries ?? []), ...(row.inlineWorkEntries ?? [])]
+            .filter((entry) => !isSimpleViewResultEntry(entry))
+            .toReversed(),
+        );
+      }
       rows.splice(index, 1);
     }
   }
-  return deriveWorkStatusKind(isWorking ? latestLiveEntry : undefined);
+  return {
+    status: deriveWorkStatusKind(isWorking ? latestLiveEntry : undefined),
+    liveEntries: liveEntries.toReversed(),
+  };
 }
 
 // Reuses stable row references so streaming updates only invalidate rows whose

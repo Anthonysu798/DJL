@@ -8,6 +8,7 @@ import { isComputerActivityHistoryAuthorized } from "../computerTurnLifecycle";
 import { reportAutomationRunResult } from "../../automation/runResultReporter";
 import { requestBotApproval } from "../../bots/botApprovalRequester";
 import { handOffToBot } from "../../bots/botHandoff";
+import { createBotRoutine } from "../../bots/botRoutineCreator";
 import { COMPUTER_TOOLS, executeComputerTool, computerToolMcpResult } from "../computerTools";
 import { computerApprovalGate } from "../../computer/ComputerApprovalGate";
 import { ComputerAuditLog } from "../../computer/computerAuditLog";
@@ -207,6 +208,49 @@ const TOOLS: ReadonlyArray<ToolDefinition> = [
     },
     annotations: {
       title: "Hand off to another bot",
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: false,
+    },
+    _meta: { "djl/tool-classification": "write-new" },
+  },
+  {
+    name: "djl_create_routine",
+    description:
+      'Save a job you have learned as a routine, so you do it again on your own. Use it when your owner asks you to keep doing something ("every morning", "whenever a file lands in Downloads", "when a PR is merged"), or after they taught you a job step by step. instruction: the whole job, written for a future you who can\'t see this chat: what to do, where, how your owner likes it, what to skip, and what to report. when.kind: daily, weekdays or weekly (with time "HH:MM", and day 0-6 for weekly), every (hours), once (at, an ISO date and time), new-file (folder: a full path; runs when a new file lands there), or github (repo "owner/name", on: issue-opened, pr-opened, pr-merged or check-failed). name: a short name, optional. The routine is saved switched off: your owner turns it on from the card it adds to this chat. Only works in a bot\'s chat.',
+    inputSchema: {
+      type: "object",
+      properties: {
+        instruction: { type: "string", maxLength: 4000 },
+        name: { type: "string", maxLength: 60 },
+        when: {
+          type: "object",
+          properties: {
+            kind: {
+              type: "string",
+              enum: ["daily", "weekdays", "weekly", "every", "once", "new-file", "github"],
+            },
+            time: { type: "string", pattern: "^([01]\\d|2[0-3]):[0-5]\\d$" },
+            day: { type: "integer", minimum: 0, maximum: 6 },
+            hours: { type: "integer", minimum: 1, maximum: 168 },
+            at: { type: "string" },
+            folder: { type: "string", maxLength: 1024 },
+            repo: { type: "string", maxLength: 140 },
+            on: {
+              type: "string",
+              enum: ["issue-opened", "pr-opened", "pr-merged", "check-failed"],
+            },
+          },
+          required: ["kind"],
+          additionalProperties: false,
+        },
+      },
+      required: ["instruction", "when"],
+      additionalProperties: false,
+    },
+    annotations: {
+      title: "Save as a routine",
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: false,
@@ -653,6 +697,8 @@ async function executeTool(
       return requestBotApproval(scope.threadId, rawArguments);
     case "djl_hand_off":
       return handOffToBot(scope.threadId, rawArguments);
+    case "djl_create_routine":
+      return createBotRoutine(scope.threadId, rawArguments);
     case "djl_system_info": {
       const processors = cpus();
       const disk = await statfs(scope.authorizedRoot);

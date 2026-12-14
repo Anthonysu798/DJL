@@ -67,6 +67,8 @@ export function routineSchedule(when: RoutineWhen, timezone: string): Automation
       return { type: "interval", everySeconds: when.hours * 3600 };
     case "once":
       return { type: "once", runAt: when.at };
+    case "event":
+      return { type: "event", event: when.event };
   }
 }
 
