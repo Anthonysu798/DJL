@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
+import { SidebarProvider } from "~/components/ui/sidebar";
 import { DjlCloudAccountCard } from "./DjlCloudAccountCard";
 import { DjlAccountEntry } from "../DjlAccountEntry";
 
@@ -140,7 +141,9 @@ describe("DjlCloudAccountCard", () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={client}>
-        <DjlAccountEntry rail />
+        <SidebarProvider>
+          <DjlAccountEntry menu />
+        </SidebarProvider>
       </QueryClientProvider>,
     );
     await page.getByTestId("djl-account-entry").click();
@@ -156,7 +159,9 @@ describe("DjlCloudAccountCard", () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={client}>
-        <DjlAccountEntry rail />
+        <SidebarProvider>
+          <DjlAccountEntry menu />
+        </SidebarProvider>
       </QueryClientProvider>,
     );
     await expect.element(page.getByRole("button", { name: "me@test.invalid" })).toBeVisible();
@@ -267,7 +272,9 @@ describe("DjlCloudAccountCard", () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={client}>
-        <DjlAccountEntry rail onSettings={onSettings} />
+        <SidebarProvider>
+          <DjlAccountEntry menu onSettings={onSettings} />
+        </SidebarProvider>
       </QueryClientProvider>,
     );
     await expect.element(page.getByRole("button", { name: "me@test.invalid" })).toBeVisible();

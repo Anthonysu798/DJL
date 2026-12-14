@@ -3538,7 +3538,7 @@ diffs-container {
   animation: ultrathink-rainbow 10s linear infinite;
 }
 
-/* Desktop workspace chrome follows the compact rail/sidebar layout. */
+/* Desktop workspace chrome: one full-height sidebar column beside the top bar and content. */
 .djl-desktop-shell {
   --djl-chrome: var(--card);
   --djl-navigation: color-mix(
@@ -3551,39 +3551,56 @@ diffs-container {
   --djl-sidebar-hairline: color-mix(in srgb, var(--foreground) 10%, transparent);
   --app-settings-card: var(--card);
   --app-content-card-radius: 0px;
-  /* Where the content (and its left seam) begins: past the rail and the open sidebar. */
-  --djl-content-left: calc(52px + var(--sidebar-width));
+  /* Where the content (and its left seam) begins: past the open sidebar. */
+  --djl-content-left: var(--sidebar-width);
+  --djl-statusbar-height: 28px;
   height: 100svh;
   min-height: 0;
-  padding: 46px 0 0 52px;
+  /* The top bar above, the status bar (provider usage) below. */
+  padding: 46px 0 var(--djl-statusbar-height);
   overflow: hidden;
   background: var(--djl-chrome);
 }
+/* Codex/Claude layout: the sidebar is one flush column from the window's top edge to its bottom.
+   The traffic lights and the sidebar/back/forward controls sit on its first 46px (the top bar is
+   clear there), and the content's seam draws its right edge. */
 .djl-desktop-shell > [data-slot="sidebar"] > [data-slot="sidebar-container"] {
-  top: 46px;
-  left: 52px;
-  height: calc(100svh - 46px);
+  top: 0;
+  left: 0;
+  height: calc(100svh - var(--djl-statusbar-height));
 }
 .djl-desktop-shell
   > [data-slot="sidebar"]
   > [data-slot="sidebar-container"]
   > [data-slot="sidebar-inner"] {
-  border-radius: 16px 0 0 16px;
   overflow: hidden;
-  /* The content card's left seam draws the right edge, so the line is never doubled. */
-  border: 1px solid var(--djl-sidebar-hairline);
-  border-right-width: 0;
-}
-.djl-desktop-shell
-  > [data-slot="sidebar"][data-state="collapsed"]
-  > [data-slot="sidebar-container"]
-  > [data-slot="sidebar-inner"] {
-  border-color: transparent;
+  padding-top: 46px;
 }
 .djl-desktop-shell
   > [data-slot="sidebar"][data-state="collapsed"]
   > [data-slot="sidebar-container"] {
-  left: calc(52px - var(--sidebar-width));
+  left: calc(var(--sidebar-width) * -1);
+}
+/* Right-hand panels (Side chats, Browser, Diff, ...) start under the top bar, so their own header
+   (tabs, Add panel, Collapse panel) is never covered by the chat's toolbar. */
+.djl-desktop-shell [data-slot="sidebar"][data-side="right"] > [data-slot="sidebar-container"] {
+  top: 46px;
+  height: calc(100svh - 46px - var(--djl-statusbar-height));
+}
+/* The window's bottom bar, under both the sidebar and the content, as in Codex. */
+.djl-desktop-statusbar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 45;
+  height: var(--djl-statusbar-height);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  overflow: hidden;
+  border-top: 1px solid var(--djl-sidebar-hairline);
+  background: var(--djl-chrome);
+  font-size: 11px;
 }
 .djl-desktop-shell > .chat-content-card-backing,
 .djl-desktop-shell .h-dvh,
@@ -3608,7 +3625,7 @@ diffs-container {
   display: none;
 }
 /* Whole-window glass: the body paints the one coat at the chosen opacity (unlayered, so it
-   beats index.html's transparent body), and the chrome (top bar, rail) and the sidebar go
+   beats index.html's transparent body), and the chrome (top bar) and the sidebar go
    clear; the hairlines keep the panels apart. */
 :root[data-window-translucency="window"] body {
   background: var(--app-window-background);
@@ -3619,7 +3636,7 @@ diffs-container {
   --app-settings-card: var(--app-glass-raised-surface);
 }
 /* Sidebar-only glass: the sidebar paints the glass fill itself, so the shell behind it goes
-   clear while the top bar and rail keep their solid chrome. */
+   clear while the top bar keeps its solid chrome. */
 :root[data-window-translucency="sidebar"] .djl-desktop-shell {
   --djl-navigation: var(--app-sidebar-surface);
   background: transparent;
@@ -3688,7 +3705,12 @@ diffs-container {
   height: 46px;
   display: flex;
   align-items: center;
-  background: var(--djl-chrome);
+  /* Clear over the sidebar column, so the sidebar reads as one surface up to the window edge. */
+  background: linear-gradient(
+    to right,
+    transparent var(--djl-content-left),
+    var(--djl-chrome) var(--djl-content-left)
+  );
 }
 /* A hairline under the bar continues the sidebar card's top outline across the content, and a
    seam continues the content's left edge (the sidebar's right outline) up through the bar. */
@@ -3711,15 +3733,15 @@ diffs-container {
   height: 1px;
 }
 .djl-desktop-shell:has(> [data-slot="sidebar"][data-state="collapsed"]) {
-  --djl-content-left: 52px;
+  --djl-content-left: 0px;
 }
 .djl-desktop-shell:has(> [data-slot="sidebar"][data-state="collapsed"])
   .djl-desktop-topbar::before {
   display: none;
 }
 .djl-desktop-window-navigation {
-  width: calc(52px + var(--sidebar-width));
-  min-width: 220px;
+  width: var(--djl-content-left);
+  min-width: 200px;
   padding-left: 96px;
   flex-shrink: 0;
 }
@@ -3745,74 +3767,6 @@ diffs-container {
   background: var(--secondary);
   font-size: 13px;
 }
-.djl-desktop-tab-add,
-.djl-desktop-header-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-  color: var(--muted-foreground);
-  cursor: pointer;
-}
-/* Flat at rest; hover, pressed and current states take the glass control look
-   (tinted fill, hairline ring, top highlight) without a backdrop filter. */
-.djl-desktop-tab-add:hover,
-.djl-desktop-header-icon:hover {
-  background: var(--glass-control-fill-hover);
-  box-shadow:
-    var(--glass-highlight),
-    inset 0 0 0 1px var(--glass-border);
-  color: var(--foreground);
-}
-.djl-desktop-tab-add:active,
-.djl-desktop-header-icon:active {
-  background: var(--glass-control-fill-pressed);
-}
-.djl-desktop-rail {
-  position: fixed;
-  inset: 46px auto 0 0;
-  z-index: 40;
-  width: 52px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding-top: 10px;
-  background: var(--djl-chrome);
-}
-/* Rail buttons: plain outline icons. Hover lays a soft tile under the icon; the current page
-   (or an open menu) keeps a slightly stronger tile and a full-strength icon. No glass rim. */
-.djl-desktop-rail-button {
-  width: 38px;
-  height: 38px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 11px;
-  color: var(--muted-foreground);
-  cursor: pointer;
-  transition-property: background-color, color, scale;
-  transition-duration: 150ms;
-  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
-}
-.djl-desktop-rail-button:hover {
-  background: color-mix(in oklab, var(--foreground) 6%, transparent);
-  color: color-mix(in oklab, var(--foreground) 90%, transparent);
-}
-.djl-desktop-rail-button[aria-current="page"],
-.djl-desktop-rail-button[data-popup-open] {
-  background: color-mix(in oklab, var(--foreground) 9%, transparent);
-  color: var(--foreground);
-}
-.djl-desktop-rail-button:active {
-  scale: 0.96;
-}
-/* Usage rings sit on a round tile, so the ring and its hover tile stay concentric. */
-.djl-desktop-rail-button.djl-usage-ring-button {
-  border-radius: 999px;
-  color: color-mix(in oklab, var(--foreground) 88%, transparent);
-}
 /* Ring colors: soft gradients that stay quiet on the black chrome and read on the light one. */
 :root {
   --usage-ring-track: color-mix(in oklab, var(--foreground) 10%, transparent);
@@ -3831,102 +3785,6 @@ diffs-container {
     --usage-ring-danger-from: #fecdd3;
     --usage-ring-danger-to: #f43f5e;
   }
-}
-.djl-desktop-rail-button:focus-visible,
-.djl-desktop-tab-add:focus-visible,
-.djl-desktop-header-icon:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-/* Avatar and plugin "…" menus: identity header, then groups split by inset rules, on roomy rows
-   inside the liquid glass panel. */
-.djl-desktop-account-menu {
-  width: 256px;
-}
-.djl-plugin-actions-menu {
-  width: 240px;
-}
-.djl-desktop-account-menu [data-slot="menu-popup"] > div,
-.djl-plugin-actions-menu [data-slot="menu-popup"] > div {
-  padding: 6px;
-}
-.djl-desktop-account-menu [data-slot="menu-item"],
-.djl-plugin-actions-menu [data-slot="menu-item"] {
-  gap: 10px;
-  padding: 8px;
-  min-height: 36px;
-  font-size: 14px;
-  border-radius: 12px;
-}
-.djl-desktop-account-menu [data-slot="menu-item"] > svg,
-.djl-desktop-account-menu [data-slot="menu-item"] > [data-slot="central-icon"],
-.djl-plugin-actions-menu [data-slot="menu-item"]:not([data-variant="destructive"]) > svg {
-  color: color-mix(in oklab, var(--foreground) 80%, transparent);
-  opacity: 1;
-}
-.djl-desktop-account-menu [data-slot="menu-shortcut"] {
-  font-size: 13px;
-  letter-spacing: 0.08em;
-  color: color-mix(in oklab, var(--foreground) 62%, transparent);
-}
-.djl-desktop-account-menu [data-slot="menu-item"].djl-account-menu-header {
-  gap: 10px;
-  padding: 8px;
-}
-.djl-desktop-account-menu [data-slot="menu-item"][data-highlighted],
-.djl-plugin-actions-menu [data-slot="menu-item"][data-highlighted] {
-  background: var(--liquid-row-hover);
-}
-.djl-desktop-account-menu [data-slot="menu-separator"],
-.djl-plugin-actions-menu [data-slot="menu-separator"] {
-  background: var(--liquid-rule);
-  margin: 5px -2px;
-}
-/* Multi agents menus (model picker, member options, add member, who answers, the "…" under an
-   answer): the avatar menu's roomy rows on liquid glass, for plain, radio, switch and submenu
-   rows alike. */
-.djl-group-menu [data-slot="menu-popup"] > div {
-  padding: 6px;
-}
-.djl-group-menu [data-slot="menu-item"],
-.djl-group-menu [data-slot="menu-radio-item"],
-.djl-group-menu [data-slot="menu-checkbox-item"],
-.djl-group-menu [data-slot="menu-sub-trigger"] {
-  gap: 10px;
-  padding: 7px 8px;
-  min-height: 36px;
-  font-size: 13px;
-  border-radius: 12px;
-  transition: background-color 120ms ease-out;
-}
-.djl-group-menu [data-slot="menu-item"] > svg,
-.djl-group-menu [data-slot="menu-sub-trigger"] > svg {
-  width: 16px;
-  height: 16px;
-  margin-inline: 2px;
-}
-.djl-group-menu [data-slot="menu-item"]:not([data-variant="destructive"]) > svg {
-  color: color-mix(in oklab, var(--foreground) 80%, transparent);
-  opacity: 1;
-}
-.djl-group-menu [data-slot="menu-item"][data-highlighted],
-.djl-group-menu [data-slot="menu-radio-item"][data-highlighted],
-.djl-group-menu [data-slot="menu-checkbox-item"][data-highlighted],
-.djl-group-menu [data-slot="menu-sub-trigger"][data-highlighted],
-.djl-group-menu [data-slot="menu-sub-trigger"][data-popup-open] {
-  background: var(--liquid-row-hover);
-}
-.djl-group-menu [data-slot="menu-item"][data-variant="destructive"][data-highlighted] {
-  background: color-mix(in oklab, var(--destructive) 14%, transparent);
-}
-.djl-group-menu [data-slot="menu-separator"] {
-  background: var(--liquid-rule);
-  margin: 5px -2px;
-}
-.djl-group-menu [data-slot="menu-label"] {
-  padding: 6px 8px 4px;
-  font-size: 11px;
-  color: color-mix(in oklab, var(--foreground) 55%, transparent);
 }
 .djl-desktop-update-button,
 .djl-desktop-update-button:hover {
@@ -3961,13 +3819,8 @@ diffs-container {
   font-size: 18px;
   font-weight: 600;
 }
-.djl-desktop-shell .djl-settings-heading > span:first-child {
-  display: none;
-}
 .djl-desktop-shell .djl-settings-navigation input {
-  height: 40px;
-  border-radius: 24px;
-  background: var(--secondary);
+  height: 36px;
 }
 .djl-desktop-shell .djl-settings-navigation nav button {
   min-height: 34px;
@@ -3982,12 +3835,6 @@ diffs-container {
   scroll-margin-top: 24px;
 }
 @media (max-width: 767px) {
-  .djl-desktop-shell {
-    padding-left: 0;
-  }
-  .djl-desktop-rail {
-    display: none;
-  }
   .djl-desktop-window-navigation {
     width: 180px;
     min-width: 180px;

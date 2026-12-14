@@ -40,6 +40,8 @@ import {
   XIcon,
   AGENT_ROBOT_ICON_NAME,
   BotIcon,
+  EllipsisIcon,
+  PluginIcon,
 } from "~/lib/icons";
 import { BotRosterSidebar } from "~/components/bots/BotRosterSidebar";
 import { SidebarBotsSection } from "~/components/bots/SidebarBotsSection";
@@ -1240,6 +1242,60 @@ function SidebarPrimaryAction({
           <span className="ml-auto text-[10px] text-muted-foreground">{secondaryLabel}</span>
         ) : null}
       </SidebarMenuButton>
+    </SidebarMenuItem>
+  );
+}
+
+// Claude-style "More" row: the pages that used to sit on the icon rail but are not daily
+// entry points open from one menu.
+function SidebarMoreMenu(props: {
+  label: string;
+  active: boolean;
+  items: ReadonlyArray<{
+    label: string;
+    icon: ReactNode;
+    active: boolean;
+    badgeCount?: number | null;
+    onClick: () => void;
+  }>;
+}) {
+  return (
+    <SidebarMenuItem>
+      <Menu>
+        <SidebarMenuButton
+          render={<MenuTrigger />}
+          size="sm"
+          data-active={props.active}
+          className={cn(
+            SIDEBAR_HEADER_ROW_CLASS_NAME,
+            props.active
+              ? SIDEBAR_ROW_ACTIVE_CLASS_NAME
+              : cn(SIDEBAR_ROW_IDLE_TEXT_CLASS_NAME, SIDEBAR_ROW_HOVER_CLASS_NAME),
+          )}
+        >
+          <SidebarLeadingIcon size="sm" tone="text-inherit">
+            <SidebarGlyph icon={EllipsisIcon} variant="leading" />
+          </SidebarLeadingIcon>
+          <span className="truncate">{props.label}</span>
+        </SidebarMenuButton>
+        <MenuPopup align="start" side="right" sideOffset={6} className="min-w-52">
+          {props.items.map((item) => (
+            <MenuItem
+              key={item.label}
+              aria-current={item.active ? "page" : undefined}
+              onClick={item.onClick}
+            >
+              {item.icon}
+              <span>{item.label}</span>
+              {typeof item.badgeCount === "number" && item.badgeCount > 0 ? (
+                <span className="ml-auto text-xs text-muted-foreground tabular-nums">
+                  {item.badgeCount}
+                </span>
+              ) : null}
+            </MenuItem>
+          ))}
+        </MenuPopup>
+      </Menu>
     </SidebarMenuItem>
   );
 }
@@ -6770,118 +6826,13 @@ export default function Sidebar() {
             titleOpensTab={isOnChatTabRoute}
             newChatLabel={t("sidebar.actions.newThread", { ns: "shell" })}
             onNewChat={handlePrimaryNewThread}
-            items={[
-              {
-                label: t("sidebar.tabs.projects", { ns: "shell", defaultValue: "Projects" }),
-                icon: "home",
-                onboardingTarget: "project-mode",
-                active:
-                  !isOnSettings &&
-                  !isOnStudio &&
-                  !isOnWorkspace &&
-                  !isOnKanban &&
-                  !isOnAutomations &&
-                  !isOnMultiAgents &&
-                  !isOnBots &&
-                  !isOnSocial &&
-                  !isOnPlugins,
-                onClick: () => {
-                  if (!navigateToBackTarget(resolveBackToThreadsTarget())) {
-                    void navigate({ to: "/" });
-                  }
-                },
-              },
-              {
-                label: t("multiAgents.title", { ns: "shell" }),
-                icon: "group-1",
-                active: isOnMultiAgents,
-                onClick: () => {
-                  void navigate({ to: "/multi-agents" });
-                },
-              },
-              {
-                label: t("bots.title", { ns: "shell" }),
-                icon: AGENT_ROBOT_ICON_NAME,
-                active: isOnBots,
-                onClick: () => {
-                  void navigate({ to: "/bots" });
-                },
-              },
-              {
-                label: t("sidebar.actions.social", { ns: "shell" }),
-                icon: "megaphone",
-                active: isOnSocial,
-                onClick: handleOpenSocial,
-              },
-              {
-                label: t("sidebar.actions.kanban", { ns: "shell" }),
-                icon: "folders-2",
-                active: isOnKanban,
-                onClick: () => {
-                  void navigate({ to: "/workspaces" });
-                },
-              },
-              {
-                label: t("sidebar.actions.automations", { ns: "shell" }),
-                icon: "clock",
-                active: isOnAutomations,
-                onClick: () => {
-                  void navigate({ to: "/automations" });
-                },
-              },
-              {
-                label: t("pluginLibrary.plugins", { ns: "shell" }),
-                icon: "puzzle",
-                active: isOnPlugins,
-                onClick: () => {
-                  void navigate({ to: "/plugins" });
-                },
-              },
-              {
-                label: t("navigation.items.remote.label", { ns: "settings" }),
-                icon: "phone-haptic",
-                active: isOnSettings && activeSettingsSection === "remote",
-                onClick: () => {
-                  void navigate({ to: "/settings", search: { section: "remote" } });
-                },
-              },
-            ]}
-            bottomItems={[
-              {
-                label: t("sidebar.settings", { ns: "shell" }),
-                icon: "settings-gear-1",
-                onboardingTarget: "settings",
-                active: isOnSettings && activeSettingsSection !== "remote",
-                onClick: () => {
-                  void navigate({ to: "/settings" });
-                },
-              },
-            ]}
-            account={
-              <DjlAccountEntry
-                rail
-                onSettings={(section) => {
-                  void navigate({ to: "/settings", search: { section } });
-                }}
-              />
-            }
-            usage={
+            statusBar={
               <UsageRingButton
-                rail
+                variant="statusbar"
                 onManageUsage={() => {
                   void navigate({ to: "/settings", search: { section: "usage" } });
                 }}
               />
-            }
-            update={
-              showDesktopUpdateButton ? (
-                <DesktopUpdateSidebarButton
-                  label={desktopUpdateTooltip}
-                  disabled={desktopUpdateButtonDisabled}
-                  busy={desktopUpdateIconBusy}
-                  onClick={handleDesktopUpdateButtonClick}
-                />
-              ) : null
             }
           />
           {!isOnSettings && (
@@ -6898,24 +6849,24 @@ export default function Sidebar() {
                 <DjlLogo aria-label={t("a11y.djlLogo", { ns: "chat" })} className="ms-2 size-5" />
               )}
               <div className="ml-auto flex items-center gap-2">
-                <button
-                  type="button"
-                  className="djl-desktop-header-icon"
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
                   aria-label={t("navigation.items.notifications.label", { ns: "settings" })}
                   onClick={() => {
                     void navigate({ to: "/settings", search: { section: "notifications" } });
                   }}
                 >
                   <CentralIcon name="bell" className="size-4" />
-                </button>
-                <button
-                  type="button"
-                  className="djl-desktop-header-icon"
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
                   aria-label={t("actions.search", { ns: "common" })}
                   onClick={() => setSearchPaletteOpen(true)}
                 >
                   <SearchIcon className="size-4" />
-                </button>
+                </Button>
               </div>
             </SidebarHeader>
           )}
@@ -7051,6 +7002,53 @@ export default function Sidebar() {
                         active={isOnSocial}
                         onClick={handleOpenSocial}
                       />
+                      {isElectron ? (
+                        <>
+                          <SidebarPrimaryAction
+                            icon={PluginIcon}
+                            label={t("pluginLibrary.plugins", { ns: "shell" })}
+                            active={isOnPlugins}
+                            onClick={() => {
+                              void navigate({ to: "/plugins" });
+                            }}
+                          />
+                          <SidebarMoreMenu
+                            label={t("sidebar.actions.more", { ns: "shell" })}
+                            active={
+                              isOnKanban ||
+                              isOnAutomations ||
+                              (isOnSettings && activeSettingsSection === "remote")
+                            }
+                            items={[
+                              {
+                                label: t("sidebar.actions.kanban", { ns: "shell" }),
+                                icon: <CentralIcon name="folders-2" className="size-4" />,
+                                active: isOnKanban,
+                                onClick: () => {
+                                  void navigate({ to: "/workspaces" });
+                                },
+                              },
+                              {
+                                label: t("sidebar.actions.automations", { ns: "shell" }),
+                                icon: <ClockIcon className="size-4" />,
+                                active: isOnAutomations,
+                                badgeCount: automationAttentionBadgeCount,
+                                onClick: () => {
+                                  void navigate({ to: "/automations" });
+                                },
+                              },
+                              {
+                                label: t("navigation.items.remote.label", { ns: "settings" }),
+                                icon: <CentralIcon name="phone-haptic" className="size-4" />,
+                                active: isOnSettings && activeSettingsSection === "remote",
+                                onClick: () => {
+                                  void navigate({ to: "/settings", search: { section: "remote" } });
+                                },
+                              },
+                            ]}
+                          />
+                        </>
+                      ) : null}
                     </>
                   )}
                 </SidebarMenu>
@@ -7497,21 +7495,49 @@ export default function Sidebar() {
       </SidebarContent>
 
       <SidebarFooter
-        className={cn("gap-2 p-2 font-system-ui", isElectron && "djl-desktop-legacy-footer")}
+        className={cn("gap-2 p-2 font-system-ui", isElectron && "djl-desktop-sidebar-footer")}
       >
-        {!isElectron && (
-          <div className="flex items-center gap-1">
-            <div className="min-w-0 flex-1">
-              <DjlAccountEntry />
-            </div>
+        {/* Account on the left and Settings on the right, as in Codex and Claude. On desktop the
+            provider usage lives in the window's status bar; the web app keeps its rings here. */}
+        <div className="flex items-center gap-1">
+          <div className="min-w-0 flex-1">
+            <DjlAccountEntry
+              menu={isElectron}
+              onSettings={(section) => {
+                void navigate({ to: "/settings", search: { section } });
+              }}
+            />
+          </div>
+          {isElectron && showDesktopUpdateButton ? (
+            <DesktopUpdateSidebarButton
+              label={desktopUpdateTooltip}
+              disabled={desktopUpdateButtonDisabled}
+              busy={desktopUpdateIconBusy}
+              onClick={handleDesktopUpdateButtonClick}
+            />
+          ) : null}
+          {isElectron ? null : (
             <UsageRingButton
               onManageUsage={() => {
                 void navigate({ to: "/settings", search: { section: "usage" } });
               }}
             />
-          </div>
-        )}
-        <SidebarMenu>
+          )}
+          {isElectron && !isOnSettings ? (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              data-onboarding-target="settings"
+              aria-label={t("sidebar.settings", { ns: "shell" })}
+              title={t("sidebar.settings", { ns: "shell" })}
+              className="shrink-0"
+              onClick={() => void navigate({ to: "/settings" })}
+            >
+              <SettingsIcon className="size-4" />
+            </Button>
+          ) : null}
+        </div>
+        <SidebarMenu className={cn(isElectron && "djl-desktop-legacy-footer")}>
           <SidebarMenuItem>
             <div className="flex flex-col gap-1">
               {DebugFeatureFlagsMenu && showDebugFeatureFlagsMenu && !isOnSettings ? (

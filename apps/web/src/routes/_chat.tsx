@@ -579,11 +579,10 @@ function ChatRouteLayout() {
   const isEditorView = useLocation({
     select: (location) => (location.search as { view?: unknown }).view === "editor",
   });
-  const isPluginView = useLocation({
-    select: (location) => location.pathname.startsWith("/plugins"),
-  });
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const resolvedSidebarOpen = isEditorView || isPluginView ? false : sidebarOpen;
+  // Plugins keeps the sidebar like every other page; only the editor view takes the
+  // full window.
+  const resolvedSidebarOpen = isEditorView ? false : sidebarOpen;
 
   // The thread sidebar always lives on the left; the right dock is a separate surface.
   const sidebarElement = (
@@ -610,7 +609,7 @@ function ChatRouteLayout() {
   // `data-sidebar-side` on the provider selects the seam geometry.
   const mainContentShell = (
     <div className="chat-content-card-backing relative flex h-svh min-h-0 min-w-0 flex-1">
-      {isEditorView || isPluginView ? null : (
+      {isEditorView ? null : (
         <SidebarInstanceProvider side="left" resizable={THREAD_SIDEBAR_RESIZABLE}>
           <SidebarRail placement="content-seam" />
         </SidebarInstanceProvider>
@@ -625,7 +624,7 @@ function ChatRouteLayout() {
       open={resolvedSidebarOpen}
       onOpenChange={setSidebarOpen}
       className={cn("bg-[var(--app-shell-background)]", isElectron && "djl-desktop-shell")}
-      style={isElectron ? ({ "--sidebar-width": "238px" } as React.CSSProperties) : undefined}
+      style={isElectron ? ({ "--sidebar-width": "272px" } as React.CSSProperties) : undefined}
       data-sidebar-side="left"
     >
       {isElectron && <div id="djl-desktop-chrome" />}

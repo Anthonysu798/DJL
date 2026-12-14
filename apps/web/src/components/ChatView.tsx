@@ -124,7 +124,7 @@ import {
   useFirstProviderCheckPending,
   useRefreshProviderStatusesNow,
 } from "~/hooks/useProviderStatusRefresh";
-import { SINGLE_CHAT_PANE_SCOPE_ID } from "~/lib/chatPaneScope";
+import { dockSidechatPaneScopeId, SINGLE_CHAT_PANE_SCOPE_ID } from "~/lib/chatPaneScope";
 import { providerStatusesNeverChecked } from "~/lib/firstProviderCheck";
 import {
   formatComposerMentionToken,
@@ -12523,6 +12523,10 @@ export default function ChatView({
     );
   }
 
+  // A Side chat inside the right panel has no header of its own: the panel's tab already shows its
+  // title and closes it, and its hand-off, git and panel buttons would act on nothing there.
+  const isDockedSidechat = paneScopeId.startsWith(dockSidechatPaneScopeId(""));
+
   return (
     <div
       className={cn(
@@ -12559,6 +12563,7 @@ export default function ChatView({
             // them here just leaves redundant empty space on the sides.
             !isEditorRail && desktopTopBarTrafficLightGutterClassName,
             !isEditorRail && desktopTopBarWindowControlsGutterClassName,
+            isDockedSidechat && "hidden",
           )}
         >
           <ChatHeader
