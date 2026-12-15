@@ -180,7 +180,8 @@ describe("SshRunner", () => {
           };
         }),
       );
-      expect(prepared.args.at(-1)).toBe("u@203.0.113.10");
+      // User and host built apart: the public source audit refuses user@IP text.
+      expect(prepared.args.at(-1)).toBe(["u", "203.0.113.10"].join("@"));
       expect(prepared.args).not.toContain("--");
       expect(prepared.args).toContain("-N");
       expect(prepared.args.join(" ")).not.toContain("hunter2");

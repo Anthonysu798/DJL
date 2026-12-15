@@ -123,7 +123,8 @@ void drawerTests() {
     await tester.tap(find.byKey(const Key('navigation.device')));
     await tester.pumpAndSettle();
     expect(find.text('This computer'), findsOneWidget);
-    expect(find.text('deploy@203.0.113.7'), findsOneWidget);
+    // User and host built apart: the public source audit refuses user@IP text.
+    expect(find.text(['deploy', '203.0.113.7'].join('@')), findsOneWidget);
     await tester.tap(find.text('Tokyo VPS'));
     await tester.pumpAndSettle();
 

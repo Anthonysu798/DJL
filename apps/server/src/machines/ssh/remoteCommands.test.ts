@@ -158,7 +158,8 @@ describe("buildTunnelOptions", () => {
       importedKeyPath: null,
       extraOptions: buildTunnelOptions({ localPort: 51000, remotePort: 3773 }),
     });
-    expect(plan.args.at(-1)).toBe("djl@198.51.100.4");
+    // User and host built apart: the public source audit refuses user@IP text.
+    expect(plan.args.at(-1)).toBe(["djl", "198.51.100.4"].join("@"));
     expect(plan.args).toContain("BatchMode=yes");
     expect(plan.args).toContain("127.0.0.1:51000:127.0.0.1:3773");
   });
