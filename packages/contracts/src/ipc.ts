@@ -103,6 +103,16 @@ import type {
 } from "./automation";
 import type { AppLocale, AppLocalePreference } from "./locale";
 import type {
+  DesktopMachinesState,
+  DesktopMachineSshServer,
+  MachineAccessAddressesResult,
+  MachineAccessCreateLinkInput,
+  MachineAccessLinkCreated,
+  MachineAccessListResult,
+  MachineHostCapabilities,
+  MachinePhonePairing,
+} from "./machines";
+import type {
   ServerByIdInput,
   ServerCapabilities,
   ServerConnectionTest,
@@ -837,6 +847,30 @@ export interface DesktopBridge {
     isSupported: () => Promise<boolean>;
     show: (input: DesktopNotificationInput) => Promise<boolean>;
   };
+  /**
+   * Remote DJL machines. Electron main owns the list and which machine the windows show;
+   * switching reloads every DJL window onto that machine's backend.
+   */
+  machines: {
+    getState: () => Promise<DesktopMachinesState>;
+    /** Saved SSH servers from this computer's own backend (Settings › Servers). */
+    listSshServers: () => Promise<ReadonlyArray<DesktopMachineSshServer>>;
+    /** Installs DJL on the server over SSH, starts it, and saves it as a machine. */
+    addSsh: (input: { serverId: string; name?: string }) => Promise<DesktopMachinesState>;
+    /** Pairs with a `djl://machine?…` access link and saves the machine. */
+    addLink: (input: { link: string; name?: string }) => Promise<DesktopMachinesState>;
+    rename: (input: { id: string; name: string }) => Promise<DesktopMachinesState>;
+    remove: (id: string) => Promise<DesktopMachinesState>;
+    /** Shows the machine in every DJL window ("local" is this computer). */
+    switchTo: (id: string) => Promise<DesktopMachinesState>;
+    connect: (id: string) => Promise<DesktopMachinesState>;
+    /** SSH machines: install this desktop's version on the host and restart it. */
+    update: (id: string) => Promise<DesktopMachinesState>;
+    restart: (id: string) => Promise<DesktopMachinesState>;
+    stop: (id: string) => Promise<DesktopMachinesState>;
+    logs: (id: string) => Promise<string>;
+    onState: (listener: (state: DesktopMachinesState) => void) => () => void;
+  };
   remote: {
     getState: () => Promise<DesktopRemoteGatewayState>;
     setEnabled: (enabled: boolean) => Promise<DesktopRemoteGatewayState>;
@@ -1256,6 +1290,17 @@ export interface NativeApi {
     onDomainEvent: (callback: (event: OrchestrationEvent) => void) => () => void;
     onShellEvent: (callback: (event: OrchestrationShellStreamItem) => void) => () => void;
     onThreadEvent: (callback: (event: OrchestrationThreadStreamItem) => void) => () => void;
+  };
+  /** The connected machine (this computer or a remote DJL machine). */
+  machine: {
+    capabilities: () => Promise<MachineHostCapabilities>;
+    phonePairing: () => Promise<MachinePhonePairing>;
+    refreshPhonePairing: () => Promise<MachinePhonePairing>;
+    accessAddresses: () => Promise<MachineAccessAddressesResult>;
+    createAccessLink: (input: MachineAccessCreateLinkInput) => Promise<MachineAccessLinkCreated>;
+    listAccess: () => Promise<MachineAccessListResult>;
+    revokeAccessLink: (id: string) => Promise<void>;
+    revokeAccessDevice: (id: string) => Promise<void>;
   };
   servers: {
     list: () => Promise<ServerListResult>;

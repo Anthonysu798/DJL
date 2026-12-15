@@ -211,7 +211,9 @@ void main() {
     },
   );
 
-  testWidgets('the selected model row is filled in ink', (tester) async {
+  testWidgets('the selected model row is filled with the soft tint', (
+    tester,
+  ) async {
     final remote = DraftTransport(PairingRepository(TestCredentials()));
     final desktop = await runtime125Page(
       tester,
@@ -219,11 +221,10 @@ void main() {
       theme: djlTheme(Brightness.light),
     );
     await runtime125Open(tester);
-    final ink = DjlColors.light.ink;
     final style = tester
         .widget<TextButton>(find.byKey(const Key('runtime.model.gpt-5.5')))
         .style!;
-    expect(style.backgroundColor!.resolve({}), ink.withValues(alpha: .08));
+    expect(style.backgroundColor!.resolve({}), DjlColors.light.accentSoft);
     expect(
       tester
           .widget<TextButton>(find.byKey(const Key('runtime.model.gpt-5.4')))

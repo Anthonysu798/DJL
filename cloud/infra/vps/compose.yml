@@ -323,15 +323,41 @@ services:
       RELAY_ADMIN_TOKEN: ${RELAY_ADMIN_TOKEN:-}
       APNS_TEAM_ID: ${APNS_TEAM_ID:-}
       APNS_KEY_ID: ${APNS_KEY_ID:-}
-      APNS_BUNDLE_ID: app.djl.ios
+      APNS_BUNDLE_ID: ${APNS_BUNDLE_ID:-app.djl.mobile}
       APNS_PRIVATE_KEY: ${APNS_PRIVATE_KEY:-}
     volumes: [remote-relay-state:/data]
+    depends_on: [apns-forwarder]
     networks: [outbound]
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
     healthcheck:
       test:
         [CMD, bun, -e, "const r=await fetch('http://127.0.0.1:8789/health');process.exit(r.ok?0:1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  # APNs speaks only HTTP/2 and the relay's workerd fetch speaks HTTP/1.1: the relay posts
+  # pushes here (service binding APNS_FORWARDER) and this forwards them to Apple over HTTP/2.
+  apns-forwarder:
+    image: node:24-slim
+    restart: unless-stopped
+    user: node
+    command: [node, /app/apns-forwarder.mjs]
+    volumes: ["../../../apps/remote-relay/vps/apns-forwarder.mjs:/app/apns-forwarder.mjs:ro"]
+    networks: [outbound]
+    read_only: true
+    mem_limit: 128m
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    healthcheck:
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "fetch('http://127.0.0.1:8790/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+        ]
       interval: 15s
       timeout: 5s
       retries: 5

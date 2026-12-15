@@ -120,17 +120,48 @@ internal class RunStatusBridge(private val activity: MainActivity, messenger: Bi
             val publicVersion = Notification.Builder(activity, CHANNEL).setSmallIcon(R.drawable.djl_launch_logo)
                 .setContentTitle("DJL").setContentText(activity.getString(R.string.djl_status_public_text)).setContentIntent(genericIntent)
                 .setVisibility(Notification.VISIBILITY_PUBLIC).setTimeoutAfter((deadline - now).coerceAtLeast(1)).build()
+            // The row people care about most: one still working, then paused,
+            // then a failure, then whatever finished.
+            val lead = live.rows.firstOrNull { it.state == "running" || it.state == "finishing" }
+                ?: live.rows.firstOrNull { it.state == "paused" }
+                ?: live.rows.firstOrNull { it.state == "failed" } ?: live.rows.first()
+            val working = lead.state == "running" || lead.state == "finishing"
+            val phase = phaseLabel(lead.state)
             val builder = Notification.Builder(activity, CHANNEL).setSmallIcon(R.drawable.djl_launch_logo)
-                .setContentTitle(activity.getString(R.string.djl_status_title)).setContentText(summary).setOnlyAlertOnce(true).setShowWhen(false)
+                .setColor(DJL_BLUE)
+                .setContentTitle(lead.title?.takeIf { it.isNotEmpty() } ?: activity.getString(R.string.djl_status_title))
+                .setContentText("$phase · $summary").setOnlyAlertOnce(true)
                 .setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(publicVersion)
-                .setTimeoutAfter((deadline - now).coerceAtLeast(1)).setAutoCancel(true)
-            val style = Notification.InboxStyle().setSummaryText(summary)
-            live.rows.forEachIndexed { index, row ->
-                val label = row.state.replaceFirstChar { it.uppercase() }
-                style.addLine(if (row.title != null) "$label · ${row.title}${if (row.detail.isNullOrEmpty()) "" else " · ${row.detail}"}" else label)
-                if (row.url != null) builder.addAction(Notification.Action.Builder(null, "Open ${row.title?.takeIf { it.isNotEmpty() } ?: label}", pending(index + 1, row.url)).build())
+                .setTimeoutAfter((deadline - now).coerceAtLeast(1))
+            if (working) {
+                // A live elapsed timer, like the iOS Dynamic Island.
+                builder.setOngoing(true).setShowWhen(true).setUsesChronometer(true).setWhen(lead.startedAt)
+            } else {
+                builder.setAutoCancel(true).setShowWhen(false)
             }
-            builder.setStyle(style).setContentIntent(live.rows.first().url?.let { pending(1, it) } ?: genericIntent)
+            live.rows.forEachIndexed { index, row ->
+                val label = phaseLabel(row.state)
+                if (row.url != null) builder.addAction(Notification.Action.Builder(null, activity.getString(R.string.djl_status_open, row.title?.takeIf { it.isNotEmpty() } ?: label), pending(index + 1, row.url)).build())
+            }
+            val lines = live.rows.map { row ->
+                val label = phaseLabel(row.state)
+                if (row.title != null) "$label · ${row.title}${if (row.detail.isNullOrEmpty()) "" else " · ${row.detail}"}" else label
+            }
+            if (working && Build.VERSION.SDK_INT >= 36) {
+                // Android 16 Live Update: promoted to a status bar chip, the
+                // Android counterpart of the Dynamic Island.
+                builder.setStyle(Notification.ProgressStyle().setProgressIndeterminate(true).setStyledByProgress(true))
+                    .setShortCriticalText(phase)
+                    // Builder#setRequestPromotedOngoing arrives after API 36; the
+                    // extra is the same request on Android 16.
+                    .addExtras(android.os.Bundle().apply { putBoolean("android.requestPromotedOngoing", true) })
+                    .setContentText(lines.drop(1).joinToString("\n").ifEmpty { "$phase · $summary" })
+            } else {
+                val style = Notification.InboxStyle().setSummaryText(summary)
+                lines.forEach(style::addLine)
+                builder.setStyle(style)
+            }
+            builder.setContentIntent(lead.url?.let { pending(live.rows.indexOf(lead) + 1, it) } ?: genericIntent)
             manager.notify(NOTIFICATION, builder.build())
             // Capability means the local API accepted this operation, not pixels.
             result.success(mapOf("available" to true))
@@ -142,8 +173,17 @@ internal class RunStatusBridge(private val activity: MainActivity, messenger: Bi
         channel.setMethodCallHandler(null)
         // The bounded notification may remain until its OS timeout. No service.
     }
+    private fun phaseLabel(state: String) = activity.getString(when (state) {
+        "running" -> R.string.djl_status_working
+        "finishing" -> R.string.djl_status_finishing
+        "paused" -> R.string.djl_status_paused
+        "failed" -> R.string.djl_status_failed
+        else -> R.string.djl_status_done
+    })
     companion object {
         private const val CHANNEL = "djl.local_task_status"
+        /** DJL blue (#1F6FEB): tints the small icon and app name only. */
+        private const val DJL_BLUE = 0xFF1F6FEB.toInt()
         private const val NOTIFICATION = 24601
         private const val REQUEST_BASE = 24610
         const val PERMISSION_REQUEST = 24602

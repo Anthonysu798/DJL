@@ -93,6 +93,7 @@ import { HarnessAccountsPanel } from "../components/settings/HarnessAccountsPane
 import { LocalModelsSettingsPanel } from "../components/settings/LocalModelsSettingsPanel";
 import { DictationSettingsPanel } from "../components/settings/DictationSettingsPanel";
 import { ServersSettingsPanel } from "../components/settings/ServersSettingsPanel";
+import { MachinesSettingsPanel } from "../components/settings/MachinesSettingsPanel";
 import {
   CHAT_CONTENT_CARD_CLASS_NAME,
   CHAT_MAIN_VIEWPORT_SHELL_CLASS_NAME,
@@ -2572,6 +2573,8 @@ function SettingsRouteView() {
         return renderNotificationsPanel();
       case "remote":
         return <RemoteSettingsPanel />;
+      case "machines":
+        return <MachinesSettingsPanel openAdd={settingsTarget === SETTINGS_TARGETS.addMachine} />;
       case "behavior":
         return renderBehaviorPanel();
       case "shortcuts":

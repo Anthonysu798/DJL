@@ -24,6 +24,7 @@ import { useTranslation } from "react-i18next";
 import { isBotCallAvailable, useBotCallStore } from "~/bots/botCallStore";
 import { consumeBotDetailsFocus, useBotDetailsStore } from "~/bots/botDetailsStore";
 import { useBotPresence, useBotStatusKey } from "~/bots/useBotPresence";
+import { useIsRemoteMachineActive } from "~/machines/useDesktopMachines";
 import { FileEntryIcon } from "~/components/chat/FileEntryIcon";
 import { formatBytes } from "~/components/settings/servers/serverPanelModel";
 import { Button } from "~/components/ui/button";
@@ -172,6 +173,8 @@ function LibraryRow(props: {
   const locale = useSelectedLocale();
   const { file } = props;
   const fullPath = `${props.homePath}/outputs/${file.relativePath}`;
+  // On a remote machine the file is not on this computer, so there is nothing to open here.
+  const remoteMachine = useIsRemoteMachineActive();
   // A file the bot has since moved or deleted rejects; say so rather than doing nothing.
   const run = (
     action: (shell: NonNullable<ReturnType<typeof readNativeApi>>["shell"]) => unknown,
@@ -195,7 +198,7 @@ function LibraryRow(props: {
       </div>
       {/* A bot wrote these files: only a document, image or media file is handed to the
           system to open. Anything else is reachable through its folder. */}
-      {isOpenableDocumentPath(file.name) ? (
+      {!remoteMachine && isOpenableDocumentPath(file.name) ? (
         <Button
           size="icon-xs"
           variant="ghost"
@@ -210,15 +213,17 @@ function LibraryRow(props: {
           <ExternalLinkIcon />
         </Button>
       ) : null}
-      <Button
-        size="icon-xs"
-        variant="ghost"
-        aria-label={t("bots.details.showInFolder", { name: file.name })}
-        title={t("bots.details.showInFolder", { name: file.name })}
-        onClick={() => run((shell) => shell.showInFolder(fullPath))}
-      >
-        <FolderOpenIcon />
-      </Button>
+      {remoteMachine ? null : (
+        <Button
+          size="icon-xs"
+          variant="ghost"
+          aria-label={t("bots.details.showInFolder", { name: file.name })}
+          title={t("bots.details.showInFolder", { name: file.name })}
+          onClick={() => run((shell) => shell.showInFolder(fullPath))}
+        >
+          <FolderOpenIcon />
+        </Button>
+      )}
     </li>
   );
 }

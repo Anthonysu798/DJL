@@ -372,3 +372,14 @@ test("no MultiPost method is open to guests, whatever their role", () => {
         method,
       );
 });
+
+test("guests cannot list the owner's servers or send turns to them", () => {
+  for (const role of ["chat", "agent"]) {
+    const scope = { role, guestId: "g1", groupId: "grp", threadId: "t1" };
+    assert.equal(guestAdapterRequest(scope, "djl/servers/list", {}).kind, "deny");
+    assert.equal(
+      guestAdapterRequest(scope, "turn/start", { threadId: "t1", djlServerId: "srv" }).kind,
+      "deny",
+    );
+  }
+});

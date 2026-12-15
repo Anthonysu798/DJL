@@ -2257,6 +2257,12 @@
       "guideConnectedDescription": "现在就可以在新对话中使用。",
       "guideConnectedTitle": "{{provider}} 已连接",
       "guideCopyLink": "复制链接",
+      "guideDeviceCode": "在登录页面输入此代码",
+      "guideCopyCode": "复制代码",
+      "guideCodeCopied": "代码已复制",
+      "guidePasteLabel": "登录页面上显示的代码",
+      "guidePastePlaceholder": "在此粘贴代码",
+      "guidePasteSubmit": "继续",
       "guideDescription": "DJL 使用 {{provider}} 官方的登录方式，你的套餐和额度仍由 {{provider}} 管理。",
       "guideDone": "完成",
       "guideFailedDescription": "{{provider}} 的登录在账号连接前已关闭，登录窗口中显示了具体信息。",
@@ -3019,6 +3025,11 @@
           "description": "查看并清理 DJL 创建的工作树。",
           "eyebrow": "工作区管理",
           "label": "工作树"
+        },
+        "machines": {
+          "label": "机器",
+          "description": "在其他电脑上运行 DJL，并在这个窗口中切换。",
+          "eyebrow": "随处运行"
         }
       },
       "sectionsAriaLabel": "设置分区"
@@ -3889,6 +3900,12 @@
             "keywords": "git 分支 清理 删除",
             "title": "受管理的工作树"
           }
+        },
+        "machines": {
+          "machines": {
+            "title": "机器",
+            "keywords": "远程 机器 VPS 服务器 Mac mini SSH 安装 访问链接 共享 Tailscale djl serve 切换 手机 配对"
+          }
         }
       },
       "placeholder": "搜索设置",
@@ -4503,6 +4520,169 @@
       "failed": "无法检查以往的聊天，请重试。",
       "projects_one": "新增 {{count}} 个项目。",
       "projects_other": "新增 {{count}} 个项目。"
+    },
+    "machines": {
+      "thisMac": "这台 Mac",
+      "thisComputer": "这台电脑",
+      "title": "机器",
+      "listHint": "每台机器都有自己的对话、项目和账户。窗口一次显示一台。",
+      "current": "当前",
+      "version": "版本 {{version}}",
+      "switching": "正在切换到 {{name}}…",
+      "switchFailed": "无法切换到 {{name}}",
+      "actionFailed": "操作未成功",
+      "kind": {
+        "local": "在这台电脑上运行",
+        "ssh": "通过 SSH 安装",
+        "link": "通过访问链接添加"
+      },
+      "status": {
+        "connected": "已连接",
+        "connecting": "连接中",
+        "offline": "离线",
+        "installing": "安装中",
+        "error": "出错"
+      },
+      "switcher": {
+        "label": "机器：{{name}}",
+        "menuLabel": "切换机器",
+        "add": "添加机器…",
+        "manage": "管理机器"
+      },
+      "actions": {
+        "add": "添加机器",
+        "addLink": "添加",
+        "addServer": "添加服务器",
+        "cancel": "取消",
+        "close": "关闭",
+        "connect": "连接",
+        "copied": "已复制",
+        "copy": "复制",
+        "createLink": "创建链接",
+        "forget": "移除",
+        "install": "安装",
+        "logs": "查看日志",
+        "more": "{{name}} 的更多选项",
+        "notNow": "暂不",
+        "openRemote": "打开远程设置",
+        "refresh": "刷新",
+        "refreshCode": "换新配对码",
+        "rename": "重命名",
+        "restart": "重启",
+        "retry": "重试",
+        "revoke": "撤销",
+        "save": "保存",
+        "stop": "停止",
+        "switchNow": "立即切换",
+        "switchAndSignIn": "切换并登录",
+        "switchTo": "切换",
+        "update": "更新"
+      },
+      "empty": {
+        "title": "还没有其他机器",
+        "body": "添加一台运行 DJL 的 VPS 或 Mac mini，这台电脑休眠时，代理也能在那里继续工作。"
+      },
+      "add": {
+        "title": "添加机器",
+        "description": "在这个窗口中打开运行在另一台电脑上的 DJL。",
+        "methodLabel": "添加方式",
+        "ssh": "通过 SSH 安装",
+        "sshHint": "DJL 会安装到已保存的服务器上，并通过 SSH 连接。服务器无需开放端口。",
+        "link": "粘贴访问链接",
+        "linkHint": "适用于已在运行 djl serve、可通过 Tailscale 或局域网访问的机器。在那台机器的“共享这台电脑”中创建链接。",
+        "server": "服务器",
+        "loadingServers": "正在加载服务器…",
+        "noServers": "还没有保存的服务器。请先在“服务器”中添加。",
+        "serverRequired": "请选择一台服务器。",
+        "linkLabel": "访问链接",
+        "linkPlaceholder": "djl://machine?…",
+        "linkInvalid": "这不是 DJL 访问链接。链接以 djl://machine? 开头。",
+        "name": "名称",
+        "namePlaceholder": "可选",
+        "installing": "正在 {{name}} 上安装 DJL，可能需要一分钟。",
+        "connecting": "正在连接…",
+        "added": "{{name}} 已就绪",
+        "addedBody": "切换到它，然后在上面登录 Claude 或 Codex。窗口会重新加载。"
+      },
+      "rename": {
+        "title": "重命名机器",
+        "label": "名称"
+      },
+      "forget": {
+        "title": "移除 {{name}}？",
+        "body": "这台桌面将不再显示这台机器。DJL 仍在那里运行，对话也保留在那台机器上。"
+      },
+      "logs": {
+        "title": "{{name}} 的日志",
+        "loading": "正在读取日志…",
+        "empty": "还没有日志。",
+        "loadFailed": "无法读取日志。"
+      },
+      "toasts": {
+        "renamed": "已重命名为 {{name}}",
+        "forgotten": "已移除 {{name}}",
+        "update": "已更新 {{name}}",
+        "restart": "已重启 {{name}}",
+        "stop": "已停止 {{name}}"
+      },
+      "share": {
+        "title": "共享这台电脑",
+        "titleNamed": "共享 {{name}}",
+        "description": "创建一次性链接，让另一台桌面打开这台机器。每个链接只能用于一台设备。",
+        "address": "地址",
+        "kinds": {
+          "lan": "局域网",
+          "loopback": "仅限本机",
+          "public": "公网"
+        },
+        "notReachableTitle": "其他设备无法访问这台机器",
+        "notReachableBody": "它只在本机监听。请在另一台桌面上改用“通过 SSH 安装”，或在服务器上运行 djl serve --host <tailscale-ip>。",
+        "label": "标签",
+        "labelPlaceholder": "可选，例如：工作笔记本",
+        "createFailed": "无法创建链接。",
+        "linkReady": "在另一台桌面的“设置 › 机器 › 添加机器”中粘贴此链接。链接只能使用一次。",
+        "expires": "{{minutes}} 分钟后过期",
+        "activeLinks": "未使用的链接",
+        "noLinks": "没有未使用的链接。",
+        "devices": "已配对的设备",
+        "noDevices": "还没有已配对的设备。",
+        "created": "创建于 {{when}}",
+        "lastSeen": "最近在线：{{when}}",
+        "neverSeen": "尚未上线",
+        "unnamedLink": "未命名链接",
+        "revokeNamed": "撤销 {{name}}",
+        "revoked": "已撤销访问",
+        "loadFailed": "无法加载这台机器的共享信息。"
+      },
+      "phone": {
+        "title": "手机",
+        "description": "将手机与这台机器配对，桌面关机时也能随时找到代理。",
+        "status": {
+          "off": "已关闭",
+          "starting": "启动中",
+          "waiting": "等待手机",
+          "paired": "已配对",
+          "error": "出错"
+        },
+        "code": "配对码",
+        "hint": "在 DJL 手机应用中添加电脑，然后输入此配对码。",
+        "expires": "{{minutes}} 分钟后过期。",
+        "pairedWith": "手机：{{name}}",
+        "localTitle": "这台电脑的手机配对",
+        "localHint": "这台电脑在“远程”设置中与手机配对。",
+        "loadFailed": "无法读取手机配对状态。"
+      },
+      "accountsOn": "{{name}} 上的账户",
+      "accountsOnBody": "在这里登录的账户位于那台机器上，而不是这台电脑。",
+      "folderPrompt": {
+        "title": "{{name}} 上的文件夹",
+        "description": "{{name}} 是另一台电脑，无法在这里浏览它的文件夹。请输入该文件夹在那台机器上的完整路径。",
+        "label": "文件夹路径",
+        "placeholder": "/home/user/project",
+        "confirm": "使用此文件夹",
+        "cancel": "取消",
+        "invalid": "请输入以 / 或 ~ 开头的完整路径。"
+      }
     }
   },
   "shell": {

@@ -15,6 +15,8 @@ import 'desktop_thread_time.dart';
 import '../domain/desktop_overview.dart'
     show desktopThreadTime, isDesktopBotThread;
 
+import '../../groups/presentation/agent_avatar.dart';
+import '../../../core/presentation/djl_glass_menu.dart';
 import '../../../core/presentation/djl_control_surface.dart';
 import '../../../core/design/djl_icons.dart';
 import '../../../core/design/djl_haptics.dart';
@@ -268,8 +270,96 @@ class _DesktopNavigationMenuState extends State<DesktopNavigationMenu>
       final running = live?.ids ?? const <String>{};
       _scheduleExpiry(live?.nextDeadline);
       final largeText = MediaQuery.textScalerOf(context).scale(22) > 33;
-      final deviceLabel =
+      final computerLabel =
           desktop.selectedDeviceName ?? context.l10n.chatUiNavRemote;
+      final targetServer = desktop.targetServer;
+      final deviceLabel = targetServer?.name ?? computerLabel;
+      // With servers on the computer the header picks where new chats run;
+      // without them it opens the computer, as it always has.
+      Future<void> openDevice(BuildContext anchorContext) async {
+        if (!current()) return;
+        // Servers and machines added on the computer since the phone
+        // connected show up too.
+        await Future.wait([
+          if (desktop.supportsServers)
+            desktop.loadServers(timeout: const Duration(seconds: 3)),
+          if (desktop.supportsMachinePairing)
+            desktop.loadMachineOffers(timeout: const Duration(seconds: 3)),
+        ]);
+        if (!current() || !anchorContext.mounted) return;
+        if (desktop.servers.isEmpty && desktop.machineOffers.isEmpty) {
+          widget.onRemote();
+          return;
+        }
+        final box = anchorContext.findRenderObject()! as RenderBox;
+        final anchor = box.localToGlobal(Offset.zero) & box.size;
+        final l10n = context.l10n;
+        final choice = await showDjlGlassMenu<String>(
+          context,
+          anchor: anchor,
+          start: true,
+          label: l10n.desktopWorkOnMenu,
+          sections: [
+            [
+              DjlMenuItem(
+                _computerChoice,
+                computerLabel,
+                desktop.serverMachine ? DjlIcons.storage : DjlIcons.desktop,
+                detail: l10n.desktopServerThisComputer,
+                selected: desktop.targetServer == null,
+              ),
+            ],
+            [
+              for (final server in desktop.servers)
+                DjlMenuItem(
+                  server.id,
+                  server.name,
+                  DjlIcons.storage,
+                  detail: [
+                    if (server.host.isNotEmpty)
+                      server.username.isEmpty
+                          ? server.host
+                          : '${server.username}@${server.host}',
+                    if (server.permissionTier == 'read-only')
+                      l10n.desktopServerReadOnly
+                    else if (server.permissionTier == 'approve-each')
+                      l10n.desktopServerApproveOnComputer,
+                  ].join(' · '),
+                  selected: desktop.targetServer?.id == server.id,
+                ),
+            ],
+            // Machines the computer added that this phone can add in one tap.
+            [
+              for (final offer in desktop.machineOffers)
+                DjlMenuItem(
+                  '$_addMachinePrefix${offer.macDeviceId}',
+                  l10n.desktopMachineAdd(offer.name),
+                  DjlIcons.add,
+                  detail: l10n.desktopMachineAddDetail,
+                ),
+            ],
+          ],
+        );
+        if (choice == null || !current()) return;
+        if (choice.startsWith(_addMachinePrefix)) {
+          final offer = desktop.machineOffers
+              .where(
+                (offer) =>
+                    offer.macDeviceId ==
+                    choice.substring(_addMachinePrefix.length),
+              )
+              .firstOrNull;
+          if (offer != null) await desktop.addMachineOffer(offer);
+          return;
+        }
+        if (choice == _computerChoice) {
+          desktop.selectTargetServer(null);
+          widget.onRemote();
+        } else {
+          desktop.selectTargetServer(choice);
+        }
+      }
+
       final scheme = Theme.of(context).colorScheme;
       final neutralControlStyle = IconButton.styleFrom(
         backgroundColor: Colors.transparent,
@@ -303,7 +393,7 @@ class _DesktopNavigationMenuState extends State<DesktopNavigationMenu>
         final id = thread['id'] as String;
         final selected = widget.selectedThreadId == id;
         final fill = selected
-            ? scheme.onSurface.withValues(alpha: .065)
+            ? DjlColors.of(context).tint(.065)
             : Colors.transparent;
         // Native lifted rows retain their undimmed selection contrast.
         final previewTint =
@@ -314,6 +404,15 @@ class _DesktopNavigationMenuState extends State<DesktopNavigationMenu>
             padding: const EdgeInsets.symmetric(horizontal: 14),
             child: Row(
               children: [
+                if (threadProviders(thread) case final providers
+                    when providers.isNotEmpty) ...[
+                  AgentMarkStack(
+                    key: ValueKey('navigation.thread-providers.$id'),
+                    providers: providers,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 10),
+                ],
                 Expanded(
                   child: Text(
                     threadTitle(thread),
@@ -678,74 +777,76 @@ class _DesktopNavigationMenuState extends State<DesktopNavigationMenu>
                                 selected: widget.remoteSelected,
                                 label: deviceLabel,
                                 excludeSemantics: true,
-                                onTap: () {
-                                  if (current()) widget.onRemote();
-                                },
-                                child: InkWell(
-                                  key: const Key('navigation.device'),
-                                  borderRadius: BorderRadius.circular(12),
-                                  onTap: () {
-                                    if (current()) widget.onRemote();
-                                  },
-                                  child: ConstrainedBox(
-                                    constraints: const BoxConstraints(
-                                      minHeight: 44,
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Stack(
-                                          clipBehavior: Clip.none,
-                                          children: [
-                                            const Icon(
-                                              DjlIcons.desktop,
-                                              size: 22,
-                                            ),
-                                            Positioned(
-                                              right: -2,
-                                              top: -1,
-                                              child: Container(
-                                                width: 7,
-                                                height: 7,
-                                                decoration: BoxDecoration(
-                                                  shape: BoxShape.circle,
-                                                  color: desktop.connected
-                                                      ? scheme.onSurface
-                                                      : scheme.onSurfaceVariant
-                                                            .withValues(
-                                                              alpha: .45,
-                                                            ),
-                                                  border: Border.all(
-                                                    color: scheme.surface,
-                                                    width: 1.5,
+                                onTap: () => openDevice(context),
+                                child: Builder(
+                                  builder: (anchorContext) => InkWell(
+                                    key: const Key('navigation.device'),
+                                    borderRadius: BorderRadius.circular(12),
+                                    onTap: () => openDevice(anchorContext),
+                                    child: ConstrainedBox(
+                                      constraints: const BoxConstraints(
+                                        minHeight: 44,
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Stack(
+                                            clipBehavior: Clip.none,
+                                            children: [
+                                              Icon(
+                                                targetServer == null &&
+                                                        !desktop.serverMachine
+                                                    ? DjlIcons.desktop
+                                                    : DjlIcons.storage,
+                                                size: 22,
+                                              ),
+                                              Positioned(
+                                                right: -2,
+                                                top: -1,
+                                                child: Container(
+                                                  width: 7,
+                                                  height: 7,
+                                                  decoration: BoxDecoration(
+                                                    shape: BoxShape.circle,
+                                                    color: desktop.connected
+                                                        ? scheme.onSurface
+                                                        : scheme
+                                                              .onSurfaceVariant
+                                                              .withValues(
+                                                                alpha: .45,
+                                                              ),
+                                                    border: Border.all(
+                                                      color: scheme.surface,
+                                                      width: 1.5,
+                                                    ),
                                                   ),
                                                 ),
                                               ),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(width: 10),
-                                        Flexible(
-                                          child: Text(
-                                            deviceLabel,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .titleMedium
-                                                ?.copyWith(
-                                                  fontSize: 18,
-                                                  fontWeight: FontWeight.w600,
-                                                ),
+                                            ],
                                           ),
-                                        ),
-                                        const SizedBox(width: 4),
-                                        Icon(
-                                          DjlIcons.chevronDown,
-                                          size: 15,
-                                          color: scheme.onSurfaceVariant,
-                                        ),
-                                      ],
+                                          const SizedBox(width: 10),
+                                          Flexible(
+                                            child: Text(
+                                              deviceLabel,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .titleMedium
+                                                  ?.copyWith(
+                                                    fontSize: 18,
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Icon(
+                                            DjlIcons.chevronDown,
+                                            size: 15,
+                                            color: scheme.onSurfaceVariant,
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -847,7 +948,7 @@ class _DesktopNavigationMenuState extends State<DesktopNavigationMenu>
         selected: selected,
         child: Material(
           color: selected
-              ? Theme.of(context).colorScheme.onSurface.withValues(alpha: .055)
+              ? DjlColors.of(context).tint(.055)
               : Colors.transparent,
           borderRadius: BorderRadius.circular(16),
           child: InkWell(
@@ -1032,3 +1133,8 @@ class _DrawerSearchFieldState extends State<_DrawerSearchField> {
     );
   }
 }
+
+const _computerChoice = '\u0000computer';
+
+/// Menu values for machines to add start with this; the rest is the id.
+const _addMachinePrefix = '\u0000add:';

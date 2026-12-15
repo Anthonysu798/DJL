@@ -16,6 +16,7 @@ import '../domain/desktop_worktree_routing.dart';
 import '../domain/desktop_response_footer.dart';
 import '../domain/desktop_attention.dart';
 import '../domain/desktop_composer.dart';
+import '../domain/composer_catalog.dart' show ComposerServer, ComposerMention;
 import '../domain/desktop_history_reconcile.dart';
 import '../domain/desktop_queued_draft.dart';
 import 'desktop_threads_controller.dart';
@@ -37,6 +38,7 @@ import '../../status/domain/run_status.dart';
 import '../../../l10n/l10n.dart';
 
 part 'desktop_controller_reasoning.dart';
+part 'desktop_controller_machine_offers.dart';
 part 'desktop_controller_subagents.dart';
 part 'desktop_controller_activity.dart';
 part 'desktop_controller_queue.dart';
@@ -44,6 +46,7 @@ part 'desktop_controller_response_undo.dart';
 part 'desktop_controller_runtime.dart';
 part 'desktop_controller_switch.dart';
 part 'desktop_controller_devices.dart';
+part 'desktop_controller_servers.dart';
 part 'desktop_controller_history.dart';
 part 'desktop_controller_plans.dart';
 part 'desktop_controller_requests.dart';
@@ -340,6 +343,7 @@ class DesktopController extends ChangeNotifier {
           !_statusHostOffline &&
           transport.macDeviceId == pair?.macDeviceId &&
           threadList.macDeviceId == pair?.macDeviceId,
+      suspended: _suspended,
       selectedThread: thread?['id'] as String?,
       threads: {
         if (threadList.macDeviceId == pair?.macDeviceId)
@@ -802,6 +806,7 @@ class DesktopController extends ChangeNotifier {
       'plan': plan,
       'serviceTier': serviceTier,
       'revision': thread?['runtimeSettingsRevision'],
+      'serverId': ?threadList.data.runtimes[id]?['serverId'],
     };
     threadList.scheduleSave();
   }
@@ -942,6 +947,27 @@ class DesktopController extends ChangeNotifier {
   /// The computer serves the `$`, `@` and `/` pop-up (`djl/composer/catalog`)
   /// and forwards what the phone picks.
   bool supportsComposerCatalog = false;
+
+  /// The computer lists its servers (`djl/servers/list`) and runs a chat's
+  /// turns on the one the phone chose (`djlServerId`).
+  bool supportsServers = false;
+
+  /// The computer is a headless DJL machine (`djl serve` on a VPS or server).
+  bool serverMachine = false;
+
+  /// The computer offers the machines it added over SSH with their pairing
+  /// codes (`djl/machines/phonePairings`).
+  bool supportsMachinePairing = false;
+
+  /// Machines on the computer this phone can add in one tap (Device menu).
+  List<MachineOffer> machineOffers = const [];
+
+  /// The computer's servers, for the Device menu.
+  List<ComposerServer> servers = const [];
+
+  /// Where new chats run: a server's id, or null for the computer itself.
+  /// Kept only for this session, so the phone always starts on the computer.
+  String? targetServerId;
 
   /// The computer lets this phone post with MultiPost (`djl/multipost/*`).
   bool supportsMultiPost = false;
@@ -1638,6 +1664,15 @@ class DesktopController extends ChangeNotifier {
         supportsMultiPost =
             (initialized['capabilities'] as RemoteJson?)?['djlMultiPost'] ==
             true;
+        supportsServers =
+            (initialized['capabilities'] as RemoteJson?)?['djlServers'] == true;
+        supportsMachinePairing =
+            (initialized['capabilities']
+                as RemoteJson?)?['djlMachinePairing'] ==
+            true;
+        serverMachine = isServerMachine(
+          initialized['capabilities'] as RemoteJson?,
+        );
         supportsAttachments =
             (initialized['capabilities'] as RemoteJson?)?['djlAttachments'] ==
             true;
@@ -1678,6 +1713,9 @@ class DesktopController extends ChangeNotifier {
         supportsUsage = false;
         usage.setAccountsMode(false);
         supportsComposerCatalog = false;
+        supportsServers = false;
+        supportsMachinePairing = false;
+        serverMachine = false;
         supportsMultiPost = false;
         supportsAttachments = false;
         supportsBots = false;
@@ -1696,6 +1734,8 @@ class DesktopController extends ChangeNotifier {
       if (generation != _connectGeneration) return;
       trusted = records;
       unawaited(loadDevicePreferences());
+      unawaited(loadServers());
+      unawaited(loadMachineOffers());
       _reasoningAttempt = null;
       _responseAttempt = null;
       await refreshThreads(throwOnError: true);
@@ -2429,6 +2469,7 @@ class DesktopController extends ChangeNotifier {
         'plan': requested.plan,
         'serviceTier': requested.serviceTier,
         'revision': created['runtimeSettingsRevision'],
+        'serverId': ?targetServer?.id,
       };
       final latestDraft = draft?.call();
       if (latestDraft != null) {
@@ -2768,6 +2809,7 @@ class DesktopController extends ChangeNotifier {
           {
             'threadId': selectedThread,
             'expectedTurnId': ?sendingTurn,
+            'djlServerId': ?serverForThread(selectedThread)?.id,
             if (mode != null)
               'collaborationMode': mode
             else if (queuedAttempt?.steer == true && expectedRuntime.plan)

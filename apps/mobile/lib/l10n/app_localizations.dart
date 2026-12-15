@@ -2643,6 +2643,42 @@ abstract class AppLocalizations {
   /// **'Device'**
   String get desktopDeviceFallbackName;
 
+  /// No description provided for @desktopServerThisComputer.
+  ///
+  /// In en, this message translates to:
+  /// **'This computer'**
+  String get desktopServerThisComputer;
+
+  /// No description provided for @desktopServerReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Read only'**
+  String get desktopServerReadOnly;
+
+  /// No description provided for @desktopServerApproveOnComputer.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve on computer'**
+  String get desktopServerApproveOnComputer;
+
+  /// No description provided for @desktopWorkOnMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Where to work'**
+  String get desktopWorkOnMenu;
+
+  /// No description provided for @desktopMachineAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {name}'**
+  String desktopMachineAdd(String name);
+
+  /// No description provided for @desktopMachineAddDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'No code needed'**
+  String get desktopMachineAddDetail;
+
   /// No description provided for @desktopDeviceChangeUnconfirmed.
   ///
   /// In en, this message translates to:

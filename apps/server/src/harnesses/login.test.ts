@@ -91,6 +91,8 @@ describe("provider-owned sign-in terminals", () => {
     await controller.dispose();
   });
   it("coalesces concurrent login clicks without writing into a running login process twice", async () => {
+    // A display, so Linux CI does not count as headless (headless Codex uses --device-auth).
+    vi.stubEnv("DISPLAY", ":0");
     const { controller, open, write, close } = fixture();
     const [first, second] = await Promise.all([
       controller.start({ harness: "codex" }, DEFAULT_SERVER_SETTINGS),

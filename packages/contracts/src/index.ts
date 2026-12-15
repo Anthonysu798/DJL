@@ -2,6 +2,7 @@ export * from "./auth";
 export * from "./cloud";
 export * from "./automation";
 export * from "./servers";
+export * from "./machines";
 export * from "./groups";
 export * from "./bots";
 export * from "./historyImport";

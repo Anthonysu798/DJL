@@ -2257,6 +2257,12 @@
       "guideConnectedDescription": "New chats can use it now.",
       "guideConnectedTitle": "{{provider}} is connected",
       "guideCopyLink": "Copy link",
+      "guideDeviceCode": "Enter this code on the sign-in page",
+      "guideCopyCode": "Copy code",
+      "guideCodeCopied": "Code copied",
+      "guidePasteLabel": "Code from the sign-in page",
+      "guidePastePlaceholder": "Paste the code here",
+      "guidePasteSubmit": "Continue",
       "guideDescription": "DJL uses {{provider}}’s own sign-in, so your plan and limits stay with {{provider}}.",
       "guideDone": "Done",
       "guideFailedDescription": "{{provider}}’s sign-in closed before the account was connected. Its sign-in window shows what it said.",
@@ -3019,6 +3025,11 @@
           "description": "Review and clean up the worktrees created by DJL.",
           "eyebrow": "Workspace management",
           "label": "Worktrees"
+        },
+        "machines": {
+          "label": "Machines",
+          "description": "Run DJL on other computers and switch this window between them.",
+          "eyebrow": "Run anywhere"
         }
       },
       "sectionsAriaLabel": "Settings sections"
@@ -3889,6 +3900,12 @@
             "keywords": "git branch review clean remove",
             "title": "Managed worktrees"
           }
+        },
+        "machines": {
+          "machines": {
+            "title": "Machines",
+            "keywords": "remote machine vps server mac mini ssh install access link share tailscale djl serve switch phone pair"
+          }
         }
       },
       "placeholder": "Search settings",
@@ -4503,6 +4520,169 @@
       "failed": "Couldn't check past chats. Try again.",
       "projects_one": "Added {{count}} project.",
       "projects_other": "Added {{count}} projects."
+    },
+    "machines": {
+      "thisMac": "This Mac",
+      "thisComputer": "This computer",
+      "title": "Machines",
+      "listHint": "Each machine keeps its own chats, projects and accounts. The window shows one at a time.",
+      "current": "Current",
+      "version": "Version {{version}}",
+      "switching": "Switching to {{name}}…",
+      "switchFailed": "Could not switch to {{name}}",
+      "actionFailed": "That did not work",
+      "kind": {
+        "local": "Runs on this computer",
+        "ssh": "Installed over SSH",
+        "link": "Added from an access link"
+      },
+      "status": {
+        "connected": "Connected",
+        "connecting": "Connecting",
+        "offline": "Offline",
+        "installing": "Installing",
+        "error": "Error"
+      },
+      "switcher": {
+        "label": "Machine: {{name}}",
+        "menuLabel": "Switch machine",
+        "add": "Add machine…",
+        "manage": "Manage machines"
+      },
+      "actions": {
+        "add": "Add machine",
+        "addLink": "Add",
+        "addServer": "Add a server",
+        "cancel": "Cancel",
+        "close": "Close",
+        "connect": "Connect",
+        "copied": "Copied",
+        "copy": "Copy",
+        "createLink": "Create link",
+        "forget": "Forget",
+        "install": "Install",
+        "logs": "View logs",
+        "more": "More options for {{name}}",
+        "notNow": "Not now",
+        "openRemote": "Open Remote",
+        "refresh": "Refresh",
+        "refreshCode": "New code",
+        "rename": "Rename",
+        "restart": "Restart",
+        "retry": "Try again",
+        "revoke": "Revoke",
+        "save": "Save",
+        "stop": "Stop",
+        "switchNow": "Switch now",
+        "switchAndSignIn": "Switch and sign in",
+        "switchTo": "Switch to",
+        "update": "Update"
+      },
+      "empty": {
+        "title": "No other machines yet",
+        "body": "Add a VPS or a Mac mini running DJL, and agents keep working there while this computer sleeps."
+      },
+      "add": {
+        "title": "Add machine",
+        "description": "Open DJL running on another computer from this window.",
+        "methodLabel": "How to add the machine",
+        "ssh": "Install over SSH",
+        "sshHint": "DJL installs itself on a saved server and connects through SSH. The server needs no open port.",
+        "link": "Paste access link",
+        "linkHint": "For a machine already running djl serve, reached over Tailscale or your local network. Create the link on that machine under Share this computer.",
+        "server": "Server",
+        "loadingServers": "Loading servers…",
+        "noServers": "No saved servers yet. Add one in Servers first.",
+        "serverRequired": "Choose a server.",
+        "linkLabel": "Access link",
+        "linkPlaceholder": "djl://machine?…",
+        "linkInvalid": "This is not a DJL access link. Links start with djl://machine?",
+        "name": "Name",
+        "namePlaceholder": "Optional",
+        "installing": "Installing DJL on {{name}}. This can take a minute.",
+        "connecting": "Connecting…",
+        "added": "{{name}} is ready",
+        "addedBody": "Switch to it, then sign in to Claude or Codex on it. The window reloads."
+      },
+      "rename": {
+        "title": "Rename machine",
+        "label": "Name"
+      },
+      "forget": {
+        "title": "Forget {{name}}?",
+        "body": "This desktop stops showing the machine. DJL keeps running there, and its chats stay on it."
+      },
+      "logs": {
+        "title": "Logs from {{name}}",
+        "loading": "Reading logs…",
+        "empty": "No logs yet.",
+        "loadFailed": "Could not read the logs."
+      },
+      "toasts": {
+        "renamed": "Renamed to {{name}}",
+        "forgotten": "Forgot {{name}}",
+        "update": "Updated {{name}}",
+        "restart": "Restarted {{name}}",
+        "stop": "Stopped {{name}}"
+      },
+      "share": {
+        "title": "Share this computer",
+        "titleNamed": "Share {{name}}",
+        "description": "Create a one-time link so another desktop can open this machine. Each link works for one device.",
+        "address": "Address",
+        "kinds": {
+          "lan": "Local network",
+          "loopback": "This computer only",
+          "public": "Public"
+        },
+        "notReachableTitle": "Other devices cannot reach this machine",
+        "notReachableBody": "It only listens locally. On the other desktop, use Install over SSH instead, or start djl serve --host <tailscale-ip> on a server.",
+        "label": "Label",
+        "labelPlaceholder": "Optional, for example Work laptop",
+        "createFailed": "Could not create the link.",
+        "linkReady": "Paste this link in Settings › Machines › Add machine on the other desktop. It works once.",
+        "expires": "Expires in {{minutes}} min",
+        "activeLinks": "Unused links",
+        "noLinks": "No unused links.",
+        "devices": "Paired devices",
+        "noDevices": "No paired devices yet.",
+        "created": "Created {{when}}",
+        "lastSeen": "Last seen {{when}}",
+        "neverSeen": "Not seen yet",
+        "unnamedLink": "Unnamed link",
+        "revokeNamed": "Revoke {{name}}",
+        "revoked": "Access revoked",
+        "loadFailed": "Could not load sharing for this machine."
+      },
+      "phone": {
+        "title": "Phone",
+        "description": "Pair a phone with this machine so agents stay reachable while your desktop is off.",
+        "status": {
+          "off": "Off",
+          "starting": "Starting",
+          "waiting": "Waiting for a phone",
+          "paired": "Paired",
+          "error": "Error"
+        },
+        "code": "Pairing code",
+        "hint": "In the DJL phone app, add a computer and enter this code.",
+        "expires": "Expires in {{minutes}} min.",
+        "pairedWith": "Phone: {{name}}",
+        "localTitle": "Phone pairing for this computer",
+        "localHint": "This computer pairs with your phone in Remote settings.",
+        "loadFailed": "Could not read the phone pairing."
+      },
+      "accountsOn": "Accounts on {{name}}",
+      "accountsOnBody": "Sign-ins here happen on that machine, not on this computer.",
+      "folderPrompt": {
+        "title": "Folder on {{name}}",
+        "description": "{{name}} is another computer, so its folders cannot be browsed from here. Type the full path of the folder on that machine.",
+        "label": "Folder path",
+        "placeholder": "/home/user/project",
+        "confirm": "Use folder",
+        "cancel": "Cancel",
+        "invalid": "Use a full path that starts with / or ~."
+      }
     }
   },
   "shell": {

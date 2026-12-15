@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import { useEditorLaunchers } from "~/hooks/useEditorLaunchers";
 import { ChevronDownIcon } from "~/lib/icons";
 import { serverConfigQueryOptions } from "~/lib/serverReactQuery";
+import { useIsRemoteMachineActive } from "~/machines/useDesktopMachines";
 import { cn } from "~/lib/utils";
 import {
   Menu,
@@ -72,6 +73,9 @@ export const OpenInPicker = memo(function OpenInPicker({
     setDefaultEditor,
     openInEditor,
   } = useEditorLaunchers({ keybindings, availableEditors, openInTarget, defaultEditor });
+  // A remote machine's paths do not exist on this computer, so there is nothing to open here.
+  const remoteMachine = useIsRemoteMachineActive();
+  if (remoteMachine) return null;
 
   return (
     <ChatHeaderSplitGroup label={t("openIn.label")}>

@@ -259,9 +259,10 @@ class DesktopPhoneDrawerState extends State<DesktopPhoneDrawer>
                                       child: Container(
                                         key: const Key('navigation.scrim'),
                                         decoration: ShapeDecoration(
+                                          // Light keeps the page white; only
+                                          // its edge marks it inactive.
                                           color: Colors.black.withValues(
-                                            alpha:
-                                                (dark ? .06 : .02) * progress,
+                                            alpha: (dark ? .06 : 0) * progress,
                                           ),
                                           shape: shape.copyWith(
                                             side: BorderSide(

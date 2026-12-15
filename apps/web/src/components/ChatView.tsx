@@ -339,6 +339,7 @@ import { CentralIcon } from "~/lib/central-icons";
 import { ComposerQueuedHeader } from "./chat/ComposerQueuedHeader";
 import { ComposerLiveChangesHeader } from "./chat/ComposerLiveChangesHeader";
 import { ZeroConfigLocalAiCard } from "./chat/ZeroConfigLocalAiCard";
+import { useIsRemoteMachineActive } from "~/machines/useDesktopMachines";
 import { Button } from "./ui/button";
 import { Skeleton } from "./ui/skeleton";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "./ui/menu";
@@ -3720,6 +3721,8 @@ export default function ChatView({
   const isEmptyChatLanding =
     isCenteredEmptyLanding && Boolean(homeDir) && isContainerLandingProject;
   const isZeroConfigEntry = isCenteredEmptyLanding && !hasThreadStarted;
+  // Local AI downloads onto this computer, so a remote DJL machine never offers it.
+  const remoteMachineActive = useIsRemoteMachineActive();
   const { turnDiffSummaries, inferredCheckpointTurnCountByTurnId } =
     useTurnDiffSummaries(activeThread);
   const turnDiffSummaryByAssistantMessageId = useMemo(() => {
@@ -4574,6 +4577,7 @@ export default function ChatView({
   // Local AI setup ends in a Local chat, which Work cannot use.
   const showZeroConfigLocalAiCard =
     isElectron &&
+    !remoteMachineActive &&
     isZeroConfigEntry &&
     !isStudioContainer &&
     zeroConfigDiscoverySettled &&

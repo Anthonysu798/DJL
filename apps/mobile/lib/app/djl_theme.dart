@@ -146,13 +146,15 @@ ThemeData djlTheme(
       elevation: 0,
       centerTitle: false,
     ),
+    // Dark fields are a raised fill; light ones stay white with a fine line.
+    // Only the default border: fields that set their own (composers) keep it.
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: colors.surfaceRaised,
       hintStyle: TextStyle(color: colors.inkMuted),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(DjlRadius.md),
-        borderSide: BorderSide.none,
+        borderSide: dark ? BorderSide.none : BorderSide(color: colors.hairline),
       ),
     ),
     // One button system: an ink pill for the main action, a hairline pill
@@ -164,8 +166,12 @@ ThemeData djlTheme(
         shape: const StadiumBorder(),
         backgroundColor: colors.go,
         foregroundColor: Colors.white,
-        disabledBackgroundColor: colors.surfaceSunken,
-        disabledForegroundColor: colors.ink.withValues(alpha: .38),
+        disabledBackgroundColor: dark
+            ? colors.surfaceSunken
+            : colors.go.withValues(alpha: .35),
+        disabledForegroundColor: dark
+            ? colors.ink.withValues(alpha: .38)
+            : Colors.white,
         textStyle: buttonText,
       ),
     ),
@@ -191,9 +197,11 @@ ThemeData djlTheme(
       foregroundColor: colors.onInk,
     ),
     textSelectionTheme: TextSelectionThemeData(
-      cursorColor: colors.ink,
-      selectionColor: colors.ink.withValues(alpha: .18),
-      selectionHandleColor: colors.ink,
+      cursorColor: dark ? colors.ink : colors.accent,
+      selectionColor: (dark ? colors.ink : colors.accent).withValues(
+        alpha: dark ? .18 : .2,
+      ),
+      selectionHandleColor: dark ? colors.ink : colors.accent,
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: colors.surface,

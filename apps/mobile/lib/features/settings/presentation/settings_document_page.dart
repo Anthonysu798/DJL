@@ -7,6 +7,7 @@ import '../../../core/design/djl_icons.dart';
 import '../../../core/presentation/djl_glass.dart';
 import '../../../l10n/l10n.dart';
 import '../domain/appearance.dart';
+import '../../../core/design/djl_tokens.dart';
 
 /// Opens a link; returns whether something opened it.
 typedef SettingsLinkLauncher = Future<bool> Function(Uri uri);
@@ -107,7 +108,7 @@ class SettingsDocumentPage extends StatelessWidget {
                   Divider(
                     height: 1,
                     thickness: .5,
-                    color: colors.onSurface.withValues(alpha: .06),
+                    color: DjlColors.of(context).line(.06),
                   ),
                   const SizedBox(height: 36),
                 ],
@@ -299,7 +300,7 @@ class SettingsDocIconRow extends StatelessWidget {
             width: 22,
             height: 22,
             decoration: BoxDecoration(
-              color: colors.onSurface.withValues(alpha: .05),
+              color: DjlColors.of(context).tint(.05),
               borderRadius: BorderRadius.circular(6),
             ),
             child: Icon(icon, size: 12, color: colors.onSurfaceVariant),
@@ -390,7 +391,7 @@ class SettingsDocSourceFooter extends StatelessWidget {
             style: TextButton.styleFrom(
               foregroundColor: secondary,
               backgroundColor: _surface(colors, .5),
-              side: BorderSide(color: colors.onSurface.withValues(alpha: .06)),
+              side: BorderSide(color: DjlColors.of(context).line(.06)),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
             ),
             icon: SvgPicture.asset(

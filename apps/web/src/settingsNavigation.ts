@@ -10,6 +10,7 @@ export const SETTINGS_SECTION_IDS = [
   "notifications",
   "computer",
   "remote",
+  "machines",
   "behavior",
   "shortcuts",
   "worktrees",
@@ -45,6 +46,8 @@ export const SETTINGS_TARGETS = {
   providerUpdates: "provider-updates",
   providerInstalls: "provider-installs",
   environmentPanel: "environment-panel",
+  /** Opens the Add machine dialog on the Machines page. */
+  addMachine: "add-machine",
 } as const;
 
 export type SettingsTargetId = (typeof SETTINGS_TARGETS)[keyof typeof SETTINGS_TARGETS];
@@ -131,6 +134,15 @@ export const SETTINGS_NAV_ITEMS: readonly SettingsNavItem[] = [
     descriptionKey: "navigation.items.remote.description",
     icon: "phone-haptic",
     eyebrowKey: "navigation.items.remote.eyebrow",
+    desktopOnly: true,
+  },
+  {
+    id: "machines",
+    group: "app",
+    labelKey: "navigation.items.machines.label",
+    descriptionKey: "navigation.items.machines.description",
+    icon: "server",
+    eyebrowKey: "navigation.items.machines.eyebrow",
     desktopOnly: true,
   },
   {

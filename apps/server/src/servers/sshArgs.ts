@@ -13,13 +13,16 @@ export interface SshInvocationPlan {
 
 export interface SshArgsInput {
   readonly server: Pick<ServerRecord, "host" | "port" | "username" | "auth" | "sshConfigAlias">;
-  readonly command: string;
+  /** null runs no remote command (with `-N` in extraOptions, for a port forward). */
+  readonly command: string | null;
   /** DJL file first, then the user's. */
   readonly knownHostsFiles: ReadonlyArray<string>;
   /** From ServerSecretStore.pathOf, when auth.type === "importedKey". */
   readonly importedKeyPath: string | null;
   /** Default 10. */
   readonly connectTimeoutSeconds?: number;
+  /** Added after the auth options and before the target, e.g. `-N -L …` for a tunnel. */
+  readonly extraOptions?: ReadonlyArray<string>;
 }
 
 function assertNotFlagLike(label: string, value: string): void {
@@ -82,8 +85,11 @@ export function buildSshArgs(input: SshArgsInput): SshInvocationPlan {
     options.push("-i", importedKeyPath, "-o", "IdentitiesOnly=yes");
   }
 
+  if (input.extraOptions) options.push(...input.extraOptions);
+
   const target = `${server.username}@${server.host}`;
-  return { args: [...options, target, "--", command], needsAskpass, askpassSecretKind };
+  const tail = command === null ? [] : ["--", command];
+  return { args: [...options, target, ...tail], needsAskpass, askpassSecretKind };
 }
 
 export function buildSshEnv(

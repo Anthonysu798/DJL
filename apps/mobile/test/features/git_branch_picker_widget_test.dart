@@ -166,10 +166,16 @@ void main() {
           final decoration =
               tester.widget<DecoratedBox>(capsule).decoration as BoxDecoration;
           final context = tester.element(text);
-          final fill = DjlColors.of(context).surfaceRaised;
-          expect(decoration.color, fill);
+          final colors = DjlColors.of(context);
+          expect(decoration.color, colors.surfaceRaised);
+          // Dark steps off the row by fill; light is white on white, so the
+          // badge carries a fine edge instead.
           final row = Theme.of(context).colorScheme.surface;
-          expect(Color.alphaBlend(decoration.color!, row), isNot(row));
+          if (colors.raisedSide == BorderSide.none) {
+            expect(Color.alphaBlend(decoration.color!, row), isNot(row));
+          } else {
+            expect(decoration.border, Border.fromBorderSide(colors.raisedSide));
+          }
         }
         await finishPicker(tester, git, remote, current);
       },

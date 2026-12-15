@@ -43,6 +43,8 @@ const ENGLISH_EQUAL_INVARIANTS = new Map<string, string>([
   ["settings.dictation.models.names.large-v3-turbo", "Large v3 Turbo"],
   ["settings.servers.form.importKeyPlaceholder", "-----BEGIN OPENSSH PRIVATE KEY-----"],
   ["settings.servers.form.keyPathPlaceholder", "~/.ssh/id_ed25519"],
+  ["settings.machines.add.linkPlaceholder", "djl://machine?…"],
+  ["settings.machines.folderPrompt.placeholder", "/home/user/project"],
   ["shell.pluginLibrary.mcpProvider", "{{plugin}} · MCP"],
   ["shell.bots.importDialog.linkPlaceholder", "https://…"],
   ["shell.bots.header.aiPill", "AI"],
@@ -161,6 +163,9 @@ describe("secondary locale catalog translations", () => {
               "chat.buddyCards.plan.title",
               "chat.buddyCards.pr.title",
               "shell.bots.form.color",
+              // "Error" is the Spanish word too.
+              "settings.machines.status.error",
+              "settings.machines.phone.status.error",
               "workspace.agents.error",
               "workspace.agents.shell",
               "workspace.agents.terminalCount_one",
@@ -174,6 +179,11 @@ describe("secondary locale catalog translations", () => {
                 "settings.computerUse.events.action",
                 "settings.localModels.setup.useCases.document",
                 "settings.subscriptions.international",
+                // "Machines" and "Version" are the same words in French.
+                "settings.navigation.items.machines.label",
+                "settings.search.entries.machines.machines.title",
+                "settings.machines.title",
+                "settings.machines.version",
                 // "Message" is the French word too.
                 "shell.bots.approvals.kind.message",
                 // "Plan" is French too, and "pull request" is what GitHub calls it in French.

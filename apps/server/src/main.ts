@@ -51,13 +51,15 @@ import { OrchestrationEngineService } from "./orchestration/Services/Orchestrati
 import { startThreadRetentionJob } from "./threadRetention";
 import { resolveWorkReleaseStage } from "./work/workCapabilities";
 import { migrateLegacyDjlStorage } from "./djlStorageMigration";
+import { startServeRuntime, type ServeStartup } from "./serve/serveProgram";
+import { serveSubcommands } from "./serve/serveCommand";
 
 export class StartupError extends Data.TaggedError("StartupError")<{
   readonly message: string;
   readonly cause?: unknown;
 }> {}
 
-interface CliInput {
+export interface CliInput {
   readonly mode: Option.Option<RuntimeMode>;
   readonly port: Option.Option<number>;
   readonly host: Option.Option<string>;
@@ -68,6 +70,8 @@ interface CliInput {
   readonly autoBootstrapProjectFromCwd: Option.Option<boolean>;
   readonly logProviderEvents: Option.Option<boolean>;
   readonly logWebSocketEvents: Option.Option<boolean>;
+  /** Set by `djl serve`. */
+  readonly serve?: ServeStartup;
 }
 
 /**
@@ -249,7 +253,8 @@ const ServerConfigLive = (input: CliInput) =>
       const authToken = Option.getOrUndefined(input.authToken) ?? env.authToken;
       const autoBootstrapProjectFromCwd = resolveBooleanFlag(
         input.autoBootstrapProjectFromCwd,
-        env.autoBootstrapProjectFromCwd ?? mode === "web",
+        // `djl serve` often runs from / or a service manager's cwd: never make that a project.
+        env.autoBootstrapProjectFromCwd ?? (mode === "web" && !input.serve),
       );
       // Provider event NDJSON logging is helpful for debugging, but it is too
       // expensive to keep enabled on the streaming hot path by default.
@@ -382,6 +387,7 @@ const makeServerProgram = (input: CliInput) =>
     }
 
     yield* start;
+    if (input.serve) yield* startServeRuntime(config, input.serve);
 
     const orchestrationEngine = yield* OrchestrationEngineService;
     const projectionSnapshotQuery = yield* ProjectionSnapshotQuery;
@@ -497,7 +503,7 @@ const logWebSocketEventsFlag = Flag.boolean("log-websocket-events").pipe(
   Flag.optional,
 );
 
-export const djlCli = Command.make("djl", {
+export const djlRootCommand = Command.make("djl", {
   mode: modeFlag,
   port: portFlag,
   host: hostFlag,
@@ -511,4 +517,8 @@ export const djlCli = Command.make("djl", {
 }).pipe(
   Command.withDescription("Run the DJL server."),
   Command.withHandler((input) => Effect.scoped(makeServerProgram(input))),
+);
+
+export const djlCli = djlRootCommand.pipe(
+  Command.withSubcommands(serveSubcommands(djlRootCommand, makeServerProgram)),
 );

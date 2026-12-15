@@ -65,6 +65,7 @@ import {
   protocol,
   powerMonitor,
   powerSaveBlocker,
+  safeStorage,
   screen,
   session,
   shell,
@@ -250,6 +251,16 @@ import {
   STORAGE_MIGRATION_IPC_CHANNELS,
 } from "./desktopStorageMigration";
 import { REMOTE_GATEWAY_IPC_CHANNELS } from "./remoteGatewayIpc";
+import { MACHINES_IPC_CHANNELS } from "./machines/machinesIpc";
+import { createMachineStore } from "./machines/machineStore";
+import { createLocalBackendRpc } from "./machines/localBackendRpc";
+import {
+  createMachineController,
+  probeMachineWebSocket,
+  remoteFolderPickError,
+  remotePathError,
+  type MachineController,
+} from "./machines/machineController";
 import {
   createInitialRemoteGatewayState,
   reduceRemoteGatewayChildMessage,
@@ -645,6 +656,8 @@ let backendPort = 0;
 let backendAuthToken = "";
 let backendHttpUrl = "";
 let backendWsUrl = "";
+/** Remote DJL machines: which backend the windows show (this computer's unless switched). */
+let machineController: MachineController | null = null;
 let backendReadinessAbortController: AbortController | null = null;
 let backendInitialWindowOpenInFlight: Promise<void> | null = null;
 let backendListeningDetector: ServerListeningDetector | null = null;
@@ -810,7 +823,8 @@ function getSafeDocumentPreviewUrl(rawUrl: unknown): string | null {
   let parsedUrl: URL;
   let backendUrl: URL;
   try {
-    backendUrl = new URL(backendHttpUrl);
+    // Previews come from the backend the windows show, which may be a remote machine.
+    backendUrl = new URL(machineController?.activeHttpOrigin() || backendHttpUrl);
     parsedUrl = new URL(rawUrl, backendUrl);
   } catch {
     return null;
@@ -901,6 +915,73 @@ async function waitForBackendHttpReady(
     if (backendReadinessAbortController === controller) {
       backendReadinessAbortController = null;
     }
+  }
+}
+
+function djlEntryWindows(): BrowserWindow[] {
+  const entry = new URL(isDevelopment ? process.env.VITE_DEV_SERVER_URL! : DJL_DESKTOP_ENTRY_URL);
+  return appWindows(BrowserWindow.getAllWindows()).filter((window) => {
+    if (window.isDestroyed()) return false;
+    try {
+      const url = new URL(window.webContents.getURL());
+      return url.protocol === entry.protocol && url.host === entry.host;
+    } catch {
+      return false;
+    }
+  });
+}
+
+function initializeMachines(): void {
+  if (machineController) return;
+  machineController = createMachineController({
+    store: createMachineStore({ dir: app.getPath("userData"), cipher: safeStorage }),
+    rpc: createLocalBackendRpc({ url: () => backendWsUrl }),
+    localWsUrl: () => backendWsUrl,
+    localHttpUrl: () => backendHttpUrl,
+    localName: () => OS.hostname().replace(/\.local$/i, ""),
+    hostname: () => OS.hostname().replace(/\.local$/i, ""),
+    fetch: (input, init) => fetch(input, init),
+    probe: probeMachineWebSocket,
+    emit: (state) => {
+      for (const window of BrowserWindow.getAllWindows()) {
+        if (!window.isDestroyed()) window.webContents.send(MACHINES_IPC_CHANNELS.state, state);
+      }
+    },
+    reloadWindows: () => {
+      writeDesktopLogHeader("machines: reloading windows onto the active machine");
+      for (const window of djlEntryWindows()) window.webContents.reload();
+    },
+  });
+}
+
+/** Desktop actions on a file path only make sense when this computer's backend is on show. */
+function assertLocalPathsShown(): void {
+  const remoteMachine = machineController?.activeRemoteName();
+  if (remoteMachine) throw remotePathError(remoteMachine);
+}
+
+function registerMachinesIpcHandlers(): void {
+  const controller = (): MachineController => {
+    if (!machineController) throw new Error("Machines are still starting.");
+    return machineController;
+  };
+  const handlers: Record<string, (input: unknown) => unknown> = {
+    [MACHINES_IPC_CHANNELS.getState]: () => controller().getState(),
+    [MACHINES_IPC_CHANNELS.listSshServers]: () => controller().listSshServers(),
+    [MACHINES_IPC_CHANNELS.addSsh]: (input) => controller().addSsh(input),
+    [MACHINES_IPC_CHANNELS.addLink]: (input) => controller().addLink(input),
+    [MACHINES_IPC_CHANNELS.rename]: (input) => controller().rename(input),
+    [MACHINES_IPC_CHANNELS.remove]: (id) => controller().remove(id),
+    [MACHINES_IPC_CHANNELS.switchTo]: (id) => controller().switchTo(id),
+    [MACHINES_IPC_CHANNELS.connect]: (id) => controller().connect(id),
+    [MACHINES_IPC_CHANNELS.update]: (id) => controller().update(id),
+    [MACHINES_IPC_CHANNELS.restart]: (id) => controller().restart(id),
+    [MACHINES_IPC_CHANNELS.stop]: (id) => controller().stop(id),
+    [MACHINES_IPC_CHANNELS.logs]: (id) => controller().logs(id),
+  };
+  for (const [channel, handle] of Object.entries(handlers)) {
+    ipcMain.removeHandler(channel);
+    ipcMain.handle(channel, (_event, input: unknown) => handle(input));
   }
 }
 
@@ -4205,7 +4286,9 @@ function registerIpcHandlers(): void {
     // The backend port is reserved at runtime, so preload asks main for the
     // live URL instead of trusting build-time or inherited renderer env.
     event.returnValue =
-      normalizeDesktopWsUrl(backendWsUrl) ?? resolveDesktopWsUrlFromEnv(process.env);
+      normalizeDesktopWsUrl(machineController?.activeWsUrl()) ??
+      normalizeDesktopWsUrl(backendWsUrl) ??
+      resolveDesktopWsUrlFromEnv(process.env);
   });
 
   ipcMain.removeAllListeners(DESKTOP_BUILD_INFO_CHANNEL);
@@ -4216,6 +4299,8 @@ function registerIpcHandlers(): void {
       commit: resolveAboutCommitHash(),
     });
   });
+
+  registerMachinesIpcHandlers();
 
   ipcMain.removeHandler(REMOTE_GATEWAY_IPC_CHANNELS.getState);
   ipcMain.handle(REMOTE_GATEWAY_IPC_CHANNELS.getState, () => remoteGatewayState);
@@ -4302,6 +4387,9 @@ function registerIpcHandlers(): void {
 
   ipcMain.removeHandler(PICK_FOLDER_CHANNEL);
   ipcMain.handle(PICK_FOLDER_CHANNEL, async () => {
+    // A folder on this computer means nothing to a remote machine's projects.
+    const remoteMachine = machineController?.activeRemoteName();
+    if (remoteMachine) throw remoteFolderPickError(remoteMachine);
     const owner = BrowserWindow.getFocusedWindow() ?? mainWindow;
     const result = owner
       ? await dialog.showOpenDialog(owner, {
@@ -4562,6 +4650,7 @@ function registerIpcHandlers(): void {
     if (typeof rawPath !== "string" || rawPath.trim().length === 0) {
       throw new Error("Missing file path.");
     }
+    assertLocalPathsShown();
     const resolvedPath = Path.resolve(rawPath);
     try {
       await FS.promises.stat(resolvedPath);
@@ -4585,6 +4674,7 @@ function registerIpcHandlers(): void {
     if (typeof rawPath !== "string" || rawPath.trim().length === 0) {
       throw new Error("Missing folder path.");
     }
+    assertLocalPathsShown();
     const resolvedPath = Path.resolve(rawPath);
 
     let stats: FS.Stats;
@@ -5090,8 +5180,11 @@ async function bootstrap(): Promise<void> {
 
   initializeRemoteGatewayConfiguration();
   initializeRemoteReachability();
+  initializeMachines();
   registerIpcHandlers();
   writeDesktopLogHeader("bootstrap ipc handlers registered");
+  // The local backend still starts below: it hosts SSH tunnels even while a remote machine shows.
+  void machineController?.start();
   // The backend takes longest to become ready and building the window blocks this process, so
   // start the backend first when its shell environment is already known: always on Windows and
   // Linux, and on macOS when the login shell is quick. Otherwise open the window now.

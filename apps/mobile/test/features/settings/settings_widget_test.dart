@@ -27,21 +27,33 @@ class PendingSettingsStore extends MemorySettingsStore {
 }
 
 void main() {
-  test('DJL light and dark use grayscale component colors', () {
-    for (final brightness in Brightness.values) {
-      final scheme = djlTheme(brightness).colorScheme;
-      for (final color in [
-        scheme.primary,
-        scheme.secondaryContainer,
-        scheme.tertiaryContainer,
-        scheme.surfaceContainerLow,
-        scheme.surfaceContainerHigh,
-        scheme.onSurfaceVariant,
-        scheme.inverseSurface,
-      ]) {
-        expect(color.r, color.g);
-        expect(color.g, color.b);
-      }
+  test('DJL dark is grayscale; light surfaces are pure white, never gray', () {
+    final dark = djlTheme(Brightness.dark).colorScheme;
+    for (final color in [
+      dark.primary,
+      dark.secondaryContainer,
+      dark.tertiaryContainer,
+      dark.surfaceContainerLow,
+      dark.surfaceContainerHigh,
+      dark.onSurfaceVariant,
+      dark.inverseSurface,
+    ]) {
+      expect(color.r, color.g);
+      expect(color.g, color.b);
+    }
+    final light = djlTheme(Brightness.light).colorScheme;
+    const white = Color(0xffffffff);
+    expect(light.surface, white);
+    expect(light.surfaceContainerLowest, white);
+    expect(light.surfaceContainerLow, white);
+    expect(light.surfaceContainer, white);
+    // Selected and pressed fills are the soft blue tint, not a gray.
+    for (final color in [
+      light.secondaryContainer,
+      light.tertiaryContainer,
+      light.surfaceContainerHigh,
+    ]) {
+      expect(color, const Color(0xffeef4ff));
     }
   });
 

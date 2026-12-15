@@ -1,0 +1,168 @@
+/* Machine switcher in the desktop sidebar header: a quiet chip beside the DJL mark, with the
+   same glass menu as the sidebar mode menu (sidebar-mode-menu.css). */
+.machine-switcher-trigger {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 11rem;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: 4px;
+  padding: 4px 7px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: color-mix(in oklab, var(--foreground) 78%, transparent);
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+.machine-switcher-trigger:hover,
+.machine-switcher-trigger[data-popup-open] {
+  color: var(--foreground);
+  background: color-mix(in oklab, var(--foreground) 7%, transparent);
+}
+.machine-switcher-trigger:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.machine-switcher-trigger[data-placement="header"] {
+  gap: 3px;
+  padding: 5px 5px 5px 6px;
+}
+.machine-switcher-trigger[data-placement="banner"] {
+  display: flex;
+  width: calc(100% - 16px);
+  max-width: none;
+  margin: 2px 8px 6px;
+  padding: 7px 10px;
+  gap: 8px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in oklab, var(--foreground) 9%, transparent);
+  background: color-mix(in oklab, var(--foreground) 3%, transparent);
+  color: var(--foreground);
+}
+.machine-switcher-trigger[data-placement="banner"] .machine-switcher-name {
+  flex: 1 1 auto;
+  text-align: start;
+}
+.machine-switcher-status {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+.machine-switcher-trigger[data-pending="true"] {
+  cursor: progress;
+}
+.machine-switcher-glyph {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--muted-foreground);
+}
+.machine-switcher-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.machine-switcher-chevron {
+  width: 11px;
+  height: 11px;
+  flex-shrink: 0;
+  color: var(--muted-foreground);
+  transition: transform 180ms ease;
+}
+.machine-switcher-trigger[data-popup-open] .machine-switcher-chevron {
+  transform: rotate(180deg);
+}
+[data-slot="menu-popup"].machine-switcher-menu {
+  width: 268px;
+  max-width: calc(100vw - 24px);
+  border-radius: 16px;
+  border: 1px solid color-mix(in oklab, var(--foreground) 12%, transparent);
+  background: color-mix(in oklab, var(--popover) 55%, var(--sidebar));
+  box-shadow:
+    0 12px 32px -12px rgb(0 0 0 / 28%),
+    inset 0 1px 0 color-mix(in oklab, var(--foreground) 3%, transparent);
+}
+.machine-switcher-menu [data-slot="menu-popup-body"] {
+  width: 100%;
+  padding: 5px;
+}
+.machine-switcher-menu .machine-switcher-option {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 11px;
+  cursor: pointer;
+}
+.machine-switcher-menu .machine-switcher-footer {
+  min-height: 34px;
+}
+.machine-switcher-option-glyph {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: color-mix(in oklab, var(--foreground) 74%, transparent);
+}
+.machine-switcher-option-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.machine-switcher-option-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+.machine-switcher-option-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+}
+.machine-switcher-check {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  color: color-mix(in oklab, var(--foreground) 85%, transparent);
+}
+.machine-switcher-connect {
+  flex-shrink: 0;
+  padding: 3px 8px;
+  border-radius: 7px;
+  border: 1px solid color-mix(in oklab, var(--foreground) 14%, transparent);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--foreground);
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+.machine-switcher-connect:hover {
+  background: color-mix(in oklab, var(--foreground) 7%, transparent);
+}
+.machine-switcher-connect:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+@media (prefers-reduced-motion: reduce) {
+  .machine-switcher-trigger,
+  .machine-switcher-chevron,
+  .machine-switcher-connect {
+    transition: none !important;
+  }
+}

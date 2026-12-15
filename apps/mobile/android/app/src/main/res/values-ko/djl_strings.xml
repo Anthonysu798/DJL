@@ -14,4 +14,10 @@
     <string name="djl_status_public_text">작업 상태 · DJL 열기</string>
     <string name="djl_status_title">DJL · 작업 상태</string>
     <string name="djl_status_summary">진행/일시 중지 %1$d · 실패 %2$d · 준비됨 %3$d</string>
+    <string name="djl_status_working">작업 중</string>
+    <string name="djl_status_finishing">마무리 중</string>
+    <string name="djl_status_paused">일시정지됨</string>
+    <string name="djl_status_failed">실패</string>
+    <string name="djl_status_done">완료</string>
+    <string name="djl_status_open">%1$s 열기</string>
 </resources>

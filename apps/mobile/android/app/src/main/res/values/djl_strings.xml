@@ -11,4 +11,10 @@
     <string name="djl_status_public_text">Task status · Open DJL</string>
     <string name="djl_status_title">DJL · Task status</string>
     <string name="djl_status_summary">%1$d active/paused · %2$d failed · %3$d ready</string>
+    <string name="djl_status_working">Working</string>
+    <string name="djl_status_finishing">Finishing</string>
+    <string name="djl_status_paused">Paused</string>
+    <string name="djl_status_failed">Failed</string>
+    <string name="djl_status_done">Done</string>
+    <string name="djl_status_open">Open %1$s</string>
 </resources>

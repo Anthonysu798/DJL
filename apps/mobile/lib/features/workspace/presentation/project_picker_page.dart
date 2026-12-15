@@ -201,6 +201,7 @@ class _ProjectPickerPageState extends State<ProjectPickerPage> {
       decoration: BoxDecoration(
         color: DjlColors.of(context).surfaceRaised,
         borderRadius: BorderRadius.circular(26),
+        border: Border.fromBorderSide(DjlColors.of(context).raisedSide),
       ),
       clipBehavior: Clip.antiAlias,
       dividerMargin: 16,

@@ -5,30 +5,40 @@ developers. See `PRODUCT.md` for who it is for and why. This file is how it look
 
 ## Colour
 
-Black, white and neutral grays, in light and dark, following the system setting. The only other
-colour on screen is an agent's own brand mark (`AgentAvatar`). Nothing is coloured: no red, not even for
-destructive actions (`danger` is ink), links, selection, switches or error messages. A problem
-or a destructive action is said in words, in ink.
+Light is pure white: every surface is `#FFFFFF`, with no off-white or grey fills anywhere. Raised
+things (cards, bubbles, fields, menus, floating controls) are told apart from the page by a fine
+cool line (`hairline`) and, when they float, one faint cool shadow (`djlFloatShadows`,
+`djlPanelShadow`), never by a grey fill. Secondary text and lines lean cool, like iOS labels.
+One accent, DJL blue, and its soft tint carry state: the person's own chat bubble, selected and
+pressed fills, the selected tab, the caret and text selection. iOS green (`go`) stays for switches
+and the main button. Dark is black with neutral grays and is unchanged. Agent brand marks
+(`AgentAvatar`) are the only other colour. Nothing is red: a problem or a destructive action is
+said in words, in ink.
 
 All colours come from `DjlColors` in `lib/core/design/djl_tokens.dart`:
 
-| Token           | Use                                                                               |
-| --------------- | --------------------------------------------------------------------------------- |
-| `ink` / `onInk` | Primary text, filled buttons, the person's own chat bubble, and what sits on them |
-| `inkMuted`      | Secondary text. Passes AA on `surface` and `surfaceRaised`                        |
-| `inkFaint`      | Placeholder glyphs and disabled controls. Not body text                           |
-| `surface`       | The page                                                                          |
-| `surfaceRaised` | Agent bubbles, grouped rows, inputs, quiet buttons                                |
-| `surfaceSunken` | Pressed and selected fills                                                        |
-| `hairline`      | Dividers and avatar rings                                                         |
-| `danger`        | Destructive actions (delete, remove, disconnect, sign out); ink, never red        |
+| Token           | Light       | Use                                                                    |
+| --------------- | ----------- | ---------------------------------------------------------------------- |
+| `ink` / `onInk` | `#0A0A0A`   | Primary text, filled buttons, and what sits on them                    |
+| `inkMuted`      | `#535B6B`   | Secondary text. Passes AA on white and on `accentSoft`                 |
+| `inkFaint`      | `#8A93A4`   | Placeholder glyphs and disabled controls. Not body text                |
+| `surface`       | `#FFFFFF`   | The page                                                               |
+| `surfaceRaised` | `#FFFFFF`   | Agent bubbles, grouped rows, inputs, quiet buttons: pair with `raisedSide` |
+| `surfaceSunken` | `#EEF4FF`   | Pressed and selected fills (the soft blue in light)                    |
+| `hairline`      | `#DDE3EC`   | Dividers, edges of raised things, avatar rings                         |
+| `accent`        | `#1F6FEB`   | DJL blue: caret, selection. AA as text on white and under white text   |
+| `accentSoft`    | `#EEF4FF`   | The person's own bubble, the selected tab                              |
+| `go`            | `#34C759`   | Switches that are on, the main button                                  |
+| `danger`        | ink         | Destructive actions; ink, never red                                    |
+
+Helpers keep light white and dark unchanged: `raisedSide` (a fine line around a raised fill in
+light, none in dark), `tint(alpha)` (a quiet state fill: soft blue in light, ink at `alpha` in
+dark) and `line(alpha)` (a divider: `hairline` in light, ink at `alpha` in dark). Use them instead
+of `ink.withValues(alpha: …)`, which reads grey on white.
 
 `lib/app/djl_theme.dart` maps every Material colour role onto these tokens, so a widget that reads
 `Theme.of(context).colorScheme` is already on the palette. Do not write `Color(0x…)`, `Colors.blue`
 or `CupertinoColors.*` in feature code.
-
-Surfaces are separated by fill, not by shadow: a shadow under a page-coloured pill disappears in
-dark mode.
 
 ## Shape, space, motion
 
@@ -57,7 +67,9 @@ header). Selected states use the `bold` style, a heavier stroke of the same icon
 
 ## Glass
 
-Two widgets own glass, and both become a solid raised surface when the Liquid Glass setting is off:
+Two widgets own glass, and both become a solid raised surface when the Liquid Glass setting is off.
+In light the glass body is solid white with a `hairline` edge, so floating controls read as white
+on the white page, never grey:
 
 - `DjlGlassSurface`: native Liquid Glass on iOS 26, `DjlFrosted` everywhere else.
 - `DjlFrosted` (`lib/core/presentation/djl_frosted.dart`): a blur of what is behind, a translucent

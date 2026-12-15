@@ -5,3 +5,14 @@
 "Launch DJL from Control Center." = "제어 센터에서 DJL을 실행해요.";
 "Task status" = "작업 상태";
 "%lld active/paused · %lld failed · %lld ready" = "진행/일시 중지 %lld · 실패 %lld · 준비됨 %lld";
+/* Live Activity task states. */
+"Working" = "작업 중";
+"Finishing" = "마무리 중";
+"Paused" = "일시정지됨";
+"Failed" = "실패";
+"Done" = "완료";
+"Open" = "열기";
+"Your agent is working" = "에이전트가 작업 중입니다";
+"Task paused" = "작업 일시정지됨";
+"Task failed" = "작업 실패";
+"Task finished" = "작업 완료";

@@ -88,6 +88,8 @@ function SettingsSearchResultRow(props: {
 
 export function SettingsSidebarNav(props: {
   activeSection: SettingsSectionId;
+  /** Pages the machine this window shows cannot use (see useMachineHiddenSettingsSections). */
+  hiddenSections?: ReadonlySet<string>;
   onBack: () => void;
   onSelectSection: (section: SettingsSectionId, options?: { target?: string }) => void;
 }) {
@@ -106,10 +108,12 @@ export function SettingsSidebarNav(props: {
         translateSettings,
       ).filter(
         (entry) =>
-          isElectron || !SETTINGS_NAV_ITEMS.find((item) => item.id === entry.section)?.desktopOnly,
+          (isElectron ||
+            !SETTINGS_NAV_ITEMS.find((item) => item.id === entry.section)?.desktopOnly) &&
+          !props.hiddenSections?.has(entry.section),
       ),
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- Locale changes must refresh labels read through stable translation helpers.
-    [i18n.resolvedLanguage, translateSettings, trimmedQuery],
+    [i18n.resolvedLanguage, translateSettings, trimmedQuery, props.hiddenSections],
   );
 
   const handleSelectResult = useCallback(
@@ -197,7 +201,10 @@ export function SettingsSidebarNav(props: {
         <nav aria-label={t("navigation.sectionsAriaLabel")} className="flex flex-col">
           {SETTINGS_NAV_GROUPS.map((group) => {
             const items = SETTINGS_PAGE_ITEMS.filter(
-              (item) => item.group === group.id && (!item.desktopOnly || isElectron),
+              (item) =>
+                item.group === group.id &&
+                (!item.desktopOnly || isElectron) &&
+                !props.hiddenSections?.has(item.id),
             );
             if (items.length === 0) {
               return null;

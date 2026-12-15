@@ -1425,6 +1425,26 @@ class AppLocalizationsKo extends AppLocalizations {
   String get desktopDeviceFallbackName => '기기';
 
   @override
+  String get desktopServerThisComputer => '이 컴퓨터';
+
+  @override
+  String get desktopServerReadOnly => '읽기 전용';
+
+  @override
+  String get desktopServerApproveOnComputer => '컴퓨터에서 승인';
+
+  @override
+  String get desktopWorkOnMenu => '작업할 곳';
+
+  @override
+  String desktopMachineAdd(String name) {
+    return '$name 추가';
+  }
+
+  @override
+  String get desktopMachineAddDetail => '코드 입력 필요 없음';
+
+  @override
   String get desktopDeviceChangeUnconfirmed =>
       '변경 사항을 확인하지 못했어요. 저장된 이름을 확인하고 다시 시도하세요. 이 기기를 삭제했거나 교체했다면 편집기를 닫았다가 다시 여세요.';
 

@@ -381,7 +381,7 @@ class _MediaTileState extends State<_MediaTile> {
       alignment: Alignment.center,
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
-        color: colors.ink.withValues(alpha: .06),
+        color: DjlColors.of(context).tint(.06),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Text(

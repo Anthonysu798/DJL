@@ -92,100 +92,105 @@ void main() {
   );
 
   for (final brightness in Brightness.values) {
-    testWidgets('Cloud glass transmits its backdrop in $brightness', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(402, 874);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      final boundary = GlobalKey();
-      final dark = brightness == Brightness.dark;
-      await tester.pumpWidget(
-        RepaintBoundary(
-          key: boundary,
-          child: MaterialApp(
-            theme: djlTheme(brightness),
-            home: Builder(
-              builder: (context) => Scaffold(
-                body: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(
-                          child: ColoredBox(
-                            color: dark
-                                ? const Color(0xff404040)
-                                : Colors.white,
+    testWidgets(
+      'Cloud glass shows its backdrop in dark and stays white in light ($brightness)',
+      (tester) async {
+        tester.view.physicalSize = const Size(402, 874);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final boundary = GlobalKey();
+        final dark = brightness == Brightness.dark;
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: boundary,
+            child: MaterialApp(
+              theme: djlTheme(brightness),
+              home: Builder(
+                builder: (context) => Scaffold(
+                  body: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            child: ColoredBox(
+                              color: dark
+                                  ? const Color(0xff404040)
+                                  : Colors.white,
+                            ),
                           ),
-                        ),
-                        Expanded(
-                          child: ColoredBox(
-                            color: dark
-                                ? Colors.black
-                                : const Color(0xff808080),
+                          Expanded(
+                            child: ColoredBox(
+                              color: dark
+                                  ? Colors.black
+                                  : const Color(0xff808080),
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                    Align(
-                      alignment: Alignment.topLeft,
-                      child: TextButton(
-                        onPressed: () => unawaited(
-                          showCloudChatActions(
-                            context,
-                            const Conversation(id: 'owned'),
-                            const Rect.fromLTWH(10, 200, 260, 50),
-                            preview: const SizedBox(width: 260, height: 50),
-                          ),
-                        ),
-                        child: const Text('Open'),
+                        ],
                       ),
-                    ),
-                  ],
+                      Align(
+                        alignment: Alignment.topLeft,
+                        child: TextButton(
+                          onPressed: () => unawaited(
+                            showCloudChatActions(
+                              context,
+                              const Conversation(id: 'owned'),
+                              const Rect.fromLTWH(10, 200, 260, 50),
+                              preview: const SizedBox(width: 260, height: 50),
+                            ),
+                          ),
+                          child: const Text('Open'),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.tap(find.text('Open'));
-      await tester.pumpAndSettle();
-      final popup = find.ancestor(
-        of: find.byKey(const Key('cloud-chat-actions')),
-        matching: find.byType(DjlGlassSurface),
-      );
-      expect(glassOf(popup), findsOneWidget);
-      final rect = tester.getRect(find.byKey(const Key('cloud-chat-actions')));
-      final samples = await tester.runAsync(() async {
-        final image =
-            await (boundary.currentContext!.findRenderObject()
-                    as RenderRepaintBoundary)
-                .toImage(pixelRatio: 1);
-        try {
-          final bytes = (await image.toByteData(
-            format: ui.ImageByteFormat.rawRgba,
-          ))!;
-          int red(double x) => bytes.getUint8(
-            ((rect.top + 22).floor() * image.width + x.floor()) * 4,
-          );
-          return [red(rect.left + 130), red(rect.left + 220)];
-        } finally {
-          image.dispose();
-        }
-      });
-      final contrast = samples![0] - samples[1];
-      expect(
-        contrast,
-        inInclusiveRange(3, 64),
-        reason:
-            'The menu glass is clear: the backdrop shows through, softened but not washed out.',
-      );
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-    }, variant: mobile);
+        );
+        await tester.tap(find.text('Open'));
+        await tester.pumpAndSettle();
+        final popup = find.ancestor(
+          of: find.byKey(const Key('cloud-chat-actions')),
+          matching: find.byType(DjlGlassSurface),
+        );
+        expect(glassOf(popup), findsOneWidget);
+        final rect = tester.getRect(
+          find.byKey(const Key('cloud-chat-actions')),
+        );
+        final samples = await tester.runAsync(() async {
+          final image =
+              await (boundary.currentContext!.findRenderObject()
+                      as RenderRepaintBoundary)
+                  .toImage(pixelRatio: 1);
+          try {
+            final bytes = (await image.toByteData(
+              format: ui.ImageByteFormat.rawRgba,
+            ))!;
+            int red(double x) => bytes.getUint8(
+              ((rect.top + 22).floor() * image.width + x.floor()) * 4,
+            );
+            return [red(rect.left + 130), red(rect.left + 220)];
+          } finally {
+            image.dispose();
+          }
+        });
+        final contrast = samples![0] - samples[1];
+        expect(
+          contrast,
+          brightness == Brightness.light ? 0 : inInclusiveRange(3, 64),
+          reason: brightness == Brightness.light
+              ? 'Light menus are solid white: nothing behind them greys the panel.'
+              : 'The menu glass is clear: the backdrop shows through, softened but not washed out.',
+        );
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      },
+      variant: mobile,
+    );
   }
 }

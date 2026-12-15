@@ -5,3 +5,14 @@
 "Launch DJL from Control Center." = "Lancez DJL depuis le Centre de contrôle.";
 "Task status" = "État des tâches";
 "%lld active/paused · %lld failed · %lld ready" = "%lld actives/en pause · %lld en échec · %lld prêtes";
+/* Live Activity task states. */
+"Working" = "En cours";
+"Finishing" = "Finalisation";
+"Paused" = "En pause";
+"Failed" = "Échec";
+"Done" = "Terminé";
+"Open" = "Ouvrir";
+"Your agent is working" = "Votre agent travaille";
+"Task paused" = "Tâche en pause";
+"Task failed" = "La tâche a échoué";
+"Task finished" = "Tâche terminée";

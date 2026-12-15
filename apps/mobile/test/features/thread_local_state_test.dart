@@ -101,4 +101,35 @@ void main() {
     state.pin('a', true);
     expect(state.pinned, hasLength(1));
   });
+  test(
+    'thread providers read the full list and fall back to the current provider',
+    () {
+      expect(
+        threadProviders({
+          'modelProvider': 'gemini',
+          'modelProviders': ['codex', ' claudeAgent ', '', 7, 'gemini'],
+        }),
+        ['codex', 'claudeAgent', 'gemini'],
+      );
+      expect(threadProviders({'modelProvider': 'codex'}), ['codex']);
+      expect(threadProviders({}), isEmpty);
+    },
+  );
+
+  test('a headless DJL machine is told apart from a computer', () {
+    expect(isServerMachine(null), isFalse);
+    expect(isServerMachine({'djlServers': true}), isFalse);
+    expect(
+      isServerMachine({
+        'djlMachine': {'os': 'darwin', 'headless': false},
+      }),
+      isFalse,
+    );
+    expect(
+      isServerMachine({
+        'djlMachine': {'os': 'linux', 'headless': true},
+      }),
+      isTrue,
+    );
+  });
 }

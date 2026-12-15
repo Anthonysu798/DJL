@@ -762,7 +762,12 @@ void main() {
         );
         final border = input.decoration.border! as OutlineInputBorder;
         expect(border.borderRadius, BorderRadius.circular(12));
-        expect(border.borderSide, BorderSide.none);
+        // White on the white sheet: a fine edge, not a gray fill.
+        expect(
+          border.borderSide,
+          (brightness == Brightness.dark ? DjlColors.dark : DjlColors.light)
+              .raisedSide,
+        );
         final inputRect = tester.getRect(field);
         final reset = find.widgetWithText(TextButton, 'Use Default'),
             save = find.widgetWithText(FilledButton, 'Save');

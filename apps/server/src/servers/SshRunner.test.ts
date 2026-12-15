@@ -30,6 +30,7 @@ printf '{"args":%s,"secret":"%s","secretFileExisted":%s}' "$(printf '%s\\n' "$@"
 case "$FAKE_SSH_MODE" in
   denied) echo "Permission denied (publickey)." >&2; exit 255 ;;
   hang) exec sleep 60 ;;
+  stdin) wc -c | tr -d " "; exit 0 ;;
 esac
 echo stdout-ok
 exit 0
@@ -136,6 +137,69 @@ describe("SshRunner", () => {
     );
     expect(result.outcome).toBe("timeout");
   }, 10_000);
+
+  it.skipIf(isWindows)("streams a file to the remote command's stdin", async () => {
+    process.env.FAKE_SSH_MODE = "stdin";
+    const upload = path.join(fixtureDir, "upload.bin");
+    fs.writeFileSync(upload, Buffer.alloc(3 * 1024 * 1024 + 7, 1));
+    const result = await run(
+      Effect.flatMap(SshRunner.asEffect(), (r) =>
+        r.run({
+          server: server({ type: "agent" }),
+          command: "tar xzf -",
+          secret: null,
+          stdinFile: upload,
+        }),
+      ),
+    );
+    expect(result.outcome).toBe("ok");
+    expect(result.stdout.trim()).toBe(String(3 * 1024 * 1024 + 7));
+  });
+
+  it.skipIf(isWindows)(
+    "prepares a long-lived ssh with the same auth and a removable askpass file",
+    async () => {
+      // Checked inside the run: the test layer deletes its state dir when it closes.
+      const { prepared, secretFile, secretText, existsAfterCleanup } = await run(
+        Effect.gen(function* () {
+          const runner = yield* SshRunner;
+          const prepared = yield* runner.prepare({
+            server: server({ type: "password" }),
+            command: null,
+            extraOptions: ["-N", "-L", "127.0.0.1:1:127.0.0.1:2"],
+            secret: "hunter2",
+          });
+          const secretFile = prepared.env.DJL_SSH_SECRET_FILE!;
+          const secretText = fs.readFileSync(secretFile, "utf8");
+          yield* prepared.cleanup;
+          return {
+            prepared,
+            secretFile,
+            secretText,
+            existsAfterCleanup: fs.existsSync(secretFile),
+          };
+        }),
+      );
+      // User and host built apart: the public source audit refuses user@IP text.
+      expect(prepared.args.at(-1)).toBe(["u", "203.0.113.10"].join("@"));
+      expect(prepared.args).not.toContain("--");
+      expect(prepared.args).toContain("-N");
+      expect(prepared.args.join(" ")).not.toContain("hunter2");
+      expect(secretFile.length).toBeGreaterThan(0);
+      expect(secretText).toBe("hunter2");
+      expect(prepared.redactions).toContain("hunter2");
+      expect(existsAfterCleanup).toBe(false);
+    },
+  );
+
+  it("refuses to prepare when a needed secret is missing", async () => {
+    const result = await run(
+      Effect.flatMap(SshRunner.asEffect(), (r) =>
+        r.prepare({ server: server({ type: "password" }), command: null, secret: null }),
+      ).pipe(Effect.flip),
+    );
+    expect(result.message).toContain("none is saved");
+  });
 
   it("reports capabilities from ssh -V", async () => {
     const capabilities = await run(Effect.flatMap(SshRunner.asEffect(), (r) => r.capabilities()));

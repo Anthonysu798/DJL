@@ -19,11 +19,15 @@ const relay :Workerd.Config = (
         (name = "APNS_KEY_ID", fromEnvironment = "APNS_KEY_ID"),
         (name = "APNS_BUNDLE_ID", fromEnvironment = "APNS_BUNDLE_ID"),
         (name = "APNS_PRIVATE_KEY", fromEnvironment = "APNS_PRIVATE_KEY"),
+        (name = "APNS_FORWARDER", service = "apns-forwarder"),
         (name = "FCM_PROJECT_ID", fromEnvironment = "FCM_PROJECT_ID"),
         (name = "FCM_CLIENT_EMAIL", fromEnvironment = "FCM_CLIENT_EMAIL"),
         (name = "FCM_PRIVATE_KEY", fromEnvironment = "FCM_PRIVATE_KEY")
       ]
     )),
+    # APNs needs HTTP/2, which a workerd fetch does not speak: pushes go through the
+    # forwarder container on the private compose network (vps/apns-forwarder.mjs).
+    (name = "apns-forwarder", external = (address = "apns-forwarder:8790", http = ())),
     (name = "state", disk = (path = "/data", writable = true))
   ],
   sockets = [(name = "http", address = "127.0.0.1:8789", http = (), service = "relay")]

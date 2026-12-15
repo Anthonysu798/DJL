@@ -60,6 +60,8 @@ import { threadArchiveChunks, threadArchiveFileName } from "./orchestration/expo
 import type { ServerReadiness } from "./server/readiness";
 import { resolveFavicon, tryParseHost } from "./siteFaviconCache";
 import { isTrustedAppOrigin, normalizeCorsOrigin } from "./trustedOrigins";
+import { hasValidAccessToken } from "./machineAccess/accessTokens";
+import { machineRoutesLayer } from "./machineAccess/machineRoutes";
 import { resolveDocumentPreviewGrant } from "./work/documentPreviewFiles";
 import { AiDetectorService } from "./aiDetector/Services/AiDetectorService";
 import { AutomationService } from "./automation/Services/AutomationService";
@@ -172,7 +174,12 @@ function localPreviewCorsHeaders(input: {
   const origin = normalizeCorsOrigin(input.request.headers.origin);
   if (
     !origin ||
-    !isTrustedAppOrigin({ origin, requestOrigin: input.url.origin, config: input.config })
+    !isTrustedAppOrigin({
+      origin,
+      requestOrigin: input.url.origin,
+      config: input.config,
+      requestUrl: input.url,
+    })
   ) {
     return {};
   }
@@ -216,6 +223,7 @@ export function makeEffectHttpRouteLayer(readiness: ServerReadiness) {
     multiPostEffectRouteLayer,
     serverShimExecEffectRouteLayer,
     makeAutomationWebhookRouteLayer(),
+    machineRoutesLayer,
     attachmentsEffectRouteLayer,
     staticAndDevEffectRouteLayer,
   );
@@ -244,6 +252,7 @@ export const streamingAttachmentUploadEffectRouteLayer = HttpRouter.add(
           origin: normalizedOrigin,
           requestOrigin: url.origin,
           config,
+          requestUrl: url,
         }))
     ) {
       return HttpServerResponse.text("Forbidden", { status: 403 });
@@ -398,7 +407,12 @@ export const aiDetectorAnalysisEffectRouteLayer = HttpRouter.add(
     if (
       rawOrigin !== undefined &&
       (!normalizedOrigin ||
-        !isTrustedAppOrigin({ origin: normalizedOrigin, requestOrigin: url.origin, config }))
+        !isTrustedAppOrigin({
+          origin: normalizedOrigin,
+          requestOrigin: url.origin,
+          config,
+          requestUrl: url,
+        }))
     ) {
       return HttpServerResponse.text("Forbidden", { status: 403 });
     }
@@ -616,13 +630,14 @@ export function makeAutomationWebhookRouteLayer() {
 
 // With no startup token configured, only a caller on this machine is the owner. Everyone else
 // has to go through session auth, even when the server is bound to a LAN or wildcard address.
+// A device token from an access link (Settings › Machines) counts the same as the owner token.
 export function isLegacyTokenAuthorized(input: {
   readonly config: ServerConfigShape;
   readonly url: URL;
   readonly remoteAddress: string | undefined;
 }): boolean {
-  if (!input.config.authToken) return isLoopbackAddress(input.remoteAddress);
-  return input.url.searchParams.get("token") === input.config.authToken;
+  if (hasValidAccessToken(input.config, input.url)) return true;
+  return !input.config.authToken && isLoopbackAddress(input.remoteAddress);
 }
 
 function encodeCookie(input: {

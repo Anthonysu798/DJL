@@ -335,8 +335,8 @@ void main() {
     );
     expect(
       (fill.decoration as BoxDecoration).color,
-      // White on the grey light page.
-      DjlColors.light.surface,
+      // Soft DJL blue on the white light page.
+      DjlColors.light.accentSoft,
     );
     expect(
       text.top -
@@ -582,16 +582,12 @@ void main() {
       );
       final expected = dark
           ? DjlColors.dark.surfaceRaised
-          : DjlColors.light.surface;
+          : DjlColors.light.accentSoft;
       expect((fill.decoration as BoxDecoration).color, expected);
       expect(
         tester.renderObject(find.byKey(const ValueKey('desktop-user-bubble'))),
-        // In light the soft shadow is painted first, then the fill.
-        dark
-            ? (paints..rrect(color: expected))
-            : (paints
-                ..rrect()
-                ..rrect(color: expected)),
+        // A flat fill in both themes: no shadow, no edge.
+        paints..rrect(color: expected),
       );
       final bodies = tester
           .widgetList<MarkdownBody>(find.byType(MarkdownBody))

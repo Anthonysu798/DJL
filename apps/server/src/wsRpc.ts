@@ -4,8 +4,10 @@ import * as RpcMiddleware from "effect/unstable/rpc/RpcMiddleware";
 import {
   AGENT_COMPUTER_WS_METHODS,
   COMPUTER_WS_METHODS,
+  MACHINE_WS_METHODS,
   type AgentComputerEvent,
   type ComputerEvent,
+  type MachineSshByServerInput,
 } from "@djl/contracts";
 import { agentComputerHub } from "./computerUse/agentComputerHub";
 import { ComputerService } from "./computer/Services/ComputerService";
@@ -16,6 +18,7 @@ import {
   WS_CONNECTION_SESSION_HEADER,
   provideWsConnectionSession,
   CurrentWsSessionRole,
+  CurrentWsDeviceAccess,
 } from "./wsConnectionSessions";
 import {
   attachmentPrincipalForSession,
@@ -132,6 +135,10 @@ import { resolveWorkCapabilityFlags } from "./work/workCapabilities";
 import { resolveWorkArtifactPath } from "./work/workArtifactPath";
 import { previewWorkDocument, toDocumentArtifactPreview } from "./work/workDocumentPreview";
 import { shouldRejectUntrustedRequestOrigin } from "./trustedOrigins";
+import { matchAccessToken } from "./machineAccess/accessTokens";
+import { watchDeviceRevocation } from "./machineAccess/deviceConnections";
+import { makeMachineRpcHandlers } from "./machineAccess/machineRpcHandlers";
+import { MachineSshService } from "./machines/ssh/MachineSshService";
 import { bufferLiveUiStream, type LiveUiStreamDropReport } from "./wsStreamBackpressure";
 import { LocalModelsService } from "./localModels/LocalModelsService";
 import { CodingPlans } from "./codingPlans/CodingPlans";
@@ -414,6 +421,40 @@ function codexDictationState(
     : "unavailable";
 }
 
+// SSH install and tunnel run on this computer's own ssh and saved keys: owner only, and never
+// a device let in by an access link (those sessions carry the owner role too).
+function makeMachineSshRpcHandlers(machineSsh: typeof MachineSshService.Service) {
+  const requireOwner = Effect.gen(function* () {
+    if ((yield* CurrentWsSessionRole) !== "owner" || (yield* CurrentWsDeviceAccess))
+      return yield* Effect.fail(
+        new WsRpcError({ message: "Only the desktop owner can manage DJL machines over SSH." }),
+      );
+  });
+  const owned = <A, E, R>(effect: Effect.Effect<A, E, R>, fallbackMessage: string) =>
+    requireOwner.pipe(
+      Effect.andThen(effect),
+      Effect.mapError((cause) => toWsRpcError(cause, fallbackMessage)),
+    );
+  return {
+    [MACHINE_WS_METHODS.sshInspect]: (input: MachineSshByServerInput) =>
+      owned(machineSsh.inspect(input), "Failed to check the server"),
+    [MACHINE_WS_METHODS.sshInstall]: (input: MachineSshByServerInput) =>
+      owned(machineSsh.install(input), "Failed to install DJL on the server"),
+    [MACHINE_WS_METHODS.sshConnect]: (input: MachineSshByServerInput) =>
+      owned(machineSsh.connect(input), "Failed to connect to the machine"),
+    [MACHINE_WS_METHODS.sshDisconnect]: (input: MachineSshByServerInput) =>
+      owned(machineSsh.disconnect(input), "Failed to disconnect"),
+    [MACHINE_WS_METHODS.sshStop]: (input: MachineSshByServerInput) =>
+      owned(machineSsh.stop(input), "Failed to stop DJL on the server"),
+    [MACHINE_WS_METHODS.sshLogs]: (input: MachineSshByServerInput) =>
+      owned(machineSsh.logs(input), "Failed to read the machine's logs"),
+    [MACHINE_WS_METHODS.sshUninstall]: (input: MachineSshByServerInput) =>
+      owned(machineSsh.uninstall(input), "Failed to remove DJL from the server"),
+    [MACHINE_WS_METHODS.sshPhonePairings]: () =>
+      owned(machineSsh.phonePairings(), "Failed to read the machines' phone pairing"),
+  };
+}
+
 export const makeWsRpcLayer = () =>
   ComputerAwareWsRpcGroup.toLayer(
     Effect.gen(function* () {
@@ -421,6 +462,7 @@ export const makeWsRpcLayer = () =>
       const automationService = yield* AutomationService;
       const serverService = yield* ServerService;
       const serverCommandService = yield* ServerCommandService;
+      const machineSsh = yield* MachineSshService;
       const groupService = yield* GroupService;
       const botService = yield* BotService;
       const historyImport = yield* HistoryImportService;
@@ -987,6 +1029,8 @@ export const makeWsRpcLayer = () =>
 
       return WsRpcGroup.of({
         ...ownerComputerHandlers,
+        ...makeMachineRpcHandlers(config),
+        ...makeMachineSshRpcHandlers(machineSsh),
         [COMPUTER_WS_METHODS.setControlEnabled]: (input) =>
           requireComputerOwner.pipe(
             Effect.andThen(computerHandlers[COMPUTER_WS_METHODS.setControlEnabled](input)),
@@ -2663,20 +2707,28 @@ export const websocketRpcRouteLayer = Layer.effectDiscard(
             rawOrigin: request.headers.origin,
             requestOrigin: url.origin,
             config,
+            requestUrl: url,
           })
         ) {
           return HttpServerResponse.text("Forbidden", { status: 403 });
         }
         const connectionSessions = yield* WsConnectionSessions;
-        const runConnected = (session: import("./wsConnectionSessions").WsConnectionSession) =>
+        const runConnected = (
+          session: import("./wsConnectionSessions").WsConnectionSession,
+          wrapRequest: (
+            request: HttpServerRequest.HttpServerRequest,
+          ) => HttpServerRequest.HttpServerRequest = (connectionRequest) => connectionRequest,
+        ) =>
           Effect.gen(function* () {
             const key = yield* connectionSessions.register(session);
             return yield* rpcWebSocketHttpEffect.pipe(
               Effect.provideService(
                 HttpServerRequest.HttpServerRequest,
-                request.modify({
-                  headers: Headers.set(request.headers, WS_CONNECTION_SESSION_HEADER, key),
-                }),
+                wrapRequest(
+                  request.modify({
+                    headers: Headers.set(request.headers, WS_CONNECTION_SESSION_HEADER, key),
+                  }),
+                ),
               ),
             );
           });
@@ -2689,10 +2741,18 @@ export const websocketRpcRouteLayer = Layer.effectDiscard(
           : yield* serverAuth.authenticateWebSocketUpgrade(makeEffectAuthRequest(request));
 
         if (!authenticatedSession) {
-          return yield* runConnected({
-            role: "owner",
+          const ownerSession = {
+            role: "owner" as const,
             attachmentPrincipal: LOCAL_LOOPBACK_ATTACHMENT_PRINCIPAL,
-          });
+          };
+          // A device let in by an access link is cut off the moment it is revoked.
+          const access = matchAccessToken(config, url);
+          if (access?.kind !== "device") return yield* runConnected(ownerSession);
+          return yield* Effect.acquireUseRelease(
+            Effect.sync(() => watchDeviceRevocation(config.baseDir, access.deviceId)),
+            (watch) => runConnected({ ...ownerSession, deviceAccess: true }, watch.wrapRequest),
+            (watch) => Effect.sync(watch.dispose),
+          );
         }
 
         return yield* Effect.acquireUseRelease(

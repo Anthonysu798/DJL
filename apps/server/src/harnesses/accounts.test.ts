@@ -10,6 +10,7 @@ import {
   probeNativeHarnessStatuses,
   type AccountProbe,
 } from "./accounts";
+import { serveRuntime } from "../serve/serveRuntime";
 
 vi.mock("node:child_process", async (importOriginal) => ({
   ...(await importOriginal<typeof import("node:child_process")>()),
@@ -30,11 +31,33 @@ describe("fresh harness accounts", () => {
         },
       },
     };
-    expect(buildHarnessInvocation("codex", settings, {})).toMatchObject({
-      binary: "/opt/Codex CLI/codex",
-      loginArgs: ["login"],
-      env: { CODEX_HOME: "/tmp/codex-profile" },
-    });
+    // A display, so Linux CI does not count as headless.
+    vi.stubEnv("DISPLAY", ":0");
+    try {
+      expect(buildHarnessInvocation("codex", settings, {})).toMatchObject({
+        binary: "/opt/Codex CLI/codex",
+        loginArgs: ["login"],
+        env: { CODEX_HOME: "/tmp/codex-profile" },
+      });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+  it("signs Codex in with a device code on a headless machine", () => {
+    serveRuntime.set({ serveMode: true });
+    try {
+      expect(buildHarnessInvocation("codex", DEFAULT_SERVER_SETTINGS, {}).loginArgs).toEqual([
+        "login",
+        "--device-auth",
+      ]);
+      // Claude's paste-the-code login already works without a browser here.
+      expect(buildHarnessInvocation("claudeAgent", DEFAULT_SERVER_SETTINGS, {}).loginArgs).toEqual([
+        "auth",
+        "login",
+      ]);
+    } finally {
+      serveRuntime.set({ serveMode: false });
+    }
   });
   it("uses the configured installed OpenCode and shares its account environment", () => {
     const settings = {

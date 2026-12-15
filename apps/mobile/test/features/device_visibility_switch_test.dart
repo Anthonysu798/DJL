@@ -75,9 +75,10 @@ void main() {
         rect.topLeft + Offset(center, 37),
       ]);
       expect(colors.take(2).map((c) => c.toARGB32()), [0xffffffff, 0xffffffff]);
+      // Neutral or cool (the light palette leans ink-blue), never warm.
       for (final color in colors) {
-        expect(color.r, color.g);
-        expect(color.g, color.b);
+        expect(color.b, greaterThanOrEqualTo(color.r));
+        expect(color.b, greaterThanOrEqualTo(color.g));
       }
       for (final index in [2, 3, 6, 7]) {
         expect(

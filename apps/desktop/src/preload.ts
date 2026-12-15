@@ -26,6 +26,7 @@ import {
 } from "./cloudAuthIpcChannels";
 import { STORAGE_MIGRATION_IPC_CHANNELS } from "./desktopStorageMigration";
 import { REMOTE_GATEWAY_IPC_CHANNELS } from "./remoteGatewayIpc";
+import { MACHINES_IPC_CHANNELS } from "./machines/machinesIpc";
 import {
   DESKTOP_LOCALE_IPC_CHANNELS,
   parseLocalePreferenceForIpc,
@@ -206,6 +207,28 @@ contextBridge.exposeInMainWorld("desktopBridge", {
   notifications: {
     isSupported: () => ipcRenderer.invoke(NOTIFICATIONS_IS_SUPPORTED_CHANNEL),
     show: (input) => ipcRenderer.invoke(NOTIFICATIONS_SHOW_CHANNEL, input),
+  },
+  machines: {
+    getState: () => ipcRenderer.invoke(MACHINES_IPC_CHANNELS.getState),
+    listSshServers: () => ipcRenderer.invoke(MACHINES_IPC_CHANNELS.listSshServers),
+    addSsh: (input) => ipcRenderer.invoke(MACHINES_IPC_CHANNELS.addSsh, input),
+    addLink: (input) => ipcRenderer.invoke(MACHINES_IPC_CHANNELS.addLink, input),
+    rename: (input) => ipcRenderer.invoke(MACHINES_IPC_CHANNELS.rename, input),
+    remove: (id) => ipcRenderer.invoke(MACHINES_IPC_CHANNELS.remove, id),
+    switchTo: (id) => ipcRenderer.invoke(MACHINES_IPC_CHANNELS.switchTo, id),
+    connect: (id) => ipcRenderer.invoke(MACHINES_IPC_CHANNELS.connect, id),
+    update: (id) => ipcRenderer.invoke(MACHINES_IPC_CHANNELS.update, id),
+    restart: (id) => ipcRenderer.invoke(MACHINES_IPC_CHANNELS.restart, id),
+    stop: (id) => ipcRenderer.invoke(MACHINES_IPC_CHANNELS.stop, id),
+    logs: (id) => ipcRenderer.invoke(MACHINES_IPC_CHANNELS.logs, id),
+    onState: (listener) => {
+      const wrapped = (_event: Electron.IpcRendererEvent, state: unknown) => {
+        if (typeof state !== "object" || state === null) return;
+        listener(state as Parameters<typeof listener>[0]);
+      };
+      ipcRenderer.on(MACHINES_IPC_CHANNELS.state, wrapped);
+      return () => ipcRenderer.removeListener(MACHINES_IPC_CHANNELS.state, wrapped);
+    },
   },
   remote: {
     getState: () => ipcRenderer.invoke(REMOTE_GATEWAY_IPC_CHANNELS.getState),

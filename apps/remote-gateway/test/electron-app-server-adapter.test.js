@@ -106,6 +106,58 @@ test("Electron adapter exposes only Electron's active chats with their own works
   assert.equal(result.data[0].runtimeMode, "approval-required");
 });
 
+test("Electron adapter lists every provider a chat has used, current provider last", () => {
+  const handoff = (id, from, to) => ({
+    id,
+    kind: "provider.handoff",
+    createdAt: "2026-07-19T12:00:00.000Z",
+    payload: { from: { provider: from, model: "m" }, to: { provider: to, model: "m" } },
+  });
+  const thread = {
+    ...snapshot.threads[0],
+    modelSelection: { provider: "gemini", model: "gemini-pro" },
+    activities: [
+      handoff("h1", "codex", "claudeAgent"),
+      { id: "other", kind: "tool.started", payload: {} },
+      handoff("h2", "claudeAgent", "codex"),
+      handoff("h3", "codex", "gemini"),
+    ],
+  };
+  const [listed] = listThreads({ ...snapshot, threads: [thread] }).data;
+  assert.deepEqual(listed.modelProviders, ["claudeAgent", "codex", "gemini"]);
+
+  const plain = listThreads(snapshot).data[0];
+  assert.deepEqual(plain.modelProviders, ["opencode"]);
+});
+
+test("Electron adapter falls back to the in-place handoff source and caps the providers at six", () => {
+  const inPlace = {
+    ...snapshot.threads[0],
+    modelSelection: { provider: "codex", model: "gpt" },
+    handoff: { mode: "in-place", sourceProvider: "claudeAgent" },
+    activities: [],
+  };
+  assert.deepEqual(listThreads({ ...snapshot, threads: [inPlace] }).data[0].modelProviders, [
+    "claudeAgent",
+    "codex",
+  ]);
+
+  const providers = ["codex", "claudeAgent", "gemini", "cursor", "grok", "kimi", "qwen", "pi"];
+  const many = {
+    ...snapshot.threads[0],
+    modelSelection: { provider: "pi", model: "pi" },
+    activities: providers.slice(1).map((to, index) => ({
+      id: `h${index}`,
+      kind: "provider.handoff",
+      payload: { from: { provider: providers[index] }, to: { provider: to } },
+    })),
+  };
+  assert.deepEqual(
+    listThreads({ ...snapshot, threads: [many] }).data[0].modelProviders,
+    providers.slice(-6),
+  );
+});
+
 test("Electron adapter keeps Multi agents group chats off the phone list", () => {
   const groupThread = {
     ...snapshot.threads[0],
@@ -594,6 +646,54 @@ test("Electron adapter reuses command and message identities for duplicate mobil
   assert.equal(receipts.length, 2);
   assert.equal(receipts[0].id, receipts[1].id);
   assert.equal(receipts[0].status, "confirmed");
+  transport.shutdown();
+});
+
+test("thread/resume reports the access mode the next turn will use, so Approve for me works", async () => {
+  const backend = {
+    onStarted() {},
+    onError() {},
+    onClose() {},
+    request: async () => snapshot,
+    subscribe: () => () => {},
+    shutdown() {},
+  };
+  const transport = createElectronAppServerTransport({
+    endpoint: "ws://electron.test/ws",
+    backend,
+  });
+  const outbound = [];
+  transport.onMessage((raw) => outbound.push(JSON.parse(raw)));
+  const resume = (id, params) =>
+    transport.send(
+      JSON.stringify({
+        id,
+        method: "thread/resume",
+        params: { threadId: "electron-thread", ...params },
+      }),
+    );
+
+  // The phone's "Approve for me" settings.
+  resume("resume-auto", {
+    approvalPolicy: "on-request",
+    approvalsReviewer: "auto_review",
+    sandboxPolicy: { type: "workspaceWrite", networkAccess: true },
+  });
+  resume("resume-full", { approvalPolicy: "never", sandboxPolicy: { type: "dangerFullAccess" } });
+  transport.send(
+    JSON.stringify({
+      id: "read-plain",
+      method: "thread/read",
+      params: { threadId: "electron-thread" },
+    }),
+  );
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  const result = (id) => outbound.find((message) => message.id === id)?.result;
+  assert.equal(result("resume-auto").runtimeMode, "auto-approval");
+  assert.equal(result("resume-auto").thread.id, "electron-thread");
+  assert.equal(result("resume-full").runtimeMode, "full-access");
+  assert.equal(result("read-plain").runtimeMode, undefined);
   transport.shutdown();
 });
 
@@ -2600,6 +2700,26 @@ test("initialize advertises staged photo uploads", async () => {
   transport.shutdown();
 });
 
+test("initialize tells the phone whether this is a headless DJL machine", async () => {
+  const previous = process.env.DJL_SERVE;
+  try {
+    delete process.env.DJL_SERVE;
+    const desktop = createOptionsTransport({});
+    const computer = (await desktop.call("initialize", {})).result.capabilities.djlMachine;
+    assert.deepEqual(computer, { os: process.platform, headless: false });
+    desktop.transport.shutdown();
+
+    process.env.DJL_SERVE = "1";
+    const serve = createOptionsTransport({});
+    const machine = (await serve.call("initialize", {})).result.capabilities.djlMachine;
+    assert.equal(machine.headless, true);
+    serve.transport.shutdown();
+  } finally {
+    if (previous === undefined) delete process.env.DJL_SERVE;
+    else process.env.DJL_SERVE = previous;
+  }
+});
+
 test("a staged photo replaces its djl-attachment reference in turn/start, once", async () => {
   const { fake, transport, call } = createOptionsTransport({});
   const bytes = Buffer.from("staged photo");
@@ -2703,5 +2823,153 @@ test("a guest gateway refuses staged photo uploads", async () => {
     final: true,
   });
   assert.equal(response.error.message, "This is not available to guests.");
+  transport.shutdown();
+});
+
+function serverBackend(requests) {
+  const servers = [
+    {
+      id: "srv-vps",
+      name: "Tokyo VPS",
+      host: "203.0.113.7",
+      port: 22,
+      username: "deploy",
+      auth: { kind: "password" },
+      tags: ["prod"],
+      permissionTier: "approve-each",
+      notes: "private notes",
+    },
+  ];
+  return {
+    onStarted() {},
+    onError() {},
+    onClose() {},
+    request: async (tag, payload) => {
+      requests.push({ tag, payload });
+      // The desktop answers servers.list with { servers }, as ServerService.list does.
+      if (tag === "servers.list") return { servers };
+      if (tag === "machine.ssh.phonePairings")
+        return {
+          machines: [
+            {
+              serverId: "srv-vps",
+              machineName: "DJL VPS",
+              pairingCode: "ABCD-2345",
+              pairingExpiresAt: 1_900_000_000_000,
+            },
+          ],
+        };
+      return snapshot;
+    },
+    subscribe: () => () => {},
+    shutdown() {},
+  };
+}
+
+async function sendAndWait(transport, outbound, message) {
+  transport.send(JSON.stringify(message));
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const reply = outbound.find((entry) => entry.id === message.id);
+    if (reply) return reply;
+  }
+  throw new Error(`No reply to ${message.id}`);
+}
+
+test("Electron adapter lists the computer's servers for the phone without their secrets", async () => {
+  const requests = [];
+  const transport = createElectronAppServerTransport({
+    endpoint: "ws://electron.test/ws",
+    backend: serverBackend(requests),
+  });
+  const outbound = [];
+  transport.onMessage((raw) => outbound.push(JSON.parse(raw)));
+
+  const reply = await sendAndWait(transport, outbound, {
+    id: "servers",
+    method: "djl/servers/list",
+    params: {},
+  });
+
+  assert.deepEqual(reply.result.data, [
+    {
+      id: "srv-vps",
+      name: "Tokyo VPS",
+      host: "203.0.113.7",
+      port: 22,
+      username: "deploy",
+      tags: ["prod"],
+      permissionTier: "approve-each",
+    },
+  ]);
+  transport.shutdown();
+});
+
+test("Electron adapter hands the phone its computer's machines with live pairing codes", async () => {
+  const requests = [];
+  const transport = createElectronAppServerTransport({
+    endpoint: "ws://electron.test/ws",
+    backend: serverBackend(requests),
+  });
+  const outbound = [];
+  transport.onMessage((raw) => outbound.push(JSON.parse(raw)));
+
+  const init = await sendAndWait(transport, outbound, { id: "init", method: "initialize" });
+  assert.equal(init.result.capabilities.djlMachinePairing, true);
+  const reply = await sendAndWait(transport, outbound, {
+    id: "machines",
+    method: "djl/machines/phonePairings",
+    params: {},
+  });
+  assert.deepEqual(reply.result.data, [
+    {
+      serverId: "srv-vps",
+      machineName: "DJL VPS",
+      pairingCode: "ABCD-2345",
+      pairingExpiresAt: 1_900_000_000_000,
+    },
+  ]);
+  assert.ok(requests.some((request) => request.tag === "machine.ssh.phonePairings"));
+  transport.shutdown();
+});
+
+test("Electron adapter sends a turn to the server the phone chose", async () => {
+  const requests = [];
+  const transport = createElectronAppServerTransport({
+    endpoint: "ws://electron.test/ws",
+    backend: serverBackend(requests),
+  });
+  const outbound = [];
+  transport.onMessage((raw) => outbound.push(JSON.parse(raw)));
+
+  await sendAndWait(transport, outbound, {
+    id: "turn-on-server",
+    method: "turn/start",
+    params: {
+      threadId: "electron-thread",
+      djlServerId: "srv-vps",
+      input: [
+        { type: "text", text: "Check disk space" },
+        { type: "mention", name: "Tokyo VPS", path: "ssh://srv-vps" },
+      ],
+    },
+  });
+  const [command] = requests
+    .filter((entry) => entry.tag === "orchestration.dispatchCommand")
+    .map((entry) => entry.payload);
+  assert.deepEqual(command.message.mentions, [{ name: "Tokyo VPS", path: "ssh://srv-vps" }]);
+  assert.equal(command.message.text, "Check disk space");
+
+  const missing = await sendAndWait(transport, outbound, {
+    id: "turn-on-missing-server",
+    method: "turn/start",
+    params: {
+      threadId: "electron-thread",
+      djlServerId: "srv-gone",
+      input: [{ type: "text", text: "Hello" }],
+    },
+  });
+  assert.match(missing.error.message, /server/i);
+  assert.equal(requests.filter((entry) => entry.tag === "orchestration.dispatchCommand").length, 1);
   transport.shutdown();
 });

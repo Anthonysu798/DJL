@@ -207,7 +207,7 @@ class DesktopMenuDivider extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     height: .8,
     margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-    color: DjlColors.of(context).ink.withValues(alpha: .1),
+    color: DjlColors.of(context).line(.1),
   );
 }
 
@@ -307,9 +307,9 @@ class DesktopMenuRow extends StatelessWidget {
               (states) =>
                   states.contains(WidgetState.pressed) ||
                       states.contains(WidgetState.focused)
-                  ? colors.ink.withValues(alpha: .07)
+                  ? DjlColors.of(context).tint(.07)
                   : states.contains(WidgetState.hovered)
-                  ? colors.ink.withValues(alpha: .04)
+                  ? DjlColors.of(context).tint(.04)
                   : null,
             ),
             splashFactory: NoSplash.splashFactory,

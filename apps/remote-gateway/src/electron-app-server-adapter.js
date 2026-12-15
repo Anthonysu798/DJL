@@ -721,6 +721,14 @@ function createElectronAppServerTransport({
             djlGroupAttachments: true,
             djlUsage: true,
             djlComposerCatalog: true,
+            // The Device menu's servers (djl/servers/list) and turns sent with djlServerId.
+            djlServers: !guestScope,
+            // Machines this computer added over SSH, offered to the phone with a pairing code so
+            // it can add them in one tap (djl/machines/phonePairings).
+            djlMachinePairing: !guestScope,
+            // A DJL machine started with `djl serve` (a VPS or other headless box): the phone
+            // shows it with a server glyph instead of a computer.
+            djlMachine: { os: process.platform, headless: process.env.DJL_SERVE === "1" },
             djlMultiPost: true,
             djlAttachments: true,
             // A guest's phone has no Bots tab: djl/bots/* is not available to guests.
@@ -740,10 +748,20 @@ function createElectronAppServerTransport({
         const [snapshot, botIds] = await Promise.all([readSnapshot(), bots.botIdsByProject()]);
         return listThreads(snapshot, params, botIds);
       }
-      case "thread/read":
-      case "thread/resume": {
+      case "thread/read": {
         const [snapshot, botIds] = await Promise.all([readSnapshot(), bots.botIdsByProject()]);
         return readThread(snapshot, readThreadId(params), botIds);
+      }
+      case "thread/resume": {
+        const [snapshot, botIds] = await Promise.all([readSnapshot(), bots.botIdsByProject()]);
+        const result = readThread(snapshot, readThreadId(params), botIds);
+        // Each turn carries its own access mode (see dispatchTurn), so resuming changes nothing:
+        // report the mode the phone's next turn will run in. Without it the phone takes a
+        // missing answer as "Approve for me is not supported".
+        return {
+          ...result,
+          runtimeMode: runtimeModeForAppServerParams(params, result.thread.runtimeMode),
+        };
       }
       case "thread/turns/list":
         return listTurns(await readSnapshot(), readThreadId(params), params);
@@ -769,6 +787,10 @@ function createElectronAppServerTransport({
         return readDesktopUsage(params);
       case "djl/composer/catalog":
         return readComposerCatalog(params);
+      case "djl/servers/list":
+        return { data: await listServers() };
+      case "djl/machines/phonePairings":
+        return { data: await listMachinePhonePairings() };
       case "djl/accounts/setActive":
         return setActiveCliAccount(params);
       case "djl/desktop/openScreen":
@@ -905,6 +927,58 @@ function createElectronAppServerTransport({
     return dispatchTurn(params, mutation, "steer");
   }
 
+  // The computer's registered servers, without their sign-in details or notes.
+  async function listServers() {
+    // Guests are refused before the dispatcher too; servers are the owner's alone.
+    if (guestScope) throw new Error("Servers are not available to guests.");
+    const result = await rpc.request("servers.list", {});
+    return (Array.isArray(result?.servers) ? result.servers : [])
+      .filter((server) => stringValue(server?.id) && stringValue(server?.name))
+      .map((server) => ({
+        id: server.id,
+        name: server.name,
+        host: server.host ?? null,
+        port: server.port ?? null,
+        username: server.username ?? null,
+        tags: Array.isArray(server.tags) ? server.tags : [],
+        permissionTier: server.permissionTier ?? null,
+      }));
+  }
+
+  // This computer's SSH machines with a live pairing code: the phone (already trusted with this
+  // computer) offers to add each one it does not have yet, without a typed code.
+  async function listMachinePhonePairings() {
+    if (guestScope) throw new Error("Machines are not available to guests.");
+    const result = await rpc.request("machine.ssh.phonePairings", {});
+    return (Array.isArray(result?.machines) ? result.machines : [])
+      .filter(
+        (machine) =>
+          stringValue(machine?.serverId) &&
+          stringValue(machine?.machineName) &&
+          stringValue(machine?.pairingCode) &&
+          Number.isFinite(machine?.pairingExpiresAt),
+      )
+      .map((machine) => ({
+        serverId: machine.serverId,
+        machineName: machine.machineName,
+        pairingCode: machine.pairingCode,
+        pairingExpiresAt: machine.pairingExpiresAt,
+      }));
+  }
+
+  // A chat the phone pointed at a server mentions it on every turn, exactly like `@server` on the
+  // computer: the agent gets the server's details and reaches it through djl-ssh.
+  async function withChosenServer(mentions, serverId) {
+    const id = stringValue(serverId)?.trim();
+    if (!id) return mentions;
+    const server = (await listServers()).find((entry) => entry.id === id);
+    if (!server) throw new Error("That server is no longer on your computer.");
+    const path = `ssh://${server.id}`;
+    return mentions.some((mention) => mention.path === path)
+      ? mentions
+      : [...mentions, { name: server.name, path }];
+  }
+
   async function dispatchTurn(params, mutation, dispatchMode) {
     const snapshot = await readSnapshot();
     const threadId = readThreadId(params);
@@ -914,7 +988,7 @@ function createElectronAppServerTransport({
     const attachments = readInputImageAttachments(params.input);
     if (!messageText && attachments.length === 0) throw new Error("A message is required.");
     const skills = readInputSkills(params.input);
-    const mentions = readInputMentions(params.input);
+    const mentions = await withChosenServer(readInputMentions(params.input), params.djlServerId);
     if (dispatchMode === "steer" && !thread.session?.activeTurnId) {
       throw new Error("No active turn available to steer.");
     }
@@ -1446,6 +1520,7 @@ function appServerThread(thread, snapshot, bot = null) {
     cwd: thread.worktreePath || project?.workspaceRoot || undefined,
     model: stringValue(thread.modelSelection?.model) || undefined,
     modelProvider: stringValue(thread.modelSelection?.provider) || undefined,
+    modelProviders: threadProviders(thread),
     djlScope: botId
       ? "bot"
       : thread.workTask || project?.kind === "studio" || project?.kind === "chat"
@@ -1459,6 +1534,29 @@ function appServerThread(thread, snapshot, bot = null) {
       ) || undefined,
     runtimeMode: normalizeRuntimeMode(thread.runtimeMode) || undefined,
   };
+}
+
+const THREAD_PROVIDERS_MAX = 6;
+
+// Every provider the chat has run on, least recently used first and the current one last, so the
+// phone can show each one's logo. Switches are kept as `provider.handoff` activities.
+function threadProviders(thread) {
+  const seen = [];
+  const add = (provider) => {
+    const value = stringValue(provider);
+    if (!value || value === "group") return;
+    const index = seen.indexOf(value);
+    if (index !== -1) seen.splice(index, 1);
+    seen.push(value);
+  };
+  for (const activity of thread.activities || []) {
+    if (activity?.kind !== "provider.handoff") continue;
+    add(activity.payload?.from?.provider);
+    add(activity.payload?.to?.provider);
+  }
+  if (thread.handoff?.mode === "in-place" && !seen.length) add(thread.handoff.sourceProvider);
+  add(thread.modelSelection?.provider);
+  return seen.slice(-THREAD_PROVIDERS_MAX);
 }
 
 function appServerThreadWithHistory(thread, snapshot, bot = null) {

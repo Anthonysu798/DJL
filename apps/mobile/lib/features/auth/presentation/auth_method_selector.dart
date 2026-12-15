@@ -86,7 +86,7 @@ class _AuthMethodSelectorState<T extends Object>
       },
       child: DecoratedBox(
         decoration: ShapeDecoration(
-          shape: const StadiumBorder(),
+          shape: StadiumBorder(side: DjlColors.of(context).raisedSide),
           color: DjlColors.of(context).surfaceRaised,
         ),
         child: Padding(

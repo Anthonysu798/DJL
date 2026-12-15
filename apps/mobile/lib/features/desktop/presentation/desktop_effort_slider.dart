@@ -1484,7 +1484,7 @@ class _HelpButton extends StatelessWidget {
             minimumSize: const Size(32, 32),
             maximumSize: const Size(32, 32),
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            backgroundColor: open ? colors.ink.withValues(alpha: .08) : null,
+            backgroundColor: open ? DjlColors.of(context).tint(.08) : null,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(8),
             ),

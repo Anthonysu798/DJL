@@ -17,9 +17,13 @@ class DjlMenuItem<T> {
     this.enabled = true,
     this.destructive = false,
     this.selected = false,
+    this.detail,
   });
   final T value;
   final String label;
+
+  /// A quieter second line, such as an address.
+  final String? detail;
   final IconData? icon;
   final bool enabled;
   final bool destructive;
@@ -28,13 +32,15 @@ class DjlMenuItem<T> {
   final bool selected;
 }
 
-/// A frosted glass menu that grows out of [anchor]'s top-right corner.
+/// A frosted glass menu that grows out of [anchor]'s top-right corner, or
+/// its top-left one with [start] for a button at the leading edge.
 /// [sections] are separated by hairlines; empty sections are skipped.
 Future<T?> showDjlGlassMenu<T>(
   BuildContext context, {
   required Rect anchor,
   required List<List<DjlMenuItem<T>>> sections,
   String? label,
+  bool start = false,
 }) {
   final visible = [
     for (final section in sections)
@@ -44,6 +50,7 @@ Future<T?> showDjlGlassMenu<T>(
     context,
     anchor: anchor,
     label: label ?? context.l10n.coreMenu,
+    start: start,
     body: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -81,6 +88,7 @@ Future<T?> _showGlass<T>(
   required Widget body,
   bool menu = false,
   bool requestFocus = true,
+  bool start = false,
 }) async {
   final navigator = Navigator.of(context);
   final overlays = djlNativeGlassOverlays(navigator);
@@ -104,6 +112,7 @@ Future<T?> _showGlass<T>(
         label: label,
         body: body,
         menu: menu,
+        start: start,
       ),
     );
   } finally {
@@ -118,7 +127,9 @@ class _GlassMenuRoute extends StatelessWidget {
     required this.label,
     required this.body,
     required this.menu,
+    this.start = false,
   });
+  final bool start;
   final Rect anchor;
   final Animation<double> animation;
   final String label;
@@ -138,7 +149,7 @@ class _GlassMenuRoute extends StatelessWidget {
       children: [
         Positioned.fill(child: DjlMenuBackdrop(animation: grow)),
         CustomSingleChildLayout(
-          delegate: _MenuLayout(anchor, MediaQuery.of(context)),
+          delegate: _MenuLayout(anchor, MediaQuery.of(context), start: start),
           child: FadeTransition(
             opacity: grow,
             child: ScaleTransition(
@@ -151,7 +162,7 @@ class _GlassMenuRoute extends StatelessWidget {
                   reverseCurve: Curves.easeInCubic,
                 ),
               ),
-              alignment: Alignment.topRight,
+              alignment: start ? Alignment.topLeft : Alignment.topRight,
               child: Semantics(
                 role: menu ? SemanticsRole.menu : null,
                 scopesRoute: true,
@@ -180,8 +191,9 @@ class DjlMenuBackdrop extends StatelessWidget {
       child: AnimatedBuilder(
         animation: animation,
         builder: (_, _) => ColoredBox(
+          // Light pages stay white under a menu; only dark dims.
           color: Colors.black.withValues(
-            alpha: (dark ? .14 : .04) * animation.value,
+            alpha: (dark ? .14 : 0) * animation.value,
           ),
         ),
       ),
@@ -303,10 +315,7 @@ class _SectionGap extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 16),
-    child: Container(
-      height: .8,
-      color: DjlColors.of(context).ink.withValues(alpha: .10),
-    ),
+    child: Container(height: .8, color: DjlColors.of(context).line(.10)),
   );
 }
 
@@ -338,7 +347,7 @@ class _MenuRowState<T> extends State<_MenuRow<T>> {
       button: true,
       enabled: item.enabled,
       selected: item.selected ? true : null,
-      label: item.label,
+      label: [item.label, ?item.detail].join(', '),
       excludeSemantics: true,
       onTap: item.enabled ? () => Navigator.pop(context, item.value) : null,
       child: GestureDetector(
@@ -361,7 +370,7 @@ class _MenuRowState<T> extends State<_MenuRow<T>> {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
               color: _pressed
-                  ? colors.ink.withValues(alpha: .08)
+                  ? DjlColors.of(context).tint(.08)
                   : Colors.transparent,
               borderRadius: BorderRadius.circular(DjlRadius.sm + 2),
             ),
@@ -372,13 +381,27 @@ class _MenuRowState<T> extends State<_MenuRow<T>> {
                   const SizedBox(width: 14),
                 ],
                 Expanded(
-                  child: Text(
-                    item.label,
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: foreground,
-                      fontWeight: FontWeight.w500,
-                      letterSpacing: -.1,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        item.label,
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: foreground,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: -.1,
+                        ),
+                      ),
+                      if (item.detail case final detail?)
+                        Text(
+                          detail,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: colors.inkMuted),
+                        ),
+                    ],
                   ),
                 ),
                 if (item.selected)
@@ -393,9 +416,10 @@ class _MenuRowState<T> extends State<_MenuRow<T>> {
 }
 
 class _MenuLayout extends SingleChildLayoutDelegate {
-  _MenuLayout(this.anchor, this.media);
+  _MenuLayout(this.anchor, this.media, {this.start = false});
   final Rect anchor;
   final MediaQueryData media;
+  final bool start;
   static const _gap = 8.0;
 
   Rect _viewport(Size size) => Rect.fromLTRB(
@@ -424,7 +448,7 @@ class _MenuLayout extends SingleChildLayoutDelegate {
   @override
   Offset getPositionForChild(Size size, Size childSize) {
     final visible = _viewport(size);
-    final left = (anchor.right - childSize.width)
+    final left = (start ? anchor.left : anchor.right - childSize.width)
         .clamp(
           visible.left,
           math.max(visible.left, visible.right - childSize.width),
@@ -439,5 +463,7 @@ class _MenuLayout extends SingleChildLayoutDelegate {
 
   @override
   bool shouldRelayout(_MenuLayout oldDelegate) =>
-      anchor != oldDelegate.anchor || media != oldDelegate.media;
+      anchor != oldDelegate.anchor ||
+      media != oldDelegate.media ||
+      start != oldDelegate.start;
 }

@@ -172,10 +172,9 @@ class _DesktopComposerPanelState extends State<DesktopComposerPanel> {
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         backgroundColor: Theme.of(context).colorScheme.primary,
         foregroundColor: Theme.of(context).colorScheme.onPrimary,
-        // Empty: a pale circle, so ink is kept for the moment it can send.
-        disabledBackgroundColor: Theme.of(context).brightness == Brightness.dark
-            ? DjlColors.of(context).surfaceSunken
-            : DjlColors.of(context).surfaceRaised,
+        // Empty: a pale circle (soft blue in light), so ink is kept for the
+        // moment it can send.
+        disabledBackgroundColor: DjlColors.of(context).surfaceSunken,
         disabledForegroundColor: DjlColors.of(context).inkFaint,
       ),
       icon: widget.starting

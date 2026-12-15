@@ -65,6 +65,7 @@ const stubRunner = (): SshRunnerShape => ({
     runCalls.push(input);
     return Effect.succeed(scripted);
   },
+  prepare: () => Effect.die("prepare is not used by these tests"),
   capabilities: () => Effect.succeed({ sshPath: "ssh", sshVersion: "9.9", askpassSupported: true }),
   knownHostsFiles: [djlKnownHosts],
   djlKnownHostsPath: djlKnownHosts,

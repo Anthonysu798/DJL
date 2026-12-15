@@ -6,6 +6,7 @@ import '../../workspace/domain/workspace_models.dart';
 
 import '../../../core/design/djl_icons.dart';
 import '../../../l10n/l10n.dart';
+import '../../../core/design/djl_tokens.dart';
 
 class DesktopMarkdownImage extends StatefulWidget {
   const DesktopMarkdownImage({
@@ -360,7 +361,7 @@ class _DesktopMarkdownImageState extends State<DesktopMarkdownImage> {
           decoration: BoxDecoration(
             color: colors.surfaceContainerLow.withValues(alpha: .8),
             borderRadius: BorderRadius.circular(30),
-            border: Border.all(color: colors.onSurface.withValues(alpha: .06)),
+            border: Border.all(color: DjlColors.of(context).line(.06)),
           ),
           child: child,
         ),
@@ -394,9 +395,7 @@ class _DesktopMarkdownImageState extends State<DesktopMarkdownImage> {
     decoration: BoxDecoration(
       color: theme.colorScheme.surfaceContainerLow,
       borderRadius: BorderRadius.circular(18),
-      border: Border.all(
-        color: theme.colorScheme.onSurface.withValues(alpha: .06),
-      ),
+      border: Border.all(color: DjlColors.of(context).line(.06)),
     ),
     child: Row(
       children: [

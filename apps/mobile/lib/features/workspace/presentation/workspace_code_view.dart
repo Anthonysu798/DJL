@@ -77,7 +77,7 @@ String? workspaceLanguageLabel(String name) =>
 Color workspaceCodeBackground(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark
     ? const Color(0xff121417)
-    : const Color(0xfff5f6f8);
+    : const Color(0xffffffff);
 
 class WorkspaceCodeView extends StatefulWidget {
   const WorkspaceCodeView({

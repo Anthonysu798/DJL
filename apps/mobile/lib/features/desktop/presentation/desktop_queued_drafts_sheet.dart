@@ -7,6 +7,7 @@ import 'desktop_controller.dart';
 
 import '../../../core/design/djl_icons.dart';
 import '../../../l10n/l10n.dart';
+import '../../../core/design/djl_tokens.dart';
 
 class DesktopQueuedStatus extends StatelessWidget {
   const DesktopQueuedStatus({
@@ -183,7 +184,7 @@ class _DesktopQueuedDraftsSheetState extends State<DesktopQueuedDraftsSheet> {
                 height: 24,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: colors.onSurface.withValues(alpha: .06),
+                  color: DjlColors.of(context).tint(.06),
                 ),
                 child: Icon(
                   DjlIcons.arrowDown,
@@ -212,7 +213,7 @@ class _DesktopQueuedDraftsSheetState extends State<DesktopQueuedDraftsSheet> {
                     ),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(999),
-                      color: colors.onSurface.withValues(alpha: .06),
+                      color: DjlColors.of(context).tint(.06),
                     ),
                     child: Text(
                       context.l10n.chatUiSteer,

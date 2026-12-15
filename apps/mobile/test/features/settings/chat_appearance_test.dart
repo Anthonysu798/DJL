@@ -102,7 +102,7 @@ void main() {
       );
       expect(
         (bubble.decoration as BoxDecoration).color,
-        DjlColors.light.surface,
+        DjlColors.light.accentSoft,
       );
       final markdown = tester.widget<MarkdownBody>(
         find.byType(MarkdownBody).first,

@@ -7,6 +7,8 @@ import '../domain/group_models.dart';
 /// Marks with their own brand colours, the only colour in the app. Every other
 /// mark is drawn in one colour and follows the theme's ink.
 const _colourAgents = {'claudeAgent', 'gemini'};
+
+/// Every agent with a real mark in `assets/agents/`.
 const _knownAgents = {
   'codex',
   'claudeAgent',
@@ -18,6 +20,12 @@ const _knownAgents = {
   'codebuddy',
   'pi',
   'gemini',
+  'opencode',
+  'droid',
+  'kilo',
+  'muse',
+  'copilot',
+  'djlCloud',
 };
 
 class AgentAvatar extends StatelessWidget {
@@ -31,6 +39,7 @@ class AgentAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = DjlColors.of(context);
     final known = _knownAgents.contains(provider);
+    final name = provider?.trim() ?? '';
     return Container(
       width: size,
       height: size,
@@ -53,6 +62,18 @@ class AgentAvatar extends StatelessWidget {
                   ? null
                   : ColorFilter.mode(colors.ink, BlendMode.srcIn),
             )
+          // A neutral letter for an agent with no mark, never an invented logo.
+          : name.isNotEmpty
+          ? Text(
+              name.characters.first.toUpperCase(),
+              textScaler: TextScaler.noScaling,
+              style: TextStyle(
+                fontSize: size * .46,
+                fontWeight: FontWeight.w600,
+                height: 1,
+                color: colors.inkMuted,
+              ),
+            )
           : Icon(DjlIcons.account, size: size * .56, color: colors.inkMuted),
     );
   }
@@ -65,15 +86,37 @@ class AgentAvatarStack extends StatelessWidget {
   final double size;
 
   @override
+  Widget build(BuildContext context) => AgentMarkStack(
+    providers: [for (final member in members) member.provider],
+    size: size,
+    max: 3,
+  );
+}
+
+/// Overlapping agent marks, the first one at the back.
+class AgentMarkStack extends StatelessWidget {
+  const AgentMarkStack({
+    super.key,
+    required this.providers,
+    this.size = 28,
+    this.max = 6,
+  });
+
+  /// Null for a member that has since left the group.
+  final List<String?> providers;
+  final double size;
+  final int max;
+
+  @override
   Widget build(BuildContext context) {
-    final shown = members.take(3).toList();
+    final shown = providers.take(max).toList();
     final step = size * .68;
     return SizedBox(
       width: shown.isEmpty ? size : size + step * (shown.length - 1),
       height: size,
       child: Stack(
         children: [
-          for (final (index, member) in shown.indexed)
+          for (final (index, provider) in shown.indexed)
             Positioned(
               left: step * index,
               child: DecoratedBox(
@@ -86,7 +129,7 @@ class AgentAvatarStack extends StatelessWidget {
                     strokeAlign: BorderSide.strokeAlignOutside,
                   ),
                 ),
-                child: AgentAvatar(provider: member.provider, size: size),
+                child: AgentAvatar(provider: provider, size: size),
               ),
             ),
         ],

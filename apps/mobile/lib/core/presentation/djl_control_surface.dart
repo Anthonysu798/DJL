@@ -48,11 +48,11 @@ class DjlControlSurface extends StatelessWidget {
         !MediaQuery.highContrastOf(context);
     final rim = shape.copyWith(
       side: BorderSide(
-        color: glass
-            ? (dark ? Colors.white : Colors.black).withValues(
-                alpha: clear ? (dark ? .22 : .14) : (dark ? .14 : .10),
-              )
-            : (dark ? colors.hairline : Colors.black.withValues(alpha: .07)),
+        color: !dark
+            ? colors.hairline
+            : glass
+            ? Colors.white.withValues(alpha: clear ? .22 : .14)
+            : colors.hairline,
         width: .8,
       ),
     );
@@ -227,12 +227,18 @@ LiquidGlassSettings djlMenuGlassSettings(bool dark) => dark
         shadowElevation: 0,
       );
 
-/// The light-mode shadow under floating glass: a wide, soft ambient shadow
-/// for lift and a tight key shadow for a crisp edge.
+/// The light-mode shadow under floating controls: one faint, cool lift,
+/// so white on white never reads as a grey band.
 const djlFloatShadows = [
-  BoxShadow(color: Color(0x1a000000), blurRadius: 32, offset: Offset(0, 14)),
-  BoxShadow(color: Color(0x10000000), blurRadius: 6, offset: Offset(0, 2)),
+  BoxShadow(color: Color(0x0f0b1b3f), blurRadius: 20, offset: Offset(0, 6)),
 ];
+
+/// The light-mode shadow under menus, sheets and floating panels.
+const djlPanelShadow = BoxShadow(
+  color: Color(0x140b1b3f),
+  blurRadius: 32,
+  offset: Offset(0, 12),
+);
 
 /// The bright rim of light-mode glass: a thin highlight just inside the
 /// edge, brightest at the top left and again at the bottom right, the way
@@ -268,40 +274,18 @@ class DjlRimLight extends CustomPainter {
   bool shouldRepaint(DjlRimLight oldDelegate) => oldDelegate.shape != shape;
 }
 
-/// The body of light-mode frosted glass, under the content: milky white at
-/// the top easing to a cool, faintly darker base, with a soft inner shade
-/// along the bottom, so the glass reads as a solid lens on a white page.
+/// The body of light-mode glass, under the content: pure white, so every
+/// floating control reads as white on the white page, never grey.
 class DjlGlassBody extends CustomPainter {
   const DjlGlassBody(this.shape);
   final ShapeBorder shape;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final path = shape.getOuterPath(rect);
     canvas.drawPath(
-      path,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0x59ffffff), Color(0x26f4f6f9), Color(0x38e6e9ee)],
-          stops: [0, .55, 1],
-        ).createShader(rect),
+      shape.getOuterPath(Offset.zero & size),
+      Paint()..color = const Color(0xffffffff),
     );
-    // A soft shade inside the lower edge, like light passing through a
-    // thick lens.
-    canvas.save();
-    canvas.clipPath(path);
-    canvas.drawPath(
-      path.shift(const Offset(0, -2)),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 6
-        ..color = const Color(0x0d000000)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
-    );
-    canvas.restore();
   }
 
   @override
@@ -328,9 +312,8 @@ Color djlTileColor(BuildContext context) {
       : colors.surface;
 }
 
-/// The lens under a selected tab or segment: a faint ink pill in dark; in
-/// light, a small piece of clear glass that bends the bar under it, with a
-/// bright rim and a soft shadow, like the iOS tab bar.
+/// The lens under a selected tab or segment: a faint ink pill in dark; a
+/// soft blue pill in light.
 class DjlLens extends StatelessWidget {
   const DjlLens({super.key});
 
@@ -347,36 +330,8 @@ class DjlLens extends StatelessWidget {
         ),
       );
     }
-    final glass =
-        DjlAppearance.of(context).liquidGlass &&
-        !MediaQuery.highContrastOf(context);
     return DecoratedBox(
-      decoration: ShapeDecoration(
-        color: glass ? Colors.white.withValues(alpha: .35) : colors.surface,
-        shape: StadiumBorder(
-          side: BorderSide(
-            color: Colors.black.withValues(alpha: .10),
-            width: .8,
-          ),
-        ),
-        shadows: const [
-          BoxShadow(
-            color: Color(0x14000000),
-            blurRadius: 12,
-            offset: Offset(0, 3),
-          ),
-        ],
-      ),
-      child: DjlGlassBacking(
-        glass: glass,
-        shape: djlLiquidShape(shape),
-        settings: djlClearGlassSettings(false),
-        child: CustomPaint(
-          painter: glass ? const DjlGlassBody(shape) : null,
-          foregroundPainter: glass ? const DjlRimLight(shape) : null,
-          child: const SizedBox.expand(),
-        ),
-      ),
+      decoration: ShapeDecoration(color: colors.accentSoft, shape: shape),
     );
   }
 }
@@ -447,19 +402,21 @@ class DjlGlassPanel extends StatelessWidget {
     final shape = RoundedSuperellipseBorder(
       borderRadius: corners,
       side: BorderSide(
-        color: glass
-            ? (dark ? Colors.white : Colors.black).withValues(
-                alpha: clear ? (dark ? .24 : .12) : (dark ? .14 : .10),
-              )
-            : (dark ? colors.hairline : Colors.black.withValues(alpha: .07)),
+        color: !dark
+            ? colors.hairline
+            : glass
+            ? Colors.white.withValues(alpha: clear ? .24 : .14)
+            : colors.hairline,
         width: .8,
       ),
     );
-    final shadow = BoxShadow(
-      color: Colors.black.withValues(alpha: dark ? .45 : .12),
-      blurRadius: 32,
-      offset: const Offset(0, 12),
-    );
+    final shadow = dark
+        ? BoxShadow(
+            color: Colors.black.withValues(alpha: .45),
+            blurRadius: 32,
+            offset: const Offset(0, 12),
+          )
+        : djlPanelShadow;
     Widget content = Material(
       type: MaterialType.transparency,
       shape: shape,
