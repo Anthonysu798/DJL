@@ -71,8 +71,9 @@ extension DesktopMachineOffers on DesktopController {
       }
       machineOffers = offers;
     } catch (_) {
-      if (stale()) return;
-      machineOffers = const [];
+      // A computer that is slow to answer keeps what it offered last; a code
+      // that ran out meanwhile fails at pairing with the reason.
+      return;
     }
     _notify();
   }

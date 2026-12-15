@@ -46,11 +46,11 @@ describe("reading a machine's phone pairing through its tunnel", () => {
     expect(machine.calls.map((call) => call.method)).not.toContain("machine.phonePairing.refresh");
   });
 
-  it("renews a code that is about to expire", async () => {
+  it("renews a code that is about to expire while no phone is paired", async () => {
     const machine = fakeMachine({
       "machine.capabilities": capabilities,
       "machine.phonePairing": {
-        status: "paired",
+        status: "waiting",
         pairingCode: "OLD1-2345",
         pairingExpiresAt: 30_000,
       },
@@ -65,6 +65,22 @@ describe("reading a machine's phone pairing through its tunnel", () => {
       now: () => 0,
     });
     expect(result?.pairingCode).toBe("NEW1-2345");
+  });
+
+  it("never restarts the gateway of a machine a phone is paired with", async () => {
+    // A renewal restarts the machine's phone gateway, which would drop that phone.
+    const machine = fakeMachine({
+      "machine.capabilities": capabilities,
+      "machine.phonePairing": {
+        status: "paired",
+        pairingCode: "OLD1-2345",
+        pairingExpiresAt: 30_000,
+      },
+    });
+    expect(
+      await readMachinePhonePairing("srv-1", connection, { fetch: machine.fetch, now: () => 0 }),
+    ).toBeNull();
+    expect(machine.calls.map((call) => call.method)).not.toContain("machine.phonePairing.refresh");
   });
 
   it("offers nothing when the machine runs no phone gateway", async () => {

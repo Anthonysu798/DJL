@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:djl_mobile/app/djl_theme.dart';
@@ -29,6 +31,7 @@ class OfferPairings extends PairingRepository {
 class OfferTransport extends DraftTransport {
   OfferTransport(super.pairings);
   List<RemoteJson> machines = [];
+  bool slow = false;
 
   @override
   Future<RemoteJson> request(
@@ -38,6 +41,7 @@ class OfferTransport extends DraftTransport {
   }) async {
     if (method == 'djl/machines/phonePairings') {
       calls.add({'method': method, 'params': params});
+      if (slow) throw TimeoutException('The computer did not answer in time.');
       return {'data': machines};
     }
     return super.request(method, params, timeout: timeout);
@@ -77,6 +81,15 @@ void main() {
       desktop.dispose();
     },
   );
+
+  test('a refresh that times out keeps the machines already offered', () async {
+    final (desktop, remote, _) = await _setUp();
+    await desktop.loadMachineOffers();
+    remote.slow = true;
+    await desktop.loadMachineOffers(timeout: const Duration(seconds: 3));
+    expect(desktop.machineOffers.map((offer) => offer.name), ['DJL VPS']);
+    desktop.dispose();
+  });
 
   test('a computer without machine pairing is never asked', () async {
     final (desktop, remote, _) = await _setUp();

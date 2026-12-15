@@ -1,7 +1,8 @@
 // FILE: phonePairings.ts
 // Purpose: Reads a connected SSH machine's phone pairing code through its tunnel, with the owner
 //          token this desktop already holds, so a phone paired with this desktop can add the
-//          machine in one tap instead of typing the code. A code about to expire is renewed.
+//          machine in one tap instead of typing the code. A code about to expire is renewed,
+//          but only while no phone is paired: a renewal restarts the machine's phone gateway.
 // Layer: Machines SSH service helper
 
 import {
@@ -61,6 +62,9 @@ export async function readMachinePhonePairing(
     pairing.pairingExpiresAt === null ||
     pairing.pairingExpiresAt - now() < MIN_CODE_LIFETIME_MS;
   if (expiring) {
+    // A renewal restarts the machine's phone gateway, which would drop a phone paired with it
+    // now; that machine is offered again once it has a fresh code of its own.
+    if (pairing.status === "paired") return null;
     pairing = await callOwner<MachinePhonePairing>(
       connection,
       MACHINE_WS_METHODS.phonePairingRefresh,
