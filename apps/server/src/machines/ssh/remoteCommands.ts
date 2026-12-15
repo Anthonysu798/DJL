@@ -52,7 +52,8 @@ const FUNCTIONS = [
   "is_djl() {",
   '  [ -n "$1" ] || return 1',
   '  kill -0 "$1" 2>/dev/null || return 1',
-  '  if [ -r "/proc/$1/cmdline" ]; then tr "\\000" " " < "/proc/$1/cmdline" | grep -q "index.mjs"; fi',
+  // A process that exits between the check and the read is simply not ours: no error text.
+  '  if [ -r "/proc/$1/cmdline" ]; then { tr "\\000" " " < "/proc/$1/cmdline"; } 2>/dev/null | grep -q "index.mjs"; fi',
   "}",
   'serve_running() { is_djl "$(ready_pid)"; }',
   // True when `djl serve service install` set up an enabled systemd user unit.
