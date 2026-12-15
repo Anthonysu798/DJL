@@ -161,7 +161,7 @@ class _AccessPopover extends StatelessWidget {
                     height: 34,
                     alignment: Alignment.center,
                     decoration: ShapeDecoration(
-                      color: colors.ink.withValues(alpha: .06),
+                      color: colors.tint(.06),
                       shape: const RoundedSuperellipseBorder(
                         borderRadius: BorderRadius.all(Radius.circular(10)),
                       ),

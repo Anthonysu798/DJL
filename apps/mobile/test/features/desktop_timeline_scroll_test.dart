@@ -300,6 +300,107 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'after sending, a long reply stops scrolling once the prompt reaches the top',
+    (tester) async {
+      await viewport(tester);
+      var count = 11, height = 60.0, revision = 0;
+      late StateSetter update;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(platform: TargetPlatform.iOS),
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) {
+                update = setState;
+                return DesktopFocusTimeline(
+                  count: count,
+                  tailAnchor: count == 12 ? 10 : 9,
+                  followRevision: revision,
+                  itemBuilder: (context, index) => SizedBox(
+                    height: index == 11 ? height : 100,
+                    child: Align(
+                      alignment: Alignment.topLeft,
+                      child: Text(index == 10 ? 'Sent prompt' : 'Row $index'),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      // Send: the prompt arrives, then the reply streams in and grows past the screen.
+      update(() {
+        revision++;
+        count = 12;
+      });
+      await tester.pump();
+      for (final next in [200.0, 500.0, 900.0, 1400.0, 2200.0]) {
+        update(() => height = next);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.pumpAndSettle();
+      // The prompt stays at the top, the reply reads from its start, nothing kept moving.
+      final prompt = find.text('Sent prompt');
+      expect(prompt.hitTestable(), findsOneWidget);
+      expect(tester.getTopLeft(prompt).dy, inInclusiveRange(0, 40));
+      final latest = find.byTooltip('Scroll to latest message');
+      expect(latest, findsOneWidget);
+      // Back to the latest: it follows the end again as the reply grows.
+      await tester.tap(latest);
+      await tester.pumpAndSettle();
+      update(() => height = 2600);
+      await tester.pumpAndSettle();
+      expect(latest, findsNothing);
+      expect(prompt, findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'a new chat\'s first reply also stops at its prompt (timeline built after the send)',
+    (tester) async {
+      await viewport(tester);
+      var height = 60.0;
+      late StateSetter update;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(platform: TargetPlatform.iOS),
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) {
+                update = setState;
+                return DesktopFocusTimeline(
+                  count: 2,
+                  tailAnchor: 0,
+                  followRevision: 1,
+                  itemBuilder: (context, index) => SizedBox(
+                    height: index == 1 ? height : 100,
+                    child: Align(
+                      alignment: Alignment.topLeft,
+                      child: Text(index == 0 ? 'First prompt' : 'Reply'),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final next in [300.0, 700.0, 1500.0, 2400.0]) {
+        update(() => height = next);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('First prompt').hitTestable(), findsOneWidget);
+      expect(find.byTooltip('Scroll to latest message'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
   testWidgets('late ordinary history opens directly at its newest row', (
     tester,
   ) async {

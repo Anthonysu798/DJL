@@ -41,6 +41,7 @@ class CloudNavigationButton extends StatelessWidget {
           decoration: BoxDecoration(
             color: colors.surfaceRaised,
             shape: BoxShape.circle,
+            border: Border.fromBorderSide(colors.raisedSide),
           ),
           child: CupertinoButton(
             padding: EdgeInsets.zero,

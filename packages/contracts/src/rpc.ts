@@ -1,4 +1,21 @@
 import {
+  MACHINE_WS_METHODS,
+  MachineAccessAddressesResult,
+  MachineAccessByIdInput,
+  MachineAccessCreateLinkInput,
+  MachineAccessLinkCreated,
+  MachineAccessListResult,
+  MachineEmptyInput,
+  MachineHostCapabilities,
+  MachinePhonePairing,
+  MachineSshByServerInput,
+  MachineSshConnectResult,
+  MachineSshInspectResult,
+  MachineSshInstallResult,
+  MachineSshLogsResult,
+  MachineSshPhonePairingsResult,
+} from "./machines";
+import {
   COMPUTER_WS_METHODS,
   ComputerState,
   ThreadComputerState,
@@ -2532,6 +2549,107 @@ const WsWorkspaceRpcGroup = RpcGroup.make(
   WsAutomationWebhookStatusRpc,
   WsSubscribeAutomationEventsRpc,
 );
+
+// Remote DJL machines: capabilities, phone pairing, access links, SSH install (machines.ts).
+export const WsMachineCapabilitiesRpc = Rpc.make(MACHINE_WS_METHODS.hostCapabilities, {
+  payload: MachineEmptyInput,
+  success: MachineHostCapabilities,
+  error: WsRpcError,
+});
+export const WsMachinePhonePairingRpc = Rpc.make(MACHINE_WS_METHODS.phonePairing, {
+  payload: MachineEmptyInput,
+  success: MachinePhonePairing,
+  error: WsRpcError,
+});
+export const WsMachinePhonePairingRefreshRpc = Rpc.make(MACHINE_WS_METHODS.phonePairingRefresh, {
+  payload: MachineEmptyInput,
+  success: MachinePhonePairing,
+  error: WsRpcError,
+});
+export const WsMachineAccessAddressesRpc = Rpc.make(MACHINE_WS_METHODS.accessAddresses, {
+  payload: MachineEmptyInput,
+  success: MachineAccessAddressesResult,
+  error: WsRpcError,
+});
+export const WsMachineAccessCreateLinkRpc = Rpc.make(MACHINE_WS_METHODS.accessCreateLink, {
+  payload: MachineAccessCreateLinkInput,
+  success: MachineAccessLinkCreated,
+  error: WsRpcError,
+});
+export const WsMachineAccessListRpc = Rpc.make(MACHINE_WS_METHODS.accessList, {
+  payload: MachineEmptyInput,
+  success: MachineAccessListResult,
+  error: WsRpcError,
+});
+export const WsMachineAccessRevokeLinkRpc = Rpc.make(MACHINE_WS_METHODS.accessRevokeLink, {
+  payload: MachineAccessByIdInput,
+  success: Schema.Void,
+  error: WsRpcError,
+});
+export const WsMachineAccessRevokeDeviceRpc = Rpc.make(MACHINE_WS_METHODS.accessRevokeDevice, {
+  payload: MachineAccessByIdInput,
+  success: Schema.Void,
+  error: WsRpcError,
+});
+export const WsMachineSshInspectRpc = Rpc.make(MACHINE_WS_METHODS.sshInspect, {
+  payload: MachineSshByServerInput,
+  success: MachineSshInspectResult,
+  error: WsRpcError,
+});
+export const WsMachineSshInstallRpc = Rpc.make(MACHINE_WS_METHODS.sshInstall, {
+  payload: MachineSshByServerInput,
+  success: MachineSshInstallResult,
+  error: WsRpcError,
+});
+export const WsMachineSshConnectRpc = Rpc.make(MACHINE_WS_METHODS.sshConnect, {
+  payload: MachineSshByServerInput,
+  success: MachineSshConnectResult,
+  error: WsRpcError,
+});
+export const WsMachineSshDisconnectRpc = Rpc.make(MACHINE_WS_METHODS.sshDisconnect, {
+  payload: MachineSshByServerInput,
+  success: Schema.Void,
+  error: WsRpcError,
+});
+export const WsMachineSshStopRpc = Rpc.make(MACHINE_WS_METHODS.sshStop, {
+  payload: MachineSshByServerInput,
+  success: Schema.Void,
+  error: WsRpcError,
+});
+export const WsMachineSshLogsRpc = Rpc.make(MACHINE_WS_METHODS.sshLogs, {
+  payload: MachineSshByServerInput,
+  success: MachineSshLogsResult,
+  error: WsRpcError,
+});
+export const WsMachineSshUninstallRpc = Rpc.make(MACHINE_WS_METHODS.sshUninstall, {
+  payload: MachineSshByServerInput,
+  success: Schema.Void,
+  error: WsRpcError,
+});
+export const WsMachineSshPhonePairingsRpc = Rpc.make(MACHINE_WS_METHODS.sshPhonePairings, {
+  payload: Schema.Struct({}),
+  success: MachineSshPhonePairingsResult,
+  error: WsRpcError,
+});
+// Own group for the same TS7056 reason as the others.
+const WsMachinesRpcGroup = RpcGroup.make(
+  WsMachineCapabilitiesRpc,
+  WsMachinePhonePairingRpc,
+  WsMachinePhonePairingRefreshRpc,
+  WsMachineAccessAddressesRpc,
+  WsMachineAccessCreateLinkRpc,
+  WsMachineAccessListRpc,
+  WsMachineAccessRevokeLinkRpc,
+  WsMachineAccessRevokeDeviceRpc,
+  WsMachineSshInspectRpc,
+  WsMachineSshInstallRpc,
+  WsMachineSshConnectRpc,
+  WsMachineSshDisconnectRpc,
+  WsMachineSshStopRpc,
+  WsMachineSshLogsRpc,
+  WsMachineSshUninstallRpc,
+  WsMachineSshPhonePairingsRpc,
+);
 export const WsRpcGroup: RpcGroup.RpcGroup<
   | RpcGroup.Rpcs<typeof WsCoreRpcGroup>
   | RpcGroup.Rpcs<typeof WsPluginSourcesRpcGroup>
@@ -2544,6 +2662,7 @@ export const WsRpcGroup: RpcGroup.RpcGroup<
   | RpcGroup.Rpcs<typeof WsSkillsStoreRpcGroup>
   | RpcGroup.Rpcs<typeof WsWorkspaceRpcGroup>
   | RpcGroup.Rpcs<typeof WsAgentComputerRpcGroup>
+  | RpcGroup.Rpcs<typeof WsMachinesRpcGroup>
 > = WsCoreRpcGroup.merge(
   WsPluginSourcesRpcGroup,
   WsModelAccessRpcGroup,
@@ -2555,4 +2674,5 @@ export const WsRpcGroup: RpcGroup.RpcGroup<
   WsSkillsStoreRpcGroup,
   WsWorkspaceRpcGroup,
   WsAgentComputerRpcGroup,
+  WsMachinesRpcGroup,
 );

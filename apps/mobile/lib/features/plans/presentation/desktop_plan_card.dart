@@ -633,9 +633,11 @@ class _DesktopPlanResultCardState extends State<DesktopPlanResultCard> {
         color: DjlColors.of(context).surfaceRaised,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: DjlColors.of(
-            context,
-          ).hairline.withValues(alpha: DjlColors.of(context).hairline.a * .12),
+          color: Theme.of(context).brightness == Brightness.dark
+              ? DjlColors.of(context).hairline.withValues(
+                  alpha: DjlColors.of(context).hairline.a * .12,
+                )
+              : DjlColors.of(context).hairline,
         ),
       ),
       child: Column(

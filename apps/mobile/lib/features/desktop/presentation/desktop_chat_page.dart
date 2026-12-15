@@ -2120,13 +2120,17 @@ class _DesktopChatPageState extends State<DesktopChatPage>
             accessibilityHint: toolbarThread != null && savedPath != null
                 ? context.l10n.chatUiOpensThreadLocation
                 : null,
+            // A chat that works on a server names it rather than a folder.
             subtitle: desktop.thread != null
-                ? desktopConversationFolder(desktop.thread)
+                ? desktop
+                          .serverForThread(desktop.thread!['id'] as String?)
+                          ?.name ??
+                      desktopConversationFolder(desktop.thread)
                 : draftPath != null
                 ? desktopConversationPathLabel(draftPath)
                 : widget.draft == null
                 ? null
-                : desktop.selectedDeviceName,
+                : desktop.targetServer?.name ?? desktop.selectedDeviceName,
             title: desktop.thread == null
                 ? (widget.draft == null
                       ? context.l10n.chatUiDesktopChat

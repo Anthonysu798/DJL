@@ -1516,6 +1516,26 @@ class AppLocalizationsFr extends AppLocalizations {
   String get desktopDeviceFallbackName => 'Appareil';
 
   @override
+  String get desktopServerThisComputer => 'Cet ordinateur';
+
+  @override
+  String get desktopServerReadOnly => 'Lecture seule';
+
+  @override
+  String get desktopServerApproveOnComputer => 'Approuver sur l’ordinateur';
+
+  @override
+  String get desktopWorkOnMenu => 'Où travailler';
+
+  @override
+  String desktopMachineAdd(String name) {
+    return 'Ajouter $name';
+  }
+
+  @override
+  String get desktopMachineAddDetail => 'Aucun code à saisir';
+
+  @override
   String get desktopDeviceChangeUnconfirmed =>
       'Impossible de confirmer la modification. Vérifiez le nom enregistré et réessayez. Si cet appareil a été oublié ou remplacé, fermez puis rouvrez l’éditeur.';
 

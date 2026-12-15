@@ -259,6 +259,42 @@ describe("BotDetailsPane", () => {
     );
   });
 
+  it("on a remote machine the library offers no open or show-in-folder buttons", async () => {
+    vi.stubGlobal("desktopBridge", {
+      machines: {
+        getState: async () => ({
+          activeId: "vps",
+          machines: [
+            {
+              id: "vps",
+              name: "hk-vps",
+              kind: "ssh",
+              serverId: "srv-hk",
+              endpoint: null,
+              version: "0.8.0",
+              status: "connected",
+              message: null,
+            },
+          ],
+        }),
+        onState: () => () => {},
+      },
+    });
+    try {
+      state.bots = [scout];
+      await renderPane();
+      await expect.element(page.getByText("report.pdf", { exact: true })).toBeVisible();
+      await expect
+        .element(page.getByRole("button", { name: "Show report.pdf in folder" }))
+        .not.toBeInTheDocument();
+      await expect
+        .element(page.getByRole("button", { name: "Open report.pdf" }))
+        .not.toBeInTheDocument();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("the Memory card opens the memory sheet with its history", async () => {
     state.bots = [scout];
     await renderPane();

@@ -217,7 +217,7 @@ class _DeviceNameSheetState extends State<DeviceNameSheet> {
         fontSize: 11,
         color: scheme.onSurfaceVariant,
       );
-      final neutral = scheme.onSurface.withValues(alpha: .08);
+      final neutral = DjlColors.of(context).tint(.08);
       final actionStyle = FilledButton.styleFrom(
         backgroundColor: neutral,
         disabledBackgroundColor: neutral,
@@ -276,7 +276,11 @@ class _DeviceNameSheetState extends State<DeviceNameSheet> {
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none,
+                      borderSide: DjlColors.of(context).raisedSide,
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: DjlColors.of(context).raisedSide,
                     ),
                   ),
                   onChanged: (_) => setState(() {}),

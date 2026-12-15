@@ -705,9 +705,9 @@ class _BotSheetState extends State<BotSheet>
                 SliderTheme(
                   data: SliderTheme.of(context).copyWith(
                     activeTrackColor: colors.ink,
-                    inactiveTrackColor: colors.ink.withValues(alpha: .12),
+                    inactiveTrackColor: DjlColors.of(context).tint(.12),
                     thumbColor: colors.ink,
-                    overlayColor: colors.ink.withValues(alpha: .08),
+                    overlayColor: DjlColors.of(context).tint(.08),
                     activeTickMarkColor: colors.onInk.withValues(alpha: .4),
                     inactiveTickMarkColor: colors.ink.withValues(alpha: .2),
                     valueIndicatorColor: colors.ink,

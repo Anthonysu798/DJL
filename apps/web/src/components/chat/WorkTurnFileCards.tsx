@@ -11,6 +11,7 @@ import { useContext } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useWorkspaceFileOpener } from "~/lib/workspaceFileOpener";
+import { useIsRemoteMachineActive } from "~/machines/useDesktopMachines";
 import { readNativeApi } from "~/nativeApi";
 
 import { SiteThreadContext } from "../sites/SiteReadyCard";
@@ -34,6 +35,8 @@ export function WorkTurnFileCards({ paths }: { paths: ReadonlyArray<string> }) {
       .catch(() => {});
   };
   const showInFolder = (fullPath: string) => readNativeApi()?.shell.showInFolder(fullPath);
+  // On a remote machine the files are not on this computer: preview only, no system open.
+  const remoteMachine = useIsRemoteMachineActive();
 
   return (
     <div className="mt-3 flex flex-col gap-1.5" data-work-turn-files="">
@@ -51,7 +54,8 @@ export function WorkTurnFileCards({ paths }: { paths: ReadonlyArray<string> }) {
               className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-foreground/90 transition-colors hover:bg-muted/45 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/60"
               onClick={() =>
                 withFullPath(path, (fullPath) => {
-                  if (!fileOpener?.openFile(fullPath)) void showInFolder(fullPath);
+                  if (!fileOpener?.openFile(fullPath) && !remoteMachine)
+                    void showInFolder(fullPath);
                 })
               }
             >
@@ -60,7 +64,7 @@ export function WorkTurnFileCards({ paths }: { paths: ReadonlyArray<string> }) {
             </button>
             {/* An agent wrote these files: only a document, image or media file may be
                 handed to the system to open. Anything else is reachable through its folder. */}
-            {isOpenableDocumentPath(name) ? (
+            {!remoteMachine && isOpenableDocumentPath(name) ? (
               <button
                 type="button"
                 className={ACTION_CLASS_NAME}
@@ -74,13 +78,15 @@ export function WorkTurnFileCards({ paths }: { paths: ReadonlyArray<string> }) {
                 {t("timeline.workFiles.openInApp")}
               </button>
             ) : null}
-            <button
-              type="button"
-              className={ACTION_CLASS_NAME}
-              onClick={() => withFullPath(path, showInFolder)}
-            >
-              {t("timeline.workFiles.showInFolder")}
-            </button>
+            {remoteMachine ? null : (
+              <button
+                type="button"
+                className={ACTION_CLASS_NAME}
+                onClick={() => withFullPath(path, showInFolder)}
+              >
+                {t("timeline.workFiles.showInFolder")}
+              </button>
+            )}
           </div>
         );
       })}

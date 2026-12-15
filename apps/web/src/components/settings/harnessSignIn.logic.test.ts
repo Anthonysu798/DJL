@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { deriveSignInPhase, harnessSignInUrl, signInGuide } from "./harnessSignIn.logic";
+import {
+  deriveSignInPhase,
+  harnessDeviceCode,
+  harnessSignInUrl,
+  harnessWantsPastedCode,
+  signInGuide,
+} from "./harnessSignIn.logic";
 
 const base = {
   started: true,
@@ -66,5 +72,31 @@ describe("signInGuide", () => {
     expect(signInGuide("cursor")).toBe("browser");
     expect(signInGuide("gemini")).toBe("pick");
     expect(signInGuide("pi")).toBe("slashLogin");
+  });
+});
+
+describe("sign-in on a machine with no browser", () => {
+  const ESC = String.fromCharCode(27);
+  const codexDeviceOutput = [
+    "Follow these steps to sign in with ChatGPT using device code authorization:",
+    "",
+    "1. Open this link in your browser and sign in to your account",
+    `   ${ESC}[94mhttps://auth.openai.com/codex/device${ESC}[0m`,
+    "",
+    `2. Enter this one-time code ${ESC}[90m(expires in 15 minutes)${ESC}[0m`,
+    `   ${ESC}[94mWXYZ-12345${ESC}[0m`,
+    "",
+  ].join("\r\n");
+
+  it("reads the one-time code Codex prints for device sign-in", () => {
+    expect(harnessDeviceCode("codex", codexDeviceOutput)).toBe("WXYZ-12345");
+    expect(harnessDeviceCode("codex", codexDeviceOutput.split("2. Enter")[0]!)).toBeNull();
+    expect(harnessDeviceCode("claudeAgent", codexDeviceOutput)).toBeNull();
+  });
+
+  it("notices when Claude waits for the code from the browser", () => {
+    expect(harnessWantsPastedCode("claudeAgent", "Paste code here if prompted > ")).toBe(true);
+    expect(harnessWantsPastedCode("claudeAgent", "Opening browser to sign in…")).toBe(false);
+    expect(harnessWantsPastedCode("codex", "Paste code here if prompted > ")).toBe(false);
   });
 });

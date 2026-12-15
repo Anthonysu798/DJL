@@ -563,6 +563,7 @@ class _MessageRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = DjlColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
     if (message.fromUser) {
       return Padding(
         padding: const EdgeInsets.only(left: 56, bottom: DjlSpace.lg),
@@ -585,8 +586,9 @@ class _MessageRow extends StatelessWidget {
                     ),
                   if (message.text.isNotEmpty)
                     DecoratedBox(
+                      // Soft DJL blue in light, ink in dark.
                       decoration: BoxDecoration(
-                        color: colors.ink,
+                        color: dark ? colors.ink : colors.accentSoft,
                         borderRadius: BorderRadius.circular(22),
                       ),
                       child: Padding(
@@ -597,7 +599,10 @@ class _MessageRow extends StatelessWidget {
                         child: Text(
                           message.text,
                           style: Theme.of(context).textTheme.bodyLarge
-                              ?.copyWith(color: colors.onInk, height: 1.3),
+                              ?.copyWith(
+                                color: dark ? colors.onInk : colors.ink,
+                                height: 1.3,
+                              ),
                         ),
                       ),
                     ),
@@ -750,6 +755,7 @@ class _AgentRow extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: colors.surfaceRaised,
                           borderRadius: BorderRadius.circular(20),
+                          border: Border.fromBorderSide(colors.raisedSide),
                         ),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
@@ -908,7 +914,10 @@ class _Composer extends StatelessWidget {
       style: IconButton.styleFrom(
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         foregroundColor: colors.inkMuted,
-        backgroundColor: colors.ink.withValues(alpha: .05),
+        // Plain icons in light, like the chat composer.
+        backgroundColor: Theme.of(context).brightness == Brightness.dark
+            ? colors.ink.withValues(alpha: .05)
+            : Colors.transparent,
       ),
       onPressed: onPressed == null
           ? null
@@ -993,7 +1002,7 @@ class _Composer extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: active
                             ? colors.ink
-                            : colors.ink.withValues(alpha: .08),
+                            : DjlColors.of(context).tint(.08),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
@@ -1039,7 +1048,7 @@ class _MentionStrip extends StatelessWidget {
       padding: const EdgeInsets.only(right: DjlSpace.sm),
       child: Material(
         color: colors.surfaceRaised,
-        shape: const StadiumBorder(),
+        shape: StadiumBorder(side: colors.raisedSide),
         child: InkWell(
           customBorder: const StadiumBorder(),
           onTap: () => onPick(handle),
@@ -1104,6 +1113,7 @@ class _PauseCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surfaceRaised,
         borderRadius: BorderRadius.circular(DjlRadius.lg),
+        border: Border.fromBorderSide(colors.raisedSide),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1261,7 +1271,7 @@ class _EmptyChat extends StatelessWidget {
             TextButton(
               style: TextButton.styleFrom(
                 backgroundColor: colors.surfaceRaised,
-                shape: const StadiumBorder(),
+                shape: StadiumBorder(side: colors.raisedSide),
                 padding: const EdgeInsets.symmetric(
                   horizontal: DjlSpace.xl,
                   vertical: DjlSpace.md,
@@ -1351,7 +1361,7 @@ class _MembersSheet extends StatelessWidget {
                       TextButton(
                         style: TextButton.styleFrom(
                           backgroundColor: colors.surfaceRaised,
-                          shape: const StadiumBorder(),
+                          shape: StadiumBorder(side: colors.raisedSide),
                           minimumSize: const Size(0, 36),
                         ),
                         onPressed: () =>

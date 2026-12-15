@@ -31,6 +31,7 @@ import {
 } from "../provider/opencodeRuntime";
 import { activeCliAccountDir } from "./cliAccountSelection";
 import { readClaudeLogin } from "./claudeLogin";
+import { isHeadlessHost } from "../serve/serveRuntime";
 
 export const NATIVE_HARNESS_IDS = [
   "codex",
@@ -144,7 +145,9 @@ export function buildHarnessInvocation(
     return {
       binary: settings.providers.codex.binaryPath.trim() || "codex",
       prefixArgs: [] as string[],
-      loginArgs: ["login"],
+      // No browser on a headless machine (`djl serve`, or Linux without a display): Codex's
+      // device code flow shows a code to enter on any other device instead.
+      loginArgs: isHeadlessHost() ? ["login", "--device-auth"] : ["login"],
       statusArgs: ["login", "status"],
       env,
     };

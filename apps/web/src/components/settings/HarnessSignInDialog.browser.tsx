@@ -23,10 +23,12 @@ const terminal = vi.hoisted(() => ({
 const api = vi.hoisted(() => ({
   shell: { openExternal: vi.fn(async () => undefined) },
 }));
+const write = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock("~/nativeApi", () => ({
   ensureNativeApi: () => ({
     ...api,
     terminal: {
+      write,
       onEvent: (listener: (event: never) => void) => {
         terminal.listeners.add(listener);
         return () => terminal.listeners.delete(listener);
@@ -141,6 +143,49 @@ describe("HarnessSignInDialog", () => {
     expect(props.onUseForNewChats).toHaveBeenCalledTimes(1);
     await page.getByRole("button", { name: "Done" }).click();
     expect(props.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows Codex's one-time code on a server, with a copy button", async () => {
+    await mount({ harness: "codex", label: "Codex", session: session("codex") });
+    emit({
+      type: "output",
+      data:
+        "1. Open this link in your browser and sign in to your account\r\n" +
+        "   https://auth.openai.com/codex/device\r\n\r\n" +
+        "2. Enter this one-time code (expires in 15 minutes)\r\n   WXYZ-12345\r\n",
+    });
+    await expect.element(page.getByText("WXYZ-12345")).toBeVisible();
+    await expect.element(page.getByText("Enter this code on the sign-in page")).toBeVisible();
+    await expect.element(page.getByRole("button", { name: "Copy code" })).toBeVisible();
+    await page.getByRole("button", { name: "Open sign-in page" }).click();
+    expect(api.shell.openExternal).toHaveBeenCalledWith("https://auth.openai.com/codex/device");
+    await shot("device-code");
+  });
+
+  it("lets the code from the browser be pasted when Claude signs in on a server", async () => {
+    const { props } = await mount({
+      harness: "claudeAgent",
+      label: "Claude",
+      session: session("claudeAgent"),
+    });
+    emit({
+      type: "output",
+      data:
+        "Browser didn't open? Use the url below to sign in:\r\n\r\n" +
+        "https://claude.ai/oauth/authorize?code=true&client_id=x \r\n\r\n" +
+        "Paste code here if prompted > ",
+    });
+    const field = page.getByRole("textbox", { name: "Code from the sign-in page" });
+    await expect.element(field).toBeVisible();
+    await field.fill("  abc123#state  ");
+    await page.getByRole("button", { name: "Continue" }).click();
+    expect(write).toHaveBeenCalledWith({
+      threadId: "login-1",
+      terminalId: "default",
+      data: "abc123#state\r",
+    });
+    await expect.poll(() => props.onCheck.mock.calls.length).toBeGreaterThan(0);
+    await shot("paste-code");
   });
 
   it("checks the account again when the user comes back from the browser", async () => {

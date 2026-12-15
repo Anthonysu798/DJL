@@ -7,6 +7,7 @@ import 'settings_group.dart';
 
 import '../../../core/design/djl_icons.dart';
 import '../../../l10n/l10n.dart';
+import '../../../core/design/djl_tokens.dart';
 
 class PairedUsageCard extends StatefulWidget {
   const PairedUsageCard({super.key, required this.controller});
@@ -146,7 +147,7 @@ class _PairedUsageCardState extends State<PairedUsageCard>
                       minHeight: 14,
                       borderRadius: BorderRadius.circular(10),
                       color: colors.onSurface,
-                      backgroundColor: colors.onSurface.withValues(alpha: .1),
+                      backgroundColor: DjlColors.of(context).tint(.1),
                     ),
                   ),
                 ],

@@ -153,4 +153,20 @@ describe("knownHostsOptionValue", () => {
       }),
     ).toThrow(/unsafe key path/);
   });
+
+  it("adds extra options before the target and omits the command when it is null", () => {
+    const plan = buildSshArgs({
+      server: base,
+      command: null,
+      knownHostsFiles,
+      importedKeyPath: null,
+      extraOptions: ["-N", "-L", "127.0.0.1:5000:127.0.0.1:3773"],
+    });
+    const target = `${base.username}@${base.host}`;
+    expect(plan.args.at(-1)).toBe(target);
+    expect(plan.args).not.toContain("--");
+    const forward = plan.args.indexOf("-L");
+    expect(forward).toBeGreaterThan(plan.args.indexOf("StrictHostKeyChecking=yes"));
+    expect(forward).toBeLessThan(plan.args.indexOf(target));
+  });
 });

@@ -14,4 +14,10 @@
     <string name="djl_status_public_text">État des tâches · Ouvrir DJL</string>
     <string name="djl_status_title">DJL · État des tâches</string>
     <string name="djl_status_summary">%1$d actives/en pause · %2$d en échec · %3$d prêtes</string>
+    <string name="djl_status_working">En cours</string>
+    <string name="djl_status_finishing">Finalisation</string>
+    <string name="djl_status_paused">En pause</string>
+    <string name="djl_status_failed">Échec</string>
+    <string name="djl_status_done">Terminé</string>
+    <string name="djl_status_open">Ouvrir %1$s</string>
 </resources>

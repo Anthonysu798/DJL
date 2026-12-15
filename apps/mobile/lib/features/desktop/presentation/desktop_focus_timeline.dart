@@ -48,10 +48,15 @@ class DesktopFocusTimeline extends StatefulWidget {
 class _DesktopFocusTimelineState extends State<DesktopFocusTimeline> {
   final _scroll = ScrollController(keepScrollOffset: false);
   final _before = GlobalKey(), _center = GlobalKey(), _focusRow = GlobalKey();
+  final _tailRow = GlobalKey();
   late int _pivot;
   int _epoch = 0;
   late bool _following, _focused;
   bool _dragging = false, _refreshQueued = false;
+
+  /// After a send, the reply is followed only until the prompt reaches the
+  /// top: from there it grows below without moving the text being read.
+  bool _stopAtPrompt = false;
 
   /// The scroll-to-latest button, on its own notifier: showing or hiding it
   /// rebuilds the button, never the conversation (which made every visible
@@ -87,6 +92,9 @@ class _DesktopFocusTimelineState extends State<DesktopFocusTimeline> {
     final target = _target(widget);
     _focused = target != null;
     _following = !_focused;
+    // A timeline built after a send (a new chat's draft becoming the chat)
+    // still holds its reply below the prompt.
+    _stopAtPrompt = !_focused && widget.followRevision > 0;
     _pivot = target ?? _tail;
     _refresh();
   }
@@ -97,6 +105,7 @@ class _DesktopFocusTimelineState extends State<DesktopFocusTimeline> {
     final target = _target(widget);
     if (widget.followRevision != oldWidget.followRevision) {
       _following = true;
+      _stopAtPrompt = true;
       _focused = false;
       _focusReady = false;
       _focusCancelled = true;
@@ -237,12 +246,22 @@ class _DesktopFocusTimelineState extends State<DesktopFocusTimeline> {
           );
         }
       }
-      final destination = _short
+      var destination = _short
           ? position.minScrollExtent
           : position.maxScrollExtent;
-      if ((_following || _short) &&
-          !_dragging &&
-          (destination - position.pixels).abs() > .5) {
+      final follow = _following || _short;
+      if (_stopAtPrompt && _following && !_short && !_focused && !_dragging) {
+        final prompt = _promptAtTop();
+        // Never back: until the tail's prompt has arrived, it is the old one, above.
+        if (prompt != null &&
+            prompt > position.pixels - .5 &&
+            prompt < destination - .5) {
+          destination = prompt;
+          _following = false;
+          _stopAtPrompt = false;
+        }
+      }
+      if (follow && !_dragging && (destination - position.pixels).abs() > .5) {
         _scrollFromTimeline(() => _scroll.jumpTo(destination));
       }
       // It shows once well clear of the end and hides only at it, so the
@@ -258,6 +277,7 @@ class _DesktopFocusTimelineState extends State<DesktopFocusTimeline> {
     if (notification is ScrollStartNotification && !_internalScroll) {
       _dragging = true;
       _following = false;
+      _stopAtPrompt = false;
       _focused = false;
       _focusCancelled = true;
       _childFocus = null;
@@ -273,6 +293,7 @@ class _DesktopFocusTimelineState extends State<DesktopFocusTimeline> {
     _showLatest.value = false;
     setState(() {
       _following = true;
+      _stopAtPrompt = false;
       _focused = false;
       _focusCancelled = true;
       _childFocus = null;
@@ -281,6 +302,16 @@ class _DesktopFocusTimelineState extends State<DesktopFocusTimeline> {
       _epoch++;
     });
     _refresh();
+  }
+
+  /// The offset that puts the newest prompt (the tail row) just below the
+  /// header, or null while that row is not laid out.
+  double? _promptAtTop() {
+    final row = (_tail == _pivot ? _focusRow : _tailRow).currentContext
+        ?.findRenderObject();
+    if (row is! RenderBox || !row.attached || !row.hasSize) return null;
+    final revealed = RenderAbstractViewport.of(row).getOffsetToReveal(row, 0);
+    return revealed.offset - widget.insets.top - 12;
   }
 
   @override
@@ -299,7 +330,7 @@ class _DesktopFocusTimelineState extends State<DesktopFocusTimeline> {
   int? _sliversPivot;
 
   List<Widget> _rows() {
-    final pivot = _pivot;
+    final pivot = _pivot, tail = _tail;
     if (_slivers != null &&
         identical(_sliversFor, widget) &&
         _sliversPivot == pivot) {
@@ -307,9 +338,9 @@ class _DesktopFocusTimelineState extends State<DesktopFocusTimeline> {
     }
     Widget row(BuildContext context, int index) => Padding(
       padding: EdgeInsets.only(bottom: index == widget.count - 1 ? 0 : 14),
-      child: index == pivot
+      child: index == pivot || index == tail
           ? KeyedSubtree(
-              key: _focusRow,
+              key: index == pivot ? _focusRow : _tailRow,
               child: widget.itemBuilder(context, index),
             )
           : widget.itemBuilder(context, index),

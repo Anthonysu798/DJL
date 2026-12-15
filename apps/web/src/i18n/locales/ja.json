@@ -2257,6 +2257,12 @@
       "guideConnectedDescription": "新しいチャットですぐに使えます。",
       "guideConnectedTitle": "{{provider}} を接続しました",
       "guideCopyLink": "リンクをコピー",
+      "guideDeviceCode": "サインインページでこのコードを入力してください",
+      "guideCopyCode": "コードをコピー",
+      "guideCodeCopied": "コードをコピーしました",
+      "guidePasteLabel": "サインインページに表示されたコード",
+      "guidePastePlaceholder": "ここにコードを貼り付け",
+      "guidePasteSubmit": "続ける",
       "guideDescription": "DJL は {{provider}} 公式のサインインを使うため、プランと利用上限は {{provider}} 側のままです。",
       "guideDone": "完了",
       "guideFailedDescription": "アカウントが接続される前に {{provider}} のサインインが終了しました。サインインウィンドウに詳細が表示されています。",
@@ -3019,6 +3025,11 @@
           "description": "DJL が作成したワークツリーを確認、整理します。",
           "eyebrow": "ワークスペース管理",
           "label": "ワークツリー"
+        },
+        "machines": {
+          "label": "マシン",
+          "description": "ほかのコンピュータで DJL を動かし、このウインドウで切り替えます。",
+          "eyebrow": "どこでも実行"
         }
       },
       "sectionsAriaLabel": "設定セクション"
@@ -3889,6 +3900,12 @@
             "keywords": "git ブランチ 整理 削除",
             "title": "管理対象のワークツリー"
           }
+        },
+        "machines": {
+          "machines": {
+            "title": "マシン",
+            "keywords": "リモート マシン VPS サーバー Mac mini SSH インストール アクセスリンク 共有 Tailscale djl serve 切り替え スマートフォン ペアリング"
+          }
         }
       },
       "placeholder": "設定を検索",
@@ -4503,6 +4520,169 @@
       "failed": "過去のチャットを確認できませんでした。もう一度お試しください。",
       "projects_one": "{{count}} 件のプロジェクトを追加しました。",
       "projects_other": "{{count}} 件のプロジェクトを追加しました。"
+    },
+    "machines": {
+      "thisMac": "この Mac",
+      "thisComputer": "このコンピュータ",
+      "title": "マシン",
+      "listHint": "マシンごとにチャット、プロジェクト、アカウントがあります。ウインドウには一度に 1 台が表示されます。",
+      "current": "現在",
+      "version": "バージョン {{version}}",
+      "switching": "{{name}} に切り替えています…",
+      "switchFailed": "{{name}} に切り替えられませんでした",
+      "actionFailed": "うまくいきませんでした",
+      "kind": {
+        "local": "このコンピュータで実行",
+        "ssh": "SSH でインストール",
+        "link": "アクセスリンクで追加"
+      },
+      "status": {
+        "connected": "接続済み",
+        "connecting": "接続中",
+        "offline": "オフライン",
+        "installing": "インストール中",
+        "error": "エラー"
+      },
+      "switcher": {
+        "label": "マシン: {{name}}",
+        "menuLabel": "マシンを切り替える",
+        "add": "マシンを追加…",
+        "manage": "マシンを管理"
+      },
+      "actions": {
+        "add": "マシンを追加",
+        "addLink": "追加",
+        "addServer": "サーバーを追加",
+        "cancel": "キャンセル",
+        "close": "閉じる",
+        "connect": "接続",
+        "copied": "コピーしました",
+        "copy": "コピー",
+        "createLink": "リンクを作成",
+        "forget": "削除",
+        "install": "インストール",
+        "logs": "ログを表示",
+        "more": "{{name}} のその他のオプション",
+        "notNow": "あとで",
+        "openRemote": "リモートを開く",
+        "refresh": "更新",
+        "refreshCode": "新しいコード",
+        "rename": "名前を変更",
+        "restart": "再起動",
+        "retry": "再試行",
+        "revoke": "取り消す",
+        "save": "保存",
+        "stop": "停止",
+        "switchNow": "今すぐ切り替える",
+        "switchAndSignIn": "切り替えてサインイン",
+        "switchTo": "切り替える",
+        "update": "アップデート"
+      },
+      "empty": {
+        "title": "ほかのマシンはまだありません",
+        "body": "DJL を動かす VPS や Mac mini を追加すると、このコンピュータのスリープ中もエージェントがそこで作業を続けます。"
+      },
+      "add": {
+        "title": "マシンを追加",
+        "description": "ほかのコンピュータで動いている DJL をこのウインドウで開きます。",
+        "methodLabel": "追加の方法",
+        "ssh": "SSH でインストール",
+        "sshHint": "保存済みのサーバーに DJL をインストールし、SSH 経由で接続します。サーバーのポートを開ける必要はありません。",
+        "link": "アクセスリンクを貼り付け",
+        "linkHint": "Tailscale やローカルネットワークで届く、djl serve を実行中のマシン向けです。リンクはそのマシンの「このコンピュータを共有」で作成します。",
+        "server": "サーバー",
+        "loadingServers": "サーバーを読み込んでいます…",
+        "noServers": "保存済みのサーバーはまだありません。先に「サーバー」で追加してください。",
+        "serverRequired": "サーバーを選んでください。",
+        "linkLabel": "アクセスリンク",
+        "linkPlaceholder": "djl://machine?…",
+        "linkInvalid": "DJL のアクセスリンクではありません。リンクは djl://machine? で始まります。",
+        "name": "名前",
+        "namePlaceholder": "任意",
+        "installing": "{{name}} に DJL をインストールしています。1 分ほどかかることがあります。",
+        "connecting": "接続しています…",
+        "added": "{{name}} の準備ができました",
+        "addedBody": "切り替えてから、そのマシンで Claude または Codex にサインインします。ウインドウは再読み込みされます。"
+      },
+      "rename": {
+        "title": "マシンの名前を変更",
+        "label": "名前"
+      },
+      "forget": {
+        "title": "{{name}} を削除しますか？",
+        "body": "このデスクトップにはマシンが表示されなくなります。DJL はそのマシンで動き続け、チャットもそこに残ります。"
+      },
+      "logs": {
+        "title": "{{name}} のログ",
+        "loading": "ログを読み込んでいます…",
+        "empty": "ログはまだありません。",
+        "loadFailed": "ログを読み込めませんでした。"
+      },
+      "toasts": {
+        "renamed": "名前を {{name}} に変更しました",
+        "forgotten": "{{name}} を削除しました",
+        "update": "{{name}} をアップデートしました",
+        "restart": "{{name}} を再起動しました",
+        "stop": "{{name}} を停止しました"
+      },
+      "share": {
+        "title": "このコンピュータを共有",
+        "titleNamed": "{{name}} を共有",
+        "description": "ほかのデスクトップがこのマシンを開けるよう、1 回限りのリンクを作成します。リンク 1 つにつき 1 台のデバイスで使えます。",
+        "address": "アドレス",
+        "kinds": {
+          "lan": "ローカルネットワーク",
+          "loopback": "このコンピュータのみ",
+          "public": "パブリック"
+        },
+        "notReachableTitle": "ほかのデバイスからこのマシンに届きません",
+        "notReachableBody": "このマシンはローカルでのみ待ち受けています。ほかのデスクトップでは「SSH でインストール」を使うか、サーバーで djl serve --host <tailscale-ip> を実行してください。",
+        "label": "ラベル",
+        "labelPlaceholder": "任意（例: 仕事用ノート PC）",
+        "createFailed": "リンクを作成できませんでした。",
+        "linkReady": "ほかのデスクトップの「設定 › マシン › マシンを追加」にこのリンクを貼り付けてください。使えるのは 1 回だけです。",
+        "expires": "{{minutes}} 分後に期限切れ",
+        "activeLinks": "未使用のリンク",
+        "noLinks": "未使用のリンクはありません。",
+        "devices": "ペアリング済みのデバイス",
+        "noDevices": "ペアリング済みのデバイスはまだありません。",
+        "created": "{{when}}に作成",
+        "lastSeen": "最終接続: {{when}}",
+        "neverSeen": "まだ接続されていません",
+        "unnamedLink": "名前のないリンク",
+        "revokeNamed": "{{name}} を取り消す",
+        "revoked": "アクセスを取り消しました",
+        "loadFailed": "このマシンの共有情報を読み込めませんでした。"
+      },
+      "phone": {
+        "title": "スマートフォン",
+        "description": "スマートフォンをこのマシンとペアリングすると、デスクトップの電源が切れていてもエージェントに連絡できます。",
+        "status": {
+          "off": "オフ",
+          "starting": "起動中",
+          "waiting": "スマートフォンを待っています",
+          "paired": "ペアリング済み",
+          "error": "エラー"
+        },
+        "code": "ペアリングコード",
+        "hint": "DJL のスマートフォンアプリでコンピュータを追加し、このコードを入力してください。",
+        "expires": "{{minutes}} 分後に期限切れになります。",
+        "pairedWith": "スマートフォン: {{name}}",
+        "localTitle": "このコンピュータのスマートフォンペアリング",
+        "localHint": "このコンピュータは「リモート」設定でスマートフォンとペアリングします。",
+        "loadFailed": "スマートフォンのペアリング状態を読み込めませんでした。"
+      },
+      "accountsOn": "{{name}} のアカウント",
+      "accountsOnBody": "ここでのサインインは、このコンピュータではなくそのマシンで行われます。",
+      "folderPrompt": {
+        "title": "{{name}} のフォルダ",
+        "description": "{{name}} は別のコンピュータなので、ここからフォルダを参照できません。そのマシン上のフォルダのフルパスを入力してください。",
+        "label": "フォルダのパス",
+        "placeholder": "/home/user/project",
+        "confirm": "このフォルダを使う",
+        "cancel": "キャンセル",
+        "invalid": "/ または ~ で始まるフルパスを入力してください。"
+      }
     }
   },
   "shell": {

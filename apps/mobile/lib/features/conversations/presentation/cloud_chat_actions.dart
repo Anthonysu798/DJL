@@ -81,13 +81,12 @@ Future<bool> showCloudChatDeleteConfirmation(
   Rect menu,
 ) async =>
     await _show<bool>(context, menu, (context) {
-      final colors = Theme.of(context).colorScheme;
       return Padding(
         padding: const EdgeInsets.all(16),
         child: TextButton(
           onPressed: () => Navigator.pop(context, true),
           style: TextButton.styleFrom(
-            backgroundColor: colors.onSurface.withValues(alpha: .10),
+            backgroundColor: DjlColors.of(context).tint(.10),
             minimumSize: const Size(0, 48),
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
             shape: const StadiumBorder(),

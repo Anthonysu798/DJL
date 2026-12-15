@@ -138,9 +138,12 @@ Future<void> expectDistinctPaint(
     if (capsule) rect.topLeft + const Offset(1, 1),
   ]);
   // The sheet behind is liquid glass, so only the control's own fill is
-  // exact; it must still stand apart from the glass around it.
+  // exact. In dark it stands apart from the glass by fill; light is white
+  // on white, set apart by its fine edge instead.
   expect(colors.first, surface);
-  expect(colors.first, isNot(colors[1]));
+  if (surface != const Color(0xffffffff)) {
+    expect(colors.first, isNot(colors[1]));
+  }
 }
 
 void expectHeaderContained(WidgetTester tester, String title) {
@@ -220,7 +223,10 @@ Future<void> expectFieldBoxed(WidgetTester tester, Finder field) async {
   // The sheet around the field is liquid glass; the field's own border
   // and fill are exact.
   expect(paint.take(2).toList(), [colors.hairline, colors.surface]);
-  expect(paint[2], isNot(colors.surface));
+  // Dark sets the field apart by fill; light is white on white, by edge.
+  if (colors.surface != const Color(0xffffffff)) {
+    expect(paint[2], isNot(colors.surface));
+  }
 }
 
 void main() {

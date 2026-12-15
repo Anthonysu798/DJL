@@ -79,6 +79,12 @@ vi.mock("./contextMenuFallback", () => ({
   showContextMenuFallback: showContextMenuFallbackMock,
 }));
 
+const showRemoteFolderPromptMock = vi.hoisted(() => vi.fn());
+vi.mock("./machines/remoteFolderPrompt", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./machines/remoteFolderPrompt")>()),
+  showRemoteFolderPrompt: showRemoteFolderPromptMock,
+}));
+
 let nextPushSequence = 1;
 
 function emitPush<C extends WsPushChannel>(channel: C, data: WsPushData<C>): void {
@@ -130,6 +136,58 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+describe("wsNativeApi folder picker on remote machines", () => {
+  beforeEach(() => showRemoteFolderPromptMock.mockReset());
+
+  const machinesBridge = (activeId: string) => ({
+    getState: vi.fn(async () => ({
+      activeId,
+      machines: [
+        {
+          id: "vps",
+          name: "hk-vps",
+          kind: "ssh",
+          serverId: "srv-hk",
+          endpoint: null,
+          version: "0.8.0",
+          status: "connected",
+          message: null,
+        },
+      ],
+    })),
+  });
+
+  it("asks for a path on the remote machine instead of opening the system picker", async () => {
+    // The desktop refuses the system picker while a remote machine is active.
+    const pickFolder = vi.fn(async () => {
+      throw new Error("type the path on that machine instead");
+    });
+    Reflect.set(getWindowForTest(), "desktopBridge", {
+      pickFolder,
+      machines: machinesBridge("vps"),
+    });
+    showRemoteFolderPromptMock.mockResolvedValueOnce("/srv/app");
+    const { createWsNativeApi } = await import("./wsNativeApi");
+
+    // Add project, the project picker and the workspace pickers all go through this call.
+    await expect(createWsNativeApi().dialogs.pickFolder()).resolves.toBe("/srv/app");
+    expect(showRemoteFolderPromptMock).toHaveBeenCalledWith("hk-vps");
+    expect(pickFolder).not.toHaveBeenCalled();
+  });
+
+  it("keeps the system picker on this computer", async () => {
+    const pickFolder = vi.fn(async () => "/Users/me/project");
+    Reflect.set(getWindowForTest(), "desktopBridge", {
+      pickFolder,
+      machines: machinesBridge("local"),
+    });
+    const { createWsNativeApi } = await import("./wsNativeApi");
+
+    await expect(createWsNativeApi().dialogs.pickFolder()).resolves.toBe("/Users/me/project");
+    expect(showRemoteFolderPromptMock).not.toHaveBeenCalled();
+  });
 });
 
 describe("wsNativeApi", () => {

@@ -74,6 +74,12 @@ describe("provider sign-in links", () => {
       providerSignInUrl("codex", "https://auth.openai.com/oauth/authorize?client_id=complete\n"),
     ).toBe("https://auth.openai.com/oauth/authorize?client_id=complete");
   });
+  it("offers Codex's device sign-in page (a machine with no browser)", () => {
+    expect(providerSignInUrl("codex", "   https://auth.openai.com/codex/device\r\n")).toBe(
+      "https://auth.openai.com/codex/device",
+    );
+    expect(providerSignInUrl("codex", "https://auth.openai.com/codex/other\n")).toBeNull();
+  });
   it("allows only this provider's HTTPS auth host, without embedded credentials", () => {
     expect(
       providerSignInUrl("codex", "https://auth.openai.com.evil.test/oauth/authorize\n"),

@@ -385,7 +385,7 @@ class _AccountPageState extends State<AccountPage> with WidgetsBindingObserver {
             LinearProgressIndicator(
               value: window.fraction,
               color: color,
-              backgroundColor: colors.onSurface.withValues(alpha: .10),
+              backgroundColor: DjlColors.of(context).tint(.10),
               borderRadius: BorderRadius.circular(3),
             ),
             if (reset != null)

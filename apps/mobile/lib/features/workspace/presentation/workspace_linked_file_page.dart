@@ -175,7 +175,7 @@ class _WorkspaceLinkedFilePageState extends State<WorkspaceLinkedFilePage> {
     };
     Widget chip(String text) => DecoratedBox(
       decoration: BoxDecoration(
-        color: colors.onSurface.withValues(alpha: .05),
+        color: DjlColors.of(context).tint(.05),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Padding(

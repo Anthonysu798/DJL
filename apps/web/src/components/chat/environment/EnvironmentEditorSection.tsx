@@ -9,6 +9,7 @@ import type { EditorId, ResolvedKeybindingsConfig } from "@djl/contracts";
 import { useTranslation } from "react-i18next";
 
 import { useEditorLaunchers } from "~/hooks/useEditorLaunchers";
+import { useIsRemoteMachineActive } from "~/machines/useDesktopMachines";
 import { LayoutSidebarIcon } from "~/lib/icons";
 
 import { ComposerPickerMenuPopup } from "../ComposerPickerMenuPopup";
@@ -47,10 +48,13 @@ export function EnvironmentEditorSection({
     availableEditors,
     openInTarget,
   });
+  // A remote machine's paths do not exist on this computer, so external editors are hidden.
+  const remoteMachine = useIsRemoteMachineActive();
+  const showExternalEditors = options.length > 0 && !remoteMachine;
 
   // Render the section whenever there is at least one entry to show — the in-app
   // editor view, an external editor, or both.
-  if (options.length === 0 && !onOpenEditorView) {
+  if (!showExternalEditors && !onOpenEditorView) {
     return null;
   }
 
@@ -66,7 +70,7 @@ export function EnvironmentEditorSection({
           onClick={onOpenEditorView}
         />
       ) : null}
-      {options.length === 0 ? null : (
+      {!showExternalEditors ? null : (
         <Menu>
           <MenuTrigger
             disabled={!openInTarget}

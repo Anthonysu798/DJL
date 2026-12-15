@@ -1365,6 +1365,26 @@ class AppLocalizationsZh extends AppLocalizations {
   String get desktopDeviceFallbackName => '设备';
 
   @override
+  String get desktopServerThisComputer => '这台电脑';
+
+  @override
+  String get desktopServerReadOnly => '只读';
+
+  @override
+  String get desktopServerApproveOnComputer => '在电脑上批准';
+
+  @override
+  String get desktopWorkOnMenu => '工作位置';
+
+  @override
+  String desktopMachineAdd(String name) {
+    return '添加 $name';
+  }
+
+  @override
+  String get desktopMachineAddDetail => '无需输入代码';
+
+  @override
   String get desktopDeviceChangeUnconfirmed =>
       '无法确认更改。请检查保存的名称后重试。如果此设备已被移除或替换，请关闭并重新打开编辑器。';
 
@@ -7627,6 +7647,26 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get desktopDeviceFallbackName => '裝置';
+
+  @override
+  String get desktopServerThisComputer => '這台電腦';
+
+  @override
+  String get desktopServerReadOnly => '唯讀';
+
+  @override
+  String get desktopServerApproveOnComputer => '在電腦上核准';
+
+  @override
+  String get desktopWorkOnMenu => '工作位置';
+
+  @override
+  String desktopMachineAdd(String name) {
+    return '新增 $name';
+  }
+
+  @override
+  String get desktopMachineAddDetail => '不需輸入代碼';
 
   @override
   String get desktopDeviceChangeUnconfirmed =>

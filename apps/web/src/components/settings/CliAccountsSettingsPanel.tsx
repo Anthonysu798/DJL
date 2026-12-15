@@ -23,6 +23,7 @@ import { CLI_ACCOUNTS_QUERY_KEY, CLI_ACCOUNTS_USAGE_QUERY_KEY } from "~/lib/cliA
 import { PlusIcon, RotateCcwIcon } from "~/lib/icons";
 import { cn } from "~/lib/utils";
 import { ensureNativeApi } from "~/nativeApi";
+import { MachineAccountsNote } from "./machines/MachineAccountsNote";
 import {
   claimRemoteSignIn,
   readRemoteSignInRequest,
@@ -244,6 +245,7 @@ export function CliAccountsSettingsPanel() {
   return (
     // Container queries: the settings pane's width, not the window's, decides the layout.
     <div className="@container space-y-8">
+      <MachineAccountsNote />
       <div className="flex flex-col gap-3 @lg:flex-row @lg:items-start @lg:justify-between">
         <p className="max-w-xl text-sm text-muted-foreground">{t("aiAccounts.description")}</p>
         <Button

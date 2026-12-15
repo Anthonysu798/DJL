@@ -49,22 +49,23 @@ class _DjlGlassSurfaceState extends State<DjlGlassSurface> {
     final shape = RoundedSuperellipseBorder(
       borderRadius: BorderRadius.circular(widget.radius),
       side: BorderSide(
-        color: enabled
-            ? (dark ? Colors.white : Colors.black).withValues(
-                alpha: dark ? .14 : .10,
-              )
-            : (dark ? colors.hairline : Colors.black.withValues(alpha: .07)),
+        color: dark && enabled
+            ? Colors.white.withValues(alpha: .14)
+            : colors.hairline,
         width: .8,
       ),
     );
     final shadows = [
-      BoxShadow(
-        color: Colors.black.withValues(
-          alpha: dark ? (widget._menu ? .45 : .3) : (widget._menu ? .12 : .06),
-        ),
-        blurRadius: widget._menu ? 32 : 20,
-        offset: Offset(0, widget._menu ? 12 : 6),
-      ),
+      if (dark)
+        BoxShadow(
+          color: Colors.black.withValues(alpha: widget._menu ? .45 : .3),
+          blurRadius: widget._menu ? 32 : 20,
+          offset: Offset(0, widget._menu ? 12 : 6),
+        )
+      else if (widget._menu)
+        djlPanelShadow
+      else
+        ...djlFloatShadows,
     ];
     Widget content = Material(
       type: MaterialType.transparency,

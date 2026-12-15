@@ -290,7 +290,7 @@ class _DesktopModelPanelState extends State<DesktopModelPanel> {
         (footer == null ? 0 : scaler.scale(15) * 3 + 90) +
         (_error == null ? 0 : 40);
     final listMax = (maxHeight - fixed).clamp(96.0, 264.0);
-    final hairline = BorderSide(color: colors.ink.withValues(alpha: .08));
+    final hairline = BorderSide(color: DjlColors.of(context).line(.08));
     // The whole panel scrolls only when large text leaves the list no room.
     return SingleChildScrollView(
       child: Column(
@@ -595,7 +595,7 @@ class _DesktopModelPanelState extends State<DesktopModelPanel> {
                         width: i % 3 == 2 ? 96 : 144,
                         height: 14,
                         decoration: BoxDecoration(
-                          color: colors.ink.withValues(alpha: .06),
+                          color: colors.tint(.06),
                           borderRadius: BorderRadius.circular(7),
                         ),
                       ),
@@ -687,7 +687,7 @@ class _DesktopModelPanelState extends State<DesktopModelPanel> {
             style: TextButton.styleFrom(
               foregroundColor: colors.ink,
               backgroundColor: selected
-                  ? colors.ink.withValues(alpha: .08)
+                  ? DjlColors.of(context).tint(.08)
                   : null,
               overlayColor: colors.ink,
               splashFactory: NoSplash.splashFactory,

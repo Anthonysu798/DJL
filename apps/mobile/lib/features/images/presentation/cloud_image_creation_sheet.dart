@@ -245,7 +245,11 @@ class _CloudImageCreationSheetState extends State<_CloudImageCreationSheet> {
                           fillColor: DjlColors.of(context).surfaceRaised,
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(20),
-                            borderSide: BorderSide.none,
+                            borderSide: DjlColors.of(context).raisedSide,
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(20),
+                            borderSide: DjlColors.of(context).raisedSide,
                           ),
                         ),
                       ),

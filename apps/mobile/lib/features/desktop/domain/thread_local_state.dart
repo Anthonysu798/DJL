@@ -35,6 +35,27 @@ RemoteJson normalizeThread(RemoteJson value) {
   return result;
 }
 
+/// Every provider the chat has used, current one last. Older computers send
+/// only the current provider.
+List<String> threadProviders(RemoteJson value) {
+  final listed = value['modelProviders'];
+  final providers = [
+    if (listed is List)
+      for (final entry in listed)
+        if (entry is String && entry.trim().isNotEmpty) entry.trim(),
+  ];
+  if (providers.isNotEmpty) return providers;
+  final current = value['modelProvider'];
+  return [if (current is String && current.trim().isNotEmpty) current.trim()];
+}
+
+/// Whether the paired computer is a headless DJL machine (`djl serve` on a
+/// VPS or server), from the gateway's `initialize` capabilities.
+bool isServerMachine(RemoteJson? capabilities) {
+  final machine = capabilities?['djlMachine'];
+  return machine is Map && machine['headless'] == true;
+}
+
 String threadTitle(RemoteJson value) {
   final explicitName = value['name'];
   if (explicitName is String && explicitName.trim().isNotEmpty) {

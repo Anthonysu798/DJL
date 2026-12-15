@@ -19,6 +19,7 @@ import { shouldRenderTerminalWorkspace } from "../components/ChatView.logic";
 import ThreadSidebar from "../components/Sidebar";
 import { isElectron } from "../env";
 import { useDesktopReady } from "../hooks/useDesktopReady";
+import { useMachineSetupLanding } from "../machines/machineSetupLanding";
 import { useHandleNewChat } from "../hooks/useHandleNewChat";
 import { useHandleNewStudioChat } from "../hooks/useHandleNewStudioChat";
 import { useTemporaryThreadLifecycle } from "../hooks/useTemporaryThreadLifecycle";
@@ -563,6 +564,8 @@ const SIDEBAR_INNER_CLASS = "app-sidebar-surface";
 
 function ChatRouteLayout() {
   useDesktopReady();
+  // After "Switch and sign in", the reloaded window opens the machine's AI accounts.
+  useMachineSetupLanding();
 
   useEffect(() => {
     if (!isElectron) return;

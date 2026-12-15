@@ -6,6 +6,11 @@ import { CentralIcon } from "~/lib/central-icons";
 import { DjlAccountEntry } from "./DjlAccountEntry";
 import { UsageRingButton } from "./UsageRingButton";
 import { SidebarModeMenu } from "./SidebarModeMenu";
+import { MachineSwitcher } from "./MachineSwitcher";
+import {
+  useIsRemoteMachineActive,
+  useMachineHiddenSettingsSections,
+} from "~/machines/useDesktopMachines";
 import { DjlLogo } from "./DjlLogo";
 import { DesktopShellChrome } from "./DesktopShellChrome";
 import {
@@ -1560,6 +1565,9 @@ export default function Sidebar() {
   const routeSearch = useDiffRouteSearch();
   const settingsSectionSearch = useSearch({ strict: false }) as Record<string, unknown>;
   const activeSettingsSection = normalizeSettingsSection(settingsSectionSearch.section);
+  const machineHiddenSettingsSections = useMachineHiddenSettingsSections();
+  // A remote machine's folders are not on this computer, so Finder cannot show them.
+  const remoteMachineActive = useIsRemoteMachineActive();
   const activeSplitView = useSplitViewStore(selectSplitView(routeSearch.splitViewId ?? null));
   const splitViewsById = useSplitViewStore((store) => store.splitViewsById);
 
@@ -6793,7 +6801,9 @@ export default function Sidebar() {
               ) : (
                 <DjlLogo aria-label={t("a11y.djlLogo", { ns: "chat" })} className="ms-2 size-5" />
               )}
-              <div className="ml-auto flex items-center gap-2">
+              {/* Switch DJL machines from this computer; renders nothing without the bridge. */}
+              <MachineSwitcher placement="header" />
+              <div className="ml-auto flex shrink-0 items-center gap-2">
                 <Button
                   variant="ghost"
                   size="icon-sm"
@@ -6815,6 +6825,8 @@ export default function Sidebar() {
               </div>
             </SidebarHeader>
           )}
+          {/* On a remote machine the switcher becomes a full-width row naming it. */}
+          {!isOnSettings && <MachineSwitcher placement="banner" />}
         </>
       ) : (
         <SidebarHeader className="gap-3 px-3 py-2.5 font-system-ui sm:gap-2.5 sm:px-4 sm:py-3">
@@ -6852,6 +6864,7 @@ export default function Sidebar() {
           <SidebarGroup className="p-0">
             <SettingsSidebarNav
               activeSection={activeSettingsSection}
+              hiddenSections={machineHiddenSettingsSections}
               onBack={handleBackToAppFromSettings}
               onSelectSection={(section, options) => {
                 void navigate({
@@ -7558,18 +7571,20 @@ export default function Sidebar() {
             className={PROJECT_CONTEXT_MENU_PANEL_CLASS_NAME}
           >
             <MenuGroup>
-              <MenuItem
-                className={PROJECT_CONTEXT_MENU_ITEM_CLASS_NAME}
-                onClick={() =>
-                  void handleProjectContextMenuAction(
-                    projectContextMenuState.projectId,
-                    "open-in-finder",
-                  )
-                }
-              >
-                <ProjectContextMenuIcon icon={FolderOpenIcon} />
-                <span>{t("sidebar.projectMenu.openFinder", { ns: "shell" })}</span>
-              </MenuItem>
+              {remoteMachineActive ? null : (
+                <MenuItem
+                  className={PROJECT_CONTEXT_MENU_ITEM_CLASS_NAME}
+                  onClick={() =>
+                    void handleProjectContextMenuAction(
+                      projectContextMenuState.projectId,
+                      "open-in-finder",
+                    )
+                  }
+                >
+                  <ProjectContextMenuIcon icon={FolderOpenIcon} />
+                  <span>{t("sidebar.projectMenu.openFinder", { ns: "shell" })}</span>
+                </MenuItem>
+              )}
               <MenuItem
                 className={PROJECT_CONTEXT_MENU_ITEM_CLASS_NAME}
                 onClick={() =>

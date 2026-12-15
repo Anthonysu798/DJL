@@ -1,6 +1,7 @@
 import {
   AGENT_COMPUTER_WS_METHODS,
   COMPUTER_WS_METHODS,
+  MACHINE_WS_METHODS,
   COMPUTER_WS_CHANNELS,
   type ComputerEvent,
 } from "@djl/contracts";
@@ -51,6 +52,7 @@ import {
 
 import { showConfirmDialogFallback } from "./confirmDialogFallback";
 import { showContextMenuFallback } from "./contextMenuFallback";
+import { activeRemoteMachineName, showRemoteFolderPrompt } from "./machines/remoteFolderPrompt";
 import { WsTransport } from "./wsTransport";
 import { emitWsTransportState } from "./wsTransportEvents";
 
@@ -528,6 +530,9 @@ export function createWsNativeApi(): NativeApi {
     dialogs: {
       pickFolder: async () => {
         if (!window.desktopBridge) return null;
+        // The system picker browses this computer, not the remote machine the window shows.
+        const remoteName = await activeRemoteMachineName();
+        if (remoteName !== null) return showRemoteFolderPrompt(remoteName);
         return window.desktopBridge.pickFolder();
       },
       saveFile: async (input) => {
@@ -1010,6 +1015,16 @@ export function createWsNativeApi(): NativeApi {
           orchestrationThreadEventListeners.delete(callback);
         };
       },
+    },
+    machine: {
+      capabilities: () => transport.request(MACHINE_WS_METHODS.hostCapabilities, {}),
+      phonePairing: () => transport.request(MACHINE_WS_METHODS.phonePairing, {}),
+      refreshPhonePairing: () => transport.request(MACHINE_WS_METHODS.phonePairingRefresh, {}),
+      accessAddresses: () => transport.request(MACHINE_WS_METHODS.accessAddresses, {}),
+      createAccessLink: (input) => transport.request(MACHINE_WS_METHODS.accessCreateLink, input),
+      listAccess: () => transport.request(MACHINE_WS_METHODS.accessList, {}),
+      revokeAccessLink: (id) => transport.request(MACHINE_WS_METHODS.accessRevokeLink, { id }),
+      revokeAccessDevice: (id) => transport.request(MACHINE_WS_METHODS.accessRevokeDevice, { id }),
     },
     servers: {
       list: () => transport.request(WS_METHODS.serversList, {}),

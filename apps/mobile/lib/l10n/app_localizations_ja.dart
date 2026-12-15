@@ -1418,6 +1418,26 @@ class AppLocalizationsJa extends AppLocalizations {
   String get desktopDeviceFallbackName => 'デバイス';
 
   @override
+  String get desktopServerThisComputer => 'このパソコン';
+
+  @override
+  String get desktopServerReadOnly => '読み取り専用';
+
+  @override
+  String get desktopServerApproveOnComputer => 'パソコンで承認';
+
+  @override
+  String get desktopWorkOnMenu => '作業する場所';
+
+  @override
+  String desktopMachineAdd(String name) {
+    return '$name を追加';
+  }
+
+  @override
+  String get desktopMachineAddDetail => 'コード入力は不要';
+
+  @override
   String get desktopDeviceChangeUnconfirmed =>
       '変更を確認できませんでした。保存された名前を確認して再試行してください。このデバイスが削除または置き換えられた場合は、編集画面を閉じて開き直してください。';
 

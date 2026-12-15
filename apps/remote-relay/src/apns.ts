@@ -7,12 +7,25 @@ export interface GenericPushInput {
   readonly result: "completed" | "failed" | "attention";
 }
 
+/**
+ * A service that relays APNs requests over HTTP/2. APNs speaks only HTTP/2,
+ * and a self-hosted workerd fetch speaks HTTP/1.1, so the VPS relay binds a
+ * small forwarder (`vps/apns-forwarder.mjs`) and posts through it.
+ */
+export interface ApnsForwarder {
+  fetch(input: string, init?: RequestInit): Promise<Response>;
+}
+
 export interface ApnsConfiguration {
   readonly APNS_TEAM_ID?: string;
   readonly APNS_KEY_ID?: string;
   readonly APNS_BUNDLE_ID?: string;
   readonly APNS_PRIVATE_KEY?: string;
+  readonly APNS_FORWARDER?: ApnsForwarder;
 }
+
+/** The token-signing settings, all present. */
+type ApnsCredentials = Required<Omit<ApnsConfiguration, "APNS_FORWARDER">>;
 
 export interface SendGenericPushInput extends GenericPushInput {
   readonly deviceToken: string;
@@ -74,7 +87,7 @@ const importApnsPrivateKey = async (pem: string): Promise<CryptoKey> => {
 };
 
 const createAuthorizationToken = async (
-  configuration: Required<ApnsConfiguration>,
+  configuration: ApnsCredentials,
   now = Date.now(),
 ): Promise<string> => {
   const header = jsonToBase64Url({ alg: "ES256", kid: configuration.APNS_KEY_ID });
@@ -92,9 +105,7 @@ const createAuthorizationToken = async (
   return `${signingInput}.${bytesToBase64Url(new Uint8Array(signature))}`;
 };
 
-const requiredConfiguration = (
-  configuration: ApnsConfiguration,
-): Required<ApnsConfiguration> | null => {
+const requiredConfiguration = (configuration: ApnsConfiguration): ApnsCredentials | null => {
   const APNS_TEAM_ID = configuration.APNS_TEAM_ID?.trim();
   const APNS_KEY_ID = configuration.APNS_KEY_ID?.trim();
   const APNS_BUNDLE_ID = configuration.APNS_BUNDLE_ID?.trim();
@@ -113,11 +124,7 @@ export const sendGenericPush = async (
   if (!resolved) return { ok: false, reason: "apns_not_configured" };
   if (!deviceToken) return { ok: false, reason: "invalid_device_token" };
 
-  const authority =
-    input.environment === "development"
-      ? "https://api.sandbox.push.apple.com"
-      : "https://api.push.apple.com";
-  const response = await fetch(`${authority}/3/device/${deviceToken}`, {
+  const init: RequestInit = {
     method: "POST",
     headers: {
       authorization: `bearer ${await createAuthorizationToken(resolved)}`,
@@ -127,7 +134,23 @@ export const sendGenericPush = async (
       "content-type": "application/json",
     },
     body: JSON.stringify(buildGenericPushPayload(input)),
-  });
+  };
+  const path = `/3/device/${deviceToken}`;
+  const forwarder = configuration.APNS_FORWARDER;
+  let response: Response;
+  try {
+    response = forwarder
+      ? await forwarder.fetch(
+          `http://apns-forwarder/${input.environment === "development" ? "sandbox" : "production"}${path}`,
+          init,
+        )
+      : await fetch(
+          `${input.environment === "development" ? "https://api.sandbox.push.apple.com" : "https://api.push.apple.com"}${path}`,
+          init,
+        );
+  } catch {
+    return { ok: false, reason: forwarder ? "apns_forwarder_unreachable" : "apns_unreachable" };
+  }
   if (response.ok) return { ok: true };
 
   let reason = `apns_http_${response.status}`;

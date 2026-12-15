@@ -733,6 +733,19 @@
   "desktopRuntimeInvalidTurnState": "The runtime returned an invalid turn state.",
   "desktopRetryApprovalUnacknowledged": "Desktop did not acknowledge retry approval.",
   "desktopDeviceFallbackName": "Device",
+  "desktopServerThisComputer": "This computer",
+  "desktopServerReadOnly": "Read only",
+  "desktopServerApproveOnComputer": "Approve on computer",
+  "desktopWorkOnMenu": "Where to work",
+  "desktopMachineAdd": "Add {name}",
+  "@desktopMachineAdd": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "desktopMachineAddDetail": "No code needed",
   "desktopDeviceChangeUnconfirmed": "Could not confirm the change. Review the saved name and retry. If this device was forgotten or replaced, close and reopen the editor.",
   "desktopPreferencesReloadFailed": "Could not confirm or reload local preferences. Unlock your device and retry before saving again.",
   "desktopRunChangedBeforePlan": "The active run changed. Refresh before implementing this plan.",

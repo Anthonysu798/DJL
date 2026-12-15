@@ -33,7 +33,7 @@ use almost no colour, and calm enough that the conversation is the only thing as
 ## Design Principles
 
 1. The conversation is the interface. Chrome floats, recedes, and never competes with a reply.
-2. Black, white, and the agents. The only colour on screen is the identity of who is speaking.
+2. Pure white, ink, one blue, and the agents. Colour marks who is speaking and what is selected.
 3. Show the answer, not the work. Progress is one calm status line; details stay on the desktop.
 4. One obvious action per screen. Anything technical lives one step away, never in the main path.
 5. Fast is a feature. Text appears as it is written and nothing else on the screen moves.

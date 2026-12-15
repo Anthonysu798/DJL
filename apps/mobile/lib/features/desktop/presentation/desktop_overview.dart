@@ -393,7 +393,9 @@ class _DesktopOverviewState extends State<DesktopOverview> {
 
   String get _statusLabel {
     if (desktop.connected) {
-      return desktop.selectedDeviceName ?? context.l10n.chatUiStatusOffline;
+      return desktop.targetServer?.name ??
+          desktop.selectedDeviceName ??
+          context.l10n.chatUiStatusOffline;
     }
     if (desktop.state == 'connecting' || desktop.state == 'resolving') {
       return context.l10n.chatUiStatusConnecting;

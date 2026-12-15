@@ -69,6 +69,7 @@ class _AuthWelcomePageState extends State<AuthWelcomePage> {
             ? (dark ? Colors.white : Colors.black)
             : DjlColors.of(context).surfaceRaised,
         disabledBackgroundColor: DjlColors.of(context).surfaceRaised,
+        side: apple ? null : DjlColors.of(context).raisedSide,
         foregroundColor: foreground,
         disabledForegroundColor: DjlColors.of(context).inkMuted,
         minimumSize: const Size(double.infinity, 52),

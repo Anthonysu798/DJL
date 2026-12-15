@@ -385,7 +385,7 @@ class _EntryCard extends StatelessWidget {
                       UsageTone.warning => _warning,
                       UsageTone.danger => _danger,
                     },
-                    backgroundColor: colors.ink.withValues(alpha: .08),
+                    backgroundColor: DjlColors.of(context).tint(.08),
                   ),
                 ),
               ],

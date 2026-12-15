@@ -1,4 +1,5 @@
 import { type ChildProcess as ChildProcessHandle, spawn, spawnSync } from "node:child_process";
+import { createReadStream } from "node:fs";
 import { prepareWindowsSafeProcess } from "@djl/shared/windowsProcess";
 
 export interface ProcessRunOptions {
@@ -6,6 +7,8 @@ export interface ProcessRunOptions {
   timeoutMs?: number | undefined;
   env?: NodeJS.ProcessEnv | undefined;
   stdin?: string | undefined;
+  /** Streams this file to stdin (for uploads too large to hold as a string). */
+  stdinFile?: string | undefined;
   allowNonZeroExit?: boolean | undefined;
   maxBufferBytes?: number | undefined;
   outputMode?: "error" | "truncate" | undefined;
@@ -256,9 +259,21 @@ export async function runProcess(
     });
 
     child.stdin.once("error", (error) => {
+      // A streamed upload the command stopped reading: its exit status says why.
+      if (options.stdinFile !== undefined && (error as NodeJS.ErrnoException).code === "EPIPE") {
+        return;
+      }
       fail(normalizeStdinError(command, args, error));
     });
 
+    if (options.stdinFile !== undefined) {
+      const source = createReadStream(options.stdinFile);
+      source.once("error", (error) => {
+        fail(normalizeStdinError(command, args, error));
+      });
+      source.pipe(child.stdin);
+      return;
+    }
     if (options.stdin !== undefined) {
       child.stdin.write(options.stdin, (error) => {
         if (error) {

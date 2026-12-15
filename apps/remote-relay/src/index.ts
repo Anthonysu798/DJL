@@ -3,7 +3,12 @@
 
 import { DurableObject } from "cloudflare:workers";
 
-import { normalizeDeviceToken, sendGenericPush, type SendGenericPushInput } from "./apns";
+import {
+  normalizeDeviceToken,
+  sendGenericPush,
+  type ApnsForwarder,
+  type SendGenericPushInput,
+} from "./apns";
 import { createRelayFcmSender, fcmConfigured, normalizeInstallationId } from "./fcm";
 import {
   DEFAULT_MESSAGES_PER_WINDOW,
@@ -47,6 +52,8 @@ interface Env {
   readonly APNS_KEY_ID?: string;
   readonly APNS_BUNDLE_ID?: string;
   readonly APNS_PRIVATE_KEY?: string;
+  /** VPS only: the HTTP/2 APNs forwarder service binding. */
+  readonly APNS_FORWARDER?: ApnsForwarder;
   readonly FCM_PROJECT_ID?: string;
   readonly FCM_CLIENT_EMAIL?: string;
   readonly FCM_PRIVATE_KEY?: string;

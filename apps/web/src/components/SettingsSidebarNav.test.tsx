@@ -150,6 +150,7 @@ describe("rankSettingsSearchEntries", () => {
       "advanced:version": "setting-version",
       "advanced:release-history": "setting-release-history",
       "remote:remote-access": "setting-remote-access",
+      "machines:machines": null,
     };
     expect(
       Object.fromEntries(SETTINGS_SEARCH_ENTRIES.map((entry) => [entry.id, entry.target])),
@@ -188,6 +189,7 @@ describe("merged settings pages", () => {
       "profile",
       "appearance",
       "remote",
+      "machines",
       "archived",
       "local-models",
       "dictation",

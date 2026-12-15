@@ -76,7 +76,8 @@ export function providerSignInUrl(
         !url.username &&
         !url.password &&
         SIGN_IN_HOSTS[provider].includes(url.hostname) &&
-        /auth|login/.test(url.pathname)
+        // Codex's device sign-in page, printed when there is no browser on the machine.
+        (/auth|login/.test(url.pathname) || url.pathname === "/codex/device")
       )
         return url.href;
     } catch {

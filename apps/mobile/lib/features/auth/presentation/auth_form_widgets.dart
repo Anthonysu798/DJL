@@ -66,8 +66,12 @@ class AuthFieldGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ClipRRect(
     borderRadius: BorderRadius.circular(26),
-    child: ColoredBox(
-      color: DjlColors.of(context).surfaceRaised,
+    child: Container(
+      decoration: BoxDecoration(
+        color: DjlColors.of(context).surfaceRaised,
+        borderRadius: BorderRadius.circular(26),
+        border: Border.fromBorderSide(DjlColors.of(context).raisedSide),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

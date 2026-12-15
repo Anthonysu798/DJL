@@ -97,7 +97,7 @@ class DesktopRuntimeControl extends StatelessWidget {
                 backgroundColor: Theme.of(context).brightness == Brightness.dark
                     ? DjlColors.of(context).surfaceSunken
                     : DjlColors.of(context).surfaceRaised,
-                shape: const StadiumBorder(),
+                shape: StadiumBorder(side: DjlColors.of(context).raisedSide),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,

@@ -9,6 +9,7 @@ void main() {
     String pin = 'a',
     String session = 's',
     bool online = true,
+    bool suspended = false,
     String? selected,
     Map<String, StatusThread>? threads,
   }) {
@@ -17,6 +18,7 @@ void main() {
       fingerprint: pin * 64,
       session: session,
       connected: online,
+      suspended: suspended,
       selectedThread: selected,
       threads:
           threads ??
@@ -39,6 +41,24 @@ void main() {
     context();
   });
   tearDown(() => status.dispose());
+
+  test('locking the phone keeps a run working until it goes quiet', () {
+    event('turn/started', 'a', 'one');
+    final start = now;
+    // Backgrounded: the phone's link closes, the computer keeps working.
+    context(online: false, suspended: true);
+    expect(status.project().rows.single.state, RunState.running);
+    expect(status.project().rows.single.startedAt, start);
+    // Still nothing after 30 minutes: now it reads as paused.
+    now = now.add(const Duration(minutes: 30));
+    expect(status.project().rows.single.state, RunState.paused);
+  });
+
+  test('a lost computer still pauses a run while the phone is open', () {
+    event('turn/started', 'a', 'one');
+    context(online: false);
+    expect(status.project().rows.single.state, RunState.paused);
+  });
 
   test('modern lifecycle accepts top-level id only for lifecycle events', () {
     status.observe('turn/started', {'threadId': 'a', 'id': 'one'});

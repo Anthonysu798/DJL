@@ -6,6 +6,8 @@ node_modules
 *.log
 *.tsbuildinfo
 apps/*/dist
+apps/server/dist-bundles/
+apps/server/.bundle-cache/
 .wrangler/
 .astro
 packages/*/dist

@@ -255,10 +255,10 @@ class DesktopConversationHero extends StatelessWidget {
   BuildContext context,
 ) {
   final colors = DjlColors.of(context);
-  // White in light, raised charcoal in dark.
+  // Soft DJL blue in light, raised charcoal in dark.
   final dark = Theme.of(context).brightness == Brightness.dark;
   return (
-    background: dark ? colors.surfaceRaised : colors.surface,
+    background: dark ? colors.surfaceRaised : colors.accentSoft,
     foreground: colors.ink,
   );
 }
@@ -532,27 +532,7 @@ class DesktopConversationMessage extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: palette.background,
                     borderRadius: BorderRadius.circular(22),
-                    // White on the white light page: a soft shadow, and a
-                    // faint edge drawn over it so the text does not move.
-                    boxShadow: theme.brightness == Brightness.dark
-                        ? null
-                        : [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: .05),
-                              blurRadius: 12,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
                   ),
-                  foregroundDecoration: theme.brightness == Brightness.dark
-                      ? null
-                      : BoxDecoration(
-                          borderRadius: BorderRadius.circular(22),
-                          border: Border.all(
-                            color: Colors.black.withValues(alpha: .07),
-                            width: .8,
-                          ),
-                        ),
                   child: markdown,
                 )
               else

@@ -8,6 +8,7 @@ import 'cloud_chat_actions.dart';
 
 import '../../../core/design/djl_icons.dart';
 import '../../../l10n/l10n.dart';
+import '../../../core/design/djl_tokens.dart';
 
 // AppFont.body in the Swift reference is 15pt; native Form rows use 17pt.
 const _menuBodyStyle = TextStyle(fontSize: 15, height: 1.2);
@@ -251,7 +252,7 @@ class _CloudNavigationMenuState extends State<CloudNavigationMenu> {
               hint: context.l10n.conversationsCloudConversationHint,
               child: Material(
                 color: widget.navigation.conversationId == item.id
-                    ? colors.onSurface.withValues(alpha: .06)
+                    ? DjlColors.of(context).tint(.06)
                     : Colors.transparent,
                 borderRadius: BorderRadius.circular(16),
                 child: Builder(

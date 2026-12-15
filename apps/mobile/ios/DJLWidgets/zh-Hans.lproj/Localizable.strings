@@ -5,3 +5,14 @@
 "Launch DJL from Control Center." = "从控制中心打开 DJL。";
 "Task status" = "任务状态";
 "%lld active/paused · %lld failed · %lld ready" = "%lld 个进行中/已暂停 · %lld 个失败 · %lld 个就绪";
+/* Live Activity task states. */
+"Working" = "进行中";
+"Finishing" = "收尾中";
+"Paused" = "已暂停";
+"Failed" = "失败";
+"Done" = "已完成";
+"Open" = "打开";
+"Your agent is working" = "你的助手正在工作";
+"Task paused" = "任务已暂停";
+"Task failed" = "任务失败";
+"Task finished" = "任务已完成";

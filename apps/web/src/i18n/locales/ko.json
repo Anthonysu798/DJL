@@ -2257,6 +2257,12 @@
       "guideConnectedDescription": "이제 새 채팅에서 바로 사용할 수 있습니다.",
       "guideConnectedTitle": "{{provider}} 연결 완료",
       "guideCopyLink": "링크 복사",
+      "guideDeviceCode": "로그인 페이지에 이 코드를 입력하세요",
+      "guideCopyCode": "코드 복사",
+      "guideCodeCopied": "코드를 복사했습니다",
+      "guidePasteLabel": "로그인 페이지에 표시된 코드",
+      "guidePastePlaceholder": "여기에 코드 붙여넣기",
+      "guidePasteSubmit": "계속",
       "guideDescription": "DJL은 {{provider}}의 공식 로그인을 사용하므로 요금제와 한도는 {{provider}}에 그대로 유지됩니다.",
       "guideDone": "완료",
       "guideFailedDescription": "계정이 연결되기 전에 {{provider}} 로그인이 종료되었습니다. 로그인 창에서 내용을 확인하세요.",
@@ -3019,6 +3025,11 @@
           "description": "DJL이 만든 워크트리를 검토하고 정리합니다.",
           "eyebrow": "작업 공간 관리",
           "label": "워크트리"
+        },
+        "machines": {
+          "label": "머신",
+          "description": "다른 컴퓨터에서 DJL을 실행하고 이 창에서 전환합니다.",
+          "eyebrow": "어디서나 실행"
         }
       },
       "sectionsAriaLabel": "설정 섹션"
@@ -3889,6 +3900,12 @@
             "keywords": "git 브랜치 정리 삭제",
             "title": "관리되는 워크트리"
           }
+        },
+        "machines": {
+          "machines": {
+            "title": "머신",
+            "keywords": "원격 머신 VPS 서버 Mac mini SSH 설치 액세스 링크 공유 Tailscale djl serve 전환 휴대폰 페어링"
+          }
         }
       },
       "placeholder": "설정 검색",
@@ -4503,6 +4520,169 @@
       "failed": "이전 채팅을 확인하지 못했습니다. 다시 시도하세요.",
       "projects_one": "프로젝트 {{count}}개를 추가했습니다.",
       "projects_other": "프로젝트 {{count}}개를 추가했습니다."
+    },
+    "machines": {
+      "thisMac": "이 Mac",
+      "thisComputer": "이 컴퓨터",
+      "title": "머신",
+      "listHint": "머신마다 채팅, 프로젝트, 계정이 따로 있습니다. 창에는 한 번에 한 대만 표시됩니다.",
+      "current": "현재",
+      "version": "버전 {{version}}",
+      "switching": "{{name}}(으)로 전환하는 중…",
+      "switchFailed": "{{name}}(으)로 전환하지 못했습니다",
+      "actionFailed": "작업에 실패했습니다",
+      "kind": {
+        "local": "이 컴퓨터에서 실행",
+        "ssh": "SSH로 설치됨",
+        "link": "액세스 링크로 추가됨"
+      },
+      "status": {
+        "connected": "연결됨",
+        "connecting": "연결 중",
+        "offline": "오프라인",
+        "installing": "설치 중",
+        "error": "오류"
+      },
+      "switcher": {
+        "label": "머신: {{name}}",
+        "menuLabel": "머신 전환",
+        "add": "머신 추가…",
+        "manage": "머신 관리"
+      },
+      "actions": {
+        "add": "머신 추가",
+        "addLink": "추가",
+        "addServer": "서버 추가",
+        "cancel": "취소",
+        "close": "닫기",
+        "connect": "연결",
+        "copied": "복사됨",
+        "copy": "복사",
+        "createLink": "링크 만들기",
+        "forget": "제거",
+        "install": "설치",
+        "logs": "로그 보기",
+        "more": "{{name}} 옵션 더 보기",
+        "notNow": "나중에",
+        "openRemote": "원격 열기",
+        "refresh": "새로 고침",
+        "refreshCode": "새 코드",
+        "rename": "이름 변경",
+        "restart": "다시 시작",
+        "retry": "다시 시도",
+        "revoke": "취소",
+        "save": "저장",
+        "stop": "중지",
+        "switchNow": "지금 전환",
+        "switchAndSignIn": "전환하고 로그인",
+        "switchTo": "전환",
+        "update": "업데이트"
+      },
+      "empty": {
+        "title": "다른 머신이 아직 없습니다",
+        "body": "DJL을 실행하는 VPS나 Mac mini를 추가하면 이 컴퓨터가 잠자기 상태일 때도 에이전트가 그곳에서 계속 작업합니다."
+      },
+      "add": {
+        "title": "머신 추가",
+        "description": "다른 컴퓨터에서 실행 중인 DJL을 이 창에서 엽니다.",
+        "methodLabel": "추가 방법",
+        "ssh": "SSH로 설치",
+        "sshHint": "저장된 서버에 DJL을 설치하고 SSH로 연결합니다. 서버에 열린 포트가 필요 없습니다.",
+        "link": "액세스 링크 붙여넣기",
+        "linkHint": "Tailscale이나 로컬 네트워크로 연결되는, djl serve를 실행 중인 머신용입니다. 링크는 그 머신의 '이 컴퓨터 공유'에서 만듭니다.",
+        "server": "서버",
+        "loadingServers": "서버를 불러오는 중…",
+        "noServers": "저장된 서버가 아직 없습니다. 먼저 '서버'에서 추가하세요.",
+        "serverRequired": "서버를 선택하세요.",
+        "linkLabel": "액세스 링크",
+        "linkPlaceholder": "djl://machine?…",
+        "linkInvalid": "DJL 액세스 링크가 아닙니다. 링크는 djl://machine? 으로 시작합니다.",
+        "name": "이름",
+        "namePlaceholder": "선택 사항",
+        "installing": "{{name}}에 DJL을 설치하는 중입니다. 1분 정도 걸릴 수 있습니다.",
+        "connecting": "연결하는 중…",
+        "added": "{{name}} 준비 완료",
+        "addedBody": "전환한 다음 그 머신에서 Claude 또는 Codex에 로그인하세요. 창이 다시 로드됩니다."
+      },
+      "rename": {
+        "title": "머신 이름 변경",
+        "label": "이름"
+      },
+      "forget": {
+        "title": "{{name}}을(를) 제거할까요?",
+        "body": "이 데스크톱에 더 이상 머신이 표시되지 않습니다. DJL은 그곳에서 계속 실행되고 채팅도 그 머신에 남습니다."
+      },
+      "logs": {
+        "title": "{{name}} 로그",
+        "loading": "로그를 읽는 중…",
+        "empty": "아직 로그가 없습니다.",
+        "loadFailed": "로그를 읽지 못했습니다."
+      },
+      "toasts": {
+        "renamed": "이름을 {{name}}(으)로 변경했습니다",
+        "forgotten": "{{name}}을(를) 제거했습니다",
+        "update": "{{name}}을(를) 업데이트했습니다",
+        "restart": "{{name}}을(를) 다시 시작했습니다",
+        "stop": "{{name}}을(를) 중지했습니다"
+      },
+      "share": {
+        "title": "이 컴퓨터 공유",
+        "titleNamed": "{{name}} 공유",
+        "description": "다른 데스크톱이 이 머신을 열 수 있도록 일회용 링크를 만듭니다. 링크 하나는 기기 한 대에서만 쓸 수 있습니다.",
+        "address": "주소",
+        "kinds": {
+          "lan": "로컬 네트워크",
+          "loopback": "이 컴퓨터만",
+          "public": "공개"
+        },
+        "notReachableTitle": "다른 기기에서 이 머신에 연결할 수 없습니다",
+        "notReachableBody": "이 머신은 로컬에서만 수신합니다. 다른 데스크톱에서는 'SSH로 설치'를 사용하거나 서버에서 djl serve --host <tailscale-ip>를 실행하세요.",
+        "label": "라벨",
+        "labelPlaceholder": "선택 사항, 예: 업무용 노트북",
+        "createFailed": "링크를 만들지 못했습니다.",
+        "linkReady": "다른 데스크톱의 '설정 › 머신 › 머신 추가'에 이 링크를 붙여넣으세요. 한 번만 사용할 수 있습니다.",
+        "expires": "{{minutes}}분 후 만료",
+        "activeLinks": "사용하지 않은 링크",
+        "noLinks": "사용하지 않은 링크가 없습니다.",
+        "devices": "페어링된 기기",
+        "noDevices": "페어링된 기기가 아직 없습니다.",
+        "created": "{{when}} 생성",
+        "lastSeen": "마지막 접속: {{when}}",
+        "neverSeen": "아직 접속하지 않음",
+        "unnamedLink": "이름 없는 링크",
+        "revokeNamed": "{{name}} 취소",
+        "revoked": "액세스를 취소했습니다",
+        "loadFailed": "이 머신의 공유 정보를 불러오지 못했습니다."
+      },
+      "phone": {
+        "title": "휴대폰",
+        "description": "휴대폰을 이 머신과 페어링하면 데스크톱이 꺼져 있어도 에이전트에 연결할 수 있습니다.",
+        "status": {
+          "off": "꺼짐",
+          "starting": "시작 중",
+          "waiting": "휴대폰을 기다리는 중",
+          "paired": "페어링됨",
+          "error": "오류"
+        },
+        "code": "페어링 코드",
+        "hint": "DJL 휴대폰 앱에서 컴퓨터를 추가하고 이 코드를 입력하세요.",
+        "expires": "{{minutes}}분 후 만료됩니다.",
+        "pairedWith": "휴대폰: {{name}}",
+        "localTitle": "이 컴퓨터의 휴대폰 페어링",
+        "localHint": "이 컴퓨터는 '원격' 설정에서 휴대폰과 페어링합니다.",
+        "loadFailed": "휴대폰 페어링 상태를 읽지 못했습니다."
+      },
+      "accountsOn": "{{name}}의 계정",
+      "accountsOnBody": "여기서 로그인하면 이 컴퓨터가 아니라 그 머신에 로그인됩니다.",
+      "folderPrompt": {
+        "title": "{{name}}의 폴더",
+        "description": "{{name}}은(는) 다른 컴퓨터라서 여기서 폴더를 둘러볼 수 없습니다. 그 머신에 있는 폴더의 전체 경로를 입력하세요.",
+        "label": "폴더 경로",
+        "placeholder": "/home/user/project",
+        "confirm": "이 폴더 사용",
+        "cancel": "취소",
+        "invalid": "/ 또는 ~로 시작하는 전체 경로를 입력하세요."
+      }
     }
   },
   "shell": {

@@ -94,3 +94,22 @@ export function deriveSignInPhase(input: {
   if (finishedCleanly && input.status === "unknown") return "connected";
   return "failed";
 }
+
+/**
+ * The one-time code Codex prints when it signs in by device code (a machine with no browser,
+ * such as a server): the code to enter on the sign-in page, or null until it is printed.
+ */
+export function harnessDeviceCode(harness: HarnessId, output: string): string | null {
+  if (harness !== "codex") return null;
+  const text = output.replace(ESCAPE_SEQUENCE, "");
+  const after = text.split(/one-time code/i)[1];
+  return after?.match(/\b[A-Z0-9]{4,}-[A-Z0-9]{4,}\b/)?.[0] ?? null;
+}
+
+/**
+ * Claude Code on a machine with no browser cannot receive the sign-in itself: after the
+ * browser step it asks for the code the page shows to be pasted back.
+ */
+export function harnessWantsPastedCode(harness: HarnessId, output: string): boolean {
+  return harness === "claudeAgent" && /paste code here/i.test(output.replace(ESCAPE_SEQUENCE, ""));
+}

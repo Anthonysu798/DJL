@@ -37,10 +37,35 @@ export interface SshRunInput {
   readonly secret: string | null;
   /** Default 20_000. */
   readonly timeoutMs?: number;
+  /** Streamed to the remote command's stdin, e.g. a tarball for `tar xzf -`. */
+  readonly stdinFile?: string;
+}
+
+export interface SshPrepareInput {
+  readonly server: ServerRecord;
+  /** null with `-N` in extraOptions for a port forward. */
+  readonly command: string | null;
+  readonly extraOptions?: ReadonlyArray<string>;
+  readonly secret: string | null;
+}
+
+/** Everything needed to spawn a long-lived ssh with the same auth as `run`. */
+export interface SshPreparedInvocation {
+  readonly sshCommand: string;
+  readonly args: ReadonlyArray<string>;
+  readonly env: NodeJS.ProcessEnv;
+  /** Values to redact from ssh's stderr. */
+  readonly redactions: ReadonlyArray<string>;
+  /** Deletes the askpass secret file; call once ssh has authenticated or exited. */
+  readonly cleanup: Effect.Effect<void>;
 }
 
 export interface SshRunnerShape {
   readonly run: (input: SshRunInput) => Effect.Effect<SshRunResult, SshRunnerError>;
+  /** Fails with an "auth-failed" message when a needed password or passphrase is not saved. */
+  readonly prepare: (
+    input: SshPrepareInput,
+  ) => Effect.Effect<SshPreparedInvocation, SshRunnerError>;
   readonly capabilities: () => Effect.Effect<ServerCapabilities>;
   /** [djlKnownHosts, userKnownHosts] */
   readonly knownHostsFiles: ReadonlyArray<string>;
@@ -127,18 +152,42 @@ export const makeSshRunner = (options: { sshCommand?: string } = {}) =>
     const removeSecretFile = (secretFilePath: string) =>
       fileSystem.remove(secretFilePath, { force: true }).pipe(Effect.ignore);
 
+    const planFor = (input: SshPrepareInput) => {
+      const importedKeyPath =
+        input.server.auth.type === "importedKey"
+          ? secretStore.pathOf(serverSecretName(input.server.id, "privateKey"))
+          : null;
+      return buildSshArgs({
+        server: input.server,
+        command: input.command,
+        knownHostsFiles,
+        importedKeyPath,
+        ...(input.extraOptions ? { extraOptions: input.extraOptions } : {}),
+      });
+    };
+
+    const prepare: SshRunnerShape["prepare"] = (input) =>
+      Effect.gen(function* () {
+        const plan = planFor(input);
+        if (plan.needsAskpass && input.secret === null) {
+          return yield* new SshRunnerError({
+            message: "This server needs a stored password or passphrase, but none is saved.",
+          });
+        }
+        const secretFilePath =
+          plan.needsAskpass && input.secret !== null ? yield* writeSecretFile(input.secret) : null;
+        return {
+          sshCommand,
+          args: plan.args,
+          env: buildSshEnv(process.env, secretFilePath ? { helperPath, secretFilePath } : null),
+          redactions: [secretFilePath ?? "", input.secret ?? ""].filter((value) => value !== ""),
+          cleanup: secretFilePath ? removeSecretFile(secretFilePath) : Effect.void,
+        } satisfies SshPreparedInvocation;
+      });
+
     const run: SshRunnerShape["run"] = (input) =>
       Effect.gen(function* () {
-        const importedKeyPath =
-          input.server.auth.type === "importedKey"
-            ? secretStore.pathOf(serverSecretName(input.server.id, "privateKey"))
-            : null;
-        const plan = buildSshArgs({
-          server: input.server,
-          command: input.command,
-          knownHostsFiles,
-          importedKeyPath,
-        });
+        const plan = planFor(input);
         if (plan.needsAskpass && input.secret === null) {
           return {
             outcome: "auth-failed" as const,
@@ -164,6 +213,7 @@ export const makeSshRunner = (options: { sshCommand?: string } = {}) =>
               allowNonZeroExit: true,
               maxBufferBytes: 1024 * 1024,
               outputMode: "truncate",
+              ...(input.stdinFile !== undefined ? { stdinFile: input.stdinFile } : {}),
             }),
           catch: (cause) => new SshRunnerError({ message: "Failed to start ssh.", cause }),
         }).pipe(Effect.ensuring(secretFilePath ? removeSecretFile(secretFilePath) : Effect.void));
@@ -204,6 +254,7 @@ export const makeSshRunner = (options: { sshCommand?: string } = {}) =>
 
     return {
       run,
+      prepare,
       capabilities,
       knownHostsFiles,
       djlKnownHostsPath,

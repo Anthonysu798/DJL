@@ -39,11 +39,14 @@ class DjlFrosted extends StatelessWidget {
         borderRadius: shape,
         boxShadow: shadow
             ? [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: dark ? .45 : .12),
-                  blurRadius: 40,
-                  offset: const Offset(0, 14),
-                ),
+                if (dark)
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: .45),
+                    blurRadius: 40,
+                    offset: const Offset(0, 14),
+                  )
+                else
+                  djlPanelShadow,
               ]
             : null,
       ),
@@ -58,13 +61,9 @@ class DjlFrosted extends StatelessWidget {
                 : (dark ? colors.surfaceRaised : colors.surface),
             borderRadius: shape,
             border: Border.all(
-              color: glass
-                  ? (dark ? Colors.white : Colors.black).withValues(
-                      alpha: dark ? .14 : .10,
-                    )
-                  : (dark
-                        ? colors.hairline
-                        : Colors.black.withValues(alpha: .07)),
+              color: dark && glass
+                  ? Colors.white.withValues(alpha: .14)
+                  : colors.hairline,
               width: .8,
             ),
           ),

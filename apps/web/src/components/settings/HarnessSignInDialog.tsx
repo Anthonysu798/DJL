@@ -6,7 +6,7 @@
 
 import "@xterm/xterm/css/xterm.css";
 import type { HarnessAccount, HarnessId, HarnessLoginResult } from "@djl/contracts";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { DjlLogo } from "~/components/DjlLogo";
@@ -23,6 +23,7 @@ import {
 } from "~/components/ui/dialog";
 import { DisclosureChevron } from "~/components/ui/DisclosureChevron";
 import { DisclosureRegion } from "~/components/ui/DisclosureRegion";
+import { Input } from "~/components/ui/input";
 import {
   Stepper,
   StepperDescription,
@@ -40,7 +41,9 @@ import {
 } from "../terminal/terminalRuntimeRegistry";
 import {
   deriveSignInPhase,
+  harnessDeviceCode,
   harnessSignInUrl,
+  harnessWantsPastedCode,
   signInGuide,
   type SignInPhase,
 } from "./harnessSignIn.logic";
@@ -152,6 +155,14 @@ export function HarnessSignInDialog(props: {
   const [stalled, setStalled] = useState(false);
   const [copied, setCopied] = useState(false);
   const [browserError, setBrowserError] = useState(false);
+  // On a machine with no browser (a server): Codex shows a code to enter on the page, and
+  // Claude asks for the code the page shows to be pasted back.
+  const [deviceCode, setDeviceCode] = useState<string | null>(null);
+  const [codeCopied, setCodeCopied] = useState(false);
+  const [wantsPaste, setWantsPaste] = useState(false);
+  const [pasted, setPasted] = useState("");
+  const [sending, setSending] = useState(false);
+  const pasteId = useId();
 
   const install = props.install;
   const installPending = install !== undefined && install.state !== "done";
@@ -178,6 +189,9 @@ export function HarnessSignInDialog(props: {
         output = (output + event.data).slice(-32_768);
         const found = harnessSignInUrl(session.harness, output);
         if (found) setUrl(found);
+        const code = harnessDeviceCode(session.harness, output);
+        if (code) setDeviceCode(code);
+        if (harnessWantsPastedCode(session.harness, output)) setWantsPaste(true);
       } else if (event.type === "exited") {
         setExitCode(event.exitCode);
         onCheck();
@@ -329,6 +343,73 @@ export function HarnessSignInDialog(props: {
                         {t(copied ? "accounts.guideLinkCopied" : "accounts.guideCopyLink")}
                       </Button>
                     </div>
+                  ) : null}
+                  {deviceCode ? (
+                    <div className="mt-3 space-y-1.5">
+                      <p className="text-xs text-muted-foreground">
+                        {t("accounts.guideDeviceCode")}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <code className="rounded-md border border-border px-2.5 py-1 font-mono text-base tracking-[0.12em] text-foreground select-all">
+                          {deviceCode}
+                        </code>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => {
+                            void navigator.clipboard
+                              .writeText(deviceCode)
+                              .then(() => setCodeCopied(true));
+                          }}
+                        >
+                          {codeCopied ? <CheckIcon /> : <CopyIcon />}
+                          {t(codeCopied ? "accounts.guideCodeCopied" : "accounts.guideCopyCode")}
+                        </Button>
+                      </div>
+                    </div>
+                  ) : null}
+                  {wantsPaste && session ? (
+                    <form
+                      className="mt-3 space-y-1.5"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        const code = pasted.trim();
+                        if (!code || sending) return;
+                        setSending(true);
+                        // Typed into the agent's own sign-in, as if entered at its prompt.
+                        void ensureNativeApi()
+                          .terminal.write({
+                            threadId: session.threadId,
+                            terminalId: session.terminalId,
+                            data: `${code}\r`,
+                          })
+                          .then(() => {
+                            setPasted("");
+                            onCheck();
+                          })
+                          .finally(() => setSending(false));
+                      }}
+                    >
+                      <label htmlFor={pasteId} className="block text-xs text-muted-foreground">
+                        {t("accounts.guidePasteLabel")}
+                      </label>
+                      <div className="flex gap-2">
+                        <Input
+                          id={pasteId}
+                          value={pasted}
+                          spellCheck={false}
+                          autoComplete="off"
+                          autoCapitalize="off"
+                          placeholder={t("accounts.guidePastePlaceholder")}
+                          className="font-mono text-xs"
+                          disabled={sending}
+                          onChange={(event) => setPasted(event.target.value)}
+                        />
+                        <Button type="submit" size="sm" disabled={!pasted.trim() || sending}>
+                          {t("accounts.guidePasteSubmit")}
+                        </Button>
+                      </div>
+                    </form>
                   ) : null}
                   {browserError ? (
                     <p role="alert" className="mt-2 text-sm text-destructive">

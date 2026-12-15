@@ -23,9 +23,19 @@ export const CurrentWsSessionRole = ServiceMap.Reference<WsSessionRole>(
   { defaultValue: () => "client" },
 );
 
+/**
+ * True when the connection came in with a device token from an access link (Settings ›
+ * Machines): full use of the machine, but managing access needs the real owner token.
+ */
+export const CurrentWsDeviceAccess = ServiceMap.Reference<boolean>("djl/ws/CurrentDeviceAccess", {
+  defaultValue: () => false,
+});
+
 export interface WsConnectionSession {
   readonly role: WsSessionRole;
   readonly attachmentPrincipal: ManagedAttachmentPrincipal;
+  /** Set when a device token from an access link let this connection in. */
+  readonly deviceAccess?: boolean;
 }
 
 /**
@@ -97,6 +107,7 @@ export function provideWsConnectionSession<A, E, R>(
     ? effect.pipe(
         Effect.provideService(CurrentWsSessionRole, session.role),
         Effect.provideService(CurrentManagedAttachmentPrincipal, session.attachmentPrincipal),
+        Effect.provideService(CurrentWsDeviceAccess, session.deviceAccess === true),
       )
     : effect;
 }

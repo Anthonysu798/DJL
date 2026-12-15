@@ -13,6 +13,7 @@ import type { NativeDriverFactory } from "./types";
 import { parseModelBackend } from "../../codingPlans/backend";
 import { codexContextUsage } from "./usage";
 import { nativePermissionModes } from "./permissionCapabilities";
+import { serveRuntime } from "../../serve/serveRuntime";
 import { execFileSync } from "node:child_process";
 import { CODEX_GOAL_COMMAND, codexGoalPayload, parseCodexGoalArgs } from "./codexGoal";
 
@@ -88,10 +89,34 @@ const COMPUTER_QA_DISABLED_FEATURES = [
 ] as const;
 
 // https://developers.openai.com/codex/app-server/ — stable v2 stdio protocol.
-export function codexPermissions(input: ProviderSessionStartInput) {
-  const autoReview = input.runtimeMode === "auto-approval";
+/**
+ * A Linux `djl serve` machine is a dedicated server, so the machine and its user are the
+ * boundary and Codex runs without its own sandbox there (as Orca does). Codex's sandbox could
+ * not run there anyway: Ubuntu 24.04 stops unprivileged user namespaces, which it needs.
+ */
+export function codexRunsUnsandboxed(
+  input: { readonly serveMode?: boolean; readonly platform?: NodeJS.Platform } = {},
+): boolean {
+  return (
+    (input.serveMode ?? serveRuntime.serveMode) && (input.platform ?? process.platform) === "linux"
+  );
+}
+
+export function codexPermissions(
+  input: ProviderSessionStartInput,
+  unsandboxed = codexRunsUnsandboxed(),
+) {
   if (input.runtimeMode === "bypass-permissions")
     throw new Error("Bypass permissions is a Claude-only mode");
+  if (unsandboxed)
+    // Approve for me and Full access run freely; Ask still asks before each command.
+    return {
+      approvalPolicy:
+        input.runtimeMode === "approval-required" ? ("untrusted" as const) : ("never" as const),
+      sandbox: "danger-full-access" as const,
+      approvalsReviewer: "user" as const,
+    };
+  const autoReview = input.runtimeMode === "auto-approval";
   const approval =
     input.approvalPolicy ??
     (autoReview ? "on-request" : input.runtimeMode === "full-access" ? "never" : "untrusted");
@@ -112,7 +137,8 @@ export function codexPermissions(input: ProviderSessionStartInput) {
   };
 }
 export const createCodexDriver: NativeDriverFactory = async (input, sink, workTools, plugins) => {
-  if (input.runtimeMode === "auto-approval") {
+  const unsandboxed = codexRunsUnsandboxed();
+  if (input.runtimeMode === "auto-approval" && !unsandboxed) {
     const modes = await nativePermissionModes("codex", input.providerOptions ?? {});
     const automatic = modes.find((entry) => entry.mode === "auto-approval");
     if (!automatic?.available)
@@ -131,7 +157,7 @@ export const createCodexDriver: NativeDriverFactory = async (input, sink, workTo
   const pluginServers = computerQa ? [] : (plugins?.servers ?? []);
   const permissions = computerQa
     ? { approvalPolicy: "untrusted", sandbox: "read-only", approvalsReviewer: "user" }
-    : codexPermissions(input);
+    : codexPermissions(input, unsandboxed);
   const verifyQaContext = (context: Record<string, unknown>) => {
     if (
       computerQa &&
@@ -522,6 +548,7 @@ export const createCodexDriver: NativeDriverFactory = async (input, sink, workTo
       );
     if (
       input.runtimeMode === "auto-approval" &&
+      !unsandboxed &&
       ((result.approvalsReviewer !== "auto_review" &&
         result.approvalsReviewer !== "guardian_subagent") ||
         result.approvalPolicy !== "on-request" ||

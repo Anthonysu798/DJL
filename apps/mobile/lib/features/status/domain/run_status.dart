@@ -98,6 +98,10 @@ class RunStatusProjector extends ChangeNotifier {
   final DateTime Function() now;
   String? _mac, _fingerprint, _session, _selected;
   bool _connected = false;
+
+  /// The phone itself is in the background. Its link to the computer is
+  /// closed, but the computer keeps working, so runs are not paused.
+  bool _suspended = false;
   Map<String, StatusThread> _threads = {};
   final _runs = <String, _Run>{};
   final _outcomes = <String, _Outcome>{};
@@ -175,6 +179,7 @@ class RunStatusProjector extends ChangeNotifier {
     required bool connected,
     required String? selectedThread,
     required Map<String, StatusThread> threads,
+    bool suspended = false,
   }) {
     final valid = mac != null && fingerprint != null;
     final nextMac = valid ? mac : null, nextPin = valid ? fingerprint : null;
@@ -189,6 +194,7 @@ class RunStatusProjector extends ChangeNotifier {
     _fingerprint = nextPin;
     _session = session;
     _connected = connected && valid && session != null;
+    _suspended = suspended;
     _selected = selectedThread;
     _threads = Map.of(threads);
     _closedRuns.removeWhere((key, _) => !_threads.containsKey(key.$1));
@@ -497,7 +503,9 @@ class RunStatusProjector extends ChangeNotifier {
         row(
           entry.key,
           r.turn,
-          !_connected || !at.isBefore(stale)
+          // Locking the phone closes its link but not the computer's work:
+          // only a lost computer, or 30 minutes without news, pauses a run.
+          (!_connected && !_suspended) || !at.isBefore(stale)
               ? RunState.paused
               : r.finishing
               ? RunState.finishing

@@ -2257,6 +2257,12 @@
       "guideConnectedDescription": "Vous pouvez l’utiliser dès maintenant dans vos nouvelles discussions.",
       "guideConnectedTitle": "{{provider}} est connecté",
       "guideCopyLink": "Copier le lien",
+      "guideDeviceCode": "Saisissez ce code sur la page de connexion",
+      "guideCopyCode": "Copier le code",
+      "guideCodeCopied": "Code copié",
+      "guidePasteLabel": "Code affiché sur la page de connexion",
+      "guidePastePlaceholder": "Collez le code ici",
+      "guidePasteSubmit": "Continuer",
       "guideDescription": "DJL utilise la connexion officielle de {{provider}} : votre forfait et vos limites restent chez {{provider}}.",
       "guideDone": "Terminé",
       "guideFailedDescription": "La connexion {{provider}} s’est fermée avant que le compte soit relié. Sa fenêtre affiche le message renvoyé.",
@@ -3019,6 +3025,11 @@
           "description": "Consultez et nettoyez les arbres de travail créés par DJL.",
           "eyebrow": "Gestion de l’espace de travail",
           "label": "Arbres de travail"
+        },
+        "machines": {
+          "label": "Machines",
+          "description": "Faites tourner DJL sur d’autres ordinateurs et passez de l’un à l’autre dans cette fenêtre.",
+          "eyebrow": "Partout"
         }
       },
       "sectionsAriaLabel": "Sections des paramètres"
@@ -3889,6 +3900,12 @@
             "keywords": "git branche nettoyer supprimer",
             "title": "Arbres de travail gérés"
           }
+        },
+        "machines": {
+          "machines": {
+            "title": "Machines",
+            "keywords": "machine distante vps serveur mac mini ssh installer lien d’accès partager tailscale djl serve basculer téléphone associer"
+          }
         }
       },
       "placeholder": "Rechercher dans les paramètres",
@@ -4503,6 +4520,169 @@
       "failed": "Impossible de vérifier les anciennes discussions. Réessayez.",
       "projects_one": "{{count}} projet ajouté.",
       "projects_other": "{{count}} projets ajoutés."
+    },
+    "machines": {
+      "thisMac": "Ce Mac",
+      "thisComputer": "Cet ordinateur",
+      "title": "Machines",
+      "listHint": "Chaque machine garde ses discussions, projets et comptes. La fenêtre en affiche une à la fois.",
+      "current": "Actuelle",
+      "version": "Version {{version}}",
+      "switching": "Passage à {{name}}…",
+      "switchFailed": "Impossible de passer à {{name}}",
+      "actionFailed": "L’opération a échoué",
+      "kind": {
+        "local": "Tourne sur cet ordinateur",
+        "ssh": "Installée par SSH",
+        "link": "Ajoutée par lien d’accès"
+      },
+      "status": {
+        "connected": "Connectée",
+        "connecting": "Connexion…",
+        "offline": "Hors ligne",
+        "installing": "Installation…",
+        "error": "Erreur"
+      },
+      "switcher": {
+        "label": "Machine : {{name}}",
+        "menuLabel": "Changer de machine",
+        "add": "Ajouter une machine…",
+        "manage": "Gérer les machines"
+      },
+      "actions": {
+        "add": "Ajouter une machine",
+        "addLink": "Ajouter",
+        "addServer": "Ajouter un serveur",
+        "cancel": "Annuler",
+        "close": "Fermer",
+        "connect": "Connecter",
+        "copied": "Copié",
+        "copy": "Copier",
+        "createLink": "Créer un lien",
+        "forget": "Oublier",
+        "install": "Installer",
+        "logs": "Voir les journaux",
+        "more": "Autres options pour {{name}}",
+        "notNow": "Plus tard",
+        "openRemote": "Ouvrir À distance",
+        "refresh": "Actualiser",
+        "refreshCode": "Nouveau code",
+        "rename": "Renommer",
+        "restart": "Redémarrer",
+        "retry": "Réessayer",
+        "revoke": "Révoquer",
+        "save": "Enregistrer",
+        "stop": "Arrêter",
+        "switchNow": "Basculer maintenant",
+        "switchAndSignIn": "Basculer et se connecter",
+        "switchTo": "Basculer",
+        "update": "Mettre à jour"
+      },
+      "empty": {
+        "title": "Aucune autre machine",
+        "body": "Ajoutez un VPS ou un Mac mini qui fait tourner DJL : les agents continuent d’y travailler quand cet ordinateur est en veille."
+      },
+      "add": {
+        "title": "Ajouter une machine",
+        "description": "Ouvrez dans cette fenêtre DJL lancé sur un autre ordinateur.",
+        "methodLabel": "Méthode d’ajout",
+        "ssh": "Installer par SSH",
+        "sshHint": "DJL s’installe sur un serveur enregistré et se connecte par SSH. Le serveur n’a besoin d’aucun port ouvert.",
+        "link": "Coller un lien d’accès",
+        "linkHint": "Pour une machine qui exécute déjà djl serve, joignable par Tailscale ou votre réseau local. Créez le lien sur cette machine dans Partager cet ordinateur.",
+        "server": "Serveur",
+        "loadingServers": "Chargement des serveurs…",
+        "noServers": "Aucun serveur enregistré. Ajoutez-en un dans Serveurs d’abord.",
+        "serverRequired": "Choisissez un serveur.",
+        "linkLabel": "Lien d’accès",
+        "linkPlaceholder": "djl://machine?…",
+        "linkInvalid": "Ce n’est pas un lien d’accès DJL. Les liens commencent par djl://machine?",
+        "name": "Nom",
+        "namePlaceholder": "Facultatif",
+        "installing": "Installation de DJL sur {{name}}. Cela peut prendre une minute.",
+        "connecting": "Connexion…",
+        "added": "{{name}} est prête",
+        "addedBody": "Basculez dessus, puis connectez-vous à Claude ou Codex sur cette machine. La fenêtre se recharge."
+      },
+      "rename": {
+        "title": "Renommer la machine",
+        "label": "Nom"
+      },
+      "forget": {
+        "title": "Oublier {{name}} ?",
+        "body": "Ce bureau n’affiche plus la machine. DJL continue d’y tourner et ses discussions y restent."
+      },
+      "logs": {
+        "title": "Journaux de {{name}}",
+        "loading": "Lecture des journaux…",
+        "empty": "Aucun journal pour l’instant.",
+        "loadFailed": "Impossible de lire les journaux."
+      },
+      "toasts": {
+        "renamed": "Renommée en {{name}}",
+        "forgotten": "{{name}} oubliée",
+        "update": "{{name}} mise à jour",
+        "restart": "{{name}} redémarrée",
+        "stop": "{{name}} arrêtée"
+      },
+      "share": {
+        "title": "Partager cet ordinateur",
+        "titleNamed": "Partager {{name}}",
+        "description": "Créez un lien à usage unique pour qu’un autre bureau ouvre cette machine. Chaque lien sert à un seul appareil.",
+        "address": "Adresse",
+        "kinds": {
+          "lan": "Réseau local",
+          "loopback": "Cet ordinateur uniquement",
+          "public": "Publique"
+        },
+        "notReachableTitle": "Les autres appareils ne peuvent pas joindre cette machine",
+        "notReachableBody": "Elle n’écoute qu’en local. Sur l’autre bureau, utilisez plutôt Installer par SSH, ou lancez djl serve --host <tailscale-ip> sur un serveur.",
+        "label": "Libellé",
+        "labelPlaceholder": "Facultatif, par exemple Portable du bureau",
+        "createFailed": "Impossible de créer le lien.",
+        "linkReady": "Collez ce lien dans Réglages › Machines › Ajouter une machine sur l’autre bureau. Il ne sert qu’une fois.",
+        "expires": "Expire dans {{minutes}} min",
+        "activeLinks": "Liens non utilisés",
+        "noLinks": "Aucun lien non utilisé.",
+        "devices": "Appareils associés",
+        "noDevices": "Aucun appareil associé.",
+        "created": "Créé {{when}}",
+        "lastSeen": "Vu {{when}}",
+        "neverSeen": "Pas encore vu",
+        "unnamedLink": "Lien sans nom",
+        "revokeNamed": "Révoquer {{name}}",
+        "revoked": "Accès révoqué",
+        "loadFailed": "Impossible de charger le partage de cette machine."
+      },
+      "phone": {
+        "title": "Téléphone",
+        "description": "Associez un téléphone à cette machine pour joindre les agents même quand votre bureau est éteint.",
+        "status": {
+          "off": "Désactivé",
+          "starting": "Démarrage",
+          "waiting": "En attente d’un téléphone",
+          "paired": "Associé",
+          "error": "Erreur"
+        },
+        "code": "Code d’association",
+        "hint": "Dans l’app DJL du téléphone, ajoutez un ordinateur et saisissez ce code.",
+        "expires": "Expire dans {{minutes}} min.",
+        "pairedWith": "Téléphone : {{name}}",
+        "localTitle": "Association du téléphone pour cet ordinateur",
+        "localHint": "Cet ordinateur s’associe à votre téléphone dans les réglages À distance.",
+        "loadFailed": "Impossible de lire l’association du téléphone."
+      },
+      "accountsOn": "Comptes sur {{name}}",
+      "accountsOnBody": "Les connexions faites ici ont lieu sur cette machine, pas sur cet ordinateur.",
+      "folderPrompt": {
+        "title": "Dossier sur {{name}}",
+        "description": "{{name}} est un autre ordinateur : ses dossiers ne peuvent pas être parcourus d’ici. Saisissez le chemin complet du dossier sur cette machine.",
+        "label": "Chemin du dossier",
+        "placeholder": "/home/user/project",
+        "confirm": "Utiliser ce dossier",
+        "cancel": "Annuler",
+        "invalid": "Saisissez un chemin complet qui commence par / ou ~."
+      }
     }
   },
   "shell": {

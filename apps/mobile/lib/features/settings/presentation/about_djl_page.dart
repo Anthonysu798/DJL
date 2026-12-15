@@ -7,6 +7,7 @@ import 'support_page.dart';
 
 import '../../../core/design/djl_icons.dart';
 import '../../../l10n/l10n.dart';
+import '../../../core/design/djl_tokens.dart';
 
 final _source = Uri.parse('https://github.com/Anthonysu798/DJL');
 
@@ -211,7 +212,7 @@ class _RouteDiagram extends StatelessWidget {
                 child: Container(
                   width: 1,
                   height: 14,
-                  color: colors.onSurface.withValues(alpha: .06),
+                  color: DjlColors.of(context).line(.06),
                 ),
               ),
           ],

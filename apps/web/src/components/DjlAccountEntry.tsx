@@ -38,6 +38,7 @@ import { formatShortcutLabel } from "~/keybindings";
 import { providerDiscoveryQueryKeys } from "~/lib/providerDiscoveryReactQuery";
 import { serverConfigQueryOptions } from "~/lib/serverReactQuery";
 import { cn, isLinuxPlatform } from "~/lib/utils";
+import { useIsRemoteMachineActive } from "~/machines/useDesktopMachines";
 import { toastManager } from "./ui/toast";
 import {
   CLOUD_ACCOUNT_QUERY_KEY,
@@ -79,6 +80,7 @@ export function DjlAccountEntry(
   const { t } = useTranslation("settings");
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
+  const remoteMachineActive = useIsRemoteMachineActive();
   // Shared with the first-run tour, which waits until this dialog is closed.
   const [welcomeDismissed, setWelcomeDismissed] = useLocalStorage(
     CLOUD_WELCOME_DISMISSED_STORAGE_KEY,
@@ -119,11 +121,13 @@ export function DjlAccountEntry(
   useEffect(() => {
     if (signedIn && !previouslySignedIn.current) changeOpen(false);
     else if (
+      // The first-run welcome is about this computer; a fresh remote machine skips it.
+      !remoteMachineActive &&
       resolveCloudWelcome({ electron: isElectron, dismissed: welcomeDismissed, status }) === "show"
     )
       setOpen(true);
     previouslySignedIn.current = signedIn;
-  }, [signedIn, status, welcomeDismissed]);
+  }, [signedIn, status, welcomeDismissed, remoteMachineActive]);
 
   const changeOpen = (next: boolean) => {
     if (!next) setWelcomeDismissed(true);

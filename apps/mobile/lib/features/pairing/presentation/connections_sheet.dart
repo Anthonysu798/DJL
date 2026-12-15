@@ -330,9 +330,7 @@ class _ConnectionsSheetState extends State<_ConnectionsSheet> {
       children: [
         CircleAvatar(
           radius: 18,
-          backgroundColor: Theme.of(
-            context,
-          ).colorScheme.onSurface.withValues(alpha: .07),
+          backgroundColor: DjlColors.of(context).tint(.07),
           foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
           child: SvgPicture.asset(
             'assets/icons/guide/central-imac.svg',
@@ -593,7 +591,7 @@ class _ConnectionsSheetState extends State<_ConnectionsSheet> {
             if (active)
               DecoratedBox(
                 decoration: BoxDecoration(
-                  color: colors.onSurface.withValues(alpha: .08),
+                  color: DjlColors.of(context).tint(.08),
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Padding(

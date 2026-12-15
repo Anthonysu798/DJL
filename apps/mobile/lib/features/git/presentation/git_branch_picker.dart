@@ -187,6 +187,7 @@ class _GitBranchPickerState extends State<GitBranchPicker> {
     decoration: BoxDecoration(
       color: DjlColors.of(context).surfaceRaised,
       borderRadius: BorderRadius.circular(99),
+      border: Border.fromBorderSide(DjlColors.of(context).raisedSide),
     ),
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),

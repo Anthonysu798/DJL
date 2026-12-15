@@ -31,6 +31,12 @@ Optional `RELAY_ADMIN_TOKEN` enables administrator revocation; when unset, that
 endpoint refuses all requests. Keep it and any optional APNs keys in the private
 VPS `.env`, never in the desktop package or Git. In-app notifications need no APNs.
 
+APNs accepts only HTTP/2 and workerd's outgoing fetch speaks HTTP/1.1, so pushes leave through
+the `apns-forwarder` container (`vps/apns-forwarder.mjs`, bound to the relay as
+`APNS_FORWARDER`). It accepts only `POST /{sandbox|production}/3/device/<token>` on the private
+compose network and forwards the request to Apple over HTTP/2. Without it, push delivery fails
+with `apns_forwarder_unreachable`; the relay itself keeps working.
+
 Local acceptance:
 
 ```sh

@@ -1484,6 +1484,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get desktopDeviceFallbackName => 'Device';
 
   @override
+  String get desktopServerThisComputer => 'This computer';
+
+  @override
+  String get desktopServerReadOnly => 'Read only';
+
+  @override
+  String get desktopServerApproveOnComputer => 'Approve on computer';
+
+  @override
+  String get desktopWorkOnMenu => 'Where to work';
+
+  @override
+  String desktopMachineAdd(String name) {
+    return 'Add $name';
+  }
+
+  @override
+  String get desktopMachineAddDetail => 'No code needed';
+
+  @override
   String get desktopDeviceChangeUnconfirmed =>
       'Could not confirm the change. Review the saved name and retry. If this device was forgotten or replaced, close and reopen the editor.';
 
