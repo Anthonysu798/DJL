@@ -3,6 +3,21 @@ import { describe, expect, it } from "vitest";
 import { renderLaunchdPlist, renderSystemdUnit, resolveLauncher, serviceFilePath } from "./service";
 
 describe("djl serve service", () => {
+  it("keeps a machine name literal in the systemd unit", () => {
+    const unit = renderSystemdUnit({
+      command: ["/opt/djl/bin/djl", "serve", "--name", "50% $HOME box"],
+    });
+    // systemd expands % specifiers and $VARIABLES inside ExecStart, even in quotes.
+    expect(unit).toContain('"50%% $$HOME box"');
+    const withEnv = renderSystemdUnit({ command: ["/opt/djl/bin/djl"], env: { TAG: "$x 5%" } });
+    expect(withEnv).toContain('Environment="TAG=$x 5%%"');
+    expect(() =>
+      renderSystemdUnit({
+        command: ["/opt/djl/bin/djl", "serve", "--name", "a\nExecStartPost=/bin/sh"],
+      }),
+    ).toThrow(/control characters/);
+  });
+
   it("uses the bundle launcher when there is one, else this runtime and script", () => {
     expect(resolveLauncher({ env: { DJL_BUNDLE_ROOT: "/opt/djl" } })).toEqual(["/opt/djl/bin/djl"]);
     expect(

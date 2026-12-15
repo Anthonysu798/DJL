@@ -29,8 +29,17 @@ export function resolveLauncher(
   return [input.execPath ?? process.execPath, ...(script ? [path.resolve(script)] : [])];
 }
 
-function quoteSystemdArg(arg: string): string {
-  return /^[A-Za-z0-9_@%+=:,./-]+$/.test(arg) ? arg : `"${arg.replace(/(["\\])/g, "\\$1")}"`;
+// systemd expands % specifiers and $VARIABLES even inside quotes, and a line break would start
+// a new directive: keep every argument literal.
+function quoteSystemdArg(arg: string, expandsVariables = true): string {
+  if (/[\u0000-\u001f\u007f]/.test(arg))
+    throw new Error("A service argument cannot contain control characters.");
+  // Environment= expands specifiers but not $VARIABLES; ExecStart= expands both.
+  const specifiers = arg.replace(/%/g, "%%");
+  const literal = expandsVariables ? specifiers.replace(/\$/g, "$$$$") : specifiers;
+  return /^[A-Za-z0-9_@+=:,./-]+$/.test(literal)
+    ? literal
+    : `"${literal.replace(/(["\\])/g, "\\$1")}"`;
 }
 
 export function renderSystemdUnit(input: {
@@ -38,7 +47,7 @@ export function renderSystemdUnit(input: {
   readonly env?: Readonly<Record<string, string>>;
 }): string {
   const environment = Object.entries(input.env ?? {}).map(
-    ([key, value]) => `Environment=${quoteSystemdArg(`${key}=${value}`)}`,
+    ([key, value]) => `Environment=${quoteSystemdArg(`${key}=${value}`, false)}`,
   );
   return [
     "[Unit]",
@@ -50,7 +59,7 @@ export function renderSystemdUnit(input: {
     "",
     "[Service]",
     "Type=simple",
-    `ExecStart=${input.command.map(quoteSystemdArg).join(" ")}`,
+    `ExecStart=${input.command.map((arg) => quoteSystemdArg(arg)).join(" ")}`,
     ...environment,
     "Restart=on-failure",
     "RestartSec=5",

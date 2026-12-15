@@ -350,7 +350,7 @@ describe("who may manage access", () => {
     expect(Exit.isSuccess(listed) && listed.value.links).toHaveLength(1);
   });
 
-  it("refuses link and device management over a device token, but keeps the rest", () => {
+  it("refuses link, device and phone management over a device token, but keeps the rest", () => {
     const store = machineAccessStore(baseDir);
     const other = store.claim(store.createLink().code, "other")!;
     const handlers = makeMachineRpcHandlers(makeConfig());
@@ -359,14 +359,14 @@ describe("who may manage access", () => {
       run(handlers[MACHINE_WS_METHODS.accessList](), true),
       run(handlers[MACHINE_WS_METHODS.accessRevokeLink]({ id: "x" }), true),
       run(handlers[MACHINE_WS_METHODS.accessRevokeDevice]({ id: other.deviceId }), true),
+      // A phone paired by a device would outlive that device's revocation.
+      run(handlers[MACHINE_WS_METHODS.phonePairing](), true),
     ]) {
       expect(failureMessage(exit)).toContain(DEVICE_CANNOT_MANAGE_ACCESS_MESSAGE);
     }
     expect(store.list().devices.map((device) => device.id)).toContain(other.deviceId);
     expect(store.list().links).toEqual([]);
     expect(Exit.isSuccess(run(handlers[MACHINE_WS_METHODS.hostCapabilities](), true))).toBe(true);
-    const pairing = run(handlers[MACHINE_WS_METHODS.phonePairing](), true);
-    expect(Exit.isSuccess(pairing) && pairing.value.status).toBe("off");
     expect(Exit.isSuccess(run(handlers[MACHINE_WS_METHODS.accessAddresses](), true))).toBe(true);
   });
 

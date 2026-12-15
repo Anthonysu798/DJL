@@ -62,10 +62,12 @@ export function makeMachineRpcHandlers(config: ServerConfigShape) {
         try: handlers.capabilities,
         catch: (cause) => toWsRpcError(cause, "Failed to read this machine's capabilities"),
       }),
+    // A phone paired here stays trusted after the desktop that paired it is revoked, so pairing
+    // is access management: the owner only, never a device let in by an access link.
     [MACHINE_WS_METHODS.phonePairing]: () =>
-      ownerTry(handlers.phonePairing, "Failed to read phone pairing"),
+      managerTry(handlers.phonePairing, "Failed to read phone pairing"),
     [MACHINE_WS_METHODS.phonePairingRefresh]: () =>
-      requireOwner.pipe(
+      requireAccessManager.pipe(
         Effect.andThen(
           Effect.tryPromise({
             try: handlers.phonePairingRefresh,
