@@ -8,6 +8,9 @@ import {
   type AgentComputerEvent,
   type ComputerEvent,
   type MachineSshByServerInput,
+  type MachineSshToolsInstallInput,
+  type MachineSshDesktopSudoInput,
+  type MachineSshJobAckInput,
 } from "@djl/contracts";
 import { agentComputerHub } from "./computerUse/agentComputerHub";
 import { ComputerService } from "./computer/Services/ComputerService";
@@ -448,8 +451,28 @@ function makeMachineSshRpcHandlers(machineSsh: typeof MachineSshService.Service)
       owned(machineSsh.stop(input), "Failed to stop DJL on the server"),
     [MACHINE_WS_METHODS.sshLogs]: (input: MachineSshByServerInput) =>
       owned(machineSsh.logs(input), "Failed to read the machine's logs"),
+    [MACHINE_WS_METHODS.sshTools]: (input: MachineSshByServerInput) =>
+      owned(machineSsh.tools(input), "Failed to check the server's tools"),
+    [MACHINE_WS_METHODS.sshToolsInstall]: (input: MachineSshToolsInstallInput) =>
+      owned(machineSsh.installTools(input), "Failed to install tools on the server"),
+    [MACHINE_WS_METHODS.sshDesktopInspect]: (input: MachineSshByServerInput) =>
+      owned(machineSsh.desktopInspect(input), "Failed to check the server's desktop"),
+    [MACHINE_WS_METHODS.sshDesktopInstall]: (input: MachineSshDesktopSudoInput) =>
+      owned(machineSsh.desktopInstall(input), "Failed to set up the remote desktop"),
+    [MACHINE_WS_METHODS.sshDesktopStart]: (input: MachineSshByServerInput) =>
+      owned(machineSsh.desktopStart(input), "Failed to start the remote desktop"),
+    [MACHINE_WS_METHODS.sshDesktopLock]: (input: MachineSshByServerInput) =>
+      owned(machineSsh.desktopLock(input), "Failed to lock the remote desktop"),
+    [MACHINE_WS_METHODS.sshDesktopStop]: (input: MachineSshByServerInput) =>
+      owned(machineSsh.desktopStop(input), "Failed to end the remote desktop"),
+    [MACHINE_WS_METHODS.sshDesktopRemove]: (input: MachineSshDesktopSudoInput) =>
+      owned(machineSsh.desktopRemove(input), "Failed to remove the remote desktop"),
     [MACHINE_WS_METHODS.sshUninstall]: (input: MachineSshByServerInput) =>
       owned(machineSsh.uninstall(input), "Failed to remove DJL from the server"),
+    [MACHINE_WS_METHODS.sshJobs]: () =>
+      owned(machineSsh.jobs(), "Failed to read the server setups"),
+    [MACHINE_WS_METHODS.sshJobAck]: (input: MachineSshJobAckInput) =>
+      owned(machineSsh.acknowledgeJob(input), "Failed to update the server setup"),
     [MACHINE_WS_METHODS.sshPhonePairings]: () =>
       owned(machineSsh.phonePairings(), "Failed to read the machines' phone pairing"),
   };

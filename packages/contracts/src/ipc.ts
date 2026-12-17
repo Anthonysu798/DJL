@@ -110,6 +110,10 @@ import type {
   MachineAccessLinkCreated,
   MachineAccessListResult,
   MachineHostCapabilities,
+  MachineSshDesktopInspectResult,
+  MachineSshJobsResult,
+  MachineSshToolId,
+  MachineSshToolsResult,
   MachinePhonePairing,
 } from "./machines";
 import type {
@@ -869,6 +873,29 @@ export interface DesktopBridge {
     restart: (id: string) => Promise<DesktopMachinesState>;
     stop: (id: string) => Promise<DesktopMachinesState>;
     logs: (id: string) => Promise<string>;
+    /** SSH machines: Node.js, npm, git and the agent CLIs on the host. */
+    tools: (id: string) => Promise<MachineSshToolsResult>;
+    /** SSH machines: installs agent tools on the host without sudo (git needs it). */
+    installTools: (input: {
+      id: string;
+      tools: ReadonlyArray<MachineSshToolId>;
+    }) => Promise<MachineSshToolsResult>;
+    /** SSH machines: Take control. What the host is and whether its desktop is set up. */
+    desktop: (id: string) => Promise<MachineSshDesktopInspectResult>;
+    /** Installs KasmVNC + XFCE; `sudoPassword` only when sudo asks for one (never stored). */
+    installDesktop: (input: {
+      id: string;
+      sudoPassword?: string;
+    }) => Promise<MachineSshDesktopInspectResult>;
+    /** Opens (or focuses) the Take control window. */
+    openDesktop: (input: { id: string; title: string }) => Promise<void>;
+    /** Closes the window and ends the desktop session on the host. */
+    stopDesktop: (id: string) => Promise<void>;
+    removeDesktop: (input: { id: string; sudoPassword?: string }) => Promise<void>;
+    /** Setup jobs on SSH servers; they keep running while DJL is closed. */
+    jobs: () => Promise<MachineSshJobsResult>;
+    /** The app told the user how a job ended. */
+    ackJob: (id: string) => Promise<void>;
     onState: (listener: (state: DesktopMachinesState) => void) => () => void;
   };
   remote: {

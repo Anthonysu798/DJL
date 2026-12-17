@@ -1,5 +1,6 @@
 // FILE: public-desktop-release.ts
-// Purpose: Validates and prepares the exact public Windows/macOS desktop release asset set.
+// Purpose: Validates and prepares the exact public Windows/macOS desktop release asset set, plus
+//          the Linux server bundles "Install over SSH" downloads onto a user's host.
 
 import { createHash } from "node:crypto";
 
@@ -20,7 +21,7 @@ export interface PublicDesktopReleaseAsset {
   readonly contents: Uint8Array;
 }
 
-export type PublicDesktopReleasePlatform = "mac" | "win";
+export type PublicDesktopReleasePlatform = "mac" | "win" | "linux";
 export type PublicDesktopReleaseArch = "arm64" | "x64";
 
 export interface PublicDesktopReleaseReceiptAsset {
@@ -82,9 +83,19 @@ export function validatePublicDesktopReleaseVersion(
   };
 }
 
+/** The Linux server bundle a host downloads for "Install over SSH". */
+export function linuxServerBundleAssetName(
+  version: string,
+  arch: PublicDesktopReleaseArch,
+): string {
+  return `djl-server-linux-${arch}-${version}.tar.gz`;
+}
+
 export function sourcePublicDesktopReleaseAssetNames(version: string): readonly string[] {
   validatePublicDesktopReleaseVersion(version);
   return [
+    linuxServerBundleAssetName(version, "arm64"),
+    linuxServerBundleAssetName(version, "x64"),
     `DJL-${version}-arm64.dmg`,
     `DJL-${version}-arm64.dmg.blockmap`,
     `DJL-${version}-arm64.zip`,
@@ -115,6 +126,9 @@ export function publicDesktopReleaseReceiptAssetNames(
   platform: PublicDesktopReleasePlatform,
   arch: PublicDesktopReleaseArch,
 ): readonly string[] {
+  if (platform === "linux") {
+    return [linuxServerBundleAssetName(version, arch)];
+  }
   if (platform === "mac") {
     return [
       `DJL-${version}-${arch}.dmg`,
@@ -352,8 +366,8 @@ export function validatePublicDesktopReleaseReceipt(
       `Invalid release receipt: version ${version} does not match ${expectedVersion}.`,
     );
   }
-  if (receipt.platform !== "mac" && receipt.platform !== "win") {
-    throw new Error("Invalid release receipt: platform must be mac or win.");
+  if (receipt.platform !== "mac" && receipt.platform !== "win" && receipt.platform !== "linux") {
+    throw new Error("Invalid release receipt: platform must be mac, win or linux.");
   }
   if (receipt.arch !== "arm64" && receipt.arch !== "x64") {
     throw new Error("Invalid release receipt: arch must be arm64 or x64.");
@@ -465,7 +479,7 @@ export function preparePublicDesktopReleaseMetadata(
     }
     receiptsByLane.set(lane, receipt);
   }
-  const expectedLanes = ["mac/arm64", "mac/x64", "win/x64"] as const;
+  const expectedLanes = ["mac/arm64", "mac/x64", "win/x64", "linux/arm64", "linux/x64"] as const;
   const missingLanes = expectedLanes.filter((lane) => !receiptsByLane.has(lane));
   const unexpectedLanes = [...receiptsByLane.keys()].filter(
     (lane) => !expectedLanes.includes(lane as (typeof expectedLanes)[number]),
@@ -592,6 +606,18 @@ export function preparePublicDesktopReleaseAssets(
       "win",
       "x64",
       select(`DJL-${version}-x64.exe`, `DJL-${version}-x64.exe.blockmap`),
+    ),
+    createPublicDesktopReleaseReceipt(
+      version,
+      "linux",
+      "arm64",
+      select(linuxServerBundleAssetName(version, "arm64")),
+    ),
+    createPublicDesktopReleaseReceipt(
+      version,
+      "linux",
+      "x64",
+      select(linuxServerBundleAssetName(version, "x64")),
     ),
   ];
   const payloads = sourceAssets.filter((asset) => !asset.name.startsWith("latest"));

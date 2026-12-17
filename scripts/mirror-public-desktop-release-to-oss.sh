@@ -53,7 +53,7 @@ while IFS= read -r name; do
 done < <(find "$asset_directory" -maxdepth 1 -type f -exec basename {} \; | sort)
 
 if ! diff -u <(printf '%s\n' "${expected_names[@]}") <(printf '%s\n' "${actual_names[@]}"); then
-  echo "Release asset inventory does not match the canonical 13-file set." >&2
+  echo "Release asset inventory does not match the canonical 15-file set." >&2
   exit 68
 fi
 

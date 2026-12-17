@@ -27,6 +27,8 @@ const assetNames = [
   `DJL-${version}-x64.exe`,
   `DJL-${version}-x64.exe.blockmap`,
   `DJL-${version}-x64.zip`,
+  `djl-server-linux-arm64-${version}.tar.gz`,
+  `djl-server-linux-x64-${version}.tar.gz`,
   ...manifestNames,
   "SHA256SUMS",
 ] as const;

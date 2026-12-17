@@ -39,6 +39,8 @@ export interface SshRunInput {
   readonly timeoutMs?: number;
   /** Streamed to the remote command's stdin, e.g. a tarball for `tar xzf -`. */
   readonly stdinFile?: string;
+  /** Text for the remote command's stdin: secrets go here, never on argv. Redacted from stderr. */
+  readonly stdinText?: string;
 }
 
 export interface SshPrepareInput {
@@ -214,12 +216,17 @@ export const makeSshRunner = (options: { sshCommand?: string } = {}) =>
               maxBufferBytes: 1024 * 1024,
               outputMode: "truncate",
               ...(input.stdinFile !== undefined ? { stdinFile: input.stdinFile } : {}),
+              ...(input.stdinText !== undefined ? { stdin: input.stdinText } : {}),
             }),
           catch: (cause) => new SshRunnerError({ message: "Failed to start ssh.", cause }),
         }).pipe(Effect.ensuring(secretFilePath ? removeSecretFile(secretFilePath) : Effect.void));
         const latencyMs = Date.now() - started;
         const outcome = classifySshResult(raw);
-        const redactions = [secretFilePath ?? "", input.secret ?? ""];
+        const redactions = [
+          secretFilePath ?? "",
+          input.secret ?? "",
+          ...(input.stdinText ?? "").split("\n").filter((line) => line.length >= 6),
+        ];
         const message =
           outcome === "ok"
             ? undefined

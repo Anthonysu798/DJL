@@ -4562,6 +4562,8 @@
         "forget": "Forget",
         "install": "Install",
         "logs": "View logs",
+        "tools": "Agent tools",
+        "control": "Take control",
         "more": "More options for {{name}}",
         "notNow": "Not now",
         "openRemote": "Open Remote",
@@ -4600,9 +4602,18 @@
         "name": "Name",
         "namePlaceholder": "Optional",
         "installing": "Installing DJL on {{name}}. This can take a minute.",
+        "stepCheck": "Check the server",
+        "stepInstall": "Install DJL",
+        "stepInstallHint": "The server downloads DJL itself (about 120 MB) and checks it.",
+        "stepStart": "Start and connect",
+        "elapsed": "{{seconds}}s",
         "connecting": "Connecting…",
         "added": "{{name}} is ready",
-        "addedBody": "Switch to it, then sign in to Claude or Codex on it. The window reloads."
+        "addedBody": "Switch to it, then sign in to Claude or Codex on it. The window reloads.",
+        "installStartedToast": "Installing DJL on {{name}}",
+        "installStartedToastBody": "This runs in the background and can take a few minutes. DJL will tell you when it's done.",
+        "installDoneToast": "{{name}} is set up",
+        "installFailedToast": "Couldn't install DJL on {{name}}"
       },
       "rename": {
         "title": "Rename machine",
@@ -4617,6 +4628,40 @@
         "loading": "Reading logs…",
         "empty": "No logs yet.",
         "loadFailed": "Could not read the logs."
+      },
+      "tools": {
+        "title": "Agent tools on {{name}}",
+        "description": "Installs Node.js, npm and the agent CLIs in your home folder on the server, with no sudo. DJL restarts there so its agents can use them.",
+        "checking": "Checking the server…",
+        "missing": "Not installed",
+        "install": "Install selected",
+        "installing": "Installing. Downloads can take a few minutes.",
+        "gitNeedsSudo": "git needs root or passwordless sudo. Install it on the server with your package manager, for example: sudo apt install git"
+      },
+      "desktop": {
+        "title": "Take control of {{name}}",
+        "description": "A desktop on the server, shown in its own DJL window. It runs over your SSH connection only, so nothing new opens to the internet.",
+        "checking": "Checking the server…",
+        "consentLead": "Setting this up on {{system}} installs:",
+        "consentPackages": "KasmVNC {{version}} and the XFCE desktop, about 400 MB, from the server's package sources",
+        "consentUser": "A separate user, djl-desktop, with no password and no sudo, who runs the desktop",
+        "consentSudo": "A rule that lets your SSH user start and stop that desktop, and nothing else",
+        "consentNetwork": "The desktop listens on the server itself only. Each session gets a new password that DJL keeps in memory",
+        "sudoLabel": "Sudo password",
+        "sudoHint": "Used once for this change and sent to sudo over SSH. DJL doesn't save it.",
+        "installing": "Setting up in the background. DJL will tell you when it's ready.",
+        "install": "Set up desktop",
+        "ready": "Remote desktop is set up (KasmVNC {{version}}). Closing its window locks it, and it ends by itself after 30 minutes without a viewer.",
+        "open": "Open desktop",
+        "endSession": "End session",
+        "remove": "Remove",
+        "confirmRemove": "Remove desktop",
+        "windowTitle": "Take control — {{name}}",
+        "setupStartedToast": "Setting up the desktop on {{name}}",
+        "setupStartedToastBody": "This runs in the background and usually takes 1 to 3 minutes. DJL will tell you when it's ready.",
+        "setupDoneToast": "The desktop on {{name}} is ready",
+        "setupDoneToastBody": "Open it to take control of the server.",
+        "setupFailedToast": "Couldn't set up the desktop on {{name}}"
       },
       "toasts": {
         "renamed": "Renamed to {{name}}",
@@ -4682,6 +4727,14 @@
         "confirm": "Use folder",
         "cancel": "Cancel",
         "invalid": "Use a full path that starts with / or ~."
+      },
+      "jobs": {
+        "stillInstall": "Still installing DJL on {{name}}",
+        "stillTools": "Still installing agent tools on {{name}}",
+        "stillDesktop": "Still setting up the desktop on {{name}}",
+        "stillBody": "It kept going while DJL was closed. DJL will tell you when it's done.",
+        "toolsDone": "Agent tools are installed on {{name}}",
+        "toolsFailed": "Couldn't install agent tools on {{name}}"
       }
     }
   },

@@ -16,4 +16,13 @@ export const MACHINES_IPC_CHANNELS = {
   restart: "desktop:machines-restart",
   stop: "desktop:machines-stop",
   logs: "desktop:machines-logs",
+  tools: "desktop:machines-tools",
+  installTools: "desktop:machines-install-tools",
+  desktop: "desktop:machines-desktop",
+  installDesktop: "desktop:machines-install-desktop",
+  openDesktop: "desktop:machines-open-desktop",
+  stopDesktop: "desktop:machines-stop-desktop",
+  removeDesktop: "desktop:machines-remove-desktop",
+  jobs: "desktop:machines-jobs",
+  ackJob: "desktop:machines-ack-job",
 } as const;

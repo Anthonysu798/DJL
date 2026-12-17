@@ -221,6 +221,15 @@ contextBridge.exposeInMainWorld("desktopBridge", {
     restart: (id) => ipcRenderer.invoke(MACHINES_IPC_CHANNELS.restart, id),
     stop: (id) => ipcRenderer.invoke(MACHINES_IPC_CHANNELS.stop, id),
     logs: (id) => ipcRenderer.invoke(MACHINES_IPC_CHANNELS.logs, id),
+    tools: (id) => ipcRenderer.invoke(MACHINES_IPC_CHANNELS.tools, id),
+    installTools: (input) => ipcRenderer.invoke(MACHINES_IPC_CHANNELS.installTools, input),
+    desktop: (id) => ipcRenderer.invoke(MACHINES_IPC_CHANNELS.desktop, id),
+    installDesktop: (input) => ipcRenderer.invoke(MACHINES_IPC_CHANNELS.installDesktop, input),
+    openDesktop: (input) => ipcRenderer.invoke(MACHINES_IPC_CHANNELS.openDesktop, input),
+    stopDesktop: (id) => ipcRenderer.invoke(MACHINES_IPC_CHANNELS.stopDesktop, id),
+    removeDesktop: (input) => ipcRenderer.invoke(MACHINES_IPC_CHANNELS.removeDesktop, input),
+    jobs: () => ipcRenderer.invoke(MACHINES_IPC_CHANNELS.jobs),
+    ackJob: (id) => ipcRenderer.invoke(MACHINES_IPC_CHANNELS.ackJob, id),
     onState: (listener) => {
       const wrapped = (_event: Electron.IpcRendererEvent, state: unknown) => {
         if (typeof state !== "object" || state === null) return;

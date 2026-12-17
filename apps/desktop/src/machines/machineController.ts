@@ -10,9 +10,14 @@ import {
   type DesktopMachineSshServer,
   type DesktopMachineStatus,
   type DesktopMachinesState,
+  type MachineSshToolId,
+  type MachineSshJobsResult,
+  type MachineSshToolsResult,
+  type MachineSshDesktopInspectResult,
 } from "@djl/contracts";
 
 import type { LocalBackendRpc } from "./localBackendRpc";
+import type { RemoteDesktopViewer, RemoteDesktopViewerInput } from "./remoteDesktopWindow";
 import {
   LOCAL_MACHINE_ID,
   newMachineId,
@@ -42,6 +47,8 @@ export interface MachineControllerDeps {
   /** Resolves when an authenticated WebSocket to the URL opens, rejects otherwise. */
   readonly probe: (wsUrl: string, timeoutMs: number) => Promise<void>;
   readonly emit: (state: DesktopMachinesState) => void;
+  /** Opens the Take control window; `onClosed` runs once when it goes away. */
+  readonly openViewer: (input: Omit<RemoteDesktopViewerInput, "devTools">) => RemoteDesktopViewer;
   /** Reloads every DJL window so it reconnects to `activeWsUrl()`. */
   readonly reloadWindows: () => void;
   readonly setInterval?: (run: () => void, ms: number) => { unref?: () => void };
@@ -180,6 +187,17 @@ function revokedError(machineName: string): Error {
   );
 }
 
+function sudoPasswordOf(raw: Record<string, unknown>): string | undefined {
+  const value = raw.sudoPassword;
+  return typeof value === "string" && value.length > 0 && value.length <= 512 ? value : undefined;
+}
+
+function objectOf(input: unknown): Record<string, unknown> {
+  return typeof input === "object" && input !== null ? (input as Record<string, unknown>) : {};
+}
+
+const MACHINE_TOOL_IDS: ReadonlySet<MachineSshToolId> = new Set(["node", "git", "claude", "codex"]);
+
 function requireSsh(machine: SavedMachine, action: string): string {
   if (machine.kind !== "ssh" || !machine.serverId) {
     throw new Error(`Only machines installed over SSH can be ${action} from here.`);
@@ -200,6 +218,17 @@ export interface MachineController {
   restart(id: unknown): Promise<DesktopMachinesState>;
   stop(id: unknown): Promise<DesktopMachinesState>;
   logs(id: unknown): Promise<string>;
+  tools(id: unknown): Promise<MachineSshToolsResult>;
+  installTools(input: unknown): Promise<MachineSshToolsResult>;
+  desktop(id: unknown): Promise<MachineSshDesktopInspectResult>;
+  installDesktop(input: unknown): Promise<MachineSshDesktopInspectResult>;
+  openDesktop(input: unknown): Promise<void>;
+  stopDesktop(id: unknown): Promise<void>;
+  removeDesktop(input: unknown): Promise<void>;
+  /** Setup jobs on SSH servers (they keep running while DJL is closed). */
+  jobs(): Promise<MachineSshJobsResult>;
+  /** The app told the user how a job ended. */
+  ackJob(id: unknown): Promise<void>;
   /** The URL every DJL window's backend connection uses right now. */
   activeWsUrl(): string;
   /** The HTTP origin of the backend the windows show. */
@@ -422,6 +451,12 @@ export function createMachineController(deps: MachineControllerDeps): MachineCon
       version: inspected.installedVersion,
       createdAt: now(),
     };
+    await installNew(machine, serverId);
+    return getState();
+  };
+
+  /** Installs on the server, then saves and connects the machine. */
+  const installNew = async (machine: SavedMachine, serverId: string) => {
     pending.set(machine.id, machine);
     setStatus(machine.id, "installing");
     let installed: SavedMachine;
@@ -440,7 +475,38 @@ export function createMachineController(deps: MachineControllerDeps): MachineCon
     setStatus(installed.id, "offline");
     // Show it as connected right away; a failure only sets its status.
     await connectMachine(installed, MACHINE_CONNECT_TIMEOUT_MS).catch(() => undefined);
-    return getState();
+  };
+
+  /**
+   * Installs that went on while DJL was closed: a machine added just before quitting is saved
+   * now, and an update in progress shows as installing until it ends. The app's toast reports
+   * how each ended; a failed one needs nothing here.
+   */
+  const resumeInstalls = async () => {
+    await rpc.waitUntilReady(LOCAL_BACKEND_STARTUP_TIMEOUT_MS);
+    const { jobs } = await rpc.sshJobs();
+    for (const job of jobs) {
+      if (job.kind !== "install" || !job.unattended || job.notified || job.state === "failed") {
+        continue;
+      }
+      if (disposed) return;
+      const saved = machines.find((m) => m.kind === "ssh" && m.serverId === job.serverId);
+      if (saved) {
+        if (job.state === "running") void update(saved.id).catch(() => undefined);
+        continue;
+      }
+      if ([...pending.values()].some((m) => m.serverId === job.serverId)) continue;
+      const machine: SavedMachine = {
+        id: newMachineId(),
+        name: job.serverName,
+        kind: "ssh",
+        serverId: job.serverId,
+        endpoint: null,
+        version: null,
+        createdAt: now(),
+      };
+      void installNew(machine, job.serverId).catch(() => undefined);
+    }
   };
 
   const addLink = async (input: unknown): Promise<DesktopMachinesState> => {
@@ -523,6 +589,7 @@ export function createMachineController(deps: MachineControllerDeps): MachineCon
     if (id === LOCAL_MACHINE_ID) throw new Error("This computer can't be removed.");
     const machine = find(id);
     if (activeId === id) activate(LOCAL_MACHINE_ID, true);
+    closeViewer(id);
     if (machine.kind === "ssh" && machine.serverId) {
       // Close the tunnel only; DJL keeps running on the host until it is stopped there.
       await rpc.sshDisconnect(machine.serverId).catch(() => undefined);
@@ -613,7 +680,92 @@ export function createMachineController(deps: MachineControllerDeps): MachineCon
     return rpc.sshLogs(requireSsh(machine, "read"));
   };
 
+  const tools = async (rawId: unknown): Promise<MachineSshToolsResult> => {
+    const machine = find(requireId(rawId));
+    return rpc.sshTools(requireSsh(machine, "checked"));
+  };
+
+  const installTools = async (input: unknown): Promise<MachineSshToolsResult> => {
+    const raw = objectOf(input);
+    const machine = find(requireId(raw.id));
+    const serverId = requireSsh(machine, "set up");
+    const wanted = Array.isArray(raw.tools)
+      ? raw.tools.filter((tool): tool is MachineSshToolId => MACHINE_TOOL_IDS.has(tool as never))
+      : [];
+    if (wanted.length === 0) throw new Error("Choose at least one tool to install.");
+    const result = await rpc.sshInstallTools(serverId, wanted);
+    // DJL restarted there to pick up the tools: reconnect if it is the one on show.
+    tunnels.delete(machine.id);
+    if (machine.id === activeId)
+      await connectMachine(machine, MACHINE_CONNECT_TIMEOUT_MS).catch(() => undefined);
+    else setStatus(machine.id, "offline");
+    return result;
+  };
+
+  // Take control: one viewer window per machine.
+  const viewers = new Map<string, RemoteDesktopViewer>();
+
+  const closeViewer = (id: string) => {
+    const viewer = viewers.get(id);
+    viewers.delete(id);
+    viewer?.close();
+  };
+
+  const desktop = async (rawId: unknown): Promise<MachineSshDesktopInspectResult> =>
+    rpc.sshDesktopInspect(requireSsh(find(requireId(rawId)), "controlled"));
+
+  const installDesktop = async (input: unknown): Promise<MachineSshDesktopInspectResult> => {
+    const raw = objectOf(input);
+    const serverId = requireSsh(find(requireId(raw.id)), "controlled");
+    return rpc.sshDesktopInstall(serverId, sudoPasswordOf(raw));
+  };
+
+  const openDesktop = async (input: unknown): Promise<void> => {
+    const raw = objectOf(input);
+    const machine = find(requireId(raw.id));
+    const serverId = requireSsh(machine, "controlled");
+    const existing = viewers.get(machine.id);
+    if (existing) {
+      existing.focus();
+      return;
+    }
+    const session = await rpc.sshDesktopStart(serverId);
+    const title =
+      typeof raw.title === "string" && raw.title.trim()
+        ? raw.title.trim().slice(0, 200)
+        : machine.name;
+    const viewer = deps.openViewer({
+      title,
+      localPort: session.localPort,
+      username: session.username,
+      password: session.password,
+      onClosed: () => {
+        // Closed by the user (not by Stop or Remove): lock the session and drop the tunnel.
+        if (viewers.get(machine.id) !== viewer) return;
+        viewers.delete(machine.id);
+        void rpc.sshDesktopLock(serverId).catch(() => undefined);
+      },
+    });
+    viewers.set(machine.id, viewer);
+  };
+
+  const stopDesktop = async (rawId: unknown): Promise<void> => {
+    const machine = find(requireId(rawId));
+    const serverId = requireSsh(machine, "controlled");
+    closeViewer(machine.id);
+    await rpc.sshDesktopStop(serverId);
+  };
+
+  const removeDesktop = async (input: unknown): Promise<void> => {
+    const raw = objectOf(input);
+    const machine = find(requireId(raw.id));
+    const serverId = requireSsh(machine, "controlled");
+    closeViewer(machine.id);
+    await rpc.sshDesktopRemove(serverId, sudoPasswordOf(raw));
+  };
+
   const start = async (): Promise<void> => {
+    void resumeInstalls().catch(() => undefined);
     const machine = activeMachine();
     if (!machine) {
       activeId = LOCAL_MACHINE_ID;
@@ -652,6 +804,17 @@ export function createMachineController(deps: MachineControllerDeps): MachineCon
     restart,
     stop,
     logs,
+    tools,
+    installTools,
+    desktop,
+    installDesktop,
+    openDesktop,
+    stopDesktop,
+    removeDesktop,
+    jobs: () => rpc.sshJobs(),
+    ackJob: async (rawId) => {
+      if (typeof rawId === "string" && rawId) await rpc.sshJobAck(rawId);
+    },
     activeWsUrl,
     activeHttpOrigin: () => {
       const machine = activeMachine();

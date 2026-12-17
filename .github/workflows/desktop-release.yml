@@ -257,9 +257,91 @@ jobs:
           }
           echo "release_id=$release_id" >> "$GITHUB_OUTPUT"
 
+  linux-bundles:
+    name: Build Linux server bundles
+    needs: [preflight, create-draft]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Checkout release commit
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ needs.preflight.outputs.commit }}
+          persist-credentials: false
+
+      - name: Install frozen dependencies
+        uses: ./.github/actions/setup-desktop
+
+      - name: Align package versions
+        run: node scripts/update-release-package-versions.ts "${{ needs.preflight.outputs.version }}"
+
+      - name: Build server and web client
+        run: bun run build:desktop
+
+      # What "Install over SSH" puts on a user's host. Every native build below embeds the
+      # resulting server-bundles.json (hashes + GitHub and OSS URLs), so hosts download the bundle
+      # themselves and refuse any byte that does not match.
+      - name: Build both Linux server bundles and their manifest
+        env:
+          RELEASE_VERSION: ${{ needs.preflight.outputs.version }}
+        run: |
+          bun apps/server/scripts/build-linux-bundle.ts --arch all --skip-build \
+            --release-version "$RELEASE_VERSION"
+          scripts/verify-linux-server-bundles.sh apps/server/dist-bundles "$RELEASE_VERSION"
+
+      - name: Create Linux bundle receipts
+        env:
+          RELEASE_VERSION: ${{ needs.preflight.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir release-metadata
+          for arch in arm64 x64; do
+            node scripts/create-public-desktop-release-receipt.ts \
+              "$RELEASE_VERSION" linux "$arch" apps/server/dist-bundles \
+              "release-metadata/receipt-linux-$arch.json"
+          done
+
+      - name: Attest Linux bundle provenance
+        uses: actions/attest-build-provenance@0f67c3f4856b2e3261c31976d6725780e5e4c373 # v4.1.1
+        with:
+          subject-path: |
+            apps/server/dist-bundles/djl-server-linux-arm64-${{ needs.preflight.outputs.version }}.tar.gz
+            apps/server/dist-bundles/djl-server-linux-x64-${{ needs.preflight.outputs.version }}.tar.gz
+
+      - name: Upload Linux bundles directly to private draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.preflight.outputs.tag }}
+          RELEASE_VERSION: ${{ needs.preflight.outputs.version }}
+        run: |
+          gh release upload "$RELEASE_TAG" \
+            "apps/server/dist-bundles/djl-server-linux-arm64-${RELEASE_VERSION}.tar.gz" \
+            "apps/server/dist-bundles/djl-server-linux-x64-${RELEASE_VERSION}.tar.gz" \
+            --repo "$RELEASE_REPOSITORY"
+
+      - name: Transfer one-day receipts
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: release-metadata-linux
+          path: release-metadata/*
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Transfer server bundle manifest to the native builds
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: server-bundle-manifest
+          path: apps/server/dist-bundles/server-bundles.json
+          if-no-files-found: error
+          retention-days: 1
+
   build:
     name: Build ${{ matrix.label }}
-    needs: [preflight, create-draft]
+    needs: [preflight, create-draft, linux-bundles]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 360
     # Only the Windows build signs through Azure OIDC, so only it enters the environment.
@@ -331,6 +413,18 @@ jobs:
 
       - name: Align package versions
         run: node scripts/update-release-package-versions.ts "${{ needs.preflight.outputs.version }}"
+
+      - name: Download server bundle manifest
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: server-bundle-manifest
+          path: ${{ runner.temp }}/server-bundle-manifest
+
+      - name: Ship the server bundle manifest in this build
+        shell: bash
+        run: |
+          echo "DJL_SERVER_BUNDLE_MANIFEST=$RUNNER_TEMP/server-bundle-manifest/server-bundles.json" >> "$GITHUB_ENV"
+          echo "DJL_REQUIRE_SERVER_BUNDLE_MANIFEST=1" >> "$GITHUB_ENV"
 
       - name: Install pinned Cua compiler
         if: matrix.platform == 'mac'
@@ -509,7 +603,7 @@ jobs:
 
   finalize:
     name: Validate draft and upload metadata last
-    needs: [preflight, create-draft, build]
+    needs: [preflight, create-draft, linux-bundles, build]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -586,7 +680,7 @@ jobs:
           [[ "${#manifests[@]}" -eq 4 ]]
           gh release upload "$RELEASE_TAG" "${manifests[@]}" --repo "$RELEASE_REPOSITORY"
 
-      - name: Verify exact 13-asset draft inventory
+      - name: Verify exact 15-asset draft inventory
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_ID: ${{ needs.create-draft.outputs.release_id }}
@@ -667,7 +761,7 @@ jobs:
                 return [match[2], match[1]];
               }),
           );
-          if (sums.size !== 12) throw new Error(`Expected 12 checksum entries, got ${sums.size}.`);
+          if (sums.size !== 14) throw new Error(`Expected 14 checksum entries, got ${sums.size}.`);
           for (const asset of assets) {
             if (!(Number.isSafeInteger(asset.size) && asset.size > 0)) {
               throw new Error(`Invalid GitHub size for ${asset.name}.`);

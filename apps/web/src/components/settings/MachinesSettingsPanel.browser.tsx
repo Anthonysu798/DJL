@@ -15,6 +15,7 @@ import { cleanup, render } from "vitest-browser-react";
 
 import englishCatalog from "../../i18n/locales/en.json";
 import { MachinesSettingsPanel } from "./MachinesSettingsPanel";
+import { toastManager } from "../ui/toast";
 
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
@@ -254,7 +255,9 @@ describe("MachinesSettingsPanel", () => {
     expect(sessionStorage.getItem("djl.machineSetupLanding")).toBe("studio-id");
   });
 
-  it("installs over SSH with a progress state and shows the error", async () => {
+  it("installs over SSH in the background and reports the error in a toast", async () => {
+    const addToast = vi.spyOn(toastManager, "add");
+    const updateToast = vi.spyOn(toastManager, "update");
     const { bridge } = await mount({ openAdd: true });
     let reject: ((error: Error) => void) | undefined;
     bridge.addSsh.mockImplementationOnce(
@@ -267,12 +270,25 @@ describe("MachinesSettingsPanel", () => {
     await page.getByRole("radio", { name: /hk-edge/ }).click();
     await page.getByRole("button", { name: "Install" }).click();
     expect(bridge.addSsh).toHaveBeenCalledExactlyOnceWith({ serverId: "srv-hk" });
-    await expect.element(page.getByText(/Installing DJL on hk-edge/)).toBeVisible();
-    await expect.element(page.getByRole("button", { name: "Install" })).toBeDisabled();
+    // The dialog closes; a loading toast follows the install.
+    await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+    expect(addToast).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "loading", title: "Installing DJL on hk-edge" }),
+    );
 
     reject?.(new Error("uname: unsupported architecture mips"));
-    await expect.element(page.getByText("uname: unsupported architecture mips")).toBeVisible();
-    await expect.element(page.getByRole("button", { name: "Install" })).toBeEnabled();
+    await vi.waitFor(() =>
+      expect(updateToast).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          type: "error",
+          title: "Couldn't install DJL on hk-edge",
+          description: "uname: unsupported architecture mips",
+        }),
+      ),
+    );
+    addToast.mockRestore();
+    updateToast.mockRestore();
   });
 
   it("points to Settings › Servers when there is no saved server", async () => {

@@ -15,6 +15,8 @@ const RECEIPT_NAMES = [
   "receipt-mac-arm64.json",
   "receipt-mac-x64.json",
   "receipt-win-x64.json",
+  "receipt-linux-arm64.json",
+  "receipt-linux-x64.json",
 ] as const;
 
 export function verifyPublicDesktopReleaseAssets(

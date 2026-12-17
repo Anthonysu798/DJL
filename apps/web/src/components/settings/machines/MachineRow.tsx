@@ -12,7 +12,9 @@ import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "~/compone
 import { CentralIcon } from "~/lib/central-icons";
 import {
   EllipsisIcon,
+  HammerIcon,
   LoaderCircleIcon,
+  MonitorIcon,
   PencilIcon,
   RefreshCwIcon,
   RotateCcwIcon,
@@ -32,6 +34,8 @@ export type MachineAction =
   | "restart"
   | "stop"
   | "logs"
+  | "tools"
+  | "control"
   | "forget";
 
 export function LocalMachineRow({
@@ -214,6 +218,14 @@ export function MachineRow({
               {ssh ? (
                 <>
                   <MenuItem
+                    onClick={() => onAction("control")}
+                    className="gap-2.5 px-2.5 py-2 text-[13px]"
+                  >
+                    <MonitorIcon className="size-4 text-muted-foreground" />
+                    {t("machines.actions.control")}
+                  </MenuItem>
+                  <MenuSeparator className="my-1" />
+                  <MenuItem
                     onClick={() => onAction("update")}
                     className="gap-2.5 px-2.5 py-2 text-[13px]"
                   >
@@ -240,6 +252,13 @@ export function MachineRow({
                   >
                     <TerminalIcon className="size-4 text-muted-foreground" />
                     {t("machines.actions.logs")}
+                  </MenuItem>
+                  <MenuItem
+                    onClick={() => onAction("tools")}
+                    className="gap-2.5 px-2.5 py-2 text-[13px]"
+                  >
+                    <HammerIcon className="size-4 text-muted-foreground" />
+                    {t("machines.actions.tools")}
                   </MenuItem>
                 </>
               ) : null}

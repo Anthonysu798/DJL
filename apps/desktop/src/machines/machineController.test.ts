@@ -2,7 +2,11 @@ import * as FS from "node:fs";
 import * as OS from "node:os";
 import * as Path from "node:path";
 
-import { encodeMachineAccessLink, type DesktopMachinesState } from "@djl/contracts";
+import {
+  encodeMachineAccessLink,
+  type DesktopMachinesState,
+  type MachineSshJob,
+} from "@djl/contracts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { LocalBackendRpc } from "./localBackendRpc";
@@ -27,6 +31,63 @@ function cipher(available = true): TokenCipher {
   };
 }
 
+const TOOLS = {
+  node: "26.15.0",
+  npm: "11.0.0",
+  git: null,
+  claude: null,
+  codex: null,
+  sudo: "none" as const,
+  freeMb: 4096,
+  skipped: [],
+};
+
+const DESKTOP = {
+  prettyName: "Ubuntu 24.04 LTS",
+  arch: "x86_64",
+  sudo: "password" as const,
+  memMb: 4000,
+  freeMb: 20000,
+  installedVersion: null,
+  pinnedVersion: "1.5.2",
+  unsupportedReason: null,
+};
+
+interface FakeViewer {
+  input: Parameters<MachineControllerDeps["openViewer"]>[0];
+  focus: ReturnType<typeof vi.fn<() => void>>;
+  close: ReturnType<typeof vi.fn<() => void>>;
+}
+let viewers: FakeViewer[] = [];
+
+function fakeOpenViewer(input: FakeViewer["input"]) {
+  const viewer: FakeViewer = {
+    input,
+    focus: vi.fn<() => void>(),
+    close: vi.fn<() => void>(() => input.onClosed()),
+  };
+  viewers.push(viewer);
+  return viewer;
+}
+
+/** An install that ran on while DJL was closed. */
+function installJob(patch: Partial<MachineSshJob>): MachineSshJob {
+  return {
+    id: `install-${"a".repeat(32)}`,
+    serverId: "srv1",
+    serverName: "Hetzner",
+    kind: "install",
+    state: "running",
+    step: "install",
+    message: null,
+    startedAt: 1,
+    finishedAt: null,
+    unattended: true,
+    notified: false,
+    ...patch,
+  };
+}
+
 function fakeRpc(overrides: Partial<LocalBackendRpc> = {}): LocalBackendRpc {
   return {
     listServers: vi.fn(async () => [
@@ -46,6 +107,20 @@ function fakeRpc(overrides: Partial<LocalBackendRpc> = {}): LocalBackendRpc {
     sshDisconnect: vi.fn(async () => undefined),
     sshStop: vi.fn(async () => undefined),
     sshLogs: vi.fn(async () => "log text"),
+    sshTools: vi.fn(async () => TOOLS),
+    sshInstallTools: vi.fn(async () => ({ ...TOOLS, codex: "0.178.0" })),
+    sshDesktopInspect: vi.fn(async () => DESKTOP),
+    sshDesktopInstall: vi.fn(async () => ({ ...DESKTOP, installedVersion: "1.5.2-1" })),
+    sshDesktopStart: vi.fn(async () => ({
+      localPort: 53000,
+      username: "djl",
+      password: "p".repeat(32),
+    })),
+    sshDesktopLock: vi.fn(async () => undefined),
+    sshDesktopStop: vi.fn(async () => undefined),
+    sshDesktopRemove: vi.fn(async () => undefined),
+    sshJobs: vi.fn(async () => ({ jobs: [] as MachineSshJob[] })),
+    sshJobAck: vi.fn(async () => undefined),
     waitUntilReady: vi.fn(async () => undefined),
     ...overrides,
   };
@@ -61,6 +136,7 @@ beforeEach(() => {
   store = createMachineStore({ dir, cipher: cipher() });
   states = [];
   reloads = 0;
+  viewers = [];
 });
 afterEach(() => {
   FS.rmSync(dir, { recursive: true, force: true });
@@ -80,6 +156,7 @@ function controller(overrides: Partial<MachineControllerDeps> = {}) {
     reloadWindows: () => {
       reloads += 1;
     },
+    openViewer: fakeOpenViewer,
     setInterval: () => ({ unref: () => undefined }),
     clearInterval: () => undefined,
     ...overrides,
@@ -339,6 +416,67 @@ describe("machine controller", () => {
     expect(reloads).toBe(1);
   });
 
+  it("after a relaunch, saves a machine whose install went on while DJL was closed", async () => {
+    let finishInstall!: () => void;
+    const rpc = fakeRpc({
+      sshJobs: vi.fn(async () => ({
+        jobs: [
+          installJob({}),
+          // Not for this controller: failed (the toast says so), told already, or another kind.
+          installJob({ serverId: "srv2", state: "failed" }),
+          installJob({ serverId: "srv3", state: "succeeded", notified: true }),
+          installJob({ serverId: "srv4", kind: "desktop" }),
+        ],
+      })),
+      // Joins the install still running on the server.
+      sshInstall: vi.fn(
+        () =>
+          new Promise<{ version: string; remotePort: number }>((resolve) => {
+            finishInstall = () => resolve({ version: "0.8.0", remotePort: 41000 });
+          }),
+      ),
+    });
+    const ctl = controller({ rpc });
+    await ctl.start();
+    await vi.waitFor(() => expect(rpc.sshInstall).toHaveBeenCalledWith("srv1"));
+    expect(rpc.sshInstall).toHaveBeenCalledTimes(1);
+    expect(ctl.getState().machines.find((m) => m.serverId === "srv1")).toMatchObject({
+      name: "Hetzner",
+      status: "installing",
+    });
+
+    finishInstall();
+    await vi.waitFor(() =>
+      expect(store.machines()).toEqual([
+        expect.objectContaining({ serverId: "srv1", name: "Hetzner", version: "0.8.0" }),
+      ]),
+    );
+  });
+
+  it("after a relaunch, shows an update still running on a saved machine as installing", async () => {
+    store.saveMachines([
+      {
+        id: "m_ssh",
+        name: "Box",
+        kind: "ssh",
+        serverId: "srv1",
+        endpoint: null,
+        version: "0.7.0",
+        createdAt: 1,
+      },
+    ]);
+    const rpc = fakeRpc({
+      sshJobs: vi.fn(async () => ({
+        jobs: [installJob({ id: `install-${"b".repeat(32)}`, serverName: "Box" })],
+      })),
+    });
+    const ctl = controller({ rpc });
+    await ctl.start();
+    await vi.waitFor(() => expect(store.machines()[0]?.version).toBe("0.8.0"));
+    expect(store.machines()).toHaveLength(1);
+    expect(states.some((s) => s.machines.some((m) => m.status === "installing"))).toBe(true);
+  });
+
   it("stop, restart, logs and update only work for SSH machines", async () => {
     const rpc = fakeRpc();
     const fetch = claimFetch({ status: 200, body: { token: "t", machineName: "Box" } });
@@ -355,6 +493,67 @@ describe("machine controller", () => {
     const stopped = await ctl.stop(sshId);
     expect(stopped.activeId).toBe("local");
     expect(stopped.machines[2]).toMatchObject({ status: "offline" });
+  });
+
+  it("checks and installs agent tools on SSH machines only, then reconnects the one on show", async () => {
+    const rpc = fakeRpc();
+    const fetch = claimFetch({ status: 200, body: { token: "t", machineName: "Box" } });
+    const ctl = controller({ rpc, fetch: fetch as unknown as typeof globalThis.fetch });
+    const linkId = (await ctl.addLink({ link })).machines[1]!.id;
+    await expect(ctl.tools(linkId)).rejects.toThrow(/installed over SSH/);
+
+    const sshId = (await ctl.addSsh({ serverId: "srv1" })).machines[2]!.id;
+    await ctl.switchTo(sshId);
+    expect(await ctl.tools(sshId)).toEqual(TOOLS);
+    await expect(ctl.installTools({ id: sshId, tools: ["rm -rf"] })).rejects.toThrow(
+      /at least one/,
+    );
+    const connectsBefore = vi.mocked(rpc.sshConnect).mock.calls.length;
+    const result = await ctl.installTools({ id: sshId, tools: ["codex", "bogus"] });
+    expect(result.codex).toBe("0.178.0");
+    expect(rpc.sshInstallTools).toHaveBeenCalledWith("srv1", ["codex"]);
+    expect(vi.mocked(rpc.sshConnect).mock.calls.length).toBe(connectsBefore + 1);
+  });
+
+  it("opens one Take control window per machine and locks the session when it closes", async () => {
+    const rpc = fakeRpc();
+    const fetch = claimFetch({ status: 200, body: { token: "t", machineName: "Box" } });
+    const ctl = controller({ rpc, fetch: fetch as unknown as typeof globalThis.fetch });
+    const linkId = (await ctl.addLink({ link })).machines[1]!.id;
+    await expect(ctl.openDesktop({ id: linkId, title: "x" })).rejects.toThrow(/installed over SSH/);
+
+    const sshId = (await ctl.addSsh({ serverId: "srv1" })).machines[2]!.id;
+    await ctl.installDesktop({ id: sshId, sudoPassword: "hunter22" });
+    expect(rpc.sshDesktopInstall).toHaveBeenCalledWith("srv1", "hunter22");
+    await ctl.installDesktop({ id: sshId, sudoPassword: "" });
+    expect(rpc.sshDesktopInstall).toHaveBeenLastCalledWith("srv1", undefined);
+
+    await ctl.openDesktop({ id: sshId, title: "Take control — Hetzner" });
+    await ctl.openDesktop({ id: sshId, title: "Take control — Hetzner" });
+    expect(viewers).toHaveLength(1);
+    expect(viewers[0]!.focus).toHaveBeenCalledTimes(1);
+    expect(viewers[0]!.input).toMatchObject({
+      localPort: 53000,
+      username: "djl",
+      title: "Take control — Hetzner",
+    });
+
+    // The user closes the window: lock, don't stop.
+    viewers[0]!.input.onClosed();
+    expect(rpc.sshDesktopLock).toHaveBeenCalledWith("srv1");
+    expect(rpc.sshDesktopStop).not.toHaveBeenCalled();
+
+    // Stop closes the window without locking a session it is about to end.
+    await ctl.openDesktop({ id: sshId, title: "again" });
+    await ctl.stopDesktop(sshId);
+    expect(viewers[1]!.close).toHaveBeenCalled();
+    expect(rpc.sshDesktopLock).toHaveBeenCalledTimes(1);
+    expect(rpc.sshDesktopStop).toHaveBeenCalledWith("srv1");
+
+    // Forgetting the machine closes its window too.
+    await ctl.openDesktop({ id: sshId, title: "again" });
+    await ctl.remove(sshId);
+    expect(viewers[2]!.close).toHaveBeenCalled();
   });
 
   it("forgets a link machine's token on remove and closes an SSH tunnel without uninstalling", async () => {

@@ -4562,6 +4562,8 @@
         "forget": "移除",
         "install": "安装",
         "logs": "查看日志",
+        "tools": "智能体工具",
+        "control": "远程控制",
         "more": "{{name}} 的更多选项",
         "notNow": "暂不",
         "openRemote": "打开远程设置",
@@ -4600,9 +4602,18 @@
         "name": "名称",
         "namePlaceholder": "可选",
         "installing": "正在 {{name}} 上安装 DJL，可能需要一分钟。",
+        "stepCheck": "检查服务器",
+        "stepInstall": "安装 DJL",
+        "stepInstallHint": "服务器会自行下载 DJL（约 120 MB）并校验。",
+        "stepStart": "启动并连接",
+        "elapsed": "{{seconds}} 秒",
         "connecting": "正在连接…",
         "added": "{{name}} 已就绪",
-        "addedBody": "切换到它，然后在上面登录 Claude 或 Codex。窗口会重新加载。"
+        "addedBody": "切换到它，然后在上面登录 Claude 或 Codex。窗口会重新加载。",
+        "installStartedToast": "正在 {{name}} 上安装 DJL",
+        "installStartedToastBody": "安装在后台进行，可能需要几分钟。完成后 DJL 会通知你。",
+        "installDoneToast": "{{name}} 已设置好",
+        "installFailedToast": "无法在 {{name}} 上安装 DJL"
       },
       "rename": {
         "title": "重命名机器",
@@ -4617,6 +4628,40 @@
         "loading": "正在读取日志…",
         "empty": "还没有日志。",
         "loadFailed": "无法读取日志。"
+      },
+      "tools": {
+        "title": "{{name}} 上的智能体工具",
+        "description": "在服务器的主目录中安装 Node.js、npm 和智能体命令行工具，无需 sudo。安装后 DJL 会在服务器上重启，让智能体可以使用它们。",
+        "checking": "正在检查服务器…",
+        "missing": "未安装",
+        "install": "安装所选",
+        "installing": "正在安装，下载可能需要几分钟。",
+        "gitNeedsSudo": "安装 git 需要 root 或免密码 sudo。请在服务器上用包管理器安装，例如：sudo apt install git"
+      },
+      "desktop": {
+        "title": "远程控制 {{name}}",
+        "description": "服务器上的桌面，在单独的 DJL 窗口中显示。它只通过你的 SSH 连接运行，不会对互联网开放任何新端口。",
+        "checking": "正在检查服务器…",
+        "consentLead": "在 {{system}} 上设置将安装：",
+        "consentPackages": "KasmVNC {{version}} 和 XFCE 桌面，约 400 MB，来自服务器的软件源",
+        "consentUser": "一个独立用户 djl-desktop，没有密码也没有 sudo，用来运行桌面",
+        "consentSudo": "一条规则，只允许你的 SSH 用户启动和停止这个桌面",
+        "consentNetwork": "桌面只在服务器本机监听。每次会话使用新密码，DJL 只保存在内存中",
+        "sudoLabel": "sudo 密码",
+        "sudoHint": "仅用于这一次更改，通过 SSH 发送给 sudo。DJL 不会保存它。",
+        "installing": "正在后台设置。准备好后 DJL 会通知你。",
+        "install": "设置桌面",
+        "ready": "远程桌面已设置（KasmVNC {{version}}）。关闭窗口会锁定它，30 分钟无人查看后会自动结束。",
+        "open": "打开桌面",
+        "endSession": "结束会话",
+        "remove": "移除",
+        "confirmRemove": "移除桌面",
+        "windowTitle": "远程控制 — {{name}}",
+        "setupStartedToast": "正在为 {{name}} 设置桌面",
+        "setupStartedToastBody": "设置在后台进行，通常需要 1 到 3 分钟。准备好后 DJL 会通知你。",
+        "setupDoneToast": "{{name}} 的桌面已准备好",
+        "setupDoneToastBody": "打开它即可控制服务器。",
+        "setupFailedToast": "无法为 {{name}} 设置桌面"
       },
       "toasts": {
         "renamed": "已重命名为 {{name}}",
@@ -4682,6 +4727,14 @@
         "confirm": "使用此文件夹",
         "cancel": "取消",
         "invalid": "请输入以 / 或 ~ 开头的完整路径。"
+      },
+      "jobs": {
+        "stillInstall": "仍在 {{name}} 上安装 DJL",
+        "stillTools": "仍在 {{name}} 上安装智能体工具",
+        "stillDesktop": "仍在为 {{name}} 设置桌面",
+        "stillBody": "DJL 关闭期间它一直在进行。完成后 DJL 会通知你。",
+        "toolsDone": "已在 {{name}} 上安装智能体工具",
+        "toolsFailed": "无法在 {{name}} 上安装智能体工具"
       }
     }
   },

@@ -4562,6 +4562,8 @@
         "forget": "削除",
         "install": "インストール",
         "logs": "ログを表示",
+        "tools": "エージェントツール",
+        "control": "リモート操作",
         "more": "{{name}} のその他のオプション",
         "notNow": "あとで",
         "openRemote": "リモートを開く",
@@ -4600,9 +4602,18 @@
         "name": "名前",
         "namePlaceholder": "任意",
         "installing": "{{name}} に DJL をインストールしています。1 分ほどかかることがあります。",
+        "stepCheck": "サーバーを確認",
+        "stepInstall": "DJL をインストール",
+        "stepInstallHint": "サーバーが DJL（約 120 MB）を自分でダウンロードして検証します。",
+        "stepStart": "起動して接続",
+        "elapsed": "{{seconds}} 秒",
         "connecting": "接続しています…",
         "added": "{{name}} の準備ができました",
-        "addedBody": "切り替えてから、そのマシンで Claude または Codex にサインインします。ウインドウは再読み込みされます。"
+        "addedBody": "切り替えてから、そのマシンで Claude または Codex にサインインします。ウインドウは再読み込みされます。",
+        "installStartedToast": "{{name}} に DJL をインストールしています",
+        "installStartedToastBody": "バックグラウンドで実行され、数分かかることがあります。完了したら DJL がお知らせします。",
+        "installDoneToast": "{{name}} の準備ができました",
+        "installFailedToast": "{{name}} に DJL をインストールできませんでした"
       },
       "rename": {
         "title": "マシンの名前を変更",
@@ -4617,6 +4628,40 @@
         "loading": "ログを読み込んでいます…",
         "empty": "ログはまだありません。",
         "loadFailed": "ログを読み込めませんでした。"
+      },
+      "tools": {
+        "title": "{{name}} のエージェントツール",
+        "description": "サーバーのホームフォルダーに Node.js、npm、エージェント CLI を sudo なしでインストールします。エージェントが使えるよう、DJL はサーバー上で再起動します。",
+        "checking": "サーバーを確認しています…",
+        "missing": "未インストール",
+        "install": "選択したものをインストール",
+        "installing": "インストール中です。ダウンロードには数分かかることがあります。",
+        "gitNeedsSudo": "git には root かパスワードなしの sudo が必要です。サーバーでパッケージマネージャーを使ってインストールしてください（例: sudo apt install git）"
+      },
+      "desktop": {
+        "title": "{{name}} をリモート操作",
+        "description": "サーバー上のデスクトップを専用の DJL ウィンドウで表示します。SSH 接続の中だけで動くため、インターネットに新しいポートは開きません。",
+        "checking": "サーバーを確認しています…",
+        "consentLead": "{{system}} に次のものをインストールします:",
+        "consentPackages": "KasmVNC {{version}} と XFCE デスクトップ（約 400 MB、サーバーのパッケージソースから）",
+        "consentUser": "デスクトップを動かす専用ユーザー djl-desktop（パスワードなし、sudo なし）",
+        "consentSudo": "SSH ユーザーがこのデスクトップの起動と停止だけを行えるルール",
+        "consentNetwork": "デスクトップはサーバー内部だけで待ち受けます。セッションごとに新しいパスワードを使い、DJL はメモリーにだけ保持します",
+        "sudoLabel": "sudo パスワード",
+        "sudoHint": "この変更に一度だけ使い、SSH 経由で sudo に渡します。DJL は保存しません。",
+        "installing": "バックグラウンドで設定中です。準備ができたら DJL がお知らせします。",
+        "install": "デスクトップを設定",
+        "ready": "リモートデスクトップは設定済みです（KasmVNC {{version}}）。ウィンドウを閉じるとロックされ、表示がないまま 30 分たつと自動で終了します。",
+        "open": "デスクトップを開く",
+        "endSession": "セッションを終了",
+        "remove": "削除",
+        "confirmRemove": "デスクトップを削除",
+        "windowTitle": "リモート操作 — {{name}}",
+        "setupStartedToast": "{{name}} のデスクトップを設定しています",
+        "setupStartedToastBody": "バックグラウンドで実行され、通常 1〜3 分かかります。準備ができたら DJL がお知らせします。",
+        "setupDoneToast": "{{name}} のデスクトップの準備ができました",
+        "setupDoneToastBody": "開いてサーバーを操作できます。",
+        "setupFailedToast": "{{name}} のデスクトップを設定できませんでした"
       },
       "toasts": {
         "renamed": "名前を {{name}} に変更しました",
@@ -4682,6 +4727,14 @@
         "confirm": "このフォルダを使う",
         "cancel": "キャンセル",
         "invalid": "/ または ~ で始まるフルパスを入力してください。"
+      },
+      "jobs": {
+        "stillInstall": "{{name}} への DJL のインストールが続いています",
+        "stillTools": "{{name}} へのエージェントツールのインストールが続いています",
+        "stillDesktop": "{{name}} のデスクトップの設定が続いています",
+        "stillBody": "DJL を閉じている間も続いていました。完了したら DJL がお知らせします。",
+        "toolsDone": "{{name}} にエージェントツールをインストールしました",
+        "toolsFailed": "{{name}} にエージェントツールをインストールできませんでした"
       }
     }
   },

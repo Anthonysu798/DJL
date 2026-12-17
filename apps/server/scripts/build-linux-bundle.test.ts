@@ -7,11 +7,14 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   BUNDLE_EXCLUDED_DEPENDENCIES,
   bunAssetName,
+  bundleDownloadUrls,
   bundleFileName,
+  createBundleManifest,
   LAUNCHER_SCRIPT,
   listBundleUnusedPaths,
   shasumFor,
 } from "./build-linux-bundle";
+import { parseBundleManifest } from "../src/machines/ssh/serverBundle";
 
 const dirs: string[] = [];
 const tempDir = () => {
@@ -24,6 +27,19 @@ afterEach(() => {
 });
 
 describe("build-linux-bundle", () => {
+  it("writes a manifest the server accepts, with the GitHub release first and OSS second", () => {
+    const file = bundleFileName("x64", "0.8.0-abc");
+    const manifest = createBundleManifest("0.8.0-abc", "0.8", [
+      { arch: "x64", file, sha256: "a".repeat(64), size: 123 },
+    ]);
+    expect(manifest.bundles[0]?.urls).toEqual([
+      `https://github.com/Anthonysu798/DJL/releases/download/v0.8/${file}`,
+      `https://djl-china-releases.oss-accelerate.aliyuncs.com/releases/0.8/${file}`,
+    ]);
+    expect(parseBundleManifest(JSON.stringify(manifest))).toEqual(manifest);
+    expect(() => bundleDownloadUrls("v0.8; rm", file)).toThrow();
+  });
+
   it("names Bun assets and bundle files per arch", () => {
     expect(bunAssetName("arm64")).toBe("bun-linux-aarch64");
     expect(bunAssetName("x64")).toBe("bun-linux-x64-baseline");

@@ -4,6 +4,9 @@
 //          phone gateway. `bin/djl serve` then runs on a host with nothing else installed.
 // Layer: Server build script
 // Usage: bun apps/server/scripts/build-linux-bundle.ts [--arch x64|arm64|all] [--skip-build]
+//          [--release-version <v>]  also writes server-bundles.json: each tarball's SHA-256 and
+//          its download URLs on the v<v> GitHub release and the Hong Kong OSS mirror. The desktop
+//          app ships that manifest, and hosts download and verify the bundle against it.
 
 import { execFileSync } from "node:child_process";
 import * as Crypto from "node:crypto";
@@ -70,6 +73,15 @@ while [ -h "$self" ]; do
 done
 DJL_BUNDLE_ROOT=$(cd "$(dirname "$self")/.." && pwd -P)
 export DJL_BUNDLE_ROOT
+# Agent tools DJL installed over SSH (Node.js, npm CLIs) come first, under systemd too.
+tools="$HOME/.djl-remote/tools"
+if [ -d "$tools/node/bin" ]; then PATH="$tools/node/bin:$PATH"; fi
+if [ -d "$tools/npm-global/bin" ]; then
+  PATH="$tools/npm-global/bin:$PATH"
+  NPM_CONFIG_PREFIX="$tools/npm-global"
+  export NPM_CONFIG_PREFIX
+fi
+export PATH
 exec "$DJL_BUNDLE_ROOT/runtime/bun" "$DJL_BUNDLE_ROOT/server/dist/index.mjs" "$@"
 `;
 
@@ -359,25 +371,80 @@ async function buildBundle(arch: BundleArch, version: string): Promise<string> {
   }
 }
 
-function parseArgs(argv: ReadonlyArray<string>): { arches: BundleArch[]; skipBuild: boolean } {
+export const BUNDLE_MANIFEST_FILE = "server-bundles.json";
+export const RELEASE_REPOSITORY = "Anthonysu798/DJL";
+export const OSS_RELEASE_BASE = "https://djl-china-releases.oss-accelerate.aliyuncs.com/releases";
+
+/** Download URLs for a published bundle: the GitHub release first, then the Hong Kong mirror. */
+export function bundleDownloadUrls(releaseVersion: string, fileName: string): string[] {
+  if (!/^[0-9]+\.[0-9]+(\.[0-9]+)?(-[0-9A-Za-z.]+)?$/.test(releaseVersion)) {
+    throw new Error(`Not a release version: ${releaseVersion}`);
+  }
+  return [
+    `https://github.com/${RELEASE_REPOSITORY}/releases/download/v${releaseVersion}/${fileName}`,
+    `${OSS_RELEASE_BASE}/${releaseVersion}/${fileName}`,
+  ];
+}
+
+export function createBundleManifest(
+  version: string,
+  releaseVersion: string,
+  files: ReadonlyArray<{ arch: BundleArch; file: string; sha256: string; size: number }>,
+) {
+  return {
+    schema: 1 as const,
+    version,
+    bundles: files.map((entry) => ({
+      ...entry,
+      urls: bundleDownloadUrls(releaseVersion, entry.file),
+    })),
+  };
+}
+
+function parseArgs(argv: ReadonlyArray<string>): {
+  arches: BundleArch[];
+  skipBuild: boolean;
+  releaseVersion: string | null;
+} {
   let arch = "all";
   let skipBuild = false;
+  let releaseVersion: string | null = null;
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index]!;
     if (arg === "--arch") arch = argv[(index += 1)] ?? "";
     else if (arg.startsWith("--arch=")) arch = arg.slice("--arch=".length);
     else if (arg === "--skip-build") skipBuild = true;
+    else if (arg === "--release-version") releaseVersion = argv[(index += 1)] ?? "";
     else throw new Error(`Unknown argument: ${arg}`);
   }
-  if (arch === "all") return { arches: ["x64", "arm64"], skipBuild };
-  if (arch === "x64" || arch === "arm64") return { arches: [arch], skipBuild };
-  throw new Error(`--arch must be x64, arm64 or all (got "${arch}").`);
+  const arches: BundleArch[] | null =
+    arch === "all" ? ["x64", "arm64"] : arch === "x64" || arch === "arm64" ? [arch] : null;
+  if (!arches) throw new Error(`--arch must be x64, arm64 or all (got "${arch}").`);
+  return { arches, skipBuild, releaseVersion };
 }
 
 if (import.meta.main) {
-  const { arches, skipBuild } = parseArgs(process.argv.slice(2));
+  const { arches, skipBuild, releaseVersion } = parseArgs(process.argv.slice(2));
   ensureServerBuild(skipBuild);
-  const version = bundleVersion();
+  // A release bundle carries the release's own version, so its asset name is predictable.
+  const version = releaseVersion ?? bundleVersion();
   log(`Version ${version}`);
-  for (const arch of arches) await buildBundle(arch, version);
+  const built: Array<{ arch: BundleArch; file: string; sha256: string; size: number }> = [];
+  for (const arch of arches) {
+    const outFile = await buildBundle(arch, version);
+    built.push({
+      arch,
+      file: path.basename(outFile),
+      sha256: sha256File(outFile),
+      size: fs.statSync(outFile).size,
+    });
+  }
+  if (releaseVersion !== null) {
+    const manifest = createBundleManifest(version, releaseVersion, built);
+    const manifestPath = path.join(outDir, BUNDLE_MANIFEST_FILE);
+    fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+    log(
+      `${path.relative(repoRoot, manifestPath)}: ${built.length} bundle(s) for v${releaseVersion}`,
+    );
+  }
 }
