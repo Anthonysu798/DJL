@@ -14,6 +14,7 @@ import type {
   ModelSelection,
   ProviderStartOptions,
   ServerGenerateAutomationIntentResult,
+  VoiceCharacterStyle,
 } from "@djl/contracts";
 
 import type { TextGenerationError } from "../Errors.ts";
@@ -146,6 +147,35 @@ export interface NextMessageSuggestionGenerationResult {
   suggestion: string;
 }
 
+export interface VoiceGreetingGenerationInput {
+  cwd: string;
+  name: string;
+  style: VoiceCharacterStyle;
+  /** What the user wants to be called; empty when unknown. */
+  callMe: string;
+  instructions: string;
+  /** The user's local day and time, in words. */
+  localTime: string;
+  /**
+   * Set during a call: the talk so far (newest last), what the brain knows (threads, memory) and
+   * the actions it may ask for. Without it the brain writes the opening hello.
+   */
+  conversation?: string;
+  context?: string;
+  toolsText?: string;
+  codexHomePath?: string;
+  model?: string;
+  modelSelection?: ModelSelection;
+  providerOptions?: ProviderStartOptions;
+}
+
+export interface VoiceGreetingGenerationResult {
+  line: string;
+  /** An action the brain asked for during a call, and its input as JSON text. */
+  tool?: string;
+  toolInput?: string;
+}
+
 export interface AutomationIntentGenerationInput {
   cwd: string;
   message: string;
@@ -193,6 +223,7 @@ export type TextGenerationOperation =
   | "generateThreadTitle"
   | "generateThreadRecap"
   | "generateNextMessageSuggestion"
+  | "generateVoiceGreeting"
   | "generateAutomationIntent"
   | "evaluateAutomationCompletion";
 
@@ -208,6 +239,9 @@ export interface TextGenerationService {
   generateNextMessageSuggestion(
     input: NextMessageSuggestionGenerationInput,
   ): Promise<NextMessageSuggestionGenerationResult>;
+  generateVoiceGreeting(
+    input: VoiceGreetingGenerationInput,
+  ): Promise<VoiceGreetingGenerationResult>;
   generateAutomationIntent(
     input: AutomationIntentGenerationInput,
   ): Promise<AutomationIntentGenerationResult>;
@@ -272,6 +306,11 @@ export interface TextGenerationShape {
   /**
    * Convert a composer automation invocation into a structured creation intent.
    */
+  /** The voice agent's first spoken line when a call opens. */
+  readonly generateVoiceGreeting: (
+    input: VoiceGreetingGenerationInput,
+  ) => Effect.Effect<VoiceGreetingGenerationResult, TextGenerationError>;
+
   readonly generateAutomationIntent: (
     input: AutomationIntentGenerationInput,
   ) => Effect.Effect<AutomationIntentGenerationResult, TextGenerationError>;

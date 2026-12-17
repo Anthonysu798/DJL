@@ -260,6 +260,7 @@ import {
   derivePhase,
   deriveProviderHandoffMarkers,
   deriveTimelineEntries,
+  withVoiceCallLines,
   deriveActiveWorkStartedAt,
   deriveActiveTaskListState,
   deriveActiveBackgroundTasksState,
@@ -547,6 +548,8 @@ import { ContextWindowMeter } from "./chat/ContextWindowMeter";
 import { ComposerInputBanners } from "./chat/ComposerInputBanners";
 import { ComposerPendingUserInputPanel } from "./chat/ComposerPendingUserInputPanel";
 import { ComposerVoiceButton } from "./chat/ComposerVoiceButton";
+import { ComposerVoiceCallButton } from "./chat/ComposerVoiceCallButton";
+import { useVoiceCallStore } from "../voice/voiceCallStore";
 import { ComposerVoiceRecorderBar } from "./chat/ComposerVoiceRecorderBar";
 import { ComposerReferenceAttachments } from "./chat/ComposerReferenceAttachments";
 import { ComposerPinnedSkills } from "./chat/ComposerPinnedSkills";
@@ -3523,19 +3526,26 @@ export default function ChatView({
     );
     return derivePromptHistoryFromMessages([...activeMessages, ...pendingOptimisticMessages]);
   }, [activeThread?.messages, optimisticUserMessages]);
+  const voiceCallLines = useVoiceCallStore((state) =>
+    activeThread ? state.linesByThread[activeThread.id] : undefined,
+  );
   const timelineEntries = useMemo(
     () =>
-      deriveTimelineEntries(
-        timelineMessages,
-        activeThread?.proposedPlans ?? [],
-        agentActivityTimelineState.timelineWorkEntries,
-        deriveProviderHandoffMarkers(activeThread?.activities ?? []),
+      withVoiceCallLines(
+        deriveTimelineEntries(
+          timelineMessages,
+          activeThread?.proposedPlans ?? [],
+          agentActivityTimelineState.timelineWorkEntries,
+          deriveProviderHandoffMarkers(activeThread?.activities ?? []),
+        ),
+        voiceCallLines,
       ),
     [
       activeThread?.activities,
       activeThread?.proposedPlans,
       agentActivityTimelineState.timelineWorkEntries,
       timelineMessages,
+      voiceCallLines,
     ],
   );
   const enteringUserMessageIds = useMemo<ReadonlySet<MessageId>>(
@@ -12330,6 +12340,15 @@ export default function ChatView({
                           onSubmit={() => {
                             void submitComposerVoiceRecording();
                           }}
+                        />
+                      ) : null}
+                      {activeThread &&
+                      !isZeroConfigHomeLanding &&
+                      !isVoiceRecording &&
+                      !isVoiceTranscribing ? (
+                        <ComposerVoiceCallButton
+                          threadId={activeThread.id}
+                          disabled={isComposerApprovalState}
                         />
                       ) : null}
                       {activePendingProgress ? (

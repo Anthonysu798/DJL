@@ -9,6 +9,16 @@ import {
 } from "./harnessAccounts";
 import { CloudBrowserSignInCompleteInput, CloudEmptyInput, CloudSignInPollInput } from "./cloud";
 import { CodingPlanConnectInput, CodingPlanIdInput } from "./codingPlans";
+import {
+  VoiceBrainModelsInput,
+  VoiceConnectKeyInput,
+  VoiceEndCallInput,
+  VoiceKeyInput,
+  VoicePreviewInput,
+  VoiceProviderInput,
+  VoiceHearInput,
+  VoiceTurnInput,
+} from "./voice";
 import { SitesNameInput, SitesPublishInput, SitesThreadInput, SitesUnpublishInput } from "./sites";
 import {
   CliAccountAddInput,
@@ -446,6 +456,18 @@ export const WS_METHODS = {
   dictationCancelInstall: "dictation.cancelInstall",
   dictationRemoveModel: "dictation.removeModel",
   subscribeDictationEvents: "dictation.subscribe",
+  // Voice agent settings: keys, voices, samples, "Try it"
+  voiceGetStatus: "voice.getStatus",
+  voiceConnectKey: "voice.connectKey",
+  voiceRemoveKey: "voice.removeKey",
+  voiceListVoices: "voice.listVoices",
+  voicePreview: "voice.preview",
+  voiceTryIt: "voice.tryIt",
+  voiceBrainModels: "voice.brainModels",
+  voiceTurn: "voice.turn",
+  voiceTurnStream: "voice.turnStream",
+  voiceHear: "voice.hear",
+  voiceEndCall: "voice.endCall",
 
   // Server registry methods
   serversList: "servers.list",
@@ -774,6 +796,19 @@ const WebSocketRequestBody = Schema.Union([
   tagRequestBody(WS_METHODS.dictationCancelInstall, DictationInstallInput),
   tagRequestBody(WS_METHODS.dictationRemoveModel, DictationRemoveModelInput),
   tagRequestBody(WS_METHODS.subscribeDictationEvents, Schema.Struct({})),
+
+  // Voice agent
+  tagRequestBody(WS_METHODS.voiceGetStatus, Schema.Struct({})),
+  tagRequestBody(WS_METHODS.voiceConnectKey, VoiceConnectKeyInput),
+  tagRequestBody(WS_METHODS.voiceRemoveKey, VoiceKeyInput),
+  tagRequestBody(WS_METHODS.voiceListVoices, VoiceProviderInput),
+  tagRequestBody(WS_METHODS.voicePreview, VoicePreviewInput),
+  tagRequestBody(WS_METHODS.voiceTryIt, Schema.Struct({})),
+  tagRequestBody(WS_METHODS.voiceBrainModels, VoiceBrainModelsInput),
+  tagRequestBody(WS_METHODS.voiceTurn, VoiceTurnInput),
+  tagRequestBody(WS_METHODS.voiceTurnStream, VoiceTurnInput),
+  tagRequestBody(WS_METHODS.voiceHear, VoiceHearInput),
+  tagRequestBody(WS_METHODS.voiceEndCall, VoiceEndCallInput),
 
   // Server registry methods
   tagRequestBody(WS_METHODS.serversList, EmptyServersInput),

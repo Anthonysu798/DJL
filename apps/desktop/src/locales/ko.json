@@ -93,5 +93,11 @@
   "multipost": {
     "open": "DJL 열기",
     "quit": "DJL 종료"
+  },
+  "voiceWidget": {
+    "chat": "채팅",
+    "voice": "음성",
+    "call": "통화",
+    "drag": "드래그하여 이동"
   }
 }

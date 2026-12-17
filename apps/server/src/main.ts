@@ -37,6 +37,7 @@ import { SkillsStoreLive } from "./skillsStore/SkillsStoreService";
 import { ServerSecretStoreLive } from "./auth/Layers/ServerSecretStore";
 import { LocalModelsLive } from "./localModels/LocalModelsLive";
 import { CodingPlansLive } from "./codingPlans/CodingPlans";
+import { VoiceAgentLive } from "./voice/VoiceAgent";
 import { startServerMemoryDiagnostics } from "./memoryDiagnostics";
 import { watchForParentExit } from "./orphanGuard";
 import { startClaudeCredentialKeepalive } from "./provider/claudeCredentialKeepalive";
@@ -334,6 +335,8 @@ const LayerLive = (input: CliInput) => {
   );
 
   return Layer.empty.pipe(
+    // Settings › Voice agent: keys in the secret store, the brain through TextGeneration.
+    Layer.provideMerge(VoiceAgentLive.pipe(Layer.provide(ServerSecretStoreLive))),
     Layer.provideMerge(runtimeServicesLayer),
     Layer.provideMerge(providerLayer),
     Layer.provideMerge(providerHealthLayer),

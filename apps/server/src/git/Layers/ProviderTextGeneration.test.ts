@@ -50,6 +50,9 @@ function createTextGenerationDouble(label: string) {
         suggestion: `${label} suggestion`,
       }),
   );
+  const generateVoiceGreeting = vi.fn<TextGenerationShape["generateVoiceGreeting"]>(() =>
+    Effect.succeed({ line: `${label} hello` }),
+  );
   const generateAutomationIntent = vi.fn<TextGenerationShape["generateAutomationIntent"]>(() =>
     Effect.succeed({
       isAutomation: true,
@@ -83,6 +86,7 @@ function createTextGenerationDouble(label: string) {
       generateThreadTitle,
       generateThreadRecap,
       generateNextMessageSuggestion,
+      generateVoiceGreeting,
       generateAutomationIntent,
       evaluateAutomationCompletion,
     } satisfies TextGenerationShape,
@@ -93,6 +97,7 @@ function createTextGenerationDouble(label: string) {
     generateThreadTitle,
     generateThreadRecap,
     generateNextMessageSuggestion,
+    generateVoiceGreeting,
     generateAutomationIntent,
     evaluateAutomationCompletion,
   };
@@ -301,6 +306,30 @@ describe("ProviderTextGenerationLive", () => {
     );
     expect(codex.generateNextMessageSuggestion).not.toHaveBeenCalled();
     expect(cursor.generateNextMessageSuggestion).not.toHaveBeenCalled();
+  });
+
+  it("routes the voice greeting to the picked brain", async () => {
+    const { layer, codex, cursor, opencode } = makeProviderTextGenerationTestLayer();
+    const result = await Effect.runPromise(
+      Effect.gen(function* () {
+        const textGeneration = yield* TextGeneration;
+        return yield* textGeneration.generateVoiceGreeting({
+          cwd: "/voice",
+          name: "DJL",
+          style: "friendly",
+          callMe: "Sam",
+          instructions: "",
+          localTime: "Tuesday 8:05 AM",
+          modelSelection: { provider: "cursor", model: "composer-2.5" },
+        });
+      }).pipe(Effect.provide(layer)),
+    );
+    expect(result.line).toBe("cursor hello");
+    expect(cursor.generateVoiceGreeting).toHaveBeenCalledWith(
+      expect.objectContaining({ callMe: "Sam", cwd: "/voice" }),
+    );
+    expect(codex.generateVoiceGreeting).not.toHaveBeenCalled();
+    expect(opencode.generateVoiceGreeting).not.toHaveBeenCalled();
   });
 
   it("routes automation intent generation through the selected provider", async () => {

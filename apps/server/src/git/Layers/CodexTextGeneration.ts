@@ -34,11 +34,15 @@ import {
   buildDiffSummaryPrompt,
   buildPrContentPrompt,
   buildNextMessageSuggestionPrompt,
+  buildVoiceGreetingPrompt,
+  buildVoiceReplyPrompt,
+  voiceReplyResult,
   buildThreadRecapPrompt,
   buildThreadTitlePrompt,
   sanitizeCommitSubject,
   sanitizeDiffSummary,
   sanitizeNextMessageSuggestion,
+  sanitizeSpokenLine,
   sanitizeThreadRecap,
   sanitizePrTitle,
   toJsonSchemaObject,
@@ -618,6 +622,32 @@ const makeCodexTextGeneration = Effect.gen(function* () {
     );
   };
 
+  const generateVoiceGreeting: TextGenerationShape["generateVoiceGreeting"] = (input) => {
+    const shared = {
+      operation: "generateVoiceGreeting" as const,
+      cwd: input.cwd,
+      ...(input.codexHomePath ? { codexHomePath: input.codexHomePath } : {}),
+      ...(input.model ? { model: input.model } : {}),
+      ...(input.modelSelection ? { modelSelection: input.modelSelection } : {}),
+      ...(input.providerOptions ? { providerOptions: input.providerOptions } : {}),
+    };
+    if (input.conversation !== undefined) {
+      const reply = buildVoiceReplyPrompt({ ...input, conversation: input.conversation });
+      return runCodexJson({ ...shared, ...reply }).pipe(Effect.map(voiceReplyResult));
+    }
+    const { prompt, outputSchemaJson } = buildVoiceGreetingPrompt(input);
+    return runCodexJson({
+      operation: "generateVoiceGreeting",
+      cwd: input.cwd,
+      prompt,
+      outputSchemaJson,
+      ...(input.codexHomePath ? { codexHomePath: input.codexHomePath } : {}),
+      ...(input.model ? { model: input.model } : {}),
+      ...(input.modelSelection ? { modelSelection: input.modelSelection } : {}),
+      ...(input.providerOptions ? { providerOptions: input.providerOptions } : {}),
+    }).pipe(Effect.map((generated) => ({ line: sanitizeSpokenLine(generated.line) })));
+  };
+
   const generateAutomationIntent: TextGenerationShape["generateAutomationIntent"] = (input) => {
     const { prompt, outputSchemaJson } = buildAutomationIntentPrompt({
       message: input.message,
@@ -662,6 +692,7 @@ const makeCodexTextGeneration = Effect.gen(function* () {
     generateThreadTitle,
     generateThreadRecap,
     generateNextMessageSuggestion,
+    generateVoiceGreeting,
     generateAutomationIntent,
     evaluateAutomationCompletion,
   } satisfies TextGenerationShape;

@@ -3,6 +3,7 @@ import { TrimmedString } from "./baseSchemas";
 import { DictationEnginePreference, DictationLanguage, WhisperModelId } from "./dictation";
 import { DEFAULT_GIT_TEXT_GENERATION_MODEL } from "./model";
 import { ModelSelection, ProviderKind, ThreadEnvironmentMode } from "./orchestration";
+import { VoiceAgentSettings, VoiceAgentSettingsPatch } from "./voice";
 
 const StringSetting = TrimmedString.check(Schema.isMaxLength(4096));
 const CustomModels = Schema.Array(Schema.String.check(Schema.isMaxLength(256))).pipe(
@@ -239,6 +240,7 @@ export const ServerSettings = Schema.Struct({
   skills: SkillsServerSettings.pipe(Schema.withDecodingDefault(() => ({}))),
   dictation: DictationServerSettings.pipe(Schema.withDecodingDefault(() => ({}))),
   cliAccounts: CliAccountsServerSettings.pipe(Schema.withDecodingDefault(() => ({}))),
+  voiceAgent: VoiceAgentSettings.pipe(Schema.withDecodingDefault(() => ({}))),
 });
 export type ServerSettings = typeof ServerSettings.Type;
 
@@ -359,6 +361,7 @@ export const ServerSettingsPatch = Schema.Struct({
       autoSwitch: Schema.optionalKey(Schema.Boolean),
     }),
   ),
+  voiceAgent: Schema.optionalKey(VoiceAgentSettingsPatch),
 });
 export type ServerSettingsPatch = typeof ServerSettingsPatch.Type;
 

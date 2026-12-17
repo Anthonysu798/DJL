@@ -43,6 +43,7 @@ import {
   WsRpcError,
   WsRpcGroup,
   type GitActionProgressEvent,
+  type VoiceTurnEvent,
   type SitesPublishResult,
   type OrchestrationEvent,
   type ProjectDevServerEvent,
@@ -142,6 +143,8 @@ import { MachineSshService } from "./machines/ssh/MachineSshService";
 import { bufferLiveUiStream, type LiveUiStreamDropReport } from "./wsStreamBackpressure";
 import { LocalModelsService } from "./localModels/LocalModelsService";
 import { CodingPlans } from "./codingPlans/CodingPlans";
+import type { Hearing } from "./voice/hearing/hearing";
+import { VoiceAgent } from "./voice/VoiceAgent";
 import { PluginsService } from "./plugins/PluginsService";
 import { SkillsStoreService } from "./skillsStore/SkillsStoreService";
 import { AiDetectorService } from "./aiDetector/Services/AiDetectorService";
@@ -494,6 +497,7 @@ export const makeWsRpcLayer = () =>
       const keybindings = yield* Keybindings;
       const localModels = yield* LocalModelsService;
       const codingPlans = yield* CodingPlans;
+      const voiceAgent = yield* VoiceAgent;
       const plugins = yield* PluginsService;
       const skillsStore = yield* SkillsStoreService;
       const projectMemory = yield* ProjectMemory;
@@ -769,6 +773,28 @@ export const makeWsRpcLayer = () =>
           },
         } satisfies DictationContext;
       });
+      // DJL's own dictation engine hears on this computer; silence is just nothing.
+      const voiceHearOnDevice: Hearing = (clip) =>
+        Effect.runPromise(
+          dictationContext.pipe(
+            Effect.flatMap((context) =>
+              dictation.transcribe(
+                {
+                  mimeType: "audio/wav",
+                  sampleRateHz: Math.round(clip.sampleRateHz),
+                  durationMs: Math.max(1, Math.round(clip.durationMs)),
+                  audioBase64: Buffer.from(clip.bytes).toString("base64"),
+                },
+                context,
+                codexDictationTranscriber,
+              ),
+            ),
+            Effect.map((result) => result.text),
+            Effect.catchTag("DictationServiceError", (error) =>
+              error.code === "noSpeech" ? Effect.succeed("") : Effect.fail(error),
+            ),
+          ),
+        );
       const codexDictationTranscriber: CodexTranscriber = (clip) =>
         Effect.runPromise(
           providerAdapterRegistry.getByProvider("codex").pipe(
@@ -2354,6 +2380,79 @@ export const makeWsRpcLayer = () =>
               Effect.flatMap((settings) => Effect.promise(() => listHarnessAccounts(settings))),
             ),
             "Failed to check harness accounts",
+          ),
+        [WS_METHODS.voiceGetStatus]: () =>
+          rpcEffect(
+            Effect.tryPromise(() => voiceAgent.getStatus()),
+            "Failed to load the voice agent",
+          ),
+        [WS_METHODS.voiceConnectKey]: (input) =>
+          rpcEffect(
+            Effect.tryPromise(() => voiceAgent.connectKey(input)),
+            "Failed to save the key",
+          ),
+        [WS_METHODS.voiceRemoveKey]: (input) =>
+          rpcEffect(
+            Effect.tryPromise(() => voiceAgent.removeKey(input)),
+            "Failed to remove the key",
+          ),
+        [WS_METHODS.voiceListVoices]: (input) =>
+          rpcEffect(
+            Effect.tryPromise(() => voiceAgent.listVoices(input)),
+            "Failed to load voices",
+          ),
+        [WS_METHODS.voicePreview]: (input) =>
+          rpcEffect(
+            Effect.tryPromise(() => voiceAgent.preview(input)),
+            "Failed to play the sample",
+          ),
+        [WS_METHODS.voiceTryIt]: () =>
+          rpcEffect(
+            Effect.tryPromise(() => voiceAgent.tryIt()),
+            "Failed to try the voice agent",
+          ),
+        [WS_METHODS.voiceBrainModels]: (input) =>
+          rpcEffect(
+            Effect.tryPromise(() => voiceAgent.brainModels(input)),
+            "Failed to list the brain's models",
+          ),
+        [WS_METHODS.voiceTurn]: (input) =>
+          rpcEffect(
+            Effect.tryPromise(() => voiceAgent.turn(input, { hearOnDevice: voiceHearOnDevice })),
+            "The voice call turn failed",
+          ),
+        [WS_METHODS.voiceTurnStream]: (input) =>
+          Stream.callback<VoiceTurnEvent, WsRpcError>((queue) =>
+            Effect.tryPromise(() =>
+              voiceAgent.turn(input, {
+                hearOnDevice: voiceHearOnDevice,
+                onEvent: (event) => {
+                  Effect.runFork(Queue.offer(queue, event).pipe(Effect.asVoid));
+                },
+              }),
+            ).pipe(
+              Effect.matchCauseEffect({
+                onFailure: (cause) =>
+                  Queue.fail(queue, toWsRpcError(cause, "The voice call turn failed")),
+                onSuccess: (result) =>
+                  Queue.offer(queue, { kind: "done" as const, result }).pipe(
+                    Effect.andThen(Queue.end(queue)),
+                    Effect.asVoid,
+                  ),
+              }),
+            ),
+          ),
+        [WS_METHODS.voiceHear]: (input) =>
+          rpcEffect(
+            Effect.tryPromise(() =>
+              voiceAgent.hear(input, { hearOnDevice: voiceHearOnDevice }),
+            ).pipe(Effect.as({})),
+            "Failed to hear the sentence",
+          ),
+        [WS_METHODS.voiceEndCall]: (input) =>
+          rpcEffect(
+            Effect.tryPromise(() => voiceAgent.endCall(input)).pipe(Effect.as({})),
+            "Failed to end the call",
           ),
         [WS_METHODS.codingPlansList]: () =>
           rpcEffect(codingPlans.list, "Failed to load coding plans"),

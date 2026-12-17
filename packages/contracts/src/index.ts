@@ -21,6 +21,7 @@ export * from "./locale";
 export * from "./localModels";
 export * from "./aiDetector";
 export * from "./dictation";
+export * from "./voice";
 export * from "./server";
 export * from "./stats";
 export * from "./settings";

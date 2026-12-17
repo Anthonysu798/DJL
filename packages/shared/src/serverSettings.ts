@@ -12,12 +12,28 @@ function shouldReplaceTextGenerationModelSelection(
   return Boolean(patch && (patch.provider !== undefined || patch.model !== undefined));
 }
 
+/** A new brain replaces the old one whole (no options left over from another provider). */
+/** The voice brains replace whole (two providers' options must never mix); null removes one. */
+function replaceVoiceBrain(next: ServerSettings, patch: ServerSettingsPatch): ServerSettings {
+  let result = next;
+  for (const field of ["brain", "apiBrain"] as const) {
+    const value = patch.voiceAgent?.[field];
+    if (value === undefined) continue;
+    const { [field]: _old, ...voiceAgent } = result.voiceAgent;
+    result = {
+      ...result,
+      voiceAgent: value === null ? voiceAgent : { ...voiceAgent, [field]: value },
+    };
+  }
+  return result;
+}
+
 export function applyServerSettingsPatch(
   current: ServerSettings,
   patch: ServerSettingsPatch,
 ): ServerSettings {
   const selectionPatch = patch.textGenerationModelSelection;
-  const next = deepMerge(current, patch as DeepPartial<ServerSettings>);
+  const next = replaceVoiceBrain(deepMerge(current, patch as DeepPartial<ServerSettings>), patch);
   if (!selectionPatch) {
     return next;
   }

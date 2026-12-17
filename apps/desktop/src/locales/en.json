@@ -93,5 +93,11 @@
   "multipost": {
     "open": "Open DJL",
     "quit": "Quit DJL"
+  },
+  "voiceWidget": {
+    "chat": "Chat",
+    "voice": "Voice",
+    "call": "Call",
+    "drag": "Drag to move"
   }
 }

@@ -21,6 +21,7 @@ import {
   type ThreadId,
   type TurnId,
 } from "@djl/contracts";
+import type { VoiceCallLine } from "./voice/voiceCallStore";
 import { Option, Schema } from "effect";
 import {
   decodeSubagentAgentStates,
@@ -341,7 +342,30 @@ export type TimelineEntry =
       kind: "provider-handoff";
       createdAt: string;
       handoff: ProviderHandoffMarker;
+    }
+  | {
+      // A line said on a voice call started from this chat; it lives only in the app.
+      id: string;
+      kind: "voice-call";
+      createdAt: string;
+      line: VoiceCallLine;
     };
+
+/** Puts a chat's voice call lines among its timeline entries, in time order. */
+export function withVoiceCallLines(
+  entries: TimelineEntry[],
+  lines: readonly VoiceCallLine[] | undefined,
+): TimelineEntry[] {
+  if (!lines || lines.length === 0) return entries;
+  const voice: TimelineEntry[] = lines.map((line) => ({
+    id: `voice-call:${line.id}`,
+    kind: "voice-call",
+    createdAt: line.createdAt,
+    line,
+  }));
+  // Stable: lines said at the same moment keep their order, after what was already there.
+  return [...entries, ...voice].toSorted((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
 
 /** Where a thread moved to another provider in place (a `provider.handoff` activity). */
 export interface ProviderHandoffMarker {

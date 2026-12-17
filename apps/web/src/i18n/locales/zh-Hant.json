@@ -2971,6 +2971,11 @@
           "eyebrow": "語音",
           "label": "語音輸入"
         },
+        "voice": {
+          "description": "開口和 DJL 說話：選它的聲音、大腦和個性。",
+          "eyebrow": "語音",
+          "label": "語音助理"
+        },
         "general": {
           "description": "對話模式與側邊欄配置。",
           "eyebrow": "工作流程預設值",
@@ -3773,6 +3778,16 @@
             "title": "Whisper 模型"
           }
         },
+        "voice": {
+          "provider": {
+            "title": "語音服務商",
+            "keywords": "語音 助理 說話 朗讀 tts minimax elevenlabs"
+          },
+          "brain": {
+            "title": "語音助理的大腦",
+            "keywords": "語音 助理 大腦 模型 cursor codex opencode kilo"
+          }
+        },
         "general": {
           "chats-section": {
             "keywords": "獨立聊天 側邊欄 區段",
@@ -4439,6 +4454,182 @@
       },
       "title": "語音輸入",
       "voiceNotes": "語音筆記"
+    },
+    "voiceAgent": {
+      "title": "語音助理",
+      "loading": "載入中…",
+      "loadFailed": "無法載入語音助理。請重新啟動 DJL 後再試。",
+      "saveFailed": "無法儲存變更，請再試一次。",
+      "providers": {
+        "system": "這台電腦的聲音",
+        "minimax": "MiniMax",
+        "elevenlabs": "ElevenLabs",
+        "anthropic": "Claude API",
+        "openai": "OpenAI API"
+      },
+      "models": {
+        "minimaxTurbo": "Turbo（最快）",
+        "minimaxHd": "HD（音質最好）",
+        "elevenV4Turbo": "v4 Turbo（最快）",
+        "elevenFlash": "Flash v2.5（快又便宜）",
+        "elevenMultilingual": "Multilingual v2（音質最好）"
+      },
+      "errors": {
+        "invalid_key": "服務商不接受這個金鑰。請檢查是否完整複製。",
+        "no_quota": "這個帳戶餘額不足。請先在服務商儲值，再試一次。",
+        "rate_limited": "目前請求太多，請稍等片刻再試。",
+        "not_connected": "請先連接金鑰並選好聲音。",
+        "network": "無法連線到服務商。請檢查網路連線。",
+        "unsupported": "這台電腦暫時沒有 DJL 能用的內建聲音。",
+        "unknown": "發生問題，請再試一次。"
+      },
+      "tryIt": {
+        "button": "試聽",
+        "busy": "處理中…",
+        "hint": "按「試聽」聽聽它的聲音。",
+        "thinking": "{{brain}} 正在寫開場白…",
+        "speaking": "正在準備聲音…",
+        "timingBrain": "大腦 {{brain}} 秒 · 聲音 {{voice}} 秒",
+        "timingFixed": "聲音 {{voice}} 秒",
+        "brainFailed": "大腦沒有回應，所以用了預設開場白。（{{detail}}）",
+        "failed": "無法試聽。請重新啟動 DJL 後再試。"
+      },
+      "voice": {
+        "title": "聲音",
+        "provider": {
+          "title": "說話的聲音",
+          "description": "語音服務商的聲音最自然。這台電腦的聲音免費，離線也能用。"
+        },
+        "model": {
+          "title": "音質",
+          "description": "越快的模型回應越早，越好的模型聽起來越自然。"
+        },
+        "speed": {
+          "title": "語速",
+          "description": "它說話的快慢。"
+        },
+        "connectFirst": "在下方連接 {{provider}} 金鑰後即可看到它的聲音。",
+        "search": "搜尋聲音",
+        "language": "語言",
+        "allLanguages": "所有語言",
+        "loading": "正在載入聲音…",
+        "none": "沒有符合的聲音。",
+        "play": "播放 {{name}} 的範例",
+        "yours": "我的",
+        "use": "使用",
+        "inUse": "使用中",
+        "more": "還有 {{count}} 個，搜尋可以縮小範圍。"
+      },
+      "keys": {
+        "title": "金鑰",
+        "connected": "已連接 · 金鑰結尾為 {{hint}}",
+        "notConnected": "未連接",
+        "placeholder": "貼上你的 {{provider}} 金鑰",
+        "connect": "連接",
+        "checking": "檢查中…",
+        "remove": "移除",
+        "getKey": "取得金鑰",
+        "region": {
+          "title": "MiniMax 地區",
+          "description": "platform.minimax.cn 的金鑰選中國，minimax.io 的金鑰選國際。",
+          "international": "國際",
+          "china": "中國"
+        },
+        "hearing": {
+          "title": "聆聽",
+          "description": "它如何聽你說話。「與說話相同」在你使用 ElevenLabs 聲音時用 ElevenLabs；OpenAI 使用你的 OpenAI 金鑰；「在這台電腦上」讓你的聲音只留在本機。",
+          "sameAsSpeaking": "與說話相同",
+          "onDevice": "在這台電腦上",
+          "openai": "OpenAI"
+        }
+      },
+      "brain": {
+        "title": "大腦",
+        "none": "無（固定開場白）",
+        "provider": {
+          "title": "思考用",
+          "description": "決定它說什麼、做什麼的 AI。API 金鑰大約一秒就能回答；程式應用（Cursor、Codex…）較慢，因為每次都要啟動一個完整的智慧代理。"
+        },
+        "model": {
+          "title": "模型",
+          "description": "越快的模型回應越快。",
+          "choose": "選擇模型"
+        },
+        "api": {
+          "anthropic": "Claude（API 金鑰，最快）",
+          "openai": "OpenAI（API 金鑰，最快）",
+          "modelHint": "較小的模型回答更快。",
+          "needsKey": "請先在「金鑰」中連接你的 {{provider}} 金鑰。"
+        },
+        "cliSlow": "程式應用需要 10–25 秒才能回答。想要真正的對話，請使用 Claude 或 OpenAI 的 API 金鑰。"
+      },
+      "character": {
+        "title": "個性",
+        "name": {
+          "title": "名字",
+          "description": "它怎麼稱呼自己。"
+        },
+        "callMe": {
+          "title": "怎麼叫我",
+          "description": "你喜歡聽到的稱呼。"
+        },
+        "style": {
+          "title": "性格",
+          "description": "它和你說話的方式。",
+          "options": {
+            "friendly": "友善",
+            "dryWit": "冷幽默",
+            "hype": "熱情",
+            "calm": "沉穩"
+          }
+        },
+        "greeting": {
+          "title": "開場白",
+          "description": "留空的話，大腦每次都會寫一句新的。",
+          "placeholder": "交給大腦決定"
+        },
+        "instructions": {
+          "title": "需要它知道的事",
+          "description": "關於你的事、說話方式，或不想聽到的詞。",
+          "placeholder": "我是多倫多的設計師。說話簡短，用暱稱稱呼我的專案。"
+        }
+      },
+      "call": {
+        "start": "開始通話",
+        "title": "與 {{name}} 通話",
+        "expand": "展開通話",
+        "shrink": "縮小通話",
+        "mute": "靜音",
+        "unmute": "取消靜音",
+        "end": "結束通話",
+        "hush": "別說了",
+        "muted": "已靜音。{{name}} 聽不到你。",
+        "micFailed": "DJL 無法使用麥克風。請在系統設定中允許，然後取消靜音。",
+        "turnFailed": "沒有成功。請再說一次。",
+        "timing": "聽 {{hear}} 秒 · 想 {{brain}} 秒 · 說 {{voice}} 秒",
+        "wake": "喚醒",
+        "phase": {
+          "connecting": "正在連線…",
+          "listening": "正在聽你說",
+          "thinking": "正在思考…",
+          "speaking": "正在說話",
+          "asleep": "已休眠。說「Hey DJL」喚醒。",
+          "ended": "通話已結束"
+        },
+        "settingsTitle": "通話",
+        "widget": {
+          "title": "懸浮小窗",
+          "description": "DJL 最小化時，在其他應用程式上方顯示一個小的「聊天 / 語音 / 通話」列。通話期間，只要 DJL 不在最前面，它就會顯示通話。"
+        },
+        "wakeWord": {
+          "title": "用「Hey DJL」喚醒",
+          "description": "讓它安靜後，它只會繼續聽「Hey DJL」。關閉後，它會停止聆聽，直到你按「喚醒」。"
+        },
+        "talk": "和 DJL 通話",
+        "openAgent": "語音助理",
+        "mutedShort": "已靜音",
+        "saidOnCall": "在語音通話中說的"
+      }
     },
     "startups": {
       "title": "最近的 Claude 啟動",

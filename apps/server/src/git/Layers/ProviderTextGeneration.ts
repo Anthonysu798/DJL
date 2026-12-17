@@ -43,6 +43,7 @@ const makeProviderTextGeneration = Effect.gen(function* () {
     generateThreadRecap: (input) => resolveImplementation(input).generateThreadRecap(input),
     generateNextMessageSuggestion: (input) =>
       resolveImplementation(input).generateNextMessageSuggestion(input),
+    generateVoiceGreeting: (input) => resolveImplementation(input).generateVoiceGreeting(input),
     generateAutomationIntent: (input) =>
       resolveImplementation(input).generateAutomationIntent(input),
     evaluateAutomationCompletion: (input) =>

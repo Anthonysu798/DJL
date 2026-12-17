@@ -4774,3 +4774,37 @@ diffs-container {
   scrollbar-width: thin;
   scrollbar-color: color-mix(in oklab, var(--foreground) 18%, transparent) transparent;
 }
+
+/* Voice call: the wave bars move while DJL listens or talks, and the dots on "End call" pulse. */
+@keyframes voice-wave-bar {
+  0%,
+  100% {
+    transform: scaleY(0.45);
+  }
+
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@layer components {
+  .voice-wave-bar {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .voice-wave--live .voice-wave-bar {
+    animation: voice-wave-bar 900ms ease-in-out infinite;
+  }
+
+  .voice-call-dot {
+    animation: terminal-running-indicator-pulse 1100ms ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .voice-wave--live .voice-wave-bar,
+    .voice-call-dot {
+      animation: none;
+    }
+  }
+}

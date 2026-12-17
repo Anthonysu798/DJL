@@ -3,6 +3,7 @@
 // Layer: Web chat presentation helpers
 // Exports: row derivation, structural sharing, copy/timer helpers
 
+import type { VoiceCallLine } from "../../voice/voiceCallStore";
 import { t } from "~/i18n";
 import {
   STUDIO_OUTPUTS_ACTIVITY_KIND,
@@ -159,6 +160,13 @@ export type MessagesTimelineRow =
       id: string;
       createdAt: string;
       handoff: ProviderHandoffMarker;
+    }
+  | {
+      // A line from a voice call started in this chat.
+      kind: "voice-call";
+      id: string;
+      createdAt: string;
+      line: VoiceCallLine;
     }
   // `status` is set only in the simple view, where this row is the whole live turn.
   | {
@@ -602,6 +610,17 @@ export function deriveMessagesTimelineRows(input: {
         groupedEntries,
       };
       index = cursor - 1;
+      continue;
+    }
+
+    if (timelineEntry.kind === "voice-call") {
+      flushPendingWorkGroup();
+      nextRows.push({
+        kind: "voice-call",
+        id: timelineEntry.id,
+        createdAt: timelineEntry.createdAt,
+        line: timelineEntry.line,
+      });
       continue;
     }
 
@@ -1172,6 +1191,9 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
 
     case "provider-handoff":
       return a.handoff === (b as typeof a).handoff;
+
+    case "voice-call":
+      return a.line === (b as typeof a).line;
 
     case "work":
       return (

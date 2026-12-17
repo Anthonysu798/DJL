@@ -10,9 +10,84 @@ import {
   buildAutomationCompletionEvaluationPrompt,
   buildAutomationIntentPrompt,
   buildNextMessageSuggestionPrompt,
+  buildVoiceGreetingPrompt,
+  buildVoiceReplyPrompt,
   decodeStructuredTextGenerationOutput,
+  voiceReplyResult,
   sanitizeNextMessageSuggestion,
+  sanitizeSpokenLine,
 } from "./textGenerationShared.ts";
+
+describe("voice call reply", () => {
+  const reply = buildVoiceReplyPrompt({
+    name: "DJL",
+    style: "friendly",
+    callMe: "Sam",
+    instructions: "",
+    localTime: "Wednesday 9pm",
+    conversation: "User: open Brave",
+    toolsText: "- open_app {name}",
+  });
+  const decode = (raw: string) =>
+    Effect.runPromise(
+      decodeStructuredTextGenerationOutput({
+        schema: reply.outputSchemaJson,
+        raw,
+        operation: "voice reply",
+        providerLabel: "Test provider",
+      }),
+    ).then(voiceReplyResult);
+
+  it("takes a tool input the model wrote as an object, as free-text CLIs often do", async () => {
+    await expect(
+      decode('{"line":"Opening Brave.","tool":"open_app","input":{"name":"Brave"}}'),
+    ).resolves.toEqual({ line: "Opening Brave.", tool: "open_app", toolInput: '{"name":"Brave"}' });
+  });
+
+  it("takes a plain answer that left out the tool keys", async () => {
+    await expect(decode('{"line":"Pretty good, thanks."}')).resolves.toEqual({
+      line: "Pretty good, thanks.",
+    });
+  });
+});
+
+describe("voice greeting", () => {
+  it("asks for one short spoken hello in the picked character", () => {
+    const { prompt, rawTextFallback } = buildVoiceGreetingPrompt({
+      name: "DJL",
+      style: "dryWit",
+      callMe: "Sam",
+      instructions: "Call projects by their nicknames.",
+      localTime: "Tuesday 8:05 AM",
+    });
+    expect(prompt).toContain("DJL");
+    expect(prompt).toContain("Sam");
+    expect(prompt).toContain("dry");
+    expect(prompt).toContain("Call projects by their nicknames.");
+    expect(prompt).toContain("Tuesday 8:05 AM");
+    expect(prompt).toMatch(/do not use any tools/i);
+    expect(rawTextFallback).toEqual({ key: "line", maxWords: 30 });
+  });
+
+  it("leaves out the name when there is none", () => {
+    const { prompt } = buildVoiceGreetingPrompt({
+      name: "DJL",
+      style: "friendly",
+      callMe: "",
+      instructions: "",
+      localTime: "Tuesday 8:05 AM",
+    });
+    expect(prompt).not.toMatch(/user's name is/i);
+  });
+
+  it("cleans a line before it is spoken", () => {
+    expect(sanitizeSpokenLine('  "**Morning, Sam!** Ready when you are 🚀"  ')).toBe(
+      "Morning, Sam! Ready when you are",
+    );
+    expect(sanitizeSpokenLine("line: Hey there.\nSecond   line")).toBe("Hey there. Second line");
+    expect(sanitizeSpokenLine("x".repeat(400))).toHaveLength(200);
+  });
+});
 
 describe("textGenerationShared", () => {
   it("accepts out-of-range automation completion confidence for downstream clamping", async () => {

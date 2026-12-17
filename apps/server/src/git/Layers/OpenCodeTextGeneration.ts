@@ -46,6 +46,9 @@ import {
   buildDiffSummaryPrompt,
   buildPrContentPrompt,
   buildNextMessageSuggestionPrompt,
+  buildVoiceGreetingPrompt,
+  buildVoiceReplyPrompt,
+  voiceReplyResult,
   buildThreadRecapPrompt,
   buildThreadTitlePrompt,
   decodeStructuredTextGenerationOutput,
@@ -53,6 +56,7 @@ import {
   sanitizeCommitSubject,
   sanitizeDiffSummary,
   sanitizeNextMessageSuggestion,
+  sanitizeSpokenLine,
   sanitizeThreadRecap,
   sanitizePrTitle,
 } from "../textGenerationShared.ts";
@@ -551,6 +555,40 @@ const makeOpenCodeCompatibleTextGeneration = (config: OpenCodeCompatibleTextGene
         return { suggestion: sanitizeNextMessageSuggestion(generated.suggestion) };
       });
 
+    const generateVoiceGreeting: TextGenerationShape["generateVoiceGreeting"] = Effect.fn(
+      `${config.serviceName}.generateVoiceGreeting`,
+    )(function* (input) {
+      const modelSelection = resolveOpenCodeCompatibleModelSelection(config, input);
+      if (!modelSelection) {
+        return yield* new TextGenerationError({
+          operation: "generateVoiceGreeting",
+          detail: `Invalid ${config.displayName} model selection.`,
+        });
+      }
+      if (input.conversation !== undefined) {
+        const reply = buildVoiceReplyPrompt({ ...input, conversation: input.conversation });
+        const answered = yield* runOpenCodeJson({
+          operation: "generateVoiceGreeting",
+          cwd: input.cwd,
+          ...reply,
+          modelSelection,
+          ...(input.providerOptions ? { providerOptions: input.providerOptions } : {}),
+        });
+        return voiceReplyResult(answered);
+      }
+      const { prompt, outputSchemaJson, rawTextFallback } = buildVoiceGreetingPrompt(input);
+      const generated = yield* runOpenCodeJson({
+        operation: "generateVoiceGreeting",
+        cwd: input.cwd,
+        prompt,
+        outputSchemaJson,
+        rawTextFallback,
+        modelSelection,
+        ...(input.providerOptions ? { providerOptions: input.providerOptions } : {}),
+      });
+      return { line: sanitizeSpokenLine(generated.line) };
+    });
+
     const generateAutomationIntent: TextGenerationShape["generateAutomationIntent"] = Effect.fn(
       `${config.serviceName}.generateAutomationIntent`,
     )(function* (input) {
@@ -606,6 +644,7 @@ const makeOpenCodeCompatibleTextGeneration = (config: OpenCodeCompatibleTextGene
       generateThreadTitle,
       generateThreadRecap,
       generateNextMessageSuggestion,
+      generateVoiceGreeting,
       generateAutomationIntent,
       evaluateAutomationCompletion,
     } satisfies TextGenerationShape;

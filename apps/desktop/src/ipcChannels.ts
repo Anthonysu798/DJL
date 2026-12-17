@@ -58,6 +58,7 @@ export const DESKTOP_IPC_CHANNELS = {
   notificationsIsSupported: "desktop:notifications-is-supported",
   notificationsShow: "desktop:notifications-show",
   zoomFactor: "desktop:zoom-factor",
+  voiceWidget: "desktop:voice-widget",
   zoomFactorChanged: "desktop:zoom-factor-changed",
   wsUrl: "desktop:get-ws-url",
   computerPreviewFrame: "computerPreview.frame",

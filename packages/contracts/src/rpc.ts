@@ -74,6 +74,24 @@ import {
   CodingPlansListResult,
 } from "./codingPlans";
 import {
+  VoiceBrainModelsInput,
+  VoiceBrainModelsResult,
+  VoiceConnectKeyInput,
+  VoiceEndCallInput,
+  VoiceKeyInput,
+  VoiceKeyStatus,
+  VoiceListResult,
+  VoicePreviewInput,
+  VoicePreviewResult,
+  VoiceProviderInput,
+  VoiceStatus,
+  VoiceTryItResult,
+  VoiceTurnInput,
+  VoiceHearInput,
+  VoiceTurnEvent,
+  VoiceTurnResult,
+} from "./voice";
+import {
   CliAccountAddInput,
   CliAccountRemoveInput,
   CliAccountSetActiveInput,
@@ -2631,6 +2649,76 @@ export const WsMachineSshPhonePairingsRpc = Rpc.make(MACHINE_WS_METHODS.sshPhone
   success: MachineSshPhonePairingsResult,
   error: WsRpcError,
 });
+export const WsVoiceGetStatusRpc = Rpc.make(WS_METHODS.voiceGetStatus, {
+  payload: Schema.Struct({}),
+  success: VoiceStatus,
+  error: WsRpcError,
+});
+export const WsVoiceConnectKeyRpc = Rpc.make(WS_METHODS.voiceConnectKey, {
+  payload: VoiceConnectKeyInput,
+  success: VoiceKeyStatus,
+  error: WsRpcError,
+});
+export const WsVoiceRemoveKeyRpc = Rpc.make(WS_METHODS.voiceRemoveKey, {
+  payload: VoiceKeyInput,
+  success: VoiceKeyStatus,
+  error: WsRpcError,
+});
+export const WsVoiceListVoicesRpc = Rpc.make(WS_METHODS.voiceListVoices, {
+  payload: VoiceProviderInput,
+  success: VoiceListResult,
+  error: WsRpcError,
+});
+export const WsVoicePreviewRpc = Rpc.make(WS_METHODS.voicePreview, {
+  payload: VoicePreviewInput,
+  success: VoicePreviewResult,
+  error: WsRpcError,
+});
+export const WsVoiceTryItRpc = Rpc.make(WS_METHODS.voiceTryIt, {
+  payload: Schema.Struct({}),
+  success: VoiceTryItResult,
+  error: WsRpcError,
+});
+export const WsVoiceBrainModelsRpc = Rpc.make(WS_METHODS.voiceBrainModels, {
+  payload: VoiceBrainModelsInput,
+  success: VoiceBrainModelsResult,
+  error: WsRpcError,
+});
+export const WsVoiceTurnRpc = Rpc.make(WS_METHODS.voiceTurn, {
+  payload: VoiceTurnInput,
+  success: VoiceTurnResult,
+  error: WsRpcError,
+});
+export const WsVoiceTurnStreamRpc = Rpc.make(WS_METHODS.voiceTurnStream, {
+  payload: VoiceTurnInput,
+  success: VoiceTurnEvent,
+  error: WsRpcError,
+  stream: true,
+});
+export const WsVoiceHearRpc = Rpc.make(WS_METHODS.voiceHear, {
+  payload: VoiceHearInput,
+  success: Schema.Struct({}),
+  error: WsRpcError,
+});
+export const WsVoiceEndCallRpc = Rpc.make(WS_METHODS.voiceEndCall, {
+  payload: VoiceEndCallInput,
+  success: Schema.Struct({}),
+  error: WsRpcError,
+});
+// Own group for the same TS7056 reason as the others.
+const WsVoiceRpcGroup = RpcGroup.make(
+  WsVoiceGetStatusRpc,
+  WsVoiceConnectKeyRpc,
+  WsVoiceRemoveKeyRpc,
+  WsVoiceListVoicesRpc,
+  WsVoicePreviewRpc,
+  WsVoiceTryItRpc,
+  WsVoiceBrainModelsRpc,
+  WsVoiceTurnRpc,
+  WsVoiceTurnStreamRpc,
+  WsVoiceHearRpc,
+  WsVoiceEndCallRpc,
+);
 // Own group for the same TS7056 reason as the others.
 const WsMachinesRpcGroup = RpcGroup.make(
   WsMachineCapabilitiesRpc,
@@ -2663,6 +2751,7 @@ export const WsRpcGroup: RpcGroup.RpcGroup<
   | RpcGroup.Rpcs<typeof WsWorkspaceRpcGroup>
   | RpcGroup.Rpcs<typeof WsAgentComputerRpcGroup>
   | RpcGroup.Rpcs<typeof WsMachinesRpcGroup>
+  | RpcGroup.Rpcs<typeof WsVoiceRpcGroup>
 > = WsCoreRpcGroup.merge(
   WsPluginSourcesRpcGroup,
   WsModelAccessRpcGroup,
@@ -2675,4 +2764,5 @@ export const WsRpcGroup: RpcGroup.RpcGroup<
   WsWorkspaceRpcGroup,
   WsAgentComputerRpcGroup,
   WsMachinesRpcGroup,
+  WsVoiceRpcGroup,
 );

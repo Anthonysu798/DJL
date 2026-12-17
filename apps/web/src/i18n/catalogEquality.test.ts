@@ -38,6 +38,11 @@ const ENGLISH_EQUAL_INVARIANTS = new Map<string, string>([
   ["settings.remote.design.phoneDevice", "iPhone"],
   ["settings.remote.lan.tailscale", "Tailscale"],
   ["settings.dictation.models.names.tiny", "Tiny"],
+  ["settings.voiceAgent.providers.minimax", "MiniMax"],
+  ["settings.voiceAgent.providers.elevenlabs", "ElevenLabs"],
+  ["settings.voiceAgent.providers.anthropic", "Claude API"],
+  ["settings.voiceAgent.providers.openai", "OpenAI API"],
+  ["settings.voiceAgent.keys.hearing.openai", "OpenAI"],
   ["settings.dictation.models.names.base", "Base"],
   ["settings.dictation.models.names.small", "Small"],
   ["settings.dictation.models.names.large-v3-turbo", "Large v3 Turbo"],
@@ -163,6 +168,8 @@ describe("secondary locale catalog translations", () => {
               "chat.buddyCards.plan.title",
               "chat.buddyCards.pr.title",
               "shell.bots.form.color",
+              // "China" is the Spanish word too.
+              "settings.voiceAgent.keys.region.china",
               // "Error" is the Spanish word too.
               "settings.machines.status.error",
               "settings.machines.phone.status.error",
@@ -179,6 +186,7 @@ describe("secondary locale catalog translations", () => {
                 "settings.computerUse.events.action",
                 "settings.localModels.setup.useCases.document",
                 "settings.subscriptions.international",
+                "settings.voiceAgent.keys.region.international",
                 // "Machines" and "Version" are the same words in French.
                 "settings.navigation.items.machines.label",
                 "settings.search.entries.machines.machines.title",

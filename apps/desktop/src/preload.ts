@@ -45,6 +45,7 @@ const OPEN_PATH_CHANNEL = "desktop:open-path";
 const SHOW_IN_FOLDER_CHANNEL = "desktop:show-in-folder";
 const CLIPBOARD_WRITE_IMAGE_CHANNEL = "desktop:clipboard-write-image";
 const WINDOW_MINIMIZE_CHANNEL = "desktop:window-minimize";
+const VOICE_WIDGET_CHANNEL = "desktop:voice-widget";
 const WINDOW_TOGGLE_MAXIMIZE_CHANNEL = "desktop:window-toggle-maximize";
 const WINDOW_CLOSE_CHANNEL = "desktop:window-close";
 const WINDOW_GET_STATE_CHANNEL = "desktop:window-get-state";
@@ -140,6 +141,14 @@ contextBridge.exposeInMainWorld("desktopBridge", {
   clipboard: {
     writeImagePngDataUrl: (dataUrl: string) =>
       ipcRenderer.invoke(CLIPBOARD_WRITE_IMAGE_CHANNEL, dataUrl),
+  },
+  voiceWidget: {
+    update: (wishes) =>
+      ipcRenderer.invoke(VOICE_WIDGET_CHANNEL, {
+        enabled: wishes.enabled === true,
+        inCall: wishes.inCall === true,
+        bar: wishes.bar,
+      }),
   },
   windowControls: {
     minimize: () => ipcRenderer.invoke(WINDOW_MINIMIZE_CHANNEL),

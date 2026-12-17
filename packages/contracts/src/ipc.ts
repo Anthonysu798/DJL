@@ -412,6 +412,24 @@ import type {
   DictationTranscribeInput,
   DictationTranscribeResult,
 } from "./dictation";
+import type {
+  VoiceBrainModelsInput,
+  VoiceBrainModelsResult,
+  VoiceConnectKeyInput,
+  VoiceEndCallInput,
+  VoiceKeyInput,
+  VoiceKeyStatus,
+  VoiceListResult,
+  VoicePreviewInput,
+  VoicePreviewResult,
+  VoiceProviderInput,
+  VoiceStatus,
+  VoiceTryItResult,
+  VoiceTurnInput,
+  VoiceHearInput,
+  VoiceTurnEvent,
+  VoiceTurnResult,
+} from "./voice";
 
 export interface ContextMenuItem<T extends string = string> {
   id: T;
@@ -725,6 +743,20 @@ export interface DesktopAgentCursorStyle {
   readonly shadow?: string;
 }
 
+/** The floating call bar's content while a voice call runs. */
+export interface VoiceWidgetCallBar {
+  readonly status: string;
+  readonly muted: boolean;
+  /** Whether the wave moves (DJL is listening or talking). */
+  readonly live: boolean;
+  readonly labels: {
+    readonly open: string;
+    readonly mute: string;
+    readonly unmute: string;
+    readonly end: string;
+  };
+}
+
 export interface DesktopBridge {
   computerPreview?: {
     onFrame: (listener: (frame: DesktopComputerPreviewFrame) => void) => () => void;
@@ -816,6 +848,15 @@ export interface DesktopBridge {
   };
   clipboard?: {
     writeImagePngDataUrl: (dataUrl: string) => Promise<boolean>;
+  };
+  /** The floating widget shown while DJL is minimised, and a call's need to stay awake. */
+  voiceWidget?: {
+    update: (wishes: {
+      readonly enabled: boolean;
+      readonly inCall: boolean;
+      /** During a call: what the floating call bar shows, already in the person's language. */
+      readonly bar?: VoiceWidgetCallBar;
+    }) => Promise<void>;
   };
   windowControls?: {
     minimize: () => Promise<void>;
@@ -1055,6 +1096,25 @@ export interface NativeApi {
     cancelInstall: (input: DictationInstallInput) => Promise<DictationStatus>;
     removeModel: (input: DictationRemoveModelInput) => Promise<DictationStatus>;
     onEvent: (callback: (event: DictationEvent) => void) => () => void;
+  };
+  /** Settings › Voice agent. Keys go in; only their last four characters come back. */
+  voice: {
+    getStatus: () => Promise<VoiceStatus>;
+    connectKey: (input: VoiceConnectKeyInput) => Promise<VoiceKeyStatus>;
+    removeKey: (input: VoiceKeyInput) => Promise<VoiceKeyStatus>;
+    listVoices: (input: VoiceProviderInput) => Promise<VoiceListResult>;
+    preview: (input: VoicePreviewInput) => Promise<VoicePreviewResult>;
+    tryIt: () => Promise<VoiceTryItResult>;
+    brainModels: (input: VoiceBrainModelsInput) => Promise<VoiceBrainModelsResult>;
+    turn: (input: VoiceTurnInput) => Promise<VoiceTurnResult>;
+    /** Starts hearing a sentence at a pause; a turn with the same draft id uses the words. */
+    hear: (input: VoiceHearInput) => Promise<void>;
+    /** The same turn, with each sentence delivered as soon as it can be heard. */
+    turnStream: (
+      input: VoiceTurnInput,
+      onEvent: (event: VoiceTurnEvent) => void,
+    ) => Promise<VoiceTurnResult>;
+    endCall: (input: VoiceEndCallInput) => Promise<void>;
   };
   aiDetector: {
     getState: () => Promise<AiDetectorState>;

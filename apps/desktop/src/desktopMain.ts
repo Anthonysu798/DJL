@@ -210,6 +210,7 @@ import {
   resolveLocalAiRuntimeInfo,
 } from "./runtimeArch";
 import { DesktopBrowserManager } from "./browserManager";
+import { createVoiceWidget, readCallBar } from "./voiceWidget";
 import {
   BROWSER_IPC_CHANNELS,
   registerBrowserIpcHandlers,
@@ -367,6 +368,7 @@ const SHOW_IN_FOLDER_CHANNEL = "desktop:show-in-folder";
 const CLIPBOARD_WRITE_IMAGE_CHANNEL = "desktop:clipboard-write-image";
 const MAX_CLIPBOARD_IMAGE_DATA_URL_LENGTH = 16 * 1024 * 1024;
 const WINDOW_MINIMIZE_CHANNEL = "desktop:window-minimize";
+const VOICE_WIDGET_CHANNEL = "desktop:voice-widget";
 const WINDOW_TOGGLE_MAXIMIZE_CHANNEL = "desktop:window-toggle-maximize";
 const WINDOW_CLOSE_CHANNEL = "desktop:window-close";
 const WINDOW_GET_STATE_CHANNEL = "desktop:window-get-state";
@@ -1655,6 +1657,44 @@ function registerDesktopProtocol(): void {
 
   desktopProtocolRegistered = true;
 }
+
+const voiceWidget = createVoiceWidget({
+  getMainWindow: () => mainWindow,
+  labels: () => ({
+    chat: desktopT("voiceWidget.chat"),
+    voice: desktopT("voiceWidget.voice"),
+    call: desktopT("voiceWidget.call"),
+    drag: desktopT("voiceWidget.drag"),
+  }),
+  onAction: (action) => {
+    const main = mainWindow;
+    if (!main || main.isDestroyed()) return;
+    // The call bar's mic and End call work without bringing DJL back; Voice Agent opens it.
+    if (action === "mute" || action === "end") {
+      main.webContents.send(MENU_ACTION_CHANNEL, `voice-call-${action}`);
+      return;
+    }
+    if (action === "open") {
+      if (main.isMinimized()) main.restore();
+      main.show();
+      main.focus();
+      main.webContents.send(MENU_ACTION_CHANNEL, "voice-call-open");
+      return;
+    }
+    // Voice talks to DJL without bringing it back; Chat and Call open it.
+    if (action !== "voice") {
+      if (main.isMinimized()) main.restore();
+      main.show();
+      main.focus();
+    }
+    if (action !== "chat") {
+      main.webContents.send(
+        MENU_ACTION_CHANNEL,
+        action === "voice" ? "voice-call-compact" : "voice-call",
+      );
+    }
+  },
+});
 
 function dispatchMenuAction(action: string): void {
   const existingWindow =
@@ -4695,6 +4735,17 @@ function registerIpcHandlers(): void {
     shell.showItemInFolder(resolvedPath);
   });
 
+  ipcMain.removeHandler(VOICE_WIDGET_CHANNEL);
+  ipcMain.handle(VOICE_WIDGET_CHANNEL, async (event, payload: unknown) => {
+    if (BrowserWindow.fromWebContents(event.sender) !== mainWindow) return;
+    const wishes = payload as { enabled?: unknown; inCall?: unknown; bar?: unknown } | null;
+    voiceWidget.update({
+      enabled: wishes?.enabled === true,
+      inCall: wishes?.inCall === true,
+      bar: readCallBar(wishes?.bar),
+    });
+  });
+
   ipcMain.removeHandler(WINDOW_MINIMIZE_CHANNEL);
   ipcMain.handle(WINDOW_MINIMIZE_CHANNEL, async (event) => {
     const window = BrowserWindow.fromWebContents(event.sender) ?? mainWindow;
@@ -5215,6 +5266,7 @@ async function bootstrap(): Promise<void> {
 }
 
 app.on("before-quit", (event) => {
+  voiceWidget.destroy();
   writeDesktopLogHeader("before-quit received");
   if (desktopShutdownComplete) {
     return;
