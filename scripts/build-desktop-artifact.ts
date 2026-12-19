@@ -80,6 +80,27 @@ import { Config, Data, Effect, FileSystem, Layer, Logger, Option, Path, Schema }
 import { Command, Flag } from "effect/unstable/cli";
 import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
 
+/** Shape check of server-bundles.json; the server re-validates it strictly before any use. */
+function isServerBundleManifest(text: string): boolean {
+  try {
+    const value = JSON.parse(text) as { schema?: unknown; bundles?: unknown };
+    return (
+      value.schema === 1 &&
+      Array.isArray(value.bundles) &&
+      value.bundles.length > 0 &&
+      value.bundles.every(
+        (bundle: { sha256?: unknown; urls?: unknown }) =>
+          typeof bundle.sha256 === "string" &&
+          /^[0-9a-f]{64}$/.test(bundle.sha256) &&
+          Array.isArray(bundle.urls) &&
+          bundle.urls.length > 0,
+      )
+    );
+  } catch {
+    return false;
+  }
+}
+
 const BuildPlatform = Schema.Literals(["mac", "linux", "win"]);
 const BuildArch = Schema.Literals(["arm64", "x64", "universal"]);
 
@@ -797,6 +818,26 @@ const buildDesktopArtifact = Effect.fn("buildDesktopArtifact")(function* (
   yield* fs.copy(distDirs.desktopDist, path.join(stageAppDir, "apps/desktop/dist-electron"));
   yield* fs.copy(distDirs.desktopResources, stageResourcesDir);
   yield* fs.copy(distDirs.serverDist, path.join(stageAppDir, "apps/server/dist"));
+
+  // The published Linux server bundles' hashes and URLs, so "Install over SSH" works from the
+  // packaged app (resolveServerBundle walks up from apps/server/dist to dist-bundles/).
+  const serverBundleManifest = process.env.DJL_SERVER_BUNDLE_MANIFEST?.trim();
+  if (serverBundleManifest) {
+    const text = yield* fs.readFileString(serverBundleManifest);
+    if (!isServerBundleManifest(text)) {
+      return yield* new BuildScriptError({
+        message: `Invalid server bundle manifest at ${serverBundleManifest}.`,
+      });
+    }
+    const target = path.join(stageAppDir, "apps/server/dist-bundles", "server-bundles.json");
+    yield* fs.makeDirectory(path.dirname(target), { recursive: true });
+    yield* fs.writeFileString(target, text);
+    yield* Effect.log(`[desktop-artifact] Shipping server bundle manifest ${serverBundleManifest}`);
+  } else if (process.env.DJL_REQUIRE_SERVER_BUNDLE_MANIFEST === "1") {
+    return yield* new BuildScriptError({
+      message: "DJL_SERVER_BUNDLE_MANIFEST is required for this build but was not set.",
+    });
+  }
 
   yield* assertPlatformBuildResources(options.platform, stageResourcesDir, options.verbose);
 

@@ -4562,6 +4562,8 @@
         "forget": "Oublier",
         "install": "Installer",
         "logs": "Voir les journaux",
+        "tools": "Outils des agents",
+        "control": "Prendre le contrôle",
         "more": "Autres options pour {{name}}",
         "notNow": "Plus tard",
         "openRemote": "Ouvrir À distance",
@@ -4600,9 +4602,18 @@
         "name": "Nom",
         "namePlaceholder": "Facultatif",
         "installing": "Installation de DJL sur {{name}}. Cela peut prendre une minute.",
+        "stepCheck": "Vérifier le serveur",
+        "stepInstall": "Installer DJL",
+        "stepInstallHint": "Le serveur télécharge DJL lui-même (environ 120 Mo) et le vérifie.",
+        "stepStart": "Démarrer et se connecter",
+        "elapsed": "{{seconds}} s",
         "connecting": "Connexion…",
         "added": "{{name}} est prête",
-        "addedBody": "Basculez dessus, puis connectez-vous à Claude ou Codex sur cette machine. La fenêtre se recharge."
+        "addedBody": "Basculez dessus, puis connectez-vous à Claude ou Codex sur cette machine. La fenêtre se recharge.",
+        "installStartedToast": "Installation de DJL sur {{name}}",
+        "installStartedToastBody": "Elle se fait en arrière-plan et peut prendre quelques minutes. DJL vous préviendra à la fin.",
+        "installDoneToast": "{{name}} est prêt",
+        "installFailedToast": "Impossible d'installer DJL sur {{name}}"
       },
       "rename": {
         "title": "Renommer la machine",
@@ -4617,6 +4628,40 @@
         "loading": "Lecture des journaux…",
         "empty": "Aucun journal pour l’instant.",
         "loadFailed": "Impossible de lire les journaux."
+      },
+      "tools": {
+        "title": "Outils des agents sur {{name}}",
+        "description": "Installe Node.js, npm et les CLI des agents dans votre dossier personnel sur le serveur, sans sudo. DJL y redémarre pour que ses agents puissent les utiliser.",
+        "checking": "Vérification du serveur…",
+        "missing": "Non installé",
+        "install": "Installer la sélection",
+        "installing": "Installation en cours. Les téléchargements peuvent prendre quelques minutes.",
+        "gitNeedsSudo": "git demande root ou sudo sans mot de passe. Installez-le sur le serveur avec le gestionnaire de paquets, par exemple : sudo apt install git"
+      },
+      "desktop": {
+        "title": "Prendre le contrôle de {{name}}",
+        "description": "Un bureau sur le serveur, affiché dans sa propre fenêtre DJL. Il passe uniquement par votre connexion SSH : rien de nouveau n'est ouvert sur Internet.",
+        "checking": "Vérification du serveur…",
+        "consentLead": "La configuration sur {{system}} installe :",
+        "consentPackages": "KasmVNC {{version}} et le bureau XFCE, environ 400 Mo, depuis les sources de paquets du serveur",
+        "consentUser": "Un utilisateur distinct, djl-desktop, sans mot de passe ni sudo, qui fait tourner le bureau",
+        "consentSudo": "Une règle qui permet à votre utilisateur SSH de démarrer et d'arrêter ce bureau, et rien d'autre",
+        "consentNetwork": "Le bureau n'écoute que sur le serveur lui-même. Chaque session a un nouveau mot de passe que DJL garde en mémoire",
+        "sudoLabel": "Mot de passe sudo",
+        "sudoHint": "Utilisé une seule fois pour cette modification et envoyé à sudo via SSH. DJL ne l'enregistre pas.",
+        "installing": "Configuration en arrière-plan. DJL vous préviendra quand ce sera prêt.",
+        "install": "Configurer le bureau",
+        "ready": "Le bureau à distance est configuré (KasmVNC {{version}}). Fermer sa fenêtre le verrouille, et il s'arrête seul après 30 minutes sans personne connecté.",
+        "open": "Ouvrir le bureau",
+        "endSession": "Terminer la session",
+        "remove": "Supprimer",
+        "confirmRemove": "Supprimer le bureau",
+        "windowTitle": "Prendre le contrôle — {{name}}",
+        "setupStartedToast": "Configuration du bureau sur {{name}}",
+        "setupStartedToastBody": "Elle se fait en arrière-plan et prend en général 1 à 3 minutes. DJL vous préviendra quand ce sera prêt.",
+        "setupDoneToast": "Le bureau de {{name}} est prêt",
+        "setupDoneToastBody": "Ouvrez-le pour prendre le contrôle du serveur.",
+        "setupFailedToast": "Impossible de configurer le bureau sur {{name}}"
       },
       "toasts": {
         "renamed": "Renommée en {{name}}",
@@ -4682,6 +4727,14 @@
         "confirm": "Utiliser ce dossier",
         "cancel": "Annuler",
         "invalid": "Saisissez un chemin complet qui commence par / ou ~."
+      },
+      "jobs": {
+        "stillInstall": "Installation de DJL toujours en cours sur {{name}}",
+        "stillTools": "Installation des outils des agents toujours en cours sur {{name}}",
+        "stillDesktop": "Configuration du bureau toujours en cours sur {{name}}",
+        "stillBody": "Elle a continué pendant que DJL était fermé. DJL vous préviendra à la fin.",
+        "toolsDone": "Les outils des agents sont installés sur {{name}}",
+        "toolsFailed": "Impossible d'installer les outils des agents sur {{name}}"
       }
     }
   },

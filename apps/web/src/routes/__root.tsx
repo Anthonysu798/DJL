@@ -97,6 +97,7 @@ import { providerModelDiscoveryInvalidationFingerprint } from "../lib/providerDi
 import { providerDiscoveryQueryKeys } from "../lib/providerDiscoveryReactQuery";
 import { useAppSettings } from "../appSettings";
 import { LocalModelSetupCoordinator } from "../localModelSetupCoordinator";
+import { MachineJobNotifications } from "../components/MachineJobNotifications";
 import {
   didProviderUpdateSucceed,
   getVisibleProviderUpdateStatuses,
@@ -219,6 +220,7 @@ function RootRouteView() {
           <ServerCommandApprovalSurface />
           <ProviderUpdateNotifications />
           <LocalModelSetupCoordinator />
+          <MachineJobNotifications />
           <DesktopProjectBootstrap />
           <Outlet />
         </AnchoredToastProvider>

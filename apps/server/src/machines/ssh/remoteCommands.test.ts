@@ -1,4 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
+import * as Crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -21,6 +22,8 @@ import {
   redactLogText,
   shellQuote,
   unsupportedHostMessage,
+  INSTALL_EXIT_CHECKSUM,
+  INSTALL_EXIT_NO_DOWNLOAD,
 } from "./remoteCommands";
 
 const isWindows = process.platform === "win32";
@@ -55,7 +58,36 @@ describe("assertSafeVersion", () => {
   });
 
   it("is enforced by the install command", () => {
-    expect(() => buildInstallCommand({ version: "../../etc", machineName: "x" })).toThrow();
+    expect(() =>
+      buildInstallCommand({ version: "../../etc", machineName: "x", sha256: null, urls: [] }),
+    ).toThrow();
+    // Downloads need a hash, and only plain HTTPS URLs reach the script.
+    expect(() =>
+      buildInstallCommand({
+        version: "1.0.0",
+        machineName: "x",
+        sha256: null,
+        urls: ["https://a.test/b"],
+      }),
+    ).toThrow();
+    for (const url of [
+      "http://a.test/b",
+      "https://a.test/b;rm -rf ~",
+      "https://a.test/$(id)",
+      "file:///etc/passwd",
+    ]) {
+      expect(() =>
+        buildInstallCommand({
+          version: "1.0.0",
+          machineName: "x",
+          sha256: "a".repeat(64),
+          urls: [url],
+        }),
+      ).toThrow();
+    }
+    expect(() =>
+      buildInstallCommand({ version: "1.0.0", machineName: "x", sha256: "not-a-hash", urls: [] }),
+    ).toThrow();
   });
 });
 
@@ -171,9 +203,10 @@ describe.skipIf(isWindows)("remote scripts under sh", () => {
   let home: string;
   let tarball: string;
 
-  const runScript = (command: string, stdinFile?: string) => {
+  const runScript = (command: string, stdinFile?: string, pathPrefix?: string) => {
+    const basePath = process.env.PATH ?? "/usr/bin:/bin";
     const result = spawnSync("/bin/sh", ["-c", command], {
-      env: { PATH: process.env.PATH ?? "/usr/bin:/bin", HOME: home },
+      env: { PATH: pathPrefix ? `${pathPrefix}:${basePath}` : basePath, HOME: home },
       encoding: "utf8",
       input: stdinFile ? fs.readFileSync(stdinFile) : "",
       timeout: 60_000,
@@ -235,7 +268,12 @@ describe.skipIf(isWindows)("remote scripts under sh", () => {
 
   it("installs, reports ready, restarts, updates with rollback kept, stops and uninstalls", () => {
     const install = runScript(
-      buildInstallCommand({ version: "1.0.0-a", machineName: "it's my box" }),
+      buildInstallCommand({
+        version: "1.0.0-a",
+        machineName: "it's my box",
+        sha256: null,
+        urls: [],
+      }),
       tarball,
     );
     expect(install.stderr).toBe("");
@@ -275,10 +313,13 @@ describe.skipIf(isWindows)("remote scripts under sh", () => {
     const third = makeFakeBundle("1.0.2-c", 4103);
     try {
       expect(
-        runScript(buildInstallCommand({ version: "1.0.1-b", machineName: "box" }), second).code,
+        runScript(
+          buildInstallCommand({ version: "1.0.1-b", machineName: "box", sha256: null, urls: [] }),
+          second,
+        ).code,
       ).toBe(0);
       const update = runScript(
-        buildInstallCommand({ version: "1.0.2-c", machineName: "box" }),
+        buildInstallCommand({ version: "1.0.2-c", machineName: "box", sha256: null, urls: [] }),
         third,
       );
       expect(update.code).toBe(0);
@@ -302,11 +343,104 @@ describe.skipIf(isWindows)("remote scripts under sh", () => {
   it("refuses a second install while the lock is held", () => {
     fs.mkdirSync(path.join(home, ".djl-remote/.lock"), { recursive: true });
     const result = runScript(
-      buildInstallCommand({ version: "1.0.0-a", machineName: "box" }),
+      buildInstallCommand({ version: "1.0.0-a", machineName: "box", sha256: null, urls: [] }),
       tarball,
     );
     expect(result.code).toBe(75);
     expect(result.stderr).toContain("Another DJL install is running");
+  });
+
+  // A fake curl that "downloads" https://mirror-<n>.test/... from a local file, or fails.
+  const fakeCurl = (served: Record<string, string>) => {
+    const bin = fs.mkdtempSync(path.join(os.tmpdir(), "djl-fake-curl-"));
+    const cases = Object.entries(served)
+      .map(([url, file]) => `  ${JSON.stringify(url)}) cp ${JSON.stringify(file)} "$out" ;;`)
+      .join("\n");
+    fs.writeFileSync(
+      path.join(bin, "curl"),
+      [
+        "#!/bin/sh",
+        'echo "curl $*" >> "$HOME/curl.log"',
+        'out=""; url=""',
+        'while [ $# -gt 0 ]; do case "$1" in -o) out="$2"; shift 2 ;; *) url="$1"; shift ;; esac; done',
+        'case "$url" in',
+        cases,
+        "  *) exit 22 ;;",
+        "esac",
+      ].join("\n"),
+      { mode: 0o755 },
+    );
+    return bin;
+  };
+  const sha256 = (file: string) =>
+    Crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
+
+  it("downloads on the host from the first mirror that works and checks the SHA-256", () => {
+    const bin = fakeCurl({ "https://mirror-2.test/b.tar.gz": tarball });
+    try {
+      const install = runScript(
+        buildInstallCommand({
+          version: "1.0.0-a",
+          machineName: "box",
+          sha256: sha256(tarball),
+          urls: ["https://mirror-1.test/b.tar.gz", "https://mirror-2.test/b.tar.gz"],
+        }),
+        undefined,
+        bin,
+      );
+      expect(install.stderr).toBe("");
+      expect(install.code).toBe(0);
+      expect(install.stdout).toContain("DJL_STEP download");
+      expect(parseStartOutput(install.stdout).ready?.port).toBe(4101);
+      const log = fs.readFileSync(path.join(home, "curl.log"), "utf8");
+      expect(log).toContain("--proto =https");
+      expect(log).toContain("mirror-1.test");
+      // No tarball or half-extracted copy is left behind.
+      expect(
+        fs
+          .readdirSync(path.join(home, ".djl-remote/versions"))
+          .filter((name) => name.startsWith(".")),
+      ).toEqual([]);
+    } finally {
+      fs.rmSync(bin, { recursive: true, force: true });
+    }
+  });
+
+  it("exits 66 when no mirror can be reached, so the desktop can upload instead", () => {
+    const bin = fakeCurl({});
+    try {
+      const install = runScript(
+        buildInstallCommand({
+          version: "1.0.0-a",
+          machineName: "box",
+          sha256: sha256(tarball),
+          urls: ["https://mirror-1.test/b.tar.gz"],
+        }),
+        undefined,
+        bin,
+      );
+      expect(install.code).toBe(INSTALL_EXIT_NO_DOWNLOAD);
+      expect(fs.existsSync(path.join(home, ".djl-remote/current"))).toBe(false);
+      expect(fs.existsSync(path.join(home, ".djl-remote/.lock"))).toBe(false);
+    } finally {
+      fs.rmSync(bin, { recursive: true, force: true });
+    }
+  });
+
+  it("deletes a tarball that fails its checksum and installs nothing", () => {
+    const install = runScript(
+      buildInstallCommand({
+        version: "1.0.0-a",
+        machineName: "box",
+        sha256: "0".repeat(64),
+        urls: [],
+      }),
+      tarball,
+    );
+    expect(install.code).toBe(INSTALL_EXIT_CHECKSUM);
+    expect(install.stderr).toContain("failed its checksum");
+    expect(fs.existsSync(path.join(home, ".djl-remote/current"))).toBe(false);
+    expect(fs.readdirSync(path.join(home, ".djl-remote/versions"))).toEqual([]);
   });
 
   it("hands start, stop and uninstall to the systemd unit once it is installed", () => {
@@ -345,7 +479,10 @@ describe.skipIf(isWindows)("remote scripts under sh", () => {
     try {
       // Before the unit exists the scripts start DJL themselves and never touch systemd.
       expect(
-        withSystemd(buildInstallCommand({ version: "1.0.0-a", machineName: "box" }), tarball).code,
+        withSystemd(
+          buildInstallCommand({ version: "1.0.0-a", machineName: "box", sha256: null, urls: [] }),
+          tarball,
+        ).code,
       ).toBe(0);
       expect(log()).not.toContain("restart");
       const nohupPid = Number(fs.readFileSync(path.join(home, ".djl-remote/serve.pid"), "utf8"));
@@ -356,7 +493,7 @@ describe.skipIf(isWindows)("remote scripts under sh", () => {
       fs.writeFileSync(path.join(home, "unit.enabled"), "");
 
       const updated = withSystemd(
-        buildInstallCommand({ version: "1.0.0-b", machineName: "box" }),
+        buildInstallCommand({ version: "1.0.0-b", machineName: "box", sha256: null, urls: [] }),
         update,
       );
       expect(updated.stderr).toBe("");

@@ -32,6 +32,19 @@ export const MACHINE_WS_METHODS = {
   sshStop: "machine.ssh.stop",
   sshLogs: "machine.ssh.logs",
   sshUninstall: "machine.ssh.uninstall",
+  /** Node.js, npm, git and the agent CLIs on the host, as DJL's server sees them. */
+  sshTools: "machine.ssh.tools",
+  sshToolsInstall: "machine.ssh.tools.install",
+  /** "Take control": a KasmVNC desktop on the host, reached only through the SSH tunnel. */
+  sshDesktopInspect: "machine.ssh.desktop.inspect",
+  sshDesktopInstall: "machine.ssh.desktop.install",
+  sshDesktopStart: "machine.ssh.desktop.start",
+  sshDesktopLock: "machine.ssh.desktop.lock",
+  sshDesktopStop: "machine.ssh.desktop.stop",
+  sshDesktopRemove: "machine.ssh.desktop.remove",
+  /** Setup jobs running on SSH servers; they outlive the app. */
+  sshJobs: "machine.ssh.jobs",
+  sshJobAck: "machine.ssh.jobs.ack",
   /** Pairing codes of this desktop's connected SSH machines, for a phone paired with it. */
   sshPhonePairings: "machine.ssh.phonePairings",
 } as const;
@@ -204,6 +217,88 @@ export type MachineSshPhonePairingsResult = typeof MachineSshPhonePairingsResult
 
 export const MachineSshLogsResult = Schema.Struct({ text: Schema.String });
 export type MachineSshLogsResult = typeof MachineSshLogsResult.Type;
+
+export const MachineSshToolId = Schema.Literals(["node", "git", "claude", "codex"]);
+export type MachineSshToolId = typeof MachineSshToolId.Type;
+
+export const MachineSshToolsInstallInput = Schema.Struct({
+  serverId: ServerId,
+  tools: Schema.Array(MachineSshToolId),
+});
+export type MachineSshToolsInstallInput = typeof MachineSshToolsInstallInput.Type;
+
+export const MachineSshToolsResult = Schema.Struct({
+  /** Versions, or null when missing. */
+  node: Schema.NullOr(Schema.String),
+  npm: Schema.NullOr(Schema.String),
+  git: Schema.NullOr(Schema.String),
+  claude: Schema.NullOr(Schema.String),
+  codex: Schema.NullOr(Schema.String),
+  /** root, passwordless sudo, sudo with a password, or none: git installs need the first two. */
+  sudo: Schema.Literals(["root", "nopasswd", "password", "none"]),
+  freeMb: Schema.NullOr(Schema.Number),
+  /** Tools an install left out because they need a password (git without sudo). */
+  skipped: Schema.Array(MachineSshToolId),
+});
+export type MachineSshToolsResult = typeof MachineSshToolsResult.Type;
+
+export const MachineSshDesktopInspectResult = Schema.Struct({
+  prettyName: Schema.String,
+  arch: Schema.String,
+  sudo: Schema.Literals(["root", "nopasswd", "password", "none"]),
+  memMb: Schema.NullOr(Schema.Number),
+  freeMb: Schema.NullOr(Schema.Number),
+  /** KasmVNC's version when installed with DJL's helper, else null. */
+  installedVersion: Schema.NullOr(Schema.String),
+  /** The KasmVNC version an install puts there. */
+  pinnedVersion: Schema.String,
+  /** Why it can't be installed here, or null. */
+  unsupportedReason: Schema.NullOr(Schema.String),
+});
+export type MachineSshDesktopInspectResult = typeof MachineSshDesktopInspectResult.Type;
+
+export const MachineSshDesktopSudoInput = Schema.Struct({
+  serverId: ServerId,
+  /** Only when the SSH user's sudo asks for a password. Sent to sudo on stdin, never kept. */
+  sudoPassword: Schema.optional(Schema.String.check(Schema.isMaxLength(512))),
+});
+export type MachineSshDesktopSudoInput = typeof MachineSshDesktopSudoInput.Type;
+
+export const MachineSshDesktopStartResult = Schema.Struct({
+  /** 127.0.0.1 port on this computer, tunnelled to the desktop. */
+  localPort: Schema.Number,
+  /** Basic-auth login for this session; the password is replaced when the viewer closes. */
+  username: Schema.String,
+  password: Schema.String,
+});
+export type MachineSshDesktopStartResult = typeof MachineSshDesktopStartResult.Type;
+
+export const MachineSshJobKind = Schema.Literals(["install", "tools", "desktop"]);
+export type MachineSshJobKind = typeof MachineSshJobKind.Type;
+
+export const MachineSshJob = Schema.Struct({
+  id: Schema.String,
+  serverId: Schema.String,
+  serverName: Schema.String,
+  kind: MachineSshJobKind,
+  state: Schema.Literals(["running", "succeeded", "failed"]),
+  /** The last step the job reported, e.g. "packages". */
+  step: Schema.NullOr(Schema.String),
+  message: Schema.NullOr(Schema.String),
+  startedAt: Schema.Number,
+  finishedAt: Schema.NullOr(Schema.Number),
+  /** Nobody in this app session waits for it (it ran on while DJL was closed). */
+  unattended: Schema.Boolean,
+  /** The user was told how it ended. */
+  notified: Schema.Boolean,
+});
+export type MachineSshJob = typeof MachineSshJob.Type;
+
+export const MachineSshJobsResult = Schema.Struct({ jobs: Schema.Array(MachineSshJob) });
+export type MachineSshJobsResult = typeof MachineSshJobsResult.Type;
+
+export const MachineSshJobAckInput = Schema.Struct({ id: Schema.String });
+export type MachineSshJobAckInput = typeof MachineSshJobAckInput.Type;
 
 // Access link encoding: djl://machine?v=1&endpoint=<http(s) base>&code=<one-time>&name=<name>
 

@@ -46,11 +46,13 @@ import { SettingsSection } from "./SettingsPanelPrimitives";
 import { AddMachineDialog } from "./machines/AddMachineDialog";
 import { MachinePhoneSection } from "./machines/MachinePhoneSection";
 import { LocalMachineRow, type MachineAction, MachineRow } from "./machines/MachineRow";
+import { MachineToolsDialog } from "./machines/MachineToolsDialog";
+import { RemoteDesktopDialog } from "./machines/RemoteDesktopDialog";
 import { ShareMachineSection } from "./machines/ShareMachineSection";
 
 export const MACHINE_SSH_SERVERS_QUERY_KEY = ["machines", "ssh-servers"] as const;
 
-type RowAction = Exclude<MachineAction, "rename" | "logs" | "forget">;
+type RowAction = Exclude<MachineAction, "rename" | "logs" | "tools" | "control" | "forget">;
 
 function LogsDialog({ machine, onClose }: { machine: DesktopMachine | null; onClose: () => void }) {
   const { t } = useTranslation("settings");
@@ -191,6 +193,8 @@ export function MachinesSettingsPanel({ openAdd = false }: { openAdd?: boolean }
   const [forgetTarget, setForgetTarget] = useState<DesktopMachine | null>(null);
   const [forgetting, setForgetting] = useState(false);
   const [logsTarget, setLogsTarget] = useState<DesktopMachine | null>(null);
+  const [toolsTarget, setToolsTarget] = useState<DesktopMachine | null>(null);
+  const [controlTarget, setControlTarget] = useState<DesktopMachine | null>(null);
 
   const sshServers = useQuery({
     queryKey: MACHINE_SSH_SERVERS_QUERY_KEY,
@@ -277,6 +281,8 @@ export function MachinesSettingsPanel({ openAdd = false }: { openAdd?: boolean }
     if (action === "rename") setRenameTarget(machine);
     else if (action === "forget") setForgetTarget(machine);
     else if (action === "logs") setLogsTarget(machine);
+    else if (action === "tools") setToolsTarget(machine);
+    else if (action === "control") setControlTarget(machine);
     else void runRowAction(machine, action);
   };
 
@@ -380,6 +386,7 @@ export function MachinesSettingsPanel({ openAdd = false }: { openAdd?: boolean }
           knownMachineIds={machines.map((machine) => machine.id)}
           sshServers={servers}
           sshServersLoading={sshServers.isPending}
+          machinesState={state ?? null}
           onClose={() => setAddOpen(false)}
           onOpenServers={() => openSection("servers")}
           addSsh={(input) => bridge.addSsh(input)}
@@ -397,6 +404,8 @@ export function MachinesSettingsPanel({ openAdd = false }: { openAdd?: boolean }
       />
 
       <LogsDialog machine={logsTarget} onClose={() => setLogsTarget(null)} />
+      <MachineToolsDialog machine={toolsTarget} onClose={() => setToolsTarget(null)} />
+      <RemoteDesktopDialog machine={controlTarget} onClose={() => setControlTarget(null)} />
 
       <AlertDialog
         open={forgetTarget !== null}

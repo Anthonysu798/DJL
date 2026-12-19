@@ -254,6 +254,7 @@ import { REMOTE_GATEWAY_IPC_CHANNELS } from "./remoteGatewayIpc";
 import { MACHINES_IPC_CHANNELS } from "./machines/machinesIpc";
 import { createMachineStore } from "./machines/machineStore";
 import { createLocalBackendRpc } from "./machines/localBackendRpc";
+import { openRemoteDesktopWindow } from "./machines/remoteDesktopWindow";
 import {
   createMachineController,
   probeMachineWebSocket,
@@ -942,6 +943,7 @@ function initializeMachines(): void {
     hostname: () => OS.hostname().replace(/\.local$/i, ""),
     fetch: (input, init) => fetch(input, init),
     probe: probeMachineWebSocket,
+    openViewer: (input) => openRemoteDesktopWindow({ ...input, devTools: !app.isPackaged }),
     emit: (state) => {
       for (const window of BrowserWindow.getAllWindows()) {
         if (!window.isDestroyed()) window.webContents.send(MACHINES_IPC_CHANNELS.state, state);
@@ -978,6 +980,15 @@ function registerMachinesIpcHandlers(): void {
     [MACHINES_IPC_CHANNELS.restart]: (id) => controller().restart(id),
     [MACHINES_IPC_CHANNELS.stop]: (id) => controller().stop(id),
     [MACHINES_IPC_CHANNELS.logs]: (id) => controller().logs(id),
+    [MACHINES_IPC_CHANNELS.tools]: (id) => controller().tools(id),
+    [MACHINES_IPC_CHANNELS.installTools]: (input) => controller().installTools(input),
+    [MACHINES_IPC_CHANNELS.desktop]: (id) => controller().desktop(id),
+    [MACHINES_IPC_CHANNELS.installDesktop]: (input) => controller().installDesktop(input),
+    [MACHINES_IPC_CHANNELS.openDesktop]: (input) => controller().openDesktop(input),
+    [MACHINES_IPC_CHANNELS.stopDesktop]: (id) => controller().stopDesktop(id),
+    [MACHINES_IPC_CHANNELS.removeDesktop]: (input) => controller().removeDesktop(input),
+    [MACHINES_IPC_CHANNELS.jobs]: () => controller().jobs(),
+    [MACHINES_IPC_CHANNELS.ackJob]: (id) => controller().ackJob(id),
   };
   for (const [channel, handle] of Object.entries(handlers)) {
     ipcMain.removeHandler(channel);

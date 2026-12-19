@@ -24,18 +24,110 @@ import {
 } from "~/components/ui/dialog";
 import { Input } from "~/components/ui/input";
 import { Textarea } from "~/components/ui/textarea";
+import { toastManager } from "~/components/ui/toast";
 import { CircleCheckIcon, LoaderCircleIcon } from "~/lib/icons";
 import { cn } from "~/lib/utils";
+import { startMachineTask, useMachineTaskStartedAt } from "~/machines/machineBackgroundTasks";
+import { runningJobFor, useMachineJobs } from "~/machines/useMachineJobs";
 import { savedMachines } from "~/machines/machineModel";
 import { markMachineSetupLanding } from "~/machines/machineSetupLanding";
 
 import { SegmentedControl } from "../servers/SegmentedControl";
+import {
+  cleanIpcErrorMessage,
+  INSTALL_STEPS,
+  type InstallStep,
+  installStepFor,
+} from "./addMachineProgress";
 
 export type AddMachineMethod = "ssh" | "link";
 
+/** Background task key for installing DJL on a saved SSH server. */
+export function sshInstallTaskKey(serverId: string): string {
+  return `ssh-install:${serverId}`;
+}
+
+/** The machine an add created, or the existing one for a re-add of the same SSH server. */
+function addedMachine(
+  next: DesktopMachinesState,
+  known: ReadonlySet<string>,
+  serverId: string | null,
+) {
+  const machines = savedMachines(next);
+  return (
+    machines.find((machine) => !known.has(machine.id)) ??
+    (serverId ? machines.find((machine) => machine.serverId === serverId) : undefined) ??
+    null
+  );
+}
+
+function InstallProgress({ step, startedAt }: { step: InstallStep; startedAt: number }) {
+  const { t } = useTranslation("settings");
+  const [now, setNow] = useState(() => Date.now());
+  const [stepStartedAt, setStepStartedAt] = useState(startedAt);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  useEffect(() => setStepStartedAt(Date.now()), [step]);
+  const current = INSTALL_STEPS.indexOf(step);
+  const labels: Record<InstallStep, string> = {
+    check: t("machines.add.stepCheck"),
+    install: t("machines.add.stepInstall"),
+    start: t("machines.add.stepStart"),
+  };
+  return (
+    <ol role="status" aria-live="polite" className="space-y-2">
+      {INSTALL_STEPS.map((item, index) => {
+        const state = index < current ? "done" : index === current ? "active" : "todo";
+        return (
+          <li key={item} className="flex items-start gap-2.5 text-[12px]">
+            {state === "done" ? (
+              <CircleCheckIcon className="mt-px size-4 shrink-0 text-success" />
+            ) : state === "active" ? (
+              <LoaderCircleIcon className="mt-px size-4 shrink-0 animate-spin text-muted-foreground" />
+            ) : (
+              <span
+                aria-hidden="true"
+                className="mt-px inline-flex size-4 shrink-0 items-center justify-center"
+              >
+                <span className="size-3 rounded-full border border-[color:var(--color-border)]" />
+              </span>
+            )}
+            <span className="min-w-0 flex-1">
+              <span
+                className={cn(
+                  "block",
+                  state === "todo"
+                    ? "text-muted-foreground"
+                    : "text-[var(--color-text-foreground)]",
+                )}
+              >
+                {labels[item]}
+              </span>
+              {state === "active" && item === "install" ? (
+                <span className="block text-[11px] leading-snug text-muted-foreground">
+                  {t("machines.add.stepInstallHint")}
+                </span>
+              ) : null}
+            </span>
+            {state === "active" ? (
+              <span className="shrink-0 font-mono text-[11px] text-muted-foreground tabular-nums">
+                {t("machines.add.elapsed", {
+                  seconds: Math.max(0, Math.round((now - stepStartedAt) / 1000)),
+                })}
+              </span>
+            ) : null}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 type Phase =
   | { kind: "form" }
-  | { kind: "working" }
+  | { kind: "working"; startedAt: number }
   | { kind: "done"; id: string; name: string }
   | { kind: "switching"; id: string; name: string };
 
@@ -113,6 +205,8 @@ export interface AddMachineDialogProps {
   knownMachineIds: ReadonlyArray<string>;
   sshServers: ReadonlyArray<DesktopMachineSshServer>;
   sshServersLoading: boolean;
+  /** Live machines state, to show which install step is running. */
+  machinesState: DesktopMachinesState | null;
   onClose: () => void;
   onOpenServers: () => void;
   addSsh: (input: { serverId: string; name?: string }) => Promise<DesktopMachinesState>;
@@ -127,6 +221,7 @@ export function AddMachineDialog({
   knownMachineIds,
   sshServers,
   sshServersLoading,
+  machinesState,
   onClose,
   onOpenServers,
   addSsh,
@@ -161,44 +256,105 @@ export function AddMachineDialog({
 
   const working = phase.kind === "working" || phase.kind === "switching";
   const selectedServer = sshServers.find((server) => server.id === serverId) ?? null;
+  // Started from this dialog, or still running from before DJL was last closed.
+  const jobs = useMachineJobs();
+  const taskStartedAt = useMachineTaskStartedAt(
+    method === "ssh" && selectedServer ? sshInstallTaskKey(selectedServer.id) : null,
+  );
+  const installStartedAt =
+    taskStartedAt ??
+    (method === "ssh"
+      ? (runningJobFor(jobs, selectedServer?.id ?? null, "install")?.startedAt ?? null)
+      : null);
   const trimmedName = name.trim();
+
+  // An install takes minutes, so it runs in the background: the dialog closes and a toast
+  // reports the result, with the switch as its action.
+  const startSshInstall = (server: DesktopMachineSshServer) => {
+    const known = new Set(knownMachineIds);
+    const task = startMachineTask(sshInstallTaskKey(server.id), () =>
+      addSsh({ serverId: server.id, ...(trimmedName ? { name: trimmedName } : {}) }),
+    );
+    if (!task) return;
+    const toastId = toastManager.add({
+      type: "loading",
+      title: t("machines.add.installStartedToast", { name: server.name }),
+      description: t("machines.add.installStartedToastBody"),
+      timeout: 0,
+    });
+    onClose();
+    task.then(
+      (next) => {
+        onAdded(next);
+        const added = addedMachine(next, known, server.id);
+        const machineName = added?.name ?? server.name;
+        toastManager.update(toastId, {
+          type: "success",
+          title: t("machines.add.installDoneToast", { name: machineName }),
+          description: t("machines.add.addedBody"),
+          timeout: 15_000,
+          ...(added
+            ? {
+                actionProps: {
+                  children: t("machines.actions.switchAndSignIn"),
+                  onClick: () => {
+                    toastManager.close(toastId);
+                    // The reloaded window opens the machine's AI accounts.
+                    markMachineSetupLanding(added.id);
+                    switchTo(added.id).catch((cause: unknown) =>
+                      toastManager.add({
+                        type: "error",
+                        title: t("machines.switchFailed", { name: added.name }),
+                        description: cleanIpcErrorMessage(
+                          cause instanceof Error ? cause.message : String(cause),
+                        ),
+                      }),
+                    );
+                  },
+                },
+              }
+            : {}),
+        });
+      },
+      (cause: unknown) =>
+        toastManager.update(toastId, {
+          type: "error",
+          title: t("machines.add.installFailedToast", { name: server.name }),
+          description: cleanIpcErrorMessage(cause instanceof Error ? cause.message : String(cause)),
+          timeout: 0,
+        }),
+    );
+  };
 
   const submit = async () => {
     setError(null);
-    let run: () => Promise<DesktopMachinesState>;
     if (method === "ssh") {
       if (!selectedServer) {
         setError(t("machines.add.serverRequired"));
         return;
       }
-      run = () =>
-        addSsh({ serverId: selectedServer.id, ...(trimmedName ? { name: trimmedName } : {}) });
-    } else {
-      const decoded = decodeMachineAccessLink(link);
-      if (!decoded) {
-        setError(t("machines.add.linkInvalid"));
-        return;
-      }
-      run = () => addLink({ link: link.trim(), ...(trimmedName ? { name: trimmedName } : {}) });
+      startSshInstall(selectedServer);
+      return;
+    }
+    const decoded = decodeMachineAccessLink(link);
+    if (!decoded) {
+      setError(t("machines.add.linkInvalid"));
+      return;
     }
     const known = new Set(knownMachineIds);
-    setPhase({ kind: "working" });
+    setPhase({ kind: "working", startedAt: Date.now() });
     try {
-      const next = await run();
+      const next = await addLink({
+        link: link.trim(),
+        ...(trimmedName ? { name: trimmedName } : {}),
+      });
       onAdded(next);
-      const machines = savedMachines(next);
-      // A re-add of a known machine (same server) has no new id, so fall back to its server.
-      const added =
-        machines.find((machine) => !known.has(machine.id)) ??
-        (method === "ssh"
-          ? machines.find((machine) => machine.serverId === selectedServer?.id)
-          : undefined) ??
-        null;
+      const added = addedMachine(next, known, null);
       if (added) setPhase({ kind: "done", id: added.id, name: added.name });
       else onClose();
     } catch (cause) {
       setPhase({ kind: "form" });
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(cleanIpcErrorMessage(cause instanceof Error ? cause.message : String(cause)));
     }
   };
 
@@ -210,7 +366,7 @@ export function AddMachineDialog({
       await switchTo(id);
     } catch (cause) {
       setPhase({ kind: "done", id, name: machineName });
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(cleanIpcErrorMessage(cause instanceof Error ? cause.message : String(cause)));
     }
   };
 
@@ -331,15 +487,23 @@ export function AddMachineDialog({
                 />
               </Field>
 
-              {phase.kind === "working" ? (
+              {installStartedAt !== null ? (
+                <div className="space-y-3 rounded-lg border border-[color:var(--color-border)] px-3 py-3">
+                  <p className="text-[11px] text-muted-foreground">
+                    {t("machines.add.installing", { name: selectedServer?.name ?? "" })}
+                  </p>
+                  <InstallProgress
+                    step={installStepFor(machinesState, selectedServer?.id ?? null)}
+                    startedAt={installStartedAt}
+                  />
+                </div>
+              ) : phase.kind === "working" ? (
                 <p
                   role="status"
                   className="flex items-center gap-2 text-[11px] text-muted-foreground"
                 >
                   <LoaderCircleIcon className="size-3.5 animate-spin" />
-                  {method === "ssh"
-                    ? t("machines.add.installing", { name: selectedServer?.name ?? "" })
-                    : t("machines.add.connecting")}
+                  {t("machines.add.connecting")}
                 </p>
               ) : null}
               {error ? (
@@ -388,7 +552,9 @@ export function AddMachineDialog({
                 size="sm"
                 className="servers-press min-w-24"
                 disabled={
-                  working || (method === "ssh" ? selectedServer === null : link.trim().length === 0)
+                  working ||
+                  installStartedAt !== null ||
+                  (method === "ssh" ? selectedServer === null : link.trim().length === 0)
                 }
                 onClick={() => void submit()}
               >

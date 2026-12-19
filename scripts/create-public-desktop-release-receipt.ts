@@ -31,14 +31,14 @@ function main(args: readonly string[]): void {
   const [version, rawPlatform, rawArch, assetDirectory, outputPath, ...unexpected] = args;
   if (
     !version ||
-    (rawPlatform !== "mac" && rawPlatform !== "win") ||
+    (rawPlatform !== "mac" && rawPlatform !== "win" && rawPlatform !== "linux") ||
     (rawArch !== "arm64" && rawArch !== "x64") ||
     !assetDirectory ||
     !outputPath ||
     unexpected.length > 0
   ) {
     throw new Error(
-      "Usage: node scripts/create-public-desktop-release-receipt.ts <version> <mac|win> <arm64|x64> <asset-directory> <output.json>",
+      "Usage: node scripts/create-public-desktop-release-receipt.ts <version> <mac|win|linux> <arm64|x64> <asset-directory> <output.json>",
     );
   }
   createPublicDesktopReleaseReceiptFile(version, rawPlatform, rawArch, assetDirectory, outputPath);

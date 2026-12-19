@@ -13,6 +13,11 @@ import {
   type MachineSshConnectResult,
   type MachineSshInspectResult,
   type MachineSshInstallResult,
+  type MachineSshDesktopInspectResult,
+  type MachineSshDesktopStartResult,
+  type MachineSshJobsResult,
+  type MachineSshToolId,
+  type MachineSshToolsResult,
 } from "@djl/contracts";
 import { Cause, Duration, Effect, Exit, Layer } from "effect";
 import { RpcClient, RpcClientError, RpcSerialization } from "effect/unstable/rpc";
@@ -26,6 +31,23 @@ export interface LocalBackendRpc {
   sshDisconnect(serverId: string): Promise<void>;
   sshStop(serverId: string): Promise<void>;
   sshLogs(serverId: string): Promise<string>;
+  sshTools(serverId: string): Promise<MachineSshToolsResult>;
+  sshDesktopInspect(serverId: string): Promise<MachineSshDesktopInspectResult>;
+  sshDesktopInstall(
+    serverId: string,
+    sudoPassword: string | undefined,
+  ): Promise<MachineSshDesktopInspectResult>;
+  sshDesktopStart(serverId: string): Promise<MachineSshDesktopStartResult>;
+  sshDesktopLock(serverId: string): Promise<void>;
+  sshDesktopStop(serverId: string): Promise<void>;
+  sshDesktopRemove(serverId: string, sudoPassword: string | undefined): Promise<void>;
+  sshInstallTools(
+    serverId: string,
+    tools: ReadonlyArray<MachineSshToolId>,
+  ): Promise<MachineSshToolsResult>;
+  /** Setup jobs on servers, including ones still running from before DJL last quit. */
+  sshJobs(): Promise<MachineSshJobsResult>;
+  sshJobAck(id: string): Promise<void>;
   /** Resolves once the backend answers, for startup before it is listening. */
   waitUntilReady(timeoutMs: number): Promise<void>;
 }
@@ -111,6 +133,48 @@ export function createLocalBackendRpc(options: {
           ),
         "60 seconds",
       ),
+    sshTools: (serverId) =>
+      call((client) => client[MACHINE_WS_METHODS.sshTools](byServer(serverId)), "60 seconds"),
+    sshInstallTools: (serverId, tools) =>
+      call(
+        (client) =>
+          client[MACHINE_WS_METHODS.sshToolsInstall]({
+            ...byServer(serverId),
+            tools: [...tools],
+          }),
+        "30 minutes",
+      ),
+    sshDesktopInspect: (serverId) =>
+      call(
+        (client) => client[MACHINE_WS_METHODS.sshDesktopInspect](byServer(serverId)),
+        "60 seconds",
+      ),
+    sshDesktopInstall: (serverId, sudoPassword) =>
+      call(
+        (client) =>
+          client[MACHINE_WS_METHODS.sshDesktopInstall]({
+            ...byServer(serverId),
+            ...(sudoPassword ? { sudoPassword } : {}),
+          }),
+        "30 minutes",
+      ),
+    sshDesktopStart: (serverId) =>
+      call((client) => client[MACHINE_WS_METHODS.sshDesktopStart](byServer(serverId)), "2 minutes"),
+    sshDesktopLock: (serverId) =>
+      call((client) => client[MACHINE_WS_METHODS.sshDesktopLock](byServer(serverId)), "60 seconds"),
+    sshDesktopStop: (serverId) =>
+      call((client) => client[MACHINE_WS_METHODS.sshDesktopStop](byServer(serverId)), "60 seconds"),
+    sshDesktopRemove: (serverId, sudoPassword) =>
+      call(
+        (client) =>
+          client[MACHINE_WS_METHODS.sshDesktopRemove]({
+            ...byServer(serverId),
+            ...(sudoPassword ? { sudoPassword } : {}),
+          }),
+        "30 minutes",
+      ),
+    sshJobs: () => call((client) => client[MACHINE_WS_METHODS.sshJobs]({}), "30 seconds"),
+    sshJobAck: (id) => call((client) => client[MACHINE_WS_METHODS.sshJobAck]({ id }), "30 seconds"),
     waitUntilReady: async (timeoutMs) => {
       const deadline = Date.now() + timeoutMs;
       for (;;) {

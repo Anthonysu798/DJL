@@ -4562,6 +4562,8 @@
         "forget": "移除",
         "install": "安裝",
         "logs": "檢視記錄",
+        "tools": "代理工具",
+        "control": "遠端控制",
         "more": "{{name}} 的更多選項",
         "notNow": "暫不",
         "openRemote": "開啟遠端設定",
@@ -4600,9 +4602,18 @@
         "name": "名稱",
         "namePlaceholder": "選填",
         "installing": "正在 {{name}} 上安裝 DJL，可能需要一分鐘。",
+        "stepCheck": "檢查伺服器",
+        "stepInstall": "安裝 DJL",
+        "stepInstallHint": "伺服器會自行下載 DJL（約 120 MB）並驗證。",
+        "stepStart": "啟動並連線",
+        "elapsed": "{{seconds}} 秒",
         "connecting": "正在連線…",
         "added": "{{name}} 已就緒",
-        "addedBody": "切換到它，然後在上面登入 Claude 或 Codex。視窗會重新載入。"
+        "addedBody": "切換到它，然後在上面登入 Claude 或 Codex。視窗會重新載入。",
+        "installStartedToast": "正在 {{name}} 上安裝 DJL",
+        "installStartedToastBody": "安裝在背景進行，可能需要幾分鐘。完成後 DJL 會通知你。",
+        "installDoneToast": "{{name}} 已設定完成",
+        "installFailedToast": "無法在 {{name}} 上安裝 DJL"
       },
       "rename": {
         "title": "重新命名機器",
@@ -4617,6 +4628,40 @@
         "loading": "正在讀取記錄…",
         "empty": "還沒有記錄。",
         "loadFailed": "無法讀取記錄。"
+      },
+      "tools": {
+        "title": "{{name}} 上的代理工具",
+        "description": "在伺服器的主目錄中安裝 Node.js、npm 與代理命令列工具，不需要 sudo。安裝後 DJL 會在伺服器上重新啟動，讓代理可以使用。",
+        "checking": "正在檢查伺服器…",
+        "missing": "未安裝",
+        "install": "安裝所選項目",
+        "installing": "正在安裝，下載可能需要幾分鐘。",
+        "gitNeedsSudo": "安裝 git 需要 root 或免密碼 sudo。請在伺服器上用套件管理器安裝，例如：sudo apt install git"
+      },
+      "desktop": {
+        "title": "遠端控制 {{name}}",
+        "description": "伺服器上的桌面，在獨立的 DJL 視窗中顯示。它只透過你的 SSH 連線執行，不會對網際網路開放任何新連接埠。",
+        "checking": "正在檢查伺服器…",
+        "consentLead": "在 {{system}} 上設定將安裝：",
+        "consentPackages": "KasmVNC {{version}} 與 XFCE 桌面，約 400 MB，來自伺服器的套件來源",
+        "consentUser": "一個獨立使用者 djl-desktop，沒有密碼也沒有 sudo，用來執行桌面",
+        "consentSudo": "一條規則，只允許你的 SSH 使用者啟動和停止這個桌面",
+        "consentNetwork": "桌面只在伺服器本機監聽。每次工作階段使用新密碼，DJL 只保存在記憶體中",
+        "sudoLabel": "sudo 密碼",
+        "sudoHint": "僅用於這一次變更，透過 SSH 傳給 sudo。DJL 不會儲存它。",
+        "installing": "正在背景設定。準備好後 DJL 會通知你。",
+        "install": "設定桌面",
+        "ready": "遠端桌面已設定（KasmVNC {{version}}）。關閉視窗會鎖定它，30 分鐘沒有人檢視後會自動結束。",
+        "open": "開啟桌面",
+        "endSession": "結束工作階段",
+        "remove": "移除",
+        "confirmRemove": "移除桌面",
+        "windowTitle": "遠端控制 — {{name}}",
+        "setupStartedToast": "正在為 {{name}} 設定桌面",
+        "setupStartedToastBody": "設定在背景進行，通常需要 1 到 3 分鐘。準備好後 DJL 會通知你。",
+        "setupDoneToast": "{{name}} 的桌面已準備好",
+        "setupDoneToastBody": "開啟它即可控制伺服器。",
+        "setupFailedToast": "無法為 {{name}} 設定桌面"
       },
       "toasts": {
         "renamed": "已重新命名為 {{name}}",
@@ -4682,6 +4727,14 @@
         "confirm": "使用此資料夾",
         "cancel": "取消",
         "invalid": "請輸入以 / 或 ~ 開頭的完整路徑。"
+      },
+      "jobs": {
+        "stillInstall": "仍在 {{name}} 上安裝 DJL",
+        "stillTools": "仍在 {{name}} 上安裝代理工具",
+        "stillDesktop": "仍在為 {{name}} 設定桌面",
+        "stillBody": "DJL 關閉期間它一直在進行。完成後 DJL 會通知你。",
+        "toolsDone": "已在 {{name}} 上安裝代理工具",
+        "toolsFailed": "無法在 {{name}} 上安裝代理工具"
       }
     }
   },

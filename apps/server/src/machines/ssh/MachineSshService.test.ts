@@ -12,6 +12,7 @@ import { ServerConfig } from "../../config";
 import { ServerRepository } from "../../persistence/Services/ServerRepository.ts";
 import { SshRunner, type SshRunnerShape } from "../../servers/SshRunner";
 import { MachineSshService, makeMachineSshServiceLayer } from "./MachineSshService";
+import type { ServerBundle } from "./serverBundle";
 import { canConnect, SshTunnelManager } from "./sshTunnel";
 import { readTunnelRegistry } from "./tunnelRegistry";
 
@@ -42,12 +43,59 @@ afterEach(() => {
   for (const manager of managers.splice(0)) manager.closeAll();
 });
 
-function makeHarness() {
+type RunInput = Parameters<SshRunnerShape["run"]>[0];
+
+function makeHarness(
+  options: {
+    readonly respond?: (input: RunInput) => { exitCode: number; stdout: string } | null;
+    readonly resolveBundle?: (arch: unknown) => ServerBundle | null;
+    readonly ensureLocalBundle?: (bundle: ServerBundle) => Promise<string>;
+  } = {},
+) {
   const commands: string[] = [];
+  const stdinFiles: Array<string | undefined> = [];
   let tokenCounter = 0;
+  // Long setups run as server jobs: the fake answers a job's status with what the job's own
+  // script would have printed, so tests read like the script ran directly.
+  const jobResults = new Map<string, { exitCode: number; stdout: string }>();
+  const ok = (stdout: string) =>
+    Effect.succeed({
+      outcome: "ok" as const,
+      stdout,
+      stderr: "",
+      exitCode: 0,
+      message: undefined,
+      latencyMs: 1,
+    });
   const runner: SshRunnerShape = {
     run: (input) => {
+      const jobId = /jobs\/((?:install|tools|desktop)-[0-9a-f]{32})/.exec(input.command)?.[1];
+      if (jobId && !input.command.includes("DJL_JOB_SCRIPT_EOF")) {
+        const result = jobResults.get(jobId);
+        if (input.command.includes("report_done") && result) {
+          return ok(
+            `DJL_JOB state=done exit=${result.exitCode}\nDJL_JOB_OUT\n${result.stdout}\nDJL_JOB_ERR\n${result.exitCode === 0 ? "" : "failed"}\n`,
+          );
+        }
+        return ok("");
+      }
       commands.push(input.command);
+      stdinFiles.push(input.stdinFile);
+      const custom = options.respond?.(input);
+      if (jobId) {
+        jobResults.set(jobId, custom ?? { exitCode: 0, stdout: "" });
+        return ok("DJL_JOB started\n");
+      }
+      if (custom) {
+        return Effect.succeed({
+          outcome: custom.exitCode === 0 ? ("ok" as const) : ("error" as const),
+          stdout: custom.stdout,
+          stderr: "",
+          exitCode: custom.exitCode,
+          message: custom.exitCode === 0 ? undefined : "failed",
+          latencyMs: 1,
+        });
+      }
       tokenCounter += 1;
       return Effect.succeed({
         outcome: "ok" as const,
@@ -88,8 +136,11 @@ function makeHarness() {
   );
   const layer = makeMachineSshServiceLayer({
     tunnels,
-    resolveBundle: () => null,
+    resolveBundle: options.resolveBundle ?? (() => null),
+    ...(options.ensureLocalBundle ? { ensureLocalBundle: options.ensureLocalBundle } : {}),
     tunnelRegistryFile: registryFile,
+    jobsFile: path.join(path.dirname(registryFile), "jobs.json"),
+    jobPollMs: 5,
   }).pipe(
     Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "djl-machine-ssh-test-" })),
     Layer.provide(NodeServices.layer),
@@ -113,8 +164,70 @@ function makeHarness() {
       } as unknown as typeof ServerSecretStore.Service),
     ),
   );
-  return { layer, commands, children, registryFile };
+  return { layer, commands, stdinFiles, children, registryFile };
 }
+
+describe("MachineSshService.install", () => {
+  const published: ServerBundle = {
+    arch: "x64",
+    version: "0.8.0-abc",
+    path: null,
+    sha256: "c".repeat(64),
+    size: 10,
+    fileName: "djl-server-linux-x64-0.8.0-abc.tar.gz",
+    urls: ["https://github.test/b.tar.gz"],
+  };
+  const ready = 'DJL_READY {"pid":7,"port":3773}\nDJL_VERSION 0.8.0-abc\n';
+
+  it("lets the host download the bundle, and uploads it over SSH only when it cannot", async () => {
+    const downloads: ServerBundle[] = [];
+    const { layer, commands, stdinFiles } = makeHarness({
+      resolveBundle: () => published,
+      ensureLocalBundle: async (bundle) => {
+        downloads.push(bundle);
+        return "/cache/b.tar.gz";
+      },
+      respond: (input) => {
+        if (input.command.includes('echo "uname='))
+          return { exitCode: 0, stdout: "uname=Linux x86_64\nrunning=0\n" };
+        if (input.command.includes("github.test")) return { exitCode: 66, stdout: "" };
+        if (input.command.includes("DJL_STEP")) return { exitCode: 0, stdout: ready };
+        return null;
+      },
+    });
+    const result = await Effect.gen(function* () {
+      const machines = yield* MachineSshService;
+      return yield* machines.install({ serverId: server.id });
+    }).pipe(Effect.provide(layer), Effect.scoped, Effect.runPromise);
+    expect(result).toEqual({ version: "0.8.0-abc", remotePort: 3773 });
+    // inspect, host download (failed with 66), then the upload with the same hash check.
+    expect(commands).toHaveLength(3);
+    expect(commands[1]).toContain("c".repeat(64));
+    expect(stdinFiles[1]).toBeUndefined();
+    expect(commands[2]).not.toContain("github.test");
+    expect(commands[2]).toContain("c".repeat(64));
+    expect(stdinFiles[2]).toBe("/cache/b.tar.gz");
+    expect(downloads).toEqual([published]);
+  });
+
+  it("does not fall back on other failures such as a checksum mismatch", async () => {
+    const { layer, commands } = makeHarness({
+      resolveBundle: () => published,
+      ensureLocalBundle: async () => "/cache/b.tar.gz",
+      respond: (input) => {
+        if (input.command.includes('echo "uname='))
+          return { exitCode: 0, stdout: "uname=Linux x86_64\nrunning=0\n" };
+        return { exitCode: 65, stdout: "" };
+      },
+    });
+    const exit = await Effect.gen(function* () {
+      const machines = yield* MachineSshService;
+      return yield* machines.install({ serverId: server.id });
+    }).pipe(Effect.provide(layer), Effect.scoped, Effect.runPromiseExit);
+    expect(exit._tag).toBe("Failure");
+    expect(commands).toHaveLength(2);
+  });
+});
 
 describe("MachineSshService.connect", () => {
   it("returns the same result without any ssh while the tunnel is alive, and reconnects when it is not", async () => {

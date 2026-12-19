@@ -168,4 +168,9 @@ grep -qF \
 node "$repo_root/scripts/stage-desktop-media.ts" \
   --verify --packaged --platform mac --arch "$arch" --root "$app/Contents/Resources/media"
 
+# "Install over SSH" downloads the Linux server bundle a host needs against these hashes; a build
+# without them fails for every user with "This build has no Linux server bundle".
+node "$repo_root/scripts/verify-packaged-server-bundle-manifest.ts" \
+  "$app/Contents/Resources/app.asar"
+
 echo "Verified $expected_arch bundle: $native_count native module(s), onnxruntime-node $expected_onnx."

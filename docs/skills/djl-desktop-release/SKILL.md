@@ -89,7 +89,9 @@ Fail-closed. Fix the cause; never work around a refusal.
 - Windows: Authenticode signed through Microsoft Artifact Signing; status `Valid`, signer
   `CN=Anthony Su`, and RFC 3161 timestamp required
 - Installers carry Sigstore build provenance
-- Inventory: exactly **13** assets — 8 payloads, 4 updater manifests, `SHA256SUMS`
+- Inventory: exactly **15** assets — 8 desktop payloads, 2 Linux server bundles
+  (`djl-server-linux-{arm64,x64}-X.Y.Z.tar.gz`, what "Install over SSH" downloads onto a host),
+  4 updater manifests, `SHA256SUMS`
 - Promotion: protected `production` environment
 
 Publication uses the same-repository `GITHUB_TOKEN`. Never request a permanent cross-repository
@@ -99,13 +101,15 @@ release token.
 
 1. preflight — annotated tag, protected-main membership, CI success, credentials, version, notes
 2. private draft creation
-3. three concurrent native builds, each attesting and uploading its own payloads
-4. finalize — receipts validated against GitHub digests, `SHA256SUMS` then manifests uploaded last
-5. exact 13-asset inventory verification
-6. `production` approval
-7. immutable Hong Kong OSS mirror and verification
-8. publication as Latest, or as a prerelease excluded from Latest
-9. stable OSS manifest promotion for stable releases only
+3. Linux server bundles (x64 + arm64) uploaded to the draft; their hashes and URLs become
+   `server-bundles.json`, which every native build embeds
+4. three concurrent native builds, each attesting and uploading its own payloads
+5. finalize — receipts validated against GitHub digests, `SHA256SUMS` then manifests uploaded last
+6. exact 15-asset inventory verification
+7. `production` approval
+8. immutable Hong Kong OSS mirror and verification
+9. publication as Latest, or as a prerelease excluded from Latest
+10. stable OSS manifest promotion for stable releases only
 
 Approval is the user's to give. Only approve on their behalf when they have explicitly authorized
 it for that release.
@@ -129,7 +133,7 @@ it for that release.
 ## Verification after publication
 
 ```bash
-gh release view vX.Y.Z --repo Anthonysu798/DJL --json assets --jq '.assets|length'   # 13
+gh release view vX.Y.Z --repo Anthonysu798/DJL --json assets --jq '.assets|length'   # 15
 gh attestation verify DJL-X.Y.Z-x64.exe --repo Anthonysu798/DJL
 curl -fsSI -H 'Range: bytes=0-1023' \
   https://djl-china-releases.oss-accelerate.aliyuncs.com/releases/X.Y.Z/DJL-X.Y.Z-x64.exe
@@ -163,7 +167,8 @@ strictly newer fixed version. Never replace bytes under an existing version.
 
 Desktop product only: Electron shell and preload, renderer, bundled backend, contracts/shared
 runtime, local remote gateway/protocol, `effect-acp`, and release helpers. OpenCode is not bundled;
-users install it themselves. Never add iOS, remote-relay deployment, marketing, Linux installers,
+users install it themselves. The Linux server bundles are the backend "Install over SSH" puts on a
+user's host, not a Linux desktop app. Never add iOS, remote-relay deployment, marketing, Linux installers,
 npm publication, or OpenCode CI to a desktop release.
 
 The landing site deploys through its own `landing-deploy.yml` on pushes touching `apps/landing/**`
@@ -175,5 +180,5 @@ Preparing a release does not authorize renaming or creating repositories, changi
 configuring secrets, or archiving `DJL-Releases`. Do those only on explicit request.
 
 Report the source commit, workflow run, version and tag, macOS signing/notarization status, Windows
-Authenticode signer and timestamp status, 13-asset verification, provenance, updater state, and any
+Authenticode signer and timestamp status, 15-asset verification, provenance, updater state, and any
 remaining limitation.

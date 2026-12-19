@@ -4562,6 +4562,8 @@
         "forget": "Olvidar",
         "install": "Instalar",
         "logs": "Ver registros",
+        "tools": "Herramientas de agentes",
+        "control": "Tomar el control",
         "more": "Más opciones para {{name}}",
         "notNow": "Ahora no",
         "openRemote": "Abrir Remoto",
@@ -4600,9 +4602,18 @@
         "name": "Nombre",
         "namePlaceholder": "Opcional",
         "installing": "Instalando DJL en {{name}}. Puede tardar un minuto.",
+        "stepCheck": "Revisar el servidor",
+        "stepInstall": "Instalar DJL",
+        "stepInstallHint": "El servidor descarga DJL por su cuenta (unos 120 MB) y lo verifica.",
+        "stepStart": "Iniciar y conectar",
+        "elapsed": "{{seconds}} s",
         "connecting": "Conectando…",
         "added": "{{name}} está lista",
-        "addedBody": "Cambia a ella y luego inicia sesión en Claude o Codex allí. La ventana se volverá a cargar."
+        "addedBody": "Cambia a ella y luego inicia sesión en Claude o Codex allí. La ventana se volverá a cargar.",
+        "installStartedToast": "Instalando DJL en {{name}}",
+        "installStartedToastBody": "Se hace en segundo plano y puede tardar unos minutos. DJL te avisará cuando termine.",
+        "installDoneToast": "{{name}} está listo",
+        "installFailedToast": "No se pudo instalar DJL en {{name}}"
       },
       "rename": {
         "title": "Cambiar nombre de la máquina",
@@ -4617,6 +4628,40 @@
         "loading": "Leyendo registros…",
         "empty": "Todavía no hay registros.",
         "loadFailed": "No se pudieron leer los registros."
+      },
+      "tools": {
+        "title": "Herramientas de agentes en {{name}}",
+        "description": "Instala Node.js, npm y las CLI de los agentes en tu carpeta personal del servidor, sin sudo. DJL se reinicia allí para que sus agentes puedan usarlas.",
+        "checking": "Revisando el servidor…",
+        "missing": "No instalado",
+        "install": "Instalar selección",
+        "installing": "Instalando. Las descargas pueden tardar unos minutos.",
+        "gitNeedsSudo": "git necesita root o sudo sin contraseña. Instálalo en el servidor con el gestor de paquetes, por ejemplo: sudo apt install git"
+      },
+      "desktop": {
+        "title": "Tomar el control de {{name}}",
+        "description": "Un escritorio en el servidor, en su propia ventana de DJL. Funciona solo a través de tu conexión SSH, así que no se abre nada nuevo a internet.",
+        "checking": "Revisando el servidor…",
+        "consentLead": "Configurarlo en {{system}} instala:",
+        "consentPackages": "KasmVNC {{version}} y el escritorio XFCE, unos 400 MB, desde las fuentes de paquetes del servidor",
+        "consentUser": "Un usuario aparte, djl-desktop, sin contraseña ni sudo, que ejecuta el escritorio",
+        "consentSudo": "Una regla que permite a tu usuario SSH iniciar y detener ese escritorio, y nada más",
+        "consentNetwork": "El escritorio solo escucha dentro del servidor. Cada sesión usa una contraseña nueva que DJL guarda solo en memoria",
+        "sudoLabel": "Contraseña de sudo",
+        "sudoHint": "Se usa una sola vez para este cambio y se envía a sudo por SSH. DJL no la guarda.",
+        "installing": "Configurando en segundo plano. DJL te avisará cuando esté listo.",
+        "install": "Configurar escritorio",
+        "ready": "El escritorio remoto está configurado (KasmVNC {{version}}). Cerrar su ventana lo bloquea, y termina solo tras 30 minutos sin nadie viéndolo.",
+        "open": "Abrir escritorio",
+        "endSession": "Terminar sesión",
+        "remove": "Quitar",
+        "confirmRemove": "Quitar escritorio",
+        "windowTitle": "Tomar el control — {{name}}",
+        "setupStartedToast": "Configurando el escritorio en {{name}}",
+        "setupStartedToastBody": "Se hace en segundo plano y suele tardar de 1 a 3 minutos. DJL te avisará cuando esté listo.",
+        "setupDoneToast": "El escritorio de {{name}} está listo",
+        "setupDoneToastBody": "Ábrelo para tomar el control del servidor.",
+        "setupFailedToast": "No se pudo configurar el escritorio en {{name}}"
       },
       "toasts": {
         "renamed": "Nombre cambiado a {{name}}",
@@ -4682,6 +4727,14 @@
         "confirm": "Usar carpeta",
         "cancel": "Cancelar",
         "invalid": "Usa una ruta completa que empiece con / o ~."
+      },
+      "jobs": {
+        "stillInstall": "Todavía se está instalando DJL en {{name}}",
+        "stillTools": "Todavía se están instalando las herramientas de agentes en {{name}}",
+        "stillDesktop": "Todavía se está configurando el escritorio en {{name}}",
+        "stillBody": "Siguió mientras DJL estaba cerrado. DJL te avisará cuando termine.",
+        "toolsDone": "Las herramientas de agentes están instaladas en {{name}}",
+        "toolsFailed": "No se pudieron instalar las herramientas de agentes en {{name}}"
       }
     }
   },

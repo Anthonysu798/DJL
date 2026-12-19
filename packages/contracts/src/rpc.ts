@@ -13,6 +13,13 @@ import {
   MachineSshInspectResult,
   MachineSshInstallResult,
   MachineSshLogsResult,
+  MachineSshToolsInstallInput,
+  MachineSshDesktopInspectResult,
+  MachineSshDesktopStartResult,
+  MachineSshDesktopSudoInput,
+  MachineSshJobAckInput,
+  MachineSshJobsResult,
+  MachineSshToolsResult,
   MachineSshPhonePairingsResult,
 } from "./machines";
 import {
@@ -2626,6 +2633,56 @@ export const WsMachineSshUninstallRpc = Rpc.make(MACHINE_WS_METHODS.sshUninstall
   success: Schema.Void,
   error: WsRpcError,
 });
+export const WsMachineSshToolsRpc = Rpc.make(MACHINE_WS_METHODS.sshTools, {
+  payload: MachineSshByServerInput,
+  success: MachineSshToolsResult,
+  error: WsRpcError,
+});
+export const WsMachineSshToolsInstallRpc = Rpc.make(MACHINE_WS_METHODS.sshToolsInstall, {
+  payload: MachineSshToolsInstallInput,
+  success: MachineSshToolsResult,
+  error: WsRpcError,
+});
+export const WsMachineSshDesktopInspectRpc = Rpc.make(MACHINE_WS_METHODS.sshDesktopInspect, {
+  payload: MachineSshByServerInput,
+  success: MachineSshDesktopInspectResult,
+  error: WsRpcError,
+});
+export const WsMachineSshDesktopInstallRpc = Rpc.make(MACHINE_WS_METHODS.sshDesktopInstall, {
+  payload: MachineSshDesktopSudoInput,
+  success: MachineSshDesktopInspectResult,
+  error: WsRpcError,
+});
+export const WsMachineSshDesktopStartRpc = Rpc.make(MACHINE_WS_METHODS.sshDesktopStart, {
+  payload: MachineSshByServerInput,
+  success: MachineSshDesktopStartResult,
+  error: WsRpcError,
+});
+export const WsMachineSshDesktopLockRpc = Rpc.make(MACHINE_WS_METHODS.sshDesktopLock, {
+  payload: MachineSshByServerInput,
+  success: Schema.Void,
+  error: WsRpcError,
+});
+export const WsMachineSshDesktopStopRpc = Rpc.make(MACHINE_WS_METHODS.sshDesktopStop, {
+  payload: MachineSshByServerInput,
+  success: Schema.Void,
+  error: WsRpcError,
+});
+export const WsMachineSshDesktopRemoveRpc = Rpc.make(MACHINE_WS_METHODS.sshDesktopRemove, {
+  payload: MachineSshDesktopSudoInput,
+  success: Schema.Void,
+  error: WsRpcError,
+});
+export const WsMachineSshJobsRpc = Rpc.make(MACHINE_WS_METHODS.sshJobs, {
+  payload: Schema.Struct({}),
+  success: MachineSshJobsResult,
+  error: WsRpcError,
+});
+export const WsMachineSshJobAckRpc = Rpc.make(MACHINE_WS_METHODS.sshJobAck, {
+  payload: MachineSshJobAckInput,
+  success: Schema.Void,
+  error: WsRpcError,
+});
 export const WsMachineSshPhonePairingsRpc = Rpc.make(MACHINE_WS_METHODS.sshPhonePairings, {
   payload: Schema.Struct({}),
   success: MachineSshPhonePairingsResult,
@@ -2647,7 +2704,17 @@ const WsMachinesRpcGroup = RpcGroup.make(
   WsMachineSshDisconnectRpc,
   WsMachineSshStopRpc,
   WsMachineSshLogsRpc,
+  WsMachineSshToolsRpc,
+  WsMachineSshToolsInstallRpc,
+  WsMachineSshDesktopInspectRpc,
+  WsMachineSshDesktopInstallRpc,
+  WsMachineSshDesktopStartRpc,
+  WsMachineSshDesktopLockRpc,
+  WsMachineSshDesktopStopRpc,
+  WsMachineSshDesktopRemoveRpc,
   WsMachineSshUninstallRpc,
+  WsMachineSshJobsRpc,
+  WsMachineSshJobAckRpc,
   WsMachineSshPhonePairingsRpc,
 );
 export const WsRpcGroup: RpcGroup.RpcGroup<

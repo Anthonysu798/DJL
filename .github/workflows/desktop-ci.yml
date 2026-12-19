@@ -223,6 +223,45 @@ jobs:
           path: ${{ runner.temp }}/real-app-e2e/
           if-no-files-found: ignore
 
+  linux-server-bundle:
+    name: Linux server bundle + SSH install, tools and desktop e2e
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Install frozen dependencies
+        uses: ./.github/actions/setup-desktop
+
+      - name: Build server and web client
+        run: bun run build:desktop
+
+      # The same build, manifest and checks the release runs, so a broken bundle shows up here.
+      - name: Build both Linux server bundles and their manifest
+        run: |
+          bun apps/server/scripts/build-linux-bundle.ts --arch all --skip-build \
+            --release-version "0.0.0-ci.${{ github.run_number }}"
+          scripts/verify-linux-server-bundles.sh apps/server/dist-bundles "0.0.0-ci.${{ github.run_number }}"
+
+      # Real installs over SSH into throwaway sshd containers: the host downloads over HTTPS and
+      # checks the SHA-256, falls back to an SSH upload when it cannot, and refuses a bad hash.
+      - name: SSH install e2e on Ubuntu 24.04
+        run: apps/server/integration/machine-host/run.sh ubuntu:24.04
+
+      - name: SSH install e2e on Debian 12
+        run: apps/server/integration/machine-host/run.sh debian:12
+
+      - name: Hand the bundle manifest to the package smoke
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: server-bundle-manifest
+          path: apps/server/dist-bundles/server-bundles.json
+          if-no-files-found: error
+          retention-days: 1
+
   multipost-native:
     name: MultiPost native (${{ matrix.runner }})
     needs: changes
@@ -253,6 +292,7 @@ jobs:
       - renderer-tests
       - release-audit
       - runtime-smoke
+      - linux-server-bundle
       - multipost-native
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -266,6 +306,7 @@ jobs:
           RENDERER_TESTS_RESULT: ${{ needs.renderer-tests.result }}
           RELEASE_AUDIT_RESULT: ${{ needs.release-audit.result }}
           RUNTIME_SMOKE_RESULT: ${{ needs.runtime-smoke.result }}
+          LINUX_SERVER_BUNDLE_RESULT: ${{ needs.linux-server-bundle.result }}
           MULTIPOST_NATIVE_RESULT: ${{ needs.multipost-native.result }}
         run: |
           set -euo pipefail
@@ -280,6 +321,7 @@ jobs:
             "$RENDERER_TESTS_RESULT" \
             "$RELEASE_AUDIT_RESULT" \
             "$RUNTIME_SMOKE_RESULT" \
+            "$LINUX_SERVER_BUNDLE_RESULT" \
             "$MULTIPOST_NATIVE_RESULT"
           do
             [[ "$result" == "success" ]] || {
@@ -398,6 +440,18 @@ jobs:
           bash apps/desktop/native/computer-use/test-interaction-history.sh
           bun scripts/stage-desktop-computer-use.ts --platform mac --arch "${{ matrix.arch }}" --root "$RUNNER_TEMP/djl-computer-use-smoke"
           bun scripts/stage-desktop-computer-use.ts --verify --platform mac --arch "${{ matrix.arch }}" --root "$RUNNER_TEMP/djl-computer-use-smoke"
+
+      - name: Download server bundle manifest
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: server-bundle-manifest
+          path: ${{ runner.temp }}/server-bundle-manifest
+
+      - name: Ship the server bundle manifest in this package
+        shell: bash
+        run: |
+          echo "DJL_SERVER_BUNDLE_MANIFEST=$RUNNER_TEMP/server-bundle-manifest/server-bundles.json" >> "$GITHUB_ENV"
+          echo "DJL_REQUIRE_SERVER_BUNDLE_MANIFEST=1" >> "$GITHUB_ENV"
 
       - name: Build native package
         shell: bash
