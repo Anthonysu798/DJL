@@ -1,0 +1,8 @@
+<!-- The Buddies tab: a soft, slightly tilted buddy with two pill eyes, drawn
+     on the Hugeicons 24 grid with their 1.5 rounded stroke. The body comes
+     first so the knockout style fills it and cuts the eyes out. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <rect x="3.75" y="4.25" width="16.5" height="15.5" rx="6.5" transform="rotate(-9 12 12)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+  <rect x="9.45" y="8.2" width="2.4" height="4.7" rx="1.2" transform="rotate(-14 10.65 10.55)" fill="currentColor"/>
+  <rect x="13.55" y="7.7" width="2.4" height="4.7" rx="1.2" transform="rotate(-14 14.75 10.05)" fill="currentColor"/>
+</svg>

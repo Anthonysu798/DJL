@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:djl_mobile/features/bots/data/bots_repository.dart';
+import 'package:djl_mobile/features/bots/data/buddy_spec.dart';
 import 'package:djl_mobile/features/desktop/data/remote_transport.dart';
 import 'package:djl_mobile/features/pairing/data/pairing_repository.dart'
     show RemoteJson;
@@ -130,7 +131,7 @@ class FakeBotsLink extends ChangeNotifier implements BotsLink {
               }
               row['emoji'] = value;
             case 'mascot':
-              if (value != null && !botMascots.contains(value)) {
+              if (value != null && !isBotMascot(value)) {
                 throw const RemoteRpcException(
                   -32000,
                   'Pick one of the mascots.',

@@ -99,7 +99,7 @@ void main() {
       },
     ]);
     expect(
-      find.text('Saved. Every bot uses it from its next message.'),
+      find.text('Saved. Every buddy uses it from its next message.'),
       findsOneWidget,
     );
     expect(field('site'), findsNothing);

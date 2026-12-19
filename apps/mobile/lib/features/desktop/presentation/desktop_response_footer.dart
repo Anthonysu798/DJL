@@ -2,7 +2,6 @@ import 'dart:async';
 import '../../../core/design/djl_haptics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import '../../chat/presentation/assistant_code_block.dart';
 import '../../reports/presentation/report_sheet.dart';
 
@@ -117,13 +116,7 @@ class _DesktopResponseFooterState extends State<DesktopResponseFooter> {
                         height: 20,
                         child: _copied
                             ? Icon(DjlIcons.check, size: 11, color: color)
-                            : SvgPicture.asset(
-                                'assets/icons/markdown/copy.svg',
-                                colorFilter: ColorFilter.mode(
-                                  color,
-                                  BlendMode.srcIn,
-                                ),
-                              ),
+                            : Icon(DjlIcons.copy, size: 20, color: color),
                       ),
                       if (_copied) ...[
                         const SizedBox(width: 4),

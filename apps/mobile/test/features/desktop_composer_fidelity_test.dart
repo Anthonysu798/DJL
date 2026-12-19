@@ -525,7 +525,18 @@ void main() {
         same(editable),
       );
       expect(editable.widget.focusNode.hasFocus, isFalse);
-      expect(find.byTooltip('Send to desktop'), findsNothing);
+      // A new thread keeps Send in view, greyed until there is a message.
+      expect(
+        tester
+            .widget<IconButton>(
+              find.ancestor(
+                of: find.byIcon(DjlIcons.arrowUp),
+                matching: find.byType(IconButton),
+              ),
+            )
+            .onPressed,
+        isNull,
+      );
       expect(remote.calls, isEmpty);
       await finishDraft(tester, desktop);
     },

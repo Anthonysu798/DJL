@@ -1,5 +1,6 @@
-// Streamed words redraw only the answer they belong to; the rest of the chat
-// catches up a few times a second instead of on every word.
+// Streamed words redraw only the answer they belong to. The page updates
+// once when the first words replace "Thinking…" and again when the answer
+// completes, never for the words in between.
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -41,7 +42,7 @@ class _Mac extends RemoteTransport {
 }
 
 void main() {
-  testWidgets('new words show at once; the page catches up after 250 ms', (
+  testWidgets('new words show at once; only the first words update the page', (
     tester,
   ) async {
     final pairs = PairingRepository(VolatileVoiceCredentials());
@@ -90,15 +91,19 @@ void main() {
     var pageUpdates = 0;
     void counted() => pageUpdates++;
     desktop.addListener(counted);
+    expect(find.text('Thinking…'), findsOneWidget);
     mac.emit('item/agentMessage/delta', {'itemId': 'a', 'delta': 'Hello'});
+    await tester.pump();
+    // The first words replace "Thinking…" at once.
+    expect(pageUpdates, 1);
+    expect(find.text('Thinking…'), findsNothing);
+
     mac.emit('item/agentMessage/delta', {'itemId': 'a', 'delta': ' there'});
     await tester.pump();
     expect(
       find.textContaining('Hello there', findRichText: true),
       findsOneWidget,
     );
-    expect(pageUpdates, 0);
-
     await tester.pump(const Duration(milliseconds: 300));
     expect(pageUpdates, 1);
 

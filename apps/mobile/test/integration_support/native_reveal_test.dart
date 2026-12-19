@@ -245,7 +245,7 @@ void main() {
       await tester.pumpAndSettle();
       final field = find.byKey(const Key('pairing_payload'));
       // The cached history home is shown, not the pairing screen.
-      expect(find.byKey(const Key('home.hero')), findsOneWidget);
+      expect(find.byKey(const Key('home.filter.all')), findsOneWidget);
       expect(
         field,
         findsNothing,

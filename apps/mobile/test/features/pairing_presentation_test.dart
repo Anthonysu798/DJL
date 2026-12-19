@@ -1415,12 +1415,17 @@ void main() {
             expect(navigation.overlaps(moreRect), isFalse);
             final settingsTab = find.byKey(const Key('home.tab.settings'));
             expect(tester.getRect(settingsTab).overlaps(moreRect), isFalse);
+            // Only the open tab names itself; its name is never cut.
+            expect(
+              find.descendant(of: settingsTab, matching: find.byType(Text)),
+              findsNothing,
+            );
             expect(
               tester
                   .renderObject<RenderParagraph>(
                     find.descendant(
-                      of: settingsTab,
-                      matching: find.text('Settings'),
+                      of: find.byKey(const Key('home.tab.chats')),
+                      matching: find.text('Chats'),
                     ),
                   )
                   .didExceedMaxLines,

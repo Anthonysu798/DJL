@@ -550,15 +550,10 @@ class _DesktopModelPanelState extends State<DesktopModelPanel> {
               borderRadius: BorderRadius.circular(8),
             ),
           ),
-          icon: SvgPicture.asset(
-            'assets/icons/runtime/zap.svg',
-            width: 16,
-            height: 16,
-            excludeFromSemantics: true,
-            colorFilter: ColorFilter.mode(
-              on ? _fastAmber : colors.inkMuted,
-              BlendMode.srcIn,
-            ),
+          icon: Icon(
+            DjlIcons.quick,
+            size: 16,
+            color: on ? _fastAmber : colors.inkMuted,
           ),
         ),
       ),

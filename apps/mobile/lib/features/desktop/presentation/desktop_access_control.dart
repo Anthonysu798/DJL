@@ -1,32 +1,32 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../core/presentation/djl_dialog.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'desktop_composer_options_menu.dart';
 import 'desktop_controller.dart';
 
 import '../../../core/design/djl_haptics.dart';
 import '../../../core/design/djl_tokens.dart';
 import '../../../l10n/l10n.dart';
+import '../../../core/design/djl_icons.dart';
 
-List<(String, String, String, String)> _modes(AppLocalizations l10n) => [
+List<(String, String, String, IconData)> _modes(AppLocalizations l10n) => [
   (
     'on-request',
     l10n.chatUiAccessAskTitle,
     l10n.chatUiAccessAskDetail,
-    'raising-hand-5-finger',
+    DjlIcons.hand,
   ),
   (
     'auto-review',
     l10n.chatUiAccessAutoTitle,
     l10n.chatUiAccessAutoDetail,
-    'shield-check-3',
+    DjlIcons.shieldCheck,
   ),
   (
     'full-access',
     l10n.chatUiAccessFullTitle,
     l10n.chatUiAccessFullDetail,
-    'shield-access',
+    DjlIcons.shieldKey,
   ),
 ];
 
@@ -60,13 +60,7 @@ class DesktopAccessControl extends StatelessWidget {
           style: IconButton.styleFrom(
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
-          icon: SvgPicture.asset(
-            'assets/icons/access/${mode.$4}.svg',
-            width: 20,
-            height: 20,
-            colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
-            excludeFromSemantics: true,
-          ),
+          icon: Icon(mode.$4, size: 20, color: color),
           onPressed: () async {
             final owner = isCurrent, desktop = controller;
             final page = ModalRoute.of(buttonContext);
@@ -167,15 +161,10 @@ class _AccessPopover extends StatelessWidget {
                       ),
                     ),
                     child: Builder(
-                      builder: (context) => SvgPicture.asset(
-                        'assets/icons/access/${mode.$4}.svg',
-                        width: 19,
-                        height: 19,
-                        excludeFromSemantics: true,
-                        colorFilter: ColorFilter.mode(
-                          IconTheme.of(context).color!,
-                          BlendMode.srcIn,
-                        ),
+                      builder: (context) => Icon(
+                        mode.$4,
+                        size: 19,
+                        color: IconTheme.of(context).color!,
                       ),
                     ),
                   ),

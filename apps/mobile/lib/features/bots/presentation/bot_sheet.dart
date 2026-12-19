@@ -16,6 +16,9 @@ import 'bot_pickers.dart';
 import 'bot_routines.dart';
 import 'bot_settings_controller.dart';
 import 'bot_sheet_parts.dart';
+import 'buddy_figure.dart';
+import '../data/buddy_kit.dart';
+import '../data/buddy_spec.dart';
 import 'bots_controller.dart';
 import '../../desktop/presentation/desktop_composer_options_menu.dart';
 import '../../desktop/presentation/desktop_model_panel.dart';
@@ -357,52 +360,60 @@ class _BotSheetState extends State<BotSheet>
     final gradient = botGradient(context, bot.color);
     final status = widget.bots.status(bot);
     final label = botStatusLabel(context, status);
+    final buddy = buddyFor(bot.mascot);
     return Column(
       children: [
         BotPop(
-          child: AnimatedContainer(
-            duration: DjlMotion.of(context),
-            curve: DjlMotion.curve,
-            width: 88,
-            height: 88,
-            alignment: Alignment.center,
-            decoration: ShapeDecoration(
-              shape: RoundedSuperellipseBorder(
-                borderRadius: BorderRadius.circular(28),
-              ),
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: gradient,
-              ),
-              shadows: [
-                BoxShadow(
-                  color: gradient.first.withValues(alpha: .35),
-                  blurRadius: 40,
-                  offset: const Offset(0, 8),
-                ),
-              ],
-            ),
-            child: AnimatedSwitcher(
-              duration: DjlMotion.of(context),
-              transitionBuilder: (child, animation) =>
-                  ScaleTransition(scale: animation, child: child),
-              child: bot.mascot != null
-                  // Inset a little, so ears and fins stay inside the tile.
-                  ? BotMascot(
-                      bot.mascot!,
-                      key: Key('bots.sheet.hero.mascot.${bot.mascot}'),
-                      size: 78,
-                      animate: true,
-                    )
-                  : bot.emoji.isEmpty
-                  ? const Icon(DjlIcons.bot, size: 40, color: Colors.white)
-                  : ExcludeSemantics(
-                      key: ValueKey(bot.emoji),
-                      child: BotEmoji(bot.emoji, size: 48),
+          child: buddy != null
+              // The buddy itself, alive, as on the desktop: no tile.
+              ? BuddyFigure(
+                  key: Key('bots.sheet.hero.buddy.${buddy.id}'),
+                  buddy: buddy,
+                  color: bot.color,
+                  size: 120,
+                  animate: true,
+                  interactive: true,
+                  mood: buddyMoodFor(status),
+                )
+              : AnimatedContainer(
+                  duration: DjlMotion.of(context),
+                  curve: DjlMotion.curve,
+                  width: 88,
+                  height: 88,
+                  alignment: Alignment.center,
+                  decoration: ShapeDecoration(
+                    shape: RoundedSuperellipseBorder(
+                      borderRadius: BorderRadius.circular(28),
                     ),
-            ),
-          ),
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: gradient,
+                    ),
+                    shadows: [
+                      BoxShadow(
+                        color: gradient.first.withValues(alpha: .35),
+                        blurRadius: 40,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: AnimatedSwitcher(
+                    duration: DjlMotion.of(context),
+                    transitionBuilder: (child, animation) =>
+                        ScaleTransition(scale: animation, child: child),
+                    child: bot.emoji.isEmpty
+                        ? const Icon(
+                            DjlIcons.bot,
+                            size: 40,
+                            color: Colors.white,
+                          )
+                        : ExcludeSemantics(
+                            key: ValueKey(bot.emoji),
+                            child: BotEmoji(bot.emoji, size: 48),
+                          ),
+                  ),
+                ),
         ),
         const SizedBox(height: DjlSpace.lg),
         Semantics(
@@ -606,7 +617,7 @@ class _BotSheetState extends State<BotSheet>
           ),
           BotSwitchRow(
             key: const Key('bots.sheet.tidy'),
-            icon: DjlIcons.sync,
+            icon: DjlIcons.tidy,
             title: l10n.botsTidy,
             hint: l10n.botsTidyHint(bot.name),
             value: details.tidy,
@@ -642,7 +653,7 @@ class _BotSheetState extends State<BotSheet>
         children: [
           BotSwitchRow(
             key: const Key('bots.sheet.asks'),
-            icon: DjlIcons.hand,
+            icon: DjlIcons.ask,
             title: l10n.botsAskBeforeActing,
             hint: l10n.botsAskBeforeActingHint(bot.name),
             value: details.asks,
@@ -650,7 +661,7 @@ class _BotSheetState extends State<BotSheet>
           ),
           BotSwitchRow(
             key: const Key('bots.sheet.computerUse'),
-            icon: DjlIcons.desktop,
+            icon: DjlIcons.computerUse,
             title: l10n.botsComputerUse,
             hint: l10n.botsComputerUseHint(bot.name),
             value: details.computerUse,
@@ -663,7 +674,7 @@ class _BotSheetState extends State<BotSheet>
         children: [
           BotSwitchRow(
             key: const Key('bots.sheet.autoRead'),
-            icon: DjlIcons.speaker,
+            icon: DjlIcons.readAloud,
             title: l10n.botsReadAloud,
             hint: l10n.botsReadAloudHint(bot.name),
             value: details.autoRead,
@@ -942,6 +953,7 @@ class _Look extends StatelessWidget {
     final theme = Theme.of(context);
     // The emoji is the face only while no mascot is worn.
     final face = mascot == null ? emoji : null;
+    final worn = buddyFor(mascot);
     final emojis = [
       if (emoji.isNotEmpty && !botEmojiChoices.contains(emoji)) emoji,
       ...botEmojiChoices,
@@ -972,42 +984,45 @@ class _Look extends StatelessWidget {
           label(l10n.botsLook),
           const SizedBox(height: DjlSpace.sm),
           if (mascots) ...[
+            // Room above and below for the picked look's grown outline.
             SizedBox(
-              height: 72,
+              height: 80,
               child: ListView(
                 key: const Key('bots.sheet.mascots'),
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: DjlSpace.md),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: DjlSpace.md,
+                  vertical: 4,
+                ),
                 children: [
-                  for (final choice in botMascots)
+                  for (final choice in buddyKit)
                     _Choice(
-                      key: Key('bots.sheet.mascot.$choice'),
+                      key: Key('bots.sheet.mascot.${choice.id}'),
                       label: botMascotLabel(l10n, choice),
-                      selected: choice == mascot,
-                      onTap: () => onMascot(choice),
+                      selected: choice == worn,
+                      onTap: () => onMascot(choice.id),
                       child: Container(
                         width: 66,
                         height: 66,
                         alignment: Alignment.center,
                         decoration: ShapeDecoration(
-                          color: botIsLight(context)
-                              ? colors.surface
-                              : choice == mascot
-                              ? colors.surfaceSunken
-                              : djlTileColor(context),
                           shape: RoundedSuperellipseBorder(
                             borderRadius: BorderRadius.circular(DjlRadius.md),
                             side: BorderSide(
-                              color: choice == mascot
+                              color: choice == worn
                                   ? colors.ink
-                                  : botIsLight(context)
-                                  ? colors.hairline
                                   : colors.ink.withValues(alpha: 0),
-                              width: choice == mascot ? 1.5 : 1,
+                              width: 1.5,
                             ),
                           ),
                         ),
-                        child: BotMascot(choice, size: 56),
+                        child: BuddyFigure(
+                          buddy: choice,
+                          color: choice == worn ? color : null,
+                          size: 58,
+                          animate: true,
+                          cheer: choice == worn,
+                        ),
                       ),
                     ),
                 ],

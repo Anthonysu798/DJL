@@ -171,7 +171,7 @@ void main() {
   });
 
   group('BotSettingsController', () {
-    test('a mascot is sent and shown; the colour stays', () async {
+    test('a new buddy is sent and shown in its own colour', () async {
       final link = GatedBotsLink()
         ..bots.add(fakeBot('w', 'Writer', color: '#059669'));
       final (settings, bots) = await open(link);
@@ -183,12 +183,15 @@ void main() {
       expect(bots.bots.single.mascot, 'panda');
       gate.complete();
       expect(await saved, isTrue);
+      // The panda is Clover, which comes in its own colour, as on the
+      // desktop; the swatches recolour it afterwards.
       expect(link.calls('djl/bots/update').single, {
         'botId': 'w',
         'mascot': 'panda',
+        'color': '#5ad9b6',
       });
       expect(settings.details!.bot.mascot, 'panda');
-      expect(settings.details!.bot.color, '#059669');
+      expect(settings.details!.bot.color, '#5ad9b6');
       expect(settings.details!.bot.emoji, '🤖');
     });
 

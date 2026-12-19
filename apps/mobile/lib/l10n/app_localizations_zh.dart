@@ -829,6 +829,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatUiWorking => '正在处理…';
 
   @override
+  String get chatUiThinking => '正在思考…';
+
+  @override
   String get chatUiScrollToLatest => '滚动到最新消息';
 
   @override
@@ -3222,6 +3225,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatUiNewThread => '新对话';
 
   @override
+  String get chatUiNewThreadHint => '在下方选择由谁来做。每个都使用你 Mac 上自己的登录。';
+
+  @override
+  String chatUiTryPrompt(String prompt) {
+    return '试试：$prompt';
+  }
+
+  @override
+  String get chatUiAgentDock => '智能体';
+
+  @override
+  String chatUiAgentChooseModel(String agent, String model) {
+    return '$agent，$model。选择模型';
+  }
+
+  @override
   String get chatUiHandOffToDesktop => '转到电脑上继续';
 
   @override
@@ -5428,7 +5447,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get multipostAutopilotTurnOn => '开启自动发布';
 
   @override
-  String get botsTab => '机器人';
+  String get botsTab => '伙伴';
 
   @override
   String get botsPinned => '已置顶';
@@ -5437,7 +5456,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get botsYourTeam => '你的团队';
 
   @override
-  String get botsHidden => '已隐藏的机器人';
+  String get botsHidden => '已隐藏的伙伴';
 
   @override
   String get botsWorking => '正在处理…';
@@ -5452,23 +5471,23 @@ class AppLocalizationsZh extends AppLocalizations {
   String get botsDone => '已完成';
 
   @override
-  String get botsEmptyTitle => '还没有机器人';
+  String get botsEmptyTitle => '还没有伙伴';
 
   @override
-  String get botsEmptyBody => '在电脑上创建机器人。';
+  String get botsEmptyBody => '在电脑上创建伙伴。';
 
   @override
-  String get botsConnectBody => '机器人保存在你的电脑上，连接后就会显示在这里。';
+  String get botsConnectBody => '伙伴保存在你的电脑上，连接后就会显示在这里。';
 
   @override
-  String get botsLoadFailed => '无法加载你的机器人';
+  String get botsLoadFailed => '无法加载你的伙伴';
 
   @override
   String get botsChat => '聊天';
 
   @override
   String botsHiddenCount(int count) {
-    return '隐藏的机器人 · $count';
+    return '隐藏的伙伴 · $count';
   }
 
   @override
@@ -5516,54 +5535,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String botsMascot(String name) {
     return '$name吉祥物';
   }
-
-  @override
-  String get botsMascotFox => '狐狸';
-
-  @override
-  String get botsMascotOwl => '猫头鹰';
-
-  @override
-  String get botsMascotPanda => '熊猫';
-
-  @override
-  String get botsMascotBunny => '兔子';
-
-  @override
-  String get botsMascotCat => '猫';
-
-  @override
-  String get botsMascotPenguin => '企鹅';
-
-  @override
-  String get botsMascotBear => '熊';
-
-  @override
-  String get botsMascotOctopus => '章鱼';
-
-  @override
-  String get botsMascotBee => '蜜蜂';
-
-  @override
-  String get botsMascotFrog => '青蛙';
-
-  @override
-  String get botsMascotKoala => '考拉';
-
-  @override
-  String get botsMascotDragon => '龙';
-
-  @override
-  String get botsMascotRobot => '机器人';
-
-  @override
-  String get botsMascotUnicorn => '独角兽';
-
-  @override
-  String get botsMascotHedgehog => '刺猬';
-
-  @override
-  String get botsMascotOtter => '水獭';
 
   @override
   String get botsPersonality => '性格';
@@ -5788,10 +5759,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get botsMenuNewChatWith => '新聊天对象…';
 
   @override
-  String get botsMenuShowHidden => '显示隐藏的机器人';
+  String get botsMenuShowHidden => '显示隐藏的伙伴';
 
   @override
-  String get botsMenuHideHidden => '收起隐藏的机器人';
+  String get botsMenuHideHidden => '收起隐藏的伙伴';
 
   @override
   String get botsPickTitle => '开始聊天';
@@ -5901,7 +5872,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get botDraftsTitle => '机器人草稿';
+  String get botDraftsTitle => '伙伴草稿';
 
   @override
   String get botDraftApprove => '批准';
@@ -5933,25 +5904,25 @@ class AppLocalizationsZh extends AppLocalizations {
   String get botDraftKindOther => '其他';
 
   @override
-  String get botDraftUnknownBot => '机器人';
+  String get botDraftUnknownBot => '伙伴';
 
   @override
   String get botDraftEditTitle => '批准前编辑';
 
   @override
-  String get botDraftEditHint => '机器人会原样发送这段文字。';
+  String get botDraftEditHint => '伙伴会原样发送这段文字。';
 
   @override
-  String get botDraftApproved => '已批准，机器人现在会发送。';
+  String get botDraftApproved => '已批准，伙伴现在会发送。';
 
   @override
-  String get botDraftSkipped => '已跳过，机器人不会发送。';
+  String get botDraftSkipped => '已跳过，伙伴不会发送。';
 
   @override
   String get botsBusinessProfile => '业务资料';
 
   @override
-  String get botsBusinessIntro => '每个机器人工作前都会先读这份资料，不用再问你网站和客户。';
+  String get botsBusinessIntro => '每个伙伴工作前都会先读这份资料，不用再问你网站和客户。';
 
   @override
   String get botsBusinessSite => '网站';
@@ -5975,7 +5946,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get botsBusinessNotes => '其他';
 
   @override
-  String get botsBusinessSaved => '已保存。每个机器人从下一条消息开始使用。';
+  String get botsBusinessSaved => '已保存。每个伙伴从下一条消息开始使用。';
 
   @override
   String get botsBusinessSaveFailed => '无法保存业务资料';
@@ -5989,7 +5960,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get botsNewBot => '新建机器人';
+  String get botsNewBot => '新建伙伴';
 
   @override
   String get botsNewBotPick => '选一个起点';
@@ -5998,7 +5969,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get botsNewBotReview => '调整成你想要的样子';
 
   @override
-  String get botsNewBotCreate => '创建机器人';
+  String get botsNewBotCreate => '创建伙伴';
 
   @override
   String get botsNewBotPlugins => '搭配使用效果最好';
@@ -6010,7 +5981,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get botsNewBotRoutines => '设置这些例行任务';
 
   @override
-  String get botsNewBotRoutinesHint => '它们按计划运行，并在机器人的对话里发布结果。之后可以修改或暂停。';
+  String get botsNewBotRoutinesHint => '它们按计划运行，并在伙伴的对话里发布结果。之后可以修改或暂停。';
 
   @override
   String get botsNewBotBack => '返回';
@@ -6037,8 +6008,8 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '有 $count 个例行任务没有设置成功，请在机器人的例行任务里添加。',
-      one: '有 $count 个例行任务没有设置成功，请在机器人的例行任务里添加。',
+      other: '有 $count 个例行任务没有设置成功，请在伙伴的例行任务里添加。',
+      one: '有 $count 个例行任务没有设置成功，请在伙伴的例行任务里添加。',
     );
     return '$_temp0';
   }
@@ -6285,6 +6256,86 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get botsTemplateMoneyRoutineNameWeeklyUnpaid => '未付发票';
+
+  @override
+  String get chatsFilterAll => '全部';
+
+  @override
+  String get chatsEmptyRunning => '现在没有正在运行的任务。';
+
+  @override
+  String get chatsEmptyNeedsYou => '没有需要你处理的事。';
+
+  @override
+  String get chatsFilterYourTurn => '轮到你';
+
+  @override
+  String get chatsFilterWorking => '进行中';
+
+  @override
+  String get chatsFilterToCheck => '待查看';
+
+  @override
+  String get chatsViewSimple => '简洁';
+
+  @override
+  String get chatsViewDetailed => '详细';
+
+  @override
+  String get chatsSectionNow => '正在进行';
+
+  @override
+  String get chatsSectionRecent => '最近';
+
+  @override
+  String chatsFinished(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已完成 $count 个',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chatsApprove => '批准';
+
+  @override
+  String get chatsAskWhy => '问为什么';
+
+  @override
+  String get chatsOpenChat => '打开对话';
+
+  @override
+  String get chatsReady => '已完成';
+
+  @override
+  String chatsAgentWorking(String agent) {
+    return '$agent 正在工作';
+  }
+
+  @override
+  String chatsAskAgent(String agent) {
+    return '让 $agent 去…';
+  }
+
+  @override
+  String get chatsEmptyToCheck => '还没有要查看的。';
+
+  @override
+  String get chatsStartersTitle => '试试这些';
+
+  @override
+  String get chatsStarterTests => '运行测试并修复失败的部分';
+
+  @override
+  String get chatsStarterChanges => '检查我还没提交的改动';
+
+  @override
+  String get chatsStarterExplain => '讲讲这个项目是怎么组织的';
+
+  @override
+  String get chatsStarterReleaseNotes => '根据最近的提交写发布说明';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -7111,6 +7162,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get chatUiWorking => '正在處理…';
+
+  @override
+  String get chatUiThinking => '正在思考…';
 
   @override
   String get chatUiScrollToLatest => '捲動到最新訊息';
@@ -9506,6 +9560,22 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get chatUiNewThread => '新對話';
 
   @override
+  String get chatUiNewThreadHint => '在下方選擇由誰來做。每個都使用你 Mac 上自己的登入。';
+
+  @override
+  String chatUiTryPrompt(String prompt) {
+    return '試試：$prompt';
+  }
+
+  @override
+  String get chatUiAgentDock => '代理';
+
+  @override
+  String chatUiAgentChooseModel(String agent, String model) {
+    return '$agent，$model。選擇模型';
+  }
+
+  @override
   String get chatUiHandOffToDesktop => '移交到電腦繼續';
 
   @override
@@ -11712,7 +11782,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get multipostAutopilotTurnOn => '開啟自動發布';
 
   @override
-  String get botsTab => '機器人';
+  String get botsTab => '夥伴';
 
   @override
   String get botsPinned => '已置頂';
@@ -11721,7 +11791,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get botsYourTeam => '你的團隊';
 
   @override
-  String get botsHidden => '已隱藏的機器人';
+  String get botsHidden => '已隱藏的夥伴';
 
   @override
   String get botsWorking => '正在處理…';
@@ -11736,23 +11806,23 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get botsDone => '已完成';
 
   @override
-  String get botsEmptyTitle => '還沒有機器人';
+  String get botsEmptyTitle => '還沒有夥伴';
 
   @override
-  String get botsEmptyBody => '在電腦上建立機器人。';
+  String get botsEmptyBody => '在電腦上建立夥伴。';
 
   @override
-  String get botsConnectBody => '機器人儲存在你的電腦上，連線後就會顯示在這裡。';
+  String get botsConnectBody => '夥伴儲存在你的電腦上，連線後就會顯示在這裡。';
 
   @override
-  String get botsLoadFailed => '無法載入你的機器人';
+  String get botsLoadFailed => '無法載入你的夥伴';
 
   @override
   String get botsChat => '聊天';
 
   @override
   String botsHiddenCount(int count) {
-    return '隱藏的機器人 · $count';
+    return '隱藏的夥伴 · $count';
   }
 
   @override
@@ -11800,54 +11870,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String botsMascot(String name) {
     return '$name吉祥物';
   }
-
-  @override
-  String get botsMascotFox => '狐狸';
-
-  @override
-  String get botsMascotOwl => '貓頭鷹';
-
-  @override
-  String get botsMascotPanda => '熊貓';
-
-  @override
-  String get botsMascotBunny => '兔子';
-
-  @override
-  String get botsMascotCat => '貓';
-
-  @override
-  String get botsMascotPenguin => '企鵝';
-
-  @override
-  String get botsMascotBear => '熊';
-
-  @override
-  String get botsMascotOctopus => '章魚';
-
-  @override
-  String get botsMascotBee => '蜜蜂';
-
-  @override
-  String get botsMascotFrog => '青蛙';
-
-  @override
-  String get botsMascotKoala => '無尾熊';
-
-  @override
-  String get botsMascotDragon => '龍';
-
-  @override
-  String get botsMascotRobot => '機器人';
-
-  @override
-  String get botsMascotUnicorn => '獨角獸';
-
-  @override
-  String get botsMascotHedgehog => '刺蝟';
-
-  @override
-  String get botsMascotOtter => '水獺';
 
   @override
   String get botsPersonality => '個性';
@@ -12072,10 +12094,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get botsMenuNewChatWith => '新聊天對象…';
 
   @override
-  String get botsMenuShowHidden => '顯示隱藏的機器人';
+  String get botsMenuShowHidden => '顯示隱藏的夥伴';
 
   @override
-  String get botsMenuHideHidden => '收起隱藏的機器人';
+  String get botsMenuHideHidden => '收起隱藏的夥伴';
 
   @override
   String get botsPickTitle => '開始聊天';
@@ -12185,7 +12207,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get botDraftsTitle => '機器人草稿';
+  String get botDraftsTitle => '夥伴草稿';
 
   @override
   String get botDraftApprove => '核准';
@@ -12217,25 +12239,25 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get botDraftKindOther => '其他';
 
   @override
-  String get botDraftUnknownBot => '機器人';
+  String get botDraftUnknownBot => '夥伴';
 
   @override
   String get botDraftEditTitle => '核准前編輯';
 
   @override
-  String get botDraftEditHint => '機器人會原樣傳送這段文字。';
+  String get botDraftEditHint => '夥伴會原樣傳送這段文字。';
 
   @override
-  String get botDraftApproved => '已核准，機器人現在會傳送。';
+  String get botDraftApproved => '已核准，夥伴現在會傳送。';
 
   @override
-  String get botDraftSkipped => '已略過，機器人不會傳送。';
+  String get botDraftSkipped => '已略過，夥伴不會傳送。';
 
   @override
   String get botsBusinessProfile => '業務資料';
 
   @override
-  String get botsBusinessIntro => '每個機器人工作前都會先讀這份資料，不用再問你網站和客戶。';
+  String get botsBusinessIntro => '每個夥伴工作前都會先讀這份資料，不用再問你網站和客戶。';
 
   @override
   String get botsBusinessSite => '網站';
@@ -12259,7 +12281,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get botsBusinessNotes => '其他';
 
   @override
-  String get botsBusinessSaved => '已儲存。每個機器人從下一則訊息開始使用。';
+  String get botsBusinessSaved => '已儲存。每個夥伴從下一則訊息開始使用。';
 
   @override
   String get botsBusinessSaveFailed => '無法儲存業務資料';
@@ -12273,7 +12295,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get botsNewBot => '新增機器人';
+  String get botsNewBot => '新增夥伴';
 
   @override
   String get botsNewBotPick => '選一個起點';
@@ -12282,7 +12304,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get botsNewBotReview => '調整成你想要的樣子';
 
   @override
-  String get botsNewBotCreate => '建立機器人';
+  String get botsNewBotCreate => '建立夥伴';
 
   @override
   String get botsNewBotPlugins => '搭配使用效果最好';
@@ -12294,7 +12316,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get botsNewBotRoutines => '設定這些例行任務';
 
   @override
-  String get botsNewBotRoutinesHint => '它們按排程執行，並在機器人的對話裡發布結果。之後可以修改或暫停。';
+  String get botsNewBotRoutinesHint => '它們按排程執行，並在夥伴的對話裡發布結果。之後可以修改或暫停。';
 
   @override
   String get botsNewBotBack => '返回';
@@ -12321,8 +12343,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '有 $count 個例行任務沒有設定成功，請在機器人的例行任務裡新增。',
-      one: '有 $count 個例行任務沒有設定成功，請在機器人的例行任務裡新增。',
+      other: '有 $count 個例行任務沒有設定成功，請在夥伴的例行任務裡新增。',
+      one: '有 $count 個例行任務沒有設定成功，請在夥伴的例行任務裡新增。',
     );
     return '$_temp0';
   }
@@ -12569,4 +12591,84 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get botsTemplateMoneyRoutineNameWeeklyUnpaid => '未付發票';
+
+  @override
+  String get chatsFilterAll => '全部';
+
+  @override
+  String get chatsEmptyRunning => '現在沒有正在執行的任務。';
+
+  @override
+  String get chatsEmptyNeedsYou => '沒有需要你處理的事。';
+
+  @override
+  String get chatsFilterYourTurn => '輪到你';
+
+  @override
+  String get chatsFilterWorking => '進行中';
+
+  @override
+  String get chatsFilterToCheck => '待查看';
+
+  @override
+  String get chatsViewSimple => '簡潔';
+
+  @override
+  String get chatsViewDetailed => '詳細';
+
+  @override
+  String get chatsSectionNow => '正在進行';
+
+  @override
+  String get chatsSectionRecent => '最近';
+
+  @override
+  String chatsFinished(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已完成 $count 個',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chatsApprove => '批准';
+
+  @override
+  String get chatsAskWhy => '問為什麼';
+
+  @override
+  String get chatsOpenChat => '打開對話';
+
+  @override
+  String get chatsReady => '已完成';
+
+  @override
+  String chatsAgentWorking(String agent) {
+    return '$agent 正在工作';
+  }
+
+  @override
+  String chatsAskAgent(String agent) {
+    return '讓 $agent 去…';
+  }
+
+  @override
+  String get chatsEmptyToCheck => '還沒有要查看的。';
+
+  @override
+  String get chatsStartersTitle => '試試這些';
+
+  @override
+  String get chatsStarterTests => '執行測試並修復失敗的部分';
+
+  @override
+  String get chatsStarterChanges => '檢查我還沒提交的改動';
+
+  @override
+  String get chatsStarterExplain => '講講這個專案是怎麼組織的';
+
+  @override
+  String get chatsStarterReleaseNotes => '根據最近的提交寫發佈說明';
 }

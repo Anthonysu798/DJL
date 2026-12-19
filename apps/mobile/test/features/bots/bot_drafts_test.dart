@@ -83,7 +83,7 @@ void main() {
         fakeApproval('old', status: 'approved'),
       ]);
     await mountDrafts(tester, link);
-    expect(find.text('Bot drafts'), findsOneWidget);
+    expect(find.text('Buddy drafts'), findsOneWidget);
     final first = find.byKey(const ValueKey('botDraft.a1'));
     expect(
       find.descendant(of: first, matching: find.text('Writer')),
@@ -107,7 +107,7 @@ void main() {
     // A bot deleted since still shows its draft; an answered one does not.
     final second = find.byKey(const ValueKey('botDraft.a2'));
     expect(
-      find.descendant(of: second, matching: find.text('A bot')),
+      find.descendant(of: second, matching: find.text('A buddy')),
       findsOneWidget,
     );
     expect(
@@ -127,9 +127,9 @@ void main() {
     expect(link.calls('djl/bots/approvals/resolve'), [
       {'id': 'a1', 'action': 'approve'},
     ]);
-    expect(find.text('Approved. The bot will send it now.'), findsOneWidget);
+    expect(find.text('Approved. The buddy will send it now.'), findsOneWidget);
     expect(find.byKey(const ValueKey('botDraft.a1')), findsNothing);
-    expect(find.text('Bot drafts'), findsNothing);
+    expect(find.text('Buddy drafts'), findsNothing);
   });
 
   testWidgets('Edit approves the edited text; unchanged text sends none', (
@@ -192,7 +192,7 @@ void main() {
     await tester.tap(find.byKey(const Key('botDraft.skip.a1')));
     await tester.pumpAndSettle();
     expect(resolves(link).single.$2, {'id': 'a1', 'action': 'skip'});
-    expect(find.text("Skipped. The bot won't send it."), findsOneWidget);
+    expect(find.text("Skipped. The buddy won't send it."), findsOneWidget);
     expect(find.byKey(const ValueKey('botDraft.a1')), findsNothing);
   });
 
@@ -214,7 +214,7 @@ void main() {
     final link = FakeBotsLink(approvalsSupported: false)
       ..approvals.add(fakeApproval('a1'));
     await mountDrafts(tester, link);
-    expect(find.text('Bot drafts'), findsNothing);
+    expect(find.text('Buddy drafts'), findsNothing);
     expect(link.calls('djl/bots/approvals/list'), isEmpty);
   });
 
@@ -234,7 +234,7 @@ void main() {
     );
     await tester.tap(attention);
     await tester.pumpAndSettle();
-    expect(find.text('Bot drafts'), findsOneWidget);
+    expect(find.text('Buddy drafts'), findsOneWidget);
     expect(find.text('Reply to Dana'), findsOneWidget);
     // Nothing else waits, but the drafts do: not "all caught up".
     expect(find.text("You're all caught up"), findsNothing);
@@ -251,7 +251,7 @@ void main() {
     await showOverview(tester, desktop);
     await tester.tap(find.byKey(const Key('home.tab.attention')));
     await tester.pumpAndSettle();
-    expect(find.text('Bot drafts'), findsNothing);
+    expect(find.text('Buddy drafts'), findsNothing);
     expect(requests(remote, 'djl/bots/approvals/list'), isEmpty);
     await finishDraft(tester, desktop);
   });

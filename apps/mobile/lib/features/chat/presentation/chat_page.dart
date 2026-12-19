@@ -495,6 +495,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                   borderRadius: BorderRadius.circular(11),
                                   child: Image.asset(
                                     'assets/djl-logo.png',
+                                    // Decoded at 256 px, enough for 76 pt at 3x, not the 1024 px source.
+                                    cacheWidth: 256,
                                     width: 44,
                                     height: 44,
                                     excludeFromSemantics: true,

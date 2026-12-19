@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// The whole palette. Light is pure white with ink, cool ink-blue lines and
-/// secondary text, and one blue accent; dark is black with neutral grays.
+/// The whole palette: black and white. Light is pure white with ink and
+/// neutral greys; dark is black with neutral greys.
 /// Agent avatars and the iOS green of [go] are the only other colours.
 @immutable
 class DjlColors extends ThemeExtension<DjlColors> {
@@ -40,39 +40,35 @@ class DjlColors extends ThemeExtension<DjlColors> {
   final Color hairline;
   final Color danger;
 
-  /// DJL blue: the caret, text selection and links. Passes AA as text on
-  /// [surface] and under white text.
+  /// The caret, text selection and links: ink, so nothing is tinted.
   final Color accent;
 
-  /// A soft tint of [accent]: the person's own chat bubble, and pressed or
-  /// selected fills in light, where grey is never used.
+  /// A soft neutral grey: the person's own chat bubble, and pressed or
+  /// selected fills in light.
   final Color accentSoft;
 
-  /// The one colour in the app: iOS system green, for switches that are on
-  /// and the main button of a dialog or card, as on iOS.
   /// The page behind everything: plain white in light, black in dark.
   Color get canvas => surface;
 
-  Color get go => surface.computeLuminance() > .5
-      ? const Color(0xff34c759)
-      : const Color(0xff30d158);
+  /// Switches that are on and the main button of a dialog or card: ink, so
+  /// the app stays black and white.
+  Color get go => ink;
 
   static const light = DjlColors(
     ink: Color(0xff0a0a0a),
-    // Secondary roles lean cool, like iOS labels, so nothing reads grey.
-    inkMuted: Color(0xff535b6b),
-    inkFaint: Color(0xff8a93a4),
+    inkMuted: Color(0xff5c5c5c),
+    inkFaint: Color(0xff8f8f8f),
     onInk: Color(0xffffffff),
     // Every surface is pure white: raised things are told apart by a fine
     // line, never by an off-white fill.
     surface: Color(0xffffffff),
     surfaceRaised: Color(0xffffffff),
-    surfaceSunken: Color(0xffeef4ff),
-    hairline: Color(0xffdde3ec),
+    surfaceSunken: Color(0xfff2f2f2),
+    hairline: Color(0xffe5e5e5),
     // Destructive actions are said in words, in ink.
     danger: Color(0xff0a0a0a),
-    accent: Color(0xff1f6feb),
-    accentSoft: Color(0xffeef4ff),
+    accent: Color(0xff0a0a0a),
+    accentSoft: Color(0xfff2f2f2),
   );
 
   static const dark = DjlColors(
@@ -85,7 +81,7 @@ class DjlColors extends ThemeExtension<DjlColors> {
     surfaceSunken: Color(0xff242424),
     hairline: Color(0xff2b2b2b),
     danger: Color(0xfff5f5f5),
-    accent: Color(0xff5b9bff),
+    accent: Color(0xfff5f5f5),
     accentSoft: Color(0xff242424),
   );
 
@@ -97,11 +93,11 @@ class DjlColors extends ThemeExtension<DjlColors> {
   bool get _light => surface.computeLuminance() > .5;
 
   /// A quiet state fill (selected row, pressed item, quiet button, track):
-  /// the soft blue tint in light, never grey; ink at [alpha] in dark.
+  /// the soft grey [accentSoft] in light; ink at [alpha] in dark.
   Color tint(double alpha) =>
       _light ? accentSoft : ink.withValues(alpha: alpha);
 
-  /// A divider or edge: the cool [hairline] in light; ink at [alpha] in dark.
+  /// A divider or edge: [hairline] in light; ink at [alpha] in dark.
   Color line(double alpha) => _light ? hairline : ink.withValues(alpha: alpha);
 
   static DjlColors of(BuildContext context) =>

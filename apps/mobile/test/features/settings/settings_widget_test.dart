@@ -47,13 +47,13 @@ void main() {
     expect(light.surfaceContainerLowest, white);
     expect(light.surfaceContainerLow, white);
     expect(light.surfaceContainer, white);
-    // Selected and pressed fills are the soft blue tint, not a gray.
+    // Selected and pressed fills are a soft neutral grey: black and white.
     for (final color in [
       light.secondaryContainer,
       light.tertiaryContainer,
       light.surfaceContainerHigh,
     ]) {
-      expect(color, const Color(0xffeef4ff));
+      expect(color, const Color(0xfff2f2f2));
     }
   });
 

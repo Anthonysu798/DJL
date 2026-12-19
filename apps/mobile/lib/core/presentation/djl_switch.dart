@@ -74,7 +74,8 @@ class _DjlSwitchState extends State<DjlSwitch> {
                 width: thumbWidth,
                 height: thumb,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  // On, the track is ink, so in dark the thumb turns black.
+                  color: on ? colors.onInk : Colors.white,
                   borderRadius: BorderRadius.circular(thumb / 2),
                   boxShadow: [
                     BoxShadow(

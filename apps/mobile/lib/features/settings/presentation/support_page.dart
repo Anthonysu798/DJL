@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../core/design/djl_icons.dart';
 import '../../../l10n/l10n.dart';
@@ -49,12 +48,7 @@ class SupportPage extends StatelessWidget {
             SettingsLinkRow(
               title: l10n.supportIssuesTitle,
               subtitle: l10n.supportIssuesSubtitle,
-              leading: SvgPicture.asset(
-                'assets/icons/command/GitHub_Invertocat_Black.svg',
-                width: 20,
-                height: 20,
-                colorFilter: ColorFilter.mode(ink, BlendMode.srcIn),
-              ),
+              leading: Icon(DjlIcons.github, size: 20, color: ink),
               onTap: () =>
                   openSettingsLink(context, supportIssuesUri, launch: launch),
             ),

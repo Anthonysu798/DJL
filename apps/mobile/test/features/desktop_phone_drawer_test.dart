@@ -660,7 +660,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump();
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(_drawerSpinner, findsOneWidget);
     now = now.add(const Duration(minutes: 5));
     await tester.pump(const Duration(minutes: 5));
     await tester.pumpWidget(const SizedBox.shrink());
@@ -709,7 +709,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump();
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(_drawerSpinner, findsOneWidget);
     now = now.add(const Duration(minutes: 10));
     await tester.pump(const Duration(minutes: 10));
     final replacement = Pairing({
@@ -725,7 +725,7 @@ void main() {
     });
     bind('replacement');
     await tester.pump();
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(_drawerSpinner, findsNothing);
     status.observe('turn/started', {'threadId': 'run', 'turnId': 'new-turn'});
     await tester.pump();
     expect(desktop.threadList.data.find('run'), isNotNull);
@@ -749,12 +749,12 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(_drawerSpinner, findsOneWidget);
     final reads = clockReads;
     now = now.add(const Duration(minutes: 20));
     await tester.pump(const Duration(minutes: 20));
     await tester.pump();
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(_drawerSpinner, findsOneWidget);
     expect(
       clockReads,
       reads,
@@ -763,9 +763,15 @@ void main() {
     now = now.add(const Duration(minutes: 10));
     await tester.pump(const Duration(minutes: 10));
     await tester.pump();
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(_drawerSpinner, findsNothing);
     expect(tester.takeException(), isNull);
     await finishDraft(tester, desktop);
     status.dispose();
   });
 }
+
+// The drawer's run spinner, apart from the Chats home's own run badges.
+final _drawerSpinner = find.descendant(
+  of: find.byKey(const Key('navigation.list')),
+  matching: find.byType(CircularProgressIndicator),
+);

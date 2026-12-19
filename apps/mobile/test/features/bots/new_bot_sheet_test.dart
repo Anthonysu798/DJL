@@ -186,7 +186,7 @@ void main() {
     await tester.tap(create);
     await tester.pumpAndSettle();
     expect(
-      find.text("Couldn't set up 1 routine. Add it in the bot's Routines."),
+      find.text("Couldn't set up 1 routine. Add it in the buddy's Routines."),
       findsOneWidget,
     );
   });
@@ -236,7 +236,7 @@ void main() {
     tester,
   ) async {
     await mountList(tester, FakeBotsLink());
-    expect(find.text('Create bots on your computer.'), findsOneWidget);
+    expect(find.text('Create buddies on your computer.'), findsOneWidget);
     expect(find.byKey(const Key('bots.empty.new')), findsNothing);
   });
 
@@ -252,7 +252,7 @@ void main() {
     await tester.pumpAndSettle();
     // The empty tab offers one too; the menu's is on top.
     expect(find.byKey(const Key('bots.empty.new')), findsOneWidget);
-    await tester.tap(find.text('New bot').last);
+    await tester.tap(find.text('New buddy').last);
     await tester.pumpAndSettle();
     expect(find.text('Pick a starting point'), findsOneWidget);
     await tester.tapAt(const Offset(10, 10));

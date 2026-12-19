@@ -222,16 +222,20 @@ class _UsageAccountsCardState extends State<UsageAccountsCard>
 }
 
 class _Pill extends StatelessWidget {
-  const _Pill(this.text, {this.dot});
+  const _Pill(this.text, {this.dot, this.solid});
   final String text;
   final Color? dot;
+
+  /// A filled pill in this colour with white text, for a state that needs
+  /// action (not signed in).
+  final Color? solid;
 
   @override
   Widget build(BuildContext context) {
     final colors = DjlColors.of(context);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: (dot ?? colors.ink).withValues(alpha: .08),
+        color: solid ?? (dot ?? colors.ink).withValues(alpha: .08),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Padding(
@@ -253,7 +257,9 @@ class _Pill extends StatelessWidget {
                 context,
                 12,
                 weight: FontWeight.w500,
-                color: dot ?? colors.inkMuted,
+                color: solid != null
+                    ? const Color(0xffffffff)
+                    : dot ?? colors.inkMuted,
               ),
             ),
           ],
@@ -266,6 +272,9 @@ class _Pill extends StatelessWidget {
 const _healthy = Color(0xff10b981);
 const _warning = Color(0xfff59e0b);
 const _danger = Color(0xffef4444);
+
+/// Solid red with white text: reads clearly on white, unlike amber.
+const _signedOut = Color(0xffdc2626);
 
 class _EntryCard extends StatelessWidget {
   const _EntryCard({required this.entry, required this.onTap});
@@ -487,7 +496,7 @@ class _SignedOutRow extends StatelessWidget {
                 ),
               ),
             ),
-            _Pill(context.l10n.usageStatusNotSignedIn, dot: _warning),
+            _Pill(context.l10n.usageStatusNotSignedIn, solid: _signedOut),
           ],
         ),
       ),

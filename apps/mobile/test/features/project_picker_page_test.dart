@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:djl_mobile/features/workspace/data/workspace_repository.dart';
 import 'package:djl_mobile/features/workspace/presentation/project_picker_page.dart';
@@ -80,21 +79,6 @@ void main() {
       semantics.dispose();
     }
   });
-  testWidgets(
-    'source folder icons are declared in the Flutter asset manifest',
-    (tester) async {
-      final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
-      expect(
-        manifest.listAssets(),
-        containsAll([
-          'assets/icons/command/central-folder-2.svg',
-          'assets/icons/command/central-folder-restricted.svg',
-          'assets/icons/command/central-folder-add-right.svg',
-          'assets/icons/command/central-folder-open-reversed.svg',
-        ]),
-      );
-    },
-  );
   testWidgets(
     'a query entered during initial loading searches when its directory is ready',
     (tester) async {

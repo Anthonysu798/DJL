@@ -63,7 +63,7 @@ class AboutDjlPage extends StatelessWidget {
         SettingsDocStack([
           const SettingsDocHeading('DJL', bold: true),
           SettingsDocProse(l10n.aboutIntro),
-          SettingsDocCallout('central-imac', l10n.aboutIntroNote),
+          SettingsDocCallout(DjlIcons.desktop, l10n.aboutIntroNote),
         ]),
         SettingsDocSection(l10n.aboutRouteTitle, [
           const _RouteDiagram(),
@@ -108,7 +108,7 @@ class AboutDjlPage extends StatelessWidget {
           SettingsDocProse(l10n.aboutNotificationsBody),
         ]),
         SettingsDocSection(l10n.aboutCloudTitle, [
-          SettingsDocCallout('central-shield-check', l10n.aboutCloudBody),
+          SettingsDocCallout(DjlIcons.shieldCheck, l10n.aboutCloudBody),
         ]),
         SettingsDocSection(l10n.aboutReportsTitle, [
           SettingsDocProse(l10n.aboutReportsBody),
@@ -120,7 +120,7 @@ class AboutDjlPage extends StatelessWidget {
           SettingsDocIconRow(DjlIcons.hand, l10n.aboutPhoneNoAnalytics),
         ]),
         SettingsDocSection(l10n.aboutGroupsTitle, [
-          SettingsDocCallout('central-devices-2', l10n.aboutGroupsBody),
+          SettingsDocCallout(DjlIcons.devices, l10n.aboutGroupsBody),
         ]),
       ],
       footer: [

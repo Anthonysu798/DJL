@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import '../domain/git_branch_picker_models.dart';
 import '../domain/git_creation_review.dart';
 import 'git_controller.dart';
@@ -448,14 +447,10 @@ class _GitBranchPickerState extends State<GitBranchPicker> {
                                   ),
                                   child: Column(
                                     children: [
-                                      SvgPicture.asset(
-                                        'assets/icons/command/git-branch.svg',
-                                        width: 28,
-                                        height: 28,
-                                        colorFilter: ColorFilter.mode(
-                                          colors.onSurfaceVariant,
-                                          BlendMode.srcIn,
-                                        ),
+                                      Icon(
+                                        DjlIcons.branch,
+                                        size: 28,
+                                        color: colors.onSurfaceVariant,
                                       ),
                                       const SizedBox(height: 8),
                                       Text(
