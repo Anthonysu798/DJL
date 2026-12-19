@@ -108,7 +108,16 @@ Future<void> verifyNativeDraftInitialComposer(WidgetTester tester) async {
     await tester.pump(const Duration(milliseconds: 100));
   }
   expect(find.byKey(const Key('navigation.scrim')), findsNothing);
-  expect(send, findsNothing);
+  // A new thread keeps Send in its card, grey while there is nothing to send.
+  expect(send, findsOneWidget);
+  expect(
+    tester
+        .widget<IconButton>(
+          find.ancestor(of: send, matching: find.byType(IconButton)),
+        )
+        .onPressed,
+    isNull,
+  );
   expect(tester.state(page), same(pageState));
   expect(tester.state(editable), same(editableState));
   expect(tester.widget<TextField>(field).controller, same(input.controller));
