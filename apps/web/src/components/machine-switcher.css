@@ -166,3 +166,11 @@
     transition: none !important;
   }
 }
+
+/* While the window moves to another machine, the old machine's chats stay visible but quiet
+   and cannot be opened (useMachineSwitchFollower sets the attribute). */
+:root[data-machine-switching] [data-slot="sidebar-content"] {
+  opacity: 0.45;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}

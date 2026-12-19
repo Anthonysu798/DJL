@@ -32,6 +32,7 @@ import {
 import { Input } from "~/components/ui/input";
 import { LoaderCircleIcon, PlusIcon } from "~/lib/icons";
 import { LOCAL_MACHINE_ID, machineAddress, savedMachines } from "~/machines/machineModel";
+import { requestMachineSwitch } from "~/machines/machineSwitch";
 import {
   applyDesktopMachinesState,
   getDesktopMachinesBridge,
@@ -230,8 +231,18 @@ export function MachinesSettingsPanel({ openAdd = false }: { openAdd?: boolean }
     if (!bridge) return;
     setSwitchingId(id);
     try {
-      // The window reloads onto the machine; the pending state lasts until then.
-      applyDesktopMachinesState(await bridge.switchTo(id));
+      // The window moves onto the machine in place; the pending state lasts until it has (the
+      // page remounts then).
+      await requestMachineSwitch(
+        id,
+        async (target) => {
+          const next = await bridge.switchTo(target);
+          applyDesktopMachinesState(next);
+          return next;
+        },
+        // The machine did not answer, so the window stays put; its row says why.
+        (next) => next.machines.find((machine) => machine.id === id)?.message ?? "",
+      );
     } catch (error) {
       setSwitchingId(null);
       throw error;

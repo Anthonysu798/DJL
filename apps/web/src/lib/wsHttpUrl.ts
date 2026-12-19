@@ -9,9 +9,19 @@
 // relative path never reaches the server. We mirror the WS host and forward the legacy token
 // query param so authenticated GET routes (attachments, local-image, …) can authorize the
 // request without touching cookies.
+let socketBridgeWsUrl: string | null = null;
+
+/**
+ * The socket reports the desktop URL it connects with, so HTTP URLs follow the same backend
+ * (another machine included) without a synchronous IPC call on every render.
+ */
+export function noteSocketBridgeWsUrl(url: string | null | undefined): void {
+  socketBridgeWsUrl = typeof url === "string" && url.length > 0 ? url : null;
+}
+
 export function resolveWsHttpUrl(rawPath: string): string {
   if (typeof window === "undefined") return rawPath;
-  const bridgeWsUrl = window.desktopBridge?.getWsUrl?.();
+  const bridgeWsUrl = socketBridgeWsUrl ?? window.desktopBridge?.getWsUrl?.();
   const envWsUrl = import.meta.env.VITE_WS_URL as string | undefined;
   const wsCandidate =
     typeof bridgeWsUrl === "string" && bridgeWsUrl.length > 0

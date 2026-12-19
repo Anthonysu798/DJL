@@ -565,7 +565,7 @@ const SIDEBAR_INNER_CLASS = "app-sidebar-surface";
 
 function ChatRouteLayout() {
   useDesktopReady();
-  // After "Switch and sign in", the reloaded window opens the machine's AI accounts.
+  // A window that loads onto a machine marked by "Switch and sign in" opens its AI accounts.
   useMachineSetupLanding();
 
   useEffect(() => {

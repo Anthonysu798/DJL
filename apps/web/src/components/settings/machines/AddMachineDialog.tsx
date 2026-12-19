@@ -360,7 +360,7 @@ export function AddMachineDialog({
 
   const switchNow = async (id: string, machineName: string) => {
     setPhase({ kind: "switching", id, name: machineName });
-    // The reloaded window opens the machine's AI accounts: signing in is the next step.
+    // The window then opens the machine's AI accounts: signing in is the next step.
     markMachineSetupLanding(id);
     try {
       await switchTo(id);

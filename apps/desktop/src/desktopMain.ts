@@ -951,9 +951,13 @@ function initializeMachines(): void {
         if (!window.isDestroyed()) window.webContents.send(MACHINES_IPC_CHANNELS.state, state);
       }
     },
-    reloadWindows: () => {
-      writeDesktopLogHeader("machines: reloading windows onto the active machine");
-      for (const window of djlEntryWindows()) window.webContents.reload();
+    retargetWindows: (event) => {
+      // The page reconnects its socket and swaps its data in place; a reload would flash the
+      // whole window and drop everything on screen.
+      writeDesktopLogHeader(`machines: moving windows onto ${event.activeId}`);
+      for (const window of djlEntryWindows()) {
+        window.webContents.send(MACHINES_IPC_CHANNELS.endpointChanged, event);
+      }
     },
   });
 }

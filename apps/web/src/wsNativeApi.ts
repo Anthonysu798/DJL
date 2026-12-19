@@ -1356,6 +1356,15 @@ export function createWsNativeApi(): NativeApi {
   return api;
 }
 
+/**
+ * Moves the live connection to the backend URL the desktop bridge reports now (a DJL machine
+ * switch, or the active machine's tunnel moving) without reloading the page. A no-op before
+ * the first connection: that one reads the current URL itself.
+ */
+export function retargetWsNativeApi(options: { readonly newBackend: boolean }): void {
+  instance?.transport.retarget(options);
+}
+
 // Browser-mode tests mount full app roots repeatedly in one page; reset the
 // singleton so each test gets a fresh WebSocket stream and cached push state.
 export function resetWsNativeApiForTest(): void {

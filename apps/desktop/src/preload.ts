@@ -247,6 +247,15 @@ contextBridge.exposeInMainWorld("desktopBridge", {
       ipcRenderer.on(MACHINES_IPC_CHANNELS.state, wrapped);
       return () => ipcRenderer.removeListener(MACHINES_IPC_CHANNELS.state, wrapped);
     },
+    onEndpointChanged: (listener) => {
+      const wrapped = (_event: Electron.IpcRendererEvent, payload: unknown) => {
+        const event = payload as { activeId?: unknown; newBackend?: unknown } | null;
+        if (typeof event?.activeId !== "string") return;
+        listener({ activeId: event.activeId, newBackend: event.newBackend !== false });
+      };
+      ipcRenderer.on(MACHINES_IPC_CHANNELS.endpointChanged, wrapped);
+      return () => ipcRenderer.removeListener(MACHINES_IPC_CHANNELS.endpointChanged, wrapped);
+    },
   },
   remote: {
     getState: () => ipcRenderer.invoke(REMOTE_GATEWAY_IPC_CHANNELS.getState),
