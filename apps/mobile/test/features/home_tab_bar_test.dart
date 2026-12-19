@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:djl_mobile/app/djl_theme.dart';
 import 'package:djl_mobile/core/presentation/djl_tab_bar.dart';
 import 'package:djl_mobile/features/desktop/presentation/desktop_controller.dart';
-import 'package:djl_mobile/features/desktop/presentation/desktop_conversation_view.dart';
 import 'package:djl_mobile/features/pairing/data/pairing_repository.dart';
 import 'package:djl_mobile/features/pairing/presentation/pairing_page.dart';
 import 'package:djl_mobile/features/settings/presentation/archived_chats_page.dart';
@@ -159,22 +158,28 @@ void main() {
     },
   );
 
-  testWidgets('the Chats home is the greeting, the composer and the bar', (
+  testWidgets('the empty Chats home is the starters with the composer', (
     tester,
   ) async {
     final remote = DraftTransport(PairingRepository(TestCredentials()));
     final paired = await draftDesktop(remote);
     await mountHome(tester, controller: paired);
-    // No chat list, no Work | Code switch, no second new-chat button.
+    // No Work | Code switch, no second new-chat button, no inbox yet.
     expect(find.byKey(const Key('home.scope')), findsNothing);
     expect(find.byKey(const Key('home.newChat')), findsNothing);
-    final hero = find.byKey(const Key('home.hero'));
-    expect(hero, findsOneWidget);
-    // In the middle of the room between the header and the composer.
-    final ask = tester.getRect(find.byKey(const Key('home.ask')));
+    expect(find.byKey(const Key('home.filter.all')), findsNothing);
+    final starters = find.byKey(const Key('home.starters'));
+    expect(starters, findsOneWidget);
+    // The composer sits among the starters, above the tab bar.
+    expect(
+      find.descendant(
+        of: starters,
+        matching: find.byKey(const Key('home.ask')),
+      ),
+      findsOneWidget,
+    );
     final header = tester.getRect(find.byTooltip('More actions')).bottom;
-    final middle = tester.getCenter(find.byType(DesktopConversationHero)).dy;
-    expect(middle, closeTo((header + ask.top) / 2, 40));
+    expect(tester.getRect(starters).top, greaterThan(header));
     await finishDraft(tester, paired);
   });
 

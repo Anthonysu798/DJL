@@ -1,12 +1,15 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../core/design/djl_icons.dart';
+import '../../../core/presentation/djl_control_surface.dart';
 import '../../../core/design/djl_tokens.dart';
 import '../../../l10n/l10n.dart';
 import '../data/bots_repository.dart';
 import 'bot_avatar.dart';
 import 'bot_motion.dart';
 import 'bot_sheet_parts.dart';
+import 'buddy_figure.dart';
+import '../data/buddy_spec.dart';
 
 /// What a bot is doing, in words; null when it is idle.
 String? botStatusLabel(BuildContext context, BotStatus status) {
@@ -49,7 +52,24 @@ class BotCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final gradient = botGradient(context, bot.color);
+    final buddy = buddyFor(bot.mascot);
+    final light = botIsLight(context);
+    // A buddy stands on a flat, soft wash of its own colour and the card's
+    // words are in ink; an emoji keeps the bot's colour, with white words.
+    final wash = buddy == null
+        ? null
+        : Color.alphaBlend(
+            BuddyFigure.colorFor(
+              buddy,
+              bot.color,
+            ).withValues(alpha: light ? .14 : .24),
+            light ? DjlColors.of(context).surface : djlTileColor(context),
+          );
+    final gradient = wash != null
+        ? [wash, wash]
+        : botGradient(context, bot.color);
+    final onCard = wash != null ? DjlColors.of(context).ink : _onCard;
+    final glass = wash != null ? onCard.withValues(alpha: .08) : _glass;
     final label = botStatusLabel(context, status);
     final chip = label == null
         ? null
@@ -57,6 +77,7 @@ class BotCard extends StatelessWidget {
             key: Key('bots.status.${bot.id}'),
             label: label,
             live: status == BotStatus.working,
+            onCard: wash == null,
           );
     final card = DecoratedBox(
       decoration: ShapeDecoration(
@@ -71,25 +92,26 @@ class BotCard extends StatelessWidget {
       ),
       child: Stack(
         children: [
-          // The illustration: a soft light behind the character.
-          Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    center: const Alignment(0, -.3),
-                    radius: .72,
-                    colors: [
-                      _onCard.withValues(alpha: .36),
-                      _onCard.withValues(alpha: .08),
-                      _onCard.withValues(alpha: 0),
-                    ],
-                    stops: const [0, .55, 1],
+          // The illustration: a soft light behind the emoji.
+          if (wash == null)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: const Alignment(0, -.3),
+                      radius: .72,
+                      colors: [
+                        _onCard.withValues(alpha: .36),
+                        _onCard.withValues(alpha: .08),
+                        _onCard.withValues(alpha: 0),
+                      ],
+                      stops: const [0, .55, 1],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
           Padding(
             // From just under the pin and ⋯, so they never sit on the
             // character's ears.
@@ -106,11 +128,12 @@ class BotCard extends StatelessWidget {
                 // name (the pin and ⋯ float over its corners), and it and the
                 // status shrink together on a short card rather than overflow.
                 Expanded(
-                  child: bot.mascot != null
-                      ? _MascotArt(
-                          id: bot.mascot!,
-                          working: status == BotStatus.working,
-                          status: chip,
+                  child: buddy != null
+                      ? _BuddyArt(
+                          buddy: buddy,
+                          color: bot.color,
+                          status: status,
+                          chip: chip,
                         )
                       : LayoutBuilder(
                           builder: (context, box) => FittedBox(
@@ -123,10 +146,10 @@ class BotCard extends StatelessWidget {
                                   BotLoop(
                                     active: status == BotStatus.working,
                                     child: bot.emoji.isEmpty
-                                        ? const Icon(
+                                        ? Icon(
                                             DjlIcons.bot,
                                             size: 64,
-                                            color: _onCard,
+                                            color: onCard,
                                           )
                                         : ExcludeSemantics(
                                             child: BotEmoji(
@@ -150,7 +173,7 @@ class BotCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleMedium?.copyWith(
-                    color: _onCard,
+                    color: onCard,
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
                     height: 1.2,
@@ -164,7 +187,7 @@ class BotCard extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: _onCard.withValues(alpha: .75),
+                      color: onCard.withValues(alpha: .75),
                       fontSize: 13,
                       height: 1.3,
                     ),
@@ -180,7 +203,7 @@ class BotCard extends StatelessWidget {
                         child: Container(
                           height: 36,
                           decoration: ShapeDecoration(
-                            color: _glass,
+                            color: glass,
                             shape: const StadiumBorder(),
                           ),
                           child: Row(
@@ -188,11 +211,11 @@ class BotCard extends StatelessWidget {
                             children: [
                               _Swap(
                                 busy: starting == false,
-                                color: _onCard,
-                                child: const Icon(
+                                color: onCard,
+                                child: Icon(
                                   DjlIcons.chatFill,
                                   size: 16,
-                                  color: _onCard,
+                                  color: onCard,
                                 ),
                               ),
                               const SizedBox(width: 6),
@@ -202,7 +225,7 @@ class BotCard extends StatelessWidget {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: theme.textTheme.labelLarge?.copyWith(
-                                    color: _onCard,
+                                    color: onCard,
                                     fontWeight: FontWeight.w600,
                                     fontSize: 14,
                                   ),
@@ -219,7 +242,7 @@ class BotCard extends StatelessWidget {
                       label: l10n.chatUiNewChat,
                       onTap: onNewChat,
                       child: _Disc(
-                        color: _onCard,
+                        color: onCard,
                         size: 36,
                         child: _Swap(
                           busy: starting == true,
@@ -250,13 +273,9 @@ class BotCard extends StatelessWidget {
                     Semantics(
                       label: l10n.botsPinned,
                       child: _Disc(
-                        color: _glass,
+                        color: glass,
                         size: 28,
-                        child: const Icon(
-                          DjlIcons.pinFill,
-                          size: 14,
-                          color: _onCard,
-                        ),
+                        child: Icon(DjlIcons.pinFill, size: 14, color: onCard),
                       ),
                     ),
                   const Spacer(),
@@ -265,13 +284,9 @@ class BotCard extends StatelessWidget {
                     label: l10n.botsOpenSettings(bot.name),
                     onTap: onSettings,
                     child: _Disc(
-                      color: _glass,
+                      color: glass,
                       size: 32,
-                      child: const Icon(
-                        DjlIcons.more,
-                        size: 20,
-                        color: _onCard,
-                      ),
+                      child: Icon(DjlIcons.more, size: 20, color: onCard),
                     ),
                   ),
                 ],
@@ -354,20 +369,22 @@ class BotStatusChip extends StatelessWidget {
   }
 }
 
-/// A mascot as the card's illustration: as big as the room above the name
-/// allows (to 176 pt), floating while the bot works, with the status chip
-/// laid over its feet so the chip keeps its size on a short card. It stands
-/// on a soft ground shadow, hops when the card is pressed, cheers when it is
-/// tapped itself, and plays its idle animation when it has one.
-class _MascotArt extends StatelessWidget {
-  const _MascotArt({
-    required this.id,
-    required this.working,
+/// A buddy as the card's illustration: as big as the room above the name
+/// allows (to 176 pt), alive (it breathes, looks around and acts out what
+/// its bot is doing), with the status chip laid over its feet so the chip
+/// keeps its size on a short card. It stands on a soft ground shadow, hops
+/// when the card is pressed and reacts when it is tapped itself.
+class _BuddyArt extends StatelessWidget {
+  const _BuddyArt({
+    required this.buddy,
+    required this.color,
     required this.status,
+    required this.chip,
   });
-  final String id;
-  final bool working;
-  final Widget? status;
+  final BuddySpec buddy;
+  final String? color;
+  final BotStatus status;
+  final Widget? chip;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -377,26 +394,23 @@ class _MascotArt extends StatelessWidget {
         alignment: Alignment.center,
         children: [
           BotHop(
-            shadow: (lift) => _GroundShadow(width: side * .58, lift: lift),
-            child: BotCheer(
-              key: Key('bots.cheer.$id'),
-              child: BotLoop(
-                active: working,
-                child: BotMascot(
-                  id,
-                  key: Key('bots.mascot.$id'),
-                  size: side,
-                  animate: true,
-                ),
-              ),
+            shadow: (lift) => _GroundShadow(width: side * .5, lift: lift),
+            child: BuddyFigure(
+              key: Key('bots.buddy.${buddy.id}'),
+              buddy: buddy,
+              color: color,
+              size: side,
+              animate: true,
+              interactive: true,
+              mood: buddyMoodFor(status),
             ),
           ),
-          if (status != null)
+          if (chip != null)
             Positioned(
               left: 0,
               right: 0,
               bottom: 0,
-              child: Center(child: status),
+              child: Center(child: chip),
             ),
         ],
       );
@@ -418,7 +432,7 @@ class _GroundShadow extends StatelessWidget {
       scale: 1 - .3 * lift,
       child: CustomPaint(
         size: Size(width, width * .24),
-        painter: _OvalShadePainter(alpha: .38 * (1 - .5 * lift)),
+        painter: _OvalShadePainter(alpha: .16 * (1 - .5 * lift)),
       ),
     ),
   );

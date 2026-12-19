@@ -126,12 +126,153 @@ class DesktopConversationHero extends StatelessWidget {
     this.generalDraft = false,
     this.folder,
     this.folderPicker,
+    this.newThread = false,
+    this.onTry,
   });
   final bool draft, generalDraft;
   final String? folder;
   final Widget? folderPicker;
+
+  /// A new thread before its first message: the tile, the question, who
+  /// answers it and one prompt to try.
+  final bool newThread;
+
+  /// Puts a suggested prompt in the composer.
+  final ValueChanged<String>? onTry;
+
+  Widget _newThread(BuildContext context) {
+    final colors = DjlColors.of(context), l10n = context.l10n;
+    final prompt = l10n.chatsStarterTests;
+    final titleStyle = TextStyle(
+      fontSize: 26,
+      height: 1.15,
+      letterSpacing: -.8,
+      fontWeight: FontWeight.w600,
+      color: colors.ink,
+    );
+    final hintStyle = TextStyle(
+      fontSize: 14.5,
+      height: 1.45,
+      color: colors.inkMuted,
+    );
+    final tryStyle = TextStyle(
+      fontSize: 13.5,
+      height: 1.3,
+      color: colors.inkMuted,
+    );
+    final content = Padding(
+      padding: const EdgeInsets.fromLTRB(28, 16, 28, 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 60,
+            height: 60,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: colors.ink,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Image.asset(
+              'assets/djl-logo.png',
+              cacheWidth: 256,
+              color: colors.onInk,
+              colorBlendMode: BlendMode.srcIn,
+              excludeFromSemantics: true,
+            ),
+          ),
+          const SizedBox(height: 18),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 240),
+            child: Text(
+              l10n.chatUiEmptyGeneralTitle,
+              textAlign: TextAlign.center,
+              style: titleStyle,
+            ),
+          ),
+          const SizedBox(height: 10),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 290),
+            child: Text(
+              l10n.chatUiNewThreadHint,
+              textAlign: TextAlign.center,
+              style: hintStyle,
+            ),
+          ),
+          if (onTry != null) ...[
+            const SizedBox(height: 18),
+            Semantics(
+              button: true,
+              child: InkWell(
+                key: const Key('composer.try'),
+                customBorder: const StadiumBorder(),
+                onTap: () => onTry!(prompt),
+                child: CustomPaint(
+                  painter: _DashedPill(colors.inkFaint),
+                  child: ConstrainedBox(
+                    // A full 44 point target around the 36 point pill text.
+                    constraints: const BoxConstraints(minHeight: 44),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 9,
+                      ),
+                      child: Center(
+                        widthFactor: 1,
+                        heightFactor: 1,
+                        child: Text(
+                          l10n.chatUiTryPrompt(prompt),
+                          textAlign: TextAlign.center,
+                          style: tryStyle,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, box) {
+        double textHeight(String text, TextStyle style, double width) =>
+            (TextPainter(
+              text: TextSpan(text: text, style: style),
+              textDirection: Directionality.of(context),
+              textScaler: MediaQuery.textScalerOf(context),
+            )..layout(maxWidth: width)).height;
+        final width = (box.maxWidth - 56).clamp(0.0, double.infinity);
+        final height =
+            32 +
+            60 +
+            18 +
+            textHeight(l10n.chatUiEmptyGeneralTitle, titleStyle, 240) +
+            10 +
+            textHeight(l10n.chatUiNewThreadHint, hintStyle, 290) +
+            (onTry == null
+                ? 0
+                : 18 +
+                      (18 +
+                              textHeight(
+                                l10n.chatUiTryPrompt(prompt),
+                                tryStyle,
+                                width - 32,
+                              ))
+                          .clamp(44.0, double.infinity));
+        // Scrolls only when it does not fit, as on a short screen with
+        // large text.
+        return height > box.maxHeight
+            ? SingleChildScrollView(child: content)
+            : Center(child: content);
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (newThread) return _newThread(context);
     final theme = Theme.of(context),
         secondary = theme.colorScheme.onSurfaceVariant;
     final iosSystem =
@@ -210,6 +351,8 @@ class DesktopConversationHero extends StatelessWidget {
                 ),
                 child: Image.asset(
                   'assets/djl-logo.png',
+                  // Decoded at 256 px, enough for 76 pt at 3x, not the 1024 px source.
+                  cacheWidth: 256,
                   color: theme.colorScheme.surface,
                   colorBlendMode: BlendMode.srcIn,
                   excludeFromSemantics: true,
@@ -251,11 +394,38 @@ class DesktopConversationHero extends StatelessWidget {
   }
 }
 
+/// A dashed stadium outline.
+class _DashedPill extends CustomPainter {
+  const _DashedPill(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = (Offset.zero & size).deflate(.75);
+    final path = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(rect, Radius.circular(rect.height / 2)),
+      );
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    for (final metric in path.computeMetrics()) {
+      for (var d = 0.0; d < metric.length; d += 9) {
+        canvas.drawPath(metric.extractPath(d, d + 5), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedPill old) => old.color != color;
+}
+
 ({Color background, Color foreground}) desktopConversationPalette(
   BuildContext context,
 ) {
   final colors = DjlColors.of(context);
-  // Soft DJL blue in light, raised charcoal in dark.
+  // Soft grey in light, raised charcoal in dark.
   final dark = Theme.of(context).brightness == Brightness.dark;
   return (
     background: dark ? colors.surfaceRaised : colors.accentSoft,
@@ -347,24 +517,26 @@ int? _streamingListMarker(String markdown) {
 final _fenceLine = RegExp(r'^\s{0,3}(`{3,}|~{3,})');
 final _continuesBlock = RegExp(r'^(\s|[-*+>|]|\d+[.)]\s)');
 
-/// Where a streaming answer splits into its finished part and the part still
-/// being written: after the last blank line, outside code blocks, that is
-/// followed by a block which can't continue the one before it (not a list
-/// item, quote, table row or indented line). Null when there is none.
+/// Where a streaming answer can split between finished blocks: after each
+/// blank line, outside code blocks, that is followed by a block which can't
+/// continue the one before it (not a list item, quote, table row or indented
+/// line). The last one divides the finished part from the part still being
+/// written.
 ///
-/// The finished part's text then stays the same while words arrive, so it
-/// is not parsed or laid out again; only the short tail is.
+/// Earlier text never moves a split, so the finished part is drawn in fixed
+/// groups of [_streamingGroupBlocks] blocks whose text stays the same while
+/// words arrive: only the newest group and the short tail are parsed again.
 @visibleForTesting
-int? desktopStreamingSplit(String markdown) {
+List<int> desktopStreamingSplits(String markdown) {
   final lines = markdown.split('\n');
   String? fence;
-  int? split;
+  final splits = <int>[];
   var offset = 0;
   for (var i = 0; i < lines.length; i++) {
     final line = lines[i];
     final marker = _fenceLine.firstMatch(line)?[1];
     if (fence == null && marker != null) {
-      if (i > 0 && lines[i - 1].trim().isEmpty) split = offset;
+      if (i > 0 && lines[i - 1].trim().isEmpty) splits.add(offset);
       fence = marker;
     } else if (fence != null) {
       if (marker != null &&
@@ -376,12 +548,14 @@ int? desktopStreamingSplit(String markdown) {
         lines[i - 1].trim().isEmpty &&
         line.trim().isNotEmpty &&
         !_continuesBlock.hasMatch(line)) {
-      split = offset;
+      splits.add(offset);
     }
     offset += line.length + 1;
   }
-  return split;
+  return splits;
 }
+
+const _streamingGroupBlocks = 8;
 
 class DesktopConversationMessage extends StatelessWidget {
   const DesktopConversationMessage({
@@ -436,7 +610,10 @@ class DesktopConversationMessage extends StatelessWidget {
         (item['fileMentions'] as List? ?? []).isNotEmpty;
     MarkdownBody body(String data) => MarkdownBody(
       data: data,
-      selectable: true,
+      // One SelectionArea around the message selects its text: a selectable
+      // body made every paragraph its own text field, the slowest part of
+      // drawing a streaming answer.
+      selectable: false,
       sizedImageBuilder: imageBuilder == null
           ? null
           : (image) => imageBuilder!(image.uri, image.title, image.alt),
@@ -481,19 +658,39 @@ class DesktopConversationMessage extends StatelessWidget {
       ),
       onTapLink: onTapLink,
     );
-    final split = streaming ? desktopStreamingSplit(markdownText) : null;
-    final markdown = split == null
-        ? body(markdownText)
-        : Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              body(markdownText.substring(0, split).trimRight()),
-              // The space MarkdownBody puts between two blocks, so nothing
-              // moves when the answer completes as one body.
-              SizedBox(height: markdownStyle.blockSpacing ?? 8),
-              body(markdownText.substring(split)),
-            ],
-          );
+    final splits = streaming
+        ? desktopStreamingSplits(markdownText)
+        : const <int>[];
+    final bounds = [
+      0,
+      for (
+        var i = _streamingGroupBlocks - 1;
+        i < splits.length - 1;
+        i += _streamingGroupBlocks
+      )
+        splits[i],
+      ?splits.lastOrNull,
+      markdownText.length,
+    ];
+    final markdown = SelectionArea(
+      child: bounds.length == 2
+          ? body(markdownText)
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var i = 0; i < bounds.length - 1; i++) ...[
+                  // The space MarkdownBody puts between two blocks, so nothing
+                  // moves when the answer completes as one body.
+                  if (i > 0) SizedBox(height: markdownStyle.blockSpacing ?? 8),
+                  body(
+                    markdownText
+                        .substring(bounds[i], bounds[i + 1])
+                        .trimRight(),
+                  ),
+                ],
+              ],
+            ),
+    );
     return Semantics(
       container: true,
       label: user

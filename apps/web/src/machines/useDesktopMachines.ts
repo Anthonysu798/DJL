@@ -105,8 +105,8 @@ export function useActiveRemoteMachine() {
 export const MACHINE_CAPABILITIES_QUERY_KEY = ["machine", "capabilities"] as const;
 
 /**
- * What the connected backend can do. Switching machines reloads the window, so one fetch per
- * window is enough. Null while loading or when the backend predates the call.
+ * What the connected backend can do. A machine switch resets every query, so one fetch per
+ * machine is enough. Null while loading or when the backend predates the call.
  */
 export function useMachineCapabilities(
   options: { enabled?: boolean } = {},

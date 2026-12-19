@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import '../../git/domain/git_models.dart';
 
 import '../../../core/presentation/djl_control_surface.dart';
@@ -164,14 +163,12 @@ class DesktopGitMenuLabel extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SvgPicture.asset(
-          'assets/icons/command/${status?.state == 'not_initialized' ? 'central-circle-plus' : 'git-commit'}.svg',
-          width: 22,
-          height: 22,
-          colorFilter: ColorFilter.mode(
-            style.color ?? Theme.of(context).colorScheme.onSurface,
-            BlendMode.srcIn,
-          ),
+        Icon(
+          (status?.state == 'not_initialized'
+              ? DjlIcons.addCircle
+              : DjlIcons.gitCommit),
+          size: 22,
+          color: style.color ?? Theme.of(context).colorScheme.onSurface,
         ),
         const SizedBox(width: 12),
         Flexible(

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import '../domain/desktop_effort_ladder.dart';
 import 'desktop_composer_options_menu.dart';
 import 'desktop_controller.dart';
@@ -10,6 +9,35 @@ import '../../../core/design/djl_icons.dart';
 import '../../../core/design/djl_tokens.dart';
 import '../../../l10n/l10n.dart';
 import 'desktop_model_panel_source.dart';
+
+/// Opens the model panel from [anchorContext] and applies the model picked
+/// there, while [isCurrent] still holds.
+Future<void> openDesktopModelPanel(
+  BuildContext anchorContext,
+  DesktopController desktop,
+  bool Function() isCurrent,
+) async {
+  if (!anchorContext.mounted || !isCurrent()) return;
+  final owner = isCurrent, page = ModalRoute.of(anchorContext);
+  if (!owner() || page?.isCurrent != true) return;
+  // Effort and speed apply inside the panel; a picked model comes back as
+  // its id.
+  final model = await showDesktopComposerPopover<String>(
+    context: anchorContext,
+    alignment: DesktopComposerMenuAlignment.trailing,
+    coverAnchor: true,
+    builder: (_) => DesktopModelPanel(
+      controller: DesktopChatModelSource(desktop),
+      // Not tied to the chip: focusing the search field collapses the
+      // composer and unmounts it, but the chat is unchanged.
+      isCurrent: () => owner() && page?.isActive == true,
+    ),
+  );
+  if (model == null || !owner() || page?.isCurrent != true) return;
+  if (!desktop.isLoadingModels && desktop.models.any((m) => m['id'] == model)) {
+    desktop.setModel(model);
+  }
+}
 
 class DesktopRuntimeControl extends StatelessWidget {
   const DesktopRuntimeControl({
@@ -46,31 +74,8 @@ class DesktopRuntimeControl extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return Builder(
       builder: (anchorContext) {
-        Future<void> open() async {
-          if (!anchorContext.mounted || !isCurrent()) return;
-          final owner = isCurrent, page = ModalRoute.of(anchorContext);
-          if (!owner() || page?.isCurrent != true) return;
-          // Effort and speed apply inside the panel; a picked model comes
-          // back as its id.
-          final model = await showDesktopComposerPopover<String>(
-            context: anchorContext,
-            alignment: DesktopComposerMenuAlignment.trailing,
-            coverAnchor: true,
-            builder: (_) => DesktopModelPanel(
-              controller: DesktopChatModelSource(desktop),
-              // Not tied to the chip: focusing the search field collapses
-              // the composer and unmounts it, but the chat is unchanged.
-              isCurrent: () => owner() && page?.isActive == true,
-            ),
-          );
-          if (model == null || !owner() || page?.isCurrent != true) {
-            return;
-          }
-          if (!desktop.isLoadingModels &&
-              desktop.models.any((m) => m['id'] == model)) {
-            desktop.setModel(model);
-          }
-        }
+        Future<void> open() =>
+            openDesktopModelPanel(anchorContext, desktop, isCurrent);
 
         return Tooltip(
           message: context.l10n.chatUiChatControls,
@@ -103,16 +108,7 @@ class DesktopRuntimeControl extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (fast) ...[
-                    SvgPicture.asset(
-                      'assets/icons/runtime/zap.svg',
-                      width: 16,
-                      height: 16,
-                      excludeFromSemantics: true,
-                      colorFilter: ColorFilter.mode(
-                        colors.onSurface,
-                        BlendMode.srcIn,
-                      ),
-                    ),
+                    Icon(DjlIcons.quick, size: 16, color: colors.onSurface),
                     const SizedBox(width: 6),
                   ],
                   Flexible(

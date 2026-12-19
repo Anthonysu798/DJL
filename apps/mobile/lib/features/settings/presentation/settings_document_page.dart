@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/design/djl_icons.dart';
@@ -242,7 +241,7 @@ class SettingsDocBullets extends StatelessWidget {
 
 class SettingsDocCallout extends StatelessWidget {
   const SettingsDocCallout(this.asset, this.text, {super.key});
-  final String asset;
+  final IconData asset;
   final String text;
 
   @override
@@ -265,15 +264,7 @@ class SettingsDocCallout extends StatelessWidget {
             ),
             child: SizedBox.square(
               dimension: 28,
-              child: Center(
-                child: SvgPicture.asset(
-                  'assets/icons/guide/$asset.svg',
-                  width: 13,
-                  height: 13,
-                  excludeFromSemantics: true,
-                  colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
-                ),
-              ),
+              child: Center(child: Icon(asset, size: 13, color: color)),
             ),
           ),
           const SizedBox(width: 12),
@@ -394,12 +385,7 @@ class SettingsDocSourceFooter extends StatelessWidget {
               side: BorderSide(color: DjlColors.of(context).line(.06)),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
             ),
-            icon: SvgPicture.asset(
-              'assets/icons/command/GitHub_Invertocat_Black.svg',
-              width: 14,
-              height: 14,
-              colorFilter: ColorFilter.mode(secondary, BlendMode.srcIn),
-            ),
+            icon: Icon(DjlIcons.github, size: 14, color: secondary),
             label: Text(
               context.l10n.settingsOpenSource,
               style: const TextStyle(fontSize: 11),

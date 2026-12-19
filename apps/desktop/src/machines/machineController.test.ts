@@ -129,14 +129,16 @@ function fakeRpc(overrides: Partial<LocalBackendRpc> = {}): LocalBackendRpc {
 let dir: string;
 let store: MachineStore;
 let states: DesktopMachinesState[];
-let reloads: number;
+let retargets: number;
+let retargetEvents: Array<{ activeId: string; newBackend: boolean }>;
 
 beforeEach(() => {
   dir = FS.mkdtempSync(Path.join(OS.tmpdir(), "djl-machine-ctl-"));
   store = createMachineStore({ dir, cipher: cipher() });
   states = [];
-  reloads = 0;
   viewers = [];
+  retargets = 0;
+  retargetEvents = [];
 });
 afterEach(() => {
   FS.rmSync(dir, { recursive: true, force: true });
@@ -153,8 +155,9 @@ function controller(overrides: Partial<MachineControllerDeps> = {}) {
     fetch: vi.fn() as unknown as typeof fetch,
     probe: vi.fn(async () => undefined),
     emit: (state) => states.push(state),
-    reloadWindows: () => {
-      reloads += 1;
+    retargetWindows: (event) => {
+      retargets += 1;
+      retargetEvents.push(event);
     },
     openViewer: fakeOpenViewer,
     setInterval: () => ({ unref: () => undefined }),
@@ -229,7 +232,7 @@ describe("machine controller", () => {
     expect(ctl.activeWsUrl()).toBe("ws://100.64.1.2:3773/?token=device-token");
     expect(ctl.activeHttpOrigin()).toBe("http://100.64.1.2:3773");
     expect(ctl.activeRemoteName()).toBe("Studio box");
-    expect(reloads).toBe(1);
+    expect(retargetEvents).toEqual([{ activeId: machine.id, newBackend: true }]);
   });
 
   it("rejects a bad link and a used code", async () => {
@@ -309,7 +312,7 @@ describe("machine controller", () => {
     expect(state.machines[1]).toMatchObject({ status: "error", message: "Could not reach Box." });
     expect(ctl.activeWsUrl()).toBe(LOCAL_WS);
     expect(store.activeId()).toBe("local");
-    expect(reloads).toBe(0);
+    expect(retargets).toBe(0);
   });
 
   it("goes connecting then connected, and offline when health checks fail", async () => {
@@ -350,13 +353,13 @@ describe("machine controller", () => {
     expect(after.machines[1]!.message).toMatch(/access was revoked/);
   });
 
-  it("reopens a dropped SSH tunnel and reloads windows when its port moved", async () => {
+  it("reopens a dropped SSH tunnel and moves windows over when its port moved", async () => {
     const rpc = fakeRpc();
     const probe = vi.fn(async () => undefined);
     const ctl = controller({ rpc, probe });
     const id = (await ctl.addSsh({ serverId: "srv1" })).machines[1]!.id;
     await ctl.switchTo(id);
-    expect(reloads).toBe(1);
+    expect(retargets).toBe(1);
     probe.mockRejectedValueOnce(new Error("tunnel gone"));
     vi.mocked(rpc.sshConnect).mockResolvedValueOnce({
       localPort: 53000,
@@ -365,7 +368,11 @@ describe("machine controller", () => {
     });
     await ctl.checkActive();
     expect(ctl.activeWsUrl()).toBe("ws://127.0.0.1:53000/?token=remote-owner");
-    expect(reloads).toBe(2);
+    // The same machine on a new port: windows reconnect but keep their chats.
+    expect(retargetEvents).toEqual([
+      { activeId: id, newBackend: true },
+      { activeId: id, newBackend: false },
+    ]);
   });
 
   it("falls back to this computer at startup when the saved machine does not answer", async () => {
@@ -389,7 +396,7 @@ describe("machine controller", () => {
     expect(ctl.getState().activeId).toBe("local");
     expect(ctl.getState().machines[1]!.status).toBe("offline");
     expect(ctl.activeWsUrl()).toBe(LOCAL_WS);
-    expect(reloads).toBe(1);
+    expect(retargetEvents).toEqual([{ activeId: "local", newBackend: true }]);
     // The saved choice stays, so the next launch tries the machine again.
     expect(store.activeId()).toBe("m_box");
   });
@@ -413,7 +420,7 @@ describe("machine controller", () => {
     await ctl.start();
     expect(rpc.waitUntilReady).toHaveBeenCalled();
     expect(ctl.activeWsUrl()).toBe("ws://127.0.0.1:52000/?token=remote-owner");
-    expect(reloads).toBe(1);
+    expect(retargetEvents).toEqual([{ activeId: "m_ssh", newBackend: true }]);
   });
 
   it("after a relaunch, saves a machine whose install went on while DJL was closed", async () => {

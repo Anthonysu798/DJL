@@ -24,7 +24,15 @@ import {
   useParams,
   useRouterState,
 } from "@tanstack/react-router";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Throttler } from "@tanstack/react-pacer";
 import { useTranslation } from "react-i18next";
@@ -67,6 +75,8 @@ import {
   onServerWelcome,
 } from "../wsNativeApi";
 import { addWsTransportStateListener } from "../wsTransportEvents";
+import { useMachineSwitchGeneration } from "../machines/machineSwitch";
+import { useMachineSwitchFollower } from "../machines/useMachineSwitchFollower";
 import { providerQueryKeys } from "../lib/providerReactQuery";
 import { invalidateProjectFileQueriesForCwds, projectQueryKeys } from "../lib/projectReactQuery";
 import { collectActiveTerminalThreadIds } from "../lib/terminalStateCleanup";
@@ -173,6 +183,9 @@ function RootRouteView() {
   useNativeFontSmoothing();
   useSyncDesktopTopBarTrafficLightGutterZoom();
   useTheme();
+  useMachineSwitchFollower();
+  // A machine switch remounts every route once the new machine is in, like a fresh window.
+  const machineGeneration = useMachineSwitchGeneration();
 
   // Single mount point for the Windows caption buttons. The cluster is pinned to the
   // window's top-right corner (frameless Windows shell) and renders nothing on macOS,
@@ -222,7 +235,9 @@ function RootRouteView() {
           <LocalModelSetupCoordinator />
           <MachineJobNotifications />
           <DesktopProjectBootstrap />
-          <Outlet />
+          <Fragment key={machineGeneration}>
+            <Outlet />
+          </Fragment>
         </AnchoredToastProvider>
       </ToastProvider>
       {desktopWindowControls}

@@ -212,6 +212,18 @@ describe("AccountFailoverReactor", () => {
     ]);
   });
 
+  it("resends a streaming turn as streaming", async () => {
+    const send = await start();
+    await send(
+      {
+        type: "thread.turn-start-requested",
+        payload: { threadId, messageId: "msg-1", assistantDeliveryMode: "streaming" },
+      } as unknown as OrchestrationEvent,
+      sessionSet("error", "You've hit your usage limit. Try again at 3:40 PM."),
+    );
+    expect(resends().map((command) => command.assistantDeliveryMode)).toEqual(["streaming"]);
+  });
+
   it("recognises a usage-limit error message without a rate-limit event", async () => {
     const send = await start();
     await send(sessionSet("error", "You've hit your usage limit. Try again at 3:40 PM."));

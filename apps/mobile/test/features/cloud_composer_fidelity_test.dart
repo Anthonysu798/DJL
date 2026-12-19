@@ -89,8 +89,10 @@ void main() {
             find.byWidgetPredicate(
               (w) =>
                   w is Image &&
-                  w.image is AssetImage &&
-                  (w.image as AssetImage).assetName == 'assets/djl-logo.png',
+                  w.image is ResizeImage &&
+                  ((w.image as ResizeImage).imageProvider as AssetImage)
+                          .assetName ==
+                      'assets/djl-logo.png',
             ),
             findsOneWidget,
           );

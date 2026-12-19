@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/services.dart';
+import '../../../core/presentation/djl_thinking.dart';
 import '../../reports/data/content_reporter.dart';
 import '../../reasoning/domain/desktop_reasoning.dart';
 import '../../../app/desktop_deep_link.dart';
@@ -21,7 +22,6 @@ import 'package:flutter/material.dart';
 import '../../../core/presentation/djl_dialog.dart';
 import 'package:flutter_markdown/flutter_markdown.dart'
     show MarkdownImageBuilder;
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/scheduler.dart';
 import '../../voice/presentation/voice_controller.dart';
 import '../../voice/data/native_voice_driver.dart';
@@ -69,6 +69,9 @@ import '../../goals/presentation/goal_page.dart';
 import '../../workspace/presentation/project_picker_page.dart';
 import 'structured_question_card.dart';
 import 'desktop_runtime_menu.dart';
+import 'desktop_agent_dock.dart';
+import 'desktop_runtime_labels.dart' show desktopModelProvider;
+import 'desktop_chats_inbox.dart' show desktopAgentName;
 import 'desktop_access_control.dart';
 import '../../git/data/git_repository.dart';
 import '../../git/presentation/git_page.dart';
@@ -288,6 +291,7 @@ class _DesktopChatPageState extends State<DesktopChatPage>
     );
     _text.addListener(_saveDraft);
     _text.addListener(_updatePopup);
+    _text.addListener(_emptyChanged);
     widget.controller.addListener(_desktopChanged);
     _bindThread();
     // A chat opened with nothing left to load sends no change, so look now.
@@ -675,6 +679,7 @@ class _DesktopChatPageState extends State<DesktopChatPage>
     widget.controller.removeListener(_desktopChanged);
     _text.removeListener(_saveDraft);
     _text.removeListener(_updatePopup);
+    _text.removeListener(_emptyChanged);
     _popup.removeListener(_popupChanged);
     _popup.dispose();
     _postWatcher.dispose();
@@ -809,7 +814,50 @@ class _DesktopChatPageState extends State<DesktopChatPage>
     }
   }
 
-  Widget _draftFolderPicker() {
+  /// The new thread's folder, as a chip in the composer card.
+  Widget _draftFolderChip({required bool pick}) {
+    final colors = DjlColors.of(context);
+    final label = desktopConversationPathLabel(widget.draft!.cwd!);
+    final chip = Container(
+      height: 32,
+      padding: const EdgeInsets.fromLTRB(10, 0, 12, 0),
+      decoration: BoxDecoration(
+        color: colors.tint(.08),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(DjlIcons.folder, size: 16, color: colors.ink),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'GeistMono',
+                fontSize: 12.5,
+                height: 1.2,
+                color: colors.ink,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: pick
+          ? _draftFolderPicker(child: chip)
+          : Semantics(
+              label: label,
+              child: ExcludeSemantics(child: chip),
+            ),
+    );
+  }
+
+  Widget _draftFolderPicker({Widget? child}) {
     final desktop = widget.controller, draft = widget.draft!;
     final owner = _gitOwner, revision = desktop.navigationRevision;
     final choices = projectDesktopOverview(
@@ -852,39 +900,36 @@ class _DesktopChatPageState extends State<DesktopChatPage>
               child: Text(choice.label),
             ),
         ],
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SvgPicture.asset(
-                'assets/icons/command/central-folder-2.svg',
-                width: 22,
-                height: 22,
-                colorFilter: ColorFilter.mode(
-                  Theme.of(context).colorScheme.onSurfaceVariant,
-                  BlendMode.srcIn,
-                ),
-                excludeFromSemantics: true,
-              ),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  desktopConversationPathLabel(draft.cwd!),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w400,
-                    height: 1.2,
+        child:
+            child ??
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    DjlIcons.folder,
+                    size: 22,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
-                ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      desktopConversationPathLabel(draft.cwd!),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w400,
+                        height: 1.2,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  const Icon(DjlIcons.expandVertical, size: 18),
+                ],
               ),
-              const SizedBox(width: 6),
-              const Icon(DjlIcons.expandVertical, size: 18),
-            ],
-          ),
-        ),
+            ),
       ),
     );
   }
@@ -1502,6 +1547,13 @@ class _DesktopChatPageState extends State<DesktopChatPage>
   }
 
   // The `$`, `@` and `/` pop-up follows the composer text.
+  // The new thread's "Try" pill shows only while the composer is empty.
+  late bool _textEmpty = _text.text.trim().isEmpty;
+  void _emptyChanged() {
+    final empty = _text.text.trim().isEmpty;
+    if (empty != _textEmpty && mounted) setState(() => _textEmpty = empty);
+  }
+
   void _updatePopup() {
     final desktop = widget.controller, thread = desktop.thread;
     // A new chat's pop-up lists the chosen provider's skills and commands.
@@ -1914,6 +1966,14 @@ class _DesktopChatPageState extends State<DesktopChatPage>
         ),
       );
       final timeline = projectTimeline();
+      // Until the answer's first words arrive, a row under the last message
+      // says the AI is on it.
+      final lastRow = desktop.timeline.lastOrNull;
+      final thinking =
+          (_sending || desktop.turnId != null) &&
+          !(lastRow != null &&
+              lastRow['type'] == 'agentMessage' &&
+              desktopItemText(lastRow).trim().isNotEmpty);
       final responseCopies = projectResponseCopies(timeline);
       final rawFocus = widget.focusTarget?.thread == desktop.thread?['id']
           ? widget.focusTarget?.focusIndex(desktop.timeline)
@@ -1984,6 +2044,9 @@ class _DesktopChatPageState extends State<DesktopChatPage>
       // Grown from the home composer, an untouched new chat is the home
       // itself: it closes by a tap on the middle, not by Back.
       final homeDraft = widget.fromComposer && desktop.thread == null;
+      // A new thread before its first message: the agent dock, a card
+      // composer and the greeting from the design.
+      final newThread = isDraft && desktop.timeline.isEmpty;
       final canGoBack = !homeDraft && (ModalRoute.of(context)?.canPop ?? false);
       final page = Scaffold(
         extendBodyBehindAppBar: true,
@@ -2422,13 +2485,25 @@ class _DesktopChatPageState extends State<DesktopChatPage>
                             excludeFromSemantics: true,
                             onTap: homeDraft ? _collapseHomeDraft : null,
                             child: DesktopConversationHero(
+                              newThread: newThread,
+                              // Fills an empty composer only; words
+                              // already typed are never replaced.
+                              onTry: newThread && _textEmpty
+                                  ? (prompt) {
+                                      _text.text = prompt;
+                                      _text.selection = TextSelection.collapsed(
+                                        offset: prompt.length,
+                                      );
+                                    }
+                                  : null,
                               draft: desktop.thread == null,
                               generalDraft:
                                   desktop.thread == null &&
                                   widget.draft?.source ==
                                       DesktopDraftSource.generalChat,
                               folderPicker:
-                                  isDraft &&
+                                  !newThread &&
+                                      isDraft &&
                                       widget.draft?.source ==
                                           DesktopDraftSource.generalChat &&
                                       draftPath != null
@@ -2469,8 +2544,11 @@ class _DesktopChatPageState extends State<DesktopChatPage>
                       ),
                     ),
                     target: timeline.renderIndexFor(rawFocus),
-                    count: timeline.items.length,
+                    count: timeline.items.length + (thinking ? 1 : 0),
                     itemBuilder: (context, renderIndex) {
+                      if (renderIndex >= timeline.items.length) {
+                        return DjlThinking(label: context.l10n.chatUiThinking);
+                      }
                       Widget rowAt() {
                         final entry = timeline.items[renderIndex];
                         final index = entry.accessoryHost;
@@ -3433,6 +3511,29 @@ class _DesktopChatPageState extends State<DesktopChatPage>
                                               ? DesktopComposerHero.new
                                               : _plainComposer)(
                                                 child: DesktopComposerPanel(
+                                                  dock: newThread
+                                                      ? DesktopAgentDock(
+                                                          controller: desktop,
+                                                          isCurrent: () =>
+                                                              mounted &&
+                                                              _ownsPage &&
+                                                              !_sending &&
+                                                              desktop.thread ==
+                                                                  null,
+                                                        )
+                                                      : null,
+                                                  folder:
+                                                      newThread &&
+                                                          draftPath != null
+                                                      ? _draftFolderChip(
+                                                          pick:
+                                                              widget
+                                                                  .draft
+                                                                  ?.source ==
+                                                              DesktopDraftSource
+                                                                  .generalChat,
+                                                        )
+                                                      : null,
                                                   controller: _text,
                                                   topEffort:
                                                       desktop.model != null &&
@@ -3455,7 +3556,20 @@ class _DesktopChatPageState extends State<DesktopChatPage>
                                                   autofocus:
                                                       widget.draft != null,
                                                   placeholder:
-                                                      desktop.timeline.isEmpty
+                                                      newThread &&
+                                                          desktop.selectedModel?['djlProvider']
+                                                              is String
+                                                      ? context.l10n.chatsAskAgent(
+                                                          desktopModelProvider(
+                                                                desktop
+                                                                    .selectedModel!,
+                                                              ) ??
+                                                              desktopAgentName(
+                                                                desktop.selectedModel!['djlProvider']
+                                                                    as String,
+                                                              ),
+                                                        )
+                                                      : desktop.timeline.isEmpty
                                                       ? context
                                                             .l10n
                                                             .chatUiAskDjl

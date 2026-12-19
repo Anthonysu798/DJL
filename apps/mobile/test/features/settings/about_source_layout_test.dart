@@ -1,7 +1,7 @@
 import 'package:djl_mobile/app/djl_theme.dart';
 import 'package:djl_mobile/features/settings/presentation/about_djl_page.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:djl_mobile/core/design/djl_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const runtimeNote =
@@ -45,7 +45,7 @@ void main() {
               .first;
           final icon = find.descendant(
             of: card,
-            matching: find.byType(SvgPicture),
+            matching: find.byIcon(DjlIcons.desktop),
           );
           expect(icon, findsOneWidget);
           expect(

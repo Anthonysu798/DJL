@@ -11,6 +11,7 @@ import '../../groups/presentation/groups_controller.dart';
 import '../../groups/presentation/groups_page.dart';
 import '../../bots/presentation/bots_controller.dart';
 import '../../bots/presentation/bots_page.dart';
+import '../../bots/presentation/live_tab_icon.dart';
 import '../../bots/presentation/bot_drafts.dart';
 import '../../bots/presentation/business_profile_sheet.dart';
 import '../../bots/presentation/new_bot_sheet.dart';
@@ -18,8 +19,10 @@ import '../../../app/desktop_deep_link.dart';
 import '../domain/desktop_attention.dart';
 import 'desktop_attention_list.dart';
 import '../../settings/presentation/archived_chats_page.dart';
-import 'desktop_conversation_view.dart' show DesktopConversationHero;
 import 'desktop_phone_drawer.dart' show DesktopComposerHero;
+import 'desktop_chats_inbox.dart';
+import 'desktop_navigation_menu.dart' show desktopPhoneThreads;
+import '../../status/domain/run_status.dart';
 
 import '../../../core/presentation/djl_control_surface.dart';
 import '../../../core/design/djl_icons.dart';
@@ -49,8 +52,12 @@ class DesktopOverview extends StatefulWidget {
     this.bots,
     this.settings,
     this.newChatsInCode,
+    this.runStatus,
   });
   final DesktopController desktop;
+
+  /// Which chats run on the computer, for the inbox's Running tags.
+  final RunStatusProjector? runStatus;
 
   /// Whether the home composer starts chats in Code (the latest project
   /// folder) rather than Work; Code when absent.
@@ -66,6 +73,7 @@ class DesktopOverview extends StatefulWidget {
     String? cwd,
     DesktopDraftSource? source,
     bool fromComposer,
+    String? prompt,
   })
   onChat;
   final Widget emptyPanel, feedback;
@@ -86,6 +94,9 @@ class DesktopOverview extends StatefulWidget {
 
 class _DesktopOverviewState extends State<DesktopOverview> {
   _HomeTab _tab = _HomeTab.chats;
+  DesktopInboxFilter _filter = DesktopInboxFilter.all;
+  DesktopInboxView _view = DesktopInboxView.simple;
+  bool _finishedOpen = false;
   bool get _groupsScope => _tab == _HomeTab.groups && widget.groups != null;
   Object? _binding;
   Object? _identity;
@@ -480,51 +491,50 @@ class _DesktopOverviewState extends State<DesktopOverview> {
             Expanded(
               child: Semantics(
                 label: context.l10n.chatUiConnectionStatus(label),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    ExcludeSemantics(
-                      child: Text(
-                        'DJL',
-                        style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                          height: 1.2,
+                excludeSemantics: true,
+                // Which computer the chats are on, and whether it answers.
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: _surface(
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 40),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 0, 16, 0),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: online
+                                    ? scheme.onSurface
+                                    : _secondary.withValues(alpha: .45),
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            ),
+                            const SizedBox(width: 9),
+                            Flexible(
+                              child: Text(
+                                label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.bodyMedium!
+                                    .copyWith(
+                                      fontFamily: 'GeistMono',
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w500,
+                                      color: online
+                                          ? scheme.onSurface
+                                          : _secondary,
+                                    ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
-                    ExcludeSemantics(
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 6,
-                            height: 6,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: online
-                                  ? scheme.onSurface
-                                  : _secondary.withValues(alpha: .45),
-                            ),
-                          ),
-                          const SizedBox(width: 5),
-                          Flexible(
-                            child: Text(
-                              label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.bodySmall!
-                                  .copyWith(
-                                    fontSize: 12,
-                                    height: 1.3,
-                                    color: _secondary,
-                                  ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -558,12 +568,217 @@ class _DesktopOverviewState extends State<DesktopOverview> {
 
   // The home composer grows into the new chat's composer, in the mode the
   // settings choose.
-  void _startNewChat() => widget.onChat(
+  void _startNewChat({String? prompt}) => widget.onChat(
     null,
     cwd: (widget.newChatsInCode?.call() ?? true) ? _defaultProjectPath : null,
     source: DesktopDraftSource.generalChat,
     fromComposer: true,
+    prompt: prompt,
   );
+
+  /// The chats the inbox lists, each with where it stands.
+  List<DesktopInboxRow> _inboxRows() {
+    final pair = desktop.active;
+    final mac = pair?.macDeviceId,
+        pin = pair?.data['macIdentityPublicKey'] as String?;
+    if (mac == null || desktop.threadList.macDeviceId != mac) return const [];
+    final running = {
+      if (pin != null)
+        ...?widget.runStatus
+            ?.liveRunningThreads(
+              mac: mac,
+              fingerprint: DesktopLinkTarget.keyFingerprint(pin) ?? '',
+            )
+            .ids,
+      // The open chat's own turn, which this phone started or watches.
+      if (desktop.turnId != null)
+        if (desktop.thread?['id'] case final String id) id,
+    };
+    return desktopInboxRows(
+      desktopPhoneThreads(desktop.threadList.data),
+      running: running,
+      attention: desktop.attentionItems,
+    );
+  }
+
+  /// The inbox's way to a new chat: a composer over the tab bar with the
+  /// agent it will ask. A tap grows it into the new chat's composer.
+  Widget _newChatPill() {
+    final colors = DjlColors.of(context);
+    final ready = desktop.runtimeReady;
+    final provider = desktop.selectedModel?['djlProvider'] as String?;
+    final agent = desktopAgentName(provider);
+    return DesktopComposerHero(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+        child: Semantics(
+          button: true,
+          enabled: ready,
+          label: context.l10n.chatUiNewChat,
+          excludeSemantics: true,
+          onTap: ready ? _owned(_newChat) : null,
+          child: DjlControlSurface(
+            key: const Key('home.ask'),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(DjlRadius.pill),
+              onTap: ready ? _owned(_newChat) : null,
+              child: Padding(
+                padding: const EdgeInsets.all(6),
+                child: Row(
+                  children: [
+                    Container(
+                      height: 44,
+                      padding: const EdgeInsets.fromLTRB(4, 4, 8, 4),
+                      decoration: BoxDecoration(
+                        color: desktopAgentTint(context, provider),
+                        borderRadius: BorderRadius.circular(DjlRadius.pill),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 36,
+                            height: 36,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: colors.surface,
+                              shape: BoxShape.circle,
+                            ),
+                            child: DesktopAgentLogo(
+                              provider: provider,
+                              size: 19,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Icon(
+                            DjlIcons.chevronDown,
+                            size: 15,
+                            color: colors.inkMuted,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        provider == null
+                            ? context.l10n.chatUiAskDjl
+                            : context.l10n.chatsAskAgent(agent),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                          fontSize: 16,
+                          color: colors.inkMuted,
+                        ),
+                      ),
+                    ),
+                    Icon(DjlIcons.mic, size: 21, color: colors.ink),
+                    const SizedBox(width: 12),
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: ready ? colors.ink : colors.inkFaint,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        DjlIcons.arrowUp,
+                        size: 20,
+                        color: colors.onInk,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Answers an approval from the list, when the request is still live here.
+  VoidCallback? _approveFor(DesktopInboxRow row) {
+    final item = row.waiting;
+    if (item?.kind != DesktopAttentionKind.approval) return null;
+    final request = desktop.approvals
+        .where((value) => value['id'] == item!.requestId)
+        .firstOrNull;
+    if (request == null || !desktop.canRespond(request)) return null;
+    return () => desktop.approve(request, 'accept');
+  }
+
+  /// The inbox under its title: the count tiles, then the chats. On All, the
+  /// chats in progress come first and the finished ones fold into a card.
+  List<Widget> _inbox(List<DesktopInboxRow> inbox, double covered) {
+    Widget tile(DesktopInboxRow row) => DesktopInboxTile(
+      key: ValueKey('home.inbox.${row.id}'),
+      row: row,
+      view: _view,
+      projectlessRoots: _roots,
+      onApprove: _approveFor(row),
+      onOpen: _owned(() {
+        if (row.status == DesktopInboxStatus.needsYou) {
+          _review(row.waiting!);
+        } else {
+          widget.onChat(row.thread);
+        }
+      }),
+    );
+    List<String?> agents(Iterable<DesktopInboxRow> rows) =>
+        {for (final row in rows) row.provider}.toList();
+    const order = [
+      DesktopInboxStatus.needsYou,
+      DesktopInboxStatus.running,
+      DesktopInboxStatus.review,
+    ];
+    final shown = inbox.where((row) => desktopInboxShows(_filter, row));
+    final active = [
+      for (final status in order) ...shown.where((row) => row.status == status),
+    ];
+    final idle = shown
+        .where((row) => row.status == DesktopInboxStatus.idle)
+        .toList();
+    return [
+      Padding(
+        padding: const EdgeInsets.only(top: 6, bottom: 14),
+        child: DesktopChatsTitle(
+          view: _view,
+          onView: (value) => setState(() => _view = value),
+        ),
+      ),
+      DesktopInboxFilters(
+        rows: inbox,
+        filter: _filter,
+        onFilter: (value) => setState(() => _filter = value),
+      ),
+      if (active.isNotEmpty) ...[
+        DesktopInboxHeading(
+          label: context.l10n.chatsSectionNow,
+          providers: agents(active),
+        ),
+        for (final row in active) tile(row),
+        if (idle.isNotEmpty)
+          DesktopInboxFinished(
+            count: idle.length,
+            providers: agents(idle),
+            open: _finishedOpen,
+            onToggle: () => setState(() => _finishedOpen = !_finishedOpen),
+          ),
+        if (_finishedOpen)
+          for (final row in idle) tile(row),
+      ] else if (idle.isNotEmpty) ...[
+        DesktopInboxHeading(
+          label: context.l10n.chatsSectionRecent,
+          providers: agents(idle),
+        ),
+        for (final row in idle) tile(row),
+      ] else
+        DesktopInboxEmpty(filter: _filter),
+      // Room to scroll the last chat above the composer.
+      SizedBox(height: covered + 76),
+    ];
+  }
 
   /// Opens the chat an attention item points at, if it still waits on the
   /// paired Mac.
@@ -648,31 +863,41 @@ class _DesktopOverviewState extends State<DesktopOverview> {
               key: const Key('home.tab.chats'),
               icon: DjlIcons.chats,
               selectedIcon: DjlIcons.chatsFill,
+              iconBuilder: (color, selected) =>
+                  ChatTabIcon(color: color, selected: selected),
               label: l10n.homeTabChats,
             ),
             _HomeTab.groups => DjlTab(
               key: const Key('home.tab.groups'),
               icon: DjlIcons.group,
               selectedIcon: DjlIcons.groupFill,
+              iconBuilder: (color, selected) =>
+                  GroupTabIcon(color: color, selected: selected),
               label: l10n.chatUiGroups,
             ),
             _HomeTab.bots => DjlTab(
               key: const Key('home.tab.bots'),
               icon: DjlIcons.bot,
               selectedIcon: DjlIcons.botFill,
+              iconBuilder: (color, selected) =>
+                  BuddyTabIcon(color: color, selected: selected),
               label: l10n.botsTab,
             ),
             _HomeTab.attention => DjlTab(
               key: const Key('home.tab.attention'),
               icon: DjlIcons.attention,
               selectedIcon: DjlIcons.attentionFill,
+              iconBuilder: (color, selected) =>
+                  AttentionTabIcon(color: color, selected: selected),
               label: l10n.chatUiAttentionTitle,
               badge: desktop.attentionItems.length + _botDrafts,
             ),
             _HomeTab.settings => DjlTab(
               key: const Key('home.tab.settings'),
-              icon: DjlIcons.account,
-              selectedIcon: DjlIcons.accountFill,
+              icon: DjlIcons.settings,
+              selectedIcon: DjlIcons.settingsFill,
+              iconBuilder: (color, selected) =>
+                  SettingsTabIcon(color: color, selected: selected),
               label: l10n.settingsTitle,
             ),
           },
@@ -682,13 +907,15 @@ class _DesktopOverviewState extends State<DesktopOverview> {
 
   /// A message field that starts a new chat, the way the chat page's
   /// composer looks before it is touched.
-  Widget _askBar() {
+  Widget _askBar({
+    EdgeInsets padding = const EdgeInsets.fromLTRB(16, 6, 16, 10),
+  }) {
     final colors = DjlColors.of(context);
     final ready = desktop.runtimeReady;
     // The same composer the new chat shows, flown up into place on a tap.
     return DesktopComposerHero(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+        padding: padding,
         child: Semantics(
           button: true,
           enabled: ready,
@@ -732,7 +959,12 @@ class _DesktopOverviewState extends State<DesktopOverview> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([desktop, widget.groups, widget.bots]),
+    listenable: Listenable.merge([
+      desktop,
+      widget.groups,
+      widget.bots,
+      widget.runStatus,
+    ]),
     builder: (context, _) {
       // A tab that went away (the computer stopped serving bots) leaves the
       // home on Chats, header included.
@@ -747,13 +979,17 @@ class _DesktopOverviewState extends State<DesktopOverview> {
       // connection status that the header shows otherwise.
       const reserve = 12.0;
       final tab = _tabs.contains(_tab) ? _tab : _HomeTab.chats;
+      // The chats as an inbox; before the first one, the starters.
+      final inbox = history ? _inboxRows() : const <DesktopInboxRow>[];
+      final starters = history && inbox.isEmpty && desktop.connected;
       final bottomBar = keyboard
           ? null
           : Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (tab == _HomeTab.chats && history) _askBar(),
+                if (tab == _HomeTab.chats && history && !starters)
+                  _newChatPill(),
                 _tabBar(),
               ],
             );
@@ -887,20 +1123,24 @@ class _DesktopOverviewState extends State<DesktopOverview> {
             Text(desktop.threadList.localError!),
           if (desktop.threadList.syncWarning != null)
             Text(desktop.threadList.syncWarning!),
-          // What the home is for, in the middle of the room left; the chats
-          // themselves are in the menu.
-          // Centred over the room above the composer and tab bar ([covered]:
-          // the body runs under them), where a new chat's page shows the same
-          // words.
-          ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: (height - 24 - covered).clamp(0, double.infinity),
-            ),
-            child: const Center(
-              key: Key('home.hero'),
-              child: DesktopConversationHero(draft: true, generalDraft: true),
-            ),
-          ),
+          if (starters)
+            // Before the first chat: the question, the composer and a few
+            // things to try, in the middle of the room above the tab bar.
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: (height - 24 - covered).clamp(0, double.infinity),
+              ),
+              child: Center(
+                child: DesktopChatStarters(
+                  composer: _askBar(padding: const EdgeInsets.only(bottom: 4)),
+                  onStarter: desktop.runtimeReady
+                      ? (text) => _owned(() => _startNewChat(prompt: text))()
+                      : null,
+                ),
+              ),
+            )
+          else
+            ..._inbox(inbox, covered),
         ],
       ];
       // The title and the status line under it, each at its own height.

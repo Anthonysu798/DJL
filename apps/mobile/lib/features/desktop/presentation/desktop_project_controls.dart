@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import '../../../core/presentation/djl_glass.dart';
 import 'desktop_composer_options_menu.dart';
 
@@ -89,20 +88,15 @@ class _DesktopProjectControlsState extends State<DesktopProjectControls>
     }
   }
 
-  Widget _icon(String name, {double size = 16, bool enabled = true}) =>
-      SvgPicture.asset(
-        'assets/icons/command/$name.svg',
-        width: size,
-        height: size,
-        colorFilter: ColorFilter.mode(
-          Theme.of(
-            context,
-          ).colorScheme.onSurfaceVariant.withValues(alpha: enabled ? 1 : .38),
-          BlendMode.srcIn,
-        ),
-      );
+  Widget _icon(IconData name, {double size = 16, bool enabled = true}) => Icon(
+    name,
+    size: size,
+    color: Theme.of(
+      context,
+    ).colorScheme.onSurfaceVariant.withValues(alpha: enabled ? 1 : .38),
+  );
 
-  Widget _pill(String title, String icon, {bool enabled = true}) =>
+  Widget _pill(String title, IconData icon, {bool enabled = true}) =>
       DjlGlassSurface(
         radius: 999,
         child: Padding(
@@ -158,7 +152,7 @@ class _DesktopProjectControlsState extends State<DesktopProjectControls>
                     child: Row(
                       children: [
                         _icon(
-                          'central-arrow-split-right',
+                          DjlIcons.worktree,
                           enabled: widget.handoffEnabled,
                         ),
                         const SizedBox(width: 12),
@@ -176,7 +170,7 @@ class _DesktopProjectControlsState extends State<DesktopProjectControls>
                     height: 44,
                     child: Row(
                       children: [
-                        _icon('central-macbook-air', enabled: false),
+                        _icon(DjlIcons.laptop, enabled: false),
                         const SizedBox(width: 12),
                         Text(
                           anchor.l10n.chatUiLocal,
@@ -195,9 +189,7 @@ class _DesktopProjectControlsState extends State<DesktopProjectControls>
               widget.worktree
                   ? anchor.l10n.chatUiWorktree
                   : anchor.l10n.chatUiLocal,
-              widget.worktree
-                  ? 'central-arrow-split-right'
-                  : 'central-macbook-air',
+              widget.worktree ? DjlIcons.worktree : DjlIcons.laptop,
             ),
           ),
         ),
@@ -265,7 +257,7 @@ class _DesktopProjectControlsState extends State<DesktopProjectControls>
                                           : null,
                                       child: _pill(
                                         branch,
-                                        'git-branch',
+                                        DjlIcons.branch,
                                         enabled: widget.branchEnabled,
                                       ),
                                     ),

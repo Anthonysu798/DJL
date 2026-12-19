@@ -165,7 +165,7 @@ ThemeData djlTheme(
         minimumSize: const Size(48, 52),
         shape: const StadiumBorder(),
         backgroundColor: colors.go,
-        foregroundColor: Colors.white,
+        foregroundColor: colors.onInk,
         disabledBackgroundColor: dark
             ? colors.surfaceSunken
             : colors.go.withValues(alpha: .35),

@@ -140,6 +140,8 @@ class _AuthWelcomePageState extends State<AuthWelcomePage> {
                                       borderRadius: BorderRadius.circular(19),
                                       child: Image.asset(
                                         'assets/djl-logo.png',
+                                        // Decoded at 256 px, enough for 76 pt at 3x, not the 1024 px source.
+                                        cacheWidth: 256,
                                         width: 76,
                                         height: 76,
                                         color: Colors.black.withValues(
@@ -155,6 +157,8 @@ class _AuthWelcomePageState extends State<AuthWelcomePage> {
                                   borderRadius: BorderRadius.circular(19),
                                   child: Image.asset(
                                     'assets/djl-logo.png',
+                                    // Decoded at 256 px, enough for 76 pt at 3x, not the 1024 px source.
+                                    cacheWidth: 256,
                                     width: 76,
                                     height: 76,
                                     semanticLabel: 'DJL',

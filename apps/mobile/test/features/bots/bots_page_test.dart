@@ -167,9 +167,9 @@ void main() {
     expect(card('Writer').dy, card('Helper').dy);
     expect(card('Writer').dx, lessThan(card('Helper').dx));
     // Hidden bots stay folded away until asked for, with their count.
-    expect(find.text('Hidden bots · 1'), findsOneWidget);
+    expect(find.text('Hidden buddies · 1'), findsOneWidget);
     expect(find.text('Old bot'), findsNothing);
-    await tester.tap(find.text('Hidden bots · 1'));
+    await tester.tap(find.text('Hidden buddies · 1'));
     await tester.pumpAndSettle();
     expect(find.text('Old bot'), findsOneWidget);
     // Shown dimmed.
@@ -234,7 +234,7 @@ void main() {
 
   testWidgets('no bots: says to create them on the computer', (tester) async {
     await mountList(tester, FakeBotsLink());
-    expect(find.text('Create bots on your computer.'), findsOneWidget);
+    expect(find.text('Create buddies on your computer.'), findsOneWidget);
   });
 
   test("the flag comes from the computer's initialize answer", () async {

@@ -4,7 +4,6 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../core/presentation/djl_dialog.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../data/git_repository.dart';
 import '../domain/git_models.dart';
@@ -886,21 +885,16 @@ class _GitPageState extends State<GitPage> {
 
   Widget _toolbarIcon(GitToolbarAction action, Color color) {
     final name = switch (action) {
-      GitToolbarAction.initialize => 'central-circle-plus',
-      GitToolbarAction.changes => 'changes',
-      GitToolbarAction.commit => 'git-commit',
-      GitToolbarAction.push => 'central-arrow-up-circle',
-      GitToolbarAction.commitAndPush => 'cloud-upload',
+      GitToolbarAction.initialize => DjlIcons.addCircle,
+      GitToolbarAction.changes => DjlIcons.diff,
+      GitToolbarAction.commit => DjlIcons.gitCommit,
+      GitToolbarAction.push => DjlIcons.arrowUpCircle,
+      GitToolbarAction.commitAndPush => DjlIcons.cloudUpload,
       GitToolbarAction.commitPushPr ||
-      GitToolbarAction.createPr => 'GitHub_Invertocat_Black',
-      GitToolbarAction.update => 'central-arrows-repeat-circle',
+      GitToolbarAction.createPr => DjlIcons.github,
+      GitToolbarAction.update => DjlIcons.refresh,
     };
-    return SvgPicture.asset(
-      'assets/icons/command/$name.svg',
-      width: 20,
-      height: 20,
-      colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
-    );
+    return Icon(name, size: 20, color: color);
   }
 
   Widget _toolbarRow(GitToolbarAction action) {
@@ -935,12 +929,7 @@ class _GitPageState extends State<GitPage> {
       } else if (totals == null) {
         label = context.l10n.gitChangesUnavailable;
         title = Text(label);
-        icon = SvgPicture.asset(
-          'assets/icons/command/central-exclamation-circle.svg',
-          width: 20,
-          height: 20,
-          colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
-        );
+        icon = Icon(DjlIcons.error, size: 20, color: color);
       } else if (!totals.hasChanges) {
         label = context.l10n.gitNoChanges;
         title = Text(label);
@@ -1376,15 +1365,13 @@ class _GitPageState extends State<GitPage> {
                                       _openBranchPicker(buttonContext);
                                     }
                                   },
-                            icon: SvgPicture.asset(
-                              'assets/icons/command/git-branch.svg',
-                              width: 16,
-                              height: 16,
-                              colorFilter: ColorFilter.mode(
-                                Theme.of(context).colorScheme.onSurfaceVariant
-                                    .withValues(alpha: _branchReady ? 1 : .38),
-                                BlendMode.srcIn,
-                              ),
+                            icon: Icon(
+                              DjlIcons.branch,
+                              size: 16,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant
+                                  .withValues(alpha: _branchReady ? 1 : .38),
                             ),
                             label: Text(
                               branchSnapshot.currentBranch.isNotEmpty

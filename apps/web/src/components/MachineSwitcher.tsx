@@ -24,6 +24,11 @@ import {
   getDesktopMachinesBridge,
   useDesktopMachines,
 } from "~/machines/useDesktopMachines";
+import {
+  machineSwitchBusy,
+  requestMachineSwitch,
+  useMachineSwitchState,
+} from "~/machines/machineSwitch";
 import { SETTINGS_TARGETS } from "~/settingsNavigation";
 
 import { ServerStatusDot } from "./settings/servers/ServerStatusDot";
@@ -53,32 +58,42 @@ export function MachineSwitcher({ placement = "header" }: { placement?: "header"
   const bridge = getDesktopMachinesBridge();
   const state = useDesktopMachines();
   const localName = useLocalMachineName();
-  const [pendingId, setPendingId] = useState<string | null>(null);
   const [connectingId, setConnectingId] = useState<string | null>(null);
+  // Shared by both placements and every switch control: the window swaps onto the new machine
+  // in place, and the control moves from header to banner (or back) when main changes machine.
+  const switchState = useMachineSwitchState();
+  const busy = machineSwitchBusy(switchState);
 
   if (!bridge) return null;
 
   const active = activeRemoteMachine(state);
-  // A switch in progress keeps its own control on screen until main reloads the window.
-  if (!pendingId && (placement === "banner") !== Boolean(active)) return null;
+  if ((placement === "banner") !== Boolean(active)) return null;
   const activeId = state?.activeId ?? LOCAL_MACHINE_ID;
   const machines = savedMachines(state);
   const activeName = active?.name ?? localName;
+  const targetId = switchState.requestedId ?? (switchState.switching ? activeId : null);
   const pendingName =
-    pendingId === null
+    targetId === null
       ? null
-      : pendingId === LOCAL_MACHINE_ID
+      : targetId === LOCAL_MACHINE_ID
         ? localName
-        : (machines.find((machine) => machine.id === pendingId)?.name ?? null);
+        : (machines.find((machine) => machine.id === targetId)?.name ?? null);
 
   const switchTo = async (id: string, name: string) => {
-    if (id === activeId || pendingId) return;
-    setPendingId(id);
+    if (id === activeId || busy) return;
     try {
-      // Main reloads every DJL window onto the machine, so the pending state lasts until then.
-      applyDesktopMachinesState(await bridge.switchTo(id));
+      // Main moves every DJL window onto the machine; the busy state lasts until it has.
+      await requestMachineSwitch(
+        id,
+        async (target) => {
+          const next = await bridge.switchTo(target);
+          applyDesktopMachinesState(next);
+          return next;
+        },
+        // The machine did not answer, so the window stays put; its status says why.
+        (next) => next.machines.find((machine) => machine.id === id)?.message ?? "",
+      );
     } catch (error) {
-      setPendingId(null);
       toastManager.add({
         type: "error",
         title: t("machines.switchFailed", { name }),
@@ -116,9 +131,9 @@ export function MachineSwitcher({ placement = "header" }: { placement?: "header"
         aria-label={t("machines.switcher.label", { name: activeName })}
         title={pendingName ? t("machines.switching", { name: pendingName }) : activeName}
         data-placement={placement}
-        data-pending={pendingId ? "true" : undefined}
+        data-pending={busy ? "true" : undefined}
       >
-        {pendingId ? (
+        {busy ? (
           <LoaderCircleIcon className="machine-switcher-glyph animate-spin" aria-hidden="true" />
         ) : (
           <CentralIcon
@@ -132,7 +147,7 @@ export function MachineSwitcher({ placement = "header" }: { placement?: "header"
             {pendingName ? t("machines.switching", { name: pendingName }) : activeName}
           </span>
         ) : null}
-        {active && !pendingId ? (
+        {active && !busy ? (
           <span className="machine-switcher-status">
             <ServerStatusDot
               tone={machineStatusTone(active.status)}

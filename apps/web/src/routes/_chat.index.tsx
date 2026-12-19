@@ -13,11 +13,14 @@ import { useStore } from "../store";
 import { useComposerDraftStore } from "../composerDraftStore";
 import { getStartupSeed, startupNavigationIsCurrent } from "../startup/session";
 import { useHandleNewChat } from "../hooks/useHandleNewChat";
+import { useMachineSwitchState } from "../machines/machineSwitch";
 
 function ChatIndexRouteView() {
   const { handleNewChat } = useHandleNewChat();
   const homeDir = useWorkspaceStore((state) => state.homeDir);
   const hydrated = useStore((state) => state.threadsHydrated);
+  // During a machine switch the store still lists the old machine's projects.
+  const { switching } = useMachineSwitchState();
   const navigate = useNavigate();
   const createFreshChat = useCallback(async () => {
     const seed = getStartupSeed("home");
@@ -48,7 +51,7 @@ function ChatIndexRouteView() {
   return (
     <RestoreOrCreateChatRoute
       mode="fresh"
-      ready={Boolean(homeDir) && (!getStartupSeed("home") || hydrated)}
+      ready={Boolean(homeDir) && !switching && (!getStartupSeed("home") || hydrated)}
       resolveRestoreRoute={() => null}
       createFreshChat={createFreshChat}
     />

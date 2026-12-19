@@ -572,6 +572,60 @@ describe("WsTransport", () => {
     transport.dispose();
   });
 
+  it("moves to the bridge's new URL at once when retargeted to another machine", async () => {
+    let bridgeUrl = "ws://127.0.0.1:53036/?token=local";
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: {
+        location: { protocol: "http:", hostname: "localhost", port: "3020" },
+        desktopBridge: { getWsUrl: () => bridgeUrl },
+        setTimeout,
+        clearTimeout,
+      },
+    });
+    const transport = new WsTransport();
+    try {
+      sockets[0]!.open();
+      await vi.waitFor(() => expect(sockets[0]!.requests()).toHaveLength(1));
+      sockets[0]!.succeed(sockets[0]!.requests()[0]!, shellSnapshot);
+      await vi.waitFor(() => expect(transport.getState()).toBe("open"));
+      await transport.request(ORCHESTRATION_WS_METHODS.subscribeShell);
+      await transport.request(ORCHESTRATION_WS_METHODS.subscribeThread, { threadId: "t-old" });
+      await vi.waitFor(() =>
+        expect(sockets[0]!.requests().map((request) => request.tag)).toContain(
+          ORCHESTRATION_WS_METHODS.subscribeThread,
+        ),
+      );
+
+      bridgeUrl = "ws://127.0.0.1:52000/?token=remote";
+      const startedAt = Date.now();
+      transport.retarget({ newBackend: true });
+      expect(transport.getState()).toBe("connecting");
+      await vi.waitFor(() => expect(sockets).toHaveLength(2), { timeout: 400 });
+      // No reconnect backoff before the first try on the new machine.
+      expect(Date.now() - startedAt).toBeLessThan(400);
+      const remote = sockets[1]!;
+      expect(remote.url).toBe("ws://127.0.0.1:52000/ws?token=remote");
+
+      remote.open();
+      await vi.waitFor(() => expect(remote.requests()).toHaveLength(1));
+      expect(remote.requests()[0]!.tag).toBe(ORCHESTRATION_WS_METHODS.getShellSnapshot);
+      remote.succeed(remote.requests()[0]!, shellSnapshot);
+      await vi.waitFor(() => expect(transport.getState()).toBe("open"));
+      // The shell stream comes back on the new machine; the old machine's thread does not.
+      await vi.waitFor(() =>
+        expect(remote.requests().map((request) => request.tag)).toContain(
+          ORCHESTRATION_WS_METHODS.subscribeShell,
+        ),
+      );
+      expect(remote.requests().map((request) => request.tag)).not.toContain(
+        ORCHESTRATION_WS_METHODS.subscribeThread,
+      );
+    } finally {
+      await transport.dispose();
+    }
+  });
+
   it("falls back to the current browser host when no desktop bridge URL exists", () => {
     const transport = new WsTransport();
 

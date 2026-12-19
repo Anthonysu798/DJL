@@ -49,8 +49,12 @@ export interface MachineControllerDeps {
   readonly emit: (state: DesktopMachinesState) => void;
   /** Opens the Take control window; `onClosed` runs once when it goes away. */
   readonly openViewer: (input: Omit<RemoteDesktopViewerInput, "devTools">) => RemoteDesktopViewer;
-  /** Reloads every DJL window so it reconnects to `activeWsUrl()`. */
-  readonly reloadWindows: () => void;
+  /**
+   * Tells every DJL window to reconnect to `activeWsUrl()` in place (no page reload).
+   * `newBackend` is false only when the same machine came back on another URL (a new tunnel
+   * port), so the windows keep their chats; otherwise they swap them for the machine's.
+   */
+  readonly retargetWindows: (event: { activeId: string; newBackend: boolean }) => void;
   readonly setInterval?: (run: () => void, ms: number) => { unref?: () => void };
   readonly clearInterval?: (handle: unknown) => void;
   readonly now?: () => number;
@@ -374,21 +378,23 @@ export function createMachineController(deps: MachineControllerDeps): MachineCon
     healthTimer = handle;
   };
 
-  /** Makes `id` the machine on show, then reloads windows when their URL changed. */
+  /** Makes `id` the machine on show, then moves windows over when their URL changed. */
   const activate = (id: string, persist: boolean) => {
     const before = activeWsUrl();
     activeId = id;
     if (persist) store.saveActiveId(id);
     startHealth();
     emit();
-    if (activeWsUrl() !== before) deps.reloadWindows();
+    if (activeWsUrl() !== before) deps.retargetWindows({ activeId, newBackend: true });
   };
 
-  /** After a reconnect of the active machine, reloads windows if its URL moved. */
+  /** After a reconnect of the active machine, moves windows over if its URL moved. */
   const reconnectActive = async (machine: SavedMachine, timeoutMs: number) => {
     const before = activeWsUrl();
     await connectMachine(machine, timeoutMs);
-    if (activeId === machine.id && activeWsUrl() !== before) deps.reloadWindows();
+    if (activeId === machine.id && activeWsUrl() !== before) {
+      deps.retargetWindows({ activeId, newBackend: false });
+    }
   };
 
   const checkActive = async (): Promise<void> => {
@@ -788,7 +794,8 @@ export function createMachineController(deps: MachineControllerDeps): MachineCon
       activeId = LOCAL_MACHINE_ID;
       setStatus(machine.id, "offline", messageOf(error, `Could not reach ${machine.name}.`));
     }
-    if (activeWsUrl() !== before) deps.reloadWindows();
+    // Windows that opened meanwhile show this computer's backend, so either outcome is new to them.
+    if (activeWsUrl() !== before) deps.retargetWindows({ activeId, newBackend: true });
   };
 
   return {

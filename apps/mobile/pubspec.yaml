@@ -50,42 +50,9 @@ flutter:
   generate: true
   uses-material-design: true
   assets:
-    - assets/icons/access/raising-hand-5-finger.svg
-    - assets/icons/access/shield-check-3.svg
-    - assets/icons/access/shield-access.svg
-    - assets/icons/runtime/zap.svg
-    - assets/icons/runtime/3d-box-top.svg
-    - assets/icons/runtime/layers-behind.svg
-    - assets/icons/markdown/copy.svg
-    - assets/icons/guide/central-imac.svg
-    - assets/icons/guide/central-shield-check.svg
-    - assets/icons/guide/central-key-1.svg
-    - assets/icons/guide/central-shield.svg
-    - assets/icons/guide/central-devices-2.svg
     - assets/djl-logo.png
     - assets/agents/
-    - assets/mascots/
-    - assets/mascots/animated/
     - assets/platforms/
-    - assets/icons/command/central-scan-code.svg
-    - assets/icons/command/central-folder-2.svg
-    - assets/icons/command/central-folder-restricted.svg
-    - assets/icons/command/central-folder-add-right.svg
-    - assets/icons/command/central-folder-open-reversed.svg
-    - assets/icons/command/central-console.svg
-    - assets/icons/command/git-commit.svg
-    - assets/icons/command/git-branch.svg
-    - assets/icons/command/central-macbook-air.svg
-    - assets/icons/command/central-arrow-split-right.svg
-    - assets/icons/command/central-cross-medium.svg
-    - assets/icons/command/central-fork-code.svg
-    - assets/icons/command/GitHub_Invertocat_Black.svg
-    - assets/icons/command/cloud-upload.svg
-    - assets/icons/command/changes.svg
-    - assets/icons/command/central-arrows-repeat-circle.svg
-    - assets/icons/command/central-arrow-up-circle.svg
-    - assets/icons/command/central-circle-plus.svg
-    - assets/icons/command/central-exclamation-circle.svg
   fonts:
     - family: DjlIcons
       fonts:

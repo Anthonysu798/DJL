@@ -477,6 +477,7 @@
   "chatUiBranchesAndWorktrees": "Branches & worktrees",
   "chatUiGitActions": "Git actions",
   "chatUiWorking": "Working…",
+  "chatUiThinking": "Thinking…",
   "chatUiScrollToLatest": "Scroll to latest message",
   "chatUiSavedToPhotos": "Saved to Photos.",
   "chatUiShareImageFailed": "Could not share this image. Please try again.",
@@ -1761,6 +1762,27 @@
   "chatUiOpensThreadLocation": "Opens thread location",
   "chatUiDesktopChat": "Desktop chat",
   "chatUiNewThread": "New thread",
+  "chatUiNewThreadHint": "Pick who works on it below. Each one uses your own login on your Mac.",
+  "chatUiTryPrompt": "Try: {prompt}",
+  "@chatUiTryPrompt": {
+    "placeholders": {
+      "prompt": {
+        "type": "String"
+      }
+    }
+  },
+  "chatUiAgentDock": "Agents",
+  "chatUiAgentChooseModel": "{agent}, {model}. Choose a model",
+  "@chatUiAgentChooseModel": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      },
+      "model": {
+        "type": "String"
+      }
+    }
+  },
   "chatUiHandOffToDesktop": "Hand off to Desktop",
   "chatUiHandOffToLocal": "Hand off to Local",
   "chatUiHandOffToWorktree": "Hand off to Worktree",
@@ -2813,17 +2835,56 @@
   "usageLineOnDemand": "On-demand",
   "usageLineExtraUsage": "Extra usage",
   "usageLineHours": "{count}h",
-  "@usageLineHours": {"placeholders": {"count": {"type": "String"}}},
+  "@usageLineHours": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "usageLineDays": "{count}d",
-  "@usageLineDays": {"placeholders": {"count": {"type": "String"}}},
+  "@usageLineDays": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "usageLineRemaining": "{amount} remaining",
-  "@usageLineRemaining": {"placeholders": {"amount": {"type": "String"}}},
+  "@usageLineRemaining": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "usageLineOfRemaining": "{amount} of {total} remaining",
-  "@usageLineOfRemaining": {"placeholders": {"amount": {"type": "String"}, "total": {"type": "String"}}},
+  "@usageLineOfRemaining": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "usageLineTokens": "{count} tokens",
-  "@usageLineTokens": {"placeholders": {"count": {"type": "String"}}},
+  "@usageLineTokens": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "usageLineSessions": "{count} recent sessions",
-  "@usageLineSessions": {"placeholders": {"count": {"type": "String"}}},
+  "@usageLineSessions": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "usageLineOneSession": "1 recent session",
   "desktopFeatureNeedsUpdate": "Update DJL on your computer to use this",
   "composerPopupGroupSuggested": "For {provider}",
@@ -3066,20 +3127,20 @@
   "multipostWhyMedia": "The photo or video couldn't be added. Try again, or use a different file.",
   "multipostWhyUnknown": "Something went wrong while posting. Try again.",
   "multipostAutopilotTurnOn": "Turn on Autopilot",
-  "botsTab": "Bots",
+  "botsTab": "Buddies",
   "botsPinned": "Pinned",
   "botsYourTeam": "Your team",
-  "botsHidden": "Hidden bots",
+  "botsHidden": "Hidden buddies",
   "botsWorking": "Working…",
   "botsNeedsAnswer": "Needs your answer",
   "botsFailed": "Something went wrong",
   "botsDone": "Done",
-  "botsEmptyTitle": "No bots yet",
-  "botsEmptyBody": "Create bots on your computer.",
-  "botsConnectBody": "Your bots live on your computer. They appear here once it is connected.",
-  "botsLoadFailed": "Couldn't load your bots",
+  "botsEmptyTitle": "No buddies yet",
+  "botsEmptyBody": "Create buddies on your computer.",
+  "botsConnectBody": "Your buddies live on your computer. They appear here once it is connected.",
+  "botsLoadFailed": "Couldn't load your buddies",
   "botsChat": "Chat",
-  "botsHiddenCount": "Hidden bots · {count}",
+  "botsHiddenCount": "Hidden buddies · {count}",
   "@botsHiddenCount": {
     "placeholders": {
       "count": {
@@ -3115,22 +3176,6 @@
       }
     }
   },
-  "botsMascotFox": "Fox",
-  "botsMascotOwl": "Owl",
-  "botsMascotPanda": "Panda",
-  "botsMascotBunny": "Bunny",
-  "botsMascotCat": "Cat",
-  "botsMascotPenguin": "Penguin",
-  "botsMascotBear": "Bear",
-  "botsMascotOctopus": "Octopus",
-  "botsMascotBee": "Bee",
-  "botsMascotFrog": "Frog",
-  "botsMascotKoala": "Koala",
-  "botsMascotDragon": "Dragon",
-  "botsMascotRobot": "Robot",
-  "botsMascotUnicorn": "Unicorn",
-  "botsMascotHedgehog": "Hedgehog",
-  "botsMascotOtter": "Otter",
   "botsPersonality": "Personality",
   "botsPersonalityHint": "Who {name} is, how it talks, and what it must never do.",
   "@botsPersonalityHint": {
@@ -3323,8 +3368,8 @@
   "botsSaved": "Saved",
   "botsSave": "Save",
   "botsMenuNewChatWith": "New chat with…",
-  "botsMenuShowHidden": "Show hidden bots",
-  "botsMenuHideHidden": "Hide hidden bots",
+  "botsMenuShowHidden": "Show hidden buddies",
+  "botsMenuHideHidden": "Hide hidden buddies",
   "botsPickTitle": "Start a chat with",
   "botsClose": "Close",
   "botsTurnOn": "Turn on",
@@ -3418,7 +3463,7 @@
       }
     }
   },
-  "botDraftsTitle": "Bot drafts",
+  "botDraftsTitle": "Buddy drafts",
   "botDraftApprove": "Approve",
   "botDraftEdit": "Edit",
   "botDraftSkip": "Skip",
@@ -3435,13 +3480,13 @@
   "botDraftKindMessage": "Message",
   "botDraftKindInvoice": "Invoice",
   "botDraftKindOther": "Other",
-  "botDraftUnknownBot": "A bot",
+  "botDraftUnknownBot": "A buddy",
   "botDraftEditTitle": "Edit before approving",
-  "botDraftEditHint": "The bot sends exactly this text.",
-  "botDraftApproved": "Approved. The bot will send it now.",
-  "botDraftSkipped": "Skipped. The bot won't send it.",
+  "botDraftEditHint": "The buddy sends exactly this text.",
+  "botDraftApproved": "Approved. The buddy will send it now.",
+  "botDraftSkipped": "Skipped. The buddy won't send it.",
   "botsBusinessProfile": "Business profile",
-  "botsBusinessIntro": "Every bot reads this before it works, so none of them has to ask for your site or customers again.",
+  "botsBusinessIntro": "Every buddy reads this before it works, so none of them has to ask for your site or customers again.",
   "botsBusinessSite": "Website",
   "botsBusinessWhat": "What the business does",
   "botsBusinessProducts": "Products and prices",
@@ -3449,7 +3494,7 @@
   "botsBusinessCompetitors": "Competitors",
   "botsBusinessTone": "Tone of voice",
   "botsBusinessNotes": "Anything else",
-  "botsBusinessSaved": "Saved. Every bot uses it from its next message.",
+  "botsBusinessSaved": "Saved. Every buddy uses it from its next message.",
   "botsBusinessSaveFailed": "Couldn't save the business profile",
   "botsBusinessLoadFailed": "Couldn't load the business profile",
   "desktopBotHandoffFrom": "From {name}",
@@ -3460,14 +3505,14 @@
       }
     }
   },
-  "botsNewBot": "New bot",
+  "botsNewBot": "New buddy",
   "botsNewBotPick": "Pick a starting point",
   "botsNewBotReview": "Make it yours",
-  "botsNewBotCreate": "Create bot",
+  "botsNewBotCreate": "Create buddy",
   "botsNewBotPlugins": "Works best with",
   "botsNewBotConnected": "Connected",
   "botsNewBotRoutines": "Set up these routines",
-  "botsNewBotRoutinesHint": "They run on a schedule and post in the bot's chat. You can change or pause them later.",
+  "botsNewBotRoutinesHint": "They run on a schedule and post in the buddy's chat. You can change or pause them later.",
   "botsNewBotBack": "Back",
   "botsNewBotConnect": "Connect on your computer",
   "botsNewBotConnectOpened": "Opened on your computer. Connect it there.",
@@ -3481,7 +3526,7 @@
     }
   },
   "botsEmptyBodyNew": "Pick a template to make your first one.",
-  "botsNewBotRoutinesFailed": "{count, plural, =1{Couldn't set up {count} routine. Add it in the bot's Routines.} other{Couldn't set up {count} routines. Add them in the bot's Routines.}}",
+  "botsNewBotRoutinesFailed": "{count, plural, =1{Couldn't set up {count} routine. Add it in the buddy's Routines.} other{Couldn't set up {count} routines. Add them in the buddy's Routines.}}",
   "@botsNewBotRoutinesFailed": {
     "placeholders": {
       "count": {
@@ -3569,5 +3614,49 @@
   "botsTemplateMoneyRoutineDailyDigest": "Money digest, daily at 8:00",
   "botsTemplateMoneyRoutineNameDailyDigest": "Money digest",
   "botsTemplateMoneyRoutineWeeklyUnpaid": "Unpaid invoices, Fridays at 16:00",
-  "botsTemplateMoneyRoutineNameWeeklyUnpaid": "Unpaid invoices"
+  "botsTemplateMoneyRoutineNameWeeklyUnpaid": "Unpaid invoices",
+  "chatsFilterAll": "All",
+  "chatsEmptyRunning": "Nothing is running right now.",
+  "chatsEmptyNeedsYou": "Nothing is waiting on you.",
+  "chatsFilterYourTurn": "Your turn",
+  "chatsFilterWorking": "Working",
+  "chatsFilterToCheck": "To check",
+  "chatsViewSimple": "Simple",
+  "chatsViewDetailed": "Detailed",
+  "chatsSectionNow": "Now",
+  "chatsSectionRecent": "Recent",
+  "chatsFinished": "{count, plural, =1{1 finished} other{{count} finished}}",
+  "@chatsFinished": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatsApprove": "Approve",
+  "chatsAskWhy": "Ask why",
+  "chatsOpenChat": "Open chat",
+  "chatsReady": "Ready",
+  "chatsAgentWorking": "{agent} is working",
+  "@chatsAgentWorking": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
+  "chatsAskAgent": "Ask {agent} to…",
+  "@chatsAskAgent": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
+  "chatsEmptyToCheck": "Nothing to check yet.",
+  "chatsStartersTitle": "Try one",
+  "chatsStarterTests": "Run the tests and fix what fails",
+  "chatsStarterChanges": "Review my uncommitted changes",
+  "chatsStarterExplain": "Explain how this project is put together",
+  "chatsStarterReleaseNotes": "Write release notes from recent commits"
 }

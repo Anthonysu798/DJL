@@ -19,6 +19,10 @@ and a style:
 drops elements (the keyboard's cord, which made it read as a robot) and `dy`
 moves the icon down by that many grid units (negative is up).
 
+An icon named `djl:<name>` is one of DJL's own, drawn on the same 24 grid in
+tool/icons/custom/<name>.svg (path, circle, ellipse and rect elements, with
+the same attributes Hugeicons use).
+
 Append new members at the end so existing codepoints never move.
 
 Run from apps/mobile (needs network the first time, or pass --hugeicons):
@@ -70,6 +74,7 @@ REGULAR_WIDTH = 1.5
 TIMESTAMP = 3_850_000_000  # Seconds since 1904, as the head table counts.
 
 APP = Path(__file__).resolve().parents[2]
+CUSTOM_DIR = Path(__file__).resolve().with_name("custom")
 MAP_FILE = Path(__file__).resolve().with_name("djl_icons_map.json")
 FONT_FILE = APP / "assets/fonts/DjlIcons.ttf"
 DART_FILE = APP / "lib/core/design/djl_icons.dart"
@@ -111,6 +116,24 @@ def load_hugeicons(source):
     )
     # The element lists are Dart literals that are also valid Python literals.
     return {m.group(1): ast.literal_eval(m.group(2)) for m in pattern.finditer(text)}
+
+
+def load_custom():
+    """Returns {"djl:<name>": elements} from the SVGs in tool/icons/custom."""
+    import xml.etree.ElementTree as ET
+
+    def camel(name):
+        head, *rest = name.split("-")
+        return head + "".join(part.title() for part in rest)
+
+    icons = {}
+    for svg in sorted(CUSTOM_DIR.glob("*.svg")):
+        root = ET.parse(svg).getroot()
+        icons[f"djl:{svg.stem}"] = [
+            (child.tag.split("}")[-1], {camel(k): v for k, v in child.attrib.items()})
+            for child in root
+        ]
+    return icons
 
 
 def ellipse_path(cx, cy, rx, ry):
@@ -376,7 +399,7 @@ def main():
     if len(set(members)) != len(members):
         sys.exit("duplicate member in djl_icons_map.json")
 
-    icons = load_hugeicons(args.hugeicons)
+    icons = {**load_hugeicons(args.hugeicons), **load_custom()}
     font = build_font(entries, icons)
     FONT_FILE.parent.mkdir(parents=True, exist_ok=True)
     font.save(FONT_FILE)

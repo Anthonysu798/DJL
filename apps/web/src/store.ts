@@ -4578,9 +4578,24 @@ export function setThreadWorkspace(
   });
 }
 
+/**
+ * The window moved to another DJL machine. Its lists stay on screen until that machine's shell
+ * snapshot replaces them (which also drops the old threads' details), but nothing may treat them
+ * as loaded, and the old machine's deletion marks must not hide the new machine's items.
+ */
+export function beginMachineSwitch(state: AppState): AppState {
+  return {
+    ...state,
+    threadsHydrated: false,
+    deletedProjectIdsById: {},
+    deletedThreadIdsById: {},
+  };
+}
+
 // ── Zustand store ────────────────────────────────────────────────────
 
 interface AppStore extends AppState {
+  beginMachineSwitch: () => void;
   syncServerShellSnapshot: (snapshot: OrchestrationShellSnapshot) => void;
   syncServerThreadDetail: (thread: ReadModelThread) => void;
   syncServerThreadDetailHotPath: (thread: ReadModelThread) => void;
@@ -4604,6 +4619,7 @@ interface AppStore extends AppState {
 
 export const useStore = create<AppStore>((set) => ({
   ...readPersistedState(),
+  beginMachineSwitch: () => set((state) => beginMachineSwitch(state)),
   syncServerShellSnapshot: (snapshot) => set((state) => syncServerShellSnapshot(state, snapshot)),
   syncServerThreadDetail: (thread) => set((state) => syncServerThreadDetail(state, thread)),
   syncServerThreadDetailHotPath: (thread) =>

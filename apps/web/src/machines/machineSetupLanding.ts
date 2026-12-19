@@ -1,7 +1,8 @@
 // FILE: machineSetupLanding.ts
-// Purpose: After "Switch and sign in" on a newly added machine, the window reloads onto that
-//          machine; this note (kept in sessionStorage across the reload) sends it straight to
-//          the machine's AI accounts, so signing in is the next thing on screen.
+// Purpose: After "Switch and sign in" on a newly added machine, the window moves onto that
+//          machine; this note (kept in sessionStorage, so a window restored onto the machine at
+//          launch sees it too) sends it straight to the machine's AI accounts, so signing in is
+//          the next thing on screen.
 // Layer: Machines UI helper
 
 import { useNavigate } from "@tanstack/react-router";
@@ -11,7 +12,7 @@ import { useDesktopMachines } from "./useDesktopMachines";
 
 const KEY = "djl.machineSetupLanding";
 
-/** Marks that the next load showing this machine should open its AI accounts. */
+/** Marks that the window's move onto this machine should open its AI accounts. */
 export function markMachineSetupLanding(machineId: string, storage: Storage = sessionStorage) {
   try {
     storage.setItem(KEY, machineId);
@@ -20,7 +21,7 @@ export function markMachineSetupLanding(machineId: string, storage: Storage = se
   }
 }
 
-/** True once, for the load that shows the marked machine; any other load drops the mark. */
+/** True once, for the move onto the marked machine; any other move or load drops the mark. */
 export function takeMachineSetupLanding(
   activeMachineId: string,
   storage: Storage = sessionStorage,
@@ -36,9 +37,9 @@ export function takeMachineSetupLanding(
 }
 
 /**
- * Opens the AI accounts on the load that follows "Switch and sign in". Only the first machine
- * state a page sees counts: the page that started the switch also hears the new active machine
- * just before the reload, and must leave the mark for the reloaded page.
+ * Opens the AI accounts when a page loads already showing a marked machine. A switch in a
+ * running window takes the mark itself (useMachineSwitchFollower); this covers the rest. Only
+ * the first machine state a page sees counts.
  */
 export function useMachineSetupLanding() {
   const navigate = useNavigate();

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import '../../desktop/domain/desktop_attention.dart';
 import '../../desktop/presentation/desktop_controller.dart';
 import '../../pairing/data/pairing_repository.dart' show RemoteJson;
+import 'buddy_spec.dart';
 
 /// What a bot is doing, as the computer reports it. `done` is a finished
 /// reply nobody has opened yet.
@@ -15,13 +16,6 @@ enum BotStatus {
   static BotStatus parse(Object? value) =>
       values.where((status) => status.name == value).firstOrNull ?? idle;
 }
-
-/// The mascot pictures a bot can wear, in the order the picker shows them
-/// (`BOT_MASCOTS` in the contracts). Each is `assets/mascots/<id>.webp`.
-const botMascots = [
-  'fox', 'owl', 'panda', 'bunny', 'cat', 'penguin', 'bear', 'octopus', //
-  'bee', 'frog', 'koala', 'dragon', 'robot', 'unicorn', 'hedgehog', 'otter',
-];
 
 /// One bot on the paired computer, a row of `djl/bots/list`.
 class Bot {
@@ -47,9 +41,7 @@ class Bot {
     emoji: json['emoji'] as String? ?? '',
     color: json['color'] as String?,
     // A mascot this phone does not have falls back to the emoji.
-    mascot: botMascots.contains(json['mascot'])
-        ? json['mascot'] as String
-        : null,
+    mascot: isBotMascot(json['mascot']) ? json['mascot'] as String : null,
     mascotsSupported: json.containsKey('mascot'),
     latestThreadId: json['latestThreadId'] as String?,
     status: BotStatus.parse(json['status']),
@@ -86,7 +78,7 @@ class Bot {
   /// A `#rrggbb` colour for the avatar tile, when the bot has one.
   final String? color;
 
-  /// One of [botMascots], drawn on the colour tile in place of the emoji;
+  /// A buddy id (see [buddyFor]), drawn in place of the emoji;
   /// null shows the emoji.
   final String? mascot;
 
@@ -407,9 +399,7 @@ class BotTemplate {
     id: json['id'] as String,
     emoji: json['emoji'] as String? ?? '',
     color: json['color'] as String?,
-    mascot: botMascots.contains(json['mascot'])
-        ? json['mascot'] as String
-        : null,
+    mascot: isBotMascot(json['mascot']) ? json['mascot'] as String : null,
     plugins: [
       for (final row in json['plugins'] as List? ?? const [])
         if (row is Map && row['id'] is String)
@@ -492,9 +482,7 @@ class BotApproval {
     botName: json['botName'] as String?,
     emoji: json['emoji'] as String?,
     color: json['color'] as String?,
-    mascot: botMascots.contains(json['mascot'])
-        ? json['mascot'] as String
-        : null,
+    mascot: isBotMascot(json['mascot']) ? json['mascot'] as String : null,
     pending: json['status'] == 'pending',
   );
 

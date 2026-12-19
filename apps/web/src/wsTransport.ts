@@ -47,6 +47,7 @@ import {
 import { RpcClient, RpcSerialization } from "effect/unstable/rpc";
 import * as Socket from "effect/unstable/socket/Socket";
 
+import { noteSocketBridgeWsUrl } from "./lib/wsHttpUrl";
 import type { WsTransportState } from "./wsTransportEvents";
 
 type PushListener<C extends WsPushChannel> = (message: WsPushMessage<C>) => void;
@@ -76,6 +77,7 @@ function resolveRpcUrl(rawUrl: string, wsPath = "/ws"): string {
 export function makeSocketUrl(explicitUrl: string | null, wsPath = "/ws"): string {
   if (explicitUrl) return resolveRpcUrl(explicitUrl, wsPath);
   const bridgeUrl = window.desktopBridge?.getWsUrl();
+  noteSocketBridgeWsUrl(bridgeUrl);
   const envUrl = import.meta.env.VITE_WS_URL as string | undefined;
   const rawUrl =
     bridgeUrl && bridgeUrl.length > 0
@@ -319,6 +321,22 @@ export class WsTransport {
     return this.state;
   }
 
+  /**
+   * Drops the socket and opens one to the URL the desktop bridge reports now, at once and without
+   * backoff. Push channels and the shell stream come back on the new socket. With
+   * `newBackend` (another DJL machine) the cached pushes and thread streams belonged to the old
+   * backend, so they are dropped; the same backend on a new port keeps them.
+   */
+  retarget(options: { readonly newBackend: boolean }): void {
+    if (this.disposed) return;
+    if (options.newBackend) {
+      this.latestPushByChannel.clear();
+      this.threadSubscriptions.clear();
+    }
+    this.reconnectFailures = 0;
+    void this.reconnect({ immediate: true }).catch(() => undefined);
+  }
+
   dispose(): Promise<void> {
     if (this.disposePromise) return this.disposePromise;
     this.disposed = true;
@@ -406,8 +424,9 @@ export class WsTransport {
     throw new Error("Transport disposed");
   }
 
-  private reconnect(): Promise<RpcClientInstance> {
-    if (this.reconnectPromise) return this.reconnectPromise;
+  private reconnect(options: { readonly immediate?: boolean } = {}): Promise<RpcClientInstance> {
+    // An immediate reconnect supersedes one that is waiting out its backoff on the old URL.
+    if (this.reconnectPromise && !options.immediate) return this.reconnectPromise;
 
     // Bump the generation before cancelling sibling streams. Their exits belong
     // to the old socket and must not recursively enqueue more reconnects.
@@ -426,10 +445,14 @@ export class WsTransport {
         void oldRuntime.dispose().catch(() => undefined);
       });
 
-    this.reconnectPromise = this.openReconnectSession(reconnectSessionVersion).finally(() => {
-      this.reconnectPromise = null;
+    const reconnectPromise = this.openReconnectSession(
+      reconnectSessionVersion,
+      options.immediate === true,
+    ).finally(() => {
+      if (this.reconnectPromise === reconnectPromise) this.reconnectPromise = null;
     });
-    return this.reconnectPromise;
+    this.reconnectPromise = reconnectPromise;
+    return reconnectPromise;
   }
 
   private setState(state: WsTransportState): void {
@@ -444,11 +467,17 @@ export class WsTransport {
     }
   }
 
-  private async openReconnectSession(sessionVersion: number): Promise<RpcClientInstance> {
+  private async openReconnectSession(
+    sessionVersion: number,
+    immediate = false,
+  ): Promise<RpcClientInstance> {
+    let firstAttempt = true;
     while (!this.disposed && sessionVersion === this.sessionVersion) {
-      const delayMs = Math.min(500 * 2 ** this.reconnectFailures, 5_000);
+      const delayMs =
+        immediate && firstAttempt ? 0 : Math.min(500 * 2 ** this.reconnectFailures, 5_000);
+      firstAttempt = false;
       this.reconnectFailures += 1;
-      await new Promise((resolve) => window.setTimeout(resolve, delayMs));
+      if (delayMs > 0) await new Promise((resolve) => window.setTimeout(resolve, delayMs));
 
       if (this.disposed || sessionVersion !== this.sessionVersion) {
         break;

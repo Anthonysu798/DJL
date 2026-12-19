@@ -1,12 +1,12 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/presentation/djl_dialog.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import '../../desktop/presentation/worktree_flow_controller.dart';
 import '../domain/git_creation_review.dart';
 import '../../../l10n/l10n.dart';
 
 import '../../../core/design/djl_tokens.dart';
+import '../../../core/design/djl_icons.dart';
 
 Future<bool?> showWorktreeFlowDialog({
   required BuildContext context,
@@ -38,15 +38,12 @@ class WorktreeMenuLabel extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      SvgPicture.asset(
-        'assets/icons/command/${fork ? 'central-fork-code' : 'central-arrow-split-right'}.svg',
-        width: 22,
-        height: 22,
-        colorFilter: ColorFilter.mode(
-          DefaultTextStyle.of(context).style.color ??
-              Theme.of(context).colorScheme.onSurface,
-          BlendMode.srcIn,
-        ),
+      Icon(
+        (fork ? DjlIcons.gitFork : DjlIcons.worktree),
+        size: 22,
+        color:
+            DefaultTextStyle.of(context).style.color ??
+            Theme.of(context).colorScheme.onSurface,
       ),
       const SizedBox(width: 12),
       Flexible(child: Text(title)),
@@ -290,14 +287,10 @@ class _WorktreeFlowDialogState extends State<WorktreeFlowDialog> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         alignment: Alignment.center,
-                        child: SvgPicture.asset(
-                          'assets/icons/command/central-arrow-split-right.svg',
-                          width: 16,
-                          height: 16,
-                          colorFilter: ColorFilter.mode(
-                            primary,
-                            BlendMode.srcIn,
-                          ),
+                        child: Icon(
+                          DjlIcons.worktree,
+                          size: 16,
+                          color: primary,
                         ),
                       ),
                       const Spacer(),
@@ -312,15 +305,7 @@ class _WorktreeFlowDialogState extends State<WorktreeFlowDialog> {
                         style: IconButton.styleFrom(
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
-                        icon: SvgPicture.asset(
-                          'assets/icons/command/central-cross-medium.svg',
-                          width: 15,
-                          height: 15,
-                          colorFilter: ColorFilter.mode(
-                            secondary,
-                            BlendMode.srcIn,
-                          ),
-                        ),
+                        icon: Icon(DjlIcons.close, size: 15, color: secondary),
                       ),
                     ],
                   ),

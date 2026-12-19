@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:ui' show Color;
 import 'package:flutter/foundation.dart';
 import '../../pairing/data/pairing_repository.dart' show RemoteJson;
 import '../data/bots_repository.dart';
+import '../data/buddy_spec.dart';
 import 'bots_controller.dart';
 
 /// One open bot sheet: loads the bot's settings, applies each change at once
@@ -129,11 +131,23 @@ class BotSettingsController extends ChangeNotifier {
     ),
   );
 
-  /// One of [botMascots]. The colour stays; the emoji stays saved under it
-  /// for computers that have no mascots.
-  Future<bool> setMascot(String id) => _update({
-    'mascot': id,
-  }, (d) => d.copyWith(bot: d.bot.copyWith(mascot: () => id)));
+  /// A buddy id. A newly chosen buddy comes in its own colour, as on the
+  /// desktop (the swatches recolour it); the emoji stays saved under it for
+  /// computers that have no mascots.
+  Future<bool> setMascot(String id) {
+    final buddy = buddyFor(id);
+    final keep = buddyFor(bot.mascot) == buddy;
+    final color = keep || buddy == null ? null : _hex(buddy.color);
+    return _update(
+      {'mascot': id, 'color': ?color},
+      (d) => d.copyWith(
+        bot: d.bot.copyWith(mascot: () => id, color: color),
+      ),
+    );
+  }
+
+  static String _hex(Color color) =>
+      '#${(color.toARGB32() & 0xffffff).toRadixString(16).padLeft(6, '0')}';
 
   Future<bool> setColor(String color) => _update({
     'color': color,
