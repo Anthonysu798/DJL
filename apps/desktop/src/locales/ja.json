@@ -93,5 +93,11 @@
   "multipost": {
     "open": "DJLを開く",
     "quit": "DJLを終了"
+  },
+  "voiceWidget": {
+    "chat": "チャット",
+    "voice": "音声",
+    "call": "通話",
+    "drag": "ドラッグで移動"
   }
 }

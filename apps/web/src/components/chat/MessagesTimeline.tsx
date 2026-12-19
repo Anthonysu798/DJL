@@ -3,6 +3,7 @@
 // Layer: Web chat presentation component
 // Exports: MessagesTimeline
 
+import { VoiceCallLineRow } from "./VoiceCallLineRow";
 import { Link } from "@tanstack/react-router";
 import { classifyProviderFailure } from "../../lib/providerFailurePresentation";
 import {
@@ -2067,6 +2068,14 @@ export const MessagesTimeline = memo(function MessagesTimeline({
             </>
           );
         })()}
+
+      {row.kind === "voice-call" && (
+        <VoiceCallLineRow
+          line={row.line}
+          chatTypographyStyle={chatTypographyStyle}
+          userMessageTypographyStyle={userMessageTypographyStyle}
+        />
+      )}
 
       {row.kind === "provider-handoff" && (
         <ProviderHandoffDivider

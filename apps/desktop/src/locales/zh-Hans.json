@@ -93,5 +93,11 @@
   "multipost": {
     "open": "打开 DJL",
     "quit": "退出 DJL"
+  },
+  "voiceWidget": {
+    "chat": "聊天",
+    "voice": "语音",
+    "call": "通话",
+    "drag": "拖动以移动"
   }
 }

@@ -48,6 +48,8 @@ import {
   type LocalModelEvent,
   type AiDetectorEvent,
   type DictationEvent,
+  type VoiceTurnEvent,
+  type VoiceTurnResult,
 } from "@djl/contracts";
 
 import { showConfirmDialogFallback } from "./confirmDialogFallback";
@@ -691,6 +693,38 @@ export function createWsNativeApi(): NativeApi {
       onEvent: (callback) => {
         dictationEventListeners.add(callback);
         return () => dictationEventListeners.delete(callback);
+      },
+    },
+    voice: {
+      getStatus: () => transport.request(WS_METHODS.voiceGetStatus, {}, { timeoutMs: 15_000 }),
+      // Saving a key checks it with the provider first, so allow a slow network.
+      connectKey: (input) =>
+        transport.request(WS_METHODS.voiceConnectKey, input, { timeoutMs: 45_000 }),
+      removeKey: (input) => transport.request(WS_METHODS.voiceRemoveKey, input),
+      listVoices: (input) =>
+        transport.request(WS_METHODS.voiceListVoices, input, { timeoutMs: 45_000 }),
+      preview: (input) => transport.request(WS_METHODS.voicePreview, input, { timeoutMs: 60_000 }),
+      // The brain may need a cold start before it writes its hello.
+      tryIt: () => transport.request(WS_METHODS.voiceTryIt, {}, { timeoutMs: 120_000 }),
+      brainModels: (input) =>
+        transport.request(WS_METHODS.voiceBrainModels, input, { timeoutMs: 30_000 }),
+      // One call turn hears, thinks (maybe with tools and a web search) and speaks.
+      turn: (input) => transport.request(WS_METHODS.voiceTurn, input, { timeoutMs: 120_000 }),
+      hear: async (input) => {
+        await transport.request(WS_METHODS.voiceHear, input, { timeoutMs: 30_000 });
+      },
+      // The same turn, sentence by sentence, so the first one plays while the rest is written.
+      turnStream: async (input, onEvent) => {
+        let result: VoiceTurnResult | null = null;
+        await transport.stream<VoiceTurnEvent>(WS_METHODS.voiceTurnStream, input, (event) => {
+          if (event.kind === "done") result = event.result;
+          else onEvent(event);
+        });
+        if (!result) throw new Error("The voice turn ended without a result.");
+        return result;
+      },
+      endCall: async (input) => {
+        await transport.request(WS_METHODS.voiceEndCall, input);
       },
     },
     aiDetector: {

@@ -15,6 +15,7 @@ import {
 import ShortcutsDialog from "../components/ShortcutsDialog";
 import { RecentViewSwitcher } from "../components/RecentViewSwitcher";
 import { FirstRunTour } from "../components/onboarding/FirstRunTour";
+import { VoiceCallOverlay } from "../components/voice/VoiceCallOverlay";
 import { shouldRenderTerminalWorkspace } from "../components/ChatView.logic";
 import ThreadSidebar from "../components/Sidebar";
 import { isElectron } from "../env";
@@ -634,6 +635,7 @@ function ChatRouteLayout() {
       <ThreadRetentionMaintenanceToast />
       <ChatRouteGlobalShortcuts />
       <FirstRunTour />
+      <VoiceCallOverlay />
       {sidebarElement}
       {mainContentShell}
     </SidebarProvider>

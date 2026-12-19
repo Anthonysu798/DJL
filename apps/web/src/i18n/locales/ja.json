@@ -2971,6 +2971,11 @@
           "eyebrow": "音声",
           "label": "音声入力"
         },
+        "voice": {
+          "description": "DJL と声で話せます。声、頭脳、キャラクターを選べます。",
+          "eyebrow": "音声",
+          "label": "音声エージェント"
+        },
         "general": {
           "description": "スレッドモードとサイドバー構成。",
           "eyebrow": "ワークフローの初期値",
@@ -3773,6 +3778,16 @@
             "title": "Whisper モデル"
           }
         },
+        "voice": {
+          "provider": {
+            "title": "音声プロバイダー",
+            "keywords": "音声 エージェント 話す 読み上げ tts minimax elevenlabs"
+          },
+          "brain": {
+            "title": "音声エージェントの頭脳",
+            "keywords": "音声 エージェント 頭脳 モデル cursor codex opencode kilo"
+          }
+        },
         "general": {
           "chats-section": {
             "keywords": "単独 チャット サイドバー",
@@ -4439,6 +4454,182 @@
       },
       "title": "音声入力",
       "voiceNotes": "音声メモ"
+    },
+    "voiceAgent": {
+      "title": "音声エージェント",
+      "loading": "読み込み中…",
+      "loadFailed": "音声エージェントを読み込めませんでした。DJL を再起動してもう一度お試しください。",
+      "saveFailed": "変更を保存できませんでした。もう一度お試しください。",
+      "providers": {
+        "system": "このコンピューターの声",
+        "minimax": "MiniMax",
+        "elevenlabs": "ElevenLabs",
+        "anthropic": "Claude API",
+        "openai": "OpenAI API"
+      },
+      "models": {
+        "minimaxTurbo": "Turbo（最速）",
+        "minimaxHd": "HD（最高品質）",
+        "elevenV4Turbo": "v4 Turbo（最速）",
+        "elevenFlash": "Flash v2.5（高速・低価格）",
+        "elevenMultilingual": "Multilingual v2（最高品質）"
+      },
+      "errors": {
+        "invalid_key": "プロバイダーがこのキーを受け付けませんでした。すべてコピーできているか確認してください。",
+        "no_quota": "このアカウントのクレジットが残っていません。プロバイダーでチャージしてからもう一度お試しください。",
+        "rate_limited": "現在リクエストが多すぎます。少し待ってからもう一度お試しください。",
+        "not_connected": "先にキーを接続して声を選んでください。",
+        "network": "プロバイダーに接続できませんでした。インターネット接続を確認してください。",
+        "unsupported": "このコンピューターには DJL が使える内蔵の声がまだありません。",
+        "unknown": "問題が発生しました。もう一度お試しください。"
+      },
+      "tryIt": {
+        "button": "試す",
+        "busy": "処理中…",
+        "hint": "「試す」を押すと声を聞けます。",
+        "thinking": "{{brain}} があいさつを考えています…",
+        "speaking": "声を準備しています…",
+        "timingBrain": "頭脳 {{brain}} 秒 · 声 {{voice}} 秒",
+        "timingFixed": "声 {{voice}} 秒",
+        "brainFailed": "頭脳が応答しなかったため、いつものあいさつを使いました。（{{detail}}）",
+        "failed": "試せませんでした。DJL を再起動してもう一度お試しください。"
+      },
+      "voice": {
+        "title": "声",
+        "provider": {
+          "title": "話す声",
+          "description": "音声プロバイダーのほうが自然に聞こえます。このコンピューターの声は無料でオフラインでも使えます。"
+        },
+        "model": {
+          "title": "品質",
+          "description": "速いモデルほど早く答え、高品質なモデルほど自然に聞こえます。"
+        },
+        "speed": {
+          "title": "速さ",
+          "description": "話す速さです。"
+        },
+        "connectFirst": "下で {{provider}} のキーを接続すると声の一覧が表示されます。",
+        "search": "声を検索",
+        "language": "言語",
+        "allLanguages": "すべての言語",
+        "loading": "声を読み込み中…",
+        "none": "一致する声がありません。",
+        "play": "{{name}} のサンプルを再生",
+        "yours": "自分の声",
+        "use": "使う",
+        "inUse": "使用中",
+        "more": "ほかに {{count}} 件あります。検索で絞り込んでください。"
+      },
+      "keys": {
+        "title": "キー",
+        "connected": "接続済み · 末尾 {{hint}} のキー",
+        "notConnected": "未接続",
+        "placeholder": "{{provider}} のキーを貼り付け",
+        "connect": "接続",
+        "checking": "確認中…",
+        "remove": "削除",
+        "getKey": "キーを取得",
+        "region": {
+          "title": "MiniMax の地域",
+          "description": "platform.minimax.cn のキーは中国、minimax.io のキーは国際版を選んでください。",
+          "international": "国際版",
+          "china": "中国"
+        },
+        "hearing": {
+          "title": "聞き取り",
+          "description": "あなたの声の聞き取り方。「話す声と同じ」は ElevenLabs の声を使うときに ElevenLabs を使います。OpenAI は OpenAI のキーを使います。「このコンピュータ」は声をこのコンピュータの外に出しません。",
+          "sameAsSpeaking": "話す声と同じ",
+          "onDevice": "このコンピューター上",
+          "openai": "OpenAI"
+        }
+      },
+      "brain": {
+        "title": "頭脳",
+        "none": "なし（決まったあいさつ）",
+        "provider": {
+          "title": "考える AI",
+          "description": "何を話し、何をするかを決める AI です。API キーなら約 1 秒で答えます。コーディングアプリ（Cursor、Codex など）は毎回エージェントを起動するので遅くなります。"
+        },
+        "model": {
+          "title": "モデル",
+          "description": "速いモデルほど早く返事をします。",
+          "choose": "モデルを選択"
+        },
+        "api": {
+          "anthropic": "Claude（API キー・最速）",
+          "openai": "OpenAI（API キー・最速）",
+          "modelHint": "小さいモデルほど早く答えます。",
+          "needsKey": "先に「キー」で {{provider}} のキーを接続してください。"
+        },
+        "cliSlow": "コーディングアプリは答えるまで 10〜25 秒かかります。会話するなら Claude か OpenAI の API キーを使ってください。"
+      },
+      "character": {
+        "title": "キャラクター",
+        "name": {
+          "title": "名前",
+          "description": "自分の呼び名です。"
+        },
+        "callMe": {
+          "title": "呼び方",
+          "description": "あなたを呼ぶときの名前です。"
+        },
+        "style": {
+          "title": "性格",
+          "description": "あなたへの話し方です。",
+          "options": {
+            "friendly": "フレンドリー",
+            "dryWit": "皮肉っぽい",
+            "hype": "ハイテンション",
+            "calm": "落ち着いた"
+          }
+        },
+        "greeting": {
+          "title": "あいさつ",
+          "description": "空にすると、頭脳が毎回新しいあいさつを考えます。",
+          "placeholder": "頭脳に任せる"
+        },
+        "instructions": {
+          "title": "知っておいてほしいこと",
+          "description": "あなたについて覚えておくこと、話し方、避けたい言葉など。",
+          "placeholder": "トロントのデザイナーです。短く話して、プロジェクトはあだ名で呼んでください。"
+        }
+      },
+      "call": {
+        "start": "通話を始める",
+        "title": "{{name}} と通話",
+        "expand": "通話を開く",
+        "shrink": "通話を小さくする",
+        "mute": "ミュート",
+        "unmute": "ミュート解除",
+        "end": "通話を終了",
+        "hush": "話すのをやめる",
+        "muted": "ミュート中。{{name}} にはあなたの声が聞こえません。",
+        "micFailed": "DJL がマイクを使えません。システム設定で許可してから、ミュートを解除してください。",
+        "turnFailed": "うまく届きませんでした。もう一度話してください。",
+        "timing": "聞く {{hear}} 秒 · 考える {{brain}} 秒 · 話す {{voice}} 秒",
+        "wake": "起こす",
+        "phase": {
+          "connecting": "接続中…",
+          "listening": "聞いています",
+          "thinking": "考えています…",
+          "speaking": "話しています",
+          "asleep": "スリープ中。「Hey DJL」と言ってください。",
+          "ended": "通話が終了しました"
+        },
+        "settingsTitle": "通話",
+        "widget": {
+          "title": "フローティングウィジェット",
+          "description": "DJL を最小化すると、ほかのアプリの上に小さな「チャット / 音声 / 通話」バーを表示します。通話中は、DJL が前面にないときに通話を表示します。"
+        },
+        "wakeWord": {
+          "title": "「Hey DJL」で起こす",
+          "description": "静かにするよう言われた後は「Hey DJL」だけを聞き取ります。オフにすると、「起こす」を押すまで聞き取りを止めます。"
+        },
+        "talk": "DJL と話す",
+        "openAgent": "音声エージェント",
+        "mutedShort": "ミュート中",
+        "saidOnCall": "音声通話で話した内容"
+      }
     },
     "startups": {
       "title": "最近の Claude の起動",

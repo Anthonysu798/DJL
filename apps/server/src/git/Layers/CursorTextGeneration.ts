@@ -25,6 +25,9 @@ import {
   buildDiffSummaryPrompt,
   buildPrContentPrompt,
   buildNextMessageSuggestionPrompt,
+  buildVoiceGreetingPrompt,
+  buildVoiceReplyPrompt,
+  voiceReplyResult,
   buildThreadRecapPrompt,
   buildThreadTitlePrompt,
   decodeStructuredTextGenerationOutput,
@@ -32,6 +35,7 @@ import {
   sanitizeCommitSubject,
   sanitizeDiffSummary,
   sanitizeNextMessageSuggestion,
+  sanitizeSpokenLine,
   sanitizeThreadRecap,
   sanitizePrTitle,
 } from "../textGenerationShared.ts";
@@ -410,6 +414,40 @@ const makeCursorTextGeneration = Effect.gen(function* () {
       return { suggestion: sanitizeNextMessageSuggestion(generated.suggestion) };
     });
 
+  const generateVoiceGreeting: TextGenerationShape["generateVoiceGreeting"] = Effect.fn(
+    "CursorTextGeneration.generateVoiceGreeting",
+  )(function* (input) {
+    const modelSelection = resolveCursorModelSelection(input);
+    if (!modelSelection) {
+      return yield* new TextGenerationError({
+        operation: "generateVoiceGreeting",
+        detail: "Invalid Cursor model selection.",
+      });
+    }
+    if (input.conversation !== undefined) {
+      const reply = buildVoiceReplyPrompt({ ...input, conversation: input.conversation });
+      const answered = yield* runCursorJson({
+        operation: "generateVoiceGreeting",
+        cwd: input.cwd,
+        ...reply,
+        modelSelection,
+        ...(input.providerOptions ? { providerOptions: input.providerOptions } : {}),
+      });
+      return voiceReplyResult(answered);
+    }
+    const { prompt, outputSchemaJson, rawTextFallback } = buildVoiceGreetingPrompt(input);
+    const generated = yield* runCursorJson({
+      operation: "generateVoiceGreeting",
+      cwd: input.cwd,
+      prompt,
+      outputSchemaJson,
+      rawTextFallback,
+      modelSelection,
+      ...(input.providerOptions ? { providerOptions: input.providerOptions } : {}),
+    });
+    return { line: sanitizeSpokenLine(generated.line) };
+  });
+
   const generateAutomationIntent: TextGenerationShape["generateAutomationIntent"] = Effect.fn(
     "CursorTextGeneration.generateAutomationIntent",
   )(function* (input) {
@@ -465,6 +503,7 @@ const makeCursorTextGeneration = Effect.gen(function* () {
     generateThreadTitle,
     generateThreadRecap,
     generateNextMessageSuggestion,
+    generateVoiceGreeting,
     generateAutomationIntent,
     evaluateAutomationCompletion,
   } satisfies TextGenerationShape;

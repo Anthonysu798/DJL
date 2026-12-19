@@ -259,7 +259,7 @@ function mergeFloat32Chunks(chunks: readonly Float32Array[]): Float32Array {
   return merged;
 }
 
-function resampleLinear(
+export function resampleLinear(
   samples: Float32Array,
   inputSampleRateHz: number,
   outputSampleRateHz: number,
@@ -288,7 +288,7 @@ function resampleLinear(
   return output;
 }
 
-function encodeMono16BitWav(samples: Float32Array, sampleRateHz: number): ArrayBuffer {
+export function encodeMono16BitWav(samples: Float32Array, sampleRateHz: number): ArrayBuffer {
   const dataView = new DataView(new ArrayBuffer(44 + samples.length * 2));
 
   writeAscii(dataView, 0, "RIFF");
@@ -322,7 +322,7 @@ function writeAscii(view: DataView, offset: number, value: string): void {
   }
 }
 
-async function blobToBase64(blob: Blob): Promise<string> {
+export async function blobToBase64(blob: Blob): Promise<string> {
   const dataUrl = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.addEventListener("load", () => {

@@ -76,6 +76,8 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
   row("dictation:language", "dictation", "dictation-language"),
   row("dictation:test", "dictation", "dictation-test"),
   panel("dictation:whisper-models", "dictation"),
+  row("voice:provider", "voice", "voice-agent-provider"),
+  row("voice:brain", "voice", "voice-agent-brain"),
   panel("servers:registry", "servers"),
   panel("plugins:plugins", "plugins"),
   panel("skills:skills", "skills"),

@@ -2971,6 +2971,11 @@
           "eyebrow": "Voz",
           "label": "Dictado"
         },
+        "voice": {
+          "description": "Habla con DJL en voz alta: elige su voz, su cerebro y su personalidad.",
+          "eyebrow": "Voz",
+          "label": "Agente de voz"
+        },
         "general": {
           "description": "Modo de hilos y organización de la barra lateral.",
           "eyebrow": "Valores predeterminados",
@@ -3773,6 +3778,16 @@
             "title": "Modelos Whisper"
           }
         },
+        "voice": {
+          "provider": {
+            "title": "Proveedor de voz",
+            "keywords": "agente voz hablar habla tts minimax elevenlabs"
+          },
+          "brain": {
+            "title": "Cerebro del agente de voz",
+            "keywords": "agente voz cerebro modelo cursor codex opencode kilo"
+          }
+        },
         "general": {
           "chats-section": {
             "keywords": "chats independientes barra lateral sección",
@@ -4439,6 +4454,182 @@
       },
       "title": "Dictado",
       "voiceNotes": "Notas de voz"
+    },
+    "voiceAgent": {
+      "title": "Agente de voz",
+      "loading": "Cargando…",
+      "loadFailed": "No se pudo cargar el agente de voz. Reinicia DJL y vuelve a intentarlo.",
+      "saveFailed": "No se pudo guardar el cambio. Vuelve a intentarlo.",
+      "providers": {
+        "system": "Voz de esta computadora",
+        "minimax": "MiniMax",
+        "elevenlabs": "ElevenLabs",
+        "anthropic": "Claude API",
+        "openai": "OpenAI API"
+      },
+      "models": {
+        "minimaxTurbo": "Turbo (la más rápida)",
+        "minimaxHd": "HD (mejor calidad)",
+        "elevenV4Turbo": "v4 Turbo (la más rápida)",
+        "elevenFlash": "Flash v2.5 (rápida y más barata)",
+        "elevenMultilingual": "Multilingual v2 (mejor calidad)"
+      },
+      "errors": {
+        "invalid_key": "El proveedor no aceptó esta clave. Revisa que la copiaste completa.",
+        "no_quota": "Esta cuenta no tiene saldo. Recárgala con el proveedor y vuelve a intentarlo.",
+        "rate_limited": "Demasiadas solicitudes ahora. Espera un momento y vuelve a intentarlo.",
+        "not_connected": "Primero conecta una clave y elige una voz.",
+        "network": "No se pudo contactar al proveedor. Revisa tu conexión a internet.",
+        "unsupported": "Esta computadora aún no tiene una voz integrada que DJL pueda usar.",
+        "unknown": "Algo salió mal. Vuelve a intentarlo."
+      },
+      "tryIt": {
+        "button": "Probar",
+        "busy": "Trabajando…",
+        "hint": "Pulsa Probar para oír cómo suena.",
+        "thinking": "{{brain}} está escribiendo un saludo…",
+        "speaking": "Preparando la voz…",
+        "timingBrain": "Cerebro {{brain}} s · voz {{voice}} s",
+        "timingFixed": "Voz {{voice}} s",
+        "brainFailed": "El cerebro no respondió, así que usó el saludo de siempre. ({{detail}})",
+        "failed": "No se pudo probar. Reinicia DJL y vuelve a intentarlo."
+      },
+      "voice": {
+        "title": "Voz",
+        "provider": {
+          "title": "Habla con",
+          "description": "Un proveedor de voz suena más natural. La voz de esta computadora es gratis y funciona sin conexión."
+        },
+        "model": {
+          "title": "Calidad",
+          "description": "Los modelos más rápidos responden antes; los mejores suenan más naturales."
+        },
+        "speed": {
+          "title": "Velocidad",
+          "description": "Qué tan rápido habla."
+        },
+        "connectFirst": "Conecta abajo una clave de {{provider}} para ver sus voces.",
+        "search": "Buscar voces",
+        "language": "Idioma",
+        "allLanguages": "Todos los idiomas",
+        "loading": "Cargando voces…",
+        "none": "Ninguna voz coincide.",
+        "play": "Escuchar una muestra de {{name}}",
+        "yours": "Tuya",
+        "use": "Usar",
+        "inUse": "En uso",
+        "more": "{{count}} más. Busca para acotar."
+      },
+      "keys": {
+        "title": "Claves",
+        "connected": "Conectada · clave que termina en {{hint}}",
+        "notConnected": "Sin conectar",
+        "placeholder": "Pega tu clave de {{provider}}",
+        "connect": "Conectar",
+        "checking": "Comprobando…",
+        "remove": "Quitar",
+        "getKey": "Obtener una clave",
+        "region": {
+          "title": "Región de MiniMax",
+          "description": "Usa China para claves de platform.minimax.cn e Internacional para claves de minimax.io.",
+          "international": "Internacional",
+          "china": "China"
+        },
+        "hearing": {
+          "title": "Escucha",
+          "description": "Cómo te escucha. Igual que la voz usa ElevenLabs cuando esa es tu voz; OpenAI usa tu clave de OpenAI; En esta computadora deja tu voz en esta computadora.",
+          "sameAsSpeaking": "Igual que al hablar",
+          "onDevice": "En esta computadora",
+          "openai": "OpenAI"
+        }
+      },
+      "brain": {
+        "title": "Cerebro",
+        "none": "Ninguno (saludo fijo)",
+        "provider": {
+          "title": "Piensa con",
+          "description": "La IA que decide qué dice y qué hace. Con una clave de API responde en cerca de un segundo; una app de programación (Cursor, Codex…) es más lenta porque inicia un agente completo cada vez."
+        },
+        "model": {
+          "title": "Modelo",
+          "description": "Los modelos más rápidos responden antes.",
+          "choose": "Elige un modelo"
+        },
+        "api": {
+          "anthropic": "Claude (clave de API, lo más rápido)",
+          "openai": "OpenAI (clave de API, lo más rápido)",
+          "modelHint": "Los modelos más pequeños responden antes.",
+          "needsKey": "Primero conecta tu clave de {{provider}} en Claves."
+        },
+        "cliSlow": "Las apps de programación tardan de 10 a 25 segundos en responder. Para conversar de verdad, usa una clave de API de Claude u OpenAI."
+      },
+      "character": {
+        "title": "Personalidad",
+        "name": {
+          "title": "Nombre",
+          "description": "Cómo se llama a sí mismo."
+        },
+        "callMe": {
+          "title": "Llámame",
+          "description": "Tu nombre, como te gusta oírlo."
+        },
+        "style": {
+          "title": "Carácter",
+          "description": "Cómo te habla.",
+          "options": {
+            "friendly": "Amable",
+            "dryWit": "Humor seco",
+            "hype": "Entusiasta",
+            "calm": "Tranquilo"
+          }
+        },
+        "greeting": {
+          "title": "Saludo",
+          "description": "Déjalo vacío y el cerebro escribirá uno nuevo cada vez.",
+          "placeholder": "Que lo decida el cerebro"
+        },
+        "instructions": {
+          "title": "Lo que debe saber",
+          "description": "Cosas que recordar de ti, cómo hablar o palabras que evitar.",
+          "placeholder": "Soy diseñador en Toronto. Sé breve y llama a mis proyectos por sus apodos."
+        }
+      },
+      "call": {
+        "start": "Iniciar llamada",
+        "title": "Llamada con {{name}}",
+        "expand": "Abrir la llamada",
+        "shrink": "Achicar la llamada",
+        "mute": "Silenciar",
+        "unmute": "Activar micrófono",
+        "end": "Terminar llamada",
+        "hush": "Dejar de hablar",
+        "muted": "Silenciado. {{name}} no te escucha.",
+        "micFailed": "DJL no puede usar el micrófono. Permítelo en Configuración del Sistema y vuelve a activarlo.",
+        "turnFailed": "No se envió. Dilo otra vez.",
+        "timing": "Escuchó en {{hear}} s · pensó {{brain}} s · habló en {{voice}} s",
+        "wake": "Despertar",
+        "phase": {
+          "connecting": "Conectando…",
+          "listening": "Te estoy escuchando",
+          "thinking": "Pensando…",
+          "speaking": "Hablando",
+          "asleep": "Dormido. Di “Hey DJL”.",
+          "ended": "Llamada terminada"
+        },
+        "settingsTitle": "Llamadas",
+        "widget": {
+          "title": "Widget flotante",
+          "description": "Cuando DJL está minimizado, muestra una pequeña barra de Chat / Voz / Llamada sobre tus otras apps. Durante una llamada, muestra la llamada siempre que DJL no esté al frente."
+        },
+        "wakeWord": {
+          "title": "Despertar con “Hey DJL”",
+          "description": "Después de pedirle silencio, solo escucha “Hey DJL”. Desactivado: deja de escuchar hasta que presiones Despertar."
+        },
+        "talk": "Hablar con DJL",
+        "openAgent": "Agente de voz",
+        "mutedShort": "Silenciado",
+        "saidOnCall": "Dicho en una llamada de voz"
+      }
     },
     "startups": {
       "title": "Inicios recientes de Claude",

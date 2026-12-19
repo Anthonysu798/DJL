@@ -89,6 +89,7 @@ import { PluginsSettingsPanel } from "../components/plugins/PluginsSettingsPanel
 import { ClaudeStartupsPanel } from "../components/settings/ClaudeStartupsPanel";
 import { SkillsSettingsPanel } from "../components/settings/SkillsSettingsPanel";
 import { GitWritingModelSetting } from "../components/settings/GitWritingModelSetting";
+import { VoiceAgentSettingsPanel } from "../components/settings/voice/VoiceAgentSettingsPanel";
 import { HarnessAccountsPanel } from "../components/settings/HarnessAccountsPanel";
 import { LocalModelsSettingsPanel } from "../components/settings/LocalModelsSettingsPanel";
 import { DictationSettingsPanel } from "../components/settings/DictationSettingsPanel";
@@ -2604,6 +2605,8 @@ function SettingsRouteView() {
         return <LocalModelsSettingsPanel />;
       case "dictation":
         return <DictationSettingsPanel />;
+      case "voice":
+        return <VoiceAgentSettingsPanel />;
       case "servers":
         return <ServersSettingsPanel />;
       case "profile":

@@ -2971,6 +2971,11 @@
           "eyebrow": "Voice",
           "label": "Dictation"
         },
+        "voice": {
+          "description": "Talk to DJL out loud: pick its voice, its brain and its character.",
+          "eyebrow": "Voice",
+          "label": "Voice agent"
+        },
         "general": {
           "description": "Thread mode and sidebar organization.",
           "eyebrow": "Workflow defaults",
@@ -3773,6 +3778,16 @@
             "title": "Whisper models"
           }
         },
+        "voice": {
+          "provider": {
+            "title": "Voice provider",
+            "keywords": "voice agent talk speak speech tts minimax elevenlabs"
+          },
+          "brain": {
+            "title": "Voice agent brain",
+            "keywords": "voice agent brain model cursor codex opencode kilo"
+          }
+        },
         "general": {
           "chats-section": {
             "keywords": "standalone chats sidebar section",
@@ -4439,6 +4454,182 @@
       },
       "title": "Dictation",
       "voiceNotes": "Voice notes"
+    },
+    "voiceAgent": {
+      "title": "Voice agent",
+      "loading": "Loading…",
+      "loadFailed": "Couldn't load the voice agent. Restart DJL and try again.",
+      "saveFailed": "Couldn't save that change. Try again.",
+      "providers": {
+        "system": "This computer's voice",
+        "minimax": "MiniMax",
+        "elevenlabs": "ElevenLabs",
+        "anthropic": "Claude API",
+        "openai": "OpenAI API"
+      },
+      "models": {
+        "minimaxTurbo": "Turbo (fastest)",
+        "minimaxHd": "HD (best quality)",
+        "elevenV4Turbo": "v4 Turbo (fastest)",
+        "elevenFlash": "Flash v2.5 (fast, cheaper)",
+        "elevenMultilingual": "Multilingual v2 (best quality)"
+      },
+      "errors": {
+        "invalid_key": "The provider didn't accept this key. Check you copied all of it.",
+        "no_quota": "This account is out of credit. Top it up with the provider, then try again.",
+        "rate_limited": "Too many requests right now. Wait a moment and try again.",
+        "not_connected": "Connect a key and pick a voice first.",
+        "network": "Couldn't reach the provider. Check your internet connection.",
+        "unsupported": "This computer has no built-in voice DJL can use yet.",
+        "unknown": "Something went wrong. Try again."
+      },
+      "tryIt": {
+        "button": "Try it",
+        "busy": "Working…",
+        "hint": "Press Try it to hear how it sounds.",
+        "thinking": "{{brain}} is writing a hello…",
+        "speaking": "Getting the voice ready…",
+        "timingBrain": "Brain {{brain}} s · voice {{voice}} s",
+        "timingFixed": "Voice {{voice}} s",
+        "brainFailed": "The brain didn't answer, so it used the usual hello. ({{detail}})",
+        "failed": "Couldn't try it. Restart DJL and try again."
+      },
+      "voice": {
+        "title": "Voice",
+        "provider": {
+          "title": "Speaks with",
+          "description": "A voice provider sounds the most natural. This computer's voice is free and works offline."
+        },
+        "model": {
+          "title": "Quality",
+          "description": "Faster models answer sooner; better ones sound more natural."
+        },
+        "speed": {
+          "title": "Speed",
+          "description": "How fast it talks."
+        },
+        "connectFirst": "Connect a {{provider}} key below to see its voices.",
+        "search": "Search voices",
+        "language": "Language",
+        "allLanguages": "All languages",
+        "loading": "Loading voices…",
+        "none": "No voices match.",
+        "play": "Play a sample of {{name}}",
+        "yours": "Yours",
+        "use": "Use",
+        "inUse": "In use",
+        "more": "{{count}} more. Search to narrow it down."
+      },
+      "keys": {
+        "title": "Keys",
+        "connected": "Connected · key ending in {{hint}}",
+        "notConnected": "Not connected",
+        "placeholder": "Paste your {{provider}} key",
+        "connect": "Connect",
+        "checking": "Checking…",
+        "remove": "Remove",
+        "getKey": "Get a key",
+        "region": {
+          "title": "MiniMax region",
+          "description": "Use China for keys from platform.minimax.cn, International for keys from minimax.io.",
+          "international": "International",
+          "china": "China"
+        },
+        "hearing": {
+          "title": "Hearing",
+          "description": "How it hears you. Same as speaking uses ElevenLabs when that is your voice; OpenAI uses your OpenAI key; On this computer keeps your voice on this computer.",
+          "sameAsSpeaking": "Same as speaking",
+          "onDevice": "On this computer",
+          "openai": "OpenAI"
+        }
+      },
+      "brain": {
+        "title": "Brain",
+        "none": "None (fixed hello)",
+        "provider": {
+          "title": "Thinks with",
+          "description": "The AI that decides what it says and does. An API key answers in about a second; a coding app (Cursor, Codex…) is slower because it starts a whole agent each time."
+        },
+        "model": {
+          "title": "Model",
+          "description": "Faster models make it reply sooner.",
+          "choose": "Choose a model"
+        },
+        "api": {
+          "anthropic": "Claude (API key, fastest)",
+          "openai": "OpenAI (API key, fastest)",
+          "modelHint": "Smaller models reply sooner.",
+          "needsKey": "Connect your {{provider}} key under Keys first."
+        },
+        "cliSlow": "Coding apps take 10–25 seconds to answer. For a real conversation, use a Claude or OpenAI API key."
+      },
+      "character": {
+        "title": "Character",
+        "name": {
+          "title": "Name",
+          "description": "What it calls itself."
+        },
+        "callMe": {
+          "title": "Call me",
+          "description": "Your name, the way you like to hear it."
+        },
+        "style": {
+          "title": "Personality",
+          "description": "How it talks to you.",
+          "options": {
+            "friendly": "Friendly",
+            "dryWit": "Dry wit",
+            "hype": "Hype",
+            "calm": "Calm"
+          }
+        },
+        "greeting": {
+          "title": "Hello line",
+          "description": "Leave empty and the brain writes a new one each time.",
+          "placeholder": "Let the brain decide"
+        },
+        "instructions": {
+          "title": "Anything it should know",
+          "description": "Things to remember about you, how to talk, or words to avoid.",
+          "placeholder": "I'm a designer in Toronto. Keep it short and call my projects by their nicknames."
+        }
+      },
+      "call": {
+        "start": "Start a call",
+        "title": "Call with {{name}}",
+        "expand": "Open the call",
+        "shrink": "Shrink the call",
+        "mute": "Mute",
+        "unmute": "Unmute",
+        "end": "End call",
+        "hush": "Stop talking",
+        "muted": "Muted. {{name}} can't hear you.",
+        "micFailed": "DJL can't use the microphone. Allow it in System Settings, then unmute.",
+        "turnFailed": "That didn't go through. Try saying it again.",
+        "timing": "Heard in {{hear}} s · thought for {{brain}} s · spoke in {{voice}} s",
+        "wake": "Wake up",
+        "phase": {
+          "connecting": "Connecting…",
+          "listening": "Listening to you",
+          "thinking": "Thinking…",
+          "speaking": "Talking",
+          "asleep": "Asleep. Say “Hey DJL”.",
+          "ended": "Call ended"
+        },
+        "settingsTitle": "Calls",
+        "widget": {
+          "title": "Floating widget",
+          "description": "When DJL is minimised, show a small Chat / Voice / Call bar on top of your other apps. During a call it shows the call whenever DJL isn't in front."
+        },
+        "wakeWord": {
+          "title": "Wake with “Hey DJL”",
+          "description": "After you tell it to be quiet, it keeps listening only for “Hey DJL”. Off: it stops listening until you press Wake up."
+        },
+        "talk": "Talk to DJL",
+        "openAgent": "Voice Agent",
+        "mutedShort": "Muted",
+        "saidOnCall": "Said on a voice call"
+      }
     },
     "startups": {
       "title": "Recent Claude startups",

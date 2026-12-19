@@ -250,6 +250,23 @@ export class WsTransport {
     return (await runtime.runPromise(requestEffect)) as T;
   }
 
+  /** Runs one streaming RPC, handing each event to `onEvent`, and resolves when it ends. */
+  async stream<E>(method: string, params: unknown, onEvent: (event: E) => void): Promise<void> {
+    if (this.disposed) throw new Error("Transport disposed");
+    let session = await this.getClientSession();
+    while (!this.isCurrentSession(session)) session = await this.getClientSession();
+    const call = (
+      session.client as unknown as Record<
+        string,
+        (input: unknown) => Stream.Stream<E, WsTransportRpcError, never>
+      >
+    )[method];
+    if (!call) throw new WsTransportRpcError({ message: `Unknown RPC method: ${method}` });
+    await session.runtime.runPromise(
+      Stream.runForEach(call(params), (event) => Effect.sync(() => onEvent(event))),
+    );
+  }
+
   subscribe<C extends WsPushChannel>(
     channel: C,
     listener: PushListener<C>,

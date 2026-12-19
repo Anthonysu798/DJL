@@ -4,6 +4,7 @@ import {
   ServerGenerateAutomationIntentResult,
   type AutomationMode,
   type ChatAttachment,
+  type VoiceCharacterStyle,
 } from "@djl/contracts";
 import { MAX_CHAT_THREAD_TITLE_WORDS } from "@djl/shared/chatThreads";
 
@@ -132,6 +133,21 @@ function coerceRawTextToFallback(raw: string, fallback: RawTextFallback): string
   return candidate;
 }
 
+/** Nested objects become JSON text, null becomes "", and missing struct keys become "". */
+function loosenJsonObject(raw: string, schema: Schema.Top): string | null {
+  const parsed = tryParseJsonObject(stripCodeFences(extractJsonObject(raw)));
+  if (!parsed) return null;
+  const loosened: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(parsed)) {
+    loosened[key] = value === null ? "" : typeof value === "object" ? JSON.stringify(value) : value;
+  }
+  const fields = (schema as { readonly fields?: Record<string, unknown> }).fields;
+  for (const key of Object.keys(fields ?? {})) {
+    if (!(key in loosened)) loosened[key] = "";
+  }
+  return JSON.stringify(loosened);
+}
+
 // Free-text providers (Cursor/OpenCode/Kilo ACP) are only *asked* to emit JSON, unlike Codex
 // which enforces `--output-schema`. For single-field prompts (title/branch/summary) they often
 // reply with the bare value or surrounding prose, so coerce that raw text into the expected
@@ -151,6 +167,13 @@ export function decodeStructuredTextGenerationOutput<S extends Schema.Top>(input
       cause,
     });
   return decode(extractJsonObject(input.raw)).pipe(
+    // Free-text CLIs also write a nested value where a string was asked for, or leave out an
+    // empty key; one loosened retry takes those before giving up. Single-field prompts keep
+    // their own raw-text fallback, which knows which value was meant.
+    Effect.catchTag("SchemaError", (error) => {
+      const loosened = input.rawTextFallback ? null : loosenJsonObject(input.raw, input.schema);
+      return loosened === null ? Effect.fail(error) : decode(loosened);
+    }),
     Effect.catchTag("SchemaError", (error) => {
       const fallback = input.rawTextFallback;
       const coerced = fallback ? coerceRawTextToFallback(input.raw, fallback) : null;
@@ -410,6 +433,121 @@ export function sanitizeNextMessageSuggestion(raw: string): string {
     .replace(/^["'“”‘’「」]+|["'“”‘’「」]+$/gu, "")
     .trim();
   return candidate.length <= MAX_NEXT_MESSAGE_SUGGESTION_CHARS ? candidate : "";
+}
+
+const VOICE_STYLES: Record<VoiceCharacterStyle, string> = {
+  friendly: "warm, friendly and a little playful",
+  dryWit: "dry, deadpan wit, never mean",
+  hype: "high-energy and upbeat",
+  calm: "calm, gentle and unhurried",
+};
+const MAX_SPOKEN_LINE_CHARS = 200;
+
+/** The one line the voice agent says when a call opens, written by the picked brain. */
+export function buildVoiceGreetingPrompt(input: {
+  readonly name: string;
+  readonly style: VoiceCharacterStyle;
+  readonly callMe: string;
+  readonly instructions: string;
+  readonly localTime: string;
+}) {
+  return {
+    prompt: [
+      `You are ${input.name}, a voice assistant that lives on the user's computer and talks out loud.`,
+      `Your manner: ${VOICE_STYLES[input.style]}.`,
+      ...(input.callMe ? [`The user's name is ${input.callMe}.`] : []),
+      `It is ${input.localTime} for the user.`,
+      ...(input.instructions
+        ? ["The user's own instructions for you:", limitSection(input.instructions, 2_000)]
+        : []),
+      "The user just opened a call with you. Write the one thing you say first.",
+      "Return a JSON object with key: line.",
+      "Respond with only the JSON object, no prose and no code fences.",
+      "Rules:",
+      "- one short spoken sentence, at most 14 words, sounding like a person, not an assistant",
+      "- no lists, markdown, emoji, quotes or technical words",
+      "- vary it; do not start with 'Hello! How can I help'",
+      "- do not use any tools and do not read any files",
+    ].join("\n"),
+    outputSchemaJson: Schema.Struct({
+      line: Schema.String,
+    }),
+    rawTextFallback: { key: "line", maxWords: 30 } satisfies RawTextFallback,
+  };
+}
+
+/** During a call: the brain answers the last thing said and may ask for one action. */
+export function buildVoiceReplyPrompt(input: {
+  readonly name: string;
+  readonly style: VoiceCharacterStyle;
+  readonly callMe: string;
+  readonly instructions: string;
+  readonly localTime: string;
+  readonly conversation: string;
+  readonly context?: string;
+  readonly toolsText?: string;
+}) {
+  return {
+    prompt: [
+      `You are ${input.name}, a voice assistant that lives on the user's computer and talks out loud.`,
+      `Your manner: ${VOICE_STYLES[input.style]}.`,
+      ...(input.callMe ? [`The user's name is ${input.callMe}.`] : []),
+      `It is ${input.localTime} for the user.`,
+      ...(input.instructions
+        ? ["The user's own instructions for you:", limitSection(input.instructions, 2_000)]
+        : []),
+      ...(input.context ? ["What you know right now:", limitSection(input.context, 6_000)] : []),
+      "The call so far, newest last:",
+      limitSection(input.conversation, 8_000),
+      "Answer the user's last line out loud.",
+      ...(input.toolsText
+        ? [
+            "You can ask for one action. Put its name in tool and its input as a JSON object in",
+            "input, and say what you are doing in line. Leave tool and input empty otherwise.",
+            input.toolsText,
+          ]
+        : []),
+      "Return a JSON object with keys: line, tool, input. All three are strings; input holds the",
+      'action\'s input as JSON text. Examples: {"line":"Opening Brave.","tool":"open_app","input":"{\\"name\\":\\"Brave\\"}"}',
+      'and {"line":"Pretty good, you?","tool":"","input":""}.',
+      "Respond with only the JSON object, no prose and no code fences.",
+      "Rules:",
+      "- at most two short spoken sentences, like a friend on the phone, never an essay",
+      "- no lists, markdown, emoji, code, file paths or links",
+      "- never say you are an AI and never offer more help at the end",
+      "- do not use any tools of your own and do not read any files",
+    ].join("\n"),
+    outputSchemaJson: Schema.Struct({
+      line: Schema.String,
+      tool: Schema.String,
+      input: Schema.String,
+    }),
+  };
+}
+
+/** A call reply as the voice agent takes it: spoken words, and the action if one was asked. */
+export const voiceReplyResult = (generated: {
+  readonly line: string;
+  readonly tool: string;
+  readonly input: string;
+}) => ({
+  line: sanitizeSpokenLine(generated.line),
+  ...(generated.tool.trim()
+    ? { tool: generated.tool.trim(), toolInput: generated.input.trim() || "{}" }
+    : {}),
+});
+
+/** Plain words only, ready to be spoken: no markdown, emoji or wrapping quotes, one line. */
+export function sanitizeSpokenLine(raw: string): string {
+  const cleaned = raw
+    .replace(/^\s*line\s*:\s*/iu, "")
+    .replace(/[*_`#>~]/gu, "")
+    .replace(/\p{Extended_Pictographic}/gu, "")
+    .replace(/\s+/gu, " ")
+    .trim()
+    .replace(/^["'“”‘’「」]+|["'“”‘’「」]+$/gu, "")
+    .trim();
+  return cleaned.slice(0, MAX_SPOKEN_LINE_CHARS);
 }
 
 // Converts an explicit composer trigger into the same automation fields the create API expects.

@@ -390,6 +390,17 @@ describe("wsNativeApi", () => {
         },
         skills: { disabled: [] },
         dictation: { engine: "auto", whisperModel: "base", language: "auto" },
+        voiceAgent: {
+          enabled: false,
+          speaking: { provider: "system", voiceId: "", voiceName: "", model: "", speed: 1 },
+          minimaxRegion: "international",
+          hearing: "sameAsSpeaking",
+          character: { name: "DJL", style: "friendly", instructions: "" },
+          greeting: "",
+          callMe: "",
+          widget: true,
+          wakeWord: true,
+        },
         cliAccounts: { accounts: [], active: {}, autoSwitch: true },
       },
     } as const;
