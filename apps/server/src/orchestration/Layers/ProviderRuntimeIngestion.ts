@@ -1730,9 +1730,9 @@ const make = Effect.gen(function* () {
   const providerService = yield* ProviderService;
   const projectionTurnRepository = yield* ProjectionTurnRepository;
 
-  const assistantDeliveryModeRef = yield* Ref.make<AssistantDeliveryMode>(
-    DEFAULT_ASSISTANT_DELIVERY_MODE,
-  );
+  // Each thread keeps the mode its latest turn asked for, so a buffered turn on
+  // the desktop never stops a phone turn in another thread from streaming.
+  const assistantDeliveryModeByThread = new Map<string, AssistantDeliveryMode>();
 
   const turnMessageIdsByTurnKey = yield* Cache.make<string, Set<MessageId>>({
     capacity: TURN_MESSAGE_IDS_BY_TURN_CACHE_CAPACITY,
@@ -3041,7 +3041,8 @@ const make = Effect.gen(function* () {
           yield* rememberAssistantMessageId(thread.id, turnId, assistantMessageId);
         }
 
-        const assistantDeliveryMode = yield* Ref.get(assistantDeliveryModeRef);
+        const assistantDeliveryMode =
+          assistantDeliveryModeByThread.get(thread.id) ?? DEFAULT_ASSISTANT_DELIVERY_MODE;
         if (assistantDeliveryMode === "buffered") {
           const spillChunk = yield* appendBufferedAssistantText(assistantMessageId, assistantDelta);
           if (spillChunk.length > 0) {
@@ -3441,7 +3442,7 @@ const make = Effect.gen(function* () {
       }
       const nextAssistantDeliveryMode =
         event.payload.assistantDeliveryMode ?? DEFAULT_ASSISTANT_DELIVERY_MODE;
-      yield* Ref.set(assistantDeliveryModeRef, nextAssistantDeliveryMode);
+      assistantDeliveryModeByThread.set(event.payload.threadId, nextAssistantDeliveryMode);
       if (nextAssistantDeliveryMode !== "streaming") {
         return;
       }
