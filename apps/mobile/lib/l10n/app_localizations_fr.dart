@@ -901,6 +901,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get chatUiWorking => 'En cours…';
 
   @override
+  String get chatUiThinking => 'Réflexion…';
+
+  @override
   String get chatUiScrollToLatest => 'Aller au dernier message';
 
   @override
@@ -3606,6 +3609,23 @@ class AppLocalizationsFr extends AppLocalizations {
   String get chatUiNewThread => 'Nouvelle discussion';
 
   @override
+  String get chatUiNewThreadHint =>
+      'Choisissez ci-dessous qui s’en charge. Chacun utilise votre propre connexion sur votre Mac.';
+
+  @override
+  String chatUiTryPrompt(String prompt) {
+    return 'Essayez : $prompt';
+  }
+
+  @override
+  String get chatUiAgentDock => 'Agents';
+
+  @override
+  String chatUiAgentChooseModel(String agent, String model) {
+    return '$agent, $model. Choisir un modèle';
+  }
+
+  @override
   String get chatUiHandOffToDesktop => 'Transférer vers l’ordinateur';
 
   @override
@@ -5972,7 +5992,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get multipostAutopilotTurnOn => 'Activer le pilote automatique';
 
   @override
-  String get botsTab => 'Bots';
+  String get botsTab => 'Compagnons';
 
   @override
   String get botsPinned => 'Épinglés';
@@ -5981,7 +6001,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get botsYourTeam => 'Votre équipe';
 
   @override
-  String get botsHidden => 'Bots masqués';
+  String get botsHidden => 'Compagnons masqués';
 
   @override
   String get botsWorking => 'Au travail…';
@@ -5996,24 +6016,24 @@ class AppLocalizationsFr extends AppLocalizations {
   String get botsDone => 'Terminé';
 
   @override
-  String get botsEmptyTitle => 'Aucun bot pour l’instant';
+  String get botsEmptyTitle => 'Aucun compagnon pour l’instant';
 
   @override
-  String get botsEmptyBody => 'Créez des bots sur votre ordinateur.';
+  String get botsEmptyBody => 'Créez des compagnons sur votre ordinateur.';
 
   @override
   String get botsConnectBody =>
-      'Vos bots se trouvent sur votre ordinateur. Ils apparaissent ici dès qu’il est connecté.';
+      'Vos compagnons se trouvent sur votre ordinateur. Ils apparaissent ici dès qu’il est connecté.';
 
   @override
-  String get botsLoadFailed => 'Impossible de charger vos bots';
+  String get botsLoadFailed => 'Impossible de charger vos compagnons';
 
   @override
   String get botsChat => 'Discuter';
 
   @override
   String botsHiddenCount(int count) {
-    return 'Bots masqués · $count';
+    return 'Compagnons masqués · $count';
   }
 
   @override
@@ -6062,54 +6082,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String botsMascot(String name) {
     return 'Mascotte $name';
   }
-
-  @override
-  String get botsMascotFox => 'Renard';
-
-  @override
-  String get botsMascotOwl => 'Hibou';
-
-  @override
-  String get botsMascotPanda => 'Panda';
-
-  @override
-  String get botsMascotBunny => 'Lapin';
-
-  @override
-  String get botsMascotCat => 'Chat';
-
-  @override
-  String get botsMascotPenguin => 'Manchot';
-
-  @override
-  String get botsMascotBear => 'Ours';
-
-  @override
-  String get botsMascotOctopus => 'Pieuvre';
-
-  @override
-  String get botsMascotBee => 'Abeille';
-
-  @override
-  String get botsMascotFrog => 'Grenouille';
-
-  @override
-  String get botsMascotKoala => 'Koala';
-
-  @override
-  String get botsMascotDragon => 'Dragon';
-
-  @override
-  String get botsMascotRobot => 'Robot';
-
-  @override
-  String get botsMascotUnicorn => 'Licorne';
-
-  @override
-  String get botsMascotHedgehog => 'Hérisson';
-
-  @override
-  String get botsMascotOtter => 'Loutre';
 
   @override
   String get botsPersonality => 'Personnalité';
@@ -6337,10 +6309,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get botsMenuNewChatWith => 'Nouvelle conversation avec…';
 
   @override
-  String get botsMenuShowHidden => 'Afficher les bots masqués';
+  String get botsMenuShowHidden => 'Afficher les compagnons masqués';
 
   @override
-  String get botsMenuHideHidden => 'Masquer les bots masqués';
+  String get botsMenuHideHidden => 'Masquer les compagnons masqués';
 
   @override
   String get botsPickTitle => 'Commencer une conversation avec';
@@ -6454,7 +6426,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get botDraftsTitle => 'Brouillons des bots';
+  String get botDraftsTitle => 'Brouillons des compagnons';
 
   @override
   String get botDraftApprove => 'Approuver';
@@ -6486,26 +6458,27 @@ class AppLocalizationsFr extends AppLocalizations {
   String get botDraftKindOther => 'Autre';
 
   @override
-  String get botDraftUnknownBot => 'Un bot';
+  String get botDraftUnknownBot => 'Un compagnon';
 
   @override
   String get botDraftEditTitle => 'Modifier avant d\'approuver';
 
   @override
-  String get botDraftEditHint => 'Le bot envoie exactement ce texte.';
+  String get botDraftEditHint => 'Le compagnon envoie exactement ce texte.';
 
   @override
-  String get botDraftApproved => 'Approuvé. Le bot va l\'envoyer maintenant.';
+  String get botDraftApproved =>
+      'Approuvé. Le compagnon va l\'envoyer maintenant.';
 
   @override
-  String get botDraftSkipped => 'Ignoré. Le bot ne l\'enverra pas.';
+  String get botDraftSkipped => 'Ignoré. Le compagnon ne l\'enverra pas.';
 
   @override
   String get botsBusinessProfile => 'Profil de l\'entreprise';
 
   @override
   String get botsBusinessIntro =>
-      'Chaque bot le lit avant de travailler, et aucun n\'aura à vous redemander votre site ou vos clients.';
+      'Chaque compagnon le lit avant de travailler, et aucun n\'aura à vous redemander votre site ou vos clients.';
 
   @override
   String get botsBusinessSite => 'Site web';
@@ -6530,7 +6503,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get botsBusinessSaved =>
-      'Enregistré. Chaque bot l\'utilise dès son prochain message.';
+      'Enregistré. Chaque compagnon l\'utilise dès son prochain message.';
 
   @override
   String get botsBusinessSaveFailed =>
@@ -6546,7 +6519,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get botsNewBot => 'Nouveau bot';
+  String get botsNewBot => 'Nouveau compagnon';
 
   @override
   String get botsNewBotPick => 'Choisissez un point de départ';
@@ -6555,7 +6528,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get botsNewBotReview => 'Personnalisez-le';
 
   @override
-  String get botsNewBotCreate => 'Créer le bot';
+  String get botsNewBotCreate => 'Créer le compagnon';
 
   @override
   String get botsNewBotPlugins => 'Fonctionne mieux avec';
@@ -6568,7 +6541,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get botsNewBotRoutinesHint =>
-      'Elles s\'exécutent selon leur horaire et publient dans la discussion du bot. Vous pourrez les modifier ou les mettre en pause.';
+      'Elles s\'exécutent selon leur horaire et publient dans la discussion du compagnon. Vous pourrez les modifier ou les mettre en pause.';
 
   @override
   String get botsNewBotBack => 'Retour';
@@ -6598,9 +6571,9 @@ class AppLocalizationsFr extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          'Impossible de configurer $count routines. Ajoutez-les dans les routines du bot.',
+          'Impossible de configurer $count routines. Ajoutez-les dans les routines du compagnon.',
       one:
-          'Impossible de configurer $count routine. Ajoutez-la dans les routines du bot.',
+          'Impossible de configurer $count routine. Ajoutez-la dans les routines du compagnon.',
     );
     return '$_temp0';
   }
@@ -6893,4 +6866,86 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get botsTemplateMoneyRoutineNameWeeklyUnpaid => 'Factures impayées';
+
+  @override
+  String get chatsFilterAll => 'Tout';
+
+  @override
+  String get chatsEmptyRunning => 'Rien n’est en cours pour l’instant.';
+
+  @override
+  String get chatsEmptyNeedsYou => 'Rien ne vous attend.';
+
+  @override
+  String get chatsFilterYourTurn => 'À vous';
+
+  @override
+  String get chatsFilterWorking => 'En cours';
+
+  @override
+  String get chatsFilterToCheck => 'À vérifier';
+
+  @override
+  String get chatsViewSimple => 'Simple';
+
+  @override
+  String get chatsViewDetailed => 'Détaillé';
+
+  @override
+  String get chatsSectionNow => 'Maintenant';
+
+  @override
+  String get chatsSectionRecent => 'Récents';
+
+  @override
+  String chatsFinished(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count terminés',
+      one: '1 terminé',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chatsApprove => 'Approuver';
+
+  @override
+  String get chatsAskWhy => 'Pourquoi ?';
+
+  @override
+  String get chatsOpenChat => 'Ouvrir le chat';
+
+  @override
+  String get chatsReady => 'Prêt';
+
+  @override
+  String chatsAgentWorking(String agent) {
+    return '$agent travaille';
+  }
+
+  @override
+  String chatsAskAgent(String agent) {
+    return 'Demandez à $agent de…';
+  }
+
+  @override
+  String get chatsEmptyToCheck => 'Rien à vérifier pour l\'instant.';
+
+  @override
+  String get chatsStartersTitle => 'Essayez';
+
+  @override
+  String get chatsStarterTests => 'Lance les tests et corrige ce qui échoue';
+
+  @override
+  String get chatsStarterChanges => 'Relis mes modifications non validées';
+
+  @override
+  String get chatsStarterExplain => 'Explique comment ce projet est organisé';
+
+  @override
+  String get chatsStarterReleaseNotes =>
+      'Rédige les notes de version à partir des derniers commits';
 }

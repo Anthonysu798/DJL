@@ -1623,6 +1623,12 @@ abstract class AppLocalizations {
   /// **'Working…'**
   String get chatUiWorking;
 
+  /// No description provided for @chatUiThinking.
+  ///
+  /// In en, this message translates to:
+  /// **'Thinking…'**
+  String get chatUiThinking;
+
   /// No description provided for @chatUiScrollToLatest.
   ///
   /// In en, this message translates to:
@@ -6087,6 +6093,30 @@ abstract class AppLocalizations {
   /// **'New thread'**
   String get chatUiNewThread;
 
+  /// No description provided for @chatUiNewThreadHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick who works on it below. Each one uses your own login on your Mac.'**
+  String get chatUiNewThreadHint;
+
+  /// No description provided for @chatUiTryPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Try: {prompt}'**
+  String chatUiTryPrompt(String prompt);
+
+  /// No description provided for @chatUiAgentDock.
+  ///
+  /// In en, this message translates to:
+  /// **'Agents'**
+  String get chatUiAgentDock;
+
+  /// No description provided for @chatUiAgentChooseModel.
+  ///
+  /// In en, this message translates to:
+  /// **'{agent}, {model}. Choose a model'**
+  String chatUiAgentChooseModel(String agent, String model);
+
   /// No description provided for @chatUiHandOffToDesktop.
   ///
   /// In en, this message translates to:
@@ -10044,7 +10074,7 @@ abstract class AppLocalizations {
   /// No description provided for @botsTab.
   ///
   /// In en, this message translates to:
-  /// **'Bots'**
+  /// **'Buddies'**
   String get botsTab;
 
   /// No description provided for @botsPinned.
@@ -10062,7 +10092,7 @@ abstract class AppLocalizations {
   /// No description provided for @botsHidden.
   ///
   /// In en, this message translates to:
-  /// **'Hidden bots'**
+  /// **'Hidden buddies'**
   String get botsHidden;
 
   /// No description provided for @botsWorking.
@@ -10092,25 +10122,25 @@ abstract class AppLocalizations {
   /// No description provided for @botsEmptyTitle.
   ///
   /// In en, this message translates to:
-  /// **'No bots yet'**
+  /// **'No buddies yet'**
   String get botsEmptyTitle;
 
   /// No description provided for @botsEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'Create bots on your computer.'**
+  /// **'Create buddies on your computer.'**
   String get botsEmptyBody;
 
   /// No description provided for @botsConnectBody.
   ///
   /// In en, this message translates to:
-  /// **'Your bots live on your computer. They appear here once it is connected.'**
+  /// **'Your buddies live on your computer. They appear here once it is connected.'**
   String get botsConnectBody;
 
   /// No description provided for @botsLoadFailed.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t load your bots'**
+  /// **'Couldn\'t load your buddies'**
   String get botsLoadFailed;
 
   /// No description provided for @botsChat.
@@ -10122,7 +10152,7 @@ abstract class AppLocalizations {
   /// No description provided for @botsHiddenCount.
   ///
   /// In en, this message translates to:
-  /// **'Hidden bots · {count}'**
+  /// **'Hidden buddies · {count}'**
   String botsHiddenCount(int count);
 
   /// No description provided for @botsOpenSettings.
@@ -10208,102 +10238,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name} mascot'**
   String botsMascot(String name);
-
-  /// No description provided for @botsMascotFox.
-  ///
-  /// In en, this message translates to:
-  /// **'Fox'**
-  String get botsMascotFox;
-
-  /// No description provided for @botsMascotOwl.
-  ///
-  /// In en, this message translates to:
-  /// **'Owl'**
-  String get botsMascotOwl;
-
-  /// No description provided for @botsMascotPanda.
-  ///
-  /// In en, this message translates to:
-  /// **'Panda'**
-  String get botsMascotPanda;
-
-  /// No description provided for @botsMascotBunny.
-  ///
-  /// In en, this message translates to:
-  /// **'Bunny'**
-  String get botsMascotBunny;
-
-  /// No description provided for @botsMascotCat.
-  ///
-  /// In en, this message translates to:
-  /// **'Cat'**
-  String get botsMascotCat;
-
-  /// No description provided for @botsMascotPenguin.
-  ///
-  /// In en, this message translates to:
-  /// **'Penguin'**
-  String get botsMascotPenguin;
-
-  /// No description provided for @botsMascotBear.
-  ///
-  /// In en, this message translates to:
-  /// **'Bear'**
-  String get botsMascotBear;
-
-  /// No description provided for @botsMascotOctopus.
-  ///
-  /// In en, this message translates to:
-  /// **'Octopus'**
-  String get botsMascotOctopus;
-
-  /// No description provided for @botsMascotBee.
-  ///
-  /// In en, this message translates to:
-  /// **'Bee'**
-  String get botsMascotBee;
-
-  /// No description provided for @botsMascotFrog.
-  ///
-  /// In en, this message translates to:
-  /// **'Frog'**
-  String get botsMascotFrog;
-
-  /// No description provided for @botsMascotKoala.
-  ///
-  /// In en, this message translates to:
-  /// **'Koala'**
-  String get botsMascotKoala;
-
-  /// No description provided for @botsMascotDragon.
-  ///
-  /// In en, this message translates to:
-  /// **'Dragon'**
-  String get botsMascotDragon;
-
-  /// No description provided for @botsMascotRobot.
-  ///
-  /// In en, this message translates to:
-  /// **'Robot'**
-  String get botsMascotRobot;
-
-  /// No description provided for @botsMascotUnicorn.
-  ///
-  /// In en, this message translates to:
-  /// **'Unicorn'**
-  String get botsMascotUnicorn;
-
-  /// No description provided for @botsMascotHedgehog.
-  ///
-  /// In en, this message translates to:
-  /// **'Hedgehog'**
-  String get botsMascotHedgehog;
-
-  /// No description provided for @botsMascotOtter.
-  ///
-  /// In en, this message translates to:
-  /// **'Otter'**
-  String get botsMascotOtter;
 
   /// No description provided for @botsPersonality.
   ///
@@ -10668,13 +10602,13 @@ abstract class AppLocalizations {
   /// No description provided for @botsMenuShowHidden.
   ///
   /// In en, this message translates to:
-  /// **'Show hidden bots'**
+  /// **'Show hidden buddies'**
   String get botsMenuShowHidden;
 
   /// No description provided for @botsMenuHideHidden.
   ///
   /// In en, this message translates to:
-  /// **'Hide hidden bots'**
+  /// **'Hide hidden buddies'**
   String get botsMenuHideHidden;
 
   /// No description provided for @botsPickTitle.
@@ -10860,7 +10794,7 @@ abstract class AppLocalizations {
   /// No description provided for @botDraftsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Bot drafts'**
+  /// **'Buddy drafts'**
   String get botDraftsTitle;
 
   /// No description provided for @botDraftApprove.
@@ -10920,7 +10854,7 @@ abstract class AppLocalizations {
   /// No description provided for @botDraftUnknownBot.
   ///
   /// In en, this message translates to:
-  /// **'A bot'**
+  /// **'A buddy'**
   String get botDraftUnknownBot;
 
   /// No description provided for @botDraftEditTitle.
@@ -10932,19 +10866,19 @@ abstract class AppLocalizations {
   /// No description provided for @botDraftEditHint.
   ///
   /// In en, this message translates to:
-  /// **'The bot sends exactly this text.'**
+  /// **'The buddy sends exactly this text.'**
   String get botDraftEditHint;
 
   /// No description provided for @botDraftApproved.
   ///
   /// In en, this message translates to:
-  /// **'Approved. The bot will send it now.'**
+  /// **'Approved. The buddy will send it now.'**
   String get botDraftApproved;
 
   /// No description provided for @botDraftSkipped.
   ///
   /// In en, this message translates to:
-  /// **'Skipped. The bot won\'t send it.'**
+  /// **'Skipped. The buddy won\'t send it.'**
   String get botDraftSkipped;
 
   /// No description provided for @botsBusinessProfile.
@@ -10956,7 +10890,7 @@ abstract class AppLocalizations {
   /// No description provided for @botsBusinessIntro.
   ///
   /// In en, this message translates to:
-  /// **'Every bot reads this before it works, so none of them has to ask for your site or customers again.'**
+  /// **'Every buddy reads this before it works, so none of them has to ask for your site or customers again.'**
   String get botsBusinessIntro;
 
   /// No description provided for @botsBusinessSite.
@@ -11004,7 +10938,7 @@ abstract class AppLocalizations {
   /// No description provided for @botsBusinessSaved.
   ///
   /// In en, this message translates to:
-  /// **'Saved. Every bot uses it from its next message.'**
+  /// **'Saved. Every buddy uses it from its next message.'**
   String get botsBusinessSaved;
 
   /// No description provided for @botsBusinessSaveFailed.
@@ -11028,7 +10962,7 @@ abstract class AppLocalizations {
   /// No description provided for @botsNewBot.
   ///
   /// In en, this message translates to:
-  /// **'New bot'**
+  /// **'New buddy'**
   String get botsNewBot;
 
   /// No description provided for @botsNewBotPick.
@@ -11046,7 +10980,7 @@ abstract class AppLocalizations {
   /// No description provided for @botsNewBotCreate.
   ///
   /// In en, this message translates to:
-  /// **'Create bot'**
+  /// **'Create buddy'**
   String get botsNewBotCreate;
 
   /// No description provided for @botsNewBotPlugins.
@@ -11070,7 +11004,7 @@ abstract class AppLocalizations {
   /// No description provided for @botsNewBotRoutinesHint.
   ///
   /// In en, this message translates to:
-  /// **'They run on a schedule and post in the bot\'s chat. You can change or pause them later.'**
+  /// **'They run on a schedule and post in the buddy\'s chat. You can change or pause them later.'**
   String get botsNewBotRoutinesHint;
 
   /// No description provided for @botsNewBotBack.
@@ -11112,7 +11046,7 @@ abstract class AppLocalizations {
   /// No description provided for @botsNewBotRoutinesFailed.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Couldn\'t set up {count} routine. Add it in the bot\'s Routines.} other{Couldn\'t set up {count} routines. Add them in the bot\'s Routines.}}'**
+  /// **'{count, plural, =1{Couldn\'t set up {count} routine. Add it in the buddy\'s Routines.} other{Couldn\'t set up {count} routines. Add them in the buddy\'s Routines.}}'**
   String botsNewBotRoutinesFailed(int count);
 
   /// No description provided for @botsTemplateAssistantName.
@@ -11600,6 +11534,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unpaid invoices'**
   String get botsTemplateMoneyRoutineNameWeeklyUnpaid;
+
+  /// No description provided for @chatsFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get chatsFilterAll;
+
+  /// No description provided for @chatsEmptyRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is running right now.'**
+  String get chatsEmptyRunning;
+
+  /// No description provided for @chatsEmptyNeedsYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is waiting on you.'**
+  String get chatsEmptyNeedsYou;
+
+  /// No description provided for @chatsFilterYourTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Your turn'**
+  String get chatsFilterYourTurn;
+
+  /// No description provided for @chatsFilterWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Working'**
+  String get chatsFilterWorking;
+
+  /// No description provided for @chatsFilterToCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'To check'**
+  String get chatsFilterToCheck;
+
+  /// No description provided for @chatsViewSimple.
+  ///
+  /// In en, this message translates to:
+  /// **'Simple'**
+  String get chatsViewSimple;
+
+  /// No description provided for @chatsViewDetailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Detailed'**
+  String get chatsViewDetailed;
+
+  /// No description provided for @chatsSectionNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get chatsSectionNow;
+
+  /// No description provided for @chatsSectionRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get chatsSectionRecent;
+
+  /// No description provided for @chatsFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 finished} other{{count} finished}}'**
+  String chatsFinished(int count);
+
+  /// No description provided for @chatsApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get chatsApprove;
+
+  /// No description provided for @chatsAskWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask why'**
+  String get chatsAskWhy;
+
+  /// No description provided for @chatsOpenChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Open chat'**
+  String get chatsOpenChat;
+
+  /// No description provided for @chatsReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get chatsReady;
+
+  /// No description provided for @chatsAgentWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'{agent} is working'**
+  String chatsAgentWorking(String agent);
+
+  /// No description provided for @chatsAskAgent.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask {agent} to…'**
+  String chatsAskAgent(String agent);
+
+  /// No description provided for @chatsEmptyToCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to check yet.'**
+  String get chatsEmptyToCheck;
+
+  /// No description provided for @chatsStartersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Try one'**
+  String get chatsStartersTitle;
+
+  /// No description provided for @chatsStarterTests.
+  ///
+  /// In en, this message translates to:
+  /// **'Run the tests and fix what fails'**
+  String get chatsStarterTests;
+
+  /// No description provided for @chatsStarterChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Review my uncommitted changes'**
+  String get chatsStarterChanges;
+
+  /// No description provided for @chatsStarterExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Explain how this project is put together'**
+  String get chatsStarterExplain;
+
+  /// No description provided for @chatsStarterReleaseNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Write release notes from recent commits'**
+  String get chatsStarterReleaseNotes;
 }
 
 class _AppLocalizationsDelegate

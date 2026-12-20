@@ -805,6 +805,24 @@ test("update picks a mascot and keeps it until a new emoji is picked", async () 
   assert.equal(fake.backendCalls("bots.update")[4].avatar.mascot, null);
 });
 
+test("update saves a buddy the phone picks, with its colour", async () => {
+  const fake = createBotsBackend();
+  const nimbus = await fake.call("djl/bots/update", {
+    botId: "idle",
+    mascot: "nimbus",
+    color: "#2082fa",
+  });
+  assert.equal(nimbus.error, undefined);
+  assert.deepEqual(fake.backendCalls("bots.update")[0].avatar, {
+    emoji: "🤖",
+    color: "#2082fa",
+    image: null,
+    mascot: "nimbus",
+  });
+  const unknown = await fake.call("djl/bots/update", { botId: "idle", mascot: "gizmo" });
+  assert.match(unknown.error.message, /Pick one of the mascots/);
+});
+
 test("update refuses bad input before it reaches the computer", async () => {
   const fake = createBotsBackend();
   for (const params of [

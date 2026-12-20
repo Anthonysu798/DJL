@@ -5,6 +5,7 @@ import 'package:re_editor/re_editor.dart';
 import 'package:djl_mobile/features/workspace/presentation/project_picker_page.dart';
 import 'package:djl_mobile/app/desktop_deep_link.dart';
 import 'package:djl_mobile/features/desktop/presentation/desktop_conversation_view.dart';
+import 'package:djl_mobile/features/desktop/presentation/desktop_composer_panel.dart';
 import 'package:djl_mobile/features/desktop/presentation/desktop_focus_timeline.dart';
 import 'package:djl_mobile/features/desktop/presentation/desktop_composer_widgets.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
@@ -93,7 +94,9 @@ void main() {
     await showConversation(tester, desktop, draft: draft);
     expect(find.text('What should we work on?'), findsOneWidget);
     expect(
-      find.text('Chats with your computer are end-to-end encrypted'),
+      find.text(
+        'Pick who works on it below. Each one uses your own login on your Mac.',
+      ),
       findsOneWidget,
     );
     expect(find.text('Choose a project'), findsNothing);
@@ -130,7 +133,8 @@ void main() {
     )!;
     await showConversation(tester, desktop, draft: draft);
     final before = List.of(remote.calls);
-    final hero = find.byType(DesktopConversationHero);
+    // The folder menu is the folder chip on the new thread's composer.
+    final hero = find.byType(DesktopComposerPanel);
     final picker = find.byTooltip('Select folder');
     expect(find.descendant(of: hero, matching: picker), findsOneWidget);
     expect(find.text('/repo/First folder'), findsNothing);
@@ -259,7 +263,7 @@ void main() {
     expect(identical(desktop.newChatDraft, draft), isTrue);
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
-    expect(find.text('What should we do in workspace?'), findsOneWidget);
+    expect(find.text('What should we work on?'), findsOneWidget);
     expect(draft.cwd, '/repo/workspace');
     expect(remote.starts, 0);
     await finishDraft(tester, desktop);
@@ -399,7 +403,7 @@ void main() {
       expect(find.text('What should we work on?'), findsOneWidget);
       expect(
         find.descendant(
-          of: find.byType(DesktopConversationHero),
+          of: find.byType(DesktopComposerPanel),
           matching: find.text('new-folder'),
         ),
         findsOneWidget,
@@ -413,7 +417,7 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       final folder = desktop.beginNewChatDraft(cwd: '/repo/Chosen folder/')!;
       await showConversation(tester, desktop, draft: folder);
-      expect(find.text('What should we do in Chosen folder?'), findsOneWidget);
+      expect(find.text('What should we work on?'), findsOneWidget);
       expect(remote.starts, 0);
       await finishDraft(tester, desktop);
     },
@@ -505,10 +509,9 @@ void main() {
               keyboard: keyboard,
             );
             expect(tester.takeException(), isNull);
-            expect(
-              find.text('What should we do in Long accessible folder name?'),
-              findsOneWidget,
-            );
+            // A new thread asks the board's question; the folder is in
+            // the header and on the composer.
+            expect(find.text('What should we work on?'), findsOneWidget);
             final semantics = tester.ensureSemantics();
             expect(
               find.bySemanticsLabel('New thread, Long accessible folder name'),
@@ -540,13 +543,11 @@ void main() {
             final text = tester.widget<Text>(
               find.descendant(
                 of: hero,
-                matching: find.text(
-                  'What should we do in Long accessible folder name?',
-                ),
+                matching: find.text('What should we work on?'),
               ),
             );
             expect(text.maxLines, isNull);
-            expect(text.textSpan?.style?.fontSize, 20);
+            expect(text.style?.fontSize, 26);
             expect(remote.calls, isEmpty);
             await finishDraft(tester, desktop);
           },
@@ -593,7 +594,16 @@ void main() {
           .widgetList<MarkdownBody>(find.byType(MarkdownBody))
           .toList();
       expect(bodies.first.data, 'User literal /repo/a.dart:12');
-      expect(bodies.every((body) => body.selectable), isTrue);
+      // Prose is selected through one SelectionArea per message.
+      for (final body in find.byType(MarkdownBody).evaluate()) {
+        expect(
+          find.ancestor(
+            of: find.byWidget(body.widget),
+            matching: find.byType(SelectionArea),
+          ),
+          findsWidgets,
+        );
+      }
       expect(
         bodies.last.data,
         '**Heading**\n\n[Web](https://example.com/path%20name)\n\n```dart\n# untouched\n```',
@@ -782,7 +792,13 @@ void main() {
         font: AppFontStyle.geistMono,
       );
       final body = tester.widget<MarkdownBody>(find.byType(MarkdownBody));
-      expect(body.selectable, isTrue);
+      expect(
+        find.ancestor(
+          of: find.byType(MarkdownBody),
+          matching: find.byType(SelectionArea),
+        ),
+        findsWidgets,
+      );
       expect(body.data, text.replaceFirst('# Heading', '**Heading**'));
       expect(desktop.timeline.single['text'], text);
       expect(tester.takeException(), isNull);
@@ -901,10 +917,10 @@ void main() {
         );
         expect(userBody.styleSheet!.a!.decoration, TextDecoration.underline);
         final visibleLinkColors = <Color?>[];
-        for (final text in tester.widgetList<SelectableText>(
-          find.descendant(of: row, matching: find.byType(SelectableText)),
+        for (final text in tester.widgetList<RichText>(
+          find.descendant(of: row, matching: find.byType(RichText)),
         )) {
-          text.textSpan!.visitChildren((span) {
+          text.text.visitChildren((span) {
             if (span is TextSpan && {'Web', 'File'}.contains(span.text)) {
               visibleLinkColors.add(span.style?.color);
             }

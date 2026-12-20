@@ -259,9 +259,13 @@ void main() {
             .replaceAll(r'\n', '\n'),
         link: (href) => destination = href,
       );
+      // Prose is selectable through the message's SelectionArea.
       expect(
-        tester.widget<MarkdownBody>(find.byType(MarkdownBody)).selectable,
-        isTrue,
+        find.ancestor(
+          of: find.byType(MarkdownBody),
+          matching: find.byType(SelectionArea),
+        ),
+        findsWidgets,
       );
       await tester.tapAt(
         tester.getTopLeft(find.textContaining('Visit', findRichText: true)) +
@@ -287,9 +291,7 @@ void main() {
     tester,
   ) async {
     Finder text(String value) => find.byWidgetPredicate(
-      (widget) =>
-          widget is SelectableText &&
-          (widget.data ?? widget.textSpan?.toPlainText()) == value,
+      (widget) => widget is RichText && widget.text.toPlainText() == value,
     );
     for (final user in [false, true]) {
       await show(

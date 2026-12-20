@@ -11,9 +11,9 @@ import 'package:flutter/material.dart';
 import '../../../core/presentation/djl_dialog.dart';
 import 'package:flutter/services.dart' show Clipboard, LogicalKeyboardKey;
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../desktop/presentation/desktop_controller.dart';
+import '../../desktop/domain/desktop_composer.dart' show DesktopComposerDraft;
 import '../../host/presentation/host_controls.dart';
 import '../../settings/presentation/device_name_sheet.dart';
 import '../../settings/domain/appearance.dart';
@@ -404,6 +404,7 @@ class _PairingPageState extends State<PairingPage> {
     String? cwd,
     DesktopDraftSource? source,
     bool fromComposer = false,
+    String? prompt,
   }) async {
     if (_openingChat ||
         ModalRoute.of(context)?.isCurrent != true ||
@@ -434,6 +435,13 @@ class _PairingPageState extends State<PairingPage> {
       if (thread == null) {
         draft = controller.beginNewChatDraft(cwd: cwd, source: source);
         if (draft == null) return;
+        // A starter from the home: the new chat opens with it written.
+        if (prompt != null) {
+          controller.threadList.data.setComposerDraft(
+            draft.storageKey,
+            DesktopComposerDraft(text: prompt, cwd: cwd),
+          );
+        }
       } else {
         // openThread switches to the chat (with what the list already knows)
         // before it reads the history, so the page opens at once and the
@@ -769,17 +777,12 @@ class _PairingPageState extends State<PairingPage> {
                         ),
                       ),
                       child: Center(
-                        child: SvgPicture.asset(
+                        child: Icon(
                           desktop.active != null
-                              ? 'assets/icons/guide/central-imac.svg'
-                              : 'assets/icons/command/central-scan-code.svg',
-                          width: MediaQuery.textScalerOf(context).scale(28),
-                          height: MediaQuery.textScalerOf(context).scale(28),
-                          excludeFromSemantics: true,
-                          colorFilter: ColorFilter.mode(
-                            tertiary,
-                            BlendMode.srcIn,
-                          ),
+                              ? DjlIcons.desktop
+                              : DjlIcons.scan,
+                          size: MediaQuery.textScalerOf(context).scale(28),
+                          color: tertiary,
                         ),
                       ),
                     ),
@@ -896,6 +899,7 @@ class _PairingPageState extends State<PairingPage> {
           onQuickChat: _startChat,
           onChat: _chat,
           newChatsInCode: widget.newChatsInCode,
+          runStatus: widget.runStatus,
           settings: widget.settings,
           groups: _groups,
           bots: _bots,

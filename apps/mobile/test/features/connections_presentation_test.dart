@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:djl_mobile/core/design/djl_icons.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:djl_mobile/core/presentation/djl_dialog.dart';
@@ -288,7 +288,7 @@ void main() {
         expect(tester.getSize(caption).height, closeTo(36, 1));
         final icon = find.descendant(
           of: current,
-          matching: find.byType(SvgPicture),
+          matching: find.byIcon(DjlIcons.desktop),
         );
         final title = find.descendant(
           of: current,

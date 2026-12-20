@@ -6,6 +6,7 @@
 // Layer: Orchestration reactor. Rules live in `harnesses/accountFailover.ts`.
 
 import {
+  type AssistantDeliveryMode,
   CommandId,
   DEFAULT_CLI_ACCOUNT_ID,
   EventId,
@@ -29,7 +30,9 @@ import { ProjectionSnapshotQuery } from "../Services/ProjectionSnapshotQuery.ts"
 
 type FailoverTriggerEvent = Extract<
   OrchestrationEvent,
-  { type: "thread.session-set" } | { type: "thread.activity-appended" }
+  | { type: "thread.session-set" }
+  | { type: "thread.activity-appended" }
+  | { type: "thread.turn-start-requested" }
 >;
 
 const ACCOUNT_SWITCHED = "account.switched";
@@ -70,6 +73,8 @@ const make = Effect.gen(function* () {
   // Accounts already tried for a user message, so a chat never loops between limited accounts.
   const triedByMessage = new Map<string, Set<string>>();
   const limitedUntil = new Map<string, number>();
+  // How each thread's latest turn asked for its reply, so a resend keeps streaming to the phone.
+  const deliveryModeByThread = new Map<string, AssistantDeliveryMode>();
 
   const failOver = Effect.fnUntraced(function* (
     event: Extract<FailoverTriggerEvent, { type: "thread.session-set" }>,
@@ -152,11 +157,20 @@ const make = Effect.gen(function* () {
       providerOptions: { [provider]: { cliAccountId: next.id } },
       runtimeMode: thread.runtimeMode,
       interactionMode: thread.interactionMode,
+      ...(deliveryModeByThread.has(threadId)
+        ? { assistantDeliveryMode: deliveryModeByThread.get(threadId) }
+        : {}),
       createdAt,
     });
   });
 
   const processEvent = (event: FailoverTriggerEvent) => {
+    if (event.type === "thread.turn-start-requested") {
+      const { assistantDeliveryMode, threadId } = event.payload;
+      if (assistantDeliveryMode) deliveryModeByThread.set(threadId, assistantDeliveryMode);
+      else deliveryModeByThread.delete(threadId);
+      return Effect.void;
+    }
     if (event.type === "thread.activity-appended") {
       const { activity, threadId } = event.payload;
       if (activity.kind !== "account.rate-limited") return Effect.void;
@@ -185,7 +199,9 @@ const make = Effect.gen(function* () {
 
   const start: AccountFailoverReactorShape["start"] = Effect.forkScoped(
     Stream.runForEach(orchestrationEngine.streamDomainEvents, (event) =>
-      event.type === "thread.session-set" || event.type === "thread.activity-appended"
+      event.type === "thread.session-set" ||
+      event.type === "thread.activity-appended" ||
+      event.type === "thread.turn-start-requested"
         ? worker.enqueue(event)
         : Effect.void,
     ),

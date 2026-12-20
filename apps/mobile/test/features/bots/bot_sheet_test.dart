@@ -1,7 +1,6 @@
-import 'dart:io';
-
-import 'package:djl_mobile/features/bots/data/bots_repository.dart';
-import 'package:djl_mobile/features/bots/presentation/bot_avatar.dart';
+import 'package:djl_mobile/features/bots/presentation/buddy_figure.dart';
+import 'package:djl_mobile/features/bots/data/buddy_kit.dart';
+import 'package:djl_mobile/features/bots/data/buddy_spec.dart';
 import 'package:djl_mobile/features/bots/presentation/bot_motion.dart';
 import 'package:djl_mobile/core/design/djl_tokens.dart';
 import 'package:djl_mobile/features/bots/presentation/bot_pickers.dart';
@@ -53,83 +52,68 @@ void main() {
   group('grid', () {
     testWidgets('no bots: three fanned tiles and the copy', (tester) async {
       await mountList(tester, FakeBotsLink());
-      expect(find.text('No bots yet'), findsOneWidget);
+      expect(find.text('No buddies yet'), findsOneWidget);
       expect(find.text('🦊'), findsOneWidget);
       expect(find.text('🔭'), findsOneWidget);
     });
 
-    testWidgets('a mascot is the card\'s art, floating while it works', (
+    testWidgets('a buddy is the card\'s art and acts out its work', (
       tester,
     ) async {
       final link = FakeBotsLink()
         ..bots.addAll([
-          fakeBot('r', 'Researcher', mascot: 'fox', status: 'working'),
+          fakeBot('r', 'Researcher', mascot: 'pip', status: 'working'),
           fakeBot('g', 'Ghost', emoji: '👻', mascot: 'griffin'),
         ]);
       await mountList(tester, link, reduceMotion: false, settle: false);
       await tester.pump(const Duration(seconds: 1));
-      final art = find.byKey(const Key('bots.mascot.fox'));
+      final art = find.byKey(const Key('bots.buddy.pip'));
       expect(art, findsOneWidget);
-      expect(
-        find.ancestor(of: art, matching: find.byType(BotLoop)),
-        findsOneWidget,
-      );
-      expect(
-        tester
-            .widget<BotLoop>(
-              find.ancestor(of: art, matching: find.byType(BotLoop)),
-            )
-            .active,
-        isTrue,
-      );
+      final figure = tester.widget<BuddyFigure>(art);
+      expect(figure.mood, BuddyMood.working);
+      expect(figure.animate, isTrue);
+      expect(figure.interactive, isTrue);
       // Bigger than the 64 pt emoji was, and square.
       final size = tester.getSize(art);
       expect(size.width, greaterThan(64));
       expect(size.width, size.height);
       expect(find.byKey(const Key('bots.status.r')), findsOneWidget);
-      // A mascot this phone lacks shows the emoji.
+      // A mascot this phone does not know shows the emoji.
       expect(find.text('👻'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
 
-    group('animated mascots', () {
-      String asset(WidgetTester tester, String id) {
-        final image = tester.widget<Image>(
-          find.descendant(
-            of: find.byKey(Key('bots.mascot.$id')),
-            matching: find.byType(Image),
-          ),
-        );
-        return ((image.image as ResizeImage).imageProvider as AssetImage)
-            .assetName;
-      }
+    group('live buddies', () {
+      setUp(() => BuddyFigure.loop = true);
+      tearDown(() => BuddyFigure.loop = false);
 
       FakeBotsLink team() => FakeBotsLink()
         ..bots.addAll([
           fakeBot('p', 'Planner', mascot: 'panda'),
-          fakeBot('h', 'Helper', mascot: 'hedgehog'),
+          fakeBot('h', 'Helper', mascot: 'nimbus'),
         ]);
 
-      testWidgets('an animated mascot plays its loop and hops on press', (
+      testWidgets('an earlier animal shows as its buddy and hops on press', (
         tester,
       ) async {
         await mountList(tester, team(), reduceMotion: false, settle: false);
         await tester.pump(const Duration(seconds: 1));
-        expect(asset(tester, 'panda'), 'assets/mascots/animated/panda.webp');
-        final art = find.byKey(const Key('bots.mascot.panda'));
+        // The panda is Clover now, as on the desktop.
+        final art = find.byKey(const Key('bots.buddy.clover'));
+        expect(art, findsOneWidget);
+        expect(find.byKey(const Key('bots.buddy.nimbus')), findsOneWidget);
         expect(
           find.ancestor(of: art, matching: find.byType(BotHop)),
           findsOneWidget,
         );
-        // The picture decodes no bigger than the 320 px animation.
-        final image = tester.widget<Image>(
-          find.descendant(of: art, matching: find.byType(Image)),
-        );
-        expect((image.image as ResizeImage).width, 320);
+        // It lives: frames keep coming while nothing else moves.
+        expect(tester.binding.hasScheduledFrame, isTrue);
 
         // Held: the character squashes; let go: it rises off the ground.
         final rest = tester.getRect(art);
-        final press = await tester.startGesture(tester.getCenter(art));
+        final press = await tester.startGesture(
+          tester.getCenter(find.text('Planner')),
+        );
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 200));
         expect(tester.getRect(art).height, lessThan(rest.height));
@@ -142,56 +126,50 @@ void main() {
         await tester.pumpWidget(const SizedBox());
       });
 
-      testWidgets('reduced motion shows the still picture', (tester) async {
+      testWidgets('reduced motion holds the buddy still', (tester) async {
         await mountList(tester, team(), settle: false);
-        expect(asset(tester, 'panda'), 'assets/mascots/panda.webp');
-        final art = find.byKey(const Key('bots.mascot.panda'));
-        final rest = tester.getRect(art);
-        final press = await tester.startGesture(tester.getCenter(art));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 200));
-        await press.up();
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 170));
-        // No hop either; only the card's own press scale moved it.
-        expect(tester.getRect(art).bottom, closeTo(rest.bottom, 2));
+        await tester.pump(const Duration(seconds: 1));
+        final art = find.byKey(const Key('bots.buddy.clover'));
+        expect(art, findsOneWidget);
+        // No ticking buddies once the page is still.
+        expect(tester.binding.hasScheduledFrame, isFalse);
         await tester.pumpWidget(const SizedBox());
       });
 
-      test('every mascot ships an animation', () {
-        for (final id in botMascots) {
-          expect(botAnimatedMascots, contains(id));
+      test('the phone has every desktop buddy, and every earlier animal', () {
+        expect(buddyKit.map((b) => b.id), [
+          'pip', 'nimbus', 'mango', 'inky', 'skip', 'scout', 'ruby', 'mimi', //
+          'sunny', 'pico', 'dew', 'tango', 'flint', 'bibi', 'ash', 'reel',
+          'loop', 'blue', 'tink', 'dawn', 'ray', 'dash', 'pose', 'hex',
+          'kiko', 'cooper', 'guard', 'tide', 'fern', 'sprig', 'luma', 'moss',
+          'peach', 'mint', 'rush', 'snow', 'bloom', 'stella', 'val', 'bo',
+          'clover', 'muse', 'nova', 'bean', 'kit', 'sol', 'dot', 'juno',
+        ]);
+        for (final animal in [
+          'fox', 'owl', 'panda', 'bunny', 'cat', 'penguin', 'bear', //
+          'octopus', 'bee', 'frog', 'koala', 'dragon', 'robot', 'unicorn',
+          'hedgehog', 'otter',
+        ]) {
+          expect(buddyFor(animal), isNotNull, reason: animal);
+          expect(isBotMascot(animal), isTrue);
+        }
+        expect(buddyFor('robot')!.id, 'pip');
+        expect(isBotMascot('griffin'), isFalse);
+        for (final buddy in buddyKit) {
           expect(
-            File('assets/mascots/animated/$id.webp').existsSync(),
-            isTrue,
-            reason: id,
+            buddy.path.getBounds().width,
+            greaterThan(50),
+            reason: buddy.id,
           );
         }
       });
 
-      testWidgets('every mascot plays, stands on a shadow and hops', (
-        tester,
-      ) async {
-        await mountList(tester, team(), reduceMotion: false, settle: false);
-        await tester.pump(const Duration(seconds: 1));
-        expect(
-          asset(tester, 'hedgehog'),
-          'assets/mascots/animated/hedgehog.webp',
-        );
-        final art = find.byKey(const Key('bots.mascot.hedgehog'));
-        expect(
-          find.ancestor(of: art, matching: find.byType(BotHop)),
-          findsOneWidget,
-        );
-        await tester.pumpWidget(const SizedBox());
-      });
-
-      testWidgets('tapping the character cheers instead of opening the chat', (
+      testWidgets('tapping the buddy reacts instead of opening the chat', (
         tester,
       ) async {
         final link = FakeBotsLink()
           ..bots.add(
-            fakeBot('p', 'Planner', mascot: 'panda', latestThreadId: 't-p'),
+            fakeBot('p', 'Planner', mascot: 'pip', latestThreadId: 't-p'),
           );
         final (:opened, controller: _) = await mountList(
           tester,
@@ -200,16 +178,16 @@ void main() {
           settle: false,
         );
         await tester.pump(const Duration(seconds: 1));
-        final art = find.byKey(const Key('bots.mascot.panda'));
-        final rest = tester.getRect(art);
+        final art = find.byKey(const Key('bots.buddy.pip'));
         await tester.tap(art);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 240));
-        // Higher than the card's own press hop (10 pt) can lift it.
-        expect(rest.bottom - tester.getRect(art).bottom, greaterThan(18));
-        await tester.pump(const Duration(seconds: 1));
-        expect(tester.getRect(art), rest);
         expect(opened, isEmpty);
+        // A long press sends hearts, and still opens nothing.
+        await tester.longPress(art);
+        await tester.pump(const Duration(seconds: 2));
+        expect(opened, isEmpty);
+        expect(tester.takeException(), isNull);
         // The rest of the card still opens the chat.
         await tester.tap(find.text('Planner'));
         await tester.pump(const Duration(seconds: 1));
@@ -330,19 +308,19 @@ void main() {
       );
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('bots.sheet.mascot.fox')));
+      await tester.tap(find.byKey(const Key('bots.sheet.mascot.nimbus')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('bots.sheet.color.#059669')));
       await tester.pumpAndSettle();
       expect(updates(link), [
         {'name': 'Scribe'},
         {'description': 'Writes posts'},
-        {'mascot': 'fox'},
+        {'mascot': 'nimbus', 'color': '#2082fa'},
         {'color': '#059669'},
       ]);
       // The hero shows the new face at once.
       expect(
-        find.byKey(const Key('bots.sheet.hero.mascot.fox')),
+        find.byKey(const Key('bots.sheet.hero.buddy.nimbus')),
         findsOneWidget,
       );
       await tester.tap(find.byKey(const Key('bots.sheet.close')));
@@ -360,64 +338,55 @@ void main() {
       );
       final tiles = (row.childrenDelegate as SliverChildListDelegate).children;
       expect(tiles.map((tile) => tile.key), [
-        for (final id in botMascots) Key('bots.sheet.mascot.$id'),
+        for (final buddy in buddyKit) Key('bots.sheet.mascot.${buddy.id}'),
       ]);
-      expect(tiles, hasLength(16));
+      expect(tiles, hasLength(48));
       // With mascots there is no emoji row to pick from.
       expect(find.byKey(const Key('bots.sheet.emoji.🔭')), findsNothing);
-      expect(find.bySemanticsLabel('Fox mascot'), findsOneWidget);
+      expect(find.bySemanticsLabel('Pip mascot'), findsOneWidget);
       // The emoji is the face until a mascot is picked.
       expect(find.text('🤖'), findsWidgets);
 
-      await tester.tap(find.byKey(const Key('bots.sheet.mascot.panda')));
+      await tester.tap(find.byKey(const Key('bots.sheet.mascot.mango')));
       await tester.pumpAndSettle();
+      // A new buddy comes in its own colour, as on the desktop.
       expect(updates(link), [
-        {'mascot': 'panda'},
+        {'mascot': 'mango', 'color': '#ffb517'},
       ]);
-      final hero = find.byKey(const Key('bots.sheet.hero.mascot.panda'));
+      final hero = find.byKey(const Key('bots.sheet.hero.buddy.mango'));
       expect(hero, findsOneWidget);
-      final image = tester.widget<Image>(
-        find.descendant(of: hero, matching: find.byType(Image)),
-      );
-      expect((image.image as ResizeImage).imageProvider, isA<AssetImage>());
+      expect(tester.widget<BuddyFigure>(hero).color, '#ffb517');
       expect(
-        ((image.image as ResizeImage).imageProvider as AssetImage).assetName,
-        'assets/mascots/panda.webp',
-      );
-      expect(image.fit, BoxFit.contain);
-      expect(
-        tester.getSemantics(find.byKey(const Key('bots.sheet.mascot.panda'))),
+        tester.getSemantics(find.byKey(const Key('bots.sheet.mascot.mango'))),
         matchesSemantics(
-          label: 'Panda mascot',
+          label: 'Mango mascot',
           isButton: true,
           isSelected: true,
           hasSelectedState: true,
         ),
       );
 
-      expect((link.detailsOf('w')['bot'] as RemoteJson)['mascot'], 'panda');
+      expect((link.detailsOf('w')['bot'] as RemoteJson)['mascot'], 'mango');
       await tester.tap(find.byKey(const Key('bots.sheet.close')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('bots.mascot.panda')), findsOneWidget);
+      expect(find.byKey(const Key('bots.buddy.mango')), findsOneWidget);
     });
 
     testWidgets('a colour keeps the mascot', (tester) async {
       final link = await mountSheet(tester);
-      await tester.tap(find.byKey(const Key('bots.sheet.mascot.owl')));
+      await tester.tap(find.byKey(const Key('bots.sheet.mascot.inky')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('bots.sheet.color.#059669')));
       await tester.pumpAndSettle();
       expect(updates(link), [
-        {'mascot': 'owl'},
+        {'mascot': 'inky', 'color': '#101014'},
         {'color': '#059669'},
       ]);
-      expect(
-        find.byKey(const Key('bots.sheet.hero.mascot.owl')),
-        findsOneWidget,
-      );
+      final hero = find.byKey(const Key('bots.sheet.hero.buddy.inky'));
+      expect(tester.widget<BuddyFigure>(hero).color, '#059669');
       await tester.tap(find.byKey(const Key('bots.sheet.close')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('bots.mascot.owl')), findsOneWidget);
+      expect(find.byKey(const Key('bots.buddy.inky')), findsOneWidget);
     });
 
     testWidgets('an older computer gets no mascot row', (tester) async {
@@ -1074,27 +1043,27 @@ void main() {
       await tester.tap(find.byTooltip('More actions'));
       await tester.pumpAndSettle();
       expect(find.text('New chat with…'), findsOneWidget);
-      expect(find.text('Show hidden bots'), findsOneWidget);
+      expect(find.text('Show hidden buddies'), findsOneWidget);
       expect(find.text('Refresh'), findsOneWidget);
       expect(find.text('Connections'), findsOneWidget);
       expect(find.text('New Project'), findsNothing);
       expect(find.text('Quick Chat'), findsNothing);
       expect(find.text('Archived chats'), findsNothing);
 
-      await tester.tap(find.text('Show hidden bots'));
+      await tester.tap(find.text('Show hidden buddies'));
       await tester.pumpAndSettle();
       expect(find.text('Old bot'), findsOneWidget);
 
       await tester.tap(find.byTooltip('More actions'));
       await tester.pumpAndSettle();
-      expect(find.text('Hide hidden bots'), findsOneWidget);
+      expect(find.text('Hide hidden buddies'), findsOneWidget);
       await tester.tap(find.text('New chat with…'));
       await tester.pumpAndSettle();
       // Each bot wears its own face in the picker.
       expect(
         find.descendant(
           of: find.byKey(const Key('bots.pick.writer')),
-          matching: find.byType(BotMascot),
+          matching: find.byType(BuddyFigure),
         ),
         findsOneWidget,
       );

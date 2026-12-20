@@ -938,6 +938,14 @@ export interface DesktopBridge {
     /** The app told the user how a job ended. */
     ackJob: (id: string) => Promise<void>;
     onState: (listener: (state: DesktopMachinesState) => void) => () => void;
+    /**
+     * Fires when the window must reconnect to another backend URL: a switch to `activeId`
+     * (`newBackend`), or the active machine back on a new tunnel port. The page swaps in place;
+     * main does not reload it.
+     */
+    onEndpointChanged?: (
+      listener: (event: { activeId: string; newBackend: boolean }) => void,
+    ) => () => void;
   };
   remote: {
     getState: () => Promise<DesktopRemoteGatewayState>;

@@ -63,14 +63,16 @@ void main() {
       await tester.pumpAndSettle();
       final status = find.bySemanticsLabel('Connection status: Offline');
       expect(status, findsOneWidget);
-      // The header has no search field; the status line sits under the
-      // title, between the menu button and the action pill.
+      // The header has no search field; the status is a pill level with
+      // the menu button, between it and the action pill.
       expect(find.byType(TextField), findsNothing);
       final statusRect = tester.getRect(status);
       final line = tester.getRect(find.text('Offline'));
       expect(
-        line.top,
-        greaterThan(tester.getRect(find.text('DJL')).bottom - 1),
+        (line.center.dy -
+                tester.getRect(find.byTooltip('Open navigation')).center.dy)
+            .abs(),
+        lessThan(2),
       );
       expect(statusRect.contains(line.center), isTrue);
       expect(

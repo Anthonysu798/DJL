@@ -162,4 +162,24 @@ abstract final class DjlIcons {
   static const IconData checklist = IconData(0xE085, fontFamily: _family);
   static const IconData chip = IconData(0xE086, fontFamily: _family);
   static const IconData storage = IconData(0xE087, fontFamily: _family);
+  static const IconData folderOpen = IconData(0xE088, fontFamily: _family);
+  static const IconData folderLink = IconData(0xE089, fontFamily: _family);
+  static const IconData gitCommit = IconData(0xE08A, fontFamily: _family);
+  static const IconData gitFork = IconData(0xE08B, fontFamily: _family);
+  static const IconData github = IconData(0xE08C, fontFamily: _family);
+  static const IconData cloudUpload = IconData(0xE08D, fontFamily: _family);
+  static const IconData arrowUpCircle = IconData(0xE08E, fontFamily: _family);
+  static const IconData devices = IconData(0xE08F, fontFamily: _family);
+  static const IconData shieldKey = IconData(0xE090, fontFamily: _family);
+  static const IconData addCircle = IconData(0xE091, fontFamily: _family);
+  static const IconData worktree = IconData(0xE092, fontFamily: _family);
+
+  // A buddy's settings.
+  static const IconData tidy = IconData(0xE093, fontFamily: _family);
+  static const IconData ask = IconData(0xE094, fontFamily: _family);
+  static const IconData computerUse = IconData(0xE095, fontFamily: _family);
+  static const IconData readAloud = IconData(0xE096, fontFamily: _family);
+
+  // The Settings tab, selected.
+  static const IconData settingsFill = IconData(0xE097, fontFamily: _family);
 }

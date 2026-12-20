@@ -859,6 +859,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get chatUiWorking => '작업 중…';
 
   @override
+  String get chatUiThinking => '생각 중…';
+
+  @override
   String get chatUiScrollToLatest => '최신 메시지로 이동';
 
   @override
@@ -3380,6 +3383,23 @@ class AppLocalizationsKo extends AppLocalizations {
   String get chatUiNewThread => '새 스레드';
 
   @override
+  String get chatUiNewThreadHint =>
+      '아래에서 맡을 에이전트를 고르세요. 모두 Mac에 있는 내 로그인을 사용합니다.';
+
+  @override
+  String chatUiTryPrompt(String prompt) {
+    return '해 보기: $prompt';
+  }
+
+  @override
+  String get chatUiAgentDock => '에이전트';
+
+  @override
+  String chatUiAgentChooseModel(String agent, String model) {
+    return '$agent, $model. 모델 선택';
+  }
+
+  @override
   String get chatUiHandOffToDesktop => '데스크톱으로 넘기기';
 
   @override
@@ -5647,7 +5667,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get multipostAutopilotTurnOn => '자동 게시 켜기';
 
   @override
-  String get botsTab => '봇';
+  String get botsTab => '버디';
 
   @override
   String get botsPinned => '고정됨';
@@ -5656,7 +5676,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get botsYourTeam => '내 팀';
 
   @override
-  String get botsHidden => '숨긴 봇';
+  String get botsHidden => '숨긴 버디';
 
   @override
   String get botsWorking => '작업하는 중…';
@@ -5671,23 +5691,23 @@ class AppLocalizationsKo extends AppLocalizations {
   String get botsDone => '완료';
 
   @override
-  String get botsEmptyTitle => '아직 봇이 없습니다';
+  String get botsEmptyTitle => '아직 버디가 없습니다';
 
   @override
-  String get botsEmptyBody => '봇은 컴퓨터에서 만드세요.';
+  String get botsEmptyBody => '버디는 컴퓨터에서 만드세요.';
 
   @override
-  String get botsConnectBody => '봇은 컴퓨터에 저장돼요. 컴퓨터가 연결되면 여기에 표시돼요.';
+  String get botsConnectBody => '버디는 컴퓨터에 저장돼요. 컴퓨터가 연결되면 여기에 표시돼요.';
 
   @override
-  String get botsLoadFailed => '봇을 불러오지 못했어요';
+  String get botsLoadFailed => '버디를 불러오지 못했어요';
 
   @override
   String get botsChat => '채팅';
 
   @override
   String botsHiddenCount(int count) {
-    return '숨긴 봇 · $count';
+    return '숨긴 버디 · $count';
   }
 
   @override
@@ -5737,54 +5757,6 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get botsMascotFox => '여우';
-
-  @override
-  String get botsMascotOwl => '부엉이';
-
-  @override
-  String get botsMascotPanda => '판다';
-
-  @override
-  String get botsMascotBunny => '토끼';
-
-  @override
-  String get botsMascotCat => '고양이';
-
-  @override
-  String get botsMascotPenguin => '펭귄';
-
-  @override
-  String get botsMascotBear => '곰';
-
-  @override
-  String get botsMascotOctopus => '문어';
-
-  @override
-  String get botsMascotBee => '벌';
-
-  @override
-  String get botsMascotFrog => '개구리';
-
-  @override
-  String get botsMascotKoala => '코알라';
-
-  @override
-  String get botsMascotDragon => '드래곤';
-
-  @override
-  String get botsMascotRobot => '로봇';
-
-  @override
-  String get botsMascotUnicorn => '유니콘';
-
-  @override
-  String get botsMascotHedgehog => '고슴도치';
-
-  @override
-  String get botsMascotOtter => '수달';
-
-  @override
   String get botsPersonality => '성격';
 
   @override
@@ -5828,7 +5800,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String botsAskBeforeActingHint(String name) {
-    return '$name이(가) 파일을 바꾸거나 명령을 실행하기 전에 물어봅니다. 새 채팅과 이 봇의 루틴에 적용돼요.';
+    return '$name이(가) 파일을 바꾸거나 명령을 실행하기 전에 물어봅니다. 새 채팅과 이 버디의 루틴에 적용돼요.';
   }
 
   @override
@@ -6006,10 +5978,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get botsMenuNewChatWith => '새 채팅 상대…';
 
   @override
-  String get botsMenuShowHidden => '숨긴 봇 보기';
+  String get botsMenuShowHidden => '숨긴 버디 보기';
 
   @override
-  String get botsMenuHideHidden => '숨긴 봇 접기';
+  String get botsMenuHideHidden => '숨긴 버디 접기';
 
   @override
   String get botsPickTitle => '채팅을 시작할 상대';
@@ -6032,7 +6004,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get botsMemoryOverwrite => '덮어쓰기';
 
   @override
-  String get botsMemoryKeepTheirs => '봇의 버전 유지';
+  String get botsMemoryKeepTheirs => '버디의 버전 유지';
 
   @override
   String get botsMemorySaveFailed => '메모리를 저장하지 못했습니다. 다시 시도해 주세요.';
@@ -6119,7 +6091,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get botDraftsTitle => '봇 초안';
+  String get botDraftsTitle => '버디 초안';
 
   @override
   String get botDraftApprove => '승인';
@@ -6151,25 +6123,25 @@ class AppLocalizationsKo extends AppLocalizations {
   String get botDraftKindOther => '기타';
 
   @override
-  String get botDraftUnknownBot => '봇';
+  String get botDraftUnknownBot => '버디';
 
   @override
   String get botDraftEditTitle => '승인 전에 수정';
 
   @override
-  String get botDraftEditHint => '봇이 이 텍스트를 그대로 보냅니다.';
+  String get botDraftEditHint => '버디가 이 텍스트를 그대로 보냅니다.';
 
   @override
-  String get botDraftApproved => '승인했어요. 봇이 지금 보냅니다.';
+  String get botDraftApproved => '승인했어요. 버디가 지금 보냅니다.';
 
   @override
-  String get botDraftSkipped => '건너뛰었어요. 봇이 보내지 않아요.';
+  String get botDraftSkipped => '건너뛰었어요. 버디가 보내지 않아요.';
 
   @override
   String get botsBusinessProfile => '비즈니스 프로필';
 
   @override
-  String get botsBusinessIntro => '모든 봇이 일하기 전에 이걸 읽어서, 사이트나 고객을 다시 묻지 않아요.';
+  String get botsBusinessIntro => '모든 버디가 일하기 전에 이걸 읽어서, 사이트나 고객을 다시 묻지 않아요.';
 
   @override
   String get botsBusinessSite => '웹사이트';
@@ -6193,7 +6165,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get botsBusinessNotes => '기타';
 
   @override
-  String get botsBusinessSaved => '저장했어요. 모든 봇이 다음 메시지부터 사용해요.';
+  String get botsBusinessSaved => '저장했어요. 모든 버디가 다음 메시지부터 사용해요.';
 
   @override
   String get botsBusinessSaveFailed => '비즈니스 프로필을 저장하지 못했어요';
@@ -6207,7 +6179,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get botsNewBot => '새 봇';
+  String get botsNewBot => '새 버디';
 
   @override
   String get botsNewBotPick => '시작점을 고르세요';
@@ -6216,7 +6188,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get botsNewBotReview => '원하는 대로 다듬기';
 
   @override
-  String get botsNewBotCreate => '봇 만들기';
+  String get botsNewBotCreate => '버디 만들기';
 
   @override
   String get botsNewBotPlugins => '함께 쓰면 좋은 플러그인';
@@ -6229,7 +6201,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get botsNewBotRoutinesHint =>
-      '일정에 맞춰 실행되고 봇 채팅에 결과를 올립니다. 나중에 바꾸거나 멈출 수 있습니다.';
+      '일정에 맞춰 실행되고 버디 채팅에 결과를 올립니다. 나중에 바꾸거나 멈출 수 있습니다.';
 
   @override
   String get botsNewBotBack => '뒤로';
@@ -6249,15 +6221,15 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get botsEmptyBodyNew => '템플릿을 골라 첫 봇을 만드세요.';
+  String get botsEmptyBodyNew => '템플릿을 골라 첫 버디를 만드세요.';
 
   @override
   String botsNewBotRoutinesFailed(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '루틴 $count개를 설정하지 못했습니다. 봇의 루틴에서 추가하세요.',
-      one: '루틴 $count개를 설정하지 못했습니다. 봇의 루틴에서 추가하세요.',
+      other: '루틴 $count개를 설정하지 못했습니다. 버디의 루틴에서 추가하세요.',
+      one: '루틴 $count개를 설정하지 못했습니다. 버디의 루틴에서 추가하세요.',
     );
     return '$_temp0';
   }
@@ -6505,4 +6477,84 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get botsTemplateMoneyRoutineNameWeeklyUnpaid => '미납 청구서';
+
+  @override
+  String get chatsFilterAll => '전체';
+
+  @override
+  String get chatsEmptyRunning => '지금 실행 중인 작업이 없습니다.';
+
+  @override
+  String get chatsEmptyNeedsYou => '확인할 일이 없습니다.';
+
+  @override
+  String get chatsFilterYourTurn => '내 차례';
+
+  @override
+  String get chatsFilterWorking => '작업 중';
+
+  @override
+  String get chatsFilterToCheck => '확인할 것';
+
+  @override
+  String get chatsViewSimple => '간단히';
+
+  @override
+  String get chatsViewDetailed => '자세히';
+
+  @override
+  String get chatsSectionNow => '지금';
+
+  @override
+  String get chatsSectionRecent => '최근';
+
+  @override
+  String chatsFinished(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count개 완료',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chatsApprove => '승인';
+
+  @override
+  String get chatsAskWhy => '이유 묻기';
+
+  @override
+  String get chatsOpenChat => '채팅 열기';
+
+  @override
+  String get chatsReady => '완료';
+
+  @override
+  String chatsAgentWorking(String agent) {
+    return '$agent 작업 중';
+  }
+
+  @override
+  String chatsAskAgent(String agent) {
+    return '$agent에게 부탁하기…';
+  }
+
+  @override
+  String get chatsEmptyToCheck => '아직 확인할 것이 없습니다.';
+
+  @override
+  String get chatsStartersTitle => '이렇게 시작해 보세요';
+
+  @override
+  String get chatsStarterTests => '테스트를 실행하고 실패한 부분 고치기';
+
+  @override
+  String get chatsStarterChanges => '커밋하지 않은 변경 사항 검토하기';
+
+  @override
+  String get chatsStarterExplain => '이 프로젝트 구조 설명하기';
+
+  @override
+  String get chatsStarterReleaseNotes => '최근 커밋으로 릴리스 노트 쓰기';
 }

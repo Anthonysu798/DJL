@@ -4215,8 +4215,15 @@ class DesktopController extends ChangeNotifier {
             row['type'] == 'agentMessage' &&
             row['isStreaming'] == true &&
             desktopHistorySourceId(row) == params['itemId'];
+        // Words for an answer already showing words. The first words also
+        // update the page at once, so "Thinking…" makes way for them.
         final appends =
-            method == 'item/agentMessage/delta' && timeline.any(streaming);
+            method == 'item/agentMessage/delta' &&
+            timeline.any(
+              (row) =>
+                  streaming(row) &&
+                  (row['text'] as String? ?? '').trim().isNotEmpty,
+            );
         timeline = _applyOrdinaryTimelineEvent(
           thread!['id'] as String,
           timeline,
@@ -4261,9 +4268,10 @@ class DesktopController extends ChangeNotifier {
     if (method != 'item/agentMessage/delta') _rememberCurrent();
     if (textOnly) {
       // More words for an answer already on screen: only that answer
-      // redraws now; everything else catches up a few times a second.
+      // redraws. Nothing else on the page changes until the answer
+      // completes, and rebuilding the whole page a few times a second made
+      // those frames the slowest of the stream.
       liveText.value++;
-      _notifySoon();
       return;
     }
     _catchUp?.cancel();

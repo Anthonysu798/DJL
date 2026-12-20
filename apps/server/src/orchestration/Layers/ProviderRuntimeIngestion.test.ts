@@ -2787,6 +2787,100 @@ describe("ProviderRuntimeIngestion", () => {
     expect(finalMessage?.streaming).toBe(false);
   });
 
+  it("keeps streaming a turn when another thread starts a buffered turn", async () => {
+    const harness = await createHarness();
+    const now = new Date().toISOString();
+    const otherThreadId = asThreadId("thread-buffered-other");
+
+    await Effect.runPromise(
+      harness.engine.dispatch({
+        type: "thread.turn.start",
+        commandId: CommandId.makeUnsafe("cmd-turn-start-phone-streaming"),
+        threadId: ThreadId.makeUnsafe("thread-1"),
+        message: {
+          messageId: asMessageId("message-phone-streaming"),
+          role: "user",
+          text: "stream to my phone",
+          attachments: [],
+        },
+        assistantDeliveryMode: "streaming",
+        interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
+        runtimeMode: "approval-required",
+        createdAt: now,
+      }),
+    );
+    await harness.drain();
+    harness.emit({
+      type: "turn.started",
+      eventId: asEventId("evt-turn-started-phone-streaming"),
+      provider: "codex",
+      createdAt: now,
+      threadId: asThreadId("thread-1"),
+      turnId: asTurnId("turn-phone-streaming"),
+    });
+    await waitForThread(
+      harness.engine,
+      (thread) => thread.session?.activeTurnId === "turn-phone-streaming",
+    );
+
+    await Effect.runPromise(
+      harness.engine.dispatch({
+        type: "thread.create",
+        commandId: CommandId.makeUnsafe("cmd-thread-create-buffered-other"),
+        threadId: otherThreadId,
+        projectId: asProjectId("project-1"),
+        title: "Desktop chat",
+        modelSelection: { provider: "codex", model: "gpt-5-codex" },
+        interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
+        runtimeMode: "approval-required",
+        branch: null,
+        worktreePath: null,
+        createdAt: now,
+      }),
+    );
+    await Effect.runPromise(
+      harness.engine.dispatch({
+        type: "thread.turn.start",
+        commandId: CommandId.makeUnsafe("cmd-turn-start-desktop-buffered"),
+        threadId: otherThreadId,
+        message: {
+          messageId: asMessageId("message-desktop-buffered"),
+          role: "user",
+          text: "buffer this one",
+          attachments: [],
+        },
+        assistantDeliveryMode: "buffered",
+        interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
+        runtimeMode: "approval-required",
+        createdAt: now,
+      }),
+    );
+    await harness.drain();
+
+    harness.emit({
+      type: "content.delta",
+      eventId: asEventId("evt-message-delta-phone-streaming"),
+      provider: "codex",
+      createdAt: now,
+      threadId: asThreadId("thread-1"),
+      turnId: asTurnId("turn-phone-streaming"),
+      itemId: asItemId("item-phone-streaming"),
+      payload: { streamKind: "assistant_text", delta: "first words" },
+    });
+
+    const liveThread = await waitForThread(harness.engine, (entry) =>
+      entry.messages.some(
+        (message: ProviderRuntimeTestMessage) =>
+          message.id === "assistant:item-phone-streaming" && message.streaming,
+      ),
+    );
+    expect(
+      liveThread.messages.find(
+        (entry: ProviderRuntimeTestMessage) => entry.id === "assistant:item-phone-streaming",
+      )?.text,
+    ).toBe("first words");
+  });
+
   it("flushes buffered assistant text when streaming mode is requested after an early delta", async () => {
     const harness = await createHarness();
     const now = new Date().toISOString();

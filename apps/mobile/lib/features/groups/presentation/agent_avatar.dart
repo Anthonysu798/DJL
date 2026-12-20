@@ -6,10 +6,10 @@ import '../domain/group_models.dart';
 
 /// Marks with their own brand colours, the only colour in the app. Every other
 /// mark is drawn in one colour and follows the theme's ink.
-const _colourAgents = {'claudeAgent', 'gemini'};
+const colourAgentMarks = {'claudeAgent', 'gemini'};
 
 /// Every agent with a real mark in `assets/agents/`.
-const _knownAgents = {
+const knownAgentMarks = {
   'codex',
   'claudeAgent',
   'cursor',
@@ -38,7 +38,7 @@ class AgentAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = DjlColors.of(context);
-    final known = _knownAgents.contains(provider);
+    final known = knownAgentMarks.contains(provider);
     final name = provider?.trim() ?? '';
     return Container(
       width: size,
@@ -58,7 +58,7 @@ class AgentAvatar extends StatelessWidget {
               width: size * .54,
               height: size * .54,
               excludeFromSemantics: true,
-              colorFilter: _colourAgents.contains(provider)
+              colorFilter: colourAgentMarks.contains(provider)
                   ? null
                   : ColorFilter.mode(colors.ink, BlendMode.srcIn),
             )

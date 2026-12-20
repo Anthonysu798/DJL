@@ -40,7 +40,7 @@ void main() {
         );
         expect(tester.takeException(), isNull);
         expect(find.text('Writer'), findsOneWidget);
-        expect(find.byKey(const Key('bots.mascot.hedgehog')), findsOneWidget);
+        expect(find.byKey(const Key('bots.buddy.scout')), findsOneWidget);
         expect(find.byKey(const Key('bots.status.w')), findsOneWidget);
       });
 
@@ -58,7 +58,7 @@ void main() {
         expect(find.byKey(const Key('bots.sheet.speed')), findsOneWidget);
         expect(find.byKey(const Key('bots.sheet.mascots')), findsOneWidget);
         expect(
-          find.byKey(const Key('bots.sheet.hero.mascot.hedgehog')),
+          find.byKey(const Key('bots.sheet.hero.buddy.scout')),
           findsOneWidget,
         );
         expect(tester.takeException(), isNull);

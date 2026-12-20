@@ -1,5 +1,4 @@
 import 'package:flutter/cupertino.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import '../domain/desktop_timeline_projection.dart';
 import 'desktop_focus_timeline.dart';
 
@@ -130,13 +129,7 @@ class _DesktopTimelineGroupState extends State<DesktopTimelineGroup> {
           child: Row(
             children: [
               if (commands) ...[
-                SvgPicture.asset(
-                  'assets/icons/command/central-console.svg',
-                  width: scaler.scale(17),
-                  height: scaler.scale(17),
-                  colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
-                  excludeFromSemantics: true,
-                ),
+                Icon(DjlIcons.terminal, size: scaler.scale(17), color: color),
                 const SizedBox(width: 8),
               ],
               if (leadingDisclosure)

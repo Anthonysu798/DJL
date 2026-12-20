@@ -1,3 +1,4 @@
+import '../../../core/presentation/djl_thinking.dart';
 import '../../reports/presentation/report_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../core/design/djl_tokens.dart';
@@ -124,7 +125,11 @@ class MessageView extends StatelessWidget {
           if (message.parts.isEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
-              child: Text(emptyText ?? context.l10n.cloudChatNoContent),
+              child: isStreaming
+                  ? DjlThinking(
+                      label: emptyText ?? context.l10n.cloudChatNoContent,
+                    )
+                  : Text(emptyText ?? context.l10n.cloudChatNoContent),
             ),
           if (!isStreaming) _assistantActions(context),
         ],

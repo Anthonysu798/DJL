@@ -849,6 +849,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chatUiWorking => '処理中…';
 
   @override
+  String get chatUiThinking => '考え中…';
+
+  @override
   String get chatUiScrollToLatest => '最新のメッセージへ移動';
 
   @override
@@ -3334,6 +3337,22 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chatUiNewThread => '新しいスレッド';
 
   @override
+  String get chatUiNewThreadHint => '下で担当を選んでください。どれもあなたの Mac のログインを使います。';
+
+  @override
+  String chatUiTryPrompt(String prompt) {
+    return '試す: $prompt';
+  }
+
+  @override
+  String get chatUiAgentDock => 'エージェント';
+
+  @override
+  String chatUiAgentChooseModel(String agent, String model) {
+    return '$agent、$model。モデルを選択';
+  }
+
+  @override
   String get chatUiHandOffToDesktop => 'パソコンに引き継ぐ';
 
   @override
@@ -5578,7 +5597,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get multipostAutopilotTurnOn => 'オートパイロットをオンにする';
 
   @override
-  String get botsTab => 'ボット';
+  String get botsTab => 'バディ';
 
   @override
   String get botsPinned => 'ピン留め';
@@ -5587,7 +5606,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get botsYourTeam => 'あなたのチーム';
 
   @override
-  String get botsHidden => '非表示のボット';
+  String get botsHidden => '非表示のバディ';
 
   @override
   String get botsWorking => '作業中…';
@@ -5602,23 +5621,23 @@ class AppLocalizationsJa extends AppLocalizations {
   String get botsDone => '完了';
 
   @override
-  String get botsEmptyTitle => 'まだボットがありません';
+  String get botsEmptyTitle => 'まだバディがありません';
 
   @override
-  String get botsEmptyBody => 'ボットはパソコンで作成します。';
+  String get botsEmptyBody => 'バディはパソコンで作成します。';
 
   @override
-  String get botsConnectBody => 'ボットはパソコンに保存されています。接続するとここに表示されます。';
+  String get botsConnectBody => 'バディはパソコンに保存されています。接続するとここに表示されます。';
 
   @override
-  String get botsLoadFailed => 'ボットを読み込めませんでした';
+  String get botsLoadFailed => 'バディを読み込めませんでした';
 
   @override
   String get botsChat => 'チャット';
 
   @override
   String botsHiddenCount(int count) {
-    return '非表示のボット · $count';
+    return '非表示のバディ · $count';
   }
 
   @override
@@ -5666,54 +5685,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String botsMascot(String name) {
     return '$nameのマスコット';
   }
-
-  @override
-  String get botsMascotFox => 'キツネ';
-
-  @override
-  String get botsMascotOwl => 'フクロウ';
-
-  @override
-  String get botsMascotPanda => 'パンダ';
-
-  @override
-  String get botsMascotBunny => 'ウサギ';
-
-  @override
-  String get botsMascotCat => 'ネコ';
-
-  @override
-  String get botsMascotPenguin => 'ペンギン';
-
-  @override
-  String get botsMascotBear => 'クマ';
-
-  @override
-  String get botsMascotOctopus => 'タコ';
-
-  @override
-  String get botsMascotBee => 'ハチ';
-
-  @override
-  String get botsMascotFrog => 'カエル';
-
-  @override
-  String get botsMascotKoala => 'コアラ';
-
-  @override
-  String get botsMascotDragon => 'ドラゴン';
-
-  @override
-  String get botsMascotRobot => 'ロボット';
-
-  @override
-  String get botsMascotUnicorn => 'ユニコーン';
-
-  @override
-  String get botsMascotHedgehog => 'ハリネズミ';
-
-  @override
-  String get botsMascotOtter => 'カワウソ';
 
   @override
   String get botsPersonality => '性格';
@@ -5937,10 +5908,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get botsMenuNewChatWith => '新しいチャットの相手…';
 
   @override
-  String get botsMenuShowHidden => '非表示のボットを表示';
+  String get botsMenuShowHidden => '非表示のバディを表示';
 
   @override
-  String get botsMenuHideHidden => '非表示のボットをたたむ';
+  String get botsMenuHideHidden => '非表示のバディをたたむ';
 
   @override
   String get botsPickTitle => 'チャットを始める相手';
@@ -6050,7 +6021,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get botDraftsTitle => 'ボットの下書き';
+  String get botDraftsTitle => 'バディの下書き';
 
   @override
   String get botDraftApprove => '承認';
@@ -6082,26 +6053,26 @@ class AppLocalizationsJa extends AppLocalizations {
   String get botDraftKindOther => 'その他';
 
   @override
-  String get botDraftUnknownBot => 'ボット';
+  String get botDraftUnknownBot => 'バディ';
 
   @override
   String get botDraftEditTitle => '承認する前に編集';
 
   @override
-  String get botDraftEditHint => 'ボットはこのテキストをそのまま送信します。';
+  String get botDraftEditHint => 'バディはこのテキストをそのまま送信します。';
 
   @override
-  String get botDraftApproved => '承認しました。ボットが今から送信します。';
+  String get botDraftApproved => '承認しました。バディが今から送信します。';
 
   @override
-  String get botDraftSkipped => 'スキップしました。ボットは送信しません。';
+  String get botDraftSkipped => 'スキップしました。バディは送信しません。';
 
   @override
   String get botsBusinessProfile => 'ビジネスプロフィール';
 
   @override
   String get botsBusinessIntro =>
-      'すべてのボットが作業前にこれを読むので、サイトやお客様について何度も聞かれることはありません。';
+      'すべてのバディが作業前にこれを読むので、サイトやお客様について何度も聞かれることはありません。';
 
   @override
   String get botsBusinessSite => 'ウェブサイト';
@@ -6125,7 +6096,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get botsBusinessNotes => 'その他';
 
   @override
-  String get botsBusinessSaved => '保存しました。各ボットは次のメッセージから使います。';
+  String get botsBusinessSaved => '保存しました。各バディは次のメッセージから使います。';
 
   @override
   String get botsBusinessSaveFailed => 'ビジネスプロフィールを保存できませんでした';
@@ -6139,7 +6110,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get botsNewBot => '新しいボット';
+  String get botsNewBot => '新しいバディ';
 
   @override
   String get botsNewBotPick => '出発点を選ぶ';
@@ -6148,7 +6119,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get botsNewBotReview => '自分好みに整える';
 
   @override
-  String get botsNewBotCreate => 'ボットを作成';
+  String get botsNewBotCreate => 'バディを作成';
 
   @override
   String get botsNewBotPlugins => '相性のよいプラグイン';
@@ -6161,7 +6132,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get botsNewBotRoutinesHint =>
-      'スケジュールどおりに実行され、ボットのチャットに結果を投稿します。あとで変更や一時停止ができます。';
+      'スケジュールどおりに実行され、バディのチャットに結果を投稿します。あとで変更や一時停止ができます。';
 
   @override
   String get botsNewBotBack => '戻る';
@@ -6181,15 +6152,15 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get botsEmptyBodyNew => 'テンプレートを選んで最初のボットを作りましょう。';
+  String get botsEmptyBodyNew => 'テンプレートを選んで最初のバディを作りましょう。';
 
   @override
   String botsNewBotRoutinesFailed(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'ルーティン $count 件を設定できませんでした。ボットのルーティンから追加してください。',
-      one: 'ルーティン $count 件を設定できませんでした。ボットのルーティンから追加してください。',
+      other: 'ルーティン $count 件を設定できませんでした。バディのルーティンから追加してください。',
+      one: 'ルーティン $count 件を設定できませんでした。バディのルーティンから追加してください。',
     );
     return '$_temp0';
   }
@@ -6436,4 +6407,84 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get botsTemplateMoneyRoutineNameWeeklyUnpaid => '未払いの請求書';
+
+  @override
+  String get chatsFilterAll => 'すべて';
+
+  @override
+  String get chatsEmptyRunning => '実行中のものはありません。';
+
+  @override
+  String get chatsEmptyNeedsYou => '対応が必要なものはありません。';
+
+  @override
+  String get chatsFilterYourTurn => 'あなたの番';
+
+  @override
+  String get chatsFilterWorking => '作業中';
+
+  @override
+  String get chatsFilterToCheck => '確認待ち';
+
+  @override
+  String get chatsViewSimple => 'シンプル';
+
+  @override
+  String get chatsViewDetailed => '詳細';
+
+  @override
+  String get chatsSectionNow => '進行中';
+
+  @override
+  String get chatsSectionRecent => '最近';
+
+  @override
+  String chatsFinished(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count件完了',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chatsApprove => '承認';
+
+  @override
+  String get chatsAskWhy => '理由を聞く';
+
+  @override
+  String get chatsOpenChat => 'チャットを開く';
+
+  @override
+  String get chatsReady => '完了';
+
+  @override
+  String chatsAgentWorking(String agent) {
+    return '$agentが作業中';
+  }
+
+  @override
+  String chatsAskAgent(String agent) {
+    return '$agentに頼む…';
+  }
+
+  @override
+  String get chatsEmptyToCheck => '確認するものはまだありません。';
+
+  @override
+  String get chatsStartersTitle => '試してみる';
+
+  @override
+  String get chatsStarterTests => 'テストを実行して失敗を直す';
+
+  @override
+  String get chatsStarterChanges => 'コミット前の変更をレビューする';
+
+  @override
+  String get chatsStarterExplain => 'このプロジェクトの構成を説明する';
+
+  @override
+  String get chatsStarterReleaseNotes => '最近のコミットからリリースノートを書く';
 }

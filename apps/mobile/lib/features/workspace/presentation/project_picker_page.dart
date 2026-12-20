@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../core/presentation/djl_dialog.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import '../../../core/presentation/djl_glass.dart';
 import '../../desktop/domain/desktop_overview.dart';
 import '../data/workspace_repository.dart';
@@ -112,14 +111,10 @@ class _ProjectPickerPageState extends State<ProjectPickerPage> {
     super.dispose();
   }
 
-  Widget _icon(String asset, {Color? color}) => SvgPicture.asset(
-    'assets/icons/command/$asset.svg',
-    width: 22,
-    height: 22,
-    colorFilter: ColorFilter.mode(
-      color ?? Theme.of(context).colorScheme.onSurfaceVariant,
-      BlendMode.srcIn,
-    ),
+  Widget _icon(IconData asset, {Color? color}) => Icon(
+    asset,
+    size: 22,
+    color: color ?? Theme.of(context).colorScheme.onSurfaceVariant,
   );
 
   Widget _row(
@@ -255,7 +250,7 @@ class _ProjectPickerPageState extends State<ProjectPickerPage> {
             icon: c.creating
                 ? const CupertinoActivityIndicator()
                 : _icon(
-                    'central-folder-add-right',
+                    DjlIcons.folderAdd,
                     color: Theme.of(context).colorScheme.onSurface,
                   ),
           ),
@@ -337,11 +332,7 @@ class _ProjectPickerPageState extends State<ProjectPickerPage> {
             _row(
               entry.name,
               entry.path,
-              _icon(
-                entry.isSymlink
-                    ? 'central-folder-restricted'
-                    : 'central-folder-2',
-              ),
+              _icon(entry.isSymlink ? DjlIcons.folderLink : DjlIcons.folder),
               onTap: c.creating ? null : () => _browse(entry.path),
             ),
       ];
@@ -387,7 +378,7 @@ class _ProjectPickerPageState extends State<ProjectPickerPage> {
                           _row(
                             location.label,
                             location.path,
-                            _icon('central-folder-2'),
+                            _icon(DjlIcons.folder),
                             onTap: c.loading || c.creating
                                 ? null
                                 : () => _browse(location.path),
@@ -398,7 +389,7 @@ class _ProjectPickerPageState extends State<ProjectPickerPage> {
                         _row(
                           desktopConversationPathLabel(listing.path),
                           listing.path,
-                          _icon('central-folder-open-reversed'),
+                          _icon(DjlIcons.folderOpen),
                         )
                       else
                         _message(

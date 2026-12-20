@@ -150,7 +150,7 @@ class DjlGlassPillButton extends StatelessWidget {
     final foreground = !enabled
         ? colors.inkFaint
         : prominent
-        ? Colors.white
+        ? colors.onInk
         : colors.ink;
     final content = Padding(
       padding: compact

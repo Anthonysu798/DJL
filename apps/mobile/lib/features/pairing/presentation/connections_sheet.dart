@@ -217,21 +217,14 @@ class _ConnectionsSheetState extends State<_ConnectionsSheet> {
                                             : null,
                                       ),
                                       const SizedBox(width: 6),
-                                      SvgPicture.asset(
-                                        'assets/icons/guide/central-imac.svg',
-                                        width: MediaQuery.textScalerOf(
+                                      Icon(
+                                        DjlIcons.desktop,
+                                        size: MediaQuery.textScalerOf(
                                           context,
                                         ).scale(20),
-                                        height: MediaQuery.textScalerOf(
-                                          context,
-                                        ).scale(20),
-                                        excludeFromSemantics: true,
-                                        colorFilter: ColorFilter.mode(
-                                          desktop.isActiveDevice(pair)
-                                              ? colors.onSurfaceVariant
-                                              : colors.onSurface,
-                                          BlendMode.srcIn,
-                                        ),
+                                        color: desktop.isActiveDevice(pair)
+                                            ? colors.onSurfaceVariant
+                                            : colors.onSurface,
                                       ),
                                       const SizedBox(width: 12),
                                       Expanded(
@@ -332,15 +325,10 @@ class _ConnectionsSheetState extends State<_ConnectionsSheet> {
           radius: 18,
           backgroundColor: DjlColors.of(context).tint(.07),
           foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
-          child: SvgPicture.asset(
-            'assets/icons/guide/central-imac.svg',
-            width: MediaQuery.textScalerOf(context).scale(36 * .42),
-            height: MediaQuery.textScalerOf(context).scale(36 * .42),
-            excludeFromSemantics: true,
-            colorFilter: ColorFilter.mode(
-              Theme.of(context).colorScheme.onSurfaceVariant,
-              BlendMode.srcIn,
-            ),
+          child: Icon(
+            DjlIcons.desktop,
+            size: MediaQuery.textScalerOf(context).scale(36 * .42),
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
         if (widget.desktop.connected && widget.desktop.isActiveDevice(pair))

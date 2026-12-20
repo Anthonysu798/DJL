@@ -3,7 +3,6 @@ import '../../../core/design/djl_haptics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:markdown/markdown.dart' as md;
 import '../../settings/domain/appearance.dart';
 
@@ -202,15 +201,7 @@ class _AssistantCodeBlockState extends State<AssistantCodeBlock> {
                         if (_copied)
                           Icon(DjlIcons.check, size: 16, color: secondary)
                         else
-                          SvgPicture.asset(
-                            'assets/icons/markdown/copy.svg',
-                            width: 16,
-                            height: 16,
-                            colorFilter: ColorFilter.mode(
-                              secondary,
-                              BlendMode.srcIn,
-                            ),
-                          ),
+                          Icon(DjlIcons.copy, size: 16, color: secondary),
                         if (_copied) ...[
                           const SizedBox(width: 4),
                           Text(

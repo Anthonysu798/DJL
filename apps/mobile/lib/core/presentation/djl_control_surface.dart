@@ -312,30 +312,6 @@ Color djlTileColor(BuildContext context) {
       : colors.surface;
 }
 
-/// The lens under a selected tab or segment: a faint ink pill in dark; a
-/// soft blue pill in light.
-class DjlLens extends StatelessWidget {
-  const DjlLens({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = DjlColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    const shape = StadiumBorder();
-    if (dark) {
-      return DecoratedBox(
-        decoration: ShapeDecoration(
-          color: colors.ink.withValues(alpha: .12),
-          shape: shape,
-        ),
-      );
-    }
-    return DecoratedBox(
-      decoration: ShapeDecoration(color: colors.accentSoft, shape: shape),
-    );
-  }
-}
-
 /// The page behind cards: a soft wash at the top that fades into the plain
 /// surface, so white cards visibly rest on it. Cool grey in light, charcoal
 /// in dark; no colour beyond the neutrals.

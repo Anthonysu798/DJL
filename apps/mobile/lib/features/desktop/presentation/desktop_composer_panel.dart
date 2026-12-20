@@ -34,6 +34,8 @@ class DesktopComposerPanel extends StatefulWidget {
     this.stoppingTurn = false,
     this.focusRequest,
     this.topEffort = false,
+    this.dock,
+    this.folder,
   });
   final TextEditingController controller;
   final String placeholder;
@@ -48,6 +50,13 @@ class DesktopComposerPanel extends StatefulWidget {
   /// The strongest effort is chosen: the input wears the desktop's
   /// top-effort frame while it stays on.
   final bool topEffort;
+
+  /// A new thread's agents, over a card that shows the whole composer at
+  /// once; the dock stands in for the model chip.
+  final Widget? dock;
+
+  /// The new thread's folder, as a chip in the card.
+  final Widget? folder;
   @override
   State<DesktopComposerPanel> createState() => _DesktopComposerPanelState();
 }
@@ -190,8 +199,156 @@ class _DesktopComposerPanelState extends State<DesktopComposerPanel> {
     );
   }
 
+  /// The new thread: the agents, then one card with the words on top and
+  /// attach, folder, access, voice and send under them.
+  Widget _newThread(BuildContext context) {
+    final colors = DjlColors.of(context);
+    final line = MediaQuery.textScalerOf(context).scale(22);
+    final empty = widget.controller.text.trim().isEmpty;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          widget.dock!,
+          _TopEffortFrame(
+            active: widget.topEffort,
+            radius: BorderRadius.circular(26),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.surface,
+                borderRadius: BorderRadius.circular(26),
+                border: Border.all(color: colors.hairline),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: .07),
+                    blurRadius: 30,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
+              ),
+              child: Padding(
+                key: const Key('desktop_composer_surface'),
+                padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    widget.accessories,
+                    Padding(
+                      key: const ValueKey('persistent_composer_input'),
+                      padding: EdgeInsets.only(
+                        top: widget.hasAccessories ? 8 : 0,
+                        right: 8,
+                      ),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(minHeight: line * 2),
+                        child: TextField(
+                          key: const Key('desktop_composer'),
+                          controller: widget.controller,
+                          focusNode: _focus,
+                          autofocus: widget.autofocus,
+                          autocorrect: false,
+                          keyboardType: TextInputType.multiline,
+                          textCapitalization: TextCapitalization.none,
+                          minLines: 2,
+                          maxLines: widget.hasAccessories ? 4 : 6,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(fontSize: 16, height: 1.4),
+                          decoration: InputDecoration(
+                            hintText: widget.placeholder,
+                            isDense: true,
+                            filled: false,
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            contentPadding: const EdgeInsets.only(top: 2),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Transform.translate(
+                          offset: const Offset(-8, 0),
+                          child: widget.options,
+                        ),
+                        if (widget.folder != null)
+                          Flexible(
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: widget.folder!,
+                            ),
+                          )
+                        else
+                          const Spacer(),
+                        const SizedBox(width: 4),
+                        widget.accessControl,
+                        if (widget.queuePaused) _resume(),
+                        SizedBox(
+                          width: 44,
+                          height: 44,
+                          child: Center(child: _voice()),
+                        ),
+                        _sendButton(empty),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Send in a new thread: always there, grey until there is something
+  /// to send; Stop while a turn runs.
+  Widget _sendButton(bool empty) {
+    final colors = DjlColors.of(context);
+    // Starting shows the spinner and is not a Stop yet.
+    final stop =
+        !widget.starting &&
+        widget.onStop != null &&
+        widget.onSend == null &&
+        empty;
+    final onTap = stop
+        ? (widget.stoppingTurn ? null : widget.onStop)
+        : widget.onSend;
+    return IconButton.filled(
+      key: const Key('composer.send'),
+      tooltip: stop
+          ? context.l10n.chatUiStopTurn
+          : context.l10n.chatUiSendToDesktop,
+      onPressed: onTap == null ? null : _withHaptic(onTap, DjlHaptics.impact),
+      constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+      padding: EdgeInsets.zero,
+      style: IconButton.styleFrom(
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        backgroundColor: colors.ink,
+        foregroundColor: colors.onInk,
+        disabledBackgroundColor: colors.surfaceSunken,
+        disabledForegroundColor: colors.inkFaint,
+      ),
+      icon: widget.starting
+          ? SizedBox.square(
+              dimension: 16,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: onTap == null ? colors.inkFaint : colors.onInk,
+                semanticsLabel: context.l10n.chatUiStartingRun,
+              ),
+            )
+          : Icon(stop ? DjlIcons.stop : DjlIcons.arrowUp, size: stop ? 14 : 20),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (widget.dock != null) return _newThread(context);
     final expanded =
         _focus.hasFocus ||
         widget.controller.text.isNotEmpty ||
