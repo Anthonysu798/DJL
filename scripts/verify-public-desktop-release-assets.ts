@@ -28,8 +28,10 @@ export function verifyPublicDesktopReleaseAssets(
   const receipts = RECEIPT_NAMES.map(
     (name) => JSON.parse(readFileSync(resolve(receiptDirectory, name), "utf8")) as unknown,
   );
+  // Payloads (desktop builds and Linux server bundles) are checked through their receipts; only
+  // the finalized manifests and SHA256SUMS exist in the metadata directory.
   const metadataNames = publishedPublicDesktopReleaseAssetNames(version).filter(
-    (name) => !name.startsWith(`DJL-${version}-`),
+    (name) => !name.startsWith(`DJL-${version}-`) && !name.startsWith("djl-server-linux-"),
   );
   const metadata: PublicDesktopReleaseAsset[] = metadataNames.map((name) => ({
     name,

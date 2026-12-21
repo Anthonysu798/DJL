@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,6 +18,7 @@ import {
   validatePublicDesktopReleaseVersion,
 } from "./lib/public-desktop-release.ts";
 import { preparePublicDesktopReleaseDirectory } from "./prepare-public-desktop-release.ts";
+import { verifyPublicDesktopReleaseAssets } from "./verify-public-desktop-release-assets.ts";
 
 const payload = (name: string): PublicDesktopReleaseAsset => ({
   name,
@@ -258,6 +259,56 @@ describe("public desktop release preparation", () => {
         ),
       /missing: DJL-1\.2\.3-arm64\.dmg/,
     );
+  });
+
+  it("verifies the inventory from receipt and metadata directories like the release job", () => {
+    const { receipts, manifests } = receiptFixture();
+    const metadata = preparePublicDesktopReleaseMetadata(VERSION, receipts, manifests);
+    const root = mkdtempSync(join(tmpdir(), "djl-release-inventory-"));
+    try {
+      const receiptDirectory = join(root, "release-receipts");
+      const metadataDirectory = join(root, "release-metadata");
+      mkdirSync(receiptDirectory);
+      mkdirSync(metadataDirectory);
+      for (const receipt of receipts) {
+        writeFileSync(
+          join(receiptDirectory, `receipt-${receipt.platform}-${receipt.arch}.json`),
+          JSON.stringify(receipt),
+        );
+      }
+      for (const asset of metadata) {
+        writeFileSync(join(metadataDirectory, asset.name), asset.contents);
+      }
+      const githubAssetsPath = join(root, "github-assets.json");
+      writeFileSync(
+        githubAssetsPath,
+        JSON.stringify([
+          ...receipts.flatMap((receipt) =>
+            receipt.assets.map((asset) => ({
+              name: asset.name,
+              size: asset.size,
+              digest: `sha256:${asset.sha256}`,
+            })),
+          ),
+          ...metadata.map((asset) => ({
+            name: asset.name,
+            size: asset.contents.byteLength,
+            digest: `sha256:${createHash("sha256").update(asset.contents).digest("hex")}`,
+          })),
+        ]),
+      );
+
+      assert.doesNotThrow(() =>
+        verifyPublicDesktopReleaseAssets(
+          VERSION,
+          receiptDirectory,
+          metadataDirectory,
+          githubAssetsPath,
+        ),
+      );
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   it("rejects missing and duplicate assets", () => {
