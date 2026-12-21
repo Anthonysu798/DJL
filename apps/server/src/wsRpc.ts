@@ -47,6 +47,8 @@ import {
   WsRpcGroup,
   type GitActionProgressEvent,
   type VoiceTurnEvent,
+  type ClaudeCallEvent,
+  DEFAULT_RUNTIME_MODE,
   type SitesPublishResult,
   type OrchestrationEvent,
   type ProjectDevServerEvent,
@@ -122,6 +124,9 @@ import { discoverSkillsCatalog, djlSkillsDir } from "./provider/skillsCatalog";
 import { ProviderAdapterRegistry } from "./provider/Services/ProviderAdapterRegistry";
 import { ProviderHealth } from "./provider/Services/ProviderHealth";
 import { ProviderService } from "./provider/Services/ProviderService";
+import { ProviderSessionDirectory } from "./provider/Services/ProviderSessionDirectory";
+import { PtyAdapter } from "./terminal/Services/PTY";
+import { claudeCallLaunch, controlClaudeCall, startClaudeCall } from "./voice/claudeCall";
 import { listProviderUsage } from "./providerUsage";
 import { getProviderUsageSnapshot } from "./providerUsageSnapshot";
 import { ProfileStatsQuery } from "./profileStats";
@@ -521,6 +526,8 @@ export const makeWsRpcLayer = () =>
       const localModels = yield* LocalModelsService;
       const codingPlans = yield* CodingPlans;
       const voiceAgent = yield* VoiceAgent;
+      const providerSessions = yield* ProviderSessionDirectory;
+      const ptyAdapter = yield* PtyAdapter;
       const plugins = yield* PluginsService;
       const skillsStore = yield* SkillsStoreService;
       const projectMemory = yield* ProjectMemory;
@@ -2476,6 +2483,94 @@ export const makeWsRpcLayer = () =>
           rpcEffect(
             Effect.tryPromise(() => voiceAgent.endCall(input)).pipe(Effect.as({})),
             "Failed to end the call",
+          ),
+        // Claude Code's own call, in the chat's Claude session. The chat's headless Claude steps
+        // aside (its session is kept) and comes back with the next message after the call.
+        [WS_METHODS.voiceClaudeCall]: (input) =>
+          Stream.callback<ClaudeCallEvent, WsRpcError>((queue) =>
+            Effect.gen(function* () {
+              const binding = Option.getOrUndefined(
+                yield* providerSessions.getBinding(input.threadId),
+              );
+              const cursor = binding?.resumeCursor as { nativeSessionId?: unknown } | null;
+              const payload = (binding?.runtimePayload ?? {}) as {
+                cwd?: unknown;
+                activeTurnId?: unknown;
+                modelSelection?: { model?: unknown };
+                providerOptions?: { claudeAgent?: Record<string, unknown> };
+              };
+              if (binding?.provider !== "claudeAgent")
+                return yield* Effect.fail(new Error("Calling Claude works in a chat with Claude."));
+              if (typeof cursor?.nativeSessionId !== "string" || typeof payload.cwd !== "string")
+                return yield* Effect.fail(
+                  new Error("Send Claude a message in this chat first, then call."),
+                );
+              if (typeof payload.activeTurnId === "string" && binding.status === "running")
+                return yield* Effect.fail(
+                  new Error("Claude is working in this chat. Wait or stop it, then call."),
+                );
+              const options = payload.providerOptions?.claudeAgent;
+              const launch = yield* Effect.tryPromise(() =>
+                claudeCallLaunch({
+                  threadId: input.threadId,
+                  sessionId: cursor.nativeSessionId as string,
+                  cwd: payload.cwd as string,
+                  runtimeMode: binding.runtimeMode ?? DEFAULT_RUNTIME_MODE,
+                  model:
+                    typeof payload.modelSelection?.model === "string"
+                      ? payload.modelSelection.model
+                      : undefined,
+                  options: {
+                    ...(typeof options?.binaryPath === "string"
+                      ? { binaryPath: options.binaryPath }
+                      : {}),
+                    ...(typeof options?.configDir === "string"
+                      ? { configDir: options.configDir }
+                      : {}),
+                    ...(typeof options?.permissionMode === "string"
+                      ? { permissionMode: options.permissionMode }
+                      : {}),
+                  },
+                }),
+              );
+              // One Claude per session: the headless one steps aside for the call.
+              if (providerService.stopRuntimeSession)
+                yield* providerService.stopRuntimeSession({ threadId: input.threadId });
+              const emit = (event: ClaudeCallEvent) => {
+                Effect.runFork(Queue.offer(queue, event).pipe(Effect.asVoid));
+              };
+              yield* Effect.tryPromise(
+                (signal) =>
+                  startClaudeCall({
+                    threadId: input.threadId,
+                    launch,
+                    emit,
+                    signal,
+                    spawn: (spec, size) =>
+                      Effect.runPromise(
+                        ptyAdapter.spawn({
+                          shell: spec.executable,
+                          args: [...spec.args],
+                          cwd: spec.cwd,
+                          env: spec.env,
+                          ...size,
+                        }),
+                      ),
+                  }).done,
+              );
+              yield* Queue.end(queue);
+            }).pipe(
+              Effect.catchCause((cause) =>
+                Queue.fail(queue, toWsRpcError(Cause.squash(cause), "The call with Claude failed")),
+              ),
+            ),
+          ),
+        [WS_METHODS.voiceClaudeCallControl]: (input) =>
+          rpcEffect(
+            Effect.try({ try: () => controlClaudeCall(input), catch: (cause) => cause }).pipe(
+              Effect.as({}),
+            ),
+            "Failed to control the call with Claude",
           ),
         [WS_METHODS.codingPlansList]: () =>
           rpcEffect(codingPlans.list, "Failed to load coding plans"),

@@ -48,6 +48,7 @@ import {
   type NativeSink,
 } from "./types";
 import { nativePermissionModes, recordPermissionRejection } from "./permissionCapabilities";
+import { isClaudeCallActive } from "../../voice/claudeCall";
 
 const NativeResumeCursor = Schema.Struct({
   nativeSessionId: Schema.NonEmptyString,
@@ -599,6 +600,9 @@ export const makeNativeAdapter = (
       startSession: (input) =>
         attempt("startSession", async () => {
           const requestedAt = Date.now();
+          // Claude Code runs this chat's session for a call; a second Claude would split it.
+          if (provider === "claudeAgent" && isClaudeCallActive(input.threadId))
+            throw new Error("Claude is on a call in this chat. Hang up to send a message here.");
           await assertWorkspace(input);
           const configured = await readProfile();
           // A restart (new permission mode, model or account) replaces the live session. No exit

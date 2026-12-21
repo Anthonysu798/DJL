@@ -81,6 +81,9 @@ import {
   CodingPlansListResult,
 } from "./codingPlans";
 import {
+  ClaudeCallControlInput,
+  ClaudeCallEvent,
+  ClaudeCallInput,
   VoiceBrainModelsInput,
   VoiceBrainModelsResult,
   VoiceConnectKeyInput,
@@ -2762,6 +2765,17 @@ export const WsVoiceEndCallRpc = Rpc.make(WS_METHODS.voiceEndCall, {
   success: Schema.Struct({}),
   error: WsRpcError,
 });
+export const WsVoiceClaudeCallRpc = Rpc.make(WS_METHODS.voiceClaudeCall, {
+  payload: ClaudeCallInput,
+  success: ClaudeCallEvent,
+  error: WsRpcError,
+  stream: true,
+});
+export const WsVoiceClaudeCallControlRpc = Rpc.make(WS_METHODS.voiceClaudeCallControl, {
+  payload: ClaudeCallControlInput,
+  success: Schema.Struct({}),
+  error: WsRpcError,
+});
 // Own group for the same TS7056 reason as the others.
 const WsVoiceRpcGroup = RpcGroup.make(
   WsVoiceGetStatusRpc,
@@ -2775,6 +2789,8 @@ const WsVoiceRpcGroup = RpcGroup.make(
   WsVoiceTurnStreamRpc,
   WsVoiceHearRpc,
   WsVoiceEndCallRpc,
+  WsVoiceClaudeCallRpc,
+  WsVoiceClaudeCallControlRpc,
 );
 // Own group for the same TS7056 reason as the others.
 const WsMachinesRpcGroup = RpcGroup.make(

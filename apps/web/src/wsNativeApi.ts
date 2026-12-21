@@ -49,6 +49,7 @@ import {
   type AiDetectorEvent,
   type DictationEvent,
   type VoiceTurnEvent,
+  type ClaudeCallEvent,
   type VoiceTurnResult,
 } from "@djl/contracts";
 
@@ -725,6 +726,12 @@ export function createWsNativeApi(): NativeApi {
       },
       endCall: async (input) => {
         await transport.request(WS_METHODS.voiceEndCall, input);
+      },
+      // Open for as long as the call lasts, and until Claude has finished what it asked for.
+      claudeCall: (input, onEvent) =>
+        transport.stream<ClaudeCallEvent>(WS_METHODS.voiceClaudeCall, input, onEvent),
+      claudeCallControl: async (input) => {
+        await transport.request(WS_METHODS.voiceClaudeCallControl, input);
       },
     },
     aiDetector: {

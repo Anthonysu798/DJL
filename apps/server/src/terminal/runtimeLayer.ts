@@ -20,6 +20,7 @@ const makeRuntimePtyAdapterLayer = () =>
     return ptyAdapterModule.layer;
   }).pipe(Layer.unwrap);
 
+// The PTY adapter is shared too: a call with Claude runs Claude Code in one of its own.
 export const TerminalLayerLive = TerminalManagerLive.pipe(
-  Layer.provide(makeRuntimePtyAdapterLayer()),
+  Layer.provideMerge(makeRuntimePtyAdapterLayer()),
 );

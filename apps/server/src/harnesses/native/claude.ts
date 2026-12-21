@@ -149,6 +149,20 @@ export const createGroupMemberClaudeDriver: NativeDriverFactory = (
 export const createLentClaudeDriver: NativeDriverFactory = (input, sink) =>
   startClaudeDriver(input, sink, undefined, undefined, false, defaultBackendOnly, true);
 
+/** The Claude Code permission mode a DJL runtime mode stands for. */
+export function claudePermissionModeFor(
+  runtimeMode: Parameters<NativeDriverFactory>[0]["runtimeMode"],
+): "bypassPermissions" | "auto" | "acceptEdits" | "default" {
+  const mode = effectiveRuntimeMode("claudeAgent", runtimeMode);
+  return mode === "bypass-permissions"
+    ? "bypassPermissions"
+    : mode === "auto-approval"
+      ? "auto"
+      : mode === "accept-edits"
+        ? "acceptEdits"
+        : "default";
+}
+
 const startClaudeDriver = async (
   input: Parameters<NativeDriverFactory>[0],
   sink: Parameters<NativeDriverFactory>[1],
@@ -199,15 +213,7 @@ const startClaudeDriver = async (
     const usage = claudeContextUsage(lastCallUsage, contextLimit);
     if (usage) sink.emit({ type: "thread.token-usage.updated", payload: { usage } });
   };
-  const mode = effectiveRuntimeMode("claudeAgent", input.runtimeMode);
-  const selectedMode =
-    mode === "bypass-permissions"
-      ? "bypassPermissions"
-      : mode === "auto-approval"
-        ? "auto"
-        : mode === "accept-edits"
-          ? "acceptEdits"
-          : "default";
+  const selectedMode = claudePermissionModeFor(input.runtimeMode);
   const permissionMode = configured?.permissionMode ?? selectedMode;
   if (
     permissionMode !== selectedMode &&

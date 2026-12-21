@@ -421,6 +421,9 @@ import type {
   VoiceBrainModelsResult,
   VoiceConnectKeyInput,
   VoiceEndCallInput,
+  ClaudeCallControlInput,
+  ClaudeCallEvent,
+  ClaudeCallInput,
   VoiceKeyInput,
   VoiceKeyStatus,
   VoiceListResult,
@@ -1150,6 +1153,12 @@ export interface NativeApi {
       onEvent: (event: VoiceTurnEvent) => void,
     ) => Promise<VoiceTurnResult>;
     endCall: (input: VoiceEndCallInput) => Promise<void>;
+    /** Calls Claude in a chat; resolves once the call is over and Claude Code is put away. */
+    claudeCall: (
+      input: ClaudeCallInput,
+      onEvent: (event: ClaudeCallEvent) => void,
+    ) => Promise<void>;
+    claudeCallControl: (input: ClaudeCallControlInput) => Promise<void>;
   };
   aiDetector: {
     getState: () => Promise<AiDetectorState>;

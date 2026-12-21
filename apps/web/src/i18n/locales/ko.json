@@ -4628,7 +4628,24 @@
         "talk": "DJL과 대화",
         "openAgent": "음성 에이전트",
         "mutedShort": "음소거됨",
-        "saidOnCall": "음성 통화에서 한 말"
+        "saidOnCall": "음성 통화에서 한 말",
+        "claude": {
+          "call": "Claude에게 전화",
+          "callHint": "Claude Code에서, Claude 본인의 목소리로",
+          "talkHint": "DJL 음성 에이전트",
+          "status": {
+            "starting": "Claude Code 여는 중…",
+            "connecting": "Claude에게 전화 거는 중…",
+            "listening": "Claude와 통화 중",
+            "working": "Claude가 작업 중…",
+            "asking": "Claude Code가 확인을 요청합니다",
+            "finishing": "Claude가 마무리하는 중…",
+            "ended": "통화 종료"
+          },
+          "terminal": "Claude Code 화면",
+          "failed": "Claude에게 전화할 수 없습니다",
+          "saidOnCall": "Claude와 통화 중에 한 말"
+        }
       }
     },
     "startups": {

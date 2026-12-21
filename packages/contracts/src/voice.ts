@@ -3,7 +3,7 @@
 // samples and "Try it". Keys go in, only their last four characters ever come back out.
 
 import { Schema } from "effect";
-import { TrimmedNonEmptyString } from "./baseSchemas";
+import { ThreadId, TrimmedNonEmptyString } from "./baseSchemas";
 import { ModelSelection } from "./orchestration";
 
 export const VOICE_SPEAKING_PROVIDERS = ["system", "minimax", "elevenlabs"] as const;
@@ -317,3 +317,51 @@ export type VoiceTurnEvent = typeof VoiceTurnEvent.Type;
 
 export const VoiceEndCallInput = Schema.Struct({ callId: CallId });
 export type VoiceEndCallInput = typeof VoiceEndCallInput.Type;
+
+/**
+ * A call with Claude itself: Claude Code's own `/voice call`, run by DJL in the chat's Claude
+ * session. Claude Code hears and speaks; DJL shows what was said and lets you mute or hang up.
+ */
+export const ClaudeCallInput = Schema.Struct({ threadId: ThreadId });
+export type ClaudeCallInput = typeof ClaudeCallInput.Type;
+
+export const CLAUDE_CALL_STATUSES = [
+  "starting",
+  "connecting",
+  "listening",
+  "working",
+  /** Claude Code asks something only its own screen can answer (a permission, a choice). */
+  "asking",
+  "finishing",
+  "ended",
+] as const;
+export const ClaudeCallStatus = Schema.Literals(CLAUDE_CALL_STATUSES);
+export type ClaudeCallStatus = typeof ClaudeCallStatus.Type;
+
+export const ClaudeCallEvent = Schema.Union([
+  /** `message` explains an end that was not a plain hang-up (no microphone, service busy…). */
+  Schema.Struct({
+    kind: Schema.Literal("status"),
+    status: ClaudeCallStatus,
+    message: Schema.optional(Schema.String),
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("line"),
+    who: Schema.Literals(["you", "claude"]),
+    text: Schema.String,
+    at: Schema.String,
+    /** Claude's written reply in the session (work the call asked for), not something said. */
+    written: Schema.optional(Schema.Boolean),
+  }),
+  /** Claude Code's own terminal, for anything it asks that only its screen can answer. */
+  Schema.Struct({ kind: Schema.Literal("output"), data: Schema.String }),
+]);
+export type ClaudeCallEvent = typeof ClaudeCallEvent.Type;
+
+export const ClaudeCallControlInput = Schema.Struct({
+  threadId: ThreadId,
+  action: Schema.Literals(["hangup", "mute", "unmute", "type", "keys"]),
+  /** "type": a message typed during the call. "keys": raw keys for Claude Code's terminal. */
+  text: Schema.optional(Schema.String),
+});
+export type ClaudeCallControlInput = typeof ClaudeCallControlInput.Type;

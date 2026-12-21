@@ -468,6 +468,8 @@ export const WS_METHODS = {
   voiceTurnStream: "voice.turnStream",
   voiceHear: "voice.hear",
   voiceEndCall: "voice.endCall",
+  voiceClaudeCall: "voice.claudeCall",
+  voiceClaudeCallControl: "voice.claudeCallControl",
 
   // Server registry methods
   serversList: "servers.list",

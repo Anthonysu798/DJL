@@ -4628,7 +4628,24 @@
         "talk": "DJL と話す",
         "openAgent": "音声エージェント",
         "mutedShort": "ミュート中",
-        "saidOnCall": "音声通話で話した内容"
+        "saidOnCall": "音声通話で話した内容",
+        "claude": {
+          "call": "Claude に電話",
+          "callHint": "Claude Code から、Claude 本人の声で",
+          "talkHint": "DJL の音声エージェント",
+          "status": {
+            "starting": "Claude Code を開いています…",
+            "connecting": "Claude を呼び出し中…",
+            "listening": "Claude と通話中",
+            "working": "Claude が作業中…",
+            "asking": "Claude Code が確認を求めています",
+            "finishing": "Claude が仕上げ中…",
+            "ended": "通話終了"
+          },
+          "terminal": "Claude Code の画面",
+          "failed": "Claude に電話できませんでした",
+          "saidOnCall": "Claude との通話で話した内容"
+        }
       }
     },
     "startups": {
