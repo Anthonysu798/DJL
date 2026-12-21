@@ -8,7 +8,7 @@ export const GROUP_ALL_HANDLE = "all";
 
 /** Providers whose running turn takes a new message without being interrupted. */
 export function providerSteersLiveTurn(provider: string): boolean {
-  return provider === "codex" || provider === "group";
+  return provider === "codex" || provider === "group" || provider === "claudeAgent";
 }
 
 const HANDLE_CHAR = /[\p{L}\p{N}_-]/u;

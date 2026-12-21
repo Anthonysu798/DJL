@@ -1004,6 +1004,81 @@ describe("Claude /goal", () => {
     }
   });
 
+  it("keeps a turn open until Claude is idle, through a run queued ahead of the message", async () => {
+    // A resumed CLI first answers a background task's report, then the message, before idling.
+    state.script = () => [
+      { type: "system", subtype: "session_state_changed", state: "running" },
+      text("task report"),
+      result("task report"),
+      { type: "system", subtype: "init" },
+      { ...text("the reply"), delayMs: 30 },
+      result("the reply"),
+      { type: "system", subtype: "session_state_changed", state: "idle" },
+    ];
+    const events: Record<string, unknown>[] = [];
+    const turns: string[] = [];
+    const driver = await createClaudeDriver(input, goalSink(events, turns));
+    try {
+      await driver.send({ threadId: input.threadId, input: "fix the bug" });
+      events.push({ type: "turn-done" });
+      expect(replies(events)).toEqual(["task report", "the reply"]);
+      expect(events.at(-1)).toEqual({ type: "turn-done" });
+      expect(turns).toEqual([]);
+    } finally {
+      state.script = undefined;
+      driver.close();
+    }
+  });
+
+  it("fails a turn that ends in an error once Claude is idle", async () => {
+    state.script = () => [
+      { type: "system", subtype: "session_state_changed", state: "running" },
+      { type: "result", subtype: "error_during_execution", is_error: true, errors: ["boom"] },
+      { type: "system", subtype: "session_state_changed", state: "idle" },
+    ];
+    const driver = await createClaudeDriver(input, goalSink([]));
+    try {
+      await expect(driver.send({ threadId: input.threadId, input: "go" })).rejects.toThrow("boom");
+    } finally {
+      state.script = undefined;
+      driver.close();
+    }
+  });
+
+  it("steers a message into the running turn like the CLI, without a new turn", async () => {
+    state.messages = [];
+    state.script = (message) =>
+      content(message) === "work"
+        ? [{ type: "system", subtype: "session_state_changed", state: "running" }, text("working")]
+        : [
+            text("steered reply"),
+            result("done"),
+            { type: "system", subtype: "session_state_changed", state: "idle" },
+          ];
+    const events: Record<string, unknown>[] = [];
+    const turns: string[] = [];
+    const driver = await createClaudeDriver(input, goalSink(events, turns));
+    try {
+      expect(await driver.steer!({ threadId: input.threadId, input: "too early" })).toBe(false);
+      const turn = driver.send({ threadId: input.threadId, input: "work" });
+      await vi.waitFor(() => expect(replies(events)).toEqual(["working"]));
+      expect(await driver.steer!({ threadId: input.threadId, input: "also check the docs" })).toBe(
+        true,
+      );
+      await turn;
+      expect((state.messages as Record<string, unknown>[]).map(content)).toEqual([
+        "work",
+        "also check the docs",
+      ]);
+      expect(replies(events)).toEqual(["working", "steered reply"]);
+      expect(turns).toEqual([]);
+      expect(await driver.steer!({ threadId: input.threadId, input: "too late" })).toBe(false);
+    } finally {
+      state.script = undefined;
+      driver.close();
+    }
+  });
+
   it("lists Claude's own commands and keeps them fresh", async () => {
     state.commands = [
       {
