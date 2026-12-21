@@ -886,6 +886,12 @@ export const makeNativeAdapter = (
       interruptTurn: (threadId) =>
         attempt("interruptTurn", async () => {
           const state = requireSession(threadId);
+          if (provider === "claudeAgent") {
+            // Like Esc in Claude's terminal: the turn stops, the CLI and its context stay.
+            complete(state, "interrupted");
+            await bounded(state.driver!.interrupt(), 10_000).catch(() => stop(state));
+            return;
+          }
           try {
             await bounded(state.driver!.interrupt(), 5000);
           } finally {

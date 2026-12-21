@@ -602,6 +602,38 @@ describe("fresh native adapter lifecycle", () => {
     );
   });
 
+  it("stops a Claude turn without closing its CLI, and falls back to closing it if stuck", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          let stopped = 0;
+          let stuck = false;
+          const adapter = yield* makeNativeAdapter("claudeAgent", async () => ({
+            id: "claude-session",
+            send: async () => new Promise<void>(() => {}),
+            interrupt: async () => {
+              if (stuck) throw new Error("Native runtime request timed out");
+            },
+            close: () => {
+              stopped++;
+            },
+            models: async () => ({ models: [] }),
+          }));
+          yield* adapter.startSession(start);
+          yield* adapter.sendTurn({ threadId, input: "work" });
+          yield* adapter.interruptTurn(threadId);
+          expect(yield* adapter.hasSession(threadId)).toBe(true);
+          expect(stopped).toBe(0);
+          yield* adapter.sendTurn({ threadId, input: "next" });
+          stuck = true;
+          yield* adapter.interruptTurn(threadId);
+          expect(yield* adapter.hasSession(threadId)).toBe(false);
+          expect(stopped).toBe(1);
+        }),
+      ),
+    );
+  });
+
   it("fails closed for native startup errors, unsupported inputs and expired approvals", async () => {
     await Effect.runPromise(
       Effect.scoped(

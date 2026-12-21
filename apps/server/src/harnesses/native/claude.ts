@@ -483,6 +483,15 @@ const startClaudeDriver = async (
   // its state; `held` keeps the last result's outcome until then.
   let reportsIdle = false;
   let held: { error?: string } | undefined;
+  // Set while Stop waits for Claude to wind down: like Esc in its terminal, Stop ends the work
+  // but keeps the session, and the stopped run ends as stopped, not failed.
+  let stopping: ReturnType<typeof Promise.withResolvers<void>> | undefined;
+  const settleStop = () => {
+    const stop = stopping;
+    stopping = undefined;
+    stop?.resolve();
+    return stop !== undefined;
+  };
   let goal: { objective: string; iterations: number } | undefined;
   let goalCap: string | undefined;
   let commandList: SlashCommand[] | undefined;
@@ -580,7 +589,7 @@ const startClaudeDriver = async (
           if (message.state === "running" && !djlTurn && providerRun === "idle")
             providerRun = "pending";
           if (message.state === "idle") {
-            const outcome = held;
+            const outcome = settleStop() ? {} : held;
             held = undefined;
             if (outcome && djlTurn) {
               djlTurn = false;
@@ -773,12 +782,13 @@ const startClaudeDriver = async (
             textInTurn = false;
             continue;
           }
+          const outcome = settleStop() ? undefined : error;
           if (!djlTurn) {
-            endProviderRun(succeeded ? "completed" : "failed", error);
+            endProviderRun(outcome === undefined ? "completed" : "failed", outcome);
             continue;
           }
           djlTurn = false;
-          if (error !== undefined) fail?.(new Error(error));
+          if (outcome !== undefined) fail?.(new Error(outcome));
           else finish?.();
         }
       }
@@ -798,6 +808,7 @@ const startClaudeDriver = async (
     next = undefined;
     queued.length = 0;
     fail?.(new Error("Claude session stopped"));
+    settleStop();
     abort.abort();
     runtime.close();
     if (settingsDir) void rm(settingsDir, { recursive: true, force: true });
@@ -832,6 +843,10 @@ const startClaudeDriver = async (
       };
     },
     async send(turn) {
+      // A message sent right after Stop waits for the stopped run to end, so its end is not taken
+      // for this turn's.
+      await stopping?.promise;
+      if (closed) throw new Error("Claude session stopped");
       assistantMessageId = randomUUID();
       textInTurn = false;
       const nextWindow =
@@ -943,7 +958,11 @@ const startClaudeDriver = async (
       return true;
     },
     async interrupt() {
+      if (closed || (!djlTurn && providerRun === "idle")) return;
+      const stop = (stopping ??= Promise.withResolvers<void>());
       await bounded(runtime.interrupt());
+      // Resolves once Claude reports the stopped run over; the session itself stays open.
+      await bounded(stop.promise, 5000);
     },
     close,
     async commands() {

@@ -21,6 +21,8 @@ const state = vi.hoisted(() => ({
   commands: [] as unknown[],
   hookSourceQueries: [] as unknown[],
   mcpStatus: [] as unknown[],
+  /** Resolved by the runtime's interrupt; a `{ waitForInterrupt: true }` script step waits on it. */
+  interrupted: undefined as ReturnType<typeof Promise.withResolvers<void>> | undefined,
 }));
 vi.mock("./claudeExecutable", () => ({ resolveClaudeExecutable: async () => "/resolved/claude" }));
 vi.mock("./claudeStartupHooks", () => ({
@@ -44,6 +46,10 @@ vi.mock("@anthropic-ai/claude-agent-sdk", () => ({
         const scripted = state.script?.(message as Record<string, unknown>);
         if (scripted) {
           for (const reply of scripted) {
+            if ((reply as { waitForInterrupt?: boolean }).waitForInterrupt) {
+              await state.interrupted?.promise;
+              continue;
+            }
             const delayMs = (reply as { delayMs?: number }).delayMs;
             if (delayMs) await new Promise((resolve) => setTimeout(resolve, delayMs));
             yield reply;
@@ -158,7 +164,9 @@ vi.mock("@anthropic-ai/claude-agent-sdk", () => ({
         if (!state.contextUsage) throw new Error("unsupported");
         return state.contextUsage;
       },
-      interrupt: async () => {},
+      interrupt: async () => {
+        state.interrupted?.resolve();
+      },
       close: () => {
         state.closed++;
       },
@@ -1075,6 +1083,49 @@ describe("Claude /goal", () => {
       expect(await driver.steer!({ threadId: input.threadId, input: "too late" })).toBe(false);
     } finally {
       state.script = undefined;
+      driver.close();
+    }
+  });
+
+  it("stops a turn like Esc in the CLI, keeping the session for the next message", async () => {
+    state.interrupted = Promise.withResolvers<void>();
+    state.script = (message) =>
+      content(message) === "work"
+        ? [
+            { type: "system", subtype: "session_state_changed", state: "running" },
+            text("working"),
+            { waitForInterrupt: true },
+            {
+              type: "result",
+              subtype: "error_during_execution",
+              is_error: true,
+              errors: ["aborted"],
+            },
+            { type: "system", subtype: "session_state_changed", state: "idle" },
+          ]
+        : [
+            { type: "system", subtype: "session_state_changed", state: "running" },
+            text("next reply"),
+            result("next reply"),
+            { type: "system", subtype: "session_state_changed", state: "idle" },
+          ];
+    const events: Record<string, unknown>[] = [];
+    const closedBefore = state.closed;
+    const driver = await createClaudeDriver(input, goalSink(events));
+    try {
+      const turn = driver.send({ threadId: input.threadId, input: "work" });
+      await vi.waitFor(() => expect(replies(events)).toEqual(["working"]));
+      const stopped = driver.interrupt();
+      // Sent right after Stop: it must not end when the stopped run does.
+      const next = driver.send({ threadId: input.threadId, input: "next" });
+      await expect(turn).resolves.toBeUndefined();
+      await stopped;
+      await next;
+      expect(replies(events)).toEqual(["working", "next reply"]);
+      expect(state.closed).toBe(closedBefore);
+    } finally {
+      state.script = undefined;
+      state.interrupted = undefined;
       driver.close();
     }
   });
