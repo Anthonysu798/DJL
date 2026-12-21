@@ -3,6 +3,7 @@
 // (the composer, Settings, the floating widget, the desktop menu); the call itself lives once at
 // the app's root and publishes its phase here so the composer and the call bar can show it.
 
+import type { ClaudeCallStatus } from "@djl/contracts";
 import { create } from "zustand";
 
 import type { VoiceCallPhase } from "./useVoiceCall";
@@ -15,9 +16,21 @@ export type VoiceCallMode = "full" | "bar" | "chat";
 
 export interface VoiceCallLine {
   readonly id: string;
-  readonly who: "you" | "djl";
+  /** "claude": Claude itself, on a call made with Claude Code's own voice. */
+  readonly who: "you" | "djl" | "claude";
+  /** Claude's written reply during a call with Claude, rather than something said aloud. */
+  readonly written?: boolean;
   readonly text: string;
   readonly createdAt: string;
+}
+
+/** A call with Claude itself (Claude Code's `/voice call`), which runs in one chat. */
+export interface ClaudeCallState {
+  readonly threadId: string;
+  readonly status: ClaudeCallStatus;
+  readonly muted: boolean;
+  /** Claude Code's own terminal is showing, for what only its screen can answer. */
+  readonly terminalOpen: boolean;
 }
 
 /** Most lines one chat keeps from its calls; the oldest go first. */
@@ -34,6 +47,8 @@ interface VoiceCallStore {
   readonly muted: boolean;
   /** What was said on calls, per chat, for this run of the app. */
   readonly linesByThread: Readonly<Record<string, readonly VoiceCallLine[]>>;
+  readonly claudeCall: ClaudeCallState | null;
+  setClaudeCall: (update: Partial<ClaudeCallState> | null) => void;
   startCall: (options?: { readonly mode?: VoiceCallMode; readonly threadId?: string }) => void;
   closeCall: () => void;
   setMode: (mode: VoiceCallMode) => void;
@@ -49,6 +64,23 @@ export const useVoiceCallStore = create<VoiceCallStore>((set) => ({
   phase: "connecting",
   muted: false,
   linesByThread: {},
+  claudeCall: null,
+  setClaudeCall: (update) =>
+    set((state) => ({
+      claudeCall:
+        update === null
+          ? null
+          : state.claudeCall
+            ? { ...state.claudeCall, ...update }
+            : update.threadId
+              ? {
+                  threadId: update.threadId,
+                  status: update.status ?? "starting",
+                  muted: update.muted ?? false,
+                  terminalOpen: update.terminalOpen ?? false,
+                }
+              : null,
+    })),
   startCall: (options) =>
     set((state) => {
       if (state.open) return state;

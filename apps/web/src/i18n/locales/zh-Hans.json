@@ -4628,7 +4628,24 @@
         "talk": "和 DJL 通话",
         "openAgent": "语音助手",
         "mutedShort": "已静音",
-        "saidOnCall": "在语音通话中说的"
+        "saidOnCall": "在语音通话中说的",
+        "claude": {
+          "call": "呼叫 Claude",
+          "callHint": "Claude 自己的语音（来自 Claude Code）",
+          "talkHint": "DJL 语音助手",
+          "status": {
+            "starting": "正在打开 Claude Code…",
+            "connecting": "正在呼叫 Claude…",
+            "listening": "正在与 Claude 通话",
+            "working": "Claude 正在处理…",
+            "asking": "Claude Code 需要你确认",
+            "finishing": "Claude 正在收尾…",
+            "ended": "通话已结束"
+          },
+          "terminal": "Claude Code 画面",
+          "failed": "无法呼叫 Claude",
+          "saidOnCall": "与 Claude 通话中说的"
+        }
       }
     },
     "startups": {

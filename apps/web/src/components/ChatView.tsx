@@ -551,6 +551,7 @@ import { ComposerPendingUserInputPanel } from "./chat/ComposerPendingUserInputPa
 import { ComposerVoiceButton } from "./chat/ComposerVoiceButton";
 import { ComposerVoiceCallButton } from "./chat/ComposerVoiceCallButton";
 import { useVoiceCallStore } from "../voice/voiceCallStore";
+import { controlClaudeCall } from "../voice/claudeCall";
 import { ComposerVoiceRecorderBar } from "./chat/ComposerVoiceRecorderBar";
 import { ComposerReferenceAttachments } from "./chat/ComposerReferenceAttachments";
 import { ComposerPinnedSkills } from "./chat/ComposerPinnedSkills";
@@ -8340,6 +8341,26 @@ export default function ChatView({
     const liveComposerSnapshot =
       queuedChatTurn === null ? (composerEditorRef.current?.readSnapshot() ?? null) : null;
     let promptForSend = queuedChatTurn?.prompt ?? liveComposerSnapshot?.value ?? promptRef.current;
+    // On a call with Claude, a typed message goes to Claude Code, like typing in its terminal.
+    const claudeCallNow = useVoiceCallStore.getState().claudeCall;
+    if (
+      queuedChatTurn === null &&
+      claudeCallNow?.threadId === activeThread.id &&
+      promptForSend.trim()
+    ) {
+      const typed = promptForSend.trim();
+      controlClaudeCall(activeThread.id, "type", typed);
+      useVoiceCallStore.getState().addLines(activeThread.id, [
+        {
+          id: `claude-call-typed-${Date.now()}`,
+          who: "you",
+          text: typed,
+          createdAt: new Date().toISOString(),
+        },
+      ]);
+      clearComposerInput(activeThread.id);
+      return true;
+    }
     let composerImagesForSend = queuedChatTurn?.images ?? composerImages;
     const browserFindingsForSend = queuedChatTurn?.browserFindings ?? composerBrowserFindings;
     const composerFilesForSend = queuedChatTurn?.files ?? composerFiles;
@@ -12359,6 +12380,7 @@ export default function ChatView({
                         <ComposerVoiceCallButton
                           threadId={activeThread.id}
                           disabled={isComposerApprovalState}
+                          canCallClaude={selectedProvider === "claudeAgent"}
                         />
                       ) : null}
                       {activePendingProgress ? (

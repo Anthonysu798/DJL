@@ -4628,7 +4628,24 @@
         "talk": "Talk to DJL",
         "openAgent": "Voice Agent",
         "mutedShort": "Muted",
-        "saidOnCall": "Said on a voice call"
+        "saidOnCall": "Said on a voice call",
+        "claude": {
+          "call": "Call Claude",
+          "callHint": "Claude's own voice, from Claude Code",
+          "talkHint": "DJL's voice agent",
+          "status": {
+            "starting": "Opening Claude Code…",
+            "connecting": "Calling Claude…",
+            "listening": "On a call with Claude",
+            "working": "Claude is working…",
+            "asking": "Claude Code is asking you something",
+            "finishing": "Claude is finishing up…",
+            "ended": "Call ended"
+          },
+          "terminal": "Claude Code's screen",
+          "failed": "Couldn't call Claude",
+          "saidOnCall": "Said on a call with Claude"
+        }
       }
     },
     "startups": {

@@ -30,11 +30,25 @@ export function VoiceCallLineRow(props: {
       </div>
     );
   }
+  if (props.line.written) {
+    return (
+      <p
+        className="min-w-0 py-1 whitespace-pre-wrap text-foreground"
+        style={props.chatTypographyStyle}
+      >
+        {props.line.text}
+      </p>
+    );
+  }
   return (
     <div className="flex min-w-0 items-start gap-2.5 py-1">
       <span
         className="mt-[0.3em] shrink-0 text-muted-foreground"
-        title={t("voiceAgent.call.saidOnCall")}
+        title={t(
+          props.line.who === "claude"
+            ? "voiceAgent.call.claude.saidOnCall"
+            : "voiceAgent.call.saidOnCall",
+        )}
       >
         <VoiceWaveIcon className="size-4" />
       </span>
