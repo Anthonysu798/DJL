@@ -15,7 +15,7 @@ import type {
   SlashCommand,
 } from "@anthropic-ai/claude-agent-sdk";
 import { bounded, object, string } from "./protocol";
-import type { NativeDriverFactory } from "./types";
+import type { NativeDriverFactory, NativeTurn } from "./types";
 import { resolveClaudeExecutable } from "./claudeExecutable";
 import {
   getDefaultAutoCompactWindow,
@@ -244,6 +244,23 @@ const startClaudeDriver = async (
   };
   let closed = false;
   const attachedPaths = new Set<string>();
+  // A message's text, with its images shown to Claude directly.
+  const userContent = async (turn: NativeTurn): Promise<SDKUserMessage["message"]["content"]> => {
+    for (const file of turn.files ?? []) {
+      attachedPaths.add(file.path);
+      if (file.textPath) attachedPaths.add(file.textPath);
+    }
+    const images = await modelImages(turn.files);
+    return images.length === 0
+      ? turn.input!
+      : [
+          { type: "text", text: turn.input! },
+          ...images.map((image) => ({
+            type: "image" as const,
+            source: { type: "base64" as const, media_type: image.mimeType, data: image.data },
+          })),
+        ];
+  };
   const prompt: AsyncIterable<SDKUserMessage> = {
     [Symbol.asyncIterator]() {
       return {
@@ -460,6 +477,21 @@ const startClaudeDriver = async (
   let textInTurn = false;
   // Claude working without a message from DJL (a goal or background task carrying on).
   let providerRun: "idle" | "pending" | "running" = "idle";
+  // Claude reports `idle` only once nothing is left to run. A message sent mid-run, or a
+  // background task's report queued ahead of one, is answered before then, often in a run of its
+  // own after a result. So a run ends at `idle`, not at its first result, once Claude reports
+  // its state; `held` keeps the last result's outcome until then.
+  let reportsIdle = false;
+  let held: { error?: string } | undefined;
+  // Set while Stop waits for Claude to wind down: like Esc in its terminal, Stop ends the work
+  // but keeps the session, and the stopped run ends as stopped, not failed.
+  let stopping: ReturnType<typeof Promise.withResolvers<void>> | undefined;
+  const settleStop = () => {
+    const stop = stopping;
+    stopping = undefined;
+    stop?.resolve();
+    return stop !== undefined;
+  };
   let goal: { objective: string; iterations: number } | undefined;
   let goalCap: string | undefined;
   let commandList: SlashCommand[] | undefined;
@@ -553,9 +585,19 @@ const startClaudeDriver = async (
             );
         }
         if (message.type === "system" && message.subtype === "session_state_changed") {
+          reportsIdle = true;
           if (message.state === "running" && !djlTurn && providerRun === "idle")
             providerRun = "pending";
-          if (message.state === "idle") endProviderRun("completed");
+          if (message.state === "idle") {
+            const outcome = settleStop() ? {} : held;
+            held = undefined;
+            if (outcome && djlTurn) {
+              djlTurn = false;
+              if (outcome.error === undefined) finish?.();
+              else fail?.(new Error(outcome.error));
+            } else if (outcome?.error !== undefined) endProviderRun("failed", outcome.error);
+            else endProviderRun("completed");
+          }
           continue;
         }
         if (message.type === "system" && message.subtype === "commands_changed") {
@@ -729,26 +771,24 @@ const startClaudeDriver = async (
           // A local command (`/goal clear`) may answer only in the result.
           if (succeeded && !textInTurn && "result" in message) emitText(message.result);
           if (succeeded) settleGoal();
+          const error = succeeded
+            ? undefined
+            : "errors" in message
+              ? message.errors.join("; ")
+              : message.result || "Claude turn failed";
+          if (reportsIdle) {
+            held = error === undefined ? {} : { error };
+            // A run that follows before `idle` may answer only in its result too.
+            textInTurn = false;
+            continue;
+          }
+          const outcome = settleStop() ? undefined : error;
           if (!djlTurn) {
-            endProviderRun(
-              succeeded ? "completed" : "failed",
-              succeeded
-                ? undefined
-                : "errors" in message
-                  ? message.errors.join("; ")
-                  : message.result || "Claude turn failed",
-            );
+            endProviderRun(outcome === undefined ? "completed" : "failed", outcome);
             continue;
           }
           djlTurn = false;
-          if (!succeeded)
-            fail?.(
-              new Error(
-                "errors" in message
-                  ? message.errors.join("; ")
-                  : message.result || "Claude turn failed",
-              ),
-            );
+          if (outcome !== undefined) fail?.(new Error(outcome));
           else finish?.();
         }
       }
@@ -768,6 +808,7 @@ const startClaudeDriver = async (
     next = undefined;
     queued.length = 0;
     fail?.(new Error("Claude session stopped"));
+    settleStop();
     abort.abort();
     runtime.close();
     if (settingsDir) void rm(settingsDir, { recursive: true, force: true });
@@ -802,6 +843,10 @@ const startClaudeDriver = async (
       };
     },
     async send(turn) {
+      // A message sent right after Stop waits for the stopped run to end, so its end is not taken
+      // for this turn's.
+      await stopping?.promise;
+      if (closed) throw new Error("Claude session stopped");
       assistantMessageId = randomUUID();
       textInTurn = false;
       const nextWindow =
@@ -839,11 +884,7 @@ const startClaudeDriver = async (
         finish = resolve;
         fail = reject;
       });
-      for (const file of turn.files ?? []) {
-        attachedPaths.add(file.path);
-        if (file.textPath) attachedPaths.add(file.textPath);
-      }
-      const images = await modelImages(turn.files);
+      const content = await userContent(turn);
       const command = turn.nativeCommand;
       const message: SDKUserMessage = {
         type: "user",
@@ -855,23 +896,12 @@ const startClaudeDriver = async (
             ? command.args
               ? `/${command.name} ${command.args}`
               : `/${command.name}`
-            : images.length === 0
-              ? turn.input!
-              : [
-                  { type: "text", text: turn.input! },
-                  ...images.map((image) => ({
-                    type: "image" as const,
-                    source: {
-                      type: "base64" as const,
-                      media_type: image.mimeType,
-                      data: image.data,
-                    },
-                  })),
-                ],
+            : content,
         },
       };
       // A Claude run of its own ends here; this message starts the next turn.
       providerRun = "idle";
+      held = undefined;
       djlTurn = true;
       lastActivity = Date.now();
       // Context Claude reads before `/goal` parses, without starting a reply of its own.
@@ -907,12 +937,32 @@ const startClaudeDriver = async (
         clearInterval(watchdog);
         djlTurn = false;
         skipResults = 0;
+        held = undefined;
         finish = undefined;
         fail = undefined;
       }
     },
+    // Like typing while Claude works in its own terminal: the message joins the running work,
+    // which Claude takes up at its next step, or right after it when it was already finishing.
+    async steer(turn) {
+      if (closed || turn.nativeCommand || (!djlTurn && providerRun === "idle")) return false;
+      const content = await userContent(turn);
+      if (closed || (!djlTurn && providerRun === "idle")) return false;
+      lastActivity = Date.now();
+      push({
+        type: "user",
+        session_id: id,
+        parent_tool_use_id: null,
+        message: { role: "user", content },
+      });
+      return true;
+    },
     async interrupt() {
+      if (closed || (!djlTurn && providerRun === "idle")) return;
+      const stop = (stopping ??= Promise.withResolvers<void>());
       await bounded(runtime.interrupt());
+      // Resolves once Claude reports the stopped run over; the session itself stays open.
+      await bounded(stop.promise, 5000);
     },
     close,
     async commands() {

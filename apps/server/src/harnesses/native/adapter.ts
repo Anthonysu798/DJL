@@ -578,7 +578,8 @@ export const makeNativeAdapter = (
         supportsNativeSlashCommandDiscovery: turnCommands.names.length > 0,
         supportsPluginMentions: false,
         supportsPluginDiscovery: false,
-        supportsTurnSteering: provider === "group" || provider === "codex",
+        supportsTurnSteering:
+          provider === "group" || provider === "codex" || provider === "claudeAgent",
         supportsLiveTurnDiffPatch: false,
         ...(turnCommands.names.length > 0
           ? {
@@ -823,6 +824,38 @@ export const makeNativeAdapter = (
               }),
           }
         : {}),
+      // Claude takes a message mid-turn the way its own CLI does; with no turn running, it starts one.
+      ...(provider === "claudeAgent"
+        ? {
+            steerTurn: (input: ProviderSendTurnInput) =>
+              attempt("steerTurn", async () => {
+                const state = requireSession(input.threadId);
+                const turnId = state.session.activeTurnId;
+                if (turnId) {
+                  validateTurn(input, state);
+                  if (
+                    state.driver!.steer &&
+                    (await state.driver!.steer(
+                      await withAttachedFiles(
+                        nativeTurn(provider, attachmentsDir, input),
+                        attachmentTextDir,
+                      ),
+                    )) !== false
+                  )
+                    return {
+                      threadId: input.threadId,
+                      turnId,
+                      resumeCursor: state.session.resumeCursor,
+                    };
+                  // The running turn was finishing; start the message as the next turn.
+                  await settled(state, turnId);
+                  if (state.session.activeTurnId)
+                    throw new Error("A native turn is already running");
+                }
+                return beginTurn(state, input);
+              }),
+          }
+        : {}),
       // Codex steers only a turn that is still running.
       ...(provider === "codex"
         ? {
@@ -853,6 +886,12 @@ export const makeNativeAdapter = (
       interruptTurn: (threadId) =>
         attempt("interruptTurn", async () => {
           const state = requireSession(threadId);
+          if (provider === "claudeAgent") {
+            // Like Esc in Claude's terminal: the turn stops, the CLI and its context stay.
+            complete(state, "interrupted");
+            await bounded(state.driver!.interrupt(), 10_000).catch(() => stop(state));
+            return;
+          }
           try {
             await bounded(state.driver!.interrupt(), 5000);
           } finally {

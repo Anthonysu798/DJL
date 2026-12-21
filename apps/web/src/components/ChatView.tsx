@@ -56,6 +56,7 @@ import {
   ProviderInteractionMode,
   RuntimeMode,
 } from "@djl/contracts";
+import { providerSteersLiveTurn } from "@djl/shared/groupChat";
 import { getModelCapabilities, normalizeModelSlug } from "@djl/shared/model";
 import {
   resolveTailReplayTurnId,
@@ -9304,9 +9305,12 @@ export default function ChatView({
         createdAt: messageCreatedAt,
       });
       turnStartSucceeded = true;
-      // Non-Codex steers interrupt the live turn before re-dispatching; hold
-      // queued auto-dispatch through that gap so it can't race the steer.
-      if (dispatchMode === "steer" && selectedModelSelectionForSend.provider !== "codex") {
+      // A steer the provider cannot take live interrupts the turn before re-dispatching;
+      // hold queued auto-dispatch through that gap so it can't race the steer.
+      if (
+        dispatchMode === "steer" &&
+        !providerSteersLiveTurn(selectedModelSelectionForSend.provider)
+      ) {
         setQueuedSteerGate({ sawInterruptGap: false, gapStartedAt: null });
       }
       if (sourceProposedPlanForSend) {
@@ -9727,9 +9731,12 @@ export default function ChatView({
         ...(sourceProposedPlan ? { sourceProposedPlan } : {}),
         createdAt: messageCreatedAt,
       });
-      // Non-Codex steers interrupt the live turn before re-dispatching; hold
-      // queued auto-dispatch through that gap so it can't race the steer.
-      if (dispatchMode === "steer" && modelSelectionForPlanDispatch.provider !== "codex") {
+      // A steer the provider cannot take live interrupts the turn before re-dispatching;
+      // hold queued auto-dispatch through that gap so it can't race the steer.
+      if (
+        dispatchMode === "steer" &&
+        !providerSteersLiveTurn(modelSelectionForPlanDispatch.provider)
+      ) {
         setQueuedSteerGate({ sawInterruptGap: false, gapStartedAt: null });
       }
       // Optimistically open the plan sidebar when implementing (not refining).
@@ -11442,7 +11449,10 @@ export default function ChatView({
         setComposerDraftPromptHistorySavedDraft(threadId, null);
       }
       expectedPromptHistoryPromptRef.current = null;
-      void onSend(undefined, event.metaKey || event.ctrlKey ? "steer" : "queue");
+      // Claude takes a message mid-turn the way its own CLI does, so Enter sends it into the turn.
+      const steer =
+        event.metaKey || event.ctrlKey || (hasLiveTurn && sessionProvider === "claudeAgent");
+      void onSend(undefined, steer ? "steer" : "queue");
       return true;
     }
     return false;

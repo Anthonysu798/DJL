@@ -97,6 +97,47 @@ describe("fresh native adapter lifecycle", () => {
     );
   });
 
+  it("steers Claude into its running turn, and starts a turn when none is running", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const sent: string[] = [],
+            steered: string[] = [];
+          let release!: () => void;
+          const adapter = yield* makeNativeAdapter("claudeAgent", async () => ({
+            id: "claude-steer-session",
+            send: (input) => {
+              sent.push(input.input!);
+              return new Promise<void>((resolve) => {
+                release = resolve;
+              });
+            },
+            steer: async (input) => {
+              steered.push(input.input!);
+              return true;
+            },
+            interrupt: async () => {},
+            close: () => {},
+            models: async () => ({ models: [] }),
+          }));
+          expect(adapter.capabilities.supportsTurnSteering).toBe(true);
+          yield* adapter.startSession(start);
+          const running = yield* adapter.sendTurn({ threadId, input: "original" });
+          const result = yield* adapter.steerTurn!({ threadId, input: "also this" });
+          expect(result.turnId).toBe(running.turnId);
+          expect(sent).toEqual(["original"]);
+          expect(steered).toEqual(["also this"]);
+          release();
+          yield* Effect.promise(tick);
+          const next = yield* adapter.steerTurn!({ threadId, input: "after it ended" });
+          expect(next.turnId).not.toBe(running.turnId);
+          expect(sent).toEqual(["original", "after it ended"]);
+          expect(steered).toEqual(["also this"]);
+        }),
+      ),
+    );
+  });
+
   it("does not advertise steering for other native providers", async () => {
     await Effect.runPromise(
       Effect.scoped(
@@ -555,6 +596,38 @@ describe("fresh native adapter lifecycle", () => {
           expect(yield* adapter.hasSession(threadId)).toBe(false);
           yield* adapter.stopAll();
           expect(interrupted).toBe(1);
+          expect(stopped).toBe(1);
+        }),
+      ),
+    );
+  });
+
+  it("stops a Claude turn without closing its CLI, and falls back to closing it if stuck", async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          let stopped = 0;
+          let stuck = false;
+          const adapter = yield* makeNativeAdapter("claudeAgent", async () => ({
+            id: "claude-session",
+            send: async () => new Promise<void>(() => {}),
+            interrupt: async () => {
+              if (stuck) throw new Error("Native runtime request timed out");
+            },
+            close: () => {
+              stopped++;
+            },
+            models: async () => ({ models: [] }),
+          }));
+          yield* adapter.startSession(start);
+          yield* adapter.sendTurn({ threadId, input: "work" });
+          yield* adapter.interruptTurn(threadId);
+          expect(yield* adapter.hasSession(threadId)).toBe(true);
+          expect(stopped).toBe(0);
+          yield* adapter.sendTurn({ threadId, input: "next" });
+          stuck = true;
+          yield* adapter.interruptTurn(threadId);
+          expect(yield* adapter.hasSession(threadId)).toBe(false);
           expect(stopped).toBe(1);
         }),
       ),
