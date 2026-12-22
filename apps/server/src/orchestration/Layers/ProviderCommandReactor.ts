@@ -50,13 +50,14 @@ import {
   Duration,
   Effect,
   Equal,
+  Fiber,
   Layer,
   Option,
   Schema,
   Scope,
   Stream,
 } from "effect";
-import { makeDrainableWorker } from "@djl/shared/DrainableWorker";
+import { makeKeyedDrainableWorker } from "@djl/shared/DrainableWorker";
 import {
   buildPromptThreadTitleFallback,
   isGenericChatThreadTitle,
@@ -278,6 +279,8 @@ const turnStartKeyForEvent = (event: ProviderIntentEvent): string =>
 const serverCommandId = (tag: string): CommandId =>
   CommandId.makeUnsafe(`server:${tag}:${crypto.randomUUID()}`);
 
+/** How long a message waits for its undo checkpoint before going to the provider anyway. */
+const MESSAGE_START_CHECKPOINT_WAIT_MS = 2_000;
 const HANDLED_TURN_START_KEY_MAX = 10_000;
 const HANDLED_TURN_START_KEY_TTL = Duration.minutes(30);
 const DEFAULT_RUNTIME_MODE: RuntimeMode = "full-access";
@@ -1353,6 +1356,46 @@ const make = Effect.gen(function* () {
           freshStart: true,
         });
       });
+    const captureMessageStartCheckpoint = Effect.gen(function* () {
+      if ((input.dispatchMode ?? "queue") === "steer") {
+        return;
+      }
+
+      const currentThread = yield* resolveThread(input.threadId);
+      if (!currentThread) {
+        return;
+      }
+
+      const cwd = yield* resolveProjectedThreadWorkspaceCwd(currentThread);
+      if (!cwd || !(yield* checkpointStore.isGitRepository(cwd))) {
+        return;
+      }
+
+      // Capture before provider dispatch so the later turn diff is bounded by
+      // the user's submit moment, not early provider edits. skipIfExists keeps
+      // a backup baseline from CheckpointReactor as the first-writer winner.
+      yield* checkpointStore.captureCheckpoint({
+        cwd,
+        checkpointRef: checkpointRefForThreadMessageStart(
+          input.threadId,
+          MessageId.makeUnsafe(input.messageId),
+        ),
+        skipIfExists: true,
+      });
+    }).pipe(
+      Effect.catchCause((cause) =>
+        Effect.logWarning("failed to capture provider turn start checkpoint", {
+          threadId: input.threadId,
+          messageId: input.messageId,
+          cause: Cause.pretty(cause),
+        }),
+      ),
+    );
+
+    // Taken while the session opens, which can take many seconds, so the message does not wait for
+    // one and then the other. An imported chat's worktree has to be back first.
+    yield* restoreImportedWorktree(thread);
+    const messageStartCheckpoint = yield* captureMessageStartCheckpoint.pipe(Effect.forkScoped);
     yield* ensureSessionForThread(input.threadId, input.createdAt, sessionOptions).pipe(
       Effect.catch((error) =>
         isUnusableSavedSessionError(error) ? startFresh(error) : Effect.fail(error),
@@ -1622,50 +1665,26 @@ const make = Effect.gen(function* () {
       });
     };
 
-    const captureMessageStartCheckpoint = Effect.gen(function* () {
-      if ((input.dispatchMode ?? "queue") === "steer") {
-        return;
-      }
-
-      const currentThread = yield* resolveThread(input.threadId);
-      if (!currentThread) {
-        return;
-      }
-
-      const cwd = yield* resolveProjectedThreadWorkspaceCwd(currentThread);
-      if (!cwd || !(yield* checkpointStore.isGitRepository(cwd))) {
-        return;
-      }
-
-      // Capture before provider dispatch so the later turn diff is bounded by
-      // the user's submit moment, not early provider edits. skipIfExists keeps
-      // a backup baseline from CheckpointReactor as the first-writer winner.
-      yield* checkpointStore.captureCheckpoint({
-        cwd,
-        checkpointRef: checkpointRefForThreadMessageStart(
-          input.threadId,
-          MessageId.makeUnsafe(input.messageId),
-        ),
-        skipIfExists: true,
-      });
-    }).pipe(
-      Effect.catchCause((cause) =>
-        Effect.logWarning("failed to capture provider turn start checkpoint", {
+    // A checkpoint normally takes a moment, but the first one in a folder with gigabytes of
+    // untracked files can take minutes. The message then goes ahead while it finishes;
+    // CheckpointReactor joins the same capture when the turn starts.
+    const awaitMessageStartCheckpoint = Effect.gen(function* () {
+      const finished = yield* Fiber.join(messageStartCheckpoint).pipe(
+        Effect.timeoutOption(MESSAGE_START_CHECKPOINT_WAIT_MS),
+      );
+      if (Option.isNone(finished)) {
+        yield* Effect.logWarning("sending the turn before its start checkpoint finished", {
           threadId: input.threadId,
           messageId: input.messageId,
-          cause: Cause.pretty(cause),
-        }),
-      ),
-    );
+        });
+      }
+    });
 
-    // Both Git and non-Git Studio baselines must finish before provider execution
-    // starts. Otherwise a fast command can write a file while the baseline scan is
-    // still running and make that output look unchanged at turn completion.
+    // Baselines come before provider execution. Otherwise a fast command can write a file
+    // while the baseline scan is still running and make that output look unchanged at turn
+    // completion. Only the Git checkpoint is given a limit (see above).
     const capturePreTurnBaselines = Effect.all(
-      [
-        captureMessageStartCheckpoint,
-        studioOutputReactor.captureBaselineBeforeTurn(input.threadId),
-      ],
+      [awaitMessageStartCheckpoint, studioOutputReactor.captureBaselineBeforeTurn(input.threadId)],
       { concurrency: 2, discard: true },
     );
     const cancelPendingStudioBaseline = studioOutputReactor.cancelPendingTurnBaseline(
@@ -2139,7 +2158,7 @@ const make = Effect.gen(function* () {
     preparedJob?: WorkPreparationJobRecord,
   ) {
     // This turn start (queued promotion or direct decider dispatch) is now
-    // being handled on the serialized worker, so the in-flight marker set by
+    // being handled on the thread's worker queue, so the in-flight marker set by
     // the drain path has served its purpose.
     pendingQueuedDispatchThreads.delete(event.payload.threadId);
     const thread = yield* resolveThread(event.payload.threadId);
@@ -3167,7 +3186,12 @@ const make = Effect.gen(function* () {
       }),
     );
 
-  const worker = yield* makeDrainableWorker(processWorkerInputSafely);
+  // One queue per chat: a chat whose session or checkpoint is slow must not hold up the others.
+  const worker = yield* makeKeyedDrainableWorker(
+    (input: ProviderWorkerInput) =>
+      isPreparedWorkTurnInput(input) ? input.job.threadId : input.payload.threadId,
+    processWorkerInputSafely,
+  );
 
   const start: ProviderCommandReactorShape["start"] = seedThreadModelSelections.pipe(
     Effect.andThen(

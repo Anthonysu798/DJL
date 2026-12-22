@@ -99,3 +99,71 @@ export const makeDrainableWorker = <A, E, R>(
 
     return { enqueue, drain } satisfies DrainableWorker<A>;
   });
+
+/**
+ * Like {@link makeDrainableWorker}, but items with different keys run side by side; items with
+ * the same key still run one at a time, in order. A slow item holds up only its own key.
+ *
+ * An item that fails is skipped, so its key's later items still run: `process` should report
+ * its own failures.
+ */
+export const makeKeyedDrainableWorker = <A, E, R>(
+  keyOf: (item: A) => string,
+  process: (item: A) => Effect.Effect<void, E, R>,
+): Effect.Effect<DrainableWorker<A>, never, Scope.Scope | R> =>
+  Effect.gen(function* () {
+    // The items waiting for each key that is running now.
+    const waiting = new Map<string, A[]>();
+    let outstanding = 0;
+    let drains: Array<Deferred.Deferred<void>> = [];
+
+    const finishOne = Effect.suspend(() => {
+      outstanding -= 1;
+      if (outstanding > 0) return Effect.void;
+      const settled = drains;
+      drains = [];
+      return Effect.forEach(settled, (drain) => Deferred.succeed(drain, undefined), {
+        discard: true,
+      });
+    });
+
+    const runKey = (key: string, items: A[]) =>
+      Effect.gen(function* () {
+        for (let item = items.shift(); item !== undefined; item = items.shift()) {
+          yield* process(item).pipe(Effect.exit, Effect.ensuring(finishOne));
+        }
+        // No yield since the last `shift`, so nothing was added in between.
+        waiting.delete(key);
+      });
+
+    // Starts each key's run from one fiber, so runs live in the worker's scope and not in the
+    // scope of whoever enqueued.
+    const starts = yield* makeDrainableWorker(({ key, items }: { key: string; items: A[] }) =>
+      runKey(key, items).pipe(Effect.forkScoped, Effect.asVoid),
+    );
+
+    const enqueue: DrainableWorker<A>["enqueue"] = (item) =>
+      Effect.suspend(() => {
+        outstanding += 1;
+        const key = keyOf(item);
+        const items = waiting.get(key);
+        if (items) {
+          items.push(item);
+          return Effect.void;
+        }
+        const started = [item];
+        waiting.set(key, started);
+        return starts.enqueue({ key, items: started });
+      });
+
+    const drain: DrainableWorker<A>["drain"] = Effect.gen(function* () {
+      if (outstanding === 0) return;
+      const settled = yield* Deferred.make<void>();
+      drains.push(settled);
+      // It may have finished while the deferred was made.
+      if (outstanding === 0) return;
+      yield* Deferred.await(settled);
+    });
+
+    return { enqueue, drain } satisfies DrainableWorker<A>;
+  });

@@ -961,13 +961,11 @@ export function hasServerAcknowledgedLocalDispatch(input: {
   }
 
   if (input.localDispatch.sessionOrchestrationStatus !== nextSessionOrchestrationStatus) {
-    if (
-      input.localDispatch.sessionOrchestrationStatus === null &&
-      nextSessionOrchestrationStatus === "ready"
-    ) {
-      return false;
-    }
-    return true;
+    // A session opening for this message ("starting", then "ready") hasn't answered it yet.
+    // Counting that as an answer would hide the working indicator until the reply begins.
+    const isOpening =
+      nextSessionOrchestrationStatus === "starting" || nextSessionOrchestrationStatus === "ready";
+    return !isOpening || input.localDispatch.sessionOrchestrationStatus === "running";
   }
 
   return false;

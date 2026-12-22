@@ -46,6 +46,12 @@ describe("resolveSessionPrewarm", () => {
     expect(draft("   ", { workspace })).toBeNull();
   });
 
+  it("warms the project draft on screen before anything is typed", () => {
+    const workspace = { kind: "folder" as const, cwd: "/work/app" };
+    expect(draft("", { workspace, isOpenDraft: true })).toEqual({ cwd: "/work/app" });
+    expect(draft("", { workspace, isOpenDraft: true, provider: "codex" })).toBeNull();
+  });
+
   it("warms only Claude's first message", () => {
     expect(draft("Fix the login bug", { provider: "codex" })).toBeNull();
     expect(draft("Fix the login bug", { isFirstMessage: false })).toBeNull();

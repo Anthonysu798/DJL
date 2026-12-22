@@ -2902,6 +2902,161 @@ describe("ProviderCommandReactor", () => {
     expect(captureCheckpoint.mock.calls[0]?.[0].checkpointRef).toContain("/message-start/");
   });
 
+  it("sends the provider turn while a very slow message-start checkpoint finishes", async () => {
+    let releaseCapture: (() => void) | undefined;
+    let finished = false;
+    const captureGate = new Promise<void>((resolve) => {
+      releaseCapture = resolve;
+    });
+    const captureCheckpoint = vi.fn<CheckpointStoreShape["captureCheckpoint"]>(() =>
+      Effect.promise(() => captureGate).pipe(
+        Effect.tap(() =>
+          Effect.sync(() => {
+            finished = true;
+          }),
+        ),
+      ),
+    );
+    const harness = await createHarness({
+      checkpointStore: {
+        isGitRepository: vi.fn<CheckpointStoreShape["isGitRepository"]>(() => Effect.succeed(true)),
+        captureCheckpoint,
+      },
+    });
+
+    await Effect.runPromise(
+      harness.engine.dispatch({
+        type: "thread.turn.start",
+        commandId: CommandId.makeUnsafe("cmd-turn-start-stuck-checkpoint"),
+        threadId: ThreadId.makeUnsafe("thread-1"),
+        message: {
+          messageId: asMessageId("user-message-stuck-checkpoint"),
+          role: "user",
+          text: "hi",
+          attachments: [],
+        },
+        interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
+        runtimeMode: "approval-required",
+        createdAt: new Date().toISOString(),
+      }),
+    );
+
+    await vi.waitFor(() => expect(harness.sendTurn).toHaveBeenCalledTimes(1), { timeout: 6_000 });
+    expect(finished).toBe(false);
+    // The snapshot carries on in the background rather than being thrown away.
+    releaseCapture?.();
+    await waitFor(() => finished);
+    expect(captureCheckpoint).toHaveBeenCalledTimes(1);
+  });
+
+  it("takes the message-start checkpoint while the session is still starting", async () => {
+    const order: string[] = [];
+    let releaseStart: (() => void) | undefined;
+    const starting = new Promise<void>((resolve) => {
+      releaseStart = resolve;
+    });
+    const harness = await createHarness({
+      checkpointStore: {
+        isGitRepository: vi.fn<CheckpointStoreShape["isGitRepository"]>(() => Effect.succeed(true)),
+        captureCheckpoint: vi.fn<CheckpointStoreShape["captureCheckpoint"]>(() =>
+          Effect.sync(() => void order.push("captured")),
+        ),
+      },
+    });
+    const start = harness.startSession.getMockImplementation()!;
+    harness.startSession.mockImplementation(
+      (threadId, input) =>
+        Effect.promise(() => starting).pipe(
+          Effect.tap(() => Effect.sync(() => order.push("session ready"))),
+          Effect.flatMap(() => start(threadId, input)),
+        ) as ReturnType<typeof start>,
+    );
+
+    await Effect.runPromise(
+      harness.engine.dispatch({
+        type: "thread.turn.start",
+        commandId: CommandId.makeUnsafe("cmd-turn-start-early-checkpoint"),
+        threadId: ThreadId.makeUnsafe("thread-1"),
+        message: {
+          messageId: asMessageId("user-message-early-checkpoint"),
+          role: "user",
+          text: "hi",
+          attachments: [],
+        },
+        interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
+        runtimeMode: "approval-required",
+        createdAt: new Date().toISOString(),
+      }),
+    );
+    await waitFor(() => harness.startSession.mock.calls.length === 1);
+    await waitFor(() => order.includes("captured"));
+    expect(harness.sendTurn).not.toHaveBeenCalled();
+    releaseStart?.();
+    await waitFor(() => harness.sendTurn.mock.calls.length === 1);
+    expect(order).toEqual(["captured", "session ready"]);
+  });
+
+  it("sends one chat's message while another chat's session is still starting", async () => {
+    const harness = await createHarness();
+    const now = new Date().toISOString();
+    await Effect.runPromise(
+      harness.engine.dispatch({
+        type: "thread.create",
+        commandId: CommandId.makeUnsafe("cmd-second-chat-create"),
+        threadId: ThreadId.makeUnsafe("thread-2"),
+        projectId: asProjectId("project-1"),
+        title: "Second chat",
+        modelSelection: { provider: "codex", model: "gpt-5-codex" },
+        interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
+        runtimeMode: "approval-required",
+        branch: null,
+        worktreePath: null,
+        createdAt: now,
+      }),
+    );
+    const start = harness.startSession.getMockImplementation()!;
+    let releaseFirst: (() => void) | undefined;
+    const firstStarting = new Promise<void>((resolve) => {
+      releaseFirst = resolve;
+    });
+    harness.startSession.mockImplementation((threadId, input) =>
+      threadId === "thread-1"
+        ? (Effect.promise(() => firstStarting).pipe(
+            Effect.flatMap(() => start(threadId, input)),
+          ) as ReturnType<typeof start>)
+        : start(threadId, input),
+    );
+    const send = (threadId: string) =>
+      Effect.runPromise(
+        harness.engine.dispatch({
+          type: "thread.turn.start",
+          commandId: CommandId.makeUnsafe(`cmd-turn-start-${threadId}`),
+          threadId: ThreadId.makeUnsafe(threadId),
+          message: {
+            messageId: asMessageId(`user-message-${threadId}`),
+            role: "user",
+            text: "hi",
+            attachments: [],
+          },
+          interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
+          runtimeMode: "approval-required",
+          createdAt: now,
+        }),
+      );
+    const sentTo = () =>
+      harness.sendTurn.mock.calls.map(([turn]) => (turn as { threadId: string }).threadId);
+
+    await send("thread-1");
+    await waitFor(() => harness.startSession.mock.calls.length === 1);
+    await send("thread-2");
+    await waitFor(() => sentTo().includes("thread-2"));
+    expect(sentTo()).toEqual(["thread-2"]);
+
+    releaseFirst?.();
+    await waitFor(() => sentTo().includes("thread-1"));
+    await harness.drain();
+  });
+
   it("waits for the Studio output baseline before sending the provider turn", async () => {
     let releaseCapture: (() => void) | undefined;
     const captureGate = new Promise<void>((resolve) => {

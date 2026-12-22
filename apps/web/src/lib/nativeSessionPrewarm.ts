@@ -62,6 +62,8 @@ export function forgetChatFolder(threadId: string): void {
 export function resolveSessionPrewarm(input: {
   readonly provider: ProviderKind;
   readonly isFirstMessage: boolean;
+  /** A new chat that is on screen, so its first message is likely next. */
+  readonly isOpenDraft?: boolean;
   readonly prompt: string;
   readonly threadId: string;
   readonly workspace: PrewarmWorkspace | null;
@@ -78,7 +80,7 @@ export function resolveSessionPrewarm(input: {
         workspace.existingWorkspaceRoots,
       ),
     };
-  return input.prompt.trim() ? { cwd: workspace.cwd } : null;
+  return input.isOpenDraft || input.prompt.trim() ? { cwd: workspace.cwd } : null;
 }
 
 /** Whether a draft holds anything to send: text, attachments, context or comments. */

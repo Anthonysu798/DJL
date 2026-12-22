@@ -6828,6 +6828,7 @@ export default function ChatView({
     threadId: activeThread?.id ?? null,
     provider: selectedProvider,
     isFirstMessage: !isServerThread || !hasNativeUserMessages,
+    isDraft: !isServerThread,
     prompt,
     workspace: isStudioContainer
       ? null
