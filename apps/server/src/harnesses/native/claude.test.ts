@@ -963,6 +963,23 @@ describe("Claude /goal", () => {
     }
   });
 
+  it("does not hold the first turn for the user's slow MCP servers", async () => {
+    const waitGiven = async () => {
+      const driver = await createClaudeDriver(input, goalSink([]));
+      driver.close();
+      return (state.options?.env as Record<string, string | undefined>)
+        .CLAUDE_CODE_MCP_STARTUP_WAIT_MS;
+    };
+    expect(await waitGiven()).toBe("2000");
+    // A wait the user chose themselves stays.
+    vi.stubEnv("CLAUDE_CODE_MCP_STARTUP_WAIT_MS", "9000");
+    try {
+      expect(await waitGiven()).toBe("9000");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("shows a local command that answers only in its result, and a cleared goal", async () => {
     state.script = (message) =>
       content(message) === "/goal clear"

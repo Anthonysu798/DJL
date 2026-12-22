@@ -2,7 +2,7 @@
 // Purpose: Decide where a new chat's CLI starts before its first message is sent, and keep one
 //          spare Claude CLI warm for the next Home chat.
 // Layer: Web domain helper
-// Exports: resolveSessionPrewarm, each Home draft's folder, and the spare's lifecycle.
+// Exports: resolveSessionPrewarm, claudeRanInProjectFolder, each Home draft's folder, and the spare's lifecycle.
 
 import type { ProviderKind, ProviderSessionStartInput, ThreadId } from "@djl/contracts";
 import { workspaceRootsEqual } from "@djl/shared/threadWorkspace";
@@ -59,9 +59,36 @@ export function forgetChatFolder(threadId: string): void {
   chatFolders.delete(threadId);
 }
 
+/**
+ * Whether the user already sent Claude a message in the project's own folder. Starting Claude runs
+ * the folder's hooks, so a folder it never ran in waits until the user begins to write.
+ */
+export function claudeRanInProjectFolder(
+  chats: Iterable<{
+    readonly projectId: string;
+    readonly modelSelection: { readonly provider: ProviderKind };
+    readonly session: { readonly provider: ProviderKind } | null;
+    readonly worktreePath: string | null;
+    readonly latestUserMessageAt: string | null;
+  }>,
+  projectId: string,
+): boolean {
+  for (const chat of chats)
+    if (
+      chat.projectId === projectId &&
+      chat.latestUserMessageAt !== null &&
+      chat.worktreePath === null &&
+      (chat.session?.provider ?? chat.modelSelection.provider) === "claudeAgent"
+    )
+      return true;
+  return false;
+}
+
 export function resolveSessionPrewarm(input: {
   readonly provider: ProviderKind;
   readonly isFirstMessage: boolean;
+  /** A new chat that is on screen, in a folder Claude may start in (claudeRanInProjectFolder). */
+  readonly isOpenDraft?: boolean;
   readonly prompt: string;
   readonly threadId: string;
   readonly workspace: PrewarmWorkspace | null;
@@ -78,7 +105,7 @@ export function resolveSessionPrewarm(input: {
         workspace.existingWorkspaceRoots,
       ),
     };
-  return input.prompt.trim() ? { cwd: workspace.cwd } : null;
+  return input.isOpenDraft || input.prompt.trim() ? { cwd: workspace.cwd } : null;
 }
 
 /** Whether a draft holds anything to send: text, attachments, context or comments. */

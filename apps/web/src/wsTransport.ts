@@ -99,22 +99,52 @@ const SOCKET_RETRY_POLICY = Schedule.spaced("100 millis").pipe(
   ),
 );
 
-function makeProtocolLayer(url: string) {
-  const socketLayer = Socket.layerWebSocket(url).pipe(
-    Layer.provide(Socket.layerWebSocketConstructorGlobal),
+/**
+ * Waits for the backend to start listening: only a socket that has not opened is tried again here.
+ * RpcClient's own `retryTransientErrors` also covers a missed ping, so a backend that was too busy
+ * to answer got a new socket while every live stream stayed on the old one, silent for good. A
+ * missed ping now ends the connection like any other drop, and the transport subscribes again.
+ */
+function retryUntilOpen(socket: Socket.Socket): Socket.Socket {
+  return Socket.Socket.of({
+    ...socket,
+    runRaw: (handler, options) =>
+      socket.runRaw(handler, options).pipe(
+        Effect.retry({
+          schedule: SOCKET_RETRY_POLICY,
+          while: (error) => Socket.isSocketError(error) && error.reason._tag === "SocketOpenError",
+        }),
+      ),
+  });
+}
+
+const MAX_TURN_START_RESENDS = 3;
+
+function isTurnStart(method: string, input: unknown): boolean {
+  return (
+    method === ORCHESTRATION_WS_METHODS.dispatchCommand &&
+    (input as { type?: unknown } | null)?.type === "thread.turn.start"
   );
+}
+
+function isRpcClientError(error: unknown): boolean {
+  return (error as { _tag?: unknown } | null)?._tag === "RpcClientError";
+}
+
+function makeProtocolLayer(url: string) {
+  const socketLayer = Layer.effect(Socket.Socket)(
+    Socket.makeWebSocket(url).pipe(Effect.map(retryUntilOpen)),
+  ).pipe(Layer.provide(Socket.layerWebSocketConstructorGlobal));
   // JSON keeps the wire format symmetric with any server build: a serialization
   // mismatch on this single multiplexed socket is a hard connect failure, and the
   // desktop/dev setup routinely runs web and server on independently-built copies.
-  // A packaged renderer can connect before its backend starts listening. Keep
-  // unsent requests pending through those open failures; failures after a
-  // connection opens still terminate requests and never replay dispatched writes.
+  // A packaged renderer can connect before its backend starts listening. Requests stay
+  // pending through those open failures; failures after a connection opens still
+  // terminate requests and never replay dispatched writes, except a chat message
+  // (see `request`), which the backend recognises by its command id.
   // RpcClient.layerProtocolSocket is this same layer, but its type omits retryPolicy.
   return Layer.effect(RpcClient.Protocol)(
-    RpcClient.makeProtocolSocket({
-      retryTransientErrors: true,
-      retryPolicy: SOCKET_RETRY_POLICY,
-    }),
+    RpcClient.makeProtocolSocket({ retryPolicy: SOCKET_RETRY_POLICY }),
   ).pipe(Layer.provide(Layer.mergeAll(socketLayer, RpcSerialization.layerJson)));
 }
 
@@ -162,6 +192,8 @@ export class WsTransport {
   private readonly latestPushByChannel = new Map<string, WsPush>();
   private sequence = 0;
   private sessionVersion = 0;
+  /** Counts switches to another DJL machine: a message is never sent again to a different one. */
+  private backendVersion = 0;
   private state: WsTransportState = "connecting";
   private disposed = false;
   private disposePromise: Promise<void> | null = null;
@@ -186,6 +218,7 @@ export class WsTransport {
     method: string,
     params?: unknown,
     _options?: { readonly timeoutMs?: number | null },
+    resends = 0,
   ): Promise<T> {
     if (this.disposed) throw new Error("Transport disposed");
     let session = await this.getClientSession();
@@ -249,7 +282,26 @@ export class WsTransport {
               }),
             ),
           );
-    return (await runtime.runPromise(requestEffect)) as T;
+    const backendVersion = this.backendVersion;
+    try {
+      return (await runtime.runPromise(requestEffect)) as T;
+    } catch (error) {
+      // The connection dropped before the answer, so the backend may or may not have the message.
+      // Sending the same command id again is safe: a backend that has it only repeats its answer.
+      const connectionLost = isRpcClientError(error) || !this.isCurrentSession(session);
+      if (
+        !connectionLost ||
+        !isTurnStart(method, rpcInput) ||
+        this.disposed ||
+        backendVersion !== this.backendVersion ||
+        resends >= MAX_TURN_START_RESENDS
+      ) {
+        throw error;
+      }
+      if (this.isCurrentSession(session)) await this.reconnect();
+      if (backendVersion !== this.backendVersion) throw error;
+      return this.request<T>(method, params, _options, resends + 1);
+    }
   }
 
   /** Runs one streaming RPC, handing each event to `onEvent`, and resolves when it ends. */
@@ -330,6 +382,7 @@ export class WsTransport {
   retarget(options: { readonly newBackend: boolean }): void {
     if (this.disposed) return;
     if (options.newBackend) {
+      this.backendVersion += 1;
       this.latestPushByChannel.clear();
       this.threadSubscriptions.clear();
     }

@@ -253,6 +253,16 @@ function screenText(terminal: InstanceType<typeof Terminal>): string {
   return lines.join("\n");
 }
 
+/**
+ * What Claude Code's message box holds, or undefined while it isn't on screen. The box sits between
+ * two lines with its `❯` at the edge; the menus Claude Code asks questions with also use a `❯`.
+ */
+const messageBoxText = (text: string) => /^─{3,}.*\n❯(.*)\n─{3,}/m.exec(text)?.[1]?.trim();
+
+/** A menu is waiting for an answer, such as whether to trust the folder or its MCP servers. */
+const asksSomething = (text: string) =>
+  /^\s*❯/m.test(text) && /\b(?:enter|space|esc) to (?:confirm|select|cancel|reject)/i.test(text);
+
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export interface ClaudeCall {
@@ -303,8 +313,15 @@ export function startClaudeCall(input: {
       }
     });
   };
+  // Held until the call starts: before that, their Enter could answer a question Claude Code asks
+  // while opening, such as whether to trust the folder.
+  let callStarted = () => {};
+  const onCall = new Promise<void>((resolve) => {
+    callStarted = resolve;
+  });
+  const pressOnCall = (...parts: string[]) => void onCall.then(() => press(...parts));
   // Claude Code's own `/voice` commands, which also note the change in the transcript.
-  const voice = (args: string) => press(`/voice ${args}`, "\r");
+  const voice = (args: string) => pressOnCall(`/voice ${args}`, "\r");
   const call: ClaudeCall = {
     done: undefined as unknown as Promise<void>,
     control(action, text) {
@@ -320,7 +337,7 @@ export function startClaudeCall(input: {
         voice("unmute");
       } else if (action === "type" && text?.trim()) {
         // Pasted, so a line break stays in the message instead of sending it early.
-        press(`\x1b[200~${text}\x1b[201~`, "\r");
+        pressOnCall(`\x1b[200~${text}\x1b[201~`, "\r");
       } else if (action === "keys" && text) {
         press(text);
       }
@@ -382,33 +399,42 @@ export function startClaudeCall(input: {
     const onAbort = () => call.control("hangup");
     input.signal?.addEventListener("abort", onAbort, { once: true });
     try {
-      // Open Claude Code: trust the chat's folder if it asks (DJL already works there), then
-      // wait for its prompt to settle before calling.
-      const openBy = Date.now() + (input.startTimeoutMs ?? 45_000);
-      let trusted = false;
+      // Open Claude Code and wait for its message box to settle before calling. What it asks first
+      // can let the folder's files run code (trusting it, its MCP servers), so those questions are
+      // the user's to answer, in their own time: DJL types into the message box and nowhere else.
+      const startTimeoutMs = input.startTimeoutMs ?? 45_000;
+      let openBy = Date.now() + startTimeoutMs;
       let typed = false;
+      let entered = false;
       while (!live.started && !live.ended && !live.exited) {
+        if (hangUpAsked) {
+          live.ended = {};
+          break;
+        }
         if (Date.now() > openBy) {
           live.ended = { message: "Claude Code didn't start the call." };
           break;
         }
         await wait(200);
         const text = screenText(screen);
-        if (!trusted && /trust this folder/i.test(text)) {
-          trusted = true;
-          write("\x1b[B");
-          await wait(150);
-          write("\r");
+        const box = messageBoxText(text);
+        if (box === undefined) {
+          if (asksSomething(text)) {
+            setStatus("asking");
+            openBy = Date.now() + startTimeoutMs;
+          }
           continue;
         }
-        if (!typed && /^\s*❯/m.test(text) && Date.now() - lastOutputAt > 700) {
+        setStatus("starting");
+        if (!typed && Date.now() - lastOutputAt > 700) {
           typed = true;
           write("/voice call");
-          await wait(300);
+        } else if (typed && !entered && box === "/voice call") {
+          entered = true;
           write("\r");
         }
-        if (hangUpAsked) live.ended = {};
       }
+      if (live.started) callStarted();
       // On the call: Claude Code's status line says when it can hear you.
       if (live.started && !live.ended) setStatus("connecting");
       let barGoneSince: number | undefined;

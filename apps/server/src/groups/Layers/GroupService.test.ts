@@ -30,10 +30,12 @@ const dispatched: OrchestrationCommand[] = [];
 const tempDirs: string[] = [];
 // What the checkpoint reactor reports after a dispatched command, replayed to Undo.
 let replayed: unknown[] = [];
+let readModelThreads: { id: string; deletedAt: string | null }[] = [];
 
 afterEach(() => {
   dispatched.length = 0;
   replayed = [];
+  readModelThreads = [];
   for (const dir of tempDirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
 });
 
@@ -44,6 +46,8 @@ const fakeEngine = {
       return { sequence: dispatched.length };
     }),
   streamDomainEventsFrom: () => Stream.fromIterable(replayed),
+  getReadModel: () => Effect.sync(() => ({ threads: readModelThreads })),
+  refreshCommandReadModel: () => Effect.succeed({}),
 } as unknown as typeof OrchestrationEngineService.Service;
 
 const makeLayer = () =>
@@ -108,6 +112,30 @@ const threeMembers = {
 };
 
 describe.skipIf(isWindows)("GroupService", () => {
+  it("re-opens only the chats that were hidden, under their own ids", async () => {
+    const { hidden } = await run(
+      Effect.gen(function* () {
+        const service = yield* GroupService;
+        const hiddenGroup = yield* service.create(threeMembers);
+        const openGroup = yield* service.create({ ...threeMembers, name: "Open" });
+        readModelThreads = [
+          { id: hiddenGroup.threadId, deletedAt: "2026-12-05T21:38:52.592Z" },
+          { id: openGroup.threadId, deletedAt: null },
+        ];
+        dispatched.length = 0;
+        yield* service.restoreHiddenChats();
+        return { hidden: hiddenGroup };
+      }),
+    );
+    expect(dispatched).toHaveLength(1);
+    expect(dispatched[0]).toMatchObject({
+      type: "thread.create",
+      threadId: hidden.threadId,
+      projectId: hidden.projectId,
+      title: "Launch",
+    });
+  });
+
   it("creates a folder, a group project and a group thread", async () => {
     // The test state folder is removed when a run ends, so disk checks happen inside it.
     const { group, hasGit } = await run(

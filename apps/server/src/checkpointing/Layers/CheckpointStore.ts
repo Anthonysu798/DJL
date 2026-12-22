@@ -10,6 +10,7 @@
  * @module CheckpointStoreLive
  */
 import { randomUUID } from "node:crypto";
+import { copyFile, lstat, rename, rm, stat, utimes } from "node:fs/promises";
 
 import { Cause, Deferred, Effect, Exit, Layer, FileSystem, Option, Path, Semaphore } from "effect";
 
@@ -21,12 +22,43 @@ import { CheckpointRef } from "@djl/contracts";
 
 const CHECKPOINT_DIFF_MAX_OUTPUT_BYTES = 10_000_000;
 
-// Individual git commands are already bounded by GitCore's default timeout;
+// The first capture of a folder with a lot of untracked data reads all of it. Giving up early
+// would lose the turn's checkpoint, and the next capture would have to start over.
+const CHECKPOINT_ADD_TIMEOUT_MS = 120_000;
+
+/** The last capture's index, kept in the worktree's Git folder for the next capture to start from. */
+const CHECKPOINT_INDEX_FILE = "djl-checkpoint-index";
+const CHECKPOINT_INDEX_LIST_MAX_OUTPUT_BYTES = 10_000_000;
+
+/**
+ * Copies a Git index, keeping its time. Git rechecks files changed in the same second the index
+ * was written; a newer time on the copy would make it trust them and miss an edit.
+ */
+async function copyGitIndex(from: string, to: string): Promise<void> {
+  const seconds = Math.floor((await stat(from)).mtimeMs / 1000);
+  const partial = `${to}.${randomUUID()}`;
+  try {
+    await copyFile(from, partial);
+    await utimes(partial, seconds, seconds);
+    await rename(partial, to);
+  } catch (error) {
+    await rm(partial, { force: true });
+    throw error;
+  }
+}
+
+const isFileOnDisk = (file: string) =>
+  lstat(file).then(
+    (entry) => !entry.isDirectory(),
+    () => false,
+  );
+
+// Individual git commands are already bounded by a timeout;
 // this aggregate cap exists to unstick the shared in-flight capture slot if a
 // step without its own bound (e.g. temp-dir filesystem work) hangs. It exceeds
 // the worst per-command-capped chain, so it never truncates a capture the
 // per-command timeouts would allow.
-const CHECKPOINT_CAPTURE_TIMEOUT_MS = 180_000;
+const CHECKPOINT_CAPTURE_TIMEOUT_MS = 600_000;
 
 const makeCheckpointStore = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
@@ -102,6 +134,98 @@ const makeCheckpointStore = Effect.gen(function* () {
         Effect.catch(() => Effect.succeed(false)),
       );
 
+  const addAll = (operation: string, cwd: string, env: NodeJS.ProcessEnv) =>
+    git.execute({
+      operation,
+      cwd,
+      args: ["add", "-A", "--", "."],
+      env,
+      timeoutMs: CHECKPOINT_ADD_TIMEOUT_MS,
+    });
+
+  const writeTree = (operation: string, cwd: string, env: NodeJS.ProcessEnv) =>
+    git
+      .execute({ operation, cwd, args: ["write-tree"], env })
+      .pipe(Effect.map((result) => result.stdout.trim()));
+
+  /** The worktree's Git folder, or null when `cwd` isn't the top of a worktree. */
+  const resolveWorktreeGitDir = (cwd: string): Effect.Effect<string | null, GitCommandError> =>
+    git
+      .execute({
+        operation: "CheckpointStore.resolveWorktreeGitDir",
+        cwd,
+        args: ["rev-parse", "--show-prefix", "--absolute-git-dir"],
+        allowNonZeroExit: true,
+      })
+      .pipe(
+        Effect.map((result) => {
+          const [prefix, gitDir] = result.stdout.split(/\r?\n/);
+          return result.code === 0 && prefix === "" && gitDir ? gitDir : null;
+        }),
+      );
+
+  // Snapshots the worktree starting from an index that already knows its files, so Git only reads
+  // the ones that changed. Returns null when that index can't be trusted to give exactly what an
+  // empty one would; the caller then starts from scratch.
+  const writeTreeFromKnownIndex = (input: {
+    readonly operation: string;
+    readonly cwd: string;
+    readonly gitDir: string;
+    readonly indexPath: string;
+    readonly env: NodeJS.ProcessEnv;
+  }): Effect.Effect<string | null> =>
+    Effect.gen(function* () {
+      const { operation, cwd, env, indexPath } = input;
+      const list = (args: readonly string[]) =>
+        git
+          .execute({
+            operation,
+            cwd,
+            args,
+            env,
+            maxOutputBytes: CHECKPOINT_INDEX_LIST_MAX_OUTPUT_BYTES,
+          })
+          .pipe(Effect.map((result) => result.stdout.split("\0").filter((entry) => entry !== "")));
+
+      const remembered = yield* Effect.tryPromise(() =>
+        copyGitIndex(path.join(input.gitDir, CHECKPOINT_INDEX_FILE), indexPath),
+      ).pipe(
+        Effect.as(true),
+        Effect.catch(() => Effect.succeed(false)),
+      );
+      if (!remembered) {
+        yield* Effect.tryPromise(() => copyGitIndex(path.join(input.gitDir, "index"), indexPath));
+        // The user's index can tell Git to overlook files (assume-unchanged, sparse checkouts).
+        const entries = yield* list(["ls-files", "-v", "-z"]);
+        if (entries.some((entry) => !entry.startsWith("H "))) return null;
+      }
+
+      yield* addAll(operation, cwd, env);
+
+      // An empty index starts from HEAD and skips ignored files. This one may still hold a file
+      // that is ignored by now, or lack a committed one that `add` skips for being ignored.
+      const changes = yield* list([
+        "diff-index",
+        "--cached",
+        "--no-renames",
+        "--diff-filter=AD",
+        "--name-status",
+        "-z",
+        "HEAD",
+      ]);
+      const added: string[] = [];
+      for (let index = 0; index + 1 < changes.length; index += 2) {
+        const file = changes[index + 1]!;
+        if (changes[index] === "A") added.push(file);
+        else if (yield* Effect.promise(() => isFileOnDisk(path.join(cwd, file)))) return null;
+      }
+      if (added.length > 0) {
+        const ignored = new Set(yield* list(["ls-files", "-ci", "--exclude-standard", "-z"]));
+        if (added.some((file) => ignored.has(file))) return null;
+      }
+      return (yield* writeTree(operation, cwd, env)) || null;
+    }).pipe(Effect.catch(() => Effect.succeed(null)));
+
   const captureCheckpointOnce: CheckpointStoreShape["captureCheckpoint"] = (input) =>
     Effect.gen(function* () {
       const operation = "CheckpointStore.captureCheckpoint";
@@ -131,29 +255,30 @@ const makeCheckpointStore = Effect.gen(function* () {
             };
 
             const headExists = yield* hasHeadCommit(input.cwd);
-            if (headExists) {
-              yield* git.execute({
-                operation,
-                cwd: input.cwd,
-                args: ["read-tree", "HEAD"],
-                env: commitEnv,
-              });
+            const gitDir = headExists ? yield* resolveWorktreeGitDir(input.cwd) : null;
+            let treeOid =
+              gitDir === null
+                ? null
+                : yield* writeTreeFromKnownIndex({
+                    operation,
+                    cwd: input.cwd,
+                    gitDir,
+                    indexPath: tempIndexPath,
+                    env: commitEnv,
+                  });
+            if (treeOid === null) {
+              yield* fs.remove(tempIndexPath, { force: true });
+              if (headExists) {
+                yield* git.execute({
+                  operation,
+                  cwd: input.cwd,
+                  args: ["read-tree", "HEAD"],
+                  env: commitEnv,
+                });
+              }
+              yield* addAll(operation, input.cwd, commitEnv);
+              treeOid = yield* writeTree(operation, input.cwd, commitEnv);
             }
-
-            yield* git.execute({
-              operation,
-              cwd: input.cwd,
-              args: ["add", "-A", "--", "."],
-              env: commitEnv,
-            });
-
-            const writeTreeResult = yield* git.execute({
-              operation,
-              cwd: input.cwd,
-              args: ["write-tree"],
-              env: commitEnv,
-            });
-            const treeOid = writeTreeResult.stdout.trim();
             if (treeOid.length === 0) {
               return yield* new GitCommandError({
                 operation,
@@ -185,6 +310,13 @@ const makeCheckpointStore = Effect.gen(function* () {
               cwd: input.cwd,
               args: ["update-ref", input.checkpointRef, commitOid],
             });
+
+            // Only saves time later, so failing to keep it (a read-only Git folder) is fine.
+            if (gitDir !== null) {
+              yield* Effect.tryPromise(() =>
+                copyGitIndex(tempIndexPath, path.join(gitDir, CHECKPOINT_INDEX_FILE)),
+              ).pipe(Effect.ignore);
+            }
           }),
         (tempDir) => fs.remove(tempDir, { recursive: true }),
       ).pipe(

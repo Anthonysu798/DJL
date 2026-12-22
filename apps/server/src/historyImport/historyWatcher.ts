@@ -18,6 +18,13 @@ export const HISTORY_SETTLE_MS = 800;
 /** While writes keep coming (a long answer streaming), still sync at least this often. */
 export const HISTORY_MAX_WAIT_MS = 3000;
 
+/**
+ * A sync reads every changed chat file from its start, and a busy one can be hundreds of
+ * megabytes. After a sync that took this long, the next waits ten times as long as it took.
+ */
+const HISTORY_SLOW_SYNC_MS = 500;
+const HISTORY_MAX_REST_MS = 60_000;
+
 const SESSION_ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 
 export interface HistoryWatcher {
@@ -41,6 +48,7 @@ export async function watchHistoryFolders(input: {
   const watchers: FSWatcher[] = [];
   let settle: ReturnType<typeof setTimeout> | null = null;
   let firstPendingAt: number | null = null;
+  let restUntil = 0;
   let running = false;
   let rerun = false;
   let closed = false;
@@ -54,12 +62,16 @@ export async function watchHistoryFolders(input: {
       return;
     }
     running = true;
+    const startedAt = Date.now();
     try {
       await input.onChange();
     } catch {
       // The next write, or the periodic check, tries again.
     } finally {
       running = false;
+      const took = Date.now() - startedAt;
+      if (took >= HISTORY_SLOW_SYNC_MS)
+        restUntil = Date.now() + Math.min(took * 10, HISTORY_MAX_REST_MS);
     }
     if (rerun && !closed) {
       rerun = false;
@@ -72,7 +84,7 @@ export async function watchHistoryFolders(input: {
     const now = Date.now();
     firstPendingAt ??= now;
     if (settle) clearTimeout(settle);
-    const wait = Math.max(0, Math.min(settleMs, firstPendingAt + maxWaitMs - now));
+    const wait = Math.max(0, restUntil - now, Math.min(settleMs, firstPendingAt + maxWaitMs - now));
     settle = setTimeout(() => void run(), wait);
   };
 

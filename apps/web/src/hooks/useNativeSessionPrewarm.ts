@@ -13,7 +13,11 @@ import type {
 import { useEffect, useRef } from "react";
 
 import { newThreadId } from "~/lib/utils";
-import { makeHomeChatSpare, resolveSessionPrewarm } from "~/lib/nativeSessionPrewarm";
+import {
+  makeHomeChatSpare,
+  PREWARM_REPLACE_DEBOUNCE_MS,
+  resolveSessionPrewarm,
+} from "~/lib/nativeSessionPrewarm";
 import { readNativeApi } from "~/nativeApi";
 import { useStore } from "~/store";
 
@@ -36,6 +40,8 @@ export function useNativeSessionPrewarm(input: {
   readonly threadId: ThreadId | null;
   readonly provider: ProviderKind;
   readonly isFirstMessage: boolean;
+  /** A project chat not created yet, in a folder Claude may start in before anything is typed. */
+  readonly isReadyDraft: boolean;
   readonly prompt: string;
   readonly workspace: SessionPrewarmWorkspace | null;
   readonly modelSelection: ModelSelection;
@@ -59,6 +65,7 @@ export function useNativeSessionPrewarm(input: {
     input.threadId,
     input.provider,
     input.isFirstMessage,
+    input.isReadyDraft,
     input.prompt,
     input.workspace,
     input.modelSelection,
@@ -84,6 +91,7 @@ export function useNativeSessionPrewarm(input: {
     const target = resolveSessionPrewarm({
       provider: current.provider,
       isFirstMessage: current.isFirstMessage,
+      isOpenDraft: current.isReadyDraft && current.focused,
       prompt: current.prompt,
       threadId,
       workspace:
@@ -111,10 +119,16 @@ export function useNativeSessionPrewarm(input: {
     }
     const requestKey = JSON.stringify(request);
     if (requestKey === lastRequest.current) return;
-    lastRequest.current = requestKey;
-    // A chat that cannot be warmed simply starts when it is sent.
-    void api.provider.prewarmSession(request).catch(() => {
-      if (lastRequest.current === requestKey) lastRequest.current = null;
-    });
+    const warm = () => {
+      lastRequest.current = requestKey;
+      // A chat that cannot be warmed simply starts when it is sent.
+      void api.provider.prewarmSession(request).catch(() => {
+        if (lastRequest.current === requestKey) lastRequest.current = null;
+      });
+    };
+    if (current.prompt.trim()) return warm();
+    // Nothing typed yet: a draft only passed through, or still loading its settings, starts none.
+    const timer = setTimeout(warm, PREWARM_REPLACE_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
   }, [startKey, homeDraft]);
 }

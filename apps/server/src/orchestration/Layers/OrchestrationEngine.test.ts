@@ -122,6 +122,70 @@ describe("OrchestrationEngine", () => {
     await system.dispose();
   });
 
+  it("stores a message once when the app sends it again under the same command id", async () => {
+    const createdAt = now();
+    const system = await createOrchestrationSystem();
+    const { engine } = system;
+
+    await system.run(
+      engine.dispatch({
+        type: "project.create",
+        commandId: CommandId.makeUnsafe("cmd-project-resend-create"),
+        projectId: asProjectId("project-resend"),
+        title: "Project 1",
+        workspaceRoot: "/tmp/project-resend",
+        defaultModelSelection: {
+          provider: "codex",
+          model: "gpt-5-codex",
+        },
+        createdAt,
+      }),
+    );
+    await system.run(
+      engine.dispatch({
+        type: "thread.create",
+        commandId: CommandId.makeUnsafe("cmd-thread-resend-create"),
+        threadId: ThreadId.makeUnsafe("thread-resend"),
+        projectId: asProjectId("project-resend"),
+        title: "Thread",
+        modelSelection: {
+          provider: "codex",
+          model: "gpt-5-codex",
+        },
+        interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
+        runtimeMode: "approval-required",
+        branch: null,
+        worktreePath: null,
+        createdAt,
+      }),
+    );
+    const sendMessage = () =>
+      system.run(
+        engine.dispatch({
+          type: "thread.turn.start",
+          commandId: CommandId.makeUnsafe("cmd-turn-start-resend"),
+          threadId: ThreadId.makeUnsafe("thread-resend"),
+          message: {
+            messageId: asMessageId("msg-resend"),
+            role: "user",
+            text: "hello",
+            attachments: [],
+          },
+          interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
+          runtimeMode: "approval-required",
+          createdAt,
+        }),
+      );
+
+    const first = await sendMessage();
+    expect(await sendMessage()).toEqual(first);
+    const events = await system.run(
+      Stream.runCollect(engine.readEvents(0)).pipe(Effect.map((chunk) => Array.from(chunk))),
+    );
+    expect(events.filter((event) => event.type === "thread.message-sent")).toHaveLength(1);
+    await system.dispose();
+  });
+
   it("replays append-only events from sequence", async () => {
     const system = await createOrchestrationSystem();
     const { engine } = system;

@@ -88,6 +88,21 @@ function listRetentionProtectedThreadIds(
   );
 }
 
+/**
+ * A Multi agents group stays in its own list however long it is unused, and works only through
+ * its one chat: hiding that chat leaves a group that refuses every message.
+ */
+function listGroupThreadIds(
+  snapshot: Pick<OrchestrationShellSnapshot, "projects" | "threads">,
+): ThreadId[] {
+  const groupProjectIds = new Set(
+    snapshot.projects.filter((project) => project.kind === "group").map((project) => project.id),
+  );
+  return snapshot.threads
+    .filter((thread) => groupProjectIds.has(thread.projectId))
+    .map((thread) => thread.id);
+}
+
 function chunkThreadIds(
   threadIds: Iterable<ThreadId>,
   size = THREAD_RETENTION_BATCH_SIZE,
@@ -171,6 +186,7 @@ export const runThreadRetentionSweep = Effect.fn("runThreadRetentionSweep")(func
   const protectedThreadIds = new Set([
     ...(yield* listRetentionProtectedThreadIds(automationRepository)),
     ...(yield* recentlyImportedThreadIds),
+    ...listGroupThreadIds(shellSnapshot),
   ]);
   const inactiveThreadIds = getInactiveThreadIdsForRetention(
     shellSnapshot,

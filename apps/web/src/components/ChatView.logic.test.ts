@@ -1680,6 +1680,55 @@ describe("hasServerAcknowledgedLocalDispatch", () => {
     ).toBe(false);
   });
 
+  it.each([
+    { from: null, to: "starting" as const },
+    { from: "stopped" as const, to: "starting" as const },
+    { from: "stopped" as const, to: "ready" as const },
+    { from: "ready" as const, to: "starting" as const },
+  ])("stays pending while the session opens ($from to $to)", ({ from, to }) => {
+    expect(
+      hasServerAcknowledgedLocalDispatch({
+        localDispatch: { ...firstTurnLocalDispatch, sessionOrchestrationStatus: from },
+        phase: to === "starting" ? "connecting" : "ready",
+        latestTurn: null,
+        session: {
+          provider: "claudeAgent",
+          status: to === "starting" ? "connecting" : "ready",
+          orchestrationStatus: to,
+          createdAt: "2026-04-13T00:00:00.000Z",
+          updatedAt: "2026-04-13T00:00:01.000Z",
+        },
+        hasPendingApproval: false,
+        hasPendingUserInput: false,
+        threadError: null,
+      }),
+    ).toBe(false);
+  });
+
+  it.each([
+    { from: null, to: "error" as const },
+    { from: null, to: "stopped" as const },
+    { from: "running" as const, to: "ready" as const },
+  ])("acknowledges a session that failed or finished ($from to $to)", ({ from, to }) => {
+    expect(
+      hasServerAcknowledgedLocalDispatch({
+        localDispatch: { ...firstTurnLocalDispatch, sessionOrchestrationStatus: from },
+        phase: "ready",
+        latestTurn: null,
+        session: {
+          provider: "claudeAgent",
+          status: "ready",
+          orchestrationStatus: to,
+          createdAt: "2026-04-13T00:00:00.000Z",
+          updatedAt: "2026-04-13T00:00:01.000Z",
+        },
+        hasPendingApproval: false,
+        hasPendingUserInput: false,
+        threadError: null,
+      }),
+    ).toBe(true);
+  });
+
   it("still acknowledges non-ready session transitions without a latest turn snapshot", () => {
     expect(
       hasServerAcknowledgedLocalDispatch({

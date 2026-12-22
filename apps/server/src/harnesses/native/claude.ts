@@ -387,6 +387,9 @@ const startClaudeDriver = async (
         : { settingSources: ["user", "project", "local"] as const }),
       ...(groupMember ? { hooks: { PreToolUse: [{ hooks: [askForGroupTools] }] } } : {}),
       env: {
+        // DJL's own HTTP tool server makes Claude hold the first turn for every MCP server the
+        // user has, for up to 30 seconds. Slower ones join when they connect, as in the terminal.
+        CLAUDE_CODE_MCP_STARTUP_WAIT_MS: "2000",
         ...withDjlThreadId(backendEnv?.env ?? process.env, input.threadId),
         // Says when Claude starts and stops working, including turns it starts itself.
         CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS: "1",

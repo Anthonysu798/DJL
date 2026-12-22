@@ -64,6 +64,32 @@ describe("watchHistoryFolders", () => {
     expect(runs).toBe(0);
   });
 
+  it("rests after a slow sync instead of starting the next one right away", async () => {
+    root = await mkdtemp(path.join(tmpdir(), "djl-history-watch-"));
+    const folder = path.join(root, "sessions");
+    await mkdir(folder, { recursive: true });
+    await wait(400);
+    const runs: Array<{ start: number; end: number }> = [];
+    watcher = await watchHistoryFolders({
+      folders: [{ path: folder, recursive: true }],
+      onChange: async () => {
+        const start = Date.now();
+        await wait(600);
+        runs.push({ start, end: Date.now() });
+      },
+      isOwnSession: () => false,
+      settleMs: 50,
+      maxWaitMs: 100,
+    });
+    const until = Date.now() + 15_000;
+    for (let index = 0; runs.length < 2 && Date.now() < until; index += 1) {
+      await writeFile(path.join(folder, "rollout.jsonl"), `${index}\n`, { flag: "a" });
+      await wait(100);
+    }
+    expect(runs).toHaveLength(2);
+    expect(runs[1]!.start - runs[0]!.end).toBeGreaterThanOrEqual(5_000);
+  }, 20_000);
+
   it("keeps syncing during a long run of writes, and never runs two syncs at once", async () => {
     root = await mkdtemp(path.join(tmpdir(), "djl-history-watch-"));
     const folder = path.join(root, "sessions");

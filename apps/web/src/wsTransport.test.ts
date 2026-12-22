@@ -125,6 +125,15 @@ describe("WsTransport", () => {
     threads: [],
     updatedAt: "2026-10-26T00:00:00.000Z",
   };
+  const turnStart = {
+    type: "thread.turn.start",
+    commandId: "5b0b9c5c-7f0c-4c57-8d43-1a0b8f1f7f10",
+    threadId: "thread-1",
+    message: { messageId: "message-1", role: "user", text: "hi", attachments: [] },
+    runtimeMode: "approval-required",
+    interactionMode: "default",
+    createdAt: "2026-12-22T00:00:00.000Z",
+  };
   const createProject = {
     type: "project.create",
     commandId: "10c55022-b682-4cdc-b607-bcb07febf51e",
@@ -249,6 +258,72 @@ describe("WsTransport", () => {
         .flatMap((socket) => socket.requests())
         .filter((frame) => frame.tag === ORCHESTRATION_WS_METHODS.dispatchCommand);
       expect(mutations).toHaveLength(1);
+    } finally {
+      await transport.dispose();
+      await result;
+    }
+  });
+
+  it("sends a chat message again under the same id when the connection drops before the answer", async () => {
+    const transport = new WsTransport();
+    const result = transport.request(ORCHESTRATION_WS_METHODS.dispatchCommand, {
+      command: turnStart,
+    });
+    const answerHandshake = async (socket: MockWebSocket) => {
+      socket.open();
+      await vi.waitFor(() => expect(socket.requests()).toHaveLength(1));
+      socket.succeed(socket.requests()[0]!, shellSnapshot);
+      await vi.waitFor(() => expect(socket.requests()).toHaveLength(2));
+      return socket.requests()[1]!;
+    };
+    try {
+      const first = await answerHandshake(sockets[0]!);
+      sockets[0]!.failOpen();
+      let again: RpcRequestFrame | undefined;
+      await vi.waitFor(
+        async () => {
+          const socket = sockets.at(-1)!;
+          expect(socket).not.toBe(sockets[0]);
+          again ??= await answerHandshake(socket);
+        },
+        { timeout: 5_000 },
+      );
+      expect(first.tag).toBe(ORCHESTRATION_WS_METHODS.dispatchCommand);
+      expect(again?.payload).toEqual(first.payload);
+      const answer = { commandId: turnStart.commandId, status: "confirmed", sequence: 7 };
+      sockets.at(-1)!.succeed(again!, answer);
+      expect(await result).toEqual(answer);
+    } finally {
+      await transport.dispose();
+    }
+  }, 15_000);
+
+  it("never sends a chat message again to another machine", async () => {
+    const transport = new WsTransport();
+    const result = transport
+      .request(ORCHESTRATION_WS_METHODS.dispatchCommand, {
+        command: turnStart,
+      })
+      .then(
+        (value) => ({ value }),
+        (error: unknown) => ({ error }),
+      );
+    try {
+      sockets[0]!.open();
+      await vi.waitFor(() => expect(sockets[0]!.requests()).toHaveLength(1));
+      sockets[0]!.succeed(sockets[0]!.requests()[0]!, shellSnapshot);
+      await vi.waitFor(() => expect(sockets[0]!.requests()).toHaveLength(2));
+      transport.retarget({ newBackend: true });
+      expect(await result).toHaveProperty("error");
+      await vi.waitFor(() => expect(sockets.length).toBeGreaterThan(1));
+      const next = sockets.at(-1)!;
+      next.open();
+      await vi.waitFor(() => expect(next.requests()).toHaveLength(1));
+      next.succeed(next.requests()[0]!, shellSnapshot);
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(next.requests().map((frame) => frame.tag)).toEqual([
+        ORCHESTRATION_WS_METHODS.getShellSnapshot,
+      ]);
     } finally {
       await transport.dispose();
       await result;
@@ -511,6 +586,41 @@ describe("WsTransport", () => {
       await transport.dispose();
     }
   });
+  it("restarts live updates after a busy backend misses its health checks", async () => {
+    const transport = new WsTransport();
+    try {
+      const events: unknown[] = [];
+      transport.subscribe(WS_CHANNELS.groupEvent, (message) => events.push(message.data));
+      const answerHandshake = async (socket: MockWebSocket) => {
+        socket.open();
+        await vi.waitFor(() => expect(socket.requests().length).toBeGreaterThan(0));
+        socket.succeed(socket.requests()[0]!, shellSnapshot);
+      };
+      const groupStream = (socket: MockWebSocket) =>
+        socket.requests().find((frame) => frame.tag === WS_METHODS.subscribeGroupEvents);
+      await answerHandshake(sockets[0]!);
+      await vi.waitFor(() => expect(groupStream(sockets[0]!)).toBeDefined());
+
+      // The socket stays open but nothing answers the pings, as when the Mac is overloaded.
+      await vi.waitFor(() => expect(sockets.length).toBeGreaterThan(1), { timeout: 15_000 });
+      await vi.waitFor(
+        async () => {
+          const socket = sockets.at(-1)!;
+          if (socket.readyState !== MockWebSocket.OPEN) await answerHandshake(socket);
+          expect(groupStream(socket)).toBeDefined();
+        },
+        { timeout: 5_000 },
+      );
+
+      const socket = sockets.at(-1)!;
+      const deleted = { type: "group.deleted", groupId: "group-1", folder: "/tmp/group-1" };
+      socket.receive({ _tag: "Chunk", requestId: groupStream(socket)!.id, values: [deleted] });
+      await vi.waitFor(() => expect(events).toEqual([deleted]));
+    } finally {
+      await transport.dispose();
+    }
+  }, 30_000);
+
   it("waits for an in-flight reconnect before opening more terminal RPCs", async () => {
     const transport = new WsTransport();
     const internal = transport as unknown as {

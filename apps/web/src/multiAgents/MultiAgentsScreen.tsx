@@ -35,6 +35,7 @@ export function MultiAgentsScreen(props: {
   );
   const selected =
     (props.selectedGroupId ? groupsById[props.selectedGroupId] : undefined) ?? groups[0];
+  const [unsentText] = useState(() => new Map<GroupId, string>());
   const [setupOpen, setSetupOpen] = useState(false);
   const [membersOpen, setMembersOpen] = useState(false);
   const [joinOpen, setJoinOpen] = useState(false);
@@ -143,7 +144,14 @@ export function MultiAgentsScreen(props: {
             {props.renderChat ? (
               props.renderChat(selected, headerActions)
             ) : (
-              <GroupChatView group={selected} headerActions={headerActions} />
+              // Each group has its own chat: a failed send, a reply target or typed text must
+              // not follow the user into another group.
+              <GroupChatView
+                key={selected.id}
+                group={selected}
+                headerActions={headerActions}
+                unsentText={unsentText}
+              />
             )}
             {membersOpen ? (
               <GroupMembersPanel
@@ -179,6 +187,8 @@ export function MultiAgentsScreen(props: {
         }}
         onCreated={(group) => {
           setNotice(null);
+          // Shown from the answer itself, so opening it does not wait for the live update.
+          useGroupStore.getState().applyEvent({ type: "group.upserted", group });
           props.onSelectGroup(group.id);
         }}
       />

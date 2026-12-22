@@ -279,6 +279,63 @@ const makeGroupService = Effect.gen(function* () {
       );
     });
 
+  const createChat = (
+    group: Pick<Group, "id" | "threadId" | "projectId" | "name">,
+    commandId: string,
+    createdAt: string,
+  ) =>
+    dispatch(
+      {
+        type: "thread.create",
+        commandId: CommandId.makeUnsafe(commandId),
+        threadId: group.threadId,
+        projectId: group.projectId,
+        title: group.name,
+        modelSelection: GROUP_MODEL_SELECTION,
+        runtimeMode: "approval-required",
+        interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
+        envMode: "local",
+        branch: null,
+        worktreePath: null,
+        createBranchFlowCompleted: false,
+        isPinned: false,
+        parentThreadId: null,
+        subagentAgentId: null,
+        subagentNickname: null,
+        subagentRole: null,
+        lastKnownPr: null,
+        createdAt,
+      },
+      "Failed to create the group chat",
+    );
+
+  const restoreHiddenChats: GroupServiceShape["restoreHiddenChats"] = () =>
+    Effect.gen(function* () {
+      const { threads } = yield* engine.getReadModel();
+      const open = new Set<string>(
+        threads.filter((thread) => thread.deletedAt === null).map((thread) => thread.id),
+      );
+      const hidden = (yield* list()).filter((group) => !open.has(group.threadId));
+      if (hidden.length === 0) return;
+      for (const group of hidden)
+        yield* createChat(
+          group,
+          `group:${group.id}:thread-restore:${newId()}`,
+          new Date().toISOString(),
+        ).pipe(
+          // One broken group must not keep the others closed.
+          Effect.catch((error) =>
+            Effect.logWarning("failed to bring back a group chat").pipe(
+              Effect.annotateLogs({ groupId: group.id, error: String(error.cause ?? error) }),
+            ),
+          ),
+        );
+      // The chats' earlier rounds are still stored; commands need to know about them again.
+      yield* engine
+        .refreshCommandReadModel()
+        .pipe(Effect.mapError(fail("Failed to reload the group chats")));
+    });
+
   const create: GroupServiceShape["create"] = (input) =>
     Effect.gen(function* () {
       // Bots are checked first, so a bot that cannot join leaves nothing behind.
@@ -316,29 +373,10 @@ const makeGroupService = Effect.gen(function* () {
         },
         "Failed to create the group project",
       );
-      yield* dispatch(
-        {
-          type: "thread.create",
-          commandId: CommandId.makeUnsafe(`group:${groupId}:thread`),
-          threadId,
-          projectId,
-          title: input.name,
-          modelSelection: GROUP_MODEL_SELECTION,
-          runtimeMode: "approval-required",
-          interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
-          envMode: "local",
-          branch: null,
-          worktreePath: null,
-          createBranchFlowCompleted: false,
-          isPinned: false,
-          parentThreadId: null,
-          subagentAgentId: null,
-          subagentNickname: null,
-          subagentRole: null,
-          lastKnownPr: null,
-          createdAt,
-        },
-        "Failed to create the group chat",
+      yield* createChat(
+        { id: groupId, threadId, projectId, name: input.name },
+        `group:${groupId}:thread`,
+        createdAt,
       );
       yield* repository
         .upsertGroup({
@@ -1183,6 +1221,7 @@ const makeGroupService = Effect.gen(function* () {
     delete: remove,
     addMember,
     removingBot,
+    restoreHiddenChats,
     updateMember,
     removeMember,
     stopMember,

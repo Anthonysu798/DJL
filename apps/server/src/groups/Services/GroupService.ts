@@ -67,6 +67,11 @@ export interface GroupServiceShape {
   /** Busy members and the text each has written so far; kept in memory only. */
   readonly live: () => GroupLive;
   readonly create: (input: GroupCreateInput) => Op<Group>;
+  /**
+   * Run once at start: re-opens the chat of every group whose chat was hidden by the inactive
+   * thread cleanup before groups were left out of it, with its messages.
+   */
+  readonly restoreHiddenChats: () => Op<void>;
   readonly update: (input: GroupUpdateInput) => Op<Group>;
   readonly delete: (ref: GroupRef) => Op<GroupDeleteResult>;
   readonly addMember: (input: GroupAddMemberInput) => Op<Group>;
