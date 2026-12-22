@@ -8,12 +8,13 @@ import {
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
   PROVIDER_SEND_TURN_MAX_FILE_BYTES,
   type Group,
+  type GroupId,
   type ProviderSkillDescriptor,
   type UploadChatAttachment,
 } from "@djl/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { resolveSkillOrigin, skillGroupKey } from "~/lib/skillOrigin";
-import { useImperativeHandle, useRef, useState, type Ref } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -130,6 +131,8 @@ export function GroupComposer(props: {
   handle?: Ref<GroupComposerHandle>;
   /** Plans a mission for the goal; resolves true once the planner has it. */
   onMission?: ((goal: string) => Promise<boolean>) | undefined;
+  /** Text typed but not sent, by group, so looking at another group does not lose it. */
+  unsentText?: Map<GroupId, string> | undefined;
 }) {
   const { t } = useTranslation("shell");
   const { t: tChat } = useTranslation("chat");
@@ -139,7 +142,11 @@ export function GroupComposer(props: {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const mirrorRef = useRef<HTMLDivElement | null>(null);
   const [dragging, setDragging] = useState(false);
-  const [text, setText] = useState("");
+  const { unsentText } = props;
+  const [text, setText] = useState(() => unsentText?.get(group.id) ?? "");
+  useEffect(() => {
+    unsentText?.set(group.id, text);
+  }, [group.id, text, unsentText]);
   const [menu, setMenu] = useState<ComposerMenu>(null);
   const [highlight, setHighlight] = useState(0);
   const [images, setImages] = useState<ComposerImageAttachment[]>([]);

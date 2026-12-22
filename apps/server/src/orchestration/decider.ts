@@ -439,16 +439,27 @@ export const decideOrchestrationCommand = Effect.fn("decideOrchestrationCommand"
     }
 
     case "thread.create": {
-      yield* requireProject({
+      const project = yield* requireProject({
         readModel,
         command,
         projectId: command.projectId,
       });
-      yield* requireThreadAbsent({
-        readModel,
-        command,
-        threadId: command.threadId,
-      });
+      // A group is tied to one chat for good, so a chat that was hidden can be created again
+      // under its own id: its messages are still stored and come back with it.
+      const hiddenGroupChat =
+        project.kind === "group" &&
+        readModel.threads.some(
+          (thread) =>
+            thread.id === command.threadId &&
+            thread.projectId === command.projectId &&
+            thread.deletedAt !== null,
+        );
+      if (!hiddenGroupChat)
+        yield* requireThreadAbsent({
+          readModel,
+          command,
+          threadId: command.threadId,
+        });
       return {
         ...withEventBase({
           aggregateKind: "thread",

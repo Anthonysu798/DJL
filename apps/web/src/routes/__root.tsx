@@ -88,6 +88,7 @@ import { useWorkspaceStore, workspaceThreadId } from "../workspaceStore";
 import {
   subscribeRetainedThreadDetailIdChanges,
   useRetainedThreadDetailIds,
+  isThreadDetailInUse,
   useRetainVisibleThreadDetails,
 } from "../threadDetailSubscriptionRetention";
 import { getThreadFromState } from "../threadDerivation";
@@ -905,7 +906,9 @@ function EventRouter() {
       nextThreadIds.add(threadId);
     }
     for (const threadId of retainedThreadIds) {
-      if (serverThreadIds.has(threadId)) {
+      // An open group page shows its chat outside the thread route. It must stay live even when
+      // the thread list missed the update that announced the chat.
+      if (serverThreadIds.has(threadId) || isThreadDetailInUse(threadId)) {
         nextThreadIds.add(threadId);
       }
     }

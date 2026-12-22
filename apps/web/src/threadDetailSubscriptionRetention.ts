@@ -174,6 +174,11 @@ export function releaseThreadDetailSubscription(threadId: ThreadId): void {
   evictIdleEntriesToCapacity();
 }
 
+/** True while a page or prewarm holds the thread, false once it is only kept in the cache. */
+export function isThreadDetailInUse(threadId: ThreadId): boolean {
+  return (retainedThreadEntries.get(threadId)?.refCount ?? 0) > 0;
+}
+
 export function subscribeRetainedThreadDetailIds(listener: () => void): () => void {
   listeners.add(listener);
   return () => {

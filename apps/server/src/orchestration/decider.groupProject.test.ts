@@ -91,6 +91,60 @@ describe("group projects share folders without owning them", () => {
     expect(list.some((event) => event.type === "project.created")).toBe(true);
     expect(list.some((event) => event.type === "project.deleted")).toBe(false);
   });
+  it("brings back a group chat that was hidden, but never a deleted normal chat", async () => {
+    const recreate = async (kind: "project" | "group", hidden: boolean) => {
+      let readModel = await readModelWithBusyProject(kind);
+      const now = new Date().toISOString();
+      if (hidden)
+        readModel = await Effect.runPromise(
+          projectEvent(readModel, {
+            sequence: 3,
+            eventId: EventId.makeUnsafe("evt-hidden"),
+            aggregateKind: "thread",
+            aggregateId: ThreadId.makeUnsafe("thread-existing"),
+            type: "thread.deleted",
+            occurredAt: now,
+            commandId: CommandId.makeUnsafe("thread-retention:1"),
+            causationEventId: null,
+            correlationId: CommandId.makeUnsafe("thread-retention:1"),
+            metadata: {},
+            payload: { threadId: ThreadId.makeUnsafe("thread-existing"), deletedAt: now },
+          }),
+        );
+      const result = await Effect.runPromise(
+        Effect.result(
+          decideOrchestrationCommand({
+            readModel,
+            command: {
+              type: "thread.create",
+              commandId: CommandId.makeUnsafe("cmd-restore"),
+              threadId: ThreadId.makeUnsafe("thread-existing"),
+              projectId: ProjectId.makeUnsafe("project-existing"),
+              title: "Saved chat",
+              modelSelection: { provider: "codex", model: "gpt-5-codex" },
+              runtimeMode: "approval-required",
+              interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
+              envMode: "local",
+              branch: null,
+              worktreePath: null,
+              createBranchFlowCompleted: false,
+              isPinned: false,
+              parentThreadId: null,
+              subagentAgentId: null,
+              subagentNickname: null,
+              subagentRole: null,
+              lastKnownPr: null,
+              createdAt: now,
+            },
+          }),
+        ),
+      );
+      return result._tag;
+    };
+    expect(await recreate("group", true)).toBe("Success");
+    expect(await recreate("group", false)).toBe("Failure");
+    expect(await recreate("project", true)).toBe("Failure");
+  });
   it("a group project does not block adding the same folder as a normal project", async () => {
     const readModel = await readModelWithBusyProject("group");
     const events = await Effect.runPromise(

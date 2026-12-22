@@ -9,6 +9,7 @@ import { ComputerServiceLive } from "./computer/Layers/ComputerService";
  * @module CliConfig
  */
 import { GroupDriverBridgeLive } from "./groups/Services/GroupDriverBridge";
+import { GroupService } from "./groups/Services/GroupService";
 import OS from "node:os";
 import nodePath from "node:path";
 import { Config, Data, Effect, FileSystem, Layer, Option, Path, Schema, ServiceMap } from "effect";
@@ -389,6 +390,14 @@ const makeServerProgram = (input: CliInput) =>
       );
     }
 
+    // Before the server listens, so a window that opens on a group finds its chat.
+    yield* (yield* GroupService)
+      .restoreHiddenChats()
+      .pipe(
+        Effect.catch((error) =>
+          Effect.logWarning("failed to bring back group chats", { error: error.message }),
+        ),
+      );
     yield* start;
     if (input.serve) yield* startServeRuntime(config, input.serve);
 

@@ -35,7 +35,10 @@ import {
   type EffectRpcWebSocketClient,
 } from "../test/effectRpcWebSocketMock";
 import { getThreadFromState } from "../threadDerivation";
-import { resetRetainedThreadDetailSubscriptionsForTests } from "../threadDetailSubscriptionRetention";
+import {
+  resetRetainedThreadDetailSubscriptionsForTests,
+  retainThreadDetailSubscription,
+} from "../threadDetailSubscriptionRetention";
 import { useWorkspaceStore } from "../workspaceStore";
 import { resetWsNativeApiForTest } from "../wsNativeApi";
 
@@ -1068,6 +1071,61 @@ describe("EventRouter scoped orchestration sync", () => {
         { timeout: 4_000, interval: 16 },
       );
     } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it("keeps an open group chat live even when the chat list never heard about it", async () => {
+    const mounted = await mountApp();
+    const groupThreadId = ThreadId.makeUnsafe("thread-group-missing-from-list");
+    fixture.snapshot = {
+      ...fixture.snapshot,
+      threads: [
+        ...fixture.snapshot.threads,
+        { ...fixture.snapshot.threads[0]!, id: groupThreadId, title: "333", messages: [] },
+      ],
+    };
+    const release = retainThreadDetailSubscription(groupThreadId);
+
+    try {
+      await vi.waitFor(
+        () => expect(getThreadFromState(useStore.getState(), groupThreadId)?.title).toBe("333"),
+        { timeout: 4_000, interval: 16 },
+      );
+      // Let every subscription update that opening the page caused settle first.
+      await new Promise((resolve) => window.setTimeout(resolve, 300));
+      sendThreadEventPush({
+        sequence: 2,
+        eventId: EventId.makeUnsafe("event-group-reply"),
+        aggregateKind: "thread",
+        aggregateId: groupThreadId,
+        occurredAt: "2026-03-04T12:00:09.000Z",
+        commandId: null,
+        causationEventId: null,
+        correlationId: null,
+        metadata: {},
+        type: "thread.message-sent",
+        payload: {
+          threadId: groupThreadId,
+          messageId: MessageId.makeUnsafe("msg-group-reply"),
+          role: "assistant",
+          text: "group reply",
+          turnId: TurnId.makeUnsafe("turn-group"),
+          source: "native",
+          streaming: false,
+          createdAt: "2026-03-04T12:00:09.000Z",
+          updatedAt: "2026-03-04T12:00:09.000Z",
+        },
+      } satisfies Extract<OrchestrationEvent, { type: "thread.message-sent" }>);
+      await vi.waitFor(
+        () =>
+          expect(
+            getThreadFromState(useStore.getState(), groupThreadId)?.messages.at(-1)?.text,
+          ).toBe("group reply"),
+        { timeout: 4_000, interval: 16 },
+      );
+    } finally {
+      release();
       await mounted.cleanup();
     }
   });

@@ -7,8 +7,9 @@ import {
   type Group,
   type GroupEvent,
 } from "@djl/contracts";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
 
 import { MultiAgentsScreen } from "~/multiAgents/MultiAgentsScreen";
@@ -39,6 +40,11 @@ const api = vi.hoisted(() => {
       onEvent: vi.fn((_callback: (event: GroupEvent) => void) => () => {}),
       list: vi.fn(async () => ({ groups: state.groups as Group[], replies: [] })),
       create: vi.fn(),
+    },
+    orchestration: {
+      dispatchCommand: vi.fn(async (_command: unknown) => ({ sequence: 1 })),
+      subscribeThread: vi.fn(async () => undefined),
+      unsubscribeThread: vi.fn(async () => undefined),
     },
     harnesses: {
       listAccounts: vi.fn(async () => ({
@@ -99,6 +105,22 @@ const group: Group = {
   updatedAt: 1,
 };
 
+/** The screen as the route mounts it: choosing a group opens it, with its real chat. */
+function RoutedScreen() {
+  const [selected, setSelected] = useState<GroupId | undefined>(undefined);
+  return <MultiAgentsScreen selectedGroupId={selected} onSelectGroup={setSelected} />;
+}
+
+function mountRouted() {
+  return render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <RoutedScreen />
+    </QueryClientProvider>,
+  );
+}
+
 function mount() {
   return render(
     <QueryClientProvider
@@ -120,6 +142,50 @@ afterEach(async () => {
 });
 
 describe("MultiAgentsScreen", () => {
+  it("opens a new group at once, even when its live update never arrives", async () => {
+    state.groups = [group];
+    api.groups.create.mockResolvedValueOnce({
+      ...group,
+      id: GroupId.makeUnsafe("g2"),
+      threadId: ThreadId.makeUnsafe("t2"),
+      name: "333",
+      updatedAt: 2,
+    });
+    await mountRouted();
+    await page.getByRole("button", { name: "New group" }).click();
+    await page.getByRole("checkbox", { name: "Codex" }).click();
+    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByPlaceholder("Codex", { exact: true }).fill("333");
+    await page.getByRole("button", { name: "Create group" }).click();
+    await expect.element(page.getByRole("button", { name: /333/ })).toBeVisible();
+    await expect.element(page.getByRole("heading", { name: "333" })).toBeVisible();
+  });
+
+  it("keeps a failed send and its text in the group they belong to", async () => {
+    const other = {
+      ...group,
+      id: GroupId.makeUnsafe("g2"),
+      threadId: ThreadId.makeUnsafe("t2"),
+      name: "Second team",
+      updatedAt: 0,
+    };
+    state.groups = [group, other];
+    api.orchestration.dispatchCommand.mockRejectedValueOnce(new Error("deleted"));
+    await mountRouted();
+    const composer = page.getByTestId("group-composer-input");
+    await composer.fill("@Codex hello");
+    await userEvent.keyboard("{Enter}");
+    await expect.element(page.getByText("Could not send the message.")).toBeVisible();
+
+    await page.getByRole("button", { name: /Second team/ }).click();
+    await expect.element(page.getByRole("heading", { name: "Second team" })).toBeVisible();
+    expect(page.getByText("Could not send the message.").elements()).toHaveLength(0);
+    await expect.element(composer).toHaveValue("");
+
+    await page.getByRole("button", { name: /Launch team/ }).click();
+    await expect.element(composer).toHaveValue("@Codex hello");
+  });
+
   it("lists groups without a Beta badge and opens the first one", async () => {
     state.groups = [group];
     await mount();

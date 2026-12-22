@@ -7,6 +7,7 @@
 import {
   GROUP_MODEL_SELECTION,
   type Group,
+  type GroupId,
   type ProviderSkillReference,
   type UploadChatAttachment,
 } from "@djl/contracts";
@@ -83,7 +84,11 @@ export function useGroupSend(group: Group) {
   return { send, error };
 }
 
-export function GroupChatView(props: { group: Group; headerActions?: ReactNode }) {
+export function GroupChatView(props: {
+  group: Group;
+  headerActions?: ReactNode;
+  unsentText?: Map<GroupId, string>;
+}) {
   const { group } = props;
   const { t } = useTranslation("shell");
   const navigate = useNavigate();
@@ -370,6 +375,7 @@ export function GroupChatView(props: { group: Group; headerActions?: ReactNode }
         handle={composerRef}
         onExpandImage={setExpandedImage}
         onMission={planMission}
+        unsentText={props.unsentText}
       />
       <GroupImageViewer preview={expandedImage} onChange={setExpandedImage} />
     </div>
