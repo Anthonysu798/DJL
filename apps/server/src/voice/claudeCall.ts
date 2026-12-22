@@ -253,6 +253,11 @@ function screenText(terminal: InstanceType<typeof Terminal>): string {
   return lines.join("\n");
 }
 
+/** Claude Code is asking whether to trust the folder, rather than the chat just mentioning it. */
+const asksToTrustFolder = (text: string) =>
+  /^\s*(?:❯\s*)?(?:\d+\.\s*)?Yes, I trust this folder\s*$/im.test(text) &&
+  /enter to confirm/i.test(text);
+
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export interface ClaudeCall {
@@ -303,8 +308,15 @@ export function startClaudeCall(input: {
       }
     });
   };
+  // Held until the call starts: before that, their Enter could answer a question Claude Code asks
+  // while opening, such as whether to trust the folder.
+  let callStarted = () => {};
+  const onCall = new Promise<void>((resolve) => {
+    callStarted = resolve;
+  });
+  const pressOnCall = (...parts: string[]) => void onCall.then(() => press(...parts));
   // Claude Code's own `/voice` commands, which also note the change in the transcript.
-  const voice = (args: string) => press(`/voice ${args}`, "\r");
+  const voice = (args: string) => pressOnCall(`/voice ${args}`, "\r");
   const call: ClaudeCall = {
     done: undefined as unknown as Promise<void>,
     control(action, text) {
@@ -320,7 +332,7 @@ export function startClaudeCall(input: {
         voice("unmute");
       } else if (action === "type" && text?.trim()) {
         // Pasted, so a line break stays in the message instead of sending it early.
-        press(`\x1b[200~${text}\x1b[201~`, "\r");
+        pressOnCall(`\x1b[200~${text}\x1b[201~`, "\r");
       } else if (action === "keys" && text) {
         press(text);
       }
@@ -382,33 +394,36 @@ export function startClaudeCall(input: {
     const onAbort = () => call.control("hangup");
     input.signal?.addEventListener("abort", onAbort, { once: true });
     try {
-      // Open Claude Code: trust the chat's folder if it asks (DJL already works there), then
-      // wait for its prompt to settle before calling.
-      const openBy = Date.now() + (input.startTimeoutMs ?? 45_000);
-      let trusted = false;
+      // Open Claude Code and wait for its prompt to settle before calling. Trusting the folder
+      // lets its files run code, so that question is the user's to answer, in their own time.
+      const startTimeoutMs = input.startTimeoutMs ?? 45_000;
+      let openBy = Date.now() + startTimeoutMs;
       let typed = false;
       while (!live.started && !live.ended && !live.exited) {
+        if (hangUpAsked) {
+          live.ended = {};
+          break;
+        }
         if (Date.now() > openBy) {
           live.ended = { message: "Claude Code didn't start the call." };
           break;
         }
         await wait(200);
         const text = screenText(screen);
-        if (!trusted && /trust this folder/i.test(text)) {
-          trusted = true;
-          write("\x1b[B");
-          await wait(150);
-          write("\r");
+        if (asksToTrustFolder(text)) {
+          setStatus("asking");
+          openBy = Date.now() + startTimeoutMs;
           continue;
         }
+        setStatus("starting");
         if (!typed && /^\s*❯/m.test(text) && Date.now() - lastOutputAt > 700) {
           typed = true;
           write("/voice call");
           await wait(300);
           write("\r");
         }
-        if (hangUpAsked) live.ended = {};
       }
+      if (live.started) callStarted();
       // On the call: Claude Code's status line says when it can hear you.
       if (live.started && !live.ended) setStatus("connecting");
       let barGoneSince: number | undefined;

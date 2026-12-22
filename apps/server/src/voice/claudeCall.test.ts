@@ -191,4 +191,128 @@ describe("startClaudeCall", () => {
       await rm(home, { recursive: true, force: true });
     }
   });
+
+  // The screen Claude Code 2.1 shows in a folder it hasn't been told to trust.
+  const trustScreen = [
+    " Trust this folder?",
+    "",
+    " Files here can run code without asking. Learn more",
+    "",
+    " ❯ No, exit",
+    "   Yes, I trust this folder",
+    "",
+    " enter to confirm · esc to cancel",
+  ].join("\r\n");
+
+  const callFromScreen = async (firstScreen: string, startTimeoutMs?: number) => {
+    const home = await mkdtemp(join(tmpdir(), "djl-claude-call-"));
+    const cwd = join(home, "project");
+    await mkdir(cwd);
+    const bucket = join(home, "config", "projects", claudeProjectBucket(cwd));
+    await mkdir(bucket, { recursive: true });
+    const transcript = join(bucket, "session-1.jsonl");
+    await writeFile(transcript, "");
+    const typed: string[] = [];
+    const statuses: string[] = [];
+    let show: (data: string) => void = () => {};
+    let exit = () => {};
+    const call = startClaudeCall({
+      threadId: "thread-1",
+      launch: {
+        executable: "/claude",
+        args: [],
+        cwd,
+        env: {},
+        configDir: join(home, "config"),
+        sessionId: "session-1",
+      },
+      ...(startTimeoutMs ? { startTimeoutMs } : {}),
+      spawn: async () => {
+        setTimeout(() => show(firstScreen), 10);
+        return {
+          write: (data) => {
+            typed.push(data);
+            if (data === "\r" && typed.at(-2) === "/voice call")
+              void appendFile(
+                transcript,
+                `${voiceCommand("call", "Started a call with Claude.")}\n`,
+              );
+            if (data === "\r" && typed.at(-2) === "/voice hangup")
+              void appendFile(transcript, `${voiceCommand("hangup", "Ended the call.")}\n`);
+          },
+          kill: () => exit(),
+          onData: (callback) => {
+            show = callback;
+            return () => {};
+          },
+          onExit: (callback) => {
+            exit = callback;
+            return () => {};
+          },
+        };
+      },
+      emit: (event) => {
+        if (event.kind === "status") statuses.push(event.status);
+      },
+    });
+    return {
+      call,
+      typed,
+      statuses,
+      show: (data: string) => show(data),
+      cleanup: () => rm(home, { recursive: true, force: true }),
+    };
+  };
+  const threadId = ThreadId.makeUnsafe("thread-1");
+
+  it("leaves trusting the folder to the user, then calls", async () => {
+    const { call, typed, statuses, show, cleanup } = await callFromScreen(trustScreen, 2_000);
+    try {
+      await vi.waitFor(() => expect(statuses).toContain("asking"), { timeout: 5000 });
+      // Neither muting nor a typed message may answer the question, and it doesn't time out.
+      controlClaudeCall({ threadId, action: "mute" });
+      controlClaudeCall({ threadId, action: "type", text: "hello" });
+      await new Promise((resolve) => setTimeout(resolve, 2_500));
+      expect(typed).toEqual([]);
+      expect(statuses).toEqual(["starting", "asking"]);
+      // The user's own keys do reach it.
+      controlClaudeCall({ threadId, action: "keys", text: "\x1b[B" });
+      await vi.waitFor(() => expect(typed).toEqual(["\x1b[B"]));
+      show("\x1b[2J\x1b[HClaude Code\r\n❯ ");
+      await vi.waitFor(() => expect(typed).toContain("/voice mute"), { timeout: 5000 });
+      expect(typed.indexOf("/voice call")).toBeLessThan(typed.indexOf("/voice mute"));
+      controlClaudeCall({ threadId, action: "hangup" });
+      await call.done;
+      expect(statuses.at(-1)).toBe("ended");
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it("hangs up while Claude Code asks about the folder without answering it", async () => {
+    const { call, typed, statuses, cleanup } = await callFromScreen(trustScreen);
+    try {
+      await vi.waitFor(() => expect(statuses).toContain("asking"), { timeout: 5000 });
+      controlClaudeCall({ threadId, action: "hangup" });
+      await call.done;
+      expect(typed).toEqual([]);
+      expect(statuses.at(-1)).toBe("ended");
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it("calls when the chat only mentions trusting a folder", async () => {
+    const { call, typed, statuses, cleanup } = await callFromScreen(
+      "It asked me to trust this folder.\r\n❯ ",
+    );
+    try {
+      await vi.waitFor(() => expect(typed).toContain("/voice call"), { timeout: 5000 });
+      expect(statuses).not.toContain("asking");
+      controlClaudeCall({ threadId, action: "hangup" });
+      await call.done;
+    } finally {
+      await cleanup();
+    }
+  });
 });
