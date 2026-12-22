@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   chatFolderFor,
+  claudeRanInProjectFolder,
   forgetChatFolder,
   holdsDraftContent,
   makeHomeChatSpare,
@@ -56,6 +57,26 @@ describe("resolveSessionPrewarm", () => {
     expect(draft("Fix the login bug", { provider: "codex" })).toBeNull();
     expect(draft("Fix the login bug", { isFirstMessage: false })).toBeNull();
     expect(draft("Fix the login bug", { workspace: null })).toBeNull();
+  });
+});
+
+describe("claudeRanInProjectFolder", () => {
+  const chat = {
+    projectId: "app",
+    modelSelection: { provider: "claudeAgent" as const },
+    session: null,
+    worktreePath: null,
+    latestUserMessageAt: "2026-12-22T05:00:00.000Z",
+  };
+  it("needs a message already sent to Claude in the project's own folder", () => {
+    expect(claudeRanInProjectFolder([chat], "app")).toBe(true);
+    expect(claudeRanInProjectFolder([], "app")).toBe(false);
+    expect(claudeRanInProjectFolder([chat], "other")).toBe(false);
+    expect(claudeRanInProjectFolder([{ ...chat, latestUserMessageAt: null }], "app")).toBe(false);
+    expect(claudeRanInProjectFolder([{ ...chat, worktreePath: "/work/pr" }], "app")).toBe(false);
+    expect(claudeRanInProjectFolder([{ ...chat, session: { provider: "codex" } }], "app")).toBe(
+      false,
+    );
   });
 });
 

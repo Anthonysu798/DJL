@@ -253,10 +253,15 @@ function screenText(terminal: InstanceType<typeof Terminal>): string {
   return lines.join("\n");
 }
 
-/** Claude Code is asking whether to trust the folder, rather than the chat just mentioning it. */
-const asksToTrustFolder = (text: string) =>
-  /^\s*(?:❯\s*)?(?:\d+\.\s*)?Yes, I trust this folder\s*$/im.test(text) &&
-  /enter to confirm/i.test(text);
+/**
+ * What Claude Code's message box holds, or undefined while it isn't on screen. The box sits between
+ * two lines with its `❯` at the edge; the menus Claude Code asks questions with also use a `❯`.
+ */
+const messageBoxText = (text: string) => /^─{3,}.*\n❯(.*)\n─{3,}/m.exec(text)?.[1]?.trim();
+
+/** A menu is waiting for an answer, such as whether to trust the folder or its MCP servers. */
+const asksSomething = (text: string) =>
+  /^\s*❯/m.test(text) && /\b(?:enter|space|esc) to (?:confirm|select|cancel|reject)/i.test(text);
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -394,11 +399,13 @@ export function startClaudeCall(input: {
     const onAbort = () => call.control("hangup");
     input.signal?.addEventListener("abort", onAbort, { once: true });
     try {
-      // Open Claude Code and wait for its prompt to settle before calling. Trusting the folder
-      // lets its files run code, so that question is the user's to answer, in their own time.
+      // Open Claude Code and wait for its message box to settle before calling. What it asks first
+      // can let the folder's files run code (trusting it, its MCP servers), so those questions are
+      // the user's to answer, in their own time: DJL types into the message box and nowhere else.
       const startTimeoutMs = input.startTimeoutMs ?? 45_000;
       let openBy = Date.now() + startTimeoutMs;
       let typed = false;
+      let entered = false;
       while (!live.started && !live.ended && !live.exited) {
         if (hangUpAsked) {
           live.ended = {};
@@ -410,16 +417,20 @@ export function startClaudeCall(input: {
         }
         await wait(200);
         const text = screenText(screen);
-        if (asksToTrustFolder(text)) {
-          setStatus("asking");
-          openBy = Date.now() + startTimeoutMs;
+        const box = messageBoxText(text);
+        if (box === undefined) {
+          if (asksSomething(text)) {
+            setStatus("asking");
+            openBy = Date.now() + startTimeoutMs;
+          }
           continue;
         }
         setStatus("starting");
-        if (!typed && /^\s*❯/m.test(text) && Date.now() - lastOutputAt > 700) {
+        if (!typed && Date.now() - lastOutputAt > 700) {
           typed = true;
           write("/voice call");
-          await wait(300);
+        } else if (typed && !entered && box === "/voice call") {
+          entered = true;
           write("\r");
         }
       }

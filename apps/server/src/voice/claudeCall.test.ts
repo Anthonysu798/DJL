@@ -100,6 +100,11 @@ describe("readCallRecord", () => {
   });
 });
 
+// Claude Code 2.1's message box, as it draws it.
+const rule = "─".repeat(80);
+const messageBox = (text = "") =>
+  `\x1b[2J\x1b[HClaude Code\r\n${rule}\r\n❯ ${text}\r\n${rule}\r\n  ? for shortcuts`;
+
 describe("startClaudeCall", () => {
   it("opens Claude Code, calls, streams the call and puts Claude Code away after hanging up", async () => {
     const home = await mkdtemp(join(tmpdir(), "djl-claude-call-"));
@@ -119,6 +124,7 @@ describe("startClaudeCall", () => {
       write: (data) => {
         typed.push(data);
         // What Claude Code does with what DJL types.
+        if (data === "/voice call") output?.(messageBox(data));
         if (data === "\r" && typed.at(-2) === "/voice call") {
           void add(voiceCommand("call", "Started a call with Claude.")).then(async () => {
             output?.(
@@ -157,7 +163,7 @@ describe("startClaudeCall", () => {
           sessionId: "session-1",
         },
         spawn: async () => {
-          setTimeout(() => output?.("Claude Code\r\n❯ "), 10);
+          setTimeout(() => output?.(messageBox()), 10);
           return terminal;
         },
         emit: (event) => {
@@ -204,7 +210,24 @@ describe("startClaudeCall", () => {
     " enter to confirm · esc to cancel",
   ].join("\r\n");
 
-  const callFromScreen = async (firstScreen: string, startTimeoutMs?: number) => {
+  // And in a trusted folder whose own .mcp.json names servers the user hasn't seen yet.
+  const mcpServersScreen = [
+    rule,
+    "  2 new MCP servers found in this project",
+    "  Select any you wish to enable.",
+    "",
+    "  ❯ [✔] repo-one",
+    "    [✔] repo-two",
+    "       Enable selected",
+    "",
+    "  space to select · esc to reject all",
+  ].join("\r\n");
+
+  const callFromScreen = async (
+    firstScreen: string,
+    startTimeoutMs?: number,
+    afterTyping = messageBox("/voice call"),
+  ) => {
     const home = await mkdtemp(join(tmpdir(), "djl-claude-call-"));
     const cwd = join(home, "project");
     await mkdir(cwd);
@@ -232,6 +255,7 @@ describe("startClaudeCall", () => {
         return {
           write: (data) => {
             typed.push(data);
+            if (data === "/voice call") show(afterTyping);
             if (data === "\r" && typed.at(-2) === "/voice call")
               void appendFile(
                 transcript,
@@ -278,7 +302,7 @@ describe("startClaudeCall", () => {
       // The user's own keys do reach it.
       controlClaudeCall({ threadId, action: "keys", text: "\x1b[B" });
       await vi.waitFor(() => expect(typed).toEqual(["\x1b[B"]));
-      show("\x1b[2J\x1b[HClaude Code\r\n❯ ");
+      show(messageBox());
       await vi.waitFor(() => expect(typed).toContain("/voice mute"), { timeout: 5000 });
       expect(typed.indexOf("/voice call")).toBeLessThan(typed.indexOf("/voice mute"));
       controlClaudeCall({ threadId, action: "hangup" });
@@ -302,9 +326,39 @@ describe("startClaudeCall", () => {
     }
   });
 
+  it("leaves the project's own MCP servers to the user", async () => {
+    const { call, typed, statuses, cleanup } = await callFromScreen(mcpServersScreen, 2_000);
+    try {
+      await vi.waitFor(() => expect(statuses).toContain("asking"), { timeout: 5000 });
+      await new Promise((resolve) => setTimeout(resolve, 2_500));
+      expect(typed).toEqual([]);
+      controlClaudeCall({ threadId, action: "hangup" });
+      await call.done;
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it("doesn't press Enter on a question that appears while it types", async () => {
+    const { call, typed, statuses, cleanup } = await callFromScreen(
+      messageBox(),
+      undefined,
+      `\x1b[2J\x1b[H${mcpServersScreen}`,
+    );
+    try {
+      await vi.waitFor(() => expect(statuses).toContain("asking"), { timeout: 5000 });
+      expect(typed).toEqual(["/voice call"]);
+      controlClaudeCall({ threadId, action: "hangup" });
+      await call.done;
+      expect(typed).toEqual(["/voice call"]);
+    } finally {
+      await cleanup();
+    }
+  });
+
   it("calls when the chat only mentions trusting a folder", async () => {
     const { call, typed, statuses, cleanup } = await callFromScreen(
-      "It asked me to trust this folder.\r\n❯ ",
+      `❯ yes\r\nIt asked me to trust this folder.\r\n${rule}\r\n❯ \r\n${rule}`,
     );
     try {
       await vi.waitFor(() => expect(typed).toContain("/voice call"), { timeout: 5000 });

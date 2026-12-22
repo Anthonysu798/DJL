@@ -155,7 +155,11 @@ import { ensureHomeChatProject, isHomeChatContainerProject } from "../lib/chatPr
 import { ensureStudioProject, isStudioContainerProject } from "../lib/studioProjects";
 import { workDraftRuntimeMode } from "../lib/workDraftRuntimeMode";
 import { resolveFirstSendTarget } from "../lib/chatFirstSend";
-import { chatFolderFor, forgetChatFolder } from "../lib/nativeSessionPrewarm";
+import {
+  chatFolderFor,
+  claudeRanInProjectFolder,
+  forgetChatFolder,
+} from "../lib/nativeSessionPrewarm";
 import {
   createOrRecoverProjectFromPath,
   PROJECT_CREATE_EXISTING_SYNC_ERROR,
@@ -6823,12 +6827,18 @@ export default function ChatView({
     worktreePath: resolvedThreadWorktreePath,
   });
   const claudeStatus = findProviderStatus(providerStatuses, "claudeAgent");
+  const claudeRanInProject = useStore(
+    (state) =>
+      !isServerThread &&
+      activeProject !== undefined &&
+      claudeRanInProjectFolder(Object.values(state.sidebarThreadSummaryById), activeProject.id),
+  );
   // Start the chat's CLI before its first message is sent, in the folder it will run in.
   useNativeSessionPrewarm({
     threadId: activeThread?.id ?? null,
     provider: selectedProvider,
     isFirstMessage: !isServerThread || !hasNativeUserMessages,
-    isDraft: !isServerThread,
+    isReadyDraft: claudeRanInProject && envMode !== "worktree",
     prompt,
     workspace: isStudioContainer
       ? null

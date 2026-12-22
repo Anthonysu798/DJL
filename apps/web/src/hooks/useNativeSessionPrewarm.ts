@@ -40,8 +40,8 @@ export function useNativeSessionPrewarm(input: {
   readonly threadId: ThreadId | null;
   readonly provider: ProviderKind;
   readonly isFirstMessage: boolean;
-  /** A chat that has not been created yet: its first message creates it. */
-  readonly isDraft: boolean;
+  /** A project chat not created yet, in a folder Claude may start in before anything is typed. */
+  readonly isReadyDraft: boolean;
   readonly prompt: string;
   readonly workspace: SessionPrewarmWorkspace | null;
   readonly modelSelection: ModelSelection;
@@ -65,7 +65,7 @@ export function useNativeSessionPrewarm(input: {
     input.threadId,
     input.provider,
     input.isFirstMessage,
-    input.isDraft,
+    input.isReadyDraft,
     input.prompt,
     input.workspace,
     input.modelSelection,
@@ -91,7 +91,7 @@ export function useNativeSessionPrewarm(input: {
     const target = resolveSessionPrewarm({
       provider: current.provider,
       isFirstMessage: current.isFirstMessage,
-      isOpenDraft: current.isDraft && current.focused,
+      isOpenDraft: current.isReadyDraft && current.focused,
       prompt: current.prompt,
       threadId,
       workspace:
