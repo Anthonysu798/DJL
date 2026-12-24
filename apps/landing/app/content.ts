@@ -250,6 +250,7 @@ export const content = {
       phone: {
         title: "Your desktop, in your pocket.",
         body: "Pair the DJL phone app over an end-to-end encrypted channel. Follow your chats, answer approvals, see every account's usage and post to social media with MultiPost.",
+        link: "See DJL Remote",
         panel: {
           device: "Studio Mac",
           awake: "Awake",
@@ -969,6 +970,7 @@ export const content = {
       phone: {
         title: "把桌面装进口袋。",
         body: "DJL 手机 App 通过端到端加密通道与电脑配对。查看对话进度、处理审批、查看每个账号的用量，还能用 MultiPost 发布社交媒体内容。",
+        link: "了解 DJL Remote",
         panel: {
           device: "Studio Mac",
           awake: "保持唤醒",

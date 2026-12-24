@@ -26,8 +26,8 @@ Emanuele Di Pietro and Anthony Su.
   It is licensed under the Apache License 2.0, retained at
   [docs/licenses/AGENT_DESKTOP_LICENSE](docs/licenses/AGENT_DESKTOP_LICENSE).
 
-- **lobe-icons** — the Doubao and DeepSeek logos in `apps/web/src/components/Icons.tsx` are the
-  SVG paths from LobeHub's `@lobehub/icons-static-svg` 1.107.0 (MIT). The logos themselves remain
+- **lobe-icons** — the Doubao and DeepSeek logos in `apps/web/src/components/Icons.tsx` and the AI
+  product marks in `apps/landing/app/remote/aiMarks.ts` are the SVG paths from LobeHub's `@lobehub/icons-static-svg` 1.107.0 (MIT). The logos themselves remain
   trademarks of their owners.
 
 Package-level licenses retained inside vendored source trees continue to apply to those packages.
