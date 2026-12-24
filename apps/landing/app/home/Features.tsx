@@ -312,7 +312,13 @@ export function Features({ t, locale }: { t: Content; locale: Locale }) {
         <Block title={h.mission.title} body={h.mission.body} tone="mist">
           <MissionVisual t={t} />
         </Block>
-        <Block id="phone" title={h.phone.title} body={h.phone.body} tone="stone">
+        <Block
+          id="phone"
+          title={h.phone.title}
+          body={h.phone.body}
+          link={{ href: localeHref("/remote", locale), label: h.phone.link }}
+          tone="stone"
+        >
           <PhoneVisual t={t} />
         </Block>
       </div>
