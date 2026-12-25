@@ -1,3 +1,5 @@
+import { content } from "../content";
+import { frontCopy } from "../front/content";
 import { SITE_URL, SOURCE_URL, remoteContent } from "../remote/content";
 
 export const dynamic = "force-static";
@@ -10,13 +12,18 @@ export function GET() {
     "",
     "> DJL is a free, open-source, local-first workspace for AI agents on Mac and Windows. DJL Remote is its phone app.",
     "",
+    "## DJL for desktop",
+    "",
+    frontCopy.en.meta.summary,
+    "",
+    ...content.en.home.faq.items.flatMap((item) => [`### ${item.q}`, "", item.a, ""]),
     "## DJL Remote",
     "",
     t.facts.summary,
     "",
     ...t.facts.rows.map((row) => `- ${row.term}: ${row.value}`),
     "",
-    "## Questions",
+    "## Questions about DJL Remote",
     "",
     ...t.faq.items.flatMap((item) => [`### ${item.q}`, "", item.a, ""]),
     "## Pages",

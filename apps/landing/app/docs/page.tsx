@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import { toReleaseCards } from "../home/Changelog";
+import { fetchChangelogReleases } from "../lib/githubReleases";
 import { DocsShell } from "./DocsShell";
 
 export const metadata: Metadata = {
@@ -11,9 +13,13 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f7f7f4",
+  themeColor: "#100f0e",
 };
 
-export default function DocsPage() {
-  return <DocsShell locale="zh" />;
+// The announcement bar shows the newest release, read on the same window as the home page.
+export const revalidate = 600;
+
+export default async function DocsPage() {
+  const releases = toReleaseCards(await fetchChangelogReleases(), "zh");
+  return <DocsShell locale="zh" releases={releases} />;
 }

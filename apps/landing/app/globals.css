@@ -1,8 +1,9 @@
 @import "tailwindcss";
 
-/* The document's base. Every page visitors reach (home, docs, changelog) draws itself inside
-   `main.home` with its own tokens (home/home.css), which override the selection, focus, link and
-   button rules below. What is left here covers the document itself, the 404 page and /robot-lab. */
+/* The document's base. Every page visitors reach (home, docs, changelog, remote) draws itself
+   inside its own root with its own tokens (front/front.css, remote/remote.css), which override the
+   selection, focus, link and button rules below. What is left here covers the document itself, the
+   404 page and /robot-lab. */
 :root {
   color-scheme: dark;
 }

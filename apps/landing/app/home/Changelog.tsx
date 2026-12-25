@@ -1,9 +1,5 @@
-import { ArrowRight } from "lucide-react";
-import type { Content, Locale } from "../content";
-import { GITHUB_REPOSITORY_URL } from "../lib/githubDesktopDownloads";
+import type { Locale } from "../content";
 import type { ChangelogRelease } from "../lib/githubReleases";
-import { localeHref } from "../localeHref";
-import { formatReleaseVersion } from "../lib/releaseVersion";
 
 export type ReleaseCard = {
   version: string;
@@ -59,68 +55,4 @@ export function toReleaseCards(
         lang: notes === release ? "en" : "zh-CN",
       };
     });
-}
-
-function formatDate(iso: string | null, locale: Locale) {
-  if (!iso) return "";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleDateString(locale === "zh" ? "zh-CN" : "en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  });
-}
-
-export function Changelog({
-  t,
-  locale,
-  releases,
-}: {
-  t: Content;
-  locale: Locale;
-  releases: ReleaseCard[];
-}) {
-  const c = t.home.changelog;
-  return (
-    <section className="h-section" style={{ paddingTop: 0 }}>
-      <div className="h-wrap">
-        <h2 className="h-h2">{c.title}</h2>
-        {releases.length > 0 ? (
-          <div className="h-releases">
-            {releases.map((release) => (
-              <a
-                key={release.version}
-                className="h-release"
-                href={localeHref("/changelog", locale)}
-                data-reveal
-              >
-                <span className="h-release-meta">
-                  <span className="h-version">{formatReleaseVersion(release.version)}</span>
-                  {formatDate(release.date, locale)}
-                </span>
-                <p lang={release.lang}>{release.lead}</p>
-                {release.more > 0 ? (
-                  <span className="h-release-more">
-                    {c.moreCount.replace("{n}", String(release.more))}
-                  </span>
-                ) : null}
-              </a>
-            ))}
-          </div>
-        ) : (
-          <p className="h-card-body">
-            <a className="h-link" href={`${GITHUB_REPOSITORY_URL}/releases`}>
-              {c.empty}
-            </a>
-          </p>
-        )}
-        <a className="h-link" href={localeHref("/changelog", locale)}>
-          {c.more}
-          <ArrowRight size={16} aria-hidden="true" />
-        </a>
-      </div>
-    </section>
-  );
 }
