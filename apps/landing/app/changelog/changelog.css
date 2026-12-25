@@ -1,287 +1,290 @@
-/* The changelog in the home page's system (home.css tokens, nav and footer). Each release is a row:
-   a sticky version column on the left (Campsite-style), the notes on the right, one hairline
-   between releases. Version pills under the title jump to a release (Cursor's version pill, Notion's
-   compact index). */
+/* The changelog page, inside the site's dark system (front/front.css). Everything here is .cl-. */
 
-.clg-hero {
-  padding-top: clamp(48px, 7vw, 96px);
-  padding-bottom: clamp(32px, 4vw, 48px);
-}
+/* Every version, one tap from its notes */
 
-.clg-hero h1 {
-  max-width: 18ch;
-  margin: 0;
-  font-size: clamp(2.2rem, 4.2vw, 3.3rem);
-  font-weight: 500;
-  line-height: 1.06;
-  letter-spacing: -0.035em;
-  text-wrap: balance;
-}
-
-:lang(zh-CN) .clg-hero h1 {
-  letter-spacing: 0;
-  line-height: 1.2;
-}
-
-.clg-lede {
-  max-width: 52ch;
-  margin: 18px 0 0;
-  color: var(--ink-2);
-  font-size: clamp(1.02rem, 1.3vw, 1.12rem);
-  line-height: 1.55;
-}
-
-.clg-index {
+.cl-index {
   display: flex;
-  flex-wrap: wrap;
   gap: 8px;
-  margin-top: clamp(28px, 3.5vw, 40px);
+  margin: clamp(28px, 4vw, 40px) calc(var(--pad) * -1) 0;
+  overflow-x: auto;
+  padding: 0 var(--pad);
+  scrollbar-width: none;
 }
 
-.clg-pill {
-  padding: 3px 10px;
-  border: 1px solid var(--line-2);
-  border-radius: 999px;
-  color: var(--ink-2);
-  font-size: 0.82rem;
-  font-variant-numeric: tabular-nums;
-  transition:
-    background-color 0.2s var(--ease),
-    border-color 0.2s var(--ease),
-    color 0.2s var(--ease);
-}
-
-.clg-pill:hover {
-  border-color: var(--ink-3);
-  color: var(--ink);
-}
-
-.clg-pill[data-current] {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--bg);
-}
-
-/* ---------- releases ---------- */
-
-.clg-list {
-  padding-bottom: clamp(40px, 6vw, 72px);
-}
-
-.clg-release {
-  display: grid;
-  grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
-  gap: clamp(24px, 5vw, 72px);
-  padding-block: clamp(40px, 5vw, 64px);
-  border-top: 1px solid var(--line);
-  scroll-margin-top: calc(var(--nav-h) + 8px);
-}
-
-.clg-meta {
-  position: sticky;
-  top: calc(var(--nav-h) + 24px);
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  align-self: start;
-}
-
-.clg-version {
-  margin: 0;
-  font-size: clamp(1.6rem, 2.4vw, 2rem);
-  font-weight: 500;
-  line-height: 1.1;
-  letter-spacing: -0.025em;
-  font-variant-numeric: tabular-nums;
-}
-
-.clg-date {
-  color: var(--ink-3);
-  font-size: 0.9rem;
-}
-
-.clg-badges {
-  display: flex;
-  gap: 6px;
-  margin-top: 4px;
-}
-
-.clg-badge {
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--ink-2);
-  font-size: 0.75rem;
-  font-weight: 500;
-}
-
-.clg-badge[data-kind="current"] {
-  background: #e3f1e6;
-  color: var(--ok);
-}
-
-.clg-notes {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(28px, 3vw, 40px);
-  min-width: 0;
-  max-width: 760px;
-}
-
-.clg-intro {
-  margin: 0;
-  color: var(--ink-2);
-  font-size: 1.02rem;
-  line-height: 1.65;
-}
-
-.clg-section h3 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 0 14px;
-  color: var(--ink);
-  font-size: 0.95rem;
-  font-weight: 600;
-}
-
-.clg-section h3::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--ink-3);
-}
-
-.clg-section[data-kind="added"] h3::before {
-  background: var(--ok);
-}
-
-.clg-section[data-kind="notice"] h3::before {
-  background: var(--home-accent);
-}
-
-.clg-section[data-kind="notice"] .clg-count {
+.cl-index::-webkit-scrollbar {
   display: none;
 }
 
-.clg-count {
-  color: var(--ink-3);
-  font-size: 0.82rem;
-  font-weight: 400;
+.cl-index a {
+  flex: none;
+  padding: 9px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: rgb(23 22 21 / 0.78);
+  color: var(--dim);
+  font-family: var(--font-home-mono), ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 13px;
+  line-height: 20px;
+  transition:
+    border-color 0.2s,
+    color 0.2s;
+}
+
+.cl-index a:hover {
+  border-color: rgb(255 244 230 / 0.34);
+  color: var(--text);
+}
+
+.cl-index a[data-current] {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--bg);
+}
+
+@media (min-width: 760px) {
+  .cl-index {
+    flex-wrap: wrap;
+    max-width: 860px;
+    margin-inline: 0;
+    padding: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cl-index {
+    animation: fp-in 0.9s var(--ease) 0.2s both;
+  }
+}
+
+/* Releases down a line: the version and date on the left, its notes on the right */
+
+.cl-list {
+  padding: 0 var(--pad);
+}
+
+.cl-release + .cl-release {
+  border-top: 1px solid var(--line);
+}
+
+.cl-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: baseline;
+  padding-top: clamp(36px, 6vw, 64px);
+}
+
+.fp .cl-meta h2 {
+  font-size: clamp(34px, 4.4vw, 50px);
   font-variant-numeric: tabular-nums;
 }
 
-.clg-section ul {
+.cl-meta time {
+  color: var(--faint);
+  font-size: 14.5px;
+}
+
+.cl-badges {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin: 0;
-  padding: 0 0 0 17px;
-  list-style: none;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+  margin-top: 8px !important;
 }
 
-.clg-section li {
+.cl-badges span {
+  padding: 3px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  color: var(--dim);
+  font-size: 12.5px;
+}
+
+.cl-badges span[data-kind="current"] {
+  border-color: rgb(244 115 63 / 0.5);
+  color: var(--accent);
+}
+
+.cl-notes {
   position: relative;
-  color: var(--ink-2);
-  line-height: 1.6;
+  padding-block: 24px clamp(40px, 6vw, 64px);
 }
 
-.clg-section li::before {
+.cl-intro {
+  max-width: 64ch;
+  font-size: 17px;
+}
+
+.cl-intro + .cl-intro {
+  margin-top: 12px;
+}
+
+.cl-section {
+  margin-top: 30px;
+}
+
+.cl-section:first-child {
+  margin-top: 0;
+}
+
+.cl-section h3 {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--dim);
+  font-family: var(--font-home-mono), ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.cl-section h3::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: currentcolor;
+}
+
+.cl-section[data-kind="added"] h3 {
+  color: var(--accent);
+}
+
+.cl-section h3 span {
+  color: var(--faint);
+  font-weight: 400;
+}
+
+.cl-section ul {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.cl-section li {
+  position: relative;
+  max-width: 68ch;
+  padding-left: 20px;
+  color: var(--dim);
+  font-size: 15.5px;
+}
+
+.cl-section li::before {
   content: "";
   position: absolute;
   top: 0.72em;
-  left: -17px;
-  width: 7px;
+  left: 2px;
+  width: 8px;
   height: 1px;
   background: var(--line-2);
 }
 
-.clg-section strong {
-  color: var(--ink);
-  font-weight: 600;
+.cl-section strong {
+  color: var(--text);
+  font-weight: 540;
 }
 
-/* A bold headline sentence sits on its own line above its explanation. */
-.clg-feature {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+.cl-feature strong {
+  display: block;
+  font-size: 16.5px;
 }
 
-.clg-feature > strong {
-  font-weight: 500;
+.cl-feature span {
+  display: block;
+  margin-top: 2px;
 }
 
-.clg-section[data-kind="added"] ul {
-  gap: 16px;
-}
-
-.clg-section code {
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: var(--surface);
-  color: var(--ink);
-  font-family: var(--mono);
+.cl-section code {
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg-3);
+  color: var(--text);
+  font-family: var(--font-home-mono), ui-monospace, "SF Mono", Menlo, monospace;
   font-size: 0.86em;
 }
 
-/* "Before you update" reads as a notice, not a list item among many. */
-.clg-section[data-kind="notice"] ul {
-  padding: 14px 16px;
-  border-radius: 8px;
-  background: #fbefe6;
+/* "Before you update" is the one section a reader must not skip. */
+.cl-section[data-kind="notice"] {
+  padding: 18px 20px;
+  border: 1px solid rgb(244 115 63 / 0.36);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgb(244 115 63 / 0.09), transparent 62%), var(--bg-2);
 }
 
-.clg-section[data-kind="notice"] li::before {
-  display: none;
+.cl-section[data-kind="notice"] h3 {
+  color: var(--accent);
 }
 
-.clg-source {
-  align-self: flex-start;
-  font-size: 0.95rem;
+.cl-notes > .fp-link {
+  margin-top: 26px;
+  color: var(--dim);
+  font-size: 14.5px;
 }
 
-/* ---------- empty ---------- */
-
-.clg-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 48px 0;
-  border-top: 1px solid var(--line);
-}
-
-.clg-empty-title {
-  margin: 0;
-  font-size: 1.2rem;
-  font-weight: 500;
-}
-
-.clg-empty-hint {
-  margin: 0 0 8px;
-  color: var(--ink-2);
-}
-
-/* ---------- small screens ---------- */
-
-@media (max-width: 820px) {
-  .clg-release {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
+@media (min-width: 860px) {
+  .cl-release {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
   }
 
-  .clg-meta {
-    position: static;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 6px 12px;
+  .cl-release + .cl-release {
+    border-top: 0;
   }
 
-  .clg-badges {
-    margin-top: 0;
+  .cl-meta {
+    position: sticky;
+    top: 104px;
+    display: block;
+    align-self: start;
+    padding-block: clamp(48px, 6vw, 72px) 32px;
   }
+
+  .cl-meta time {
+    display: block;
+    margin-top: 8px;
+  }
+
+  .cl-badges {
+    margin-top: 12px !important;
+  }
+
+  .cl-notes {
+    padding: clamp(48px, 6vw, 72px) 0 clamp(48px, 6vw, 72px) clamp(32px, 5vw, 64px);
+    border-left: 1px solid var(--line);
+  }
+
+  /* The release's mark on the line, level with its version number. */
+  .cl-notes::before {
+    content: "";
+    position: absolute;
+    top: calc(clamp(48px, 6vw, 72px) + 23px);
+    left: -5px;
+    width: 9px;
+    height: 9px;
+    border: 1px solid var(--faint);
+    border-radius: 50%;
+    background: var(--bg);
+  }
+
+  .cl-release[data-current] .cl-notes::before {
+    border-color: var(--accent);
+    background: var(--accent);
+    box-shadow: 0 0 0 5px rgb(244 115 63 / 0.16);
+  }
+}
+
+.cl-empty {
+  display: grid;
+  justify-items: start;
+  padding: clamp(56px, 9vw, 112px) 0;
+}
+
+.fp .cl-empty h2 {
+  font-size: clamp(27px, 3vw, 36px);
+}
+
+.cl-empty .fp-btn {
+  margin-top: 28px;
 }

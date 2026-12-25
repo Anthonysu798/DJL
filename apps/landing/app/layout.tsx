@@ -3,8 +3,8 @@ import { Inter } from "next/font/google";
 import { VisitReporter } from "./VisitReporter";
 import "./globals.css";
 
-// The document's base face (body in globals.css), seen outside `main.home`: the 404 page and
-// /robot-lab. The marketing pages set their own faces (home/fonts.ts).
+// The document's base face (body in globals.css), seen outside the marketing pages: the 404 page
+// and /robot-lab. The marketing pages set their own faces (home/fonts.ts).
 //
 // Chinese stays on the system stack (see body in globals.css). No family in next/font/google offers a
 // chinese-simplified subset, and self-hosting one costs megabytes for a script every target OS already

@@ -18,17 +18,15 @@ import type { ReleaseCard } from "../home/Changelog";
 import { homeFontVariables } from "../home/fonts";
 import { formatReleaseVersion } from "../lib/releaseVersion";
 import { localeHref } from "../localeHref";
-import { AI_MARKS } from "../remote/aiMarks";
 import { PRIVACY_URL, SOURCE_URL, remoteContent } from "../remote/content";
 import { Icon } from "../remote/Hugeicon";
 import { AiBand } from "./AiBand";
-import { Announcement } from "./Announcement";
+import { Cta, Footer, Header } from "./Chrome";
 import { frontCopy } from "./content";
 import { Dither } from "./Dither";
 import "./front.css";
 import { Get } from "./Get";
 import { Motion } from "./Motion";
-import { Nav } from "./Nav";
 import { Reel } from "./Reel";
 import { frontJsonLd } from "./seo";
 import { Tour } from "./Tour";
@@ -53,8 +51,6 @@ const PHOTO_HEIGHTS: Partial<Record<string, number>> = {
   glow: 596,
   mug: 596,
 };
-
-const TILES = ["Claude", "ChatGPT Codex", "Gemini", "Grok", "DeepSeek", "Qwen", "Kimi", "Cursor"];
 
 function Shot({
   src,
@@ -123,28 +119,12 @@ export function Front({ locale, releases }: { locale: Locale; releases: ReleaseC
   const remote = remoteContent[locale];
   const controls = remote.controls;
   const href = (path: string) => localeHref(path, locale);
-  const latest = releases[0];
-  const news = latest
-    ? remote.announcement.text.replace("{version}", formatReleaseVersion(latest.version))
-    : remote.announcement.fallback;
   const date = new Intl.DateTimeFormat(locale === "en" ? "en-US" : "zh-CN", {
     year: "numeric",
     month: "short",
     day: "numeric",
     timeZone: "UTC",
   });
-  const sections = [
-    { id: "agents", label: home.nav.agents },
-    { id: "how", label: t.tour.eyebrow },
-    { id: "phone", label: home.nav.phone },
-    { id: "features", label: home.nav.features },
-    { id: "privacy", label: t.nav.privacy },
-    { id: "faq", label: t.nav.faq },
-  ];
-  const pages = [
-    { href: href("/docs"), label: home.nav.docs },
-    { href: href("/changelog"), label: home.nav.changelog },
-  ];
   const cards = t.bento.cards;
 
   return (
@@ -155,32 +135,7 @@ export function Front({ locale, releases }: { locale: Locale; releases: ReleaseC
           __html: JSON.stringify(frontJsonLd(locale)).replace(/</g, "\\u003c"),
         }}
       />
-      <a className="fp-skip" href="#main">
-        {t.skip}
-      </a>
-      <Announcement
-        label={remote.announcement.label}
-        text={latest?.lead ? `${news} · ${latest.lead}` : news}
-        action={remote.announcement.action}
-        close={remote.announcement.close}
-        href={href("/changelog")}
-      />
-      <Nav
-        locale={locale}
-        get={remote.get}
-        t={{
-          label: t.nav.label,
-          home: t.nav.home,
-          menu: home.nav.menu,
-          close: home.nav.close,
-          github: home.nav.github,
-          language: t.nav.language,
-          download: home.nav.download,
-          rail: t.rail,
-          sections,
-          pages,
-        }}
-      />
+      <Header locale={locale} releases={releases} />
       <Motion>
         <div className="fp-page">
           <main id="main">
@@ -529,95 +484,10 @@ export function Front({ locale, releases }: { locale: Locale; releases: ReleaseC
               </div>
             </section>
 
-            <section className="fp-cta" id="get">
-              <ul className="fp-tiles" aria-hidden="true">
-                {AI_MARKS.filter((mark) => TILES.includes(mark.name)).map((mark) => (
-                  <li className="fp-tile" key={mark.name}>
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="currentColor"
-                      fillRule="evenodd"
-                      style={{ color: mark.color }}
-                    >
-                      {mark.paths.map((path) => (
-                        <path key={path} d={path} />
-                      ))}
-                    </svg>
-                  </li>
-                ))}
-              </ul>
-              <h2 data-split>{home.cta.title}</h2>
-              <p className="fp-lede">{home.hero.fact}</p>
-              <Get hero={home.hero} get={remote.get}>
-                <a className="fp-btn fp-btn--ghost" href="/download/mac/x64">
-                  {home.cta.intel}
-                </a>
-              </Get>
-            </section>
+            <Cta locale={locale} />
           </main>
 
-          <footer className="fp-footer">
-            <div className="fp-footer-top">
-              <div className="fp-footer-brand">
-                <a className="fp-brand" href={href("/")} aria-label={t.nav.home}>
-                  <Image src="/home/logo.webp" alt="" width={56} height={56} unoptimized />
-                  DJL
-                </a>
-                <p>{t.footer.tagline}</p>
-              </div>
-              <nav aria-label={home.footer.product}>
-                <h2>{home.footer.product}</h2>
-                <ul>
-                  <li>
-                    <a href="#features">{home.nav.features}</a>
-                  </li>
-                  <li>
-                    <a href="#agents">{home.nav.agents}</a>
-                  </li>
-                  <li>
-                    <a href={href("/remote")}>{t.footer.remote}</a>
-                  </li>
-                  <li>
-                    <a href="#get">{home.footer.download}</a>
-                  </li>
-                </ul>
-              </nav>
-              <nav aria-label={home.footer.resources}>
-                <h2>{home.footer.resources}</h2>
-                <ul>
-                  <li>
-                    <a href={href("/docs")}>{home.footer.docs}</a>
-                  </li>
-                  <li>
-                    <a href={href("/changelog")}>{home.footer.changelog}</a>
-                  </li>
-                  <li>
-                    <a href={SOURCE_URL}>{home.footer.github}</a>
-                  </li>
-                </ul>
-              </nav>
-              <nav aria-label={t.footer.legal}>
-                <h2>{t.footer.legal}</h2>
-                <ul>
-                  <li>
-                    <a href={PRIVACY_URL}>{t.footer.privacy}</a>
-                  </li>
-                  <li>
-                    <a href={`${SOURCE_URL}/blob/main/LICENSE`}>{t.footer.license}</a>
-                  </li>
-                  <li>
-                    <a href={locale === "en" ? "/" : "/en"} lang={locale === "en" ? "zh-CN" : "en"}>
-                      {t.nav.language}
-                    </a>
-                  </li>
-                </ul>
-              </nav>
-            </div>
-            <p className="fp-wordmark" aria-hidden="true" data-speed-box>
-              <span data-speed="-18">DJL</span>
-            </p>
-            <p className="fp-copy">{home.footer.copyright}</p>
-          </footer>
+          <Footer locale={locale} />
         </div>
       </Motion>
     </div>

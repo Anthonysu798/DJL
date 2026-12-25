@@ -1,314 +1,528 @@
-/* The docs in the home page's system (home.css tokens). A sticky sidebar of the page's sections and
-   resources (Steep / Dub docs layout), one 720px reading column, numbered steps on a hairline,
-   plain cards and a hairline table. Under 900px the sidebar becomes a row of section chips. */
+/* The docs page, inside the site's dark system (front/front.css). Everything here is .dc-. */
 
-.docs-layout {
+/* The two ways in, under the title */
+
+.dc-jump {
   display: grid;
-  grid-template-columns: 220px minmax(0, 720px);
-  gap: clamp(40px, 7vw, 112px);
-  padding-top: clamp(40px, 6vw, 80px);
-  padding-bottom: clamp(56px, 7vw, 96px);
+  gap: 12px;
+  max-width: 860px;
+  margin-top: clamp(32px, 4vw, 48px) !important;
 }
 
-/* ---------- sidebar ---------- */
-
-.docs-side {
-  position: sticky;
-  top: calc(var(--nav-h) + 32px);
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-  align-self: start;
-}
-
-.docs-side-group {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.docs-side-label {
-  margin-bottom: 6px;
-  color: var(--ink-3);
-  font-size: 0.8rem;
-  font-weight: 500;
-}
-
-.docs-side-group a {
-  display: inline-flex;
+.dc-jump a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 2px 16px;
   align-items: center;
-  gap: 4px;
-  margin-left: -10px;
-  padding: 6px 10px;
-  border-radius: 8px;
-  color: var(--ink-2);
-  font-size: 0.92rem;
-  line-height: 1.35;
+  height: 100%;
+  padding: 18px 20px;
+  border: 1px solid var(--line-2);
+  border-radius: 16px;
+  background: rgb(23 22 21 / 0.78);
+  backdrop-filter: blur(8px);
   transition:
-    background-color 0.2s var(--ease),
-    color 0.2s var(--ease);
+    border-color 0.25s,
+    background 0.25s;
 }
 
-.docs-side-group a:hover {
-  color: var(--ink);
+.dc-jump a:hover {
+  border-color: rgb(255 244 230 / 0.32);
+  background: var(--bg-3);
 }
 
-.docs-side-group a[aria-current="location"] {
-  background: var(--surface);
-  color: var(--ink);
-  font-weight: 500;
+.dc-jump svg:first-child {
+  grid-row: span 2;
+  color: var(--accent);
 }
 
-/* ---------- article ---------- */
+.dc-jump svg:last-child {
+  grid-row: 1 / span 2;
+  grid-column: 3;
+  color: var(--faint);
+  transition: transform 0.3s var(--ease);
+}
 
-.docs-main {
+.dc-jump a:hover svg:last-child {
+  transform: translateY(3px);
+}
+
+.dc-jump span {
+  color: var(--faint);
+  font-size: 13.5px;
+}
+
+.dc-jump strong {
+  grid-column: 2;
+  font-size: 17px;
+  font-weight: 540;
+  letter-spacing: -0.01em;
+}
+
+@media (min-width: 640px) {
+  .dc-jump {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dc-jump {
+    animation: fp-in 0.9s var(--ease) 0.2s both;
+  }
+}
+
+/* Contents and article */
+
+.dc-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.dc-main {
   min-width: 0;
+  padding: 0 var(--pad) clamp(56px, 8vw, 96px);
 }
 
-.docs-head h1 {
-  max-width: 16ch;
-  margin: 0;
-  font-size: clamp(2.2rem, 4.2vw, 3.3rem);
-  font-weight: 500;
-  line-height: 1.06;
-  letter-spacing: -0.035em;
-  text-wrap: balance;
+/* Narrow screens: the sections as a row of chips that stays under the navigation. */
+.dc-chips {
+  position: sticky;
+  top: 82px;
+  z-index: 5;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 10px var(--pad);
+  border-bottom: 1px solid var(--line);
+  background: rgb(16 15 14 / 0.86);
+  backdrop-filter: blur(14px);
+  scrollbar-width: none;
+  scroll-behavior: smooth;
 }
 
-:lang(zh-CN) .docs-head h1 {
-  letter-spacing: 0;
-  line-height: 1.2;
-}
-
-.docs-lede {
-  max-width: 52ch;
-  margin: 18px 0 0;
-  color: var(--ink-2);
-  font-size: clamp(1.02rem, 1.3vw, 1.12rem);
-  line-height: 1.55;
-}
-
-.docs-chips {
+.dc-chips::-webkit-scrollbar {
   display: none;
 }
 
-.docs-section {
-  padding-top: clamp(48px, 6vw, 72px);
-  scroll-margin-top: calc(var(--nav-h) + 8px);
+.dc-chips a {
+  flex: none;
+  padding: 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--dim);
+  font-size: 14px;
+  line-height: 20px;
+  transition:
+    border-color 0.2s,
+    color 0.2s;
 }
 
-.docs-section h2 {
-  margin: 0;
-  font-size: clamp(1.5rem, 2.4vw, 1.9rem);
-  font-weight: 500;
-  line-height: 1.15;
-  letter-spacing: -0.025em;
+.dc-chips a[aria-current] {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--bg);
 }
 
-:lang(zh-CN) .docs-section h2 {
-  letter-spacing: 0;
+.dc-side {
+  display: none;
 }
 
-.docs-body {
-  max-width: 62ch;
-  margin: 14px 0 0;
-  color: var(--ink-2);
-  line-height: 1.65;
+.dc-side-group + .dc-side-group,
+.dc-side nav + .dc-side-group {
+  margin-top: 28px;
 }
 
-.docs-hint {
-  margin: 20px 0 0;
-  color: var(--ink-3);
-  font-size: 0.9rem;
+.dc-side-group > p,
+.dc-next > p,
+.dc-kicker {
+  color: var(--faint);
+  font-family: var(--font-home-mono), ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
-/* Numbered steps hang off one hairline. */
-.docs-steps {
-  position: relative;
+.dc-side-group ul {
+  margin-top: 10px;
+  border-left: 1px solid var(--line);
+}
+
+.dc-side-group a {
   display: flex;
-  flex-direction: column;
-  gap: 22px;
-  margin: 28px 0 0;
-  padding: 0 0 0 44px;
-  list-style: none;
-  counter-reset: docs-step;
+  gap: 6px;
+  align-items: center;
+  margin-left: -1px;
+  padding: 7px 0 7px 16px;
+  border-left: 1px solid transparent;
+  color: var(--dim);
+  font-size: 14.5px;
+  transition:
+    border-color 0.2s,
+    color 0.2s;
 }
 
-.docs-steps::before {
+.dc-side-group a:hover {
+  color: var(--text);
+}
+
+.dc-side-group a[aria-current] {
+  border-left-color: var(--accent);
+  color: var(--text);
+}
+
+@media (min-width: 960px) {
+  .dc-body {
+    grid-template-columns: 216px minmax(0, 780px);
+    gap: clamp(48px, 6vw, 88px);
+    padding: 0 var(--pad);
+  }
+
+  .dc-main {
+    padding-inline: 0;
+  }
+
+  .dc-chips {
+    display: none;
+  }
+
+  .dc-side {
+    position: sticky;
+    top: 104px;
+    display: block;
+    align-self: start;
+    max-height: calc(100vh - 128px);
+    margin-top: clamp(40px, 5vw, 64px);
+    overflow-y: auto;
+  }
+}
+
+/* Sections */
+
+.dc-section {
+  padding-block: clamp(40px, 5vw, 64px);
+  scroll-margin-top: 56px;
+}
+
+.dc-section + .dc-section {
+  border-top: 1px solid var(--line);
+}
+
+@media (min-width: 960px) {
+  .dc-section {
+    scroll-margin-top: 8px;
+  }
+}
+
+.dc-kicker {
+  margin-bottom: 12px !important;
+}
+
+.dc-kicker b {
+  margin-right: 6px;
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.fp .dc-main h2 {
+  font-size: clamp(27px, 3vw, 36px);
+}
+
+.dc-lead {
+  max-width: 62ch;
+  margin-top: 14px !important;
+  color: var(--dim);
+  font-size: 17px;
+}
+
+/* Numbered steps down one line */
+
+.dc-steps {
+  margin-top: 32px !important;
+}
+
+.dc-steps li {
+  position: relative;
+  padding: 3px 0 26px 52px;
+}
+
+.dc-steps li:last-child {
+  padding-bottom: 0;
+}
+
+.dc-steps li:not(:last-child)::before {
   content: "";
   position: absolute;
-  top: 14px;
-  bottom: 14px;
-  left: 13px;
+  top: 38px;
+  bottom: 6px;
+  left: 15.5px;
   width: 1px;
   background: var(--line-2);
 }
 
-.docs-steps li {
-  position: relative;
-  counter-increment: docs-step;
-}
-
-.docs-steps li::before {
-  content: counter(docs-step);
+.dc-step-n {
   position: absolute;
-  top: -1px;
-  left: -44px;
+  top: 0;
+  left: 0;
   display: grid;
   place-items: center;
-  width: 27px;
-  height: 27px;
+  width: 32px;
+  height: 32px;
   border: 1px solid var(--line-2);
-  border-radius: 999px;
-  background: var(--bg);
-  color: var(--ink-2);
-  font-size: 0.8rem;
+  border-radius: 50%;
+  background: var(--bg-2);
+  font-family: var(--font-home-mono), ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 13px;
+}
+
+.dc-steps p {
+  max-width: 62ch;
+  margin-top: 4px;
+  color: var(--dim);
+}
+
+/* A capture of the app */
+
+.dc-shot {
+  margin: 32px 0 0;
+}
+
+.dc-shot .fp-frame--pad {
+  padding: clamp(14px, 3vw, 32px);
+}
+
+.dc-shot figcaption {
+  margin-top: 10px;
+  color: var(--faint);
+  font-size: 13.5px;
+}
+
+/* Notes and cards */
+
+.dc-note {
+  display: flex;
+  gap: 12px;
+  margin-top: 28px !important;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg-2);
+  color: var(--dim);
+  font-size: 15px;
+}
+
+.dc-note svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--accent);
+}
+
+.dc-cards {
+  display: grid;
+  gap: 14px;
+  margin-top: 28px;
+}
+
+.dc-card {
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--bg-2);
+}
+
+.dc-card svg {
+  color: var(--dim);
+}
+
+.dc-card h3 {
+  margin-top: 14px;
+}
+
+.dc-card p {
+  margin-top: 6px;
+  color: var(--dim);
+  font-size: 15px;
+}
+
+.dc-card--warn {
+  margin-top: 20px;
+  border-color: rgb(244 115 63 / 0.36);
+  background: linear-gradient(180deg, rgb(244 115 63 / 0.09), transparent 62%), var(--bg-2);
+}
+
+.dc-card--warn svg {
+  color: var(--accent);
+}
+
+.dc-cards + .dc-card,
+.dc-card + .dc-cards {
+  margin-top: 14px;
+}
+
+.dc-card--lock {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.dc-card--lock svg {
+  margin-top: 2px;
+  color: var(--accent);
+}
+
+.dc-card--lock p {
+  margin-top: 0;
+  color: var(--text);
+  font-size: 16.5px;
+}
+
+@media (min-width: 640px) {
+  .dc-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Curated models */
+
+.dc-table {
+  margin-top: 28px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--bg-2);
+}
+
+.dc-table table {
+  width: 100%;
+  min-width: 540px;
+  border-collapse: collapse;
+  font-size: 15px;
   font-variant-numeric: tabular-nums;
 }
 
-.docs-steps h3 {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 500;
-  line-height: 1.5;
-}
-
-.docs-steps p {
-  margin: 4px 0 0;
-  color: var(--ink-2);
-  line-height: 1.6;
-}
-
-.docs-callout {
-  margin: 28px 0 0;
+.dc-table th,
+.dc-table td {
   padding: 14px 18px;
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--ink);
-  line-height: 1.6;
-}
-
-/* ---------- cards and table ---------- */
-
-.docs-runtimes,
-.docs-pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 20px;
-}
-
-.docs-card {
-  padding: 18px 20px;
-  border-radius: 8px;
-  background: var(--surface);
-}
-
-.docs-card h3 {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 500;
-}
-
-.docs-card p {
-  margin: 6px 0 0;
-  color: var(--ink-2);
-  font-size: 0.95rem;
-  line-height: 1.6;
-}
-
-.docs-card[data-kind="warning"] {
-  margin-top: 20px;
-  background: #fbefe6;
-}
-
-.docs-table-scroll {
-  margin-top: 20px;
-  overflow-x: auto;
-}
-
-.docs-table {
-  width: 100%;
-  min-width: 480px;
-  border-collapse: collapse;
-  font-size: 0.95rem;
-}
-
-.docs-table th,
-.docs-table td {
-  padding: 12px 16px 12px 0;
-  border-bottom: 1px solid var(--line);
   text-align: left;
   white-space: nowrap;
 }
 
-.docs-table thead th {
-  padding-top: 0;
-  border-bottom-color: var(--line-2);
-  color: var(--ink-3);
-  font-size: 0.82rem;
-  font-weight: 500;
+.dc-table thead th {
+  border-bottom: 1px solid var(--line);
+  color: var(--faint);
+  font-family: var(--font-home-mono), ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
-.docs-table tbody th {
-  color: var(--ink);
-  font-weight: 500;
+.dc-table tbody tr + tr {
+  border-top: 1px solid var(--line);
 }
 
-.docs-table td {
-  color: var(--ink-2);
-  font-variant-numeric: tabular-nums;
+.dc-table tbody th {
+  font-weight: 540;
 }
 
-.docs-pill {
-  padding: 2px 9px;
+.dc-table td {
+  color: var(--dim);
+}
+
+/* The memory a model needs, as a share of the largest one in the list. */
+.dc-meter {
+  display: inline-grid;
+  gap: 6px;
+  min-width: 88px;
+}
+
+.dc-meter::after {
+  content: "";
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(
+    to right,
+    var(--dim) calc(var(--v) * 100%),
+    rgb(255 244 230 / 0.12) 0
+  );
+}
+
+.dc-pill {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--line-2);
   border-radius: 999px;
-  background: var(--surface);
-  color: var(--ink-2);
-  font-size: 0.8rem;
-  font-weight: 500;
+  color: var(--faint);
+  font-size: 13px;
 }
 
-.docs-pill[data-agent] {
-  background: #e3f1e6;
-  color: var(--ok);
+.dc-pill[data-agent] {
+  border-color: rgb(244 115 63 / 0.5);
+  color: var(--text);
 }
 
-/* ---------- small screens ---------- */
-
-@media (max-width: 900px) {
-  .docs-layout {
-    grid-template-columns: minmax(0, 1fr);
-    padding-top: clamp(32px, 6vw, 56px);
-  }
-
-  .docs-side {
-    display: none;
-  }
-
-  .docs-chips {
-    display: flex;
-    gap: 8px;
-    margin: 24px calc(-1 * var(--gutter)) 0;
-    padding: 0 var(--gutter) 4px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .docs-chips a {
-    flex: none;
-    padding: 6px 12px;
-    border: 1px solid var(--line-2);
-    border-radius: 999px;
-    color: var(--ink-2);
-    font-size: 0.85rem;
-    white-space: nowrap;
-  }
+.dc-pill svg {
+  color: var(--accent);
 }
 
-@media (max-width: 600px) {
-  .docs-runtimes,
-  .docs-pair {
-    grid-template-columns: minmax(0, 1fr);
+/* Where to go next */
+
+.dc-next {
+  padding-top: clamp(40px, 5vw, 56px);
+  border-top: 1px solid var(--line);
+}
+
+.dc-next ul {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.dc-next a {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  height: 100%;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--bg-2);
+  transition: border-color 0.25s;
+}
+
+.dc-next a:hover {
+  border-color: var(--line-2);
+}
+
+.dc-next svg:first-child {
+  margin-bottom: 10px;
+  color: var(--dim);
+}
+
+.dc-next svg:last-child {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  color: var(--faint);
+  transition: transform 0.3s var(--ease);
+}
+
+.dc-next a:hover svg:last-child {
+  transform: translateX(3px);
+}
+
+.dc-next strong {
+  font-weight: 540;
+}
+
+.dc-next span {
+  color: var(--faint);
+  font-size: 14px;
+}
+
+@media (min-width: 640px) {
+  .dc-next ul {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

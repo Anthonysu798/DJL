@@ -1,6 +1,6 @@
 "use client";
 
-import { GithubIcon, TranslateIcon } from "@hugeicons/core-free-icons";
+import { ArrowRight02Icon, GithubIcon, TranslateIcon } from "@hugeicons/core-free-icons";
 import Image from "next/image";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import type { Locale } from "../content";
@@ -19,8 +19,18 @@ export type NavLabels = {
   language: string;
   download: string;
   rail: string;
+  /** Headings of the two link groups in the menu. */
+  groups: readonly [string, string];
+  /** The home page's address on another page, empty on the home page itself. */
+  base: string;
+  /** This page's path without the language, empty on the home page: the language switch keeps it. */
+  path: string;
+  /** The address of the page being read, when it is one of `pages`. */
+  current?: string;
   sections: readonly { id: string; label: string }[];
   pages: readonly { href: string; label: string }[];
+  /** Pages that only the menu has room for. */
+  more: readonly { href: string; label: string }[];
 };
 
 // A floating bar whose highlight slides to the link you point at and otherwise rests on the section
@@ -30,7 +40,10 @@ export type NavLabels = {
 export function Nav({ t, get, locale }: { t: NavLabels; get: GetLabels; locale: Locale }) {
   const download = useDownloadTarget({ mac: t.download, windows: t.download });
   const onPhone = useOnPhone();
-  const other = { href: locale === "en" ? "/" : "/en", lang: locale === "en" ? "zh-CN" : "en" };
+  const other = {
+    href: locale === "en" ? t.path || "/" : `/en${t.path}`,
+    lang: locale === "en" ? "zh-CN" : "en",
+  };
 
   const [open, setOpen] = useState(false);
   const [reading, setReading] = useState<string | null>(null);
@@ -39,14 +52,29 @@ export function Nav({ t, get, locale }: { t: NavLabels; get: GetLabels; locale: 
   const list = useRef<HTMLUListElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
-  const lit = pointed ?? reading;
+  const lit = pointed ?? reading ?? t.current ?? null;
 
+  // Measured again when the web font arrives or the window changes, since the pill can rest on a
+  // link for the whole visit.
   useEffect(() => {
-    const el = list.current?.querySelector<HTMLElement>(`[data-id="${lit}"]`);
-    setPill(el ? { x: el.offsetLeft, w: el.offsetWidth } : null);
+    let live = true;
+    const measure = () => {
+      if (!live) return;
+      const el = lit ? list.current?.querySelector<HTMLElement>(`[data-id="${lit}"]`) : null;
+      setPill(el ? { x: el.offsetLeft, w: el.offsetWidth } : null);
+    };
+    measure();
+    void document.fonts.ready.then(measure);
+    window.addEventListener("resize", measure);
+    return () => {
+      live = false;
+      window.removeEventListener("resize", measure);
+    };
   }, [lit]);
 
   useEffect(() => {
+    // Another page has its own sections, and one of them may share a name with the home page's.
+    if (t.base) return;
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -62,7 +90,7 @@ export function Nav({ t, get, locale }: { t: NavLabels; get: GetLabels; locale: 
       if (section) observer.observe(section);
     }
     return () => observer.disconnect();
-  }, [t.sections]);
+  }, [t.base, t.sections]);
 
   useEffect(() => {
     if (!open) return;
@@ -119,7 +147,7 @@ export function Nav({ t, get, locale }: { t: NavLabels; get: GetLabels; locale: 
             {t.sections.map((link) => (
               <li key={link.id}>
                 <a
-                  href={`#${link.id}`}
+                  href={`${t.base}#${link.id}`}
                   data-id={link.id}
                   aria-current={reading === link.id ? "true" : undefined}
                   onPointerEnter={() => setPointed(link.id)}
@@ -135,6 +163,7 @@ export function Nav({ t, get, locale }: { t: NavLabels; get: GetLabels; locale: 
                 <a
                   href={link.href}
                   data-id={link.href}
+                  aria-current={link.href === t.current ? "page" : undefined}
                   onPointerEnter={() => setPointed(link.href)}
                   onFocus={() => setPointed(link.href)}
                   onBlur={() => setPointed(null)}
@@ -184,46 +213,60 @@ export function Nav({ t, get, locale }: { t: NavLabels; get: GetLabels; locale: 
           aria-label={t.menu}
           inert={!open}
         >
-          <ul>
-            {t.sections.map((link) => (
-              <li key={link.id}>
-                <a href={`#${link.id}`} onClick={follow}>
-                  {link.label}
+          <div className="fp-sheet-group">
+            <p>{t.groups[0]}</p>
+            <ul>
+              {t.sections.map((link, index) => (
+                <li key={link.id}>
+                  <a href={`${t.base}#${link.id}`} onClick={t.base ? undefined : follow}>
+                    <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="fp-sheet-group fp-sheet-group--pages">
+            <p>{t.groups[1]}</p>
+            <ul>
+              {[...t.pages, ...t.more].map((link) => (
+                <li key={link.href}>
+                  <a href={link.href} aria-current={link.href === t.current ? "page" : undefined}>
+                    {link.label}
+                    <Icon icon={ArrowRight02Icon} size={18} />
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <div className="fp-sheet-foot">
+              <GetDjl labels={get} tone="white" />
+              <div>
+                <a href={other.href} lang={other.lang}>
+                  <Icon icon={TranslateIcon} />
+                  {t.language}
                 </a>
-              </li>
-            ))}
-            {t.pages.map((link) => (
-              <li key={link.href}>
-                <a href={link.href}>{link.label}</a>
-              </li>
-            ))}
-          </ul>
-          <div className="fp-sheet-foot">
-            <GetDjl labels={get} tone="white" />
-            <div>
-              <a href={other.href} lang={other.lang}>
-                <Icon icon={TranslateIcon} />
-                {t.language}
-              </a>
-              <a href={SOURCE_URL}>
-                <Icon icon={GithubIcon} />
-                GitHub
-              </a>
+                <a href={SOURCE_URL}>
+                  <Icon icon={GithubIcon} />
+                  GitHub
+                </a>
+              </div>
             </div>
           </div>
         </div>
       </header>
-      <nav className="fp-rail" aria-label={t.rail}>
-        <ul>
-          {t.sections.map((link) => (
-            <li key={link.id}>
-              <a href={`#${link.id}`} aria-current={reading === link.id ? "true" : undefined}>
-                <span>{link.label}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      {t.base ? null : (
+        <nav className="fp-rail" aria-label={t.rail}>
+          <ul>
+            {t.sections.map((link) => (
+              <li key={link.id}>
+                <a href={`#${link.id}`} aria-current={reading === link.id ? "true" : undefined}>
+                  <span>{link.label}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
     </>
   );
 }

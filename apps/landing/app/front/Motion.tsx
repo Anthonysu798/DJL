@@ -8,7 +8,7 @@ import { useRef, type ReactNode } from "react";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger, SplitText);
 
-// Every scroll effect of the page that is not tied to a component's own state. Sections are server
+// Every scroll effect of a page that is not tied to a component's own state. Sections are server
 // rendered and fully visible: with reduced motion, or before this runs, nothing is hidden.
 export function Motion({ children }: { children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
@@ -31,36 +31,38 @@ export function Motion({ children }: { children: ReactNode }) {
 
           // Hero: the app window tilts up to face the reader while the copy, the dither field and
           // the three floating cards each move at their own speed.
-          gsap
-            .timeline({
-              defaults: { ease: "none" },
-              scrollTrigger: {
-                trigger: ".fp-hero",
-                start: "top top",
-                end: "bottom top",
-                scrub: 0.4,
-              },
-            })
-            .fromTo(
-              ".fp-window",
-              { rotateX: wide ? 14 : 8, scale: 0.96 },
-              { rotateX: 0, scale: 1, duration: 0.45 },
-              0,
-            )
-            .to(".fp-window", { yPercent: -6, duration: 0.55 }, 0.45)
-            .to(".fp-hero-copy", { y: wide ? -60 : -30, autoAlpha: 0.2, duration: 0.6 }, 0.1)
-            .to(".fp-dither", { yPercent: 14, duration: 1 }, 0);
-          for (const card of gsap.utils.toArray<HTMLElement>(".fp-float")) {
-            gsap.to(card, {
-              y: -Number(card.dataset.depth) * (wide ? 260 : 120),
-              ease: "none",
-              scrollTrigger: {
-                trigger: ".fp-hero",
-                start: "top top",
-                end: "bottom top",
-                scrub: 0.6,
-              },
-            });
+          if (el?.querySelector(".fp-hero")) {
+            gsap
+              .timeline({
+                defaults: { ease: "none" },
+                scrollTrigger: {
+                  trigger: ".fp-hero",
+                  start: "top top",
+                  end: "bottom top",
+                  scrub: 0.4,
+                },
+              })
+              .fromTo(
+                ".fp-window",
+                { rotateX: wide ? 14 : 8, scale: 0.96 },
+                { rotateX: 0, scale: 1, duration: 0.45 },
+                0,
+              )
+              .to(".fp-window", { yPercent: -6, duration: 0.55 }, 0.45)
+              .to(".fp-hero-copy", { y: wide ? -60 : -30, autoAlpha: 0.2, duration: 0.6 }, 0.1)
+              .to(".fp-dither", { yPercent: 14, duration: 1 }, 0);
+            for (const card of gsap.utils.toArray<HTMLElement>(".fp-float")) {
+              gsap.to(card, {
+                y: -Number(card.dataset.depth) * (wide ? 260 : 120),
+                ease: "none",
+                scrollTrigger: {
+                  trigger: ".fp-hero",
+                  start: "top top",
+                  end: "bottom top",
+                  scrub: 0.6,
+                },
+              });
+            }
           }
 
           // Headings rise line by line.
@@ -83,8 +85,9 @@ export function Motion({ children }: { children: ReactNode }) {
 
           // Blocks fade up as they arrive, the ones that arrive together one after another.
           // Opacity only: a hidden block must stay reachable with the Tab key.
-          gsap.set("[data-rise]", { opacity: 0, y: 28 });
-          ScrollTrigger.batch("[data-rise]", {
+          const rising = gsap.utils.toArray<HTMLElement>("[data-rise]");
+          if (rising.length) gsap.set(rising, { opacity: 0, y: 28 });
+          ScrollTrigger.batch(rising, {
             start: "top 90%",
             once: true,
             onEnter: (batch) =>

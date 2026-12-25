@@ -1,60 +1,89 @@
-"use client";
-
-import { useEffect, useState } from "react";
-import { ArrowUpRight } from "lucide-react";
+import {
+  AiChat02Icon,
+  Alert02Icon,
+  ArrowDown01Icon,
+  ArrowRight02Icon,
+  ArrowUpRight01Icon,
+  ChipIcon,
+  ComputerIcon,
+  Download04Icon,
+  GithubIcon,
+  InformationCircleIcon,
+  LockKeyIcon,
+  News01Icon,
+  PackageIcon,
+  ServerStack01Icon,
+  SmartPhone01Icon,
+  Tick02Icon,
+  Wrench01Icon,
+} from "@hugeicons/core-free-icons";
+import type { IconSvgElement } from "@hugeicons/react";
+import type { CSSProperties } from "react";
 import { content, formatGb, localModelCatalog, type Locale } from "../content";
-import { Cta, Footer } from "../home/Closing";
+import { Cta, Footer, Header } from "../front/Chrome";
+import { frontCopy } from "../front/content";
+import "../front/front.css";
+import { Motion } from "../front/Motion";
+import type { ReleaseCard } from "../home/Changelog";
 import { homeFontVariables } from "../home/fonts";
-import { useDownloadPair } from "../home/Hero";
-import { Nav } from "../home/Nav";
-import { GITHUB_REPOSITORY_URL } from "../lib/githubDesktopDownloads";
 import { localeHref } from "../localeHref";
-import "../home/home.css";
+import { SOURCE_URL } from "../remote/content";
+import { Icon } from "../remote/Hugeicon";
 import "./docs.css";
+import { DocsToc } from "./DocsToc";
 
-// In page order: the sidebar highlights the last section the reader has scrolled to.
-const SECTION_IDS = ["use", "local-model", "runtimes", "models", "privacy"] as const;
+const RUNTIME_ICONS: IconSvgElement[] = [Download04Icon, ServerStack01Icon];
+const MOST_MEMORY = Math.max(...localModelCatalog.map((model) => model.minMemoryGb));
 
-// The docs in the home page's system: its nav, type and footer. A sticky sidebar holds the page's
-// sections (with scroll-spy) and resources; the article is one readable column.
-export function DocsShell({ locale }: { locale: Locale }) {
+function Steps({ items }: { items: readonly { k: string; v: string }[] }) {
+  return (
+    <ol className="dc-steps">
+      {items.map((step, index) => (
+        <li key={step.k}>
+          <span className="dc-step-n" aria-hidden="true">
+            {index + 1}
+          </span>
+          <h3>{step.k}</h3>
+          <p>{step.v}</p>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+// A still of the DJL app (the same captures the home page uses), captioned with the step it shows.
+function Shot({
+  src,
+  width,
+  height,
+  caption,
+}: {
+  src: string;
+  width: number;
+  height: number;
+  caption: string;
+}) {
+  return (
+    <figure className="dc-shot">
+      <div className="fp-frame fp-frame--pad">
+        <img src={src} alt="" width={width} height={height} loading="lazy" decoding="async" />
+      </div>
+      <figcaption>{caption}</figcaption>
+    </figure>
+  );
+}
+
+// The docs in the site's dark system. A sticky column holds the page's sections (with scroll-spy)
+// and resources; the article is one readable column.
+export function DocsShell({ locale, releases }: { locale: Locale; releases: ReleaseCard[] }) {
   const t = content[locale];
   const g = t.guide;
-  const [activeId, setActiveId] = useState<string>("use");
-  const [download] = useDownloadPair({ mac: t.home.nav.download, windows: t.home.nav.download });
+  const home = t.home;
+  const front = frontCopy[locale];
+  const href = (path: string) => localeHref(path, locale);
 
-  // The current section is the last one whose top has passed a quarter of the screen height. Checked
-  // once per frame while scrolling; state only changes when the section does.
-  useEffect(() => {
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const line = Math.max(140, window.innerHeight * 0.25);
-      let current: string = SECTION_IDS[0];
-      for (const id of SECTION_IDS) {
-        const el = document.getElementById(id);
-        if (el && el.getBoundingClientRect().top <= line) current = id;
-      }
-      setActiveId(current);
-    };
-    const schedule = () => {
-      if (!frame) frame = window.requestAnimationFrame(update);
-    };
-    schedule();
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
-    return () => {
-      window.cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-    };
-  }, []);
-
-  const groups: { label: string; items: { id: string; label: string }[] }[] = [
-    {
-      label: g.sections.use,
-      items: [{ id: "use", label: g.use.title }],
-    },
+  const groups = [
+    { label: g.sections.use, items: [{ id: "use", label: g.use.title }] },
     {
       label: g.sections.local,
       items: [
@@ -65,144 +94,224 @@ export function DocsShell({ locale }: { locale: Locale }) {
       ],
     },
   ];
-
-  const steps = (items: readonly { k: string; v: string }[]) => (
-    <ol className="docs-steps">
-      {items.map((step) => (
-        <li key={step.k}>
-          <h3>{step.k}</h3>
-          <p>{step.v}</p>
-        </li>
-      ))}
-    </ol>
-  );
+  const jumps = [
+    { id: "use", icon: AiChat02Icon, label: g.sections.use, title: g.use.title },
+    { id: "local-model", icon: ChipIcon, label: g.sections.local, title: g.local.title },
+  ];
+  const next = [
+    {
+      href: href("/changelog"),
+      icon: News01Icon,
+      title: home.nav.changelog,
+      body: home.changelog.more,
+    },
+    {
+      href: href("/remote"),
+      icon: SmartPhone01Icon,
+      title: front.footer.remote,
+      body: home.nav.phone,
+    },
+    { href: SOURCE_URL, icon: GithubIcon, title: home.footer.github, body: home.nav.github },
+  ];
 
   return (
-    <main lang={t.htmlLang} className={`home ${homeFontVariables}`}>
-      <Nav t={t} locale={locale} current="docs" />
-
-      <div className="h-wrap docs-layout">
-        <aside className="docs-side" aria-label={g.toc}>
-          {groups.map((group) => (
-            <div key={group.label} className="docs-side-group">
-              <span className="docs-side-label">{group.label}</span>
-              {group.items.map((item) => (
-                <a
-                  key={item.id}
-                  href={`#${item.id}`}
-                  aria-current={item.id === activeId ? "location" : undefined}
-                >
-                  {item.label}
-                </a>
-              ))}
-            </div>
-          ))}
-          <div className="docs-side-group">
-            <span className="docs-side-label">{g.resources}</span>
-            <a href={localeHref("/changelog", locale)}>{t.home.nav.changelog}</a>
-            <a href={GITHUB_REPOSITORY_URL} target="_blank" rel="noreferrer">
-              GitHub
-              <ArrowUpRight size={13} aria-hidden="true" />
-            </a>
-            <a href={download.href}>{t.home.nav.download}</a>
-          </div>
-        </aside>
-
-        <article className="docs-main">
-          <header className="docs-head">
-            <h1>{g.title}</h1>
-            <p className="docs-lede">{g.lede}</p>
-            <nav className="docs-chips" aria-label={g.toc}>
-              {groups
-                .flatMap((group) => group.items)
-                .map((item) => (
-                  <a key={item.id} href={`#${item.id}`}>
-                    {item.label}
-                  </a>
+    <div className={`fp ${homeFontVariables}`} lang={t.htmlLang}>
+      <Header locale={locale} releases={releases} current="docs" />
+      <Motion>
+        <div className="fp-page">
+          <main id="main">
+            <section className="fp-top">
+              <div className="fp-top-copy">
+                <p className="fp-eyebrow">{home.nav.docs}</p>
+                <h1>{g.title}</h1>
+                <p className="fp-lede">{g.lede}</p>
+              </div>
+              <ul className="dc-jump">
+                {jumps.map((jump) => (
+                  <li key={jump.id}>
+                    <a href={`#${jump.id}`}>
+                      <Icon icon={jump.icon} size={22} />
+                      <span>{jump.label}</span>
+                      <strong>{jump.title}</strong>
+                      <Icon icon={ArrowDown01Icon} size={18} />
+                    </a>
+                  </li>
                 ))}
-            </nav>
-          </header>
+              </ul>
+            </section>
 
-          <section id="use" className="docs-section">
-            <h2>{g.use.title}</h2>
-            <p className="docs-body">{g.use.body}</p>
-            {steps(g.use.steps)}
-            <p className="docs-callout">{g.use.note}</p>
-          </section>
-
-          <section id="local-model" className="docs-section">
-            <h2>{g.local.title}</h2>
-            <p className="docs-body">{g.local.body}</p>
-            {steps(g.local.steps)}
-            <p className="docs-hint">{g.local.desktopOnly}</p>
-          </section>
-
-          <section id="runtimes" className="docs-section">
-            <h2>{g.local.runtimeTitle}</h2>
-            <div className="docs-runtimes">
-              {g.local.runtimes.map((runtime) => (
-                <div key={runtime.k} className="docs-card">
-                  <h3>{runtime.k}</h3>
-                  <p>{runtime.v}</p>
+            <section className="dc-body">
+              <DocsToc label={g.toc} groups={groups}>
+                <div className="dc-side-group">
+                  <p>{g.resources}</p>
+                  <ul>
+                    <li>
+                      <a href={href("/changelog")}>{home.nav.changelog}</a>
+                    </li>
+                    <li>
+                      <a href={href("/remote")}>{front.footer.remote}</a>
+                    </li>
+                    <li>
+                      <a href={SOURCE_URL}>
+                        GitHub
+                        <Icon icon={ArrowUpRight01Icon} size={14} />
+                      </a>
+                    </li>
+                    <li>
+                      <a href="#get">{home.nav.download}</a>
+                    </li>
+                  </ul>
                 </div>
-              ))}
-            </div>
-          </section>
+              </DocsToc>
 
-          <section id="models" className="docs-section">
-            <h2>{g.local.table.title}</h2>
-            <p className="docs-body">{g.local.table.caption}</p>
-            <div className="docs-table-scroll">
-              <table className="docs-table">
-                <thead>
-                  <tr>
-                    <th scope="col">{g.local.table.model}</th>
-                    <th scope="col">{g.local.table.memory}</th>
-                    <th scope="col">{g.local.table.download}</th>
-                    <th scope="col">{g.local.table.drives}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {localModelCatalog.map((model) => (
-                    <tr key={model.id}>
-                      <th scope="row">{model.name}</th>
-                      <td>{model.minMemoryGb} GB</td>
-                      <td>{formatGb(model.downloadGb)}</td>
-                      <td>
-                        <span className="docs-pill" data-agent={model.agent || undefined}>
-                          {model.agent ? g.local.table.yes : g.local.table.no}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="docs-card" data-kind="warning">
-              <h3>{g.local.warning.title}</h3>
-              <p>{g.local.warning.body}</p>
-            </div>
-            <div className="docs-pair">
-              <div className="docs-card">
-                <h3>{g.local.context.title}</h3>
-                <p>{g.local.context.body}</p>
-              </div>
-              <div className="docs-card">
-                <h3>{g.local.custom.title}</h3>
-                <p>{g.local.custom.body}</p>
-              </div>
-            </div>
-          </section>
+              <article className="dc-main">
+                <section id="use" className="dc-section">
+                  <p className="dc-kicker">
+                    <b>01</b> {g.sections.use}
+                  </p>
+                  <h2>{g.use.title}</h2>
+                  <p className="dc-lead">{g.use.body}</p>
+                  <Steps items={g.use.steps} />
+                  <Shot
+                    src="/home/approval.webp"
+                    width={1780}
+                    height={540}
+                    caption={g.use.steps[2].k}
+                  />
+                  <p className="dc-note">
+                    <Icon icon={InformationCircleIcon} size={18} />
+                    <span>{g.use.note}</span>
+                  </p>
+                </section>
 
-          <section id="privacy" className="docs-section">
-            <h2>{g.local.privacy.title}</h2>
-            <p className="docs-body">{g.local.privacy.body}</p>
-          </section>
-        </article>
-      </div>
+                <section id="local-model" className="dc-section">
+                  <p className="dc-kicker">
+                    <b>02</b> {g.sections.local}
+                  </p>
+                  <h2>{g.local.title}</h2>
+                  <p className="dc-lead">{g.local.body}</p>
+                  <Steps items={g.local.steps} />
+                  <Shot
+                    src="/home/local.webp"
+                    width={1780}
+                    height={1000}
+                    caption={g.local.steps[1].k}
+                  />
+                  <p className="dc-note">
+                    <Icon icon={ComputerIcon} size={18} />
+                    <span>{g.local.desktopOnly}</span>
+                  </p>
+                </section>
 
-      <Cta t={t} />
-      <Footer t={t} locale={locale} />
-    </main>
+                <section id="runtimes" className="dc-section">
+                  <p className="dc-kicker">
+                    <b>03</b> {g.sections.local}
+                  </p>
+                  <h2>{g.local.runtimeTitle}</h2>
+                  <div className="dc-cards">
+                    {g.local.runtimes.map((runtime, index) => (
+                      <div key={runtime.k} className="dc-card">
+                        <Icon icon={RUNTIME_ICONS[index] ?? PackageIcon} size={22} />
+                        <h3>{runtime.k}</h3>
+                        <p>{runtime.v}</p>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                <section id="models" className="dc-section">
+                  <p className="dc-kicker">
+                    <b>04</b> {g.sections.local}
+                  </p>
+                  <h2>{g.local.table.title}</h2>
+                  <p className="dc-lead">{g.local.table.caption}</p>
+                  <div className="dc-table">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th scope="col">{g.local.table.model}</th>
+                          <th scope="col">{g.local.table.memory}</th>
+                          <th scope="col">{g.local.table.download}</th>
+                          <th scope="col">{g.local.table.drives}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {localModelCatalog.map((model) => (
+                          <tr key={model.id}>
+                            <th scope="row">{model.name}</th>
+                            <td>
+                              <span
+                                className="dc-meter"
+                                style={{ "--v": model.minMemoryGb / MOST_MEMORY } as CSSProperties}
+                              >
+                                {model.minMemoryGb} GB
+                              </span>
+                            </td>
+                            <td>{formatGb(model.downloadGb)}</td>
+                            <td>
+                              <span className="dc-pill" data-agent={model.agent || undefined}>
+                                {model.agent ? <Icon icon={Tick02Icon} size={14} /> : null}
+                                {model.agent ? g.local.table.yes : g.local.table.no}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <div className="dc-card dc-card--warn">
+                    <Icon icon={Alert02Icon} size={22} />
+                    <h3>{g.local.warning.title}</h3>
+                    <p>{g.local.warning.body}</p>
+                  </div>
+                  <div className="dc-cards">
+                    <div className="dc-card">
+                      <Icon icon={Wrench01Icon} size={22} />
+                      <h3>{g.local.context.title}</h3>
+                      <p>{g.local.context.body}</p>
+                    </div>
+                    <div className="dc-card">
+                      <Icon icon={PackageIcon} size={22} />
+                      <h3>{g.local.custom.title}</h3>
+                      <p>{g.local.custom.body}</p>
+                    </div>
+                  </div>
+                </section>
+
+                <section id="privacy" className="dc-section">
+                  <p className="dc-kicker">
+                    <b>05</b> {g.sections.local}
+                  </p>
+                  <h2>{g.local.privacy.title}</h2>
+                  <div className="dc-card dc-card--lock">
+                    <Icon icon={LockKeyIcon} size={22} />
+                    <p>{g.local.privacy.body}</p>
+                  </div>
+                </section>
+
+                <nav className="dc-next" aria-label={g.resources}>
+                  <p>{g.resources}</p>
+                  <ul>
+                    {next.map((link) => (
+                      <li key={link.href}>
+                        <a href={link.href}>
+                          <Icon icon={link.icon} size={22} />
+                          <strong>{link.title}</strong>
+                          <span>{link.body}</span>
+                          <Icon icon={ArrowRight02Icon} size={18} />
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+              </article>
+            </section>
+
+            <Cta locale={locale} />
+          </main>
+          <Footer locale={locale} current="docs" />
+        </div>
+      </Motion>
+    </div>
   );
 }
