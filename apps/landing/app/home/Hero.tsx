@@ -3,8 +3,6 @@
 import { Download } from "lucide-react";
 import type { Content } from "../content";
 import { chinaMirrorTargets, useDownloadTarget } from "../useDownloadTarget";
-import { HeroAppDemo } from "./HeroAppDemo";
-import { Art } from "./parts";
 
 // The visitor's platform leads; the other platform sits beside it. Hrefs are the release-resolving
 // route handlers, so no version is pinned here.
@@ -43,23 +41,5 @@ export function DownloadButtons({ t }: { t: Content }) {
         ))}
       </p>
     </>
-  );
-}
-
-export function Hero({ t }: { t: Content }) {
-  const hero = t.home.hero;
-  return (
-    <section className="h-hero">
-      <div className="h-wrap">
-        <h1>{hero.title}</h1>
-        <p className="h-hero-sub">{hero.sub}</p>
-        <DownloadButtons t={t} />
-        <Art tone="dusk" className="h-hero-art">
-          <div role="region" aria-label={hero.previewLabel} className="h-hero-window">
-            <HeroAppDemo t={t} />
-          </div>
-        </Art>
-      </div>
-    </section>
   );
 }
